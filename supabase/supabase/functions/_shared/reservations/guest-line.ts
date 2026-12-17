@@ -364,6 +364,9 @@ export async function bookForGuest(
     // The guest phoned: the answer comes back by phone, from the same number.
     consumer_notify: "call",
     confirm_notify: "call",
+    // A caller with no account is rung on the number they called from; a
+    // guest's is their account's, read when the call is placed.
+    ...(caller.kind === "new" ? { consumer_phone: caller.phone } : {}),
     request_id: await lineRequestId(ask.conversation_id || crypto.randomUUID(), row.id, slot.iso),
     seating: ask.seating || "any",
   });

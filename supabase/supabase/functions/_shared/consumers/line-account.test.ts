@@ -51,6 +51,8 @@ function fake(opts: { existing?: string; raceWinner?: string }) {
     rpc: (fn: string, args?: Record<string, unknown>) => {
       if (fn === "consumer_code_generate") return Promise.resolve({ data: "0000-0001", error: null });
       if (fn === "consumer_line_claim") log.push(`claim ${args?.p_consumer_id} ${args?.p_phone}`);
+      // On consumers.phone it would block the real owner from saving it.
+      if (fn === "consumer_write") log.push(`write phone=${"phone" in (args?.p_consumer as object)}`);
       if (fn === "consumer_write" && opts.raceWinner) return Promise.resolve({ data: null, error: { code: "23505", message: "taken" } });
       return Promise.resolve({ data: 1, error: null });
     },
@@ -66,11 +68,11 @@ Deno.test("lineAccount: one account a number, never with the phone in Auth, and 
 
   const fresh = fake({});
   assertEquals(await lineAccount(fresh.admin, "+528112345678", name), "new");
-  assertEquals(fresh.log, ["create phone=false"]);
+  assertEquals(fresh.log, ["create phone=false", "write phone=false"]);
 
   const raced = fake({ raceWinner: "first" });
   assertEquals(await lineAccount(raced.admin, "+528112345678", name), "first");
-  assertEquals(raced.log, ["create phone=false", "delete new"]);
+  assertEquals(raced.log, ["create phone=false", "write phone=false", "delete new"]);
 
   const broken = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { message: "down" } }) }) }) }) };
   await assertRejects(() => lineAccount(broken as unknown as SupabaseClient, "+528112345678", name));

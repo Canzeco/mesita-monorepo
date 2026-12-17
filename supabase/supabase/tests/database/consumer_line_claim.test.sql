@@ -9,8 +9,9 @@ insert into auth.users (id, email) values
   ('71910000-0000-4000-8000-000000000002', 'line-b@line.mesita.invalid'),
   ('71910000-0000-4000-8000-000000000003', 'person@example.test');
 insert into public.consumers (id, phone, line_phone) values
-  ('71910000-0000-4000-8000-000000000001', '+528100000001', '+528100000001'),
-  ('71910000-0000-4000-8000-000000000002', '+528100000002', '+528100000002'),
+  ('71910000-0000-4000-8000-000000000001', null, '+528100000001'),
+  ('71910000-0000-4000-8000-000000000002', null, '+528100000002'),
+  -- The real owner saves the same number: the line account is not in the way.
   ('71910000-0000-4000-8000-000000000003', '+528100000001', null);
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('71910000-0000-4000-8000-0000000000a1', 'mesita-7191-probe', 'active', 'generating', 'MXN', 'Line Probe');

@@ -10,8 +10,10 @@
 //     guest lane never reads a table or a name out to that number.
 //   - When a person proves the number by SMS, in any way of signing in,
 //     claimLineTables gives them the tables and the line's account goes.
-//     The line's account never holds the number in Auth, so it cannot stand
-//     in the way of the real owner verifying it.
+//     The line's account holds the number only in line_phone, never in Auth
+//     or consumers.phone, so it cannot stand in the way of the real owner
+//     signing up with it, saving it or verifying it. The call back reads the
+//     number from the reservation (consumer_phone).
 //   - Mesita rings these numbers back, so only the countries a sign-in code
 //     is texted to: a faked caller id must not make Mesita dial a premium
 //     line.
@@ -72,7 +74,7 @@ export async function lineAccount(
     const inserted = await writeConsumer(admin, {
       mode: "insert",
       id,
-      patch: { code: code.data as string, phone, line_phone: phone, first_name: name.first, last_name: name.last, social_private: true },
+      patch: { code: code.data as string, line_phone: phone, first_name: name.first, last_name: name.last, social_private: true },
     });
     if (inserted.ok) return id;
     why = inserted.error;
