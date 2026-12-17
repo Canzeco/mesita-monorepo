@@ -163,20 +163,6 @@ export type PlaceProfileCatalogKey =
   | "partAvailableAt"
   | "partAvailableSoon"
   | "partAvailable"
-  | "signGateSaveTitle"
-  | "signGateSaveLine"
-  | "signGateReserveTitle"
-  | "signGateReserveLine"
-  | "signGateOffersTitle"
-  | "signGateOffersLine"
-  | "signGatePayTitle"
-  | "signGatePayLine"
-  | "signGateSocialTitle"
-  | "signGateSocialLine"
-  | "signGateGiftTitle"
-  | "signGateGiftLine"
-  | "signGatePlainTitle"
-  | "signGatePlainLine"
   // THE OPEN STATE (MESITA-6456): the summary's facts row and the Hours
   // box's Now row, in the phone's words (apps/mobile place.hours.*). The
   // home card's "Open · until" stays English, as the phone's card does.
@@ -315,20 +301,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     partAvailableAt: "Available at {time}",
     partAvailableSoon: "Available soon",
     partAvailable: "Available",
-    signGateSaveTitle: "Sign in to like places",
-    signGateSaveLine: "Keep the places you love in one list, on any phone.",
-    signGateReserveTitle: "Sign in to book",
-    signGateReserveLine: "Reserve a table in a few taps.",
-    signGateOffersTitle: "Sign in to get this offer",
-    signGateOffersLine: "Buy credit at this place and get the bonus on top.",
-    signGatePayTitle: "Sign in to pay",
-    signGatePayLine: "Pay the bill from your phone at the table.",
-    signGateSocialTitle: "Sign in to see people",
-    signGateSocialLine: "See who goes where and what they like.",
-    signGateGiftTitle: "Sign in to take your credit",
-    signGateGiftLine: "A friend sent you credit. Sign in to keep it.",
-    signGatePlainTitle: "Sign in to continue",
-    signGatePlainLine: "Like places, book tables and get offers.",
     stateOpen: "Open",
     stateClosed: "Closed",
     stateOpenUntil: "Open until {time}",
@@ -462,20 +434,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     partAvailableAt: "Disponible a las {time}",
     partAvailableSoon: "Disponible pronto",
     partAvailable: "Disponible",
-    signGateSaveTitle: "Inicia sesión para darle me gusta a lugares",
-    signGateSaveLine: "Los lugares que te gustan, en una lista, en cualquier teléfono.",
-    signGateReserveTitle: "Inicia sesión para reservar",
-    signGateReserveLine: "Reserva una mesa en unos toques.",
-    signGateOffersTitle: "Inicia sesión para obtener esta oferta",
-    signGateOffersLine: "Compra crédito en este lugar y obtén el bono encima.",
-    signGatePayTitle: "Inicia sesión para pagar",
-    signGatePayLine: "Paga la cuenta desde tu teléfono en la mesa.",
-    signGateSocialTitle: "Inicia sesión para ver a la gente",
-    signGateSocialLine: "Mira quién va a dónde y qué le gusta.",
-    signGateGiftTitle: "Inicia sesión para tomar tu crédito",
-    signGateGiftLine: "Un amigo te envió crédito. Inicia sesión para quedártelo.",
-    signGatePlainTitle: "Inicia sesión para continuar",
-    signGatePlainLine: "Dale me gusta a lugares, reserva mesas y obtén ofertas.",
     stateOpen: "Abierto",
     stateClosed: "Cerrado",
     stateOpenUntil: "Abierto hasta las {time}",

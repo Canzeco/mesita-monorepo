@@ -29,17 +29,6 @@ export type StripeState =
   | "Restricted"
   | "New owner";
 
-export const STRIPE_STATES: readonly StripeState[] = [
-  "None",
-  "Onboarding",
-  "In review",
-  "Connected",
-  "Action needed",
-  "Payouts paused",
-  "Restricted",
-  "New owner",
-];
-
 export type StripeStageKey =
   | "none"
   | "onboarding"

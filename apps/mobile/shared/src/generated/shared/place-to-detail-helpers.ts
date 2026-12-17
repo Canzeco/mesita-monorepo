@@ -36,25 +36,6 @@ function hasDigit(s: string): boolean {
   return /\d/.test(s);
 }
 
-// Best-effort neighborhood (colonia) pulled from a Mexican-style formatted
-// address — "Street, Colonia, NNNNN City, State" — by grabbing the segment
-// immediately before the 5-digit postal code. Any candidate containing a
-// digit is rejected, which filters out the street/building lines that
-// sometimes sit there ("Av Lázaro Cárdenas 2400-Piso 2"). US-style
-// addresses carry no colonia and yield undefined so callers fall back to
-// city. Heuristic by design — a clean value or nothing, never garbage.
-// Shared so the card (enrich-overview) and the detail page derive the
-// same neighborhood.
-export function neighborhoodFromAddress(
-  address: string | undefined,
-): string | undefined {
-  if (!address) return undefined;
-  const match = address.match(/,\s*([^,]+?),\s*\d{5}\s/);
-  const candidate = match?.[1]?.trim();
-  if (!candidate || hasDigit(candidate)) return undefined;
-  return candidate;
-}
-
 const DAY_ORDER = [
   "monday",
   "tuesday",
