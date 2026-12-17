@@ -18,6 +18,6 @@ A signed-in guest can **report** the member behind any Social event, with the fl
 
 ## Both
 
-- If no event matches the place, kind and time, both answer 404.
+- If no event matches the place, kind and time, both answer 404. A bad `place_id`, `kind` or `at` is 400, and a failed lookup 500.
 - The test guest's blocks and reports answer ok and are not stored.
 - Both tables are reachable only by Edge Functions.
