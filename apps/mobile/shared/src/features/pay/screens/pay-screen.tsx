@@ -77,8 +77,6 @@ export function PayScreen({
   const bidsOn = BIDS_SOON || !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
-  // Coming soon until the server opens sending (MESITA-7151, Pato).
-  const giftLine = t(credits.data?.canSend ? "pay.tile.gift" : "bids.soon.soon");
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
   const ticking = focused && (!!bill || !!live || landing);
   useEffect(() => {
@@ -147,7 +145,8 @@ export function PayScreen({
           {bidsOn ? (
             <CreditTile
               title={t("bids.tile")}
-              line={t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}
+              line={t("bids.tileLine")}
+              tag={BIDS_SOON ? t("bids.soon.tag") : undefined}
               wash={colors.bidWash}
               ink="bidInk"
               soft="bidInkSoft"
@@ -158,7 +157,7 @@ export function PayScreen({
           <CreditTile
             testID="gift-credits"
             title="Gift Credits"
-            line={giftLine}
+            line={t("pay.tile.gift")}
             wash={colors.giftWash}
             ink="giftInk"
             soft="giftInkSoft"
@@ -241,7 +240,8 @@ export function PayScreen({
 }
 
 /** Buy, Bid or Gift Credits (MESITA-7232): a third of the row, its circle
- *  over its name and one short line, all three the same height. */
+ *  over its name and what it does, all three the same height. `tag` is a
+ *  small white pill on the circle: Soon, on Bid Credits (Pato). */
 function CreditTile({
   title,
   line,
@@ -249,6 +249,7 @@ function CreditTile({
   ink,
   soft,
   mark,
+  tag,
   onPress,
   testID,
 }: {
@@ -258,6 +259,7 @@ function CreditTile({
   ink: "prepayInk" | "bidInk" | "giftInk";
   soft: "prepayInkSoft" | "bidInkSoft" | "giftInkSoft";
   mark: ReactNode;
+  tag?: string;
   onPress: () => void;
   testID?: string;
 }) {
@@ -265,11 +267,18 @@ function CreditTile({
     <Pressable
       accessibilityRole="button"
       testID={testID}
-      accessibilityLabel={`${title}. ${line}`}
+      accessibilityLabel={tag ? `${title}. ${tag}. ${line}` : `${title}. ${line}`}
       onPress={onPress}
       style={({ pressed }) => [styles.creditTile, { backgroundColor: wash }, pressed && pressedStyle]}
     >
-      <View style={[styles.mark, { backgroundColor: colors[ink] }]}>{mark}</View>
+      <View style={[styles.mark, { backgroundColor: colors[ink] }]}>
+        {mark}
+        {tag ? (
+          <View style={[styles.tag, { borderColor: wash }]}>
+            <Text role="button" tone={ink} numberOfLines={1}>{tag}</Text>
+          </View>
+        ) : null}
+      </View>
       <Text role="payLine" tone={ink} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       <Text role="small" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
     </Pressable>
@@ -437,6 +446,7 @@ const styles = StyleSheet.create({
   billLine: { color: colors.billInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
+  tag: { position: "absolute", top: -8, left: 28, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
   pair: { flexDirection: "row", gap: space.sm },
   creditTile: { flex: 1, minWidth: 0, minHeight: 140, borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: 6, gap: space.xs, alignItems: "center" },
   halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },

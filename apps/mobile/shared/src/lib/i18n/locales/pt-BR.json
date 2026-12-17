@@ -207,9 +207,9 @@
       "pending": "{{amount}} pendente"
     },
     "tile": {
-      "gift": "Envie créditos a um amigo",
+      "gift": "Envie um presente a um amigo",
       "pay": "Dinheiro, cartão ou créditos",
-      "prepay": "Ganhe um bônus",
+      "prepay": "Faça Prepay e ganhe um bônus",
       "seeBill": "Ver sua conta"
     },
     "wallet": {
@@ -1856,7 +1856,7 @@
   },
   "bids": {
     "tile": "Bid Credits",
-    "tileLine": "Os lugares competem",
+    "tileLine": "Os lugares competem por você",
     "amount": "Valor",
     "sendTo": "Enviar para",
     "sendToEmpty": "Nenhum lugar ainda",
@@ -2003,6 +2003,7 @@
     },
     "soon": {
       "soon": "Em breve",
+      "tag": "Em breve",
       "title": "Bid Credits chega em breve",
       "lede": "Num leilão holandês, o preço começa alto e vai caindo até alguém dizer “sim”. Aqui, o que cai é o seu bônus: começa em 50%, cai 1 ponto a cada 2 minutos e chega a 20% ao completar a hora. O primeiro lugar a aceitar ganha e, se ninguém aceitar, você não paga nada.",
       "youPay": "Você paga",
