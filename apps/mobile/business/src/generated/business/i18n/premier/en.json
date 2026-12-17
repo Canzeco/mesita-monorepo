@@ -51,18 +51,18 @@
   "oneYear": "One payment. It doesn't renew.",
   "feat": {
     "free": {
-      "1": "Your profile: photos, menu, hours and reviews",
-      "2": "Shown on Home, Search and the Map",
-      "3": "Ranked like every other place",
+      "1": "Your profile",
+      "2": "On Home, Search and the Map",
+      "3": "Normal ranking",
       "4": "Reservations",
-      "5": "Guest payments: bills, vouchers and bids",
-      "6": "Activity: customers, views, visits and payouts",
+      "5": "Guest payments",
+      "6": "Activity",
       "7": "Your team"
     },
     "pro": {
       "1": "Everything in Free",
-      "2": "High visibility on Home and Search",
-      "3": "Marked Promoted to guests"
+      "2": "Higher on Home and Search",
+      "3": "Premier tag"
     },
     "max": {
       "1": "Everything in Premier",

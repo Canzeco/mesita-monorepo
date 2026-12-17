@@ -105,7 +105,7 @@ function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolea
   const tone = location
     ? locationTypeLabel(row.locationType)
     : row.premier
-      ? t("place.promoted")
+      ? t("place.premierTag")
       : row.onMesita
         ? t("search.results.basicProfile")
         : t("search.results.noProfile");

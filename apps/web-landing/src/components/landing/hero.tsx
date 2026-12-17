@@ -124,7 +124,7 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
               Ad
             </span>
             <span className="text-[13px] leading-tight font-semibold">
-              {h.promoted}
+              {h.premierTag}
               <span className="text-muted-foreground block text-[11px] font-medium">
                 {h.highest}
               </span>

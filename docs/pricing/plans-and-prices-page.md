@@ -1,11 +1,11 @@
 # Plans and prices
 
-`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Add a place** (US$20, one time, for a place Mesita does not list yet) and **Premier** (US$200 a year, "US$16.67 a month, charged yearly", shown higher, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
+`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Add a place** (US$20, one time, for a place Mesita does not list yet) and **Premier** (US$200 a year, "US$16.67 a month, charged yearly", shown higher, with a Premier tag). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
 
 ## The plans
 
 - **Add a place**, US$20 one time (MESITA-6951): adds a place Mesita does not list yet; it shows up as usual.
-- **Premier**, US$200 a year ("US$16.67 a month, charged yearly"): shows up higher on Home and the Map, marked Promoted.
+- **Premier**, US$200 a year ("US$16.67 a month, charged yearly"): shows up higher on Home and the Map, with a Premier tag.
 
 Max is not shown: Premier is one plan.
 
@@ -15,7 +15,7 @@ No multiplier or score is named; the outcomes are said in plain words. What Prem
 
 - The route sits outside the guest web's `(guest)` group, like `/terms`, so it answers whatever the guest web switch (`GUEST_WEB`) says.
 - The footer's "Plans and prices" links it, as does a line under the Pricing table on the About page (`src/components/landing/pricing.tsx`); the sitemap lists it (`src/lib/sitemap-static.ts`).
-- Language: `?lang=en|es-MX|pt-BR` when given (a shareable link), else the request's `Accept-Language`, else English. Product names stay English in every language; Promoted reads Promocionado and Promovido.
+- Language: `?lang=en|es-MX|pt-BR` when given (a shareable link), else the request's `Accept-Language`, else English. Product names stay English in every language.
 
 ## What it says
 

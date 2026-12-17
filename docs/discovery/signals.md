@@ -42,4 +42,4 @@ The Google numbers come from `place_google` (`google_stars_overall`, `google_rev
 - **Organic lanes lock the exponent at 0**, so a plan never buys a higher organic rank. Inorganic lanes carry a positive exponent, so in the ad slots a paid place outranks an unpaid one at a similar distance while distance still decides among equals.
 - It never saves a place from a gate, and Name and Deep do not read it. Nothing reorders after the score.
 - On the wire the readout is called `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map), and it holds the Premier factor.
-- Every Premier place reads **Promoted** wherever it shows. What owners buy, renewals and the mark itself are [Premier](../premier/README.md).
+- Every Premier place reads **Premier** wherever it shows. What owners buy, renewals and the mark itself are [Premier](../premier/README.md).

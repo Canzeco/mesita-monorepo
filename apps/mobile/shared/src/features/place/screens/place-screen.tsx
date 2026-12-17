@@ -177,12 +177,12 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
           </View>
           <View style={styles.facts}>
             {/* PREMIER (MESITA-5095): the cards' gold, a black edge and a
-                black seal with a white tick, the word "Promoted" in ink
+                black seal with a white tick, the word "Premier" in ink
                 (MESITA-6389, was "Premier"). */}
             {isPremierPlace(place) ? (
               <View style={[styles.fact, styles.premierFact]}>
                 <PremierSeal size={16} color={colors.premierInk} check={colors.onInk} />
-                <Text role="chip" tone="premierInk">{t("place.promoted")}</Text>
+                <Text role="chip" tone="premierInk">{t("place.premierTag")}</Text>
               </View>
             ) : null}
             {/* The web's facts (profile-summary.tsx): an outlined box, the
