@@ -19,12 +19,18 @@ export type AnalyticsRow = [label: string, value: string, note?: string | null, 
 /** Exactly four, so every Monitor page reads the same. */
 export type FourNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow, AnalyticsRow];
 
+/** Views and Likes have fewer (MESITA-7262): each says only its own. */
+export type FewerNumbers = [AnalyticsRow, AnalyticsRow] | [AnalyticsRow, AnalyticsRow, AnalyticsRow];
+
+/** Columns from `xl`; below it two by two, an odd first cell taking the row. */
+const COLS = { 2: "", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" } as const;
+
 export const count = (n: number) => n.toLocaleString("en-US");
 
-export function AnalyticsCard({ rows }: { rows: FourNumbers }) {
+export function AnalyticsCard({ rows }: { rows: FourNumbers | FewerNumbers }) {
   return (
     <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
-      <dl className="-mr-px -mb-px grid grid-cols-2 xl:grid-cols-4">
+      <dl className={cn("-mr-px -mb-px grid grid-cols-2", COLS[rows.length], rows.length === 3 && "max-xl:[&>*:first-child]:col-span-2")}>
         {rows.map(([label, value, note, ink]) => (
           <div key={label} className="border-hairline flex min-w-0 flex-col gap-1.5 border-r border-b p-4 sm:px-6 sm:py-5.5">
             <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>

@@ -66,6 +66,16 @@ Deno.test("reschedule: the read takes the booking log, and the patch keeps it fo
   assertEquals(patch.state, "pending");
 });
 
+Deno.test("reschedule: the window is the one picked with the move; a build that sends none asks the exact time", () => {
+  const at = "2026-12-11T02:00:00.000Z";
+  const window = (r: RescheduleRow, terms: Parameters<typeof reschedulePatch>[1]) =>
+    reschedulePatch(r, terms, 0, "2026-12-04").time_window_minutes;
+  assertEquals(window(row({ state: "confirmed" }), { reserved_at: at, time_window_minutes: 60 }), 60);
+  assertEquals(window(row(), { reserved_at: at }), 0);
+  assertEquals(window(row({ state: "confirmed" }), { party_size: 4 }), 0);
+  assertEquals(window(row(), { party_size: 4 }), undefined);
+});
+
 /** One ticket as the three tables hold it; reservation_write checks the
  *  guards against it under the "lock" and applies the parts. */
 function fakeTicket(read: RescheduleRow) {

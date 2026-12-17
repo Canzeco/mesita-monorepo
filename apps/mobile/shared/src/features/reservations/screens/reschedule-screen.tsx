@@ -17,20 +17,22 @@ import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { space } from "@/theme";
 
-import { rescheduleChanges, updateReservation } from "../api";
+import { rescheduleChanges, type ReserveWindow, updateReservation } from "../api";
 import { Box } from "../components/box";
 import { PeoplePicker } from "../components/people-picker";
 import { WhenPicker } from "../components/when-picker";
+import { WindowPicker } from "../components/window-picker";
 import { canRescheduleNow } from "../notes";
 import { reservationKeys, useReservation } from "../queries";
 import { buildDateOptions, parseHoursTable, resolveSlot } from "../slots";
 import { whenLine } from "../when";
 
-/** Move a table. It stays until the place says yes. */
+/** Move a table, asking all that Reserve asks (Pato, MESITA-7256): day, time,
+ *  how flexible, people and the note. It stays until the place says yes. */
 export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => void }) {
   const t = useT();
   const [now] = useState(() => Date.now());
-  const [picked, setPicked] = useState<{ date: string; time: string; party: string; notes: string } | null>(null);
+  const [picked, setPicked] = useState<{ date: string; time: string; party: string; notes: string; window: ReserveWindow } | null>(null);
   // A catalog key (MESITA-5833), read on screen.
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,8 +59,9 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   // The note moves with the table (the deleted web guest app's chooseReschedule, MESITA-6292):
   // seeded from the booking, sent only when it changed.
   const notes = picked?.notes ?? row?.notes ?? "";
-  const choose = (next: Partial<{ date: string; time: string; party: string; notes: string }>) =>
-    setPicked({ date, time, party, notes, ...next });
+  const window = picked?.window ?? row?.windowMinutes ?? 30;
+  const choose = (next: Partial<{ date: string; time: string; party: string; notes: string; window: ReserveWindow }>) =>
+    setPicked({ date, time, party, notes, window, ...next });
 
   const send = async () => {
     setError(null);
@@ -69,7 +72,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
     }
     // ONLY WHAT CHANGED (the deleted web guest app's rescheduleChanges): an untouched table
     // sends nothing, and the button waits.
-    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: placeInstantIso(date, time, tz), party: size, notes }) : null;
+    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes, windowMinutes: row.windowMinutes, held: row.state === "confirmed" }, { reservedAt: placeInstantIso(date, time, tz), party: size, notes, windowMinutes: window }) : null;
     if (!changes) return;
     setBusy(true);
     try {
@@ -103,7 +106,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       ? t("bookings.reserve.noTimesLeft")
       : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time: slotClock(time) });
   const place = row.placeName || t("bookings.reserve.thePlace");
-  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes }) === null;
+  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes, windowMinutes: row.windowMinutes, held: row.state === "confirmed" }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes, windowMinutes: window }) === null;
   return (
     <Screen
       header={<TaskHeader title={title} line={place} back={onDone} />}
@@ -116,6 +119,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
     >
       <Box title={t("bookings.reschedule.now", { when: whenLine(row.when, tz ?? row.timezone) })} line={t("bookings.reschedule.explain", { place })} />
       <WhenPicker options={options} hours={hours} tz={tz} date={date} time={time} onPick={choose} />
+      {time ? <WindowPicker time={time} value={window} onChange={(next) => choose({ window: next })} /> : null}
       <PeoplePicker party={size} notes={notes} maxNotes={500} onParty={(n) => choose({ party: String(n) })} onNotes={(next) => choose({ notes: next })} />
     </Screen>
   );

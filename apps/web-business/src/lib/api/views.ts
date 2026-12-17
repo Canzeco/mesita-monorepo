@@ -62,16 +62,21 @@ export type PlaceViewEvent = {
   };
 };
 
+/** The two pages over the log (MESITA-7262): Views is opens and shares. */
+export type ViewsList = "views" | "likes";
+
 export type PlaceViewsLog = { events: PlaceViewEvent[]; next: string | null };
 
 export async function listPlaceViewsLog(
   placeId: string,
+  list: ViewsList,
   before?: string,
   customer?: string | null,
   period?: MonitorPeriod | null,
 ): Promise<Result<PlaceViewsLog>> {
   const r = await efInvoke<PlaceViewsLog>("business-place-views-log-list", {
     place_id: placeId,
+    list,
     ...(period ? { period } : {}),
     ...(before ? { before } : {}),
     ...(customer ? { customer } : {}),

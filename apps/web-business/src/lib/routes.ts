@@ -30,7 +30,7 @@ export const ADD_PLACE = "/add";
 // Preview is a modal on Profile (MESITA-3136). All is the one page listing
 // every product, current and future (MESITA-3238).
 // Payments (MESITA-3296) holds the place's Stripe account and money switches.
-// Operations is Views · Visits · Vouchers · Gifts · Money
+// Operations is Views · Likes · Visits · Vouchers · Gifts · Money
 // (MESITA-3301, MESITA-3308; the ticket kinds, MESITA-4487). Visits is a page, not the MESITA-3202 log.
 // No Wallet (MESITA-3391, Pato: "wallet is for consumers, not for
 // businesses"): credits are the guest's, and
@@ -49,19 +49,19 @@ export const ADD_PLACE = "/add";
 // Bids is the live page, the menu's first row; past bids and their numbers are
 // Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
-export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
+export const PLACE_TABS = ["bids", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the pills under its header move
  *  between them, as Profile's do (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): the live bids and Activity's money lists. Until then each
- *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers and Views are open from day one (Pato,
- *  2026-12-17, MESITA-7223). */
+ *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers, Views and Likes are open from day
+ *  one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */

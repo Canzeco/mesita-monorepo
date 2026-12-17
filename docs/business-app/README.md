@@ -17,7 +17,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your Google email, Sign out, Language, your places, Open Mesita |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
-| `/places/<id>/activity/views` | Activity › Views | team | Every open, like and share of the place |
+| `/places/<id>/activity/views` | Activity › Views | team | Every open and share of the place |
+| `/places/<id>/activity/likes` | Activity › Likes | team | Every like of the place |
 | `/places/<id>/activity/visits` | Activity › Visits | team | Bills and how they were paid |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |
 | `/places/<id>/bids` | Bids | team (viewers cannot Accept) | Live bids, waiting for an answer (flag `bids`); where a place opens |

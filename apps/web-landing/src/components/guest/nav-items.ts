@@ -3,8 +3,8 @@ import { AppWindow, CirclePlus, Compass, Gift, Smartphone } from "lucide-react";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · Consumers ·
-// Businesses, with Referrals after Add while it is open (MESITA-7215). The
+// THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · Consumers App ·
+// Business Portal (Pato, MESITA-7264), with Referrals after Add while it is open (MESITA-7215). The
 // wide side bar draws the same list (shell/SideBar).
 // Consumers opens /app, the Consumers page with Get the app's QR; the web
 // never signs anyone in.

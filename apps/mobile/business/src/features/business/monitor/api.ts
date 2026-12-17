@@ -268,11 +268,14 @@ export type ViewEvent = z.infer<typeof viewEvent>;
 const viewsLog = z.object({ events: z.array(viewEvent).catch([]), next: z.string().nullish().catch(null) });
 export type ViewsLog = z.infer<typeof viewsLog>;
 
-/** business-place-views-log-list: who viewed, liked or shared, 30 a page. */
-export async function listViewsLog(placeId: string, customer: string | null, before?: string | null, period?: MonitorPeriod | null): Promise<ViewsLog> {
+/** The two pages over the log (MESITA-7262): Views is opens and shares. */
+export type ViewsList = "views" | "likes";
+
+/** business-place-views-log-list: who viewed and shared, or who liked, 30 a page. */
+export async function listViewsLog(placeId: string, list: ViewsList, customer: string | null, before?: string | null, period?: MonitorPeriod | null): Promise<ViewsLog> {
   return callBusiness(
     "business-place-views-log-list",
-    { place_id: placeId, ...(before ? { before } : {}), ...(customer ? { customer } : {}), ...(period ? { period } : {}) },
+    { place_id: placeId, list, ...(before ? { before } : {}), ...(customer ? { customer } : {}), ...(period ? { period } : {}) },
     viewsLog,
   );
 }

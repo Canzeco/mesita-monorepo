@@ -16,7 +16,7 @@ import { pendingUntil } from "./reservation-negotiation.ts";
 /** The flat columns the guest's list reads (call and change fields come from
  *  reservation_calls / reservation_changes, MESITA-5451). */
 const LIST_COLUMNS =
-  "id, reserved_at, party_size, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of, end_reason";
+  "id, reserved_at, party_size, time_window_minutes, state, reference_code, notes, confirmed_at, cancelled_at, created_at, place_id, attempts_state, next_attempt_at, call_attempts, consumer_notify, consumer_confirmed_at, alternatives, reported_verdict, guest_first_name, guest_last_name, confirmed_terms, change_state, change_reserved_at, change_party_size, change_note, change_expires_at, cancelled_by, modification_of, end_reason";
 
 const TERMINAL_STATES = [
   "declined",

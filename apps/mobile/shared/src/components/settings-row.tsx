@@ -29,6 +29,7 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
 export function SettingsRow({
   icon,
   mark,
+  bare = false,
   label,
   sub,
   badge,
@@ -39,6 +40,8 @@ export function SettingsRow({
   /** A brand mark in the chip instead of `icon` (Share's channel rows,
    *  the deleted web guest app's CHANNEL_MARKS): only the mark carries colour. */
   mark?: ReactNode;
+  /** The mark is a whole app icon: no grey chip behind it. */
+  bare?: boolean;
   label: string;
   sub?: string;
   badge?: string;
@@ -48,7 +51,7 @@ export function SettingsRow({
 }) {
   const body = (
     <>
-      <View style={styles.chip}>
+      <View style={[styles.chip, bare && styles.bare]}>
         {mark ?? <Icon strokeWidth={2.25} name={icon} size={18} />}
       </View>
       <View style={styles.copy}>
@@ -76,6 +79,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.border, opacity: 0.6, marginHorizontal: -space.lg },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44 },
   chip: { width: 36, height: 36, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  bare: { backgroundColor: "transparent" },
   copy: { flex: 1, gap: 2 },
   title: { flexDirection: "row", alignItems: "center", gap: space.xs },
   badge: { backgroundColor: colors.fill, borderRadius: radius.panel, paddingHorizontal: space.xs },

@@ -17,8 +17,6 @@ export default function Route() {
     time?: string;
     party?: string;
     notes?: string;
-    firstName?: string;
-    lastName?: string;
     /** Mesita One Checkout's return id (MESITA-6289). */
     plan?: string;
   }>();
@@ -32,8 +30,6 @@ export default function Route() {
     time: one(params.time),
     party: one(params.party) || "2",
     notes: one(params.notes),
-    firstName: one(params.firstName),
-    lastName: one(params.lastName),
   };
   return (
     <ReserveScreen

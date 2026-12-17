@@ -1,9 +1,10 @@
 // Supabase Edge Function — consumer-reservation-update (product caller)
 //
-// The guest RESCHEDULES their own reservation from the app — new slot, party
-// size, or note:
+// The guest RESCHEDULES their own reservation from the app — new slot, how
+// flexible it is, party size, or note:
 //
-//   { reservation_id, reserved_at?: ISO, party_size?: number, notes?: string }
+//   { reservation_id, reserved_at?: ISO, party_size?: number, notes?: string,
+//     time_window_minutes?: 0|30|60 }
 //
 // New terms mean the place has to agree again, so this resets the ticket to
 // the start of the lifecycle (back to `booking`) and re-fires the call engine:

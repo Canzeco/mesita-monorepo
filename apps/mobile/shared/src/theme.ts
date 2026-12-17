@@ -41,9 +41,10 @@ export const colors = {
   /** The map's box while the tiles load (the web's #cdeec4, MESITA-6357). */
   mapLoading: "#cdeec4",
   /** The handle's mark (MESITA-5296, 5341): a white ✓ on black verified,
-   *  a white ? on grey (the web's neutral-400) not verified. */
+   *  a white ? on dark grey not verified (Pato, MESITA-7256: the light grey
+   *  read as off). */
   instagramVerified: "#000000",
-  instagramNotVerified: "#a3a3a3",
+  instagramNotVerified: "#5d5d5d",
 
   /** Share's channel marks (the deleted web guest app's channel-icons.tsx): only the mark
    *  carries the channel's own colour, the chip around it stays grey. */
@@ -202,6 +203,15 @@ export const colors = {
   googleGreen: "#34a853",
   googleBlue: "#4285f4",
   // The card networks' own marks (card-mark.tsx, MESITA-7134).
+  /** Google Calendar's and Outlook's own icon colours (calendar-mark.tsx). */
+  googleCalendarInk: "#1a73e8",
+  googleBlueDeep: "#1967d2",
+  googleGreenDeep: "#188038",
+  outlookFront: "#0078d4",
+  outlookBlue: "#28a8ea",
+  outlookSky: "#50d9ff",
+  outlookDeep: "#0364b8",
+  outlookNight: "#14447d",
   visa: "#1434cb",
   mastercardRed: "#eb001b",
   mastercardYellow: "#f79e1b",
@@ -538,6 +548,9 @@ export const type = {
   tag: { ...text.label, fontWeight: weight.semibold },
   meta: { ...text.meta, fontWeight: weight.semibold },
   numeric: { ...text.base, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
+  /** Apple Calendar's icon: the weekday over the day (calendar-mark.tsx). */
+  calendarWeekday: { fontFamily, fontSize: 7, lineHeight: 8, fontWeight: weight.semibold },
+  calendarDay: { fontFamily, fontSize: 15, lineHeight: 16, fontWeight: weight.normal },
   code: { ...text.lg, fontWeight: weight.normal, letterSpacing: 9 },
   /** A Buy Credits tier box's two lines, tight to fit its 44px row (MESITA-5263; the web's text-sm / text-lg leading-none). */
   // The Buy Credits tier boxes, the web's text-xs over text-base (MESITA-5278).
