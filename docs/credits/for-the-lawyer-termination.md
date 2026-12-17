@@ -11,7 +11,7 @@ What it does, and how it differs from what is built today:
 - **One natural person owes the debt,** personally and in full (Pato, 2026-12-17, MESITA-7241). Today's app has the restaurant's owner sign for the place, with no personal debt.
 - **No company is named.** The contract says it does not release the company that runs the restaurant.
 - **The person signs through Docusign,** which also checks their ID and a selfie. Today's signature is Mesita's own.
-- **The limit is US$10,000** per restaurant, the bonus included.
+- **The limit is US$10,000** per restaurant, the bonus included. It is the same for every restaurant at the start and can change later: Mesita may lower it alone, and raising it needs a short signed amendment (clauses 4.3 and 4.4).
 
 **The guest terms** are written too: [Spanish](draft-guest-terms-spanish.md) and [English](draft-guest-terms-english.md) (Pato, 2026-12-17, MESITA-7246). Send them with the contract. They say the restaurant sells the credit and owes it, and that Mesita does not owe it, guarantee it or pay it.
 

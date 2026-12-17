@@ -9,6 +9,15 @@ The Credit Account is the credits agreement between a place and Mesita. Each own
 - A place already signed at the current version answers `already_signed` before Stripe is read.
 - Signing never turns any offer on. That is the owner's next switch.
 
+### The planned order (not built)
+
+Pato's outline for the new onboarding (2026-12-17, MESITA-7243). Today Stripe comes first and the signature is Mesita's own.
+
+1. **Contract.** One person proves who they are and signs through Docusign.
+2. **Stripe.** They connect the account that receives the money.
+3. **Credit limit.** Mesita gives US$10,000, the same for every place. There is nothing to choose or ask for.
+4. **Turn on Commerce.** The place starts to sell.
+
 ## What the signature brings
 
 One credit line of **US$10,000**, live at once, for this place only; another branch signs its own account and gets its own. In a place that does not sell in US dollars the amount is converted once, at the European Central Bank's rate of the day of the signature, and never changes: at MX$18 a dollar, MX$180,000.
@@ -30,7 +39,7 @@ One credit line of **US$10,000**, live at once, for this place only; another bra
 
 `business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited. The row names the Commerce account it was signed for, and each account has at most one live signature: when a new account opens, the place reads as unsigned and the owner signs again.
 
-The in-app signature is the signature. There is no DocuSign: it waits on the lawyer's text and an account.
+The in-app signature is the signature. There is no Docusign in the app: it waits on the lawyer's text and a developer account.
 
 ## A new owner
 
