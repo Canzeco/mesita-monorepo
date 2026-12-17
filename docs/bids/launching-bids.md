@@ -10,7 +10,7 @@ Open them in one city first, once about 20 places there sell vouchers and answer
 
 ## What a guest sees today
 
-- **Pay** shows the blue Bid Credits tile marked Coming soon. No place profile shows it.
+- **Pay** shows the blue Bid Credits tile marked Soon. No place profile shows it.
 - **A tap** opens How it works (`/pay/bid-soon`), which ends in **Tell me when it's ready**. One press saves the guest; the page then says "You're on the list" and the button becomes Got it, on every device of theirs.
 - **Places see nothing about bids**: no menu row, no push, no promo.
 

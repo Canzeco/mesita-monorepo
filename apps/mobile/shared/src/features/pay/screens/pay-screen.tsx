@@ -77,8 +77,6 @@ export function PayScreen({
   const bidsOn = BIDS_SOON || !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
-  // Coming soon until the server opens sending (MESITA-7151, Pato).
-  const giftLine = t(credits.data?.canSend ? "pay.tile.gift" : "bids.soon.soon");
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
   const ticking = focused && (!!bill || !!live || landing);
   useEffect(() => {
@@ -90,9 +88,9 @@ export function PayScreen({
   return (
     <View style={styles.page}>
       {/* THE PAY PAGE (MESITA-6779; E2, MESITA-6985): no header, a white page
-          from the status bar down. The grey Method and Tickets half tiles,
-          a live bid, Pay Bill (See your bill while a bill is open), Buy
-          Credits beside Bid Credits, then the grey My Credits box. */}
+          all the way. Pay Bill (See your bill while a bill is open) at
+          the very top, a live bid, Buy, Bid and Gift Credits in three, then
+          the grey Method and Tickets half tiles and the grey My Credits box. */}
       {/* THE PAGE IS ONE SCREEN TALL (MESITA-6986): the content takes the
           scroller's own height, so the Credits box ends above the tab bar
           and its rows scroll inside it. A screen too short for the tiles
@@ -100,13 +98,30 @@ export function PayScreen({
       <ScrollView
         style={styles.body}
         onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
-        contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + space.sm }, pageHeight >= 560 ? { height: pageHeight } : null]}
+        alwaysBounceVertical={false}
+        contentContainerStyle={[styles.bodyContent, pageHeight >= 560 ? { height: pageHeight } : null]}
       >
-        {/* E2 (MESITA-6985): Method and Tickets first, above Pay Bill. */}
-        <View style={styles.pair}>
-          <MethodTile focused={focused} onPress={onMethod} />
-          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
-        </View>
+        {/* ONE OVER THREE (Pato, MESITA-7232): Pay Bill touches the top and
+            both sides of the screen, its rose behind the status bar; then
+            Buy, Bid and Gift Credits side by side. */}
+        <Pressable
+          accessibilityRole="button"
+          testID="pay-bill"
+          accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
+          onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
+          style={({ pressed }) => [styles.tileBill, { paddingTop: insets.top + space.sm }, pressed && styles.billPressed]}
+        >
+          <View style={[styles.mark, { backgroundColor: colors.wine }]}>
+            <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
+          </View>
+          <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
+          <Text role="small" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
+            {bill
+              ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
+              : t("pay.tile.pay")}
+          </Text>
+          {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
+        </Pressable>
         {live && bids.data ? (
           <LiveBidRow
             time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
@@ -114,72 +129,44 @@ export function PayScreen({
             onPress={onBid}
           />
         ) : null}
-        {/* TWO BY TWO (MESITA-7151, Pato): what goes out on top, Pay Bill and
-            Gift Credits; what comes in below, Buy Credits and Bid Credits.
-            Gift Credits steps aside for an open bill, whose lines need the
-            whole row. */}
         <View style={styles.pair}>
-          <Pressable
-            accessibilityRole="button"
-            testID="pay-bill"
-            accessibilityLabel={bill ? `${t("pay.tile.seeBill")}, ${bill.place.name ?? t("pay.pending.yourBill")}` : t("pay.payBill")}
-            onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
-            style={({ pressed }) => [styles.tile, styles.half, styles.tileBill, pressed && pressedStyle]}
-          >
-            <View style={[styles.mark, { backgroundColor: colors.wine }]}>
-              <Icon strokeWidth={2.25} name="qr" size={26} color={colors.paper} />
-            </View>
-            <Text role="payTitle" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
-            <Text role="small" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
-              {bill
-                ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
-                : t("pay.tile.pay")}
-            </Text>
-            {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
-          </Pressable>
-          {!bill ? (
-            <Pressable
-              accessibilityRole="button"
-              testID="gift-credits"
-              accessibilityLabel={`Gift Credits. ${giftLine}`}
-              onPress={onGift}
-              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.giftWash }, pressed && pressedStyle]}
-            >
-              <View style={[styles.mark, { backgroundColor: colors.giftInk }]}>
-                <Icon strokeWidth={2.25} name="gift" size={26} color={colors.paper} />
-              </View>
-              <Text role="payTitle" tone="giftInk" numberOfLines={1}>Gift Credits</Text>
-              <Text role="small" tone="giftInkSoft" numberOfLines={2} style={styles.centered}>{giftLine}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <View style={styles.pair}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Buy Credits. ${t("pay.tile.prepay")}`}
+          <CreditTile
+            title="Buy Credits"
+            line={t("pay.tile.prepay")}
+            wash={colors.prepayWash}
+            ink="prepayInk"
+            soft="prepayInkSoft"
+            mark={<Text role="title" tone="paper" style={styles.percent}>%</Text>}
             onPress={() => onList("prepay")}
-            style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.prepayWash }, pressed && pressedStyle]}
-          >
-            <View style={[styles.mark, { backgroundColor: colors.prepayInk }]}>
-              <Text role="title" tone="paper" style={styles.percent}>%</Text>
-            </View>
-            <Text role="payTitle" tone="prepayInk" numberOfLines={1}>Buy Credits</Text>
-            <Text role="small" tone="prepayInkSoft" numberOfLines={2} style={styles.centered}>{t("pay.tile.prepay")}</Text>
-          </Pressable>
+          />
           {bidsOn ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t("bids.tile")}. ${t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}`}
+            <CreditTile
+              title={t("bids.tile")}
+              line={t("bids.tileLine")}
+              tag={BIDS_SOON ? t("bids.soon.tag") : undefined}
+              wash={colors.bidWash}
+              ink="bidInk"
+              soft="bidInkSoft"
+              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.paper} />}
               onPress={onBid}
-              style={({ pressed }) => [styles.tile, styles.half, { backgroundColor: colors.bidWash }, pressed && pressedStyle]}
-            >
-              <View style={[styles.mark, { backgroundColor: colors.bidInk }]}>
-                <Icon strokeWidth={2.25} name="gavel" size={26} color={colors.paper} />
-              </View>
-              <Text role="payTitle" tone="bidInk" numberOfLines={1}>{t("bids.tile")}</Text>
-              <Text role="small" tone="bidInkSoft" numberOfLines={2} style={styles.centered}>{t(BIDS_SOON ? "bids.soon.soon" : "bids.tileLine")}</Text>
-            </Pressable>
+            />
           ) : null}
+          <CreditTile
+            testID="gift-credits"
+            title="Gift Credits"
+            line={t("pay.tile.gift")}
+            wash={colors.giftWash}
+            ink="giftInk"
+            soft="giftInkSoft"
+            mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.paper} />}
+            onPress={onGift}
+          />
+        </View>
+        {/* Method and Tickets under the credit tiles, over My Credits (Pato,
+            MESITA-7232): the colors together on top, the grey below. */}
+        <View style={styles.pair}>
+          <MethodTile focused={focused} onPress={onMethod} />
+          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
         </View>
         <View style={styles.box}>
           <View style={styles.boxHead}>
@@ -252,6 +239,52 @@ export function PayScreen({
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+/** Buy, Bid or Gift Credits (MESITA-7232): a third of the row, its circle
+ *  over its name and what it does, all three the same height. `tag` is a
+ *  small white pill on the circle: Soon, on Bid Credits (Pato). */
+function CreditTile({
+  title,
+  line,
+  wash,
+  ink,
+  soft,
+  mark,
+  tag,
+  onPress,
+  testID,
+}: {
+  title: string;
+  line: string;
+  wash: string;
+  ink: "prepayInk" | "bidInk" | "giftInk";
+  soft: "prepayInkSoft" | "bidInkSoft" | "giftInkSoft";
+  mark: ReactNode;
+  tag?: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      testID={testID}
+      accessibilityLabel={tag ? `${title}. ${tag}. ${line}` : `${title}. ${line}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.creditTile, { backgroundColor: wash }, pressed && pressedStyle]}
+    >
+      <View style={[styles.mark, { backgroundColor: colors[ink] }]}>
+        {mark}
+        {tag ? (
+          <View style={[styles.tag, { borderColor: wash }]}>
+            <Text role="button" tone={ink} numberOfLines={1}>{tag}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text role="payLine" tone={ink} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+      <Text role="small" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
+    </Pressable>
   );
 }
 
@@ -408,16 +441,18 @@ const styles = StyleSheet.create({
   bodyContent: { flexGrow: 1, paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.sm },
   live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
-  // The three money tiles: 183 tall, a 56 circle over a bold name and a line.
-  tile: { minHeight: 152, borderRadius: radius.panel, padding: space.lg, gap: space.xs, alignItems: "center", justifyContent: "center" },
+  // Pay Bill: a 48 circle over a bold name and a line.
   // Wine, never black (Pato, MESITA-6968).
   // K7 pastels (MESITA-6983): rose, mint and sky tiles, dark words, a dark circle.
-  tileBill: { backgroundColor: colors.billWash },
+  tileBill: { marginHorizontal: -space.sm, paddingHorizontal: space.lg, paddingBottom: space.lg, borderBottomLeftRadius: radius.panel, borderBottomRightRadius: radius.panel, gap: space.xs, alignItems: "center", backgroundColor: colors.billWash },
+  // It fades when pressed: a shrink would pull it off the edges.
+  billPressed: { opacity: 0.85 },
   billLine: { color: colors.billInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
+  tag: { position: "absolute", top: -8, left: 28, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
   pair: { flexDirection: "row", gap: space.sm },
-  half: { flex: 1 },
+  creditTile: { flex: 1, minWidth: 0, minHeight: 140, borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: 6, gap: space.xs, alignItems: "center" },
   halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
   chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.

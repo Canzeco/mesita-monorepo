@@ -207,7 +207,7 @@
       "pending": "{{amount}} pendiente"
     },
     "tile": {
-      "gift": "Envía créditos a un amigo",
+      "gift": "Envía un regalo a un amigo",
       "pay": "Efectivo, tarjeta o créditos",
       "prepay": "Haz Prepay y recibe un bono",
       "seeBill": "Ver tu cuenta"
@@ -1856,7 +1856,7 @@
   },
   "bids": {
     "tile": "Bid Credits",
-    "tileLine": "Los lugares compiten",
+    "tileLine": "Los lugares compiten por ti",
     "amount": "Monto",
     "sendTo": "Enviar a",
     "sendToEmpty": "Aún no hay lugares",
@@ -2003,6 +2003,7 @@
     },
     "soon": {
       "soon": "Muy pronto",
+      "tag": "Pronto",
       "title": "Bid Credits llega muy pronto",
       "lede": "En una subasta holandesa el precio empieza alto y va bajando hasta que alguien dice “sí”. Aquí lo que baja es tu bono: empieza en 50%, baja 1 punto cada 2 minutos y llega a 20% al cumplirse la hora. El lugar que acepta primero gana, y si nadie acepta, no pagas nada.",
       "youPay": "Pagas",
