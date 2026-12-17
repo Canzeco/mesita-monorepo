@@ -1,6 +1,6 @@
 # The guarantor
 
-A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Credit Account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Credit Account text in force does not require it, and everything below is built and waiting for the text the lawyer approves ([the draft](../credits/draft-credit-account.md), MESITA-3274).
+A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Credit Account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Credit Account text in force does not require it, and everything below is built and off. **The draft contract goes another way:** one verified person signs and owes the debt, through Docusign, with no second signature (Pato, 2026-12-17, MESITA-7241; [the draft](../credits/draft-contract-english.md)). What is below stays as built until that contract is approved and built.
 
 ## The text decides
 
@@ -27,7 +27,7 @@ Commerce, on the web and in Mesita Business on the phone, shows one more step wh
 
 Only the owner makes the link (`business-guarantor-link-create`); an editor and Mesita staff cannot. The owner sends it themselves: Mesita messages nobody. The link is shown once, when it is made. **New link** makes another and the old one stops at once. It has no other expiry.
 
-The owner may be their own guarantor: they then sign twice, once for the company and once as a person. Whether that is worth anything is the lawyer's question 29.
+The owner may be their own guarantor: they then sign twice, once for the company and once as a person.
 
 ## The guarantor's side
 
@@ -42,7 +42,7 @@ The phone must be proved by a code. An account that came in with Google or Apple
 
 ## What is kept
 
-`commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**; whether more is needed is question 28.
+`commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**.
 
 Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
 
@@ -51,10 +51,10 @@ Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide
 The signature belongs to one owner's signature, in one Commerce account, under one text. So a guarantor signs again when:
 
 - **the place opens another Commerce account;**
-- **a new owner signs.** They bring their own guarantor; the former one's signature stays as record (question 31);
+- **a new owner signs.** They bring their own guarantor; the former one's signature stays as record;
 - **a new text is signed** and requires one.
 
-If a guarantor closes their Mesita account, the signature stays, like the owner's. Nothing lets a guarantor withdraw (question 32).
+If a guarantor closes their Mesita account, the signature stays, like the owner's. Nothing lets a guarantor withdraw.
 
 ## Publishing the text
 

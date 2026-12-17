@@ -42,7 +42,7 @@ The Credit Account row reads **New owner** and offers Sign. The dialog says how 
 
 ## The guarantor
 
-A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Both rows today say false, so the owner's signature is enough. The text that says true is a [draft](../credits/draft-credit-account.md) waiting for the lawyer.
+A text whose row says `requires_guarantor` needs a second signature, by a person who answers with the company ([The guarantor](the-guarantor.md)). Both rows today say false, so the owner's signature is enough. The next text is a [draft](../credits/draft-contract-english.md) waiting for the lawyer: there, one verified person signs and owes the debt.
 
 ## A new version
 
