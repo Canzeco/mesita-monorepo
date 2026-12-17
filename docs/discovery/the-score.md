@@ -35,7 +35,7 @@ Home and the Map order places by one product of six multipliers, the same formul
 **Rush now** is the average of five periods, read from this hour on the place's own clock, each worth one fifth (`availability` in `_shared/core/local-time.ts`):
 
 - **p0, now**: the Rush of this hour if the place is open this minute (the same Open or Closed the card shows), else 0.
-- **p1 to p4**: the average Rush of the next 1, 16, 81 and 256 hours, cycling past the end of the week. The lengths are the fourth powers 1⁴ to 4⁴ (`TIMING_PERIOD_HOURS`; SQL `public.discovery_timing_periods()`), shown read-only in Admin › Discovery › Timing periods.
+- **p1 to p4**: the average Rush of the next 1, 16, 81 and 256 hours, cycling past the end of the week. The lengths are the fourth powers 1⁴ to 4⁴ (`TIMING_PERIOD_HOURS`; SQL `public.discovery_timing_periods()`), fixed in code; Admin has no card for them.
 
 Rush is scaled so that an average hour of the week reads 1. A place with no opening hours reads as always closed: its Rush now is floored at 0.01, so it ranks last. Holidays and special closures are not modelled; the Rush table is a normal week.
 

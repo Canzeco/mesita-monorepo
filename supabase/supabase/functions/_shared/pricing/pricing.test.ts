@@ -57,6 +57,15 @@ Deno.test("voucher save: a price or bonus merged over the stored section; a brok
   assertEquals(mergeVoucherInput({ prices: { eur: { voucher_200: 500 } } }, SECTION, RATES).ok, false);
 });
 
+Deno.test("voucher save (money, MESITA-7271): Medium, off sale and unsent, follows Small and Big so their saves pass", () => {
+  // Small's price past Medium's, and Big's bonus under Medium's: Medium moves, nothing is refused.
+  const r = mergeVoucherInput({ prices: { usd: { voucher_200: 6000 } }, bonus_bps: { voucher_5000: 1200 } }, SECTION, RATES);
+  assertEquals(r.ok && [r.section.prices.usd.voucher_1000, r.section.bonus_bps.voucher_1000], [6000, 1200]);
+  assertEquals(r.ok && r.section.prices.mxn.voucher_1000, 100000, "a currency already in order keeps Medium's price");
+  // Big under Small is still refused: Medium cannot hide a broken ladder.
+  assertEquals(mergeVoucherInput({ prices: { usd: { voucher_5000: 400 } } }, SECTION, RATES).ok, false);
+});
+
 Deno.test("one price (money, MESITA-6405): Premier is priced from default alone; a country entry left in an older row is never charged", () => {
   const prices = platformPricesFrom({ premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 } });
   assertEquals(premierPackCentsFor(prices), { 1: 10000, 2: 100000 });

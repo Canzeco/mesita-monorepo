@@ -1,10 +1,10 @@
 "use client";
 
 // Discovery's jump row (MESITA-4694): the Multiple Places bar (the same shell
-// and numbered chips, from the kit's class strings) over the page's seven
-// cards in render order: Score overlay, Lanes, Timing periods, Feeds, Map,
+// and numbered chips, from the kit's class strings) over the page's six
+// cards in render order: Score overlay, Lanes, Feeds, Map,
 // Search bars, Social (How ranking works became FAQs, MESITA-5280). One line
-// that scrolls sideways at every width: seven chips do not fit one line on a
+// that scrolls sideways at every width: six chips do not fit one line on a
 // narrow pane, and a wrapped bar would be taller than the cards' scroll
 // margin. z-30: the Lanes table's pinned header cell is z-20.
 //
@@ -21,7 +21,6 @@ import {
 const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-scores", "Scores"],
   ["s-lanes", "Lanes"],
-  ["s-timing", "Timing"],
   ["s-feeds", "Feeds"],
   ["s-map", "Map"],
   // `s-name` is frozen: Crenup, Multiple Places and Single Place link to it.
