@@ -10,7 +10,7 @@
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
 import { currentPeriod } from "./period";
-import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
+import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
 import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherName } from "./voucher";
@@ -21,7 +21,7 @@ export const EXPORT_MAX = 5000;
 /** Every export's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
-export type ExportKind = MonitorKind | "customers" | "views" | "payouts";
+export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts";
 
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
@@ -131,11 +131,11 @@ async function customerRows(placeId: string, customer: string | null): Promise<s
 }
 
 /** The views log answers no timezone: the page passes the place's. */
-async function viewRows(placeId: string, customer: string | null, timezone: string): Promise<string[][]> {
+async function viewRows(placeId: string, list: ViewsList, customer: string | null, timezone: string): Promise<string[][]> {
   const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
   let before: string | null = null;
   do {
-    const page = await listViewsLog(placeId, customer, before, currentPeriod());
+    const page = await listViewsLog(placeId, list, customer, before, currentPeriod());
     for (const e of page.events) {
       out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
     }
@@ -178,8 +178,8 @@ export async function exportCsv(placeId: string, kind: ExportKind, filter: Monit
   const rows =
     kind === "customers"
       ? await customerRows(placeId, filter.id)
-      : kind === "views"
-        ? await viewRows(placeId, filter.customer, timezone)
+      : kind === "views" || kind === "likes"
+        ? await viewRows(placeId, kind, filter.customer, timezone)
         : kind === "payouts"
           ? await payoutRows(placeId, timezone)
           : await monitorRows(placeId, kind, filter);

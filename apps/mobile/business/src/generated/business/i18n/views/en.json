@@ -12,6 +12,7 @@
   "followers_one": "{{n}} follower",
   "followers_other": "{{n}} followers",
   "empty": "No views yet.",
+  "emptyLikes": "No likes yet.",
   "emptyFiltered": "Nothing matches this filter.",
   "filtered": "Showing {{name}}'s views",
   "thisGuest": "this guest",
