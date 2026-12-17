@@ -1,9 +1,4 @@
 {
-  "verb": {
-    "viewed": "viewed",
-    "saved": "liked",
-    "shared": "shared"
-  },
   "title": {
     "viewed": "{{name}} viewed your place",
     "saved": "{{name}} liked your place",

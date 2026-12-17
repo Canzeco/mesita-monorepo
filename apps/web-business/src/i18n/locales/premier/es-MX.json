@@ -1,6 +1,5 @@
 {
   "loadError": "Premier no cargó.",
-  "noPlan": "No hay un plan activo.",
   "aboutGuests": "Cualquiera puede comprar Premier para este lugar en la app de Mesita. Mesita nunca te cobra.",
   "perYear": "por año",
   "forDays_one": "por {{count}} día",
