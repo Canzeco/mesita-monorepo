@@ -1,6 +1,6 @@
-import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import type { MetadataRoute } from "next";
 
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { siteUrl } from "@/lib/site";
 
 // THE SITEMAP'S STATIC PAGES (MESITA-1888, MESITA-6441). One entry per page
