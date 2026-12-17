@@ -23,9 +23,9 @@
 // starts per address per hour (slow_down).
 //
 // Body: { google_place_id: string, name?: string, return_url: string,
-//         plan?: 0 | 1 | 2, partner_code?: string }  MESITA-6756: the place
-//   alone, or + a year of Premier, priced by the server as on the signed door;
-//   the plan is granted with no payer. partner_code (MESITA-6759): 20% off the
+//         plan?: 0, partner_code?: string }  The place alone, priced by the
+//   server as on the signed door (Premier is sold on its own, MESITA-7219).
+//   partner_code (MESITA-6759): 20% off the
 //   whole payment, checked here again after the address slot is spent.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
@@ -43,6 +43,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { isAllowedReturnUrl } from "../_shared/integrations/stripe/stripe.ts";
 import { startAnonymousPlaceCreateCheckout } from "../_shared/places/place-create-checkout.ts";
+import { parsePlan } from "../_shared/places/place-create-row.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 serveJson("consumer-place-create-anonymous-start", async (req) => {
@@ -61,11 +62,8 @@ serveJson("consumer-place-create-anonymous-start", async (req) => {
   if (!isAllowedReturnUrl(returnUrl)) {
     return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   }
-  // MESITA-6756: the place alone (0), + Premier Pro (1) or + Max (2).
-  const plan = body.plan === undefined || body.plan === null ? 0 : body.plan;
-  if (plan !== 0 && plan !== 1 && plan !== 2) {
-    return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
-  }
+  const plan = parsePlan(body.plan);
+  if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0" }, 400);
 
   return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code });
 });

@@ -29,7 +29,7 @@ Business › Claim your place › **Add and claim** (web-business `/places`; the
 3. Create runs. The create-on-open switches do not gate this door: putting its own place on Mesita is what Business is for.
 4. Create starts the build itself; the 201 carries `building: true` while it runs, and the console and the phone show "Building the profile…" and poll the same door until the place answers `state: active`. A held place still building answers 200 `created: false` with `state: building`, so its adder keeps waiting.
 
-It writes no `place_members` row: the owner goes on to the claim. With the `premier_subscriptions` flag on, the same EF also serves a tier step (`action: pricing | start | status`) that sells the add with Premier ([Premier at add](../premier/at-add.md)).
+It writes no `place_members` row: the owner goes on to the claim. While adding is paid, the same EF also answers the price and takes the payment (`action: pricing | start | status`, [The paid add](paid-add.md)).
 
 ## Guest web and the phone app, with no sign-in
 

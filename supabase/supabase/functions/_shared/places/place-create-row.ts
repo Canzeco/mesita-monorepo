@@ -31,12 +31,10 @@ export const PLAN_GRANT_ALERT_AT = 3;
  *  (MESITA-5893). */
 export const PLAN_UNLISTED_WAIT_MS = 7 * 24 * 60 * 60_000;
 
-/** 0 the place only · 1 + a year of Premier · 2 a year of Max, read only on
- *  rows bought before MESITA-6696; never offered or accepted again. */
+/** 0 the place only · 1 + a year of Premier, on rows bought before
+ *  MESITA-7219 · 2 a year of Max, before MESITA-6696. Only 0 is offered or
+ *  accepted from a client. */
 export type PlanTier = 0 | 1 | 2;
-const PLAN_TIERS: readonly PlanTier[] = [0, 1];
-/** The option the checkout picks first (Genesis H1: Premier is the recommended one). */
-const RECOMMENDED_PLAN: PlanTier = 1;
 
 export type PlaceCreateOption = {
   plan: PlanTier;
@@ -45,12 +43,6 @@ export type PlaceCreateOption = {
   total_cents: number;
   currency: "usd";
   recommended: boolean;
-  /** MESITA-6466, `premier_subscriptions` on: Premier renews every year
-   *  at `renewal_cents` from `renews_on` (YYYY-MM-DD, UTC) until renewal is
-   *  turned off. Absent: a one-time year (or the place only). */
-  renews?: true;
-  renewal_cents?: number;
-  renews_on?: string;
 };
 
 /** The parts of one product. Alone, the place at its price. With Premier,
@@ -75,32 +67,19 @@ export function placeCreateParts(
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
 
-/** The two products the add-a-place checkout sells (PLAN_TIERS), cheapest
- *  first. With `subscription` (MESITA-6466) Standard is the one picked first
- *  and Premier says when and at what it renews. */
-export function placeCreateOptions(
-  placeCents: number,
-  pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
-  subscription?: { nowMs: number },
-): PlaceCreateOption[] {
-  const recommended: PlanTier = subscription ? 0 : RECOMMENDED_PLAN;
-  return PLAN_TIERS.map((plan) => {
-    const p = placeCreateParts(placeCents, plan, pack, subscription !== undefined);
-    const option: PlaceCreateOption = {
-      plan,
-      place_cents: p.placeCents,
-      plan_cents: p.planCents,
-      total_cents: p.totalCents,
-      currency: PLACE_CREATE_CURRENCY,
-      recommended: plan === recommended,
-    };
-    if (subscription && plan > 0) {
-      option.renews = true;
-      option.renewal_cents = p.planCents;
-      option.renews_on = renewsOn(subscription.nowMs);
-    }
-    return option;
-  });
+/** What the add-a-place checkout sells: the place, alone (MESITA-7219, Pato,
+ *  2026-12-17: Premier is sold on its own, never inside the add). A list, so
+ *  apps already installed keep reading the shape they know. */
+export function placeCreateOptions(placeCents: number): PlaceCreateOption[] {
+  const p = placeCreateParts(placeCents, 0);
+  return [{
+    plan: 0,
+    place_cents: p.placeCents,
+    plan_cents: p.planCents,
+    total_cents: p.totalCents,
+    currency: PLACE_CREATE_CURRENCY,
+    recommended: true,
+  }];
 }
 
 /** A yearly subscription paid now renews a year from today: "2027-12-09". */
@@ -113,11 +92,11 @@ export function renewsOn(nowMs: number): string {
 /** How the plan is sold: a one-time year, or (MESITA-6466) a yearly subscription. */
 export type PlanMode = "pack" | "subscription";
 
-/** The start body's `plan`: missing is 0; anything but 0 or 1 (Premier) is
- *  null, Max included (MESITA-6696). */
+/** The start body's `plan`: missing is 0; anything but 0 is null. Premier
+ *  (1) is no longer sold with an add (MESITA-7219); Max left in MESITA-6696. */
 export function parsePlan(raw: unknown): PlanTier | null {
   if (raw === undefined || raw === null) return 0;
-  return raw === 0 || raw === 1 ? raw : null;
+  return raw === 0 ? raw : null;
 }
 
 const PLAN_STATUSES = ["none", "pending", "granted", "refund_pending", "refunded", "disputed"] as const;

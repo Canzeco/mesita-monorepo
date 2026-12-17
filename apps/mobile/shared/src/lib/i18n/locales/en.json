@@ -1371,27 +1371,9 @@
     "placeholder": "Search places…",
     "paid": {
       "addPrice": "Add · {{price}}",
-      "pickOne": "Pick one. One payment.",
-      "options": "What to buy",
-      "recommended": "Recommended",
-      "renews": "Renews {{date}} at {{price}} a year, until you turn renewal off",
       "pay": "Pay {{price}} · Add to Mesita",
       "cancel": "Cancel",
       "tryAgain": "Try again",
-      "plan": {
-        "0": {
-          "title": "Add place",
-          "line": "An AI builds its profile; everyone on Mesita sees it"
-        },
-        "1": {
-          "title": "Add place with Premier",
-          "line": "Its profile, and for a year it shows up higher"
-        },
-        "2": {
-          "title": "The place + Premier Max",
-          "line": "Its profile, and for a year it shows up highest"
-        }
-      },
       "refused": {
         "sign_in": "Sign in to add a place to Mesita.",
         "create_off": "Adding places is paused right now. Try again later.",
@@ -2040,16 +2022,6 @@
     "pay": "Pay {{price}}",
     "total": "Total",
     "reviews": "{{n}} Google reviews",
-    "plan": {
-      "0": {
-        "title": "Add",
-        "line": "An AI builds its profile and every guest can find it"
-      },
-      "1": {
-        "title": "Add with Premier",
-        "line": "Its profile, and a year showing up higher"
-      }
-    },
     "aiPill": "Built by AI",
     "title": "Add a place",
     "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.",
@@ -2081,6 +2053,10 @@
     "results": {
       "searching": "Searching…",
       "none": "No place by that name. Try another spelling or type the city too."
+    },
+    "sold": {
+      "title": "Add",
+      "line": "An AI builds its profile and every guest can find it"
     }
   }
 }

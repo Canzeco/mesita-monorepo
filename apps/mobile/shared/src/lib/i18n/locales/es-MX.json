@@ -1381,27 +1381,9 @@
     "placeholder": "Buscar lugares…",
     "paid": {
       "addPrice": "Agregar · {{price}}",
-      "pickOne": "Elige una opción. Un solo pago.",
-      "options": "Qué comprar",
-      "recommended": "Recomendado",
-      "renews": "Se renueva el {{date}} por {{price}} al año, hasta que apagues la renovación",
       "pay": "Paga {{price}} · Agregar a Mesita",
       "cancel": "Cancelar",
       "tryAgain": "Intentar de nuevo",
-      "plan": {
-        "0": {
-          "title": "Agregar lugar",
-          "line": "Una IA crea su perfil y todos en Mesita lo ven"
-        },
-        "1": {
-          "title": "Agregar lugar con Premier",
-          "line": "Su perfil, y por un año aparece más arriba"
-        },
-        "2": {
-          "title": "El lugar + Premier Max",
-          "line": "Su perfil, y por un año aparece hasta arriba"
-        }
-      },
       "refused": {
         "sign_in": "Inicia sesión para agregar un lugar a Mesita.",
         "create_off": "Agregar lugares está en pausa. Inténtalo más tarde.",
@@ -2051,16 +2033,6 @@
     "pay": "Pay {{price}}",
     "total": "Total",
     "reviews": "{{n}} reseñas de Google",
-    "plan": {
-      "0": {
-        "title": "Agregar",
-        "line": "Una IA crea su perfil y todos lo encuentran"
-      },
-      "1": {
-        "title": "Agregar con Premier",
-        "line": "Su perfil, y un año apareciendo más arriba"
-      }
-    },
     "aiPill": "Hecho con IA",
     "title": "Agrega un lugar",
     "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",
@@ -2092,6 +2064,10 @@
     "results": {
       "searching": "Buscando…",
       "none": "No hay un lugar con ese nombre. Prueba otra forma o escribe también la ciudad."
+    },
+    "sold": {
+      "title": "Agregar",
+      "line": "Una IA crea su perfil y todos lo encuentran"
     }
   }
 }

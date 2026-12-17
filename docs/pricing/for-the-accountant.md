@@ -60,7 +60,7 @@ A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; 
 These are charged on Mesita's own Stripe account, in US dollars, to a restaurant or to whoever adds it ([Pricing](README.md)):
 
 - **Premier**, US$200 for one year, paid once, never renewing: the restaurant shows higher in the app with a "Promoted" label.
-- **Add a place**, US$20, once: listing a restaurant Mesita does not list yet; included when it is added with Premier.
+- **Add a place**, US$20, once: listing a restaurant Mesita does not list yet.
 
 ### Flow 5: referral commissions
 
@@ -99,7 +99,7 @@ Any individual can share a referral code ([Referrals](../referrals/README.md)). 
 
 **F. Premier and Add a place**
 
-15. Mesita sells Premier (US$200 for a year, one time) and Add a place (US$20, one time; included when bought with Premier) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
+15. Mesita sells Premier (US$200 for a year, one time) and Add a place (US$20, one time) to Mexican businesses and individuals, in dollars, on its own Stripe account. Must Mesita charge IVA, register with the SAT as a foreign digital-services provider, issue a CFDI or another receipt? Should the price shown include IVA?
 16. Does the same answer cover a guest who pays for someone else's restaurant (a sponsor)?
 
 **G. What to do now**

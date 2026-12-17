@@ -20,7 +20,7 @@ No multiplier reaches a reader: no screen, landing page or Stripe line names one
 
 ## The two flags
 
-Two keys of `app_config.feature_flags` decide what a door sells. Neither gates the add-a-place checkout, which always sells the place alone or with a year of Premier ([Premier at add](at-add.md)). Both are off in production.
+Two keys of `app_config.feature_flags` decide what a door sells. The add-a-place checkout sells no Premier ([Premier at add](at-add.md)). In production `genesis_premier_plans` is on and `premier_subscriptions` is off (read 2026-12-17).
 
 | Flags | What the doors sell |
 |---|---|
@@ -40,10 +40,9 @@ With `premier_subscriptions` on, the pricing page must also say Premier renews: 
 ## Who may buy, and where
 
 - **Who.** Anyone, for any place, claimed or not (MESITA-6931, Pato 2026-12-14: "anyone can upgrade a place, even if they don't own the place"): a signed-in guest in the app, anyone with no sign-in on mesita.ai, the owner in Business. Owning a place never hides or refuses the one-time year. A place with Premier running gets a year queued after it. The owner inherits the plan and the days already paid. With `premier_subscriptions` on, only the verified owner buys: Upgrade on an unclaimed place starts the claim first ([Upgrade through the claim](upgrade-via-claim.md)).
-- **Three doors**, all priced and refused by the same server code (`startRefill` in `_shared/premier/refill-checkout.ts`):
+- **Two doors**, all priced and refused by the same server code (`startRefill` in `_shared/premier/refill-checkout.ts`):
   - the place screen's [Upgrade page](upgrade-page.md) in the guest app (`consumer-premier-refill-start`, `consumer-premier-refill-get`);
   - Mesita Business › Premier (`business-premier-start`, `business-premier-get`);
-  - the add-a-place checkout ([Premier at add](at-add.md)).
 - **Business › Premier** (`/places/<id>/premier`, `PremierPanel`; the phone's Business side `features/business/screens/premier-screen.tsx`) shows the level, the plans and the plan days running and queued (who bought them, until when: "Bought by the owner" or "Bought by a guest"; "Given by Mesita" on old rows), and no ad counts. With both flags off it is read-only and `business-premier-start` answers 404 `not_available`.
 - **With `genesis_premier_plans` on** the owner buys there too. `business-premier-start` (Google sign-in only) takes `{place_id, tier, return_url}`; `return_url` must be the place's Premier page, and an editor or a Google account with no seat gets 403 `owner_only` before any purchase row or Stripe call. `business-premier-get` (optional `session_id`) first settles the caller's own open purchases at the place, then adds `plans: true`, the current `plan` with its end date, both `packs` with kind, amount, currency and end date (an editor sees them `owner_only`), the no-refunds line, and `purchase` after a Checkout return. An owner who signs in by phone buys from the guest app's Upgrade page under the same rule.
 

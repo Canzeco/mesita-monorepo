@@ -66,7 +66,7 @@ const EN: Words = {
       key: "place_create_cents",
       name: "Add a place",
       per: "one time",
-      what: "Adds a place Mesita does not list yet. It shows up as usual. Included when you add it with Premier.",
+      what: "Adds a place Mesita does not list yet. It shows up as usual.",
     },
     {
       key: "premier_pro_cents",
@@ -109,7 +109,7 @@ const ES: Words = {
       key: "place_create_cents",
       name: "Agregar un lugar",
       per: "un solo pago",
-      what: "Agrega un lugar que Mesita todavía no tiene. Aparece como siempre. Incluido si lo agregas con Premier.",
+      what: "Agrega un lugar que Mesita todavía no tiene. Aparece como siempre.",
     },
     {
       key: "premier_pro_cents",

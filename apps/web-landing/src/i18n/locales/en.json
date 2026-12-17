@@ -271,21 +271,11 @@
         "add": "Add"
       },
       "choice": {
-        "label": "What to add",
-        "create": "Add",
-        "premier": "Add + Premier",
         "once": "one time",
-        "premierSum": "The place and one year of Premier",
         "createGets": {
           "built": "An AI builds its profile from the web",
           "facts": "Photos, hours, reviews and prices",
           "map": "Visible to all users on Mesita"
-        },
-        "premierGets": {
-          "all": "Everything in Add",
-          "first": "Shown higher in search and on the map for a year",
-          "once": "One payment, no subscription",
-          "renews": "Renews yearly; turn it off any time"
         }
       },
       "code": {

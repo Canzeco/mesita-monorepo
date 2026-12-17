@@ -43,7 +43,7 @@ A payout that failed, was returned by the bank or was canceled pays nothing, so 
 A coded purchase gets its row once, and the amount always comes from Stripe, never from a client.
 
 - **Read from the balance transaction.** `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in: Mesita's account may settle a USD charge in MXN. `available_on` comes from the same balance transaction.
-- **Fifty percent of the charge.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. Stripe's fee comes out of Mesita's half. Every line earns: an add's place line and its Premier line alike. An add charged 1600 earns 800; an add with Premier charged 16000 earns 8000.
+- **Fifty percent of the charge.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. Stripe's fee comes out of Mesita's half. An add charged 1600 earns 800; a first Premier charged 16000 earns 8000.
 - **Subscription adds.** A Pro or Max add sold as a subscription is read through its first invoice's PaymentIntent, stored on the row once paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one.
 
 ## When a purchase is final

@@ -213,7 +213,6 @@ function UpgradeBody({
     ? {
         paid: true,
         priceCents: pack.priceCents,
-        options: [],
         codesOn: view.codesOn,
       }
     : null;

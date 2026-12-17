@@ -1,25 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Crown, Loader2, MapPin, Sparkles, X } from "lucide-react";
+import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
 
 import { CodeField, useReferralCode } from "@/components/guest/create/CodeField";
-import { startAdd, type AddOption, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
+import { startAdd, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
 import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
 import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { PRIMARY_INK } from "../modal/parts";
 
-// THE PRE-CHECKOUT (MESITA-6759, design C2 "Two cards"): the place, then
-// Create and Create + Premier side by side (stacked on a phone), a referral
-// code that takes its percent off either one (CodeField), and Continue to Stripe with the
-// total. Every number is the server's: the two options from the pricing read,
-// the discounted totals from the code check; the start prices it again.
-
-type Plan = AddOption["plan"];
+// THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
+// a referral code (CodeField) and Continue to Stripe with the total. It sells
+// the place only (MESITA-7219, Pato: "mejor déjalo separado"); Premier is
+// sold on the place's own Upgrade page. Every number is the server's: the
+// price from the pricing read, the discounted total from the code check; the
+// start prices it again.
 
 export function CreateDialog({
   place,
@@ -40,15 +38,11 @@ export function CreateDialog({
   onOpenPlace: (href: string) => void;
 }) {
   const t = useT();
-  const alone = pricing?.options.find((o) => o.plan === 0) ?? null;
-  const premier = pricing?.options.find((o) => o.plan === 1) ?? null;
-  const [plan, setPlan] = useState<Plan>(1);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const code = useReferralCode(pricing, firstCode);
 
-  const picked = plan === 1 && premier ? premier : alone;
-  const listCents = picked?.totalCents ?? pricing?.priceCents ?? null;
+  const listCents = pricing?.priceCents ?? null;
   const charge = code.charge;
 
   const pay = async () => {
@@ -61,7 +55,6 @@ export function CreateDialog({
       googlePlaceId: place.placeId,
       name: place.mainText,
       returnUrl: `${window.location.origin}${window.location.pathname}`,
-      plan: picked?.plan ?? 0,
       code: code.applied?.code ?? null,
     });
     if (answer.kind === "checkout") {
@@ -106,27 +99,23 @@ export function CreateDialog({
         </button>
       </div>
 
-      {alone && premier ? (
-        <div role="radiogroup" aria-label={t("guest.create.choice.label")} className="grid gap-3.5 md:grid-cols-2" data-create-choice>
-          <PlanCard
-            on={picked?.plan === 0}
-            onPick={() => setPlan(0)}
-            name={t("guest.create.choice.create")}
-            listCents={alone.totalCents}
-            chargeCents={charge(alone.totalCents)}
-            sub={t("guest.create.choice.once")}
-            items={["built", "facts", "map"].map((k) => t(`guest.create.choice.createGets.${k}`))}
-          />
-          <PlanCard
-            premier
-            on={picked?.plan === 1}
-            onPick={() => setPlan(1)}
-            name={t("guest.create.choice.premier")}
-            listCents={premier.totalCents}
-            chargeCents={charge(premier.totalCents)}
-            sub={t("guest.create.choice.premierSum")}
-            items={["all", "first", premier.renews ? "renews" : "once"].map((k) => t(`guest.create.choice.premierGets.${k}`))}
-          />
+      {listCents !== null ? (
+        <div className="flex flex-col gap-3.5 rounded-[18px] border-2 border-[#ececea] p-4 md:p-5" data-create-price>
+          <span className="flex flex-col gap-0.5">
+            <span className="flex items-baseline gap-2">
+              <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[36px]">{usdCents(charge(listCents))}</span>
+              {charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#5d5d5d]">{usdCents(listCents)}</s> : null}
+            </span>
+            <span className="text-[14px] text-[#5d5d5d]">{t("guest.create.choice.once")}</span>
+          </span>
+          <ul className="flex flex-col gap-2">
+            {["built", "facts", "map"].map((k) => (
+              <li key={k} className="flex gap-2 text-[15px] leading-[1.4]">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
+                <span>{t(`guest.create.choice.createGets.${k}`)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
@@ -151,57 +140,5 @@ export function CreateDialog({
         <p className="text-center text-[12.5px] leading-[1.45] text-[#5c5c5c]">{t("guest.addPlace.stripe")}</p>
       </div>
     </div>
-  );
-}
-
-/** One of the two cards: its name and radio, the price (the list price struck
- *  beside it with a code), one line under it, and what it gives. */
-function PlanCard({
-  on,
-  onPick,
-  name,
-  listCents,
-  chargeCents,
-  sub,
-  items,
-  premier = false,
-}: {
-  on: boolean;
-  onPick: () => void;
-  name: string;
-  listCents: number;
-  chargeCents: number;
-  sub: string;
-  items: string[];
-  premier?: boolean;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer flex-col gap-3.5 rounded-[18px] border-2 p-4 transition has-[:focus-visible]:ring-2 md:p-5",
-        on ? "border-[#171717] bg-[#f2f2f0]" : "border-[#ececea] bg-white",
-      )}
-    >
-      <span className="flex items-center gap-2 text-[17px] font-bold">
-        {premier ? <Crown className="h-[18px] w-[18px] shrink-0 text-[#171717]" strokeWidth={2.2} aria-hidden /> : null}
-        <span className="flex-1">{name}</span>
-        <input type="radio" name="create-plan" checked={on} onChange={onPick} className="size-5 shrink-0 accent-[#171717] outline-none" />
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="flex items-baseline gap-2">
-          <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[36px]">{usdCents(chargeCents)}</span>
-          {chargeCents !== listCents ? <s className="text-[17px] font-semibold text-[#5d5d5d]">{usdCents(listCents)}</s> : null}
-        </span>
-        <span className="text-[14px] text-[#5d5d5d]">{sub}</span>
-      </span>
-      <span role="list" className="flex flex-col gap-2">
-        {items.map((line) => (
-          <span role="listitem" key={line} className="flex gap-2 text-[15px] leading-[1.4]">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
-            <span>{line}</span>
-          </span>
-        ))}
-      </span>
-    </label>
   );
 }

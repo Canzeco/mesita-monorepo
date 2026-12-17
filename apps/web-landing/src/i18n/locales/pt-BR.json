@@ -271,21 +271,11 @@
         "add": "Adicionar"
       },
       "choice": {
-        "label": "O que adicionar",
-        "create": "Adicionar",
-        "premier": "Adicionar + Premier",
         "once": "uma única vez",
-        "premierSum": "O lugar e um ano de Premier",
         "createGets": {
           "built": "Uma IA monta o perfil com informações da web",
           "facts": "Fotos, horários, avaliações e preços",
           "map": "Visível para todos os usuários do Mesita"
-        },
-        "premierGets": {
-          "all": "Tudo do Adicionar",
-          "first": "Aparece mais acima na busca e no mapa por um ano",
-          "once": "Um só pagamento, sem assinatura",
-          "renews": "Renova todo ano; desligue quando quiser"
         }
       },
       "code": {

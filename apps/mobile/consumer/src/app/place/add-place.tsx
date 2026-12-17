@@ -13,10 +13,10 @@ export default function Route() {
       key={gid}
       target={{ gid, name, address: address ?? null }}
       onOpen={(id) => router.replace({ pathname: "/place/[id]", params: { id } })}
-      onPay={({ plan, priceCents }) =>
+      onPay={(priceCents) =>
         router.push({
           pathname: "/place/add-pay",
-          params: { gid, name, ...(address ? { address } : {}), ...(plan !== null ? { plan: String(plan) } : {}), ...(priceCents ? { cents: String(priceCents) } : {}) },
+          params: { gid, name, ...(address ? { address } : {}), ...(priceCents ? { cents: String(priceCents) } : {}) },
         })
       }
     />

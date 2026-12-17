@@ -16,7 +16,6 @@ import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview 
 
 // Add and claim's sheet body and its tier step (screens/add-screen.tsx).
 
-const TIER_NAME = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" } as const;
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 
@@ -40,12 +39,11 @@ export function AddBody({
   onConfirm: () => void;
   onClose: () => void;
   /** MESITA-6478: Standard / Pro / Max, while the add is paid. */
-  tierStep: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; partner: PartnerCode } | null;
+  tierStep: { tiers: AddTiers; partner: PartnerCode } | null;
   payNote: string | null;
 }) {
   const locale = useLocale();
   const blocked = tierStep?.partner.blocking === true;
-  const picked = tierStep ? tierStep.tiers.options.find((o) => o.plan === tierStep.plan) : undefined;
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
   useEffect(() => {
@@ -152,7 +150,7 @@ export function AddBody({
             >
               <Icon name="plus" size={16} color={colors.onInk} />
               <Text role="label" tone="onInk">
-                {picked ? `Pay ${addPrice(tierStep!.partner.charge(picked.total_cents))} · Add and claim` : "Add and claim"}
+                {tierStep ? `Pay ${addPrice(tierStep.partner.charge(tierStep.tiers.totalCents))} · Add and claim` : "Add and claim"}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.addCancel, pressed && pressedStyle]}>
@@ -165,62 +163,34 @@ export function AddBody({
   );
 }
 
-/** "Add place" / "Add place with Premier" (web-business AddTierStep, MESITA-6697). */
+/** The place and its price (web-business AddTierStep, MESITA-7219). */
 export function TierStep({
   step,
   t,
   locale,
   disabled,
 }: {
-  step: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; partner: PartnerCode };
+  step: { tiers: AddTiers; partner: PartnerCode };
   t: BusinessT;
   locale: string;
   disabled: boolean;
 }) {
-  const day = (on: string) => {
-    const d = new Date(`${on}T00:00:00Z`);
-    return Number.isNaN(d.getTime()) ? on : d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  };
   const noRefund = step.tiers.noRefund ? (locale.startsWith("es") ? step.tiers.noRefund.es : step.tiers.noRefund.en) : null;
   return (
     <View style={styles.tiers}>
-      <Text role="label">{t("add.tiers.pickOne")}</Text>
-      <View accessibilityRole="radiogroup" style={styles.tiers}>
-        {step.tiers.options.map((o) => {
-          const on = o.plan === step.plan;
-          return (
-            <Pressable
-              key={o.plan}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, disabled }}
-              disabled={disabled}
-              onPress={() => step.onPlan(o.plan)}
-              style={({ pressed }) => [styles.tier, on && styles.tierOn, pressed && pressedStyle]}
-            >
-              <View style={[styles.radio, on && styles.radioOn]} />
-              <View style={styles.flex}>
-                <Text role="label">{o.plan === 2 ? TIER_NAME[2] : t(`add.tiers.name.${o.plan}`)}</Text>
-                <Text role="caption" tone="muted">
-                  {o.plan === 2 ? "" : t(`add.tiers.plan.${o.plan}`)}
-                </Text>
-                {o.renewal ? (
-                  <Text role="caption" tone="muted">
-                    {t("add.tiers.renews", { date: day(o.renewal.on), price: addPrice(o.renewal.cents) })}
-                  </Text>
-                ) : null}
-                {o.recommended ? <Text role="caption">{t("add.tiers.recommended")}</Text> : null}
-              </View>
-              <View style={styles.total}>
-                {step.partner.applied ? (
-                  <Text role="caption" tone="muted" style={styles.struck}>
-                    {addPrice(o.total_cents)}
-                  </Text>
-                ) : null}
-                <Text role="label">{addPrice(step.partner.charge(o.total_cents))}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
+      <View style={styles.tier}>
+        <View style={styles.flex}>
+          <Text role="label">{t("add.tiers.name")}</Text>
+          <Text role="caption" tone="muted">{t("add.tiers.line")}</Text>
+        </View>
+        <View style={styles.total}>
+          {step.partner.applied ? (
+            <Text role="caption" tone="muted" style={styles.struck}>
+              {addPrice(step.tiers.totalCents)}
+            </Text>
+          ) : null}
+          <Text role="label">{addPrice(step.partner.charge(step.tiers.totalCents))}</Text>
+        </View>
       </View>
       <PartnerCodeField state={step.partner} disabled={disabled} />
       <Text role="caption" tone="muted">
