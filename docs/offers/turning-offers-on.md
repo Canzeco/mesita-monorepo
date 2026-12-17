@@ -18,7 +18,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 | Key | What it is | Gate |
 | --- | --- | --- |
 | `voucher_200`, `voucher_5000` | Small and Big | On needs the Credit Account signed at the current terms version (409 `needs_contract`, "Sign the Credit Account first." or "The Credit Account has new terms: sign the new version.") and the Stripe account charging (409 `needs_stripe`). On also sets Accept Stripe Payments on. |
-| `cash_payments` | Pay Bill: guests pay the bill at the table through Mesita | Off refuses a new bill at the place (`service-bill-open` 409 `pay_off`). On is refused while Mesita holds Pay Bill off (409 `pay_off_by_mesita`). |
+| `cash_payments` | Pay Bill: guests pay the bill at the table through Mesita | Off refuses a new bill at the place (`service-bill-open` 409 `pay_off`). On is refused while Mesita holds Pay Bill off (409 `pay_off_by_mesita`). Whatever the switch says, Pay Bill waits for an active Commerce account ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). |
 | `pay_cards` | Mesita Payments: Pay Bill by card | On needs the Stripe account charging. |
 | `stripe_payments` | Accept Stripe Payments | Off is refused while any offer is on (409 `offers_on`). |
 | `bids` | Take bids ([Bids](../bids/README.md)) | None; default on. |

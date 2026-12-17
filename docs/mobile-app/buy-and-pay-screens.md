@@ -11,7 +11,7 @@ The Pay tab (`features/pay/screens/pay-screen.tsx`), white, holds the rose **Pay
 Buy Credits and Pay Bill each open one list of places, its own page (`/pay/places?door=prepay` or `pay`, `features/pay/screens/places-screen.tsx`): the search, then a white card per place with the photo, the name and the guest's credits there, $0 included. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button. On Pay Bill a green strip, edge to edge between the header and the search ("Tip: Buy credits before you pay and get a bonus.") opens the Buy Credits list (MESITA-7233).
 
 - **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is grey, "Not sold here". The prices are `offers.voucher_cents` from `consumer-pay-places-list`, the stored price in the place's currency; a button with no price in the answer shows none.
-- **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). A place whose bill cannot be paid here stays listed with "No checkout here" and no button: the server's `checkout_ok` decides (`outside_ok` from an older server; missing both counts as payable).
+- **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). Only places that can take a bill are listed ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)): no Commerce account, no row. With none, the list says "No place near you takes Pay Bill yet".
 
 ## A place's offers
 
