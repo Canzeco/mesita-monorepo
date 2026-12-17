@@ -11,9 +11,10 @@ import { BID_INTEREST_KEY, readBidInterest, saveBidInterest } from "../bids";
 
 /** BID CREDITS IS COMING SOON (MESITA-6839): what a bid is, in a title and two
  *  short paragraphs (Pato's words, MESITA-7259: no auction lesson, no bars, no
- *  steps; it never says when the bonus lands), since bids are off at launch. Its foot asks one thing (MESITA-7224): Tell me
- *  when it's ready saves the guest once, so the count says who wants bids;
- *  once saved it says so and Got it returns. */
+ *  steps; it never says when the bonus lands), since bids are off at launch.
+ *  Its foot asks one thing (MESITA-7224): Tell me when it's ready saves the
+ *  guest once, so the count says who wants bids; once saved it says so and
+ *  Got it returns. */
 export function BidSoonScreen({ onDone }: { onDone: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
