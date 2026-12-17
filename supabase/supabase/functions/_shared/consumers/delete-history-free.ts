@@ -77,6 +77,8 @@ export const HISTORY = [
  * goes later, sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
  */
 export const PERSONAL = [
+  // MESITA-7224: asked to be told when bids open; a closed account is told nothing.
+  ["bid_interest", "consumer_id"],
   ["consumer_saved_addresses", "consumer_id"],
   ["consumer_calendar_feeds", "consumer_id"],
   ["consumer_notifications", "consumer_id"],

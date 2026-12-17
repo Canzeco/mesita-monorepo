@@ -2013,7 +2013,10 @@
       "competeLine": "The sooner it accepts, the more extra you get. The others miss out.",
       "credits": "Your credits land at once",
       "creditsLine": "Your money plus the extra, to spend there. If no place accepts, you pay nothing.",
-      "gotIt": "Got it"
+      "gotIt": "Got it",
+      "tell": "Tell me when it's ready",
+      "told": "You're on the list. We'll tell you when Bid Credits opens.",
+      "tellFailed": "Couldn't save it. Try again."
     }
   },
   "create": {

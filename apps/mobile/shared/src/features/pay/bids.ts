@@ -184,6 +184,19 @@ export function cancelBid(bidId: string): Promise<void> {
   return callEdge("consumer-bid-cancel", { bid_id: bidId }, z.object({ ok: z.literal(true) }), { mutation: true }).then(() => undefined);
 }
 
+/** Who wants bids (MESITA-7224): the Coming soon page asks the server whether
+ *  this guest already pressed Tell me when it's ready, and saves the press. */
+export const BID_INTEREST_KEY = ["bid-interest"] as const;
+const interestSchema = z.object({ saved: z.boolean() });
+
+export function readBidInterest(signal?: AbortSignal): Promise<boolean> {
+  return callEdge("consumer-bid-interest-get", {}, interestSchema, { signal }).then((r) => r.saved);
+}
+
+export function saveBidInterest(): Promise<boolean> {
+  return callEdge("consumer-bid-interest-save", {}, interestSchema, { mutation: true }).then((r) => r.saved);
+}
+
 /** What Cancel bid's refusal says (an i18n key): a bid a place is
  *  accepting right now says so (MESITA-6770). */
 export function cancelRefusal(err: unknown): string {
