@@ -18,7 +18,7 @@ The Accept locks the bid, opens a purchase row, charges the guest's saved card o
 2. **Open** (`wallet_bid_accept_open`, under the bid's row lock). The bid must be live, before its time, and sent to this place. The place must not be closed, its vouchers not switched off by Mesita and its card payments on; that read happens under the place's purchase lock, so a closure in flight lands first. Otherwise it answers `place_off`, "This place can't accept bids right now.", and nothing opens. A bid accepted before a closure goes through the closure refund like any voucher. Then:
    - the bonus is fixed now (`wallet_bid_bonus_bps`), in whole units of the bid's currency (pesos or dollars) rounded down; a bid in a currency bids are off in answers `currency_mismatch`;
    - Mesita's fee is written on the row as 10% of the price (`application_fee_cents`), which the charge then carries to Mesita ([Mesita's 10% fee on bids](mesitas-fee.md));
-   - `wallet_open_purchase` opens a `wallet_purchases` row (`voucher = 'bid'`, `pay_source` card), and refuses `place_cap` unless the place's credit room holds the full credit, price plus bonus;
+   - `wallet_open_purchase` opens a `wallet_purchases` row (`voucher = 'bid'`, `pay_source` card), and refuses `place_cap` unless the place's credit room holds the full credit, price plus bonus, and `guest_cap` when the guest would hold more than 10 Big vouchers of credit there;
    - the bid reads `accepting`, naming the place, the bonus and the purchase. Every other place is now refused `taken`, "Taken by another place".
 3. **Charge** (`chargeBidPurchase` in `_shared/wallet/bid-charge.ts`, below).
 4. **Close** (`wallet_bid_accept_close`). Only after the charge succeeded is the bid `accepted` and the credit written: the price spendable now, the bonus 1 hour later. A card decline fails the bid, and the place reads "The guest's card was declined. This bid is closed." A charge still processing answers 202 `processing`; the Stripe webhook or the settle cron settles the purchase and the minute cron settles the bid.
@@ -66,7 +66,7 @@ The owner pressing Accept again on a row the cron released reads `try_again`, "T
 
 ## Refusals of Accept
 
-All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
+All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `guest_cap` ("This guest can't hold more credit at your place right now."; the bid stays live), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
 
 ## Code
 

@@ -262,6 +262,8 @@ export const GIFT_LINK_REFUSAL: Record<string, string> = catalogMap({
   claimed: "pay.giftRefusal.claimed",
   taken_back: "pay.giftRefusal.taken_back",
   own_gift: "pay.giftRefusal.own_gift",
+  // Not final (MESITA-7247): the gift stays open, so Take stays too.
+  guest_cap: "pay.giftRefusal.guest_cap",
   too_many_tries: "pay.giftRefusal.too_many_tries",
 });
 
@@ -697,6 +699,7 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
   voucher_retired: "pay.buyRefusal.voucher_retired",
   below_minimum: "pay.buyRefusal.below_minimum",
   place_cap: "pay.buyRefusal.place_cap",
+  guest_cap: "pay.buyRefusal.guest_cap",
   // MESITA-5760: the guest's voucher purchases today reached the limit (the
   // buy screen says it in the guest's language: pay.dailyLimit).
   daily_limit: "pay.buyRefusal.daily_limit",

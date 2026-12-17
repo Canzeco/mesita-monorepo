@@ -65,7 +65,8 @@
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
 //   not_yet | needs_card_payments | needs_instagram | voucher_retired |
 //   price_changed (+lines) |
-//   below_minimum | place_cap (MESITA-3947)
+//   below_minimum | place_cap (MESITA-3947) | guest_cap (MESITA-7247: more
+//   than one guest may hold here; +held_cents, limit_cents, currency)
 //   429 daily_limit (+retry_at; MESITA-5760)
 //   502 card_failed | stripe_unreachable · 503 payments not configured
 //

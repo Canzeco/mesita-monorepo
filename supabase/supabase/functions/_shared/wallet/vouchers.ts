@@ -94,6 +94,9 @@ type VoucherOffer = {
    *  "never money"): what the place can still issue and its limit, centavos
    *  of `currency`. Null when the room is unknown. */
   place_credit: PlaceCredit | null;
+  /** MESITA-7247: the credit this guest holds here and the most they may hold
+   *  (10 Big vouchers); null signed out or when the read failed. */
+  guest_credit: GuestCredit | null;
   /** MESITA-5600 (Genesis B6): the no-refund statement and the invoice line,
    *  each in English and Spanish, from money_config.checkout_copy (defaults
    *  where nothing is saved). voucherOffer sets it; the page and the ticket
@@ -114,6 +117,10 @@ type OfferStock = Partial<Record<MoneyVoucherKey, { state: StockWord; max_qty: n
 
 /** The place's credit as the guest reads it (MESITA-5583). */
 type PlaceCredit = { available_cents: number; limit_cents: number };
+
+/** What one guest holds at a place, gifts sent and purchases still being paid
+ *  included, and the most they may hold there (guest_credit_room, MESITA-7247). */
+export type GuestCredit = { held_cents: number; limit_cents: number };
 
 /** Available = limit − outstanding, never below zero nor above the limit:
  *  the same room the buy door counts (overCreditLimit, wallet_open_purchase)
@@ -143,15 +150,17 @@ export function vouchersLeft(room: CreditRoom, lines: Record<MoneyVoucherKey, Vo
  *  basket cap. All the offers share one room, so a basket can
  *  still be refused as a whole (place_cap). A place with no live credit
  *  line has no stock to count, never four Sold out (MESITA-5744): null, as
- *  an unknown room. Pure. */
-export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>): OfferStock | null {
+ *  an unknown room. The guest's own limit here (MESITA-7247) lowers max_qty,
+ *  never the state: the place is not sold out. Pure. */
+export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, VoucherCatalogLine>, guest: GuestCredit | null = null): OfferStock | null {
   if (hasNoLine(room)) return null;
   const left = vouchersLeft(room, lines);
   if (!left) return null;
   const out: OfferStock = {};
   for (const k of SELLING_VOUCHERS) {
     const n = left[k];
-    const cap = BASKET_ONE_ONLY.has(k) ? 1 : BASKET_MAX_QTY;
+    const own = guest && lines[k].credit_cents > 0 ? Math.floor((guest.limit_cents - guest.held_cents) / lines[k].credit_cents) : BASKET_MAX_QTY;
+    const cap = Math.min(BASKET_ONE_ONLY.has(k) ? 1 : BASKET_MAX_QTY, own);
     out[k] = { state: n <= 0 ? "sold_out" : "plenty", max_qty: Math.max(Math.min(n, cap), 0) };
   }
   return out;
@@ -228,6 +237,8 @@ export type OfferInput = {
   /** Room under the place's Credits Limit (MESITA-5134); absent or null
    *  reads as room enough. */
   room?: CreditRoom;
+  /** The guest's own limit here (MESITA-7247); absent or null: unknown. */
+  guest?: GuestCredit | null;
   /** Admin › Offers' preview order (MESITA-5158), passed through. */
   previewOrder?: PreviewOrderKey[];
 };
@@ -269,8 +280,9 @@ export function offerFrom(i: OfferInput): VoucherOfferCore {
     ...onSale,
     preview_voucher: onSale.vouchers_on_sale ? previewVoucher(sell) : null,
     ...(i.previewOrder ? { preview_order: i.previewOrder } : {}),
-    stock: offerStock(i.room ?? null, catalog),
+    stock: offerStock(i.room ?? null, catalog, i.guest ?? null),
     place_credit: placeCredit(i.room ?? null),
+    guest_credit: i.guest ?? null,
   };
 }
 
@@ -318,7 +330,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, rates, prices, room, previewOrder] = await Promise.all([
+  const [settings, account, config, balance, rates, prices, room, previewOrder, guest] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -329,6 +341,7 @@ export async function voucherOffer(
     readCreditRoom(admin, place.id, currency, livemode),
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
+    readGuestCredit(admin, consumerId, place.id, currency, livemode),
   ]);
   const offer = offerFrom({
     settings,
@@ -339,9 +352,26 @@ export async function voucherOffer(
     balance,
     voucherBonus: voucherBonusFrom(rates, prices),
     room,
+    guest,
     previewOrder,
   });
   return { ...offer, checkout_copy: guestCheckoutCopy(config.checkout_copy) };
+}
+
+/** The guest's room here, best-effort (MESITA-7247): a failed read is logged
+ *  and reads null; wallet_open_purchase re-checks under its lock. */
+async function readGuestCredit(admin: SupabaseClient, consumerId: string | null, placeId: string, currency: string, livemode: boolean): Promise<GuestCredit | null> {
+  if (!consumerId) return null;
+  try {
+    const { data, error } = await admin.rpc("guest_credit_room", { p_consumer_id: consumerId, p_place_id: placeId, p_currency: currency, p_livemode: livemode });
+    if (error) throw new Error(error.message);
+    const row = (Array.isArray(data) ? data[0] : data) as { held_cents?: unknown; limit_cents?: unknown } | null | undefined;
+    if (!row || row.limit_cents === null || row.limit_cents === undefined) return null;
+    return { held_cents: Math.max(Number(row.held_cents ?? 0), 0), limit_cents: Number(row.limit_cents) };
+  } catch (err) {
+    console.error("[vouchers] guest_credit_read", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    return null;
+  }
 }
 
 /** The place's room under its Credits Limit, best-effort: a failed read is

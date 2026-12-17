@@ -41,6 +41,7 @@
       "inCredits": "{{amount}} en créditos"
     },
     "giftRefusal": {
+      "guest_cap": "Es más crédito del que puedes tener en este lugar. Gasta un poco ahí primero y luego toma este regalo.",
       "claimed": "Alguien ya tomó este crédito.",
       "gone": "Ese link no está aquí.",
       "place_gone": "Ese lugar ya no está aquí.",
@@ -98,6 +99,7 @@
       "fromFriend": "de crédito en {{place}}, de un amigo. Úsalo ahí con Pay."
     },
     "buyRefusal": {
+      "guest_cap": "Es más crédito del que puedes tener en este lugar. Gasta un poco aquí primero, o compra menos.",
       "walletOff": "Apple Pay y Google Pay están apagados por ahora. Paga con tu tarjeta.",
       "wallet_declined": "La tarjeta de tu wallet fue rechazada. No se cobró nada. Prueba con tu tarjeta guardada.",
       "below_minimum": "Este monto está por debajo del mínimo de la tarjeta.",

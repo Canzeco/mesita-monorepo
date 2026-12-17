@@ -111,6 +111,9 @@ export type OfferLockInput = {
   vouchers_on_sale?: boolean | null;
   vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | null;
   stock?: Partial<Record<string, { state: "plenty" | "sold_out" }>> | null;
+  /** MESITA-7247: with the voucher's credit, whether one more fits the guest. */
+  guest_credit?: { held_cents: number; limit_cents: number } | null;
+  catalog?: Partial<Record<string, { credit_cents: number }>>;
 };
 
 /** ONE LABEL PER GREY VOUCHER (Pato, 2026-12-04, Genesis B2 point 5,
@@ -138,7 +141,11 @@ export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVo
   if (!m) return offerReasonWord(undefined, locale);
   if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined, locale);
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
-  if (m.vouchers_on_sale !== false && m.sell.includes(key)) return null;
+  if (m.vouchers_on_sale !== false && m.sell.includes(key)) {
+    const credit = m.catalog?.[key]?.credit_cents;
+    const full = m.guest_credit && credit !== undefined && m.guest_credit.held_cents + credit > m.guest_credit.limit_cents;
+    return full ? placeProfileWord(locale, "lockGuestFull") : null;
+  }
   const reason = m.unavailable[key];
   if (reason === "used" || reason === "off") return offerReasonWord(reason, locale);
   if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused", locale);
