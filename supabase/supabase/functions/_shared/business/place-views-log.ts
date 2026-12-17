@@ -42,9 +42,9 @@ export function decodeCursor(before: unknown): { at: string; kind: string | null
   return { at, kind, id: n };
 }
 
-/** The two pages over the log (MESITA-7262): Views is opens and shares, Likes
- *  is likes. A caller that names neither (an older phone build) gets it all. */
-const LIST_KINDS = { views: ["viewed", "shared"], likes: ["saved"] } as const;
+/** The two pages over the log (MESITA-7262): Views is opens, Likes is
+ *  likes; a share is only counted, on Views (MESITA-7272). A caller that names neither (an older phone build) gets it all. */
+const LIST_KINDS = { views: ["viewed"], likes: ["saved"] } as const;
 export type ViewsList = keyof typeof LIST_KINDS;
 export const isViewsList = (v: unknown): v is ViewsList => v === "views" || v === "likes";
 

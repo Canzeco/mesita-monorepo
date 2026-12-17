@@ -1,8 +1,8 @@
 "use client";
 
-// Views: who viewed and shared. Likes: who liked, its own page since
-// MESITA-7262 (Pato: "divide views and likes"), the same table without the
-// Action column, since every row says the same. (MESITA-3213; the whole Views page since
+// Views: who viewed. Likes: who liked, its own page since MESITA-7262 (Pato:
+// "divide views and likes"). Each lists one thing, so neither has an Action
+// column (MESITA-7272). (MESITA-3213; the whole Views page since
 // MESITA-4538, a signed-in viewer's name links to Customers, Pato: "the list of logs is super
 // important, also mentioning who say what ... based that kinda of the current
 // social feed"). Social's row without the place's photo, since the page is one
@@ -15,9 +15,8 @@
 // all their views.
 //
 // Since MESITA-6549 the log is the Monitor pattern's one table: Guest (face,
-// name, #code) · Instagram · When · Action, the action the status box at the
-// right; title on top, "Showing N" and Older at the bottom. The log has no
-// server count, so its total shows once nothing older is left. The Instagram mark is
+// name, #code) · Instagram · When; title on top, "Showing N" and Older at the bottom. The log has no
+// server count, so its total shows once nothing older is left; Likes passes its own. The Instagram mark is
 // an ink disc (no colour literal). Empty is the frame's MonitorEmpty, Older
 // is the frame's 44 px row, a failed Older is an alert. The sentences come
 // from the console catalog (`views.*`); buttons and column words stay
@@ -35,7 +34,6 @@ import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import { FilterBanner, GuestName, knownTotal, MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
 import { MonitorTable } from "@/components/place-manage/MonitorTable";
 import type { Column } from "@/lib/monitor-columns";
-import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -131,25 +129,13 @@ function followersShort(n: number): string {
   return n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`;
 }
 
-/** What happened, as the row's status box at the right (MESITA-6549): a view
- *  grey, a like red, a share blue. The words stay English (column words). */
-const ACTION: Record<PlaceViewEvent["kind"], { label: string; color: StatusColor }> = {
-  viewed: { label: "Viewed", color: "grey" },
-  saved: { label: "Liked", color: "red" },
-  shared: { label: "Shared", color: "blue" },
-};
-
-/** Views' columns, after the guest: Instagram · When · Action (the status box). */
+/** The columns of both lists, after the guest: Instagram · When. */
 const VIEW_COLUMNS: Column<PlaceViewEvent>[] = [
   { label: "Instagram", text: (e) => instagramText(e) },
   // On a phone row the time joins the grey line under the name, as on every
   // Monitor page (MESITA-6550), not a label-and-value line.
   { label: "When", phone: "sub", text: (e, tz, lng) => when(e.at, tz, lng) },
-  { label: "Action", text: (e) => ACTION[e.kind].label, tone: (e) => ACTION[e.kind].color },
 ];
-
-/** Likes' columns: no Action, every row is a like. */
-const LIKE_COLUMNS = VIEW_COLUMNS.filter((c) => c.label !== "Action");
 
 /** One event's modal: what happened, then the guest's totals here. */
 function EventModal({ placeId, event, timezone, onClose }: { placeId: string; event: PlaceViewEvent; timezone: string; onClose: () => void }) {
@@ -228,6 +214,7 @@ export function ViewsLog({
   list,
   timezone,
   initial,
+  total = null,
   customer = null,
   period = null,
 }: {
@@ -235,6 +222,8 @@ export function ViewsLog({
   list: ViewsList;
   timezone: string;
   initial: PlaceViewsLog;
+  /** How many there are in the period, when the page knows (Likes). */
+  total?: number | null;
   customer?: string | null;
   /** MESITA-6754: later pages follow the page's period. */
   period?: MonitorPeriod | null;
@@ -263,7 +252,7 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
-      <TableHead title={list === "likes" ? "Likes" : "Views"} total={knownTotal(null, events.length, Boolean(next))} />
+      <TableHead title={list === "likes" ? "Likes" : "Views"} total={knownTotal(total, events.length, Boolean(next))} />
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -279,12 +268,12 @@ export function ViewsLog({
           guestLabel="Guest"
           guest={(e, sub) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} sub={sub} />}
           indent={42}
-          columns={list === "likes" ? LIKE_COLUMNS : VIEW_COLUMNS}
+          columns={VIEW_COLUMNS}
           timezone={timezone}
           onOpen={(e) => modal.open(eventId(e))}
         />
       )}
-      <TableFoot shown={events.length} total={knownTotal(null, events.length, Boolean(next))} more={Boolean(next)} busy={busy} error={error} onOlder={() => void more()} />
+      <TableFoot shown={events.length} total={knownTotal(total, events.length, Boolean(next))} more={Boolean(next)} busy={busy} error={error} onOlder={() => void more()} />
       {open ? <EventModal placeId={placeId} event={open} timezone={timezone} onClose={modal.close} /> : null}
     </MonitorCard>
   );

@@ -1,7 +1,7 @@
 // Supabase Edge Function — business-place-views-log-list
 //
-// MESITA-3213: Business › Views, the log of who viewed, liked and shared this
-// place, newest first, a page at a time. Who is named is the SQL's call
+// MESITA-3213: Business › Views, the log of who viewed this place, and Likes,
+// who liked it, newest first, a page at a time. Who is named is the SQL's call
 // (place_views_log, Social's rule). The handle is never masked here: masking is a
 // rule between guests (MESITA-2594), and the owner is not one. The member id
 // stops at this function.
@@ -17,7 +17,7 @@
 // a signed-in guest who hides their profile.
 //
 // Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
-//         list?: "views" (opens and shares) | "likes" (MESITA-7262; default all three kinds),
+//         list?: "views" (opens) | "likes" (MESITA-7262; default all three kinds),
 //         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754; default all) }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
