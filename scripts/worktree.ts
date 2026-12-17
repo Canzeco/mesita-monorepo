@@ -4,13 +4,12 @@
 //                                                    locally it also reclaims disk (landed, clean, inactive, unclaimed workspaces go; landed ones drop their build output) and prints the fleet's disk use
 //   deno task worktree add MESITA-<id> [slug] [--platform <token>] [--footprint <paths>] [--adopt <path>]
 //   deno task worktree preflight [path]              may this checkout receive writes? the verdict scripts/preflight.sh gives every hook
-//   deno task worktree pr [--docs <value>] [--mobile <value>] [--business <value>] [--diagrams <value>]  adopt or open the PR for this workspace; the body carries
-//                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile:, a Business: and a Diagrams: line
+//   deno task worktree pr [--docs <value>] [--mobile <value>] [--diagrams <value>]  adopt or open the PR for this workspace; the body carries
+//                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile: and a Diagrams: line
 //                                                    (--docs docs/<path>[,…] | none:<why>; default: the docs/ files this branch changed)
 //                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile)
-//                                                    (--business none:<why> | MESITA-<id>; when this PR changes one Business surface only, MESITA-6845)
 //                                                    (--diagrams none:<why>; when this PR changes code behind a drawn lifecycle and no state moved, MESITA-7120)
-//   deno task land [--docs <value>] [--mobile <value>] [--business <value>] [--diagrams <value>] [--timeout-min <m>]
+//   deno task land [--docs <value>] [--mobile <value>] [--diagrams <value>] [--timeout-min <m>]
 //                                                    push, pr, mark ready, wait for the required checks, squash-merge over REST,
 //                                                    then leave: the one command that ends an issue (MESITA-6813)
 //   deno task worktree remove MESITA-<id>            from a lobby: drop its build output, unlock, remove, back the branch up under refs/swept/, delete it
@@ -1949,33 +1948,9 @@ export function mobileLineFrom(mobile?: string): string | undefined {
 }
 
 /**
- * The Business twin (Rules §2, MESITA-6640; checked by closes.yml since MESITA-6845): a PR that changes
- * one Business surface (the phone app's app-business and features/business, or apps/web-business/src)
- * and not the other says why, `--business none:<why>`, or names the issue carrying the twin,
- * `--business MESITA-<id>`. Optional like --mobile: the CI step decides whether the PR needed it.
- */
-export function businessLineFrom(business?: string): string | undefined {
-  if (business === undefined) return undefined;
-  const d = business.trim();
-  const issue = d.match(/^(MESITA-\d+)$/i);
-  if (issue) return `Business: ${issue[1].toUpperCase()}`;
-  const none = d.match(/^none\s*[:—-]\s*(.+)$/);
-  if (none && none[1].trim().split(/\s+/).length >= 4) {
-    return `Business: none — ${none[1].trim()}`;
-  }
-  throw new WtError(
-    "INVALID BUSINESS",
-    d,
-    "the Business line is none:<why> (at least four words) or MESITA-<id>, the issue that carries the other surface's twin",
-    "pass --business none:<why> or --business MESITA-<id>, or make the same change on the other Business surface",
-    "I-8",
-  );
-}
-
-/**
  * The diagrams (Rules lifecycle.md, Build; checked by closes.yml, MESITA-7120): a PR that changes code
  * behind a lifecycle drawn in diagrams/ redraws it, or says why nothing drawn moved,
- * `--diagrams none:<why>`. Optional like --business: the CI step decides whether the PR needed it.
+ * `--diagrams none:<why>`. Optional like --mobile: the CI step decides whether the PR needed it.
  */
 export function diagramsLineFrom(diagrams?: string): string | undefined {
   if (diagrams === undefined) return undefined;
@@ -1993,13 +1968,12 @@ export function diagramsLineFrom(diagrams?: string): string | undefined {
   );
 }
 
-/** Closes, Docs and (when given) Mobile, Business and Diagrams, added when absent; an existing line is the author's and stays. */
+/** Closes, Docs and (when given) Mobile and Diagrams, added when absent; an existing line is the author's and stays. */
 export function withJoin(
   body: string,
   id: string,
   docsLine: string,
   mobileLine?: string,
-  businessLine?: string,
   diagramsLine?: string,
 ): string {
   const closed = withCloses(body, id);
@@ -2022,9 +1996,6 @@ export function withJoin(
   if (mobileLine !== undefined && !/^Mobile: /m.test(withDocs)) {
     after(mobileLine);
   }
-  if (businessLine !== undefined && !/^Business: /m.test(withDocs)) {
-    after(businessLine);
-  }
   if (diagramsLine !== undefined && !/^Diagrams: /m.test(withDocs)) {
     after(diagramsLine);
   }
@@ -2036,7 +2007,6 @@ export async function pr(
   opts: {
     docs?: string;
     mobile?: string;
-    business?: string;
     diagrams?: string;
   } = {},
 ): Promise<string[]> {
@@ -2067,7 +2037,6 @@ export async function pr(
     opts.docs,
   );
   const mobileLine = mobileLineFrom(opts.mobile);
-  const businessLine = businessLineFrom(opts.business);
   const diagramsLine = diagramsLineFrom(opts.diagrams);
   let open = await openPrsByHead(env, cwd, branch);
   if (open.length === 0 && env.cloud && branch.startsWith("claude/")) {
@@ -2082,7 +2051,7 @@ export async function pr(
   }
   const summary = `Closes ${issue}, ${docsLine}${
     mobileLine ? `, and ${mobileLine}` : ""
-  }${businessLine ? `, and ${businessLine}` : ""}${
+  }${
     diagramsLine ? `, and ${diagramsLine}` : ""
   }`;
   if (open.length > 0) {
@@ -2092,7 +2061,6 @@ export async function pr(
       issue,
       docsLine,
       mobileLine,
-      businessLine,
       diagramsLine,
     );
     if (body !== (p.body ?? "")) await editPrBody(env, cwd, p.number, body);
@@ -2121,7 +2089,6 @@ export async function pr(
       issue,
       docsLine,
       mobileLine,
-      businessLine,
       diagramsLine,
     ),
   });
@@ -2207,7 +2174,6 @@ export async function land(
   opts: {
     docs?: string;
     mobile?: string;
-    business?: string;
     diagrams?: string;
     timeoutMs?: number;
   } = {},
@@ -3681,7 +3647,6 @@ export async function main(argv: string[], env: Env): Promise<number> {
           const l of await pr(env, {
             docs: flag(rest, "--docs"),
             mobile: flag(rest, "--mobile"),
-            business: flag(rest, "--business"),
             diagrams: flag(rest, "--diagrams"),
           })
         ) env.log(l);
@@ -3692,7 +3657,6 @@ export async function main(argv: string[], env: Env): Promise<number> {
           const l of await land(env, {
             docs: flag(rest, "--docs"),
             mobile: flag(rest, "--mobile"),
-            business: flag(rest, "--business"),
             diagrams: flag(rest, "--diagrams"),
             timeoutMs: t ? Number(t) * 60_000 : undefined,
           })
@@ -3732,7 +3696,7 @@ export async function main(argv: string[], env: Env): Promise<number> {
       }
       default:
         env.log(
-          "usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] [--mobile v] [--business v] [--diagrams v] | land [--docs v] [--mobile v] [--business v] [--diagrams v] [--timeout-min m] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby",
+          "usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] [--mobile v] [--diagrams v] | land [--docs v] [--mobile v] [--diagrams v] [--timeout-min m] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby",
         );
         return 2;
     }

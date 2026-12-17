@@ -1,15 +1,15 @@
 # The Business side: Mesita Business
 
-**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `business/src/app` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. It is [not in the MVP](business-app-later.md). What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
+**Mesita Business** is a place's phone app, its own store app beside Mesita, built from `apps/mobile` with its own route tree, `business/src/app` ([Two apps](two-apps.md)). It is a functional twin of the web console `apps/web-business` (business.mesita.ai): the same pages, boxes in the same order, fields, limits, words, states, Edge Functions, and role and flag rules, in the web's colours and cards at its phone width (MESITA-6782). Only a control changes, where the web's cannot exist on a phone. It is [deprecated](business-app-later.md): this page is how it was built. What Mesita Business is for, and its pages' meaning, is [Business app](../business-app/README.md); this page is how the phone carries it.
 
 ## The mirror rule
 
-Build a Business page from the web's code on the day: when this doc and `apps/web-business` differ, the web's behaviour is the target. The look is the web's too: a wine `#940543` header band, an ink menu, a paper ground, cards of settings rows, and wine for the page's main action. Two things stay the app's own: Inter, never the web's Fraunces titles, and the app's radii ([Design system](design-system.md)). `businessColors` in `shared/src/theme.ts` carries the colours, and every Business screen draws with it; shared components read the side's palette from `components/palette.tsx`, so guest screens keep their ink buttons. A relevant change under `features/business` lands on `apps/web-business` too, in the same PR or a linked one (package law in `apps/mobile/CLAUDE.md`).
+Build a Business page from the web's code on the day: when this doc and `apps/web-business` differ, the web's behaviour is the target. The look is the web's too: a wine `#940543` header band, an ink menu, a paper ground, cards of settings rows, and wine for the page's main action. Two things stay the app's own: Inter, never the web's Fraunces titles, and the app's radii ([Design system](design-system.md)). `businessColors` in `shared/src/theme.ts` carries the colours, and every Business screen draws with it; shared components read the side's palette from `components/palette.tsx`, so guest screens keep their ink buttons.
 
 ## Getting there
 
 - **In Mesita Business,** signed out is Sign in with Google; signed in, the app opens `/business`.
-- **From Mesita,** the Business tile on Me, Claim this business on a place and Upgrade's owner box, a Premier notice and a team's bid push open the same page in Mesita Business, else on business.mesita.ai ([Two apps](two-apps.md)).
+- **From Mesita,** the Business tile on Me, Claim this business on a place and Upgrade's owner box, a Premier notice and a team's bid push open the same page on business.mesita.ai ([Two apps](two-apps.md)).
 - **Back to Mesita** is Open Mesita on Account. The app remembers the last place on the device (`features/business/access/side.ts`).
 
 ## The door: who may enter

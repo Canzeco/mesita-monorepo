@@ -1,6 +1,6 @@
 # Mobile app
 
-**`apps/mobile` builds Mesita's two phone apps for iPhone and Android: Mesita and Mesita Business** ([Two apps](two-apps.md)). Mesita is the only guest app a person signs in to: guests find places, reserve, buy credits, pay the bill at the table and send gifts. **Mesita Business** is a separate store app where an owner runs their place with the same pages as business.mesita.ai, [a mirror of the website, not in the MVP](business-app-later.md) and not released; both share one account and one codebase. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
+**`apps/mobile` builds Mesita's two phone apps for iPhone and Android: Mesita and Mesita Business** ([Two apps](two-apps.md)). Mesita is the only guest app a person signs in to: guests find places, reserve, buy credits, pay the bill at the table and send gifts. **Mesita Business** is a separate store app where an owner runs their place with the same pages as business.mesita.ai, [a mirror of the website, deprecated](business-app-later.md) and never released; both share one account and one codebase. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
 
 The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `consumer/src/app` (Mesita) and `business/src/app` (Mesita Business) render screens from product folders under `shared/src/features`, which use a design system (`shared/src/components`, `shared/src/theme.ts`) and plumbing (`shared/src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
 
@@ -38,7 +38,7 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 - [Token parity: the phone's place screen against the web's](token-parity.md)
 - [The money screens](buy-and-pay-screens.md)
 - [Two apps: Mesita and Mesita Business](two-apps.md)
-- [Mesita Business on the phone: a mirror, not in the MVP](business-app-later.md)
+- [Mesita Business on the phone: a mirror of the website, deprecated](business-app-later.md)
 - [The Business side: Mesita Business](business-side.md)
 - [The Business side, page by page](business-pages.md)
 - [Environments, builds, release](environments-builds-release.md)
