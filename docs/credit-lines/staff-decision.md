@@ -1,6 +1,6 @@
 # Staff decide a request
 
-Every credit line request is decided by a person at Mesita, by hand, on Admin › Credit lines. Approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)); rejecting needs a reason the owner reads; ending a live line stops new sales above the lower limit while credit already sold stays honoured. Staff can also grant a line of any amount outside the catalog. The owner learns the decision by a notice in the Business console and by email.
+A place's first line needs nobody's decision: it comes with the Credit Account ([what the signature brings](sign-the-credit-account.md#what-the-signature-brings)). On Admin › Credit lines staff see every line, can **end** one (a note the owner reads; new sales above the lower limit stop, credit already sold stays honoured) and can **grant** a line of any amount by hand. Deciding requests is built and idle while `credit_requests` is off, because no place can send one ([the plan](../../future/credit-requests.md)); when it is on, approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)), and rejecting needs a reason the owner reads, in the console and by email.
 
 ## The page
 
@@ -24,7 +24,9 @@ The page's **All places** tab is where staff close and reopen a place ([Closure]
 
 Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `needs_guarantor` (the Credit Account asks for a guarantor who has not signed), `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
 
-## How staff decide
+## How staff decide a request
+
+For when requests are on. The sizes below were written before the Credit Account came with US$10,000.
 
 By hand, a few minutes a request, from what the page already shows. The limit itself is the protection.
 
@@ -52,6 +54,6 @@ After an approve or a reject commits, `admin-credit-line-decide` emails the addr
 
 The language follows the line's currency (MXN es-MX, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
 
-## After the first approval
+## After the first line
 
-Business › Commerce shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`, in any of its Commerce accounts), then its switches and accounts for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).
+Business › Commerce shows the onboarding steps until the place has held a live line in its own currency (`ever_approved_line`, in any of its Commerce accounts), then its switches and accounts for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).

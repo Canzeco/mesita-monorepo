@@ -9,7 +9,7 @@
   "withdrawConfirm": "Mesita deja de revisarla. Para pedir crédito de nuevo, envías una solicitud nueva.",
   "loadError": "Credit no cargó.",
   "honored": "El crédito que tus clientes ya tienen siempre se respeta.",
-  "ownerOnly": "Solo el dueño puede firmar o pedir crédito.",
+  "ownerOnly": "Solo el dueño puede firmar.",
   "agreementAbout": "Tu acuerdo con Mesita para manejar créditos.",
   "agreementNewVersion": "Hay una nueva versión lista para firmar.",
   "agreementNewOwner": "Este lugar tiene un nuevo dueño. Firma para volver a vender vouchers y bids.",
@@ -52,7 +52,8 @@
     "added": "{{amount}} agregado el {{date}}",
     "ownerCanMore": "El dueño puede solicitar más",
     "toAccept": "Mesita aprobó {{amount}} · acéptala para activarla",
-    "toAcceptEditor": "Mesita aprobó {{amount}} · el dueño la acepta para activarla"
+    "toAcceptEditor": "Mesita aprobó {{amount}} · el dueño la acepta para activarla",
+    "noLineClosed": "Este lugar no tiene una línea de crédito activa."
   },
   "table": {
     "legacy": "Traspasada · {{amount}}",
@@ -92,5 +93,12 @@
     "busy": "Aceptando…",
     "later": "Ahora no",
     "rateChanged": "El tipo de cambio cambió. Revisa el nuevo monto y acepta de nuevo."
+  },
+  "agreementBrings": "Incluye {{usd}} de crédito para vender: {{local}} al tipo de cambio de hoy.",
+  "agreementBringsUsd": "Incluye {{usd}} de crédito para vender.",
+  "bar": {
+    "left": "Te quedan {{amount}} de crédito para vender",
+    "over": "{{amount}} por encima de tu línea de crédito",
+    "held": "Tus clientes tienen {{held}} de {{limit}}. Se libera cuando lo gastan."
   }
 }

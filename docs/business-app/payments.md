@@ -12,11 +12,15 @@ A row of pills under the header, as Profile and Activity have (Pato, 2026-12-17,
 | **Payments** | `/payments/manage` | What guests can pay you (`PaymentsPanel.tsx`). Until the place is onboarded the pill wears a padlock and the page is one "Activate Commerce first" panel with a button to Setup |
 | **Terminate** | `/payments/terminate` | How ending the account works, what guests hold today, and the button (`TerminateView.tsx`) |
 
-`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Setup while the place is in its steps or comes back from Stripe, else Payments. So when the owner accepts the first line Mesita approved, the steps swap to the switches without a reload. Any other sub-address is a 404.
+`/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Setup while the place is in its steps or comes back from Stripe, else Payments. So when the owner signs the Credit Account, which brings its credit line, the steps swap to the switches without a reload. Any other sub-address is a 404.
 
-**Onboarded** means the place has held an approved credit line its owner accepted. It is one-way, and an unreadable state counts as onboarded, so a failed read never hides the switches.
+**Onboarded** means the place has held a live credit line. It is one-way, and an unreadable state counts as onboarded, so a failed read never hides the switches.
 
 On every sub-page a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
+
+## The credit bar
+
+The first thing on Setup and on Payments once the place has a live credit line (`CreditBar.tsx`, MESITA-7239; Pato: "tiene que salirte como la barra de crédito"): "MX$136,000 of credit left to sell" in large type, a bar that fills with what guests hold, and "Guests hold MX$44,000 of MX$180,000. It frees up as they spend it." Over the limit it reads "MX$2,000 over your credit line" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
 
 ## Terminate
 
@@ -39,7 +43,7 @@ Each sub-page is one full-width column (MESITA-6713, restyled on Pato's canvas i
    - **Bid** (blue, only with the `bids` flag): the guest bids a price for a table and pays it up front; the place receives it at once, less Stripe's card fee and, once it is charged, Mesita's fee. Off stops new bids only; a bid already sent can still be accepted.
 
    The Mesita fee column reads `fee_rates` from `business-payments-get` (bill, voucher and bid basis points; the voucher rate is the place's own when its credit line fixed one), never a number typed in the page: 5% for bills and vouchers, 10% for bids, each taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)). `fee_charged` (`money_config.collect_fee`, off today) picks each explanation's words: off, the `…NoFee` sentences above; on, what the place receives after the fee, from the catalog's `fee_cents` and `place_cents` (`offers.explainVoucherNet`). Above the table an amber strip says why a switch can't turn on (Connect Stripe, sign the Credit Account) and why vouchers that are On aren't selling (no credit line, the line is used up, Mesita paused sales, Stripe stopped charging), or that the place has a new owner, who resumes sales by settling Stripe and signing; each with a link to the row on Setup that fixes it. A cash payment still waiting for **Received** (`business-cash-receive`) shows under the table only if one exists; the page has no cash switch.
-2. **Accounts** (`AccountsCard.tsx`): one box, its rows in this order: the **Stripe account** (`StripeRow.tsx`, `#stripe-account`: its stage and its button, Connect Stripe, Continue setup, Finish setup or Open Stripe, with Change account beside it once connected; after a handover, Connect my Stripe and Keep this account, [A new owner](../stripe-connect/connect-stripe.md#a-new-owner)), the **Credit Account** agreement row (`#loyalty-cards-agreement`), the **Credit line** row (`#credit-lines`; the limit is the sum of the live lines, and sales use the oldest line first) with the lines table and the request dialog. There is no Mesita fee card: the fee is taken at each charge, never billed (MESITA-6768).
+2. **Accounts** (`AccountsCard.tsx`): one box, its rows in this order: the **Stripe account** (`StripeRow.tsx`, `#stripe-account`: its stage and its button, Connect Stripe, Continue setup, Finish setup or Open Stripe, with Change account beside it once connected; after a handover, Connect my Stripe and Keep this account, [A new owner](../stripe-connect/connect-stripe.md#a-new-owner)), the **Credit Account** agreement row (`#loyalty-cards-agreement`), the **Credit line** row (`#credit-lines`) only while it has something to press (an older request to withdraw or accept, or Request more when `credit_requests` is on), and the lines table (the limit is the sum of the live lines, and sales use the oldest line first). There is no Mesita fee card: the fee is taken at each charge, never billed (MESITA-6768).
 3. **Activity and payouts** (`ActivityBanner.tsx`, MESITA-6807): a banner with one line and two buttons, **See activity** (Customers, Activity's first sub-page) and **See payouts**. No numbers.
 
 ## How the switches behave
@@ -56,8 +60,8 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 | `business-payment-onboarding-start` | Creates the Stripe account, or with `replace` another one, and answers the setup link |
 | `business-payment-account-confirm` | The new owner keeps the connected Stripe account |
 | `business-payment-dashboard-open` | Opens the Stripe dashboard |
-| `business-loyalty-cards-contract-sign` | Signs the Credit Account |
-| `business-credit-line-request`, `-withdraw`, `-accept`, `-seen` | Request, withdraw, accept an approved line, mark a decision read |
+| `business-loyalty-cards-contract-sign` | Signs the Credit Account and brings its US$10,000 line |
+| `business-credit-line-request`, `-withdraw`, `-accept`, `-seen` | Request (off: `credit_requests`), withdraw, accept an approved line, mark a decision read |
 | `business-payment-set` | One switch |
 | `business-commerce-terminate` | The owner's preview and end of the Commerce account |
 | `business-commerce-debt-start` | Opens the Checkout that pays an ended account's debt; the owner only |
