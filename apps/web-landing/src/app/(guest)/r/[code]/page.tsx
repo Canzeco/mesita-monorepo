@@ -1,9 +1,11 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import { redirect } from "next/navigation";
 import { ReferralCodeView } from "@/components/referral/ReferralCodeView";
 import { guestAppLink } from "@/lib/app-return";
 import { guestTitle, requestLanguage } from "@/lib/request-language";
 import { referralCodeOf } from "@/lib/referral-code";
 import { referralCodeState, referralMetadata, referralPercent } from "@/lib/referral-link-card";
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { safeDecode } from "@/lib/safe-decode";
 
 // /r/<CODE>, A REFERRALS LINK (MESITA-6283): the address the phone's Me ›
@@ -13,7 +15,8 @@ import { safeDecode } from "@/lib/safe-decode";
 // which opens Add a place with the code typed. Anonymous: nothing is
 // written, and the page itself reads nothing. Never indexed (robots.ts,
 // next.config.ts). With GUEST_WEB off the proxy answers /r/* with the "Open
-// Mesita" page first.
+// Mesita" page first. Closed (MESITA-7215), the link goes on to Add: no page
+// promises a discount the server would refuse.
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -44,6 +47,7 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
 }
 
 export default async function ReferralPage({ params }: Props) {
+  if (!REFERRALS_OPEN) redirect("/add");
   const code = referralCodeOf(safeDecode((await params).code));
   return <ReferralCodeView code={code} appLink={code ? guestAppLink(`/r/${code}`, new URLSearchParams()) : null} />;
 }

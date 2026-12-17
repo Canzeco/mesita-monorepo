@@ -24,6 +24,8 @@ The page has three modes, set by flags.
 
 ## Referral codes
 
+Off today: `genesis_partners` is off, so no field shows ([Referrals](../referrals/README.md)).
+
 When the read says `partner_codes: true` (`genesis_premier_plans` and `genesis_partners` both on) and there is a plan to buy, an optional **Referral code** field sits in its own card under the plans. It upper-cases, strips spaces, caps at 15 characters and checks the code 450 ms after the last key through `business-partner-code-check` with the `place_id`, so the owner's own code reads "You can't use your own code". A valid code shows a tick and "20% off", and every button shows the price with the code (`with_code_cents`). A wrong code, one still checking, or a failed check shows its sentence and turns every button off.
 
 **The saved code.** The first valid code is saved for the place (`save: true`), and the field gives way to the code itself: a green "20% off" box, **Change** and **Remove**. Premier then says "20% off with your saved code", and every Buy, Upgrade and Renew sends it; the server checks it again. A saved code that stopped working says why there and keeps the buttons off. Change opens the field with Cancel; Remove deletes the code without touching anything already paid. A failed read of the partner flag means no field, never a failed page. How codes and commissions work is [Referrals](../referrals/README.md).

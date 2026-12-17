@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { siteUrl } from "@/lib/site";
 
 // THE SITEMAP'S STATIC PAGES (MESITA-1888, MESITA-6441). One entry per page
@@ -42,7 +43,7 @@ export function staticSitemap({
     entry("/", guestWeb ? "daily" : "monthly", 1),
     entry("/business", "monthly", 0.8),
     entry("/add", "monthly", 0.6),
-    entry("/referrals", "monthly", 0.6),
+    ...(REFERRALS_OPEN ? [entry("/referrals", "monthly", 0.6)] : []),
     entry("/search", "daily", 0.6),
     entry("/app", "monthly", 0.5),
     entry("/pricing", "monthly", 0.5),
