@@ -10,8 +10,8 @@
 //
 // MESITA-5732: `checkout_ok`, the Pay list's flag for ONE place. A search
 // hit on Pay Bill is not in the loaded list, so the list asks here before it
-// shows Pay. The rule is the list's (checkoutOk): the place is active and
-// the bill-open gate finds Pay Bill on. A failed switch read answers 500,
+// shows Pay. The rule is the list's (checkoutOk): the place is active, its
+// Commerce account is too (MESITA-7240) and Pay Bill is on. A failed switch read answers 500,
 // never a flag on an unknown switch.
 //
 // Body: { place_id: uuid }
@@ -23,8 +23,8 @@ import { openRequest } from "../_shared/core/request.ts";
 import { anonClient } from "../_shared/core/auth.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
-import { readPayBillOff } from "../_shared/bills/pay-bill-refusals.ts";
-import { checkoutOk } from "../_shared/bills/pay-places.ts";
+import { readPayBillClosed } from "../_shared/bills/pay-bill-refusals.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 
 serveJson("consumer-pay-place-name-get", async (req) => {
   const ctx = openRequest(req);
@@ -45,8 +45,8 @@ serveJson("consumer-pay-place-name-get", async (req) => {
   // answers false without a switch read.
   if (!data) return json({ ok: true, name, checkout_ok: false });
   try {
-    const active = data.state === "active";
-    return json({ ok: true, name, checkout_ok: checkoutOk(active, active ? await readPayBillOff(admin, placeId) : null) });
+    const checkout_ok = data.state === "active" && (await readPayBillClosed(admin, placeId, paymentsLivemode())) === null;
+    return json({ ok: true, name, checkout_ok });
   } catch (err) {
     return failWithRequestId("consumer-pay-place-name-get", "Couldn't read the place. Try again.", err);
   }

@@ -13,6 +13,7 @@ Three states. **Built, switched off:** the code is in the repo and works; a swit
 | System | State | What it waits for |
 | --- | --- | --- |
 | [Mesita Line](mesita-line.md), the universal booker | Built, switched off | A faster call, and booking at any restaurant |
+| [Calls to guests](guest-calls.md) | Built, switched off | Guests who miss news in the app, or booking by phone |
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Bids](bids.md) | Built, switched off (only a promo shows) | About 20 places in one city that sell vouchers and answer fast |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
@@ -28,7 +29,7 @@ Three states. **Built, switched off:** the code is in the repo and works; a swit
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
 | [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
 | [Credit requests](credit-requests.md), more than US$10,000 | Built, switched off | A place that fills the US$10,000 its Credit Account brings |
-| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea, shown as Coming | One of them chosen and designed |
+| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 
 ### For the company

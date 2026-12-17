@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { launchReservationCall } from "./call-launch.ts";
 import { wrongLineStop } from "./call-launch-gates.ts";
 import { REAP_UNPLACED, reaperTakes } from "./call-outcome-sweep.ts";
+import { NO_GUEST_CALLS } from "./guest-calls.ts";
 import { keepOriginalPatch } from "./reservation-change.ts";
 import { offerTakenNoticePatch } from "./reservation-confirm.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
@@ -321,11 +322,15 @@ Deno.test("a turned pick's notice rings offer_release with every held time on it
   assert(String(placed[0].venue_alternatives).includes("21:30"), String(placed[0].venue_alternatives));
 });
 
-Deno.test("a place that calls the table off while the kept-table notice is claimed leaves the guest told (MESITA-5927)", async () => {
+Deno.test("a place that calls the table off while the kept-table notice is claimed rings no one: Mesita calls no guest (MESITA-5927, MESITA-7235)", async () => {
   const t = putBackKeptTable("change_declined", { cancelled_by: "business" });
-  const res = await withEngine(() => launch(t.admin));
-  assertEquals(res.started, true);
+  const placed: Record<string, unknown>[] = [];
+  const res = await withEngine(() => launch(t.admin), platform(200, placed));
+  assertEquals(res.skipped, NO_GUEST_CALLS);
+  assertEquals(placed.length, 0);
+  // Closed, so the minute sweep stops waking it.
   assertEquals(t.db.notice.subkind, "guest_cancel");
+  assertEquals(t.db.notice.status, "skipped");
 });
 
 Deno.test("two engines woken at once on the put-back notice ring one cancel call (MESITA-5927)", async () => {

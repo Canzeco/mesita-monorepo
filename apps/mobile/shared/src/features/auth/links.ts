@@ -28,7 +28,8 @@ const BUSINESS_TABS: Record<string, string> = {
   general: "general",
   reservations: "general",
   settings: "general",
-  all: "all",
+  // All products is gone (MESITA-7236).
+  all: "general",
   admin: "admin",
 };
 

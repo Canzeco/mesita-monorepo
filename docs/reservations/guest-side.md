@@ -12,7 +12,7 @@ The place screen (the shared `@mesita/place-profile` package, drawn on the phone
 
 ## The list
 
-A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows, not a Tickets filter ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. On top, a bar says how many of the month's reservations are used ([The monthly cap](reservation-cap.md)). There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
+A guest's reservations are **Me › Reservations** (`/me/reservations`), their own page in Tickets' rows, not a Tickets filter ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live)); Me's Reservations tile opens it. It has four tabs in Tickets' bar (Pato, MESITA-7234), opening on Upcoming; `?tab=` names one: **Past**, every table that ended, however it ended; **Upcoming**, the next table first; **Calendar**, a month with a dot under each day that holds a table, the chosen day's tables under it, and a row to Integrations for the guest's own calendar; **Limits**, how many of the month's reservations are used, and what counts ([The monthly cap](reservation-cap.md)). There is no Bookings page: `/me/bookings` and `/reservations` forward to Me › Reservations, and the old calendar addresses to Me › Settings › Integrations ([The calendar feed](calendar-feed.md)).
 
 A row says the place, the people, the day and time, and the status. Two groups: **Upcoming** until the status is final, so a confirmed table stays there through the four hours after its time, then **Past**, for every table that ended, however it ended (Completed, Declined, Cancelled or Expired). A place has at most one upcoming table per guest. A table that waits for the guest (offered times, a change the place asks) leads the list and says **Answer**.
 
@@ -39,9 +39,9 @@ A row says the place, the people, the day and time, and the status. Two groups: 
 
 Times are on the place's clock, written as the guest's language writes them ("8:30 PM").
 
-## When Mesita phones the guest
+## Mesita never phones the guest
 
-The news always comes in the app, with a push; Reserve asks no phone and no choice. a2 phones the guest in one case: **the place cancels a confirmed table**. It rings the account's phone, and with no phone on the account the app alone tells them. A booking from an older build that asked for a call also gets one when the table is confirmed, when the place offers other times, and when it ends without a table. The reminder call is off unless switched on in the console.
+The news always comes in the app, with a push; Reserve asks no phone and no choice. No call follows, not even when the place cancels a confirmed table (Pato, 2026-12-17, MESITA-7235). A booking from an older build that asks for a call is told in the app too. The calls are built and switched off: [Calls to guests](../../future/guest-calls.md).
 
 ## What the guest reads
 

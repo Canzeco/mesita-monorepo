@@ -1,7 +1,6 @@
 {
   "pay": {
     "payBill": "Pay Bill",
-    "noCheckout": "No checkout here",
     "checkoutLimit": "You've reached the Pay Bill checkout limit for this hour. Try again later.",
     "dailyLimit": "You've reached the purchase limit for now. Try again later.",
     "dailyLimitToday": "You've reached the purchase limit for now. You can buy again at {{time}}.",
@@ -186,6 +185,7 @@
       "searchPlace": "Search a place",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",
+      "nonePay": "No place near you takes Pay Bill yet",
       "noMatch": "No place matches “{{query}}”",
       "notOn": "Not on",
       "notSold": "Not sold here",
@@ -784,7 +784,12 @@
       "emptyUpcomingLine": "Book a table and it shows up here.",
       "findPlace": "Find a place",
       "upcoming": "Upcoming",
-      "past": "Past"
+      "past": "Past",
+      "calendar": "Calendar",
+      "limits": "Limits",
+      "noPast": "No past reservations",
+      "noPastLine": "Every table that ended lands here.",
+      "noUpcoming": "No upcoming reservations"
     },
     "note": {
       "retryAt": "They didn't pick up.\nWe call again at {{when}}.",
@@ -867,6 +872,21 @@
       "nobodyBooks": "Nobody who takes reservations answered",
       "timeCame": "Its time came",
       "inAMinute": "In a minute"
+    },
+    "month": {
+      "before": "Month before",
+      "after": "Month after",
+      "none": "No tables this day.",
+      "tables_one": "{{count}} table",
+      "tables_other": "{{count}} tables"
+    },
+    "limits": {
+      "none": "No limit right now",
+      "noneLine": "Book as many tables as you need.",
+      "counts": "Every request counts, even a cancelled or declined one: each is a real call to the place.",
+      "moves": "Moving a table to another time is free.",
+      "resets": "Your count starts again on {{date}}.",
+      "daily": "There is also a limit per day."
     }
   },
   "me": {
@@ -1442,8 +1462,7 @@
       "bidsAction": "Send a bid",
       "all": "No tickets yet",
       "allLine": "What you pay, buy, bid and gift lands here.",
-      "allAction": "Open Pay",
-      "reservations": "No reservations yet"
+      "allAction": "Open Pay"
     },
     "moved": "It may have moved since the list loaded.",
     "days": "{{n}} days",
@@ -1607,7 +1626,14 @@
       "gone": "This Refund isn't here.",
       "write": "Write to us",
       "arrives": "Your bank gets it",
-      "card": "Loyalty Card"
+      "card": "Loyalty Card",
+      "road": {
+        "pending": "A place closes. Your credit there is locked.",
+        "processing": "The restaurant pays Mesita what you had.",
+        "sent": "Mesita sends it to your bank.",
+        "completed": "The money is in your bank.",
+        "note": "If the restaurant never pays us, we can't pay you."
+      }
     }
   },
   "place": {

@@ -1,7 +1,6 @@
 {
   "pay": {
     "payBill": "Pay Bill",
-    "noCheckout": "Sin checkout aquí",
     "checkoutLimit": "Llegaste al límite de checkouts de Pay Bill de esta hora. Inténtalo más tarde.",
     "dailyLimit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
     "dailyLimitToday": "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {{time}}.",
@@ -186,6 +185,7 @@
       "searchPlace": "Busca un lugar",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
+      "nonePay": "Ningún lugar cerca de ti acepta Pay Bill todavía",
       "noMatch": "Ningún lugar coincide con “{{query}}”",
       "notOn": "No está en",
       "notSold": "No se vende aquí",
@@ -788,7 +788,12 @@
       "emptyUpcomingLine": "Reserva una mesa y aparecerá aquí.",
       "findPlace": "Buscar un lugar",
       "upcoming": "Próximas",
-      "past": "Pasadas"
+      "past": "Pasadas",
+      "calendar": "Calendario",
+      "limits": "Límites",
+      "noPast": "Aún no tienes reservas pasadas",
+      "noPastLine": "Cada mesa que termina llega aquí.",
+      "noUpcoming": "No tienes próximas reservas"
     },
     "note": {
       "retryAt": "No contestaron.\nVolvemos a llamar: {{when}}.",
@@ -872,6 +877,22 @@
       "timeCame": "Llegó la hora",
       "called_many": "Llamamos {{count}} veces",
       "inAMinute": "En un minuto"
+    },
+    "month": {
+      "before": "Mes anterior",
+      "after": "Mes siguiente",
+      "none": "Sin mesas este día.",
+      "tables_one": "{{count}} mesa",
+      "tables_other": "{{count}} mesas",
+      "tables_many": "{{count}} mesas"
+    },
+    "limits": {
+      "none": "Sin límite por ahora",
+      "noneLine": "Reserva todas las mesas que necesites.",
+      "counts": "Cada solicitud cuenta, aunque se cancele o la rechacen: cada una es una llamada real al lugar.",
+      "moves": "Mover una mesa a otra hora es gratis.",
+      "resets": "Tu cuenta empieza de nuevo el {{date}}.",
+      "daily": "También hay un límite por día."
     }
   },
   "me": {
@@ -1452,8 +1473,7 @@
       "bidsAction": "Enviar una puja",
       "all": "Aún no tienes tickets",
       "allLine": "Lo que pagas, compras, pujas y regalas llega aquí.",
-      "allAction": "Abrir Pay",
-      "reservations": "Aún no tienes reservas"
+      "allAction": "Abrir Pay"
     },
     "moved": "Puede que haya cambiado desde que se cargó la lista.",
     "days": "{{n}} días",
@@ -1617,7 +1637,14 @@
       "gone": "Este Refund no está aquí.",
       "write": "Escríbenos",
       "arrives": "Llega a tu banco",
-      "card": "Loyalty Card"
+      "card": "Loyalty Card",
+      "road": {
+        "pending": "Un lugar cierra. Tu crédito ahí se bloquea.",
+        "processing": "El restaurante le paga a Mesita lo que tenías.",
+        "sent": "Mesita lo envía a tu banco.",
+        "completed": "El dinero está en tu banco.",
+        "note": "Si el restaurante nunca nos paga, no podemos pagarte."
+      }
     }
   },
   "place": {

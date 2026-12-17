@@ -9,8 +9,7 @@ import {
   CalendarCheckIcon,
   ChartBarIcon,
   CreditCardIcon,
-  DotsThreeCircleIcon,
-  EyeIcon,
+    EyeIcon,
   GearIcon,
   ReceiptIcon,
   SlidersHorizontalIcon,
@@ -60,13 +59,6 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   payments: { label: "Commerce", icon: CurrencyDollarIcon },
   general: { label: "General", icon: GearIcon },
   reservations: { label: "Reservations", icon: CalendarCheckIcon },
-  // Every product, current and future (MESITA-3238). The
-  // line is about Mesita, not the page (Pato, MESITA-3237); it leads with "the
-  // Shopify for independent restaurants" (Pato, MESITA-3866).
-  all: {
-    label: "All",
-    icon: DotsThreeCircleIcon,
-  },
   settings: { label: "Settings", icon: SlidersHorizontalIcon },
   admin: { label: "Admin", icon: ShieldCheckIcon },
 };

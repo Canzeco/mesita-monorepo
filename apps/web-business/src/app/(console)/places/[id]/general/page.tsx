@@ -1,11 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TeamCard } from "@/components/team/TeamCard";
 import { getManagePlace } from "@/lib/place-view";
-import { HeaderActions } from "@/components/shell/HeaderActions";
-import { PLACE_TAB_META } from "@/components/shell/place-tab-meta";
-import { placeTabHref } from "@/lib/routes";
-import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
 
@@ -18,8 +13,8 @@ export const metadata = { title: "General" };
 // Team, then Leave place (no Place card, MESITA-6552; no Notifications, MESITA-7231: nothing sends them). Each card keeps its old address as an anchor
 // (#reservations; #settings is Team), where /places/<id>/<tab> redirects.
 // MESITA-6301 (Pato's design review, 2026-12-07): the page is full width
-// (PlaceScroll), every card is SettingsRows' one pattern, and All products is
-// a quiet pill in the header (HeaderActions) instead of floating at the foot.
+// (PlaceScroll), every card is SettingsRows' one pattern. No All products link
+// (MESITA-7236): the page listed products that do not exist.
 // MESITA-6954 (Pato, 2026-12-14: "in general don't use two columns"): one
 // full-width column, top to bottom, Leave place last (two columns since
 // MESITA-6781).
@@ -30,23 +25,15 @@ export default async function GeneralPage({ params }: { params: Promise<{ id: st
   const manage = await getManagePlace(id);
   if (!manage) notFound();
   return (
-    <>
-      <HeaderActions>
-        <Link href={placeTabHref(id, "all")} className={QUIET_PILL_CLASS}>
-          <PLACE_TAB_META.all.icon size={18} aria-hidden />
-          All products
-        </Link>
-      </HeaderActions>
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <div id="reservations" className="flex scroll-mt-4 flex-col gap-4 sm:gap-6">
-          <ReservationsPanel />
-        </div>
-        <div id="settings" className="scroll-mt-4">
-          <TeamCard placeId={id} />
-        </div>
-        {/* Staff without a seat have no place to leave. */}
-        {manage.role !== "superadmin" ? <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} /> : null}
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <div id="reservations" className="flex scroll-mt-4 flex-col gap-4 sm:gap-6">
+        <ReservationsPanel />
       </div>
-    </>
+      <div id="settings" className="scroll-mt-4">
+        <TeamCard placeId={id} />
+      </div>
+      {/* Staff without a seat have no place to leave. */}
+      {manage.role !== "superadmin" ? <LeavePlace placeId={id} owner={manage.manager?.role === "owner"} /> : null}
+    </div>
   );
 }

@@ -299,6 +299,7 @@ export const FUTURE = [
   "credit-requests",
   "email-migration",
   "events",
+  "guest-calls",
   "loyalty-cards",
   "mcp-connector",
   "memo-chat",

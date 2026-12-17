@@ -81,7 +81,7 @@ import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 
 /** The pages General gathers (MESITA-4528): its row lights on any of them. */
-const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings", "all"];
+const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings"];
 
 function menu(
   pathname: string,

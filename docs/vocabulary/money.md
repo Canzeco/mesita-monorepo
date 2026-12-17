@@ -21,7 +21,7 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 
 - **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, card, or credits"), and the owner's switch on Commerce (`place_settings.cash_payments`). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** on (`pay_cards`). [Pay bill](../pay-bill/README.md).
 - **Pay Bill offer** — one optional box on the guest's bill, before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder (`_shared/bills/bill-offer.ts`). It reads "Buy credits for {{price}} here and pay this bill with it". The admin console's **Pay Bill offer** card shows how it does.
-- **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work reads "No checkout here". How many checkouts a guest or a place may open an hour is a live setting.
+- **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work is not listed there and shows no Pay Bill button. How many checkouts a guest or a place may open an hour is a live setting.
 
 ## The place's side
 

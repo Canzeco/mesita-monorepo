@@ -26,6 +26,7 @@ import { NOT_BOOKED_STATES } from "./reservation-call-outcome.ts";
 import { deferToCallableHour } from "./reservation-callback.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { type Intent, LAUNCH, type PlaceRow, type TicketRow } from "./call-launch-intents.ts";
+import { guestCalls, NO_GUEST_CALLS } from "./guest-calls.ts";
 import { cancelNoticeInstead, noticeGate, wrongLineStop } from "./call-launch-gates.ts";
 
 type ConsumerName = GuestNameParts & { phone?: string | null };
@@ -122,6 +123,28 @@ export async function launchReservationCall(
       (normalizeAlternatives(r.alternatives).length > 0 || r.reported_verdict === "counter_offer");
     if (!confirmationDue && !counterDue && !notBookedDue) {
       return json({ ok: true, skipped: "callback no longer applicable" });
+    }
+  }
+
+  // Mesita phones no guest (guest-calls.ts). An errand that would ring one is
+  // closed as skipped: the app already told them, and the sweep stops waking it.
+  if (!guestCalls.open) {
+    const closed: { patch: ReservationPatch; guards: FlatGuard[] } | null = intent === "callback_retry"
+      ? { patch: { callback_state: "skipped", callback_next_attempt_at: null }, guards: [{ field: "callback_state", op: "eq", v: "scheduled" }] }
+      : intent === "reminder"
+      ? { patch: { reminder_state: "skipped", reminder_at: null }, guards: [{ field: "reminder_state", op: "eq", v: "scheduled" }] }
+      : intent === "cancel_notice" && r.notice_kind === "guest_cancel"
+      ? { patch: { notice_state: "skipped", notice_next_at: null }, guards: [{ field: "notice_state", op: "in", v: ["pending", "scheduled"] }] }
+      : null;
+    if (closed) {
+      const done = await writeReservation(admin, {
+        mode: "update",
+        id: reservationId,
+        patch: { ...closed.patch, last_call_state: NO_GUEST_CALLS },
+        guards: closed.guards,
+      });
+      if (!done.ok && done.code !== "PGRST116") return json({ ok: false, error: done.error }, 500);
+      return json({ ok: true, skipped: NO_GUEST_CALLS });
     }
   }
 

@@ -56,6 +56,8 @@ function rows(table: string, q: URLSearchParams): unknown[] {
     const or = q.get("or") ?? "";
     return state.codeHash && or.includes(`token_hash.eq.${state.codeHash}`) ? [{ consumer_id: GUEST }] : [];
   }
+  // MESITA-7240: the place's Commerce account is active, so a bill can open.
+  if (table === "place_credit_lines") return [{ place_id: PLACE }];
   if (table.startsWith("places")) {
     return [{ id: PLACE, name: "Fonda", state: "active", status: "active", currency: "mxn", boost_tier: 0, profile_photo: null }];
   }

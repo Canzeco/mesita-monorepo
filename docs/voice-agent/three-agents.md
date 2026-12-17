@@ -1,6 +1,6 @@
 # The three agents
 
-Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, Mesita calls the guest, and anyone calls Mesita: a place from its saved number, a guest from their account's verified number to book, hear or cancel a table, or anyone else to book one ([Guest calls in](guest-calls-in.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
+Mesita has three ElevenLabs agents on one phone number, which is Mesita Line: Outbound to Place (a1), Outbound to Guest (a2) and Inbound from Any (a3). Mesita calls the place, and anyone calls Mesita: a place from its saved number, or a guest from their account's verified number to hear or cancel a table ([Guest calls in](guest-calls-in.md)). **a2 is switched off** (Pato, 2026-12-17): it stays on ElevenLabs and no code dials with it ([Calls to guests](../../future/guest-calls.md)). Everything a guest can do by phone they can also do in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules all three keep.
 
 ## Who does what
 
@@ -35,6 +35,8 @@ Before it hangs up on a table the place just gave, on offered times the place is
 A time outside the window, another day, a bar or shared table nobody asked for, a deposit, a card guarantee or a minimum spend. Those are options and the guest decides, even when the place names one after saying yes: a table offered only with a payment condition is a counter-offer, never "confirmed". On a counter-offer a1 asks the place to hold every offered time for a moment and says that not holding all of them is fine. A reservation carries no payment, so a1 never says a deposit is paid in the app. It never changes the party size or the name.
 
 ## a2, the confirmer
+
+Switched off ([Calls to guests](../../future/guest-calls.md)). When it runs:
 
 a2 waits for the guest to speak, then says «¡Hola! Le llamo de Mesita. ¿Hablo con {guest}?» and says nothing about the place, date or time until the guest confirms who they are: a reservation tells where someone will be and when. Then, by errand:
 

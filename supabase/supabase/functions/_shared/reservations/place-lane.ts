@@ -24,6 +24,7 @@ import {
 } from "./agent-tools.ts";
 import { placeZone } from "../core/local-time.ts";
 import { writeReservation } from "./reservation-doc.ts";
+import { guestCalls } from "./guest-calls.ts";
 import { judgeProposal, proposePatch } from "./reservation-change.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { rankTickets, type SearchClues } from "./reservation-search.ts";
@@ -150,7 +151,7 @@ export type CancelBody = {
   reason?: unknown;
 };
 
-/** The place calls off its own table; the guest is told in the app and called. */
+/** The place calls off its own table; the guest is told in the app. */
 export async function cancelForPlaceLine(
   ctx: { env: EFEnv; admin: SupabaseClient },
   body: CancelBody,
@@ -182,9 +183,9 @@ export async function cancelForPlaceLine(
   // hours ago). Refused before any write, notification, push or call — and
   // again under the write, which lands only on a live ticket.
   const res = cancelGate(ticket.state, ticket.reserved_at, Date.now()) ??
-    // Leg 6: the place calls it off, so the GUEST must hear — a2 rings them
-    // with call_context "cancelled_by_venue".
-    await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), "guest_cancel");
+    // Leg 6: the place calls it off, so the GUEST must hear: the notification
+    // below, and a2's ring only while guests are called (guest-calls.ts).
+    await cancelTicket(admin, ticket.id, "business", cleanNote(body.reason), guestCalls.open ? "guest_cancel" : null);
   if (res.kind !== "cancelled") {
     return cancelRefusalReply(res, { reference_code: ticket.reference_code })!;
   }
