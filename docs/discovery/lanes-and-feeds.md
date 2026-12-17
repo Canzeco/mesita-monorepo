@@ -34,7 +34,7 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 
 ## The two payment lanes
 
-Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Each page is one list of every active place, read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
+Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Buy Credits lists every active place; Pay Bill lists only the places that can take a bill ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). Each is read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
 
 **Score = Premier × Payments × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Payments is (1 + payment points)^Payments exponent.
 
@@ -42,10 +42,9 @@ Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Ea
 
 The order of a page (`orderForDoor` in `_shared/bills/pay-places.ts`):
 
-1. On Pay Bill only, places where Pay Bill is on come before places where it is off.
-2. Places where this guest already holds credit come first.
-3. The score, highest first.
-4. Ties keep the nearest place first, then the name.
+1. Places where this guest already holds credit come first.
+2. The score, highest first.
+3. Ties keep the nearest place first, then the name.
 
 With no location, Proximity is left out and the rest of the score still orders the list. The phone's in-list search and older builds ask with no page; they get every place nearest first, unscored. See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
 

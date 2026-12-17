@@ -60,8 +60,8 @@ export function PlacesScreen({
   }, [query]);
   // ONE BATCH AT A TIME FROM THE SERVER (MESITA-5323, the web's MESITA-5312;
   // Pato: "you are actually loading all the instances and that is wrong"):
-  // every place on both pages (MESITA-5243), sellers first on Buy Credits and
-  // credit first on Pay Bill, in the server's order. The door's lane sets the
+  // every place on Buy Credits, sellers first; on Pay Bill the places that
+  // can take a bill, credit first; in the server's order. The door's lane sets the
   // Batch size; the next page is read at the foot. A new
   // place or search starts over.
   const pages = useInfiniteQuery({
@@ -70,7 +70,10 @@ export function PlacesScreen({
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
-  const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
+  // Pay Bill lists only places that can take a bill (Pato, MESITA-7240: no
+  // Commerce account, no Pay Bill); the server already leaves the rest out.
+  const listed: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
+  const shown = door === "pay" ? listed.filter(checkoutOn) : listed;
   // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the deleted web guest app's PayPick
   // SearchHits, MESITA-4975): a typed search also asks Google, and a place
   // that is not on Mesita is listed under the Mesita ones with a "Not on
@@ -152,7 +155,7 @@ export function PlacesScreen({
         ListEmptyComponent={
           loading || failed || pages.isFetching || googleWaiting || googleOnly.length > 0 ? undefined : (
             <Text role="body" tone="muted" style={styles.empty}>
-              {q ? t("pay.pick.noMatch", { query: q }) : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
+              {q ? t("pay.pick.noMatch", { query: q }) : door === "pay" ? t("pay.pick.nonePay") : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
             </Text>
           )
         }
@@ -204,8 +207,7 @@ function Who({ place, name, note }: { place: PayPlace; name: string; note?: stri
 }
 
 /** A PLACE (MESITA-5249, MESITA-6779): one white card. Pay Bill (MESITA-7096):
- *  the name, how far and the credits here, then one wide Pay Bill; a place without checkout is who alone, with "No
- *  checkout here" (MESITA-5782, the server's `checkout_ok`). Buy Credits:
+ *  the name, how far and the credits here, then one wide Pay Bill. Buy Credits:
  *  who, then Small and Big; a place that sells nothing is who alone, with
  *  "No offers". */
 function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
@@ -222,11 +224,9 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
             <Text role="small" tone="muted" numberOfLines={1}>{line}</Text>
           </View>
         </View>
-        {checkoutOn(place) ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
-            <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
-          </Pressable>
-        ) : <Text role="small" tone="muted">{t("pay.noCheckout")}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
+          <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
+        </Pressable>
       </View>
     );
   }

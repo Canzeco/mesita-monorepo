@@ -1,7 +1,6 @@
 {
   "pay": {
     "payBill": "Pay Bill",
-    "noCheckout": "Sin checkout aquí",
     "checkoutLimit": "Llegaste al límite de checkouts de Pay Bill de esta hora. Inténtalo más tarde.",
     "dailyLimit": "Llegaste al límite de compras por ahora. Inténtalo más tarde.",
     "dailyLimitToday": "Llegaste al límite de compras por ahora. Puedes volver a comprar hoy desde las {{time}}.",
@@ -186,6 +185,7 @@
       "searchPlace": "Busca un lugar",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
+      "nonePay": "Ningún lugar cerca de ti acepta Pay Bill todavía",
       "noMatch": "Ningún lugar coincide con “{{query}}”",
       "notOn": "No está en",
       "notSold": "No se vende aquí",
