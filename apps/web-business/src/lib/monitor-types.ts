@@ -5,7 +5,7 @@ import type { RowAccount } from "@/lib/row-account";
 
 // No credit ledger kind (MESITA-6038): no route ever rendered one, and
 // Credit (a card on Payments since MESITA-6275) is its own thing.
-const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
+export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
 export type MonitorKind = (typeof MONITOR_KINDS)[number];
 
 export type LinkKind = "visit" | "payment" | "voucher" | "credit";
