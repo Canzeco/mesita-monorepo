@@ -93,6 +93,18 @@ export function PlacesScreen({
   return (
     <View style={styles.page}>
       <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
+      {/* THE GREEN TIP IS BACK (Pato, MESITA-7157; gone with MESITA-7096):
+          buying credits first earns a bonus, and the strip opens that list.
+          Edge to edge, under the header and over the search (Pato, MESITA-7233). */}
+      {door === "pay" ? (
+        <Pressable accessibilityRole="button" onPress={onBuy} testID="buy-tip" style={({ pressed }) => [styles.tip, pressed && styles.tipPressed]}>
+          <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
+          <Text role="small" tone="onPrepay" style={styles.name}>
+            <Text role="paySmall" tone="onPrepay">{t("pay.pick.tipWord")}</Text> {t("pay.pick.tip")}
+          </Text>
+          <Icon strokeWidth={2.25} name="chevron-right" size={18} color={colors.onPrepay} />
+        </Pressable>
+      ) : null}
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -102,17 +114,6 @@ export function PlacesScreen({
         style={[styles.search, door === "prepay" ? styles.searchPrepay : styles.searchPay]}
         autoCorrect={false}
       />
-      {/* THE GREEN TIP IS BACK (Pato, MESITA-7157; gone with MESITA-7096):
-          buying credits first earns a bonus, and the line opens that list. */}
-      {door === "pay" ? (
-        <Pressable accessibilityRole="button" onPress={onBuy} testID="buy-tip" style={({ pressed }) => [styles.tip, pressed && pressedStyle]}>
-          <Icon strokeWidth={2.25} name="percent" size={20} color={colors.onPrepay} />
-          <Text role="small" tone="onPrepay" style={styles.name}>
-            <Text role="paySmall" tone="onPrepay">{t("pay.pick.tipWord")}</Text> {t("pay.pick.tip")}
-          </Text>
-          <Icon strokeWidth={2.25} name="chevron-right" size={18} color={colors.onPrepay} />
-        </Pressable>
-      ) : null}
       {failed ? (
         <View style={styles.note}>
           <Text role="label">{t("pay.pick.loadFailed")}</Text>
@@ -274,7 +275,9 @@ const styles = StyleSheet.create({
   search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginTop: space.lg, marginBottom: space.md },
   searchPrepay: { borderRadius: radius.sm },
   searchPay: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, marginBottom: 0 },
-  tip: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md, marginHorizontal: space.lg, marginTop: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.prepay },
+  tip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.prepay },
+  // It fades when pressed: a shrink would pull it off the edges.
+  tipPressed: { opacity: 0.85 },
   // 12px off the sides, between cards and inside a card (MESITA-5249).
   list: { padding: space.md, gap: space.md },
   listPay: { padding: space.lg, gap: space.md },
