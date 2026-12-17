@@ -98,8 +98,7 @@ export function isPlaceEnriched(enrichedAt: unknown): boolean {
 
 /** Enricher pipeline mid-flight. content_status generating covers the
  *  whole run (MESITA-453: re-enrich flips the column; never clear after
- *  research alone). Stage research|analysis|contents is the other half, read
- *  by admin-place-enrichment-get — notifications only have this column.
+ *  research alone); notifications only have this column.
  *  `queued` is dead (MESITA-2144): no writer sends it; the async create
  *  lands on 'generating'. */
 export function isPlaceEnriching(contentState: unknown): boolean {
