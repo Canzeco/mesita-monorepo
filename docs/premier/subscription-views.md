@@ -1,5 +1,7 @@
 # Subscription views
 
+**Being removed** (MESITA-7304): Premier is a one-time year, never a subscription (Pato, 2026-12-11, MESITA-6696). Business › Premier no longer shows the subscription card, its renewal toggle, Upgrade to Max or Manage card and invoices; the rest of this page goes with the server code.
+
 Three places show a [Premier subscription](subscriptions.md): the owner's card on Business › Premier, the payer's **Premier you pay for** card on the phone's Me › Plan, and Stripe's Customer Portal for card and invoices. Each says what runs, until when, who pays and who may press the renewal toggle. **Behind the `premier_subscriptions` flag, off in production**: off, the reads add nothing and every door below answers 404 `not_available` (the list answers `enabled: false`), so the pages still sell [one-time years](purchases.md). The views and the Portal are `_shared/premier/subscription-manage.ts`, which writes nothing; the toggles are [Renewal control](renewal-control.md)'s doors, `business-premier-renewal` and `consumer-premier-renewal`.
 
 ## Who steers renewal
