@@ -24,7 +24,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 
 `PlaceView.tsx` draws `@mesita/place-profile`'s `PlaceProfile` with the web's actions (`place/place-actions.tsx`).
 
-- **No Google stars** in the facts row: the review count at the top is all it says of Google's rating.
+- **Google's stars** are a fact in the facts row, after the price: a yellow star and the rating alone ("4.5"), only when Google has one (Pato, MESITA-7398). The review count stays at the top, and place cards show no stars.
 - **The top row** is five tiles: Like · Maps · Contact · Share · Claim.
   - **Claim** opens the dots' menu: claim the place, or upgrade it without claiming. The tile is always drawn and always says Claim, on every place, owned or not (MESITA-7221).
   - **Share** uses the system sheet where the browser has one; elsewhere it opens the **Share modal** (`ShareModal.tsx`): "Share {place}", one line, and the place's address in a field with a black Copy, then "Link copied" for two seconds. It carries no share code of its own and counts nothing.

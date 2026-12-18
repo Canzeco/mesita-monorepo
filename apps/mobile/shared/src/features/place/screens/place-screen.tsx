@@ -194,6 +194,8 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
                 of those as "?" (MESITA-6322). */}
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
             {price ? <Fact icon="banknote" iconColor={colors.placeGreen} label={price} /> : null}
+            {/* Google's stars, the rating alone (MESITA-7398, Pato 2026-12-18). */}
+            {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.placeStar} label={place.google.rating.toFixed(1)} /> : null}
             {open !== null ? <Fact icon="clock" iconColor={open ? colors.placeGreen : colors.placeRed} label={when ? pt(open ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(when) }) : pt(open ? "stateOpen" : "stateClosed")} /> : null}
             {/* The zone stops at 180pt (max-w-[180px] truncate). */}
             {place.zone ? <Fact icon="map-pin" iconColor={colors.zone} label={place.zone} narrow /> : null}

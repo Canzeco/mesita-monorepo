@@ -390,6 +390,7 @@ export const colors = {
    *  closed and star (MESITA-6387). */
   placeGreen: "#00a63e",
   placeRed: "#e7000b",
+  placeStar: "#ffb900",
   /** Links' marks, each the brand's (place-detail-links.ts). */
   website: "#0084d1",
   instagramLink: "#e4405f",
