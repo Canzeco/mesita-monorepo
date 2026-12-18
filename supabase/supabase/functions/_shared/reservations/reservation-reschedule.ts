@@ -245,7 +245,6 @@ export function reschedulePatch(
     state: "pending",
     consumer_confirmed_at: null,
     confirmed_at: null,
-    negotiation_rounds: 0,
     // The earlier booking calls stay in the log, closed and marked as an
     // earlier round; the new round's rows follow them (MESITA-5654). A lost
     // log is data loss: it is the record of what the place was already asked.

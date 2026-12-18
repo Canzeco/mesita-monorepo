@@ -157,7 +157,6 @@ Deno.test("validateReservationPatch: accepts non-negative counters at zero", () 
   const res = validateReservationPatch({
     call_attempts: 0,
     notice_attempts: 0,
-    negotiation_rounds: 0,
     outage_retries: 0,
     reschedules_today: 0,
     attempts_planned: 2,
@@ -180,7 +179,6 @@ Deno.test("validateReservationPatch: accepts the full reschedule-reset patch (ma
     alternatives: [],
     consumer_confirmed_at: null,
     confirmed_at: null,
-    negotiation_rounds: 0,
     attempts: [],
     call_attempts: 0,
     attempts_state: "idle",
@@ -297,7 +295,7 @@ Deno.test("validateReservationPatch: rejects a malformed attempts entry", () => 
 
 Deno.test("validateReservationPatch: rejects negative or fractional counters", () => {
   assert(!validateReservationPatch({ call_attempts: -1 }).ok);
-  assert(!validateReservationPatch({ negotiation_rounds: 1.5 }).ok);
+  assert(!validateReservationPatch({ notice_attempts: 1.5 }).ok);
 });
 
 Deno.test("validateReservationPatch: rejects a malformed reschedules_day", () => {

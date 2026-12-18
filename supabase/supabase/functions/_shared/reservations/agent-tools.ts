@@ -172,7 +172,7 @@ export function placeLocalTime(iso: string, zone: string): string {
 // ── Ticket reads ─────────────────────────────────────────────────────────────
 
 const TICKET_SELECT =
-  "id, run_id, reference_code, reserved_at, party_size, state, notes, is_test, place_id, consumer_id, reported_verdict, reported_time, alternatives, consumer_confirmed_at, negotiation_rounds, guest_first_name, guest_last_name, time_window_minutes, modification_of, notice_state, attempts_state, consumer:consumers(full_name, first_name, last_name, phone)";
+  "id, run_id, reference_code, reserved_at, party_size, state, notes, is_test, place_id, consumer_id, reported_verdict, reported_time, alternatives, consumer_confirmed_at, guest_first_name, guest_last_name, time_window_minutes, modification_of, notice_state, attempts_state, consumer:consumers(full_name, first_name, last_name, phone)";
 
 export type TicketRow = {
   run_id: string | null;
@@ -193,7 +193,6 @@ export type TicketRow = {
   attempts_state?: string | null;
   alternatives: unknown;
   consumer_confirmed_at: string | null;
-  negotiation_rounds: number;
   guest_first_name?: string | null;
   guest_last_name?: string | null;
   /** MESITA-3957: minutes either side a1 may take alone. */
