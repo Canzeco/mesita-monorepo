@@ -1,5 +1,8 @@
+"use client";
+
 import { cn } from "../lib/cn";
 import { premierLabel, PREMIER_TAG } from "../premier";
+import { usePlaceProfileT } from "../i18n";
 
 // THE PREMIER MARK: the rosette right after a place's name, then the small
 // word "Premier" (MESITA-6389, Pato 2026-12-08). It draws for every Premier
@@ -28,15 +31,16 @@ export function PremierRosette({
   check = "#fff",
   decorative = false,
 }: { className?: string; fill?: string; check?: string; decorative?: boolean } = {}) {
+  const t = usePlaceProfileT();
   return (
     <svg
       viewBox="0 0 24 24"
       role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : "Mesita Premier"}
+      aria-label={decorative ? undefined : t("wordMesitaPremier")}
       aria-hidden={decorative || undefined}
       className={cn("inline-block h-5 w-5 shrink-0", className)}
     >
-      {decorative ? null : <title>Mesita Premier</title>}
+      {decorative ? null : <title>{t("wordMesitaPremier")}</title>}
       <path
         d={SEAL_PATH}
         fill={fill}

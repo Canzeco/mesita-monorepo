@@ -9,6 +9,7 @@ import type { Suggestion } from "../api";
 import { AddPlaceRow } from "./add-place-row";
 import { useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 
 type Props = {
   rows: Suggestion[];
@@ -101,12 +102,13 @@ function locationTypeLabel(type: string | null): string {
 /** One result: the deleted web guest app's PlaceActionRow. A place has Open or Generate on its right. */
 function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolean; onPick: () => void; onAction: () => void }) {
   const t = useT();
+  const pt = usePlaceT();
   const spoken = `${row.mainText}${row.secondaryText ? `, ${row.secondaryText}` : ""}`;
   const location = row.kind === "location";
   const tone = location
     ? locationTypeLabel(row.locationType)
     : row.premier
-      ? t("place.premierTag")
+      ? pt("wordPremier")
       : row.onMesita
         ? t("search.results.basicProfile")
         : t("search.results.noProfile");

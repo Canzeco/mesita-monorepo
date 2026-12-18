@@ -9,9 +9,10 @@ import { GoogleLogo } from "../BrandLogos";
 import { ReviewCard } from "../ReviewCard";
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
-import { usePlaceProfileT } from "../../i18n";
+import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
 import { PlaceEmptyScreen } from "./empty-screen";
 import { OutboundLink } from "./location-hours";
+
 
 // decision: Pato (2026-10-16) — the channel counts live in the header and
 // hide while this tab is selected. What remains is Google's reviews, stacked
@@ -57,10 +58,10 @@ const REVIEW_PAGE = 5;
 
 type ReviewSort = "newest" | "best" | "worst";
 
-const SORT_LABEL: Record<ReviewSort, string> = {
-  newest: "Newest",
-  best: "Best",
-  worst: "Worst",
+const SORT_LABEL: Record<ReviewSort, PlaceProfileCatalogKey> = {
+  newest: "wordNewest",
+  best: "wordBest",
+  worst: "wordWorst",
 };
 
 function reviewTimeMs(date: string): number {
@@ -84,6 +85,7 @@ function LeaveGoogleReview({
   url: string | undefined;
   onOpenLink?: PlaceActions["onOpenLink"];
 }) {
+  const t = usePlaceProfileT();
   if (!url) return null;
   return (
     <OutboundLink
@@ -92,7 +94,7 @@ function LeaveGoogleReview({
       className={cn(PLACE_BUTTON_CLASS, "bg-card text-card-foreground hover:bg-card/80 mt-3 w-full")}
     >
       <GoogleLogo compact />
-      Leave a review on Google
+      {t("wordLeaveAReviewOnGoogle")}
     </OutboundLink>
   );
 }
@@ -137,7 +139,7 @@ export function GoogleReviewsBox({
     );
   }
   return (
-    <section className="flex flex-col pb-4" aria-label="Reviews">
+    <section className="flex flex-col pb-4" aria-label={t("wordReviews")}>
       {/* 16px under the strip like every tab (the column's gap-3 plus the
           strip's mb-1, MESITA-3379); this row sat 32px down until then. */}
       <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
@@ -150,7 +152,7 @@ export function GoogleReviewsBox({
           // Do not add padding back to "fix" it (MESITA-3379).
           <div className="text-foreground relative -my-3.5 flex items-center">
             <select
-              aria-label="Sort reviews"
+              aria-label={t("wordSortReviews")}
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value as ReviewSort);
@@ -160,7 +162,7 @@ export function GoogleReviewsBox({
             >
               {(Object.keys(SORT_LABEL) as ReviewSort[]).map((key) => (
                 <option key={key} value={key}>
-                  {SORT_LABEL[key]}
+                  {t(SORT_LABEL[key])}
                 </option>
               ))}
             </select>
@@ -186,7 +188,7 @@ export function GoogleReviewsBox({
             onClick={() => setShown((n) => n + REVIEW_PAGE)}
             className="text-foreground hover:bg-muted/50 h-11 w-full text-sm font-semibold"
           >
-            Show more
+            {t("wordShowMore")}
           </button>
         )}
       </div>

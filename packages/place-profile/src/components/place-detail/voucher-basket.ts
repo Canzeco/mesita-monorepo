@@ -4,12 +4,13 @@ import { bonusAfterSec } from "../../lib/offers";
 import type { MoneyVoucherKey } from "../../money-state";
 import type { VoucherCatalogLine } from "../../place-detail";
 
+
 export type Product = {
   key: MoneyVoucherKey;
   /** The product's name on a receipt line and a spoken label. */
-  name: string;
+  name: PlaceProfileCatalogKey;
   /** The card's title, in capitals on the row. */
-  short: string;
+  short: PlaceProfileCatalogKey;
   /** The card's rule line, a catalog key (MESITA-5923); null says none. */
   brief: PlaceProfileCatalogKey | null;
 };
@@ -27,8 +28,8 @@ const STANDARD: Product[] = [
   // rule while it fits (MESITA-5362), and the basket's caps (BASKET_MAX) are
   // the server's. The row's stock word is the server's too (MESITA-5300):
   // Sold out, or nothing while there is plenty or the room is unknown.
-  { key: "voucher_200", name: "Small Bonus", short: "Small", brief: null },
-  { key: "voucher_5000", name: "Big Bonus", short: "Big", brief: null },
+  { key: "voucher_200", name: "wordSmallBonus", short: "wordSmall", brief: null },
+  { key: "voucher_5000", name: "wordBigBonus", short: "wordBig", brief: null },
 ];
 
 // THE SPECIAL OFFERS, LISTED BEFORE THE PACKS: none for the MVP (Pato,

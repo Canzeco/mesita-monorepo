@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 
+import { useT } from "@/i18n/useT";
 import { usePlaceCopy } from "./copy";
 import { EmbedFallback, ImagePane } from "./menu-viewer-panes";
 import { PdfPane } from "./pdf-pane";
@@ -73,6 +74,7 @@ export function PlaceMenuPage({
 }
 
 function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
+  const words = useT();
   const t = usePlaceCopy();
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -116,9 +118,9 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           <p className="truncate text-[12.5px] text-[#5c5c5c]">
             {kindLabel}
             {menu.kind === "pdf" && pageCount > 0
-              ? ` · ${pageCount === 1 ? "1 page" : `${pageCount} pages`}`
+              ? ` · ${words("place.page.pages", { count: pageCount })}`
               : null}
-            {menu.kind === "drive" ? " · reference preview" : null}
+            {menu.kind === "drive" ? ` · ${t("preview")}` : null}
           </p>
         </div>
         <a
@@ -126,7 +128,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex size-9 items-center justify-center rounded-full border border-[#dcdcd8] bg-white text-[#171717] transition outline-none hover:bg-[#f6f6f4] focus-visible:ring-2 focus-visible:ring-[#171717]"
-          aria-label="Open externally"
+          aria-label={t("openExternally")}
         >
           <ExternalLink className="size-4" strokeWidth={2.2} />
         </a>
@@ -183,7 +185,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           <div
             className="absolute inset-0 flex flex-col gap-3 p-5"
             aria-busy="true"
-            aria-label="Loading menu"
+            aria-label={t("loadingMenu")}
           >
             <Skeleton className="h-6 w-1/2" />
             {Array.from({ length: 8 }, (_, i) => (
@@ -209,7 +211,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
               setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
             }
             className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
-            aria-label="Zoom out"
+            aria-label={t("zoomOut")}
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -223,7 +225,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
               setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))
             }
             className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
-            aria-label="Zoom in"
+            aria-label={t("zoomIn")}
           >
             <Plus className="h-4 w-4" />
           </button>

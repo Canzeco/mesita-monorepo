@@ -35,7 +35,7 @@ export function BasketReceipt({ receipt, timeZone, onDone }: { receipt: Receipt;
       <section className={cn(CARD, "shrink-0 overflow-hidden")}>
         <div className="flex flex-col items-center gap-2 px-4 pt-5 pb-4 text-center">
           <CircleCheck className={cn("h-10 w-10", paid ? "text-[#00A85A]" : "text-muted-foreground")} strokeWidth={2.25} aria-hidden />
-          <h3 className={OFFERS_TITLE_CLASS}>{paid ? "Paid" : t("receiptConfirmingTitle")}</h3>
+          <h3 className={OFFERS_TITLE_CLASS}>{paid ? t("wordPaid") : t("receiptConfirmingTitle")}</h3>
           <p className="text-muted-foreground text-sm">
             {paid
               ? `${t("receiptReady", { amount: receipt.pay })}${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt, { locale, timeZone })}.` : ""}`
@@ -57,7 +57,7 @@ export function BasketReceipt({ receipt, timeZone, onDone }: { receipt: Receipt;
         </div>
       </section>
       <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>
-        Done
+        {t("wordDone")}
       </button>
     </div>
   );

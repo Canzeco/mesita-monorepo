@@ -53,15 +53,15 @@ export function HowItWorks({ offers, catalog, currency }: { offers: Offer[]; cat
       title: pt("payOnly", { pay }),
       text: pt("prepayStepPay"),
     },
-    { art: <ArtCredit amount={pay} />, title: t("place.label.get", { pay }), text: pt("prepayStepGet") },
+    { art: <ArtCredit amount={pay} />, title: pt("wordGet", { pay }), text: pt("prepayStepGet") },
   ];
   if (waits) scenes.push({ art: <ArtClock text={wait} />, title: pt("prepaySceneWait", { wait }), text: pt("prepayStepWait") });
-  if (hasBonus) scenes.push({ art: <ArtCredit amount={get} />, title: t("place.label.getMore", { bonus }), text: pt("prepayStepBonus", { get, pay }) });
+  if (hasBonus) scenes.push({ art: <ArtCredit amount={get} />, title: pt("wordGetMore", { bonus }), text: pt("prepayStepBonus", { get, pay }) });
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.open} testID="offers-how">
         <Icon name="info" size={18} strokeWidth={2.25} color={colors.muted} />
-        <Text role="label" tone="muted">{t("place.label.howItWorks")}</Text>
+        <Text role="label" tone="muted">{pt("wordHowItWorks")}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.scrim}>

@@ -37,7 +37,7 @@ export function MenuTab({ place, onOpen }: { place: PlaceDetail; onOpen: (index:
     <>
       <View style={styles.soon}>
         <Image source={SMART_MENU} style={styles.soonDrawing} contentFit="contain" accessible={false} />
-        <Text role="heading" style={styles.soonTitle}>{t("place.label.smartMenu")}</Text>
+        <Text role="heading" style={styles.soonTitle}>{pt("wordSmartMenu")}</Text>
         <Text role="prose" tone="muted" style={styles.emptyLine}>{pt("smartMenu")}</Text>
       </View>
       {menus.length ? (

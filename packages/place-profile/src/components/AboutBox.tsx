@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Box } from "./place-detail/box";
 import { PLACE_BODY_CLASS } from "../lib/ui";
 import { cn } from "../lib/cn";
+import { usePlaceProfileT } from "../i18n";
 
 // The place's Presentation card. English only (Mesita core). Spanish TMS is
 // later (MESITA-939) — do not show a second language here.
@@ -41,6 +42,7 @@ function formatAboutDisplay(text: string): string {
 const HEADING = "Presentation";
 
 export function AboutBox({ text }: { text: string }) {
+  const t = usePlaceProfileT();
   const body = formatAboutDisplay(text);
   const [expanded, setExpanded] = useState(false);
   if (!body) return null;
@@ -68,7 +70,7 @@ export function AboutBox({ text }: { text: string }) {
             onClick={() => setExpanded(true)}
             className="text-foreground min-h-11 text-left text-sm font-semibold hover:underline"
           >
-            Show more
+            {t("wordShowMore")}
           </button>
         )}
       </div>

@@ -1,10 +1,13 @@
+"use client";
+
 import { cn } from "../lib/cn";
+import { usePlaceProfileT } from "../i18n";
 
 export function CarouselPillDots({
   count,
   activeIdx,
   onSelect,
-  label = "Photo",
+  label,
 }: {
   count: number;
   activeIdx: number;
@@ -14,6 +17,7 @@ export function CarouselPillDots({
   onSelect?: (i: number) => void;
   label?: string;
 }) {
+  const t = usePlaceProfileT();
   if (onSelect) {
     // A 44px row of 24px hit areas, each drawing the same pill as below.
     return (
@@ -22,7 +26,7 @@ export function CarouselPillDots({
           <button
             key={i}
             type="button"
-            aria-label={`${label}, photo ${i + 1} of ${count}`}
+            aria-label={t("wordPhotoOf", { name: label ?? t("wordPhoto"), number: i + 1, total: count })}
             aria-current={i === activeIdx ? "true" : undefined}
             onClick={(e) => {
               e.stopPropagation();
@@ -69,6 +73,7 @@ export function CarouselTapZones({
   onKeyLeft: () => void;
   onKeyRight: () => void;
 }) {
+  const t = usePlaceProfileT();
   // A pointer tap pages in onPointerUp (it can tell a tap from a swipe). A
   // click with no pointer behind it (detail 0: a keyboard's Enter or Space, a
   // screen reader's activation) pages here; a pointer's click is skipped so a
@@ -87,7 +92,7 @@ export function CarouselTapZones({
     <>
       <button
         type="button"
-        aria-label="Previous photo"
+        aria-label={t("wordPreviousPhoto")}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUpLeft}
         onClick={onClick(onKeyLeft)}
@@ -96,7 +101,7 @@ export function CarouselTapZones({
       />
       <button
         type="button"
-        aria-label="Next photo"
+        aria-label={t("wordNextPhoto")}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUpRight}
         onClick={onClick(onKeyRight)}

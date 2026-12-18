@@ -21,6 +21,7 @@ import { creditValue, pesos, priceValue, UNREAD } from "./voucher-money";
  *  there display all the info, don't lose info"): the rows carry no (i);
  *  their deals and rules are in here. */
 function HowItWorks({ title, lead, tab, menu, start, children }: { title: string; lead: string; tab: string; menu?: ReactNode; start?: boolean; children: ReactNode }) {
+  const t = usePlaceProfileT();
   const [open, setOpen] = useState(false);
   const dialog = useModal<HTMLDivElement>(() => setOpen(false), open);
   const host = typeof document === "undefined" ? null : document.getElementById("mesita-app-card");
@@ -35,7 +36,7 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
       >
         {/* CENTRED (Pato, 2026-11-23, MESITA-4779: "how it works button maybe be centered"). */}
         <Info className="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden />
-        How it works
+        {t("wordHowItWorks")}
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
@@ -52,7 +53,7 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
                   <h2 id={`how-${tab}-title`} className="text-foreground text-base font-semibold">
                     {title}
                   </h2>
-                  <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition">
+                  <button type="button" aria-label={t("wordClose")} onClick={() => setOpen(false)} className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition">
                     <X className="h-6 w-6" strokeWidth={2.25} />
                   </button>
                 </div>
@@ -205,26 +206,26 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
       art: (
         <>
           <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-neutral-950 tabular-nums shadow-sm">
-            <span className="text-sm leading-none font-semibold">{p.short}</span>
+            <span className="text-sm leading-none font-semibold">{t(p.short)}</span>
             <span className="text-2xl leading-none font-bold">{prepayRowWords(line, currency, locale).pct ?? UNREAD}</span>
           </span>
-          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">Pay {pay}</span>
+          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">{t("payOnly", { pay })}</span>
         </>
       ),
-      title: `Pay ${pay}`,
+      title: t("payOnly", { pay }),
       text: t("prepayStepPay"),
     },
     {
-      art: <ArtCredit label="Credits" amount={pay} />,
-      title: `Get ${pay}`,
+      art: <ArtCredit label={t("wordCredits")} amount={pay} />,
+      title: t("wordGet", { pay }),
       text: t("prepayStepGet"),
     },
   ];
   if (waits) scenes.push({ art: <ArtClock text={wait} />, title: t("prepaySceneWait", { wait }), text: t("prepayStepWait") });
   if (hasBonus) {
     scenes.push({
-      art: <ArtCredit label="Credits" amount={get} />,
-      title: `Get ${bonus} more`,
+      art: <ArtCredit label={t("wordCredits")} amount={get} />,
+      title: t("wordGetMore", { bonus }),
       text: t("prepayStepBonus", { get, pay }),
     });
   }
@@ -236,7 +237,7 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
       lead={t("prepayHowLead")}
       menu={
         shown.length > 1 ? (
-          <div role="tablist" aria-label="Offer" className="border-border flex shrink-0 gap-2 border-b px-4 py-2" data-how-menu>
+          <div role="tablist" aria-label={t("wordOffer")} className="border-border flex shrink-0 gap-2 border-b px-4 py-2" data-how-menu>
             {shown.map((x) => (
               <button
                 key={x.key}
@@ -250,7 +251,7 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
                 )}
                 data-how-pick={x.key}
               >
-                {x.short}
+                {t(x.short)}
               </button>
             ))}
           </div>

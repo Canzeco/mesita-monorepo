@@ -17,11 +17,11 @@ type SearchBarProps = {
   onQueryChange: (value: string) => void;
   onClear: () => void;
   /** Defaults to the discovery wording. */
-  placeholder?: string;
+  placeholder: string;
   /** What a screen reader says. */
-  label?: string;
+  label: string;
   /** The clear button's spoken name. */
-  clearLabel?: string;
+  clearLabel: string;
   onFocus?: () => void;
   /** Paired with onFocus by hosts that put chrome aside while the bar is live. */
   onBlur?: () => void;
@@ -35,9 +35,9 @@ export function SearchBar({
   onFocus,
   onBlur,
   onClear,
-  placeholder = "Search places…",
-  label = "Search places",
-  clearLabel = "Clear search",
+  placeholder,
+  label,
+  clearLabel,
   inputRef,
 }: SearchBarProps) {
   // Fills what Ask AI leaves in the bar (MESITA-4799).

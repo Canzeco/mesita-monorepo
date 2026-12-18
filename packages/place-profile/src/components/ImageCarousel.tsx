@@ -8,6 +8,7 @@ import {
   CarouselSlideCounter,
   CarouselTapZones,
 } from "./image-carousel-chrome";
+import { usePlaceProfileT } from "../i18n";
 
 type MediaItem = { src: string };
 
@@ -65,6 +66,7 @@ export function ImageCarousel({
    */
   onIdxChange?: (idx: number) => void;
 }) {
+  const t = usePlaceProfileT();
   const ref = useRef<HTMLDivElement>(null);
   const [rawIdx, setIdx] = useState(0);
   const [warm, setWarm] = useState(false);
@@ -146,7 +148,7 @@ export function ImageCarousel({
         role={interactiveDots && items.length > 1 ? "group" : undefined}
         aria-label={
           interactiveDots && items.length > 1
-            ? `${alt}, photo ${idx + 1} of ${items.length}`
+            ? t("wordPhotoOf", { name: alt, number: idx + 1, total: items.length })
             : undefined
         }
         onScroll={(e) => {

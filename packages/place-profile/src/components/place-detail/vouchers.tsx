@@ -132,7 +132,7 @@ export function VouchersPane({
     const lines: ReceiptLine[] = sent.map((i) => {
       const p = listedProducts().find((x) => x.key === i.voucher)!;
       const line = catalog[p.key]!;
-      return { key: p.key, short: p.name, qty: i.qty, pay: pesos(line.price_cents * i.qty, currency) };
+      return { key: p.key, short: t(p.name), qty: i.qty, pay: pesos(line.price_cents * i.qty, currency) };
     });
     paying.current = true;
     setPayingNow(true);

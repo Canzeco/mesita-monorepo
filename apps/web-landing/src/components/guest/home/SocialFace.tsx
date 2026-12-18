@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // THE FACE OF A PERSON ON THE WEB (MESITA-6440), ported from the old guest
 // web's SexFace.tsx, with the phone's colours (apps/mobile theme.ts
@@ -21,7 +22,8 @@ export function SocialFace({
   age: number | null | undefined;
   className?: string;
 }) {
-  const label = `${sex === "female" ? "Woman" : sex === "male" ? "Man" : "Guest"}${age != null ? `, ${age}` : ""}`;
+  const t = useT();
+  const label = `${sex === "female" ? t("common.label.woman") : sex === "male" ? t("common.label.man") : t("common.label.guest")}${age != null ? `, ${age}` : ""}`;
   return (
     <span
       role="img"

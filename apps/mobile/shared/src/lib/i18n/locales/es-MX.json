@@ -1924,7 +1924,6 @@
   },
   "place": {
     "popular": {
-      "fromGoogle": "De Google",
       "busiest": "Más lleno {{range}}"
     },
     "social": {
@@ -1937,7 +1936,6 @@
       "more": "Uno más",
       "onePerGuest": "Solo uno por persona"
     },
-    "mapsLabel": "Abrir {{place}} en Google Maps",
     "creditsLabel": "{{amount}}. Abre Credits.",
     "menu": {
       "none": "Aún no hay menú",
@@ -1967,7 +1965,6 @@
       "checked": "Revisamos cada reporte antes de cambiar algo."
     },
     "spoken": {
-      "reserve": "Reservar una mesa",
       "offersLoading": "Offers, cargando",
       "open": "Abrir {{place}}",
       "favorite": "Agregar {{place}} a favoritos",
@@ -1976,7 +1973,6 @@
       "wordsAt": "{{words}} en {{place}}",
       "yourTable": "Tu mesa aquí: {{state}}, {{when}}. Abre su ticket.",
       "tableAt": "{{label}} en {{place}}, {{when}}. Abre su ticket.",
-      "directions": "Cómo llegar en Google Maps",
       "reserveFrom_one": "Reservar una mesa: {{count}} horario, desde {{day}} {{time}}",
       "reserveFrom_other": "Reservar una mesa: {{count}} horarios, desde {{day}} {{time}}"
     },
@@ -1994,8 +1990,7 @@
       "title": "Haz Claim de este negocio",
       "sub": "¿Este lugar es tuyo? Adminístralo, o reporta a quien lo tiene",
       "upgrade": "Upgrade de este lugar",
-      "upgradeSub": "Promuévelo con Mesita Premier",
-      "cancel": "Cancelar"
+      "upgradeSub": "Promuévelo con Mesita Premier"
     },
     "stat": {
       "reviews": "{{value}} reseñas en {{channel}}",
@@ -2005,70 +2000,27 @@
       "noCount": "sin cifra aún",
       "noReviews": "sin reseñas aún"
     },
-    "premierTag": "Premier",
     "cardOffer": "Descuentos",
     "label": {
       "guest": "Guest",
       "image": "Image",
-      "smartMenu": "Smart Menu",
       "openExternally": "Open externally",
       "viewMenu": "View menu",
       "openFull": "Open full",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "bidCreditsNameAnAmountAnd": "Bid Credits: name an amount and let places compete with a bonus",
-      "bidCredits": "Bid Credits",
-      "get": "Get {{pay}}",
-      "getMore": "Get {{bonus}} more",
-      "howItWorks": "How it works",
       "welcomeBonus": "Welcome Bonus",
-      "smallBonus": "Small Bonus",
       "mediumBonus": "Medium Bonus",
-      "bigBonus": "Big Bonus",
       "welcome": "Welcome",
-      "small": "Small",
       "medium": "Medium",
-      "big": "Big",
-      "soldOut": "Sold out",
-      "photos": "Photos",
-      "previousPhoto": "Previous photo",
-      "nextPhoto": "Next photo",
       "presentation": "Presentation",
-      "showMore": "Show more",
       "destination": "Destination",
-      "location": "Location",
-      "askUber": "Ask Uber",
-      "now": "Now",
-      "hours": "Hours",
-      "popularTimes": "Popular times",
-      "mesitaViews": "Mesita Views",
-      "mesitaLikes": "Mesita Likes",
-      "stats": "Stats",
-      "proximity": "Proximity",
-      "premier": "Premier",
-      "timing": "Timing",
-      "final": "Final",
-      "score": "Score",
-      "tags": "Tags",
-      "website": "Website",
-      "links": "Links",
       "visitWebsite": "Visit website",
       "call": "Call",
       "notNow": "Not now",
       "openGoogleMaps": "Open Google Maps",
-      "maps": "Maps",
-      "share": "Share",
-      "claim": "Claim",
-      "newest": "Newest",
-      "best": "Best",
-      "worst": "Worst",
-      "sortReviews": "Sort reviews",
-      "outOf5Stars": "{{rating}} out of 5 stars",
-      "readMore": "Read more",
-      "leaveAReviewOnGoogle": "Leave a review on Google",
       "loading": "Loading…",
       "place": "Place",
-      "offers": "Offers",
       "upgrade": "Upgrade",
       "report": "Report",
       "addAPlace": "Add a place",
@@ -2076,12 +2028,6 @@
       "upgradeYourPlace": "Upgrade your place",
       "likedThisPlace": "liked this place",
       "viewedThisPlace": "viewed this place"
-    },
-    "tab": {
-      "overview": "Overview",
-      "reviews": "Reviews",
-      "social": "Social",
-      "menu": "Menu"
     }
   },
   "signIn": {

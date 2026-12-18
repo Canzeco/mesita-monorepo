@@ -84,10 +84,10 @@ export function ConfirmPay({
           className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
           data-offer-confirm-pay
         >
-          Pay {pay}
+          {t("payOnly", { pay })}
         </button>
         <button type="button" onClick={onCancel} className="bg-muted text-foreground mt-2 flex h-12 w-full items-center justify-center rounded-full text-base font-semibold">
-          Cancel
+          {t("wordCancel")}
         </button>
       </div>
     </div>,
@@ -128,7 +128,7 @@ export function PlaceFull({ name, onClose }: { name: string; onClose: () => void
           onClick={onClose}
           className="bg-foreground text-paper mt-4 flex h-12 w-full items-center justify-center rounded-full text-base font-semibold"
         >
-          Got it
+          {t("wordGotIt")}
         </button>
       </div>
     </div>,

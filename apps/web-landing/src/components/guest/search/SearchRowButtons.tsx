@@ -86,7 +86,7 @@ export function SearchRowButtons({
         data-tile-reserve
       >
         <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
-        <span className="truncate">Reserve</span>
+        <span className="truncate">{t("common.label.reserve")}</span>
       </button>
       <button
         type="button"

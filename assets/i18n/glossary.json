@@ -42,6 +42,18 @@
   "ticketStatusLabels": "packages/place-profile/src/lib/ticket-catalog.ts",
   "exceptions": [
     {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "place.page.upgradeExpired",
+      "term": "Checkout",
+      "reason": "Stripe's payment page ran out of time, not Mesita's Checkout (MESITA-6437)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "place.page.claim",
+      "term": "Claim",
+      "reason": "The verb in a sentence of the place's menu, not the Claim button (MESITA-6437)."
+    },
+    {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "home.location.kind.home",
       "term": "Home",

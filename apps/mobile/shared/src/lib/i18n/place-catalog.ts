@@ -1,6 +1,7 @@
 import { PLACE_PROFILE_CATALOGS, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "@/generated/shared/i18n/catalog";
 import type { AppTexts } from "@/generated/shared/lib/app-texts";
 
+import i18n from "./config";
 import { servedPlaceTexts } from "./served-texts";
 import { useLocale } from "./useT";
 
@@ -21,4 +22,9 @@ export function usePlaceT() {
   const locale = useLocale();
   const served = servedPlaceTexts();
   return (key: PlaceProfileCatalogKey, values?: Record<string, string | number>) => placeWords(served, locale, key, values);
+}
+
+/** For code outside a component (a list's labels), in the app's language now. */
+export function placeWord(key: PlaceProfileCatalogKey, values?: Record<string, string | number>): string {
+  return placeWords(servedPlaceTexts(), i18n.language, key, values);
 }
