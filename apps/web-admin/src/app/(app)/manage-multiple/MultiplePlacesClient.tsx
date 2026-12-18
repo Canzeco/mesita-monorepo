@@ -1,51 +1,34 @@
 "use client";
 
-// Multiple Places (MESITA-7363): one card, one list, no tabs (MESITA-7371,
-// Pato: "put all in the same page"). The places on Mesita are always listed;
-// a Google search and pasted IDs add their places on top of the same list.
-// Pick places; one bar holds the writes those places take.
-// What a run costs is on Settings › Places › Creation and Updation.
+// Multiple Places, three blocks (MESITA-7378, Pato, 2026-12-18: "one searchbar
+// to search places from Google, one to select all places from Mesita, and
+// Actions, which receives IDs as input"):
+//   1. Google Search: one search per line. What it finds lands in Actions.
+//   2. Mesita Search: one button, every place on Mesita into Actions.
+//   3. Actions: a box of Google Place IDs, the places behind them, and the
+//      writes those places take.
+// The IDs box is the one source of truth: there is no list to filter or pick
+// from. What a run costs is on Settings › Places › Creation and Updation.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  Button,
-  Collapsible,
-  EmptyState,
-  FileField,
-  Notice,
-  SearchField,
-  SelectField,
-  Spinner,
-  TextAreaField,
-} from "@/components/admin-ui";
-import { CARD_CLASS } from "@/components/admin-ui/classes";
+import { ChevronLeft, ChevronRight, Play, Search, Store } from "lucide-react";
+import { Button, EmptyState, FileField, Notice, SectionCard, Spinner, TextAreaField } from "@/components/admin-ui";
 import { readBulkSearch } from "@/lib/bulk-search-response";
-import type { SearchResponse } from "@/lib/places-types";
+import type { PlaceLite, SearchResponse } from "@/lib/places-types";
 import { searchPlacesByGoogleIds, type PlaceHit } from "./actions";
 import { ActionBar } from "./ActionBar";
 import type { BatchRow } from "./batch-throw";
 import { GoogleForm, type GoogleQuery } from "./GoogleForm";
 import { MAX_GOOGLE_PLACE_IDS, parseGooglePlaceIds } from "./google-place-ids";
-import {
-  filterGroups,
-  googleRow,
-  listCsv,
-  mesitaRow,
-  pastedRow,
-  rowMatches,
-  type ListRow,
-} from "./list-rows";
+import { googleRow, listCsv, pastedRow, type ListRow } from "./list-rows";
 import { pageOf } from "./mesita-search-page";
 import type { CrenupAction } from "./pipeline";
 import { PlacesTable } from "./PlacesTable";
 import { placesWord, runPlaces, runSummary } from "./run-places";
 import { useCatalog } from "./use-catalog";
 
-type Source = "google" | "paste";
-
 const NONE: ReadonlySet<string> = new Set();
-const PASTE_WAIT_MS = 400;
+const TYPING_WAIT_MS = 400;
 
 /** The Mesita places behind these Google IDs, 250 a call. */
 async function readHits(ids: string[]): Promise<{ hits: PlaceHit[]; error: string | null }> {
@@ -71,38 +54,41 @@ function saveCsv(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the Google fold starts open. */ openGoogle: boolean }) {
+/** The IDs already in the box, then the new ones, each once. */
+function withIds(text: string, add: string[]): string {
+  return [...new Set([...parseGooglePlaceIds(text, Infinity), ...add])].join("\n");
+}
+
+export function MultiplePlacesClient() {
   const catalog = useCatalog();
-  const [words, setWords] = useState("");
-  const [filter, setFilter] = useState("");
-  const [page, setPage] = useState(1);
 
   const [google, setGoogle] = useState<SearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
-  const [pasted, setPasted] = useState("");
-  const [pastedIds, setPastedIds] = useState<string[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  /** The Actions box, as typed. */
+  const [text, setText] = useState("");
+  /** The IDs whose places have been looked up: only these make rows. */
+  const [ids, setIds] = useState<string[]>([]);
   const [looking, setLooking] = useState(false);
-  const pasteTimer = useRef<number | null>(null);
-  const pasteAsk = useRef(0);
-  /** What went wrong finding places, by source. */
-  const [findError, setFindError] = useState<Partial<Record<Source, string>>>({});
+  const [lookError, setLookError] = useState<string | null>(null);
+  const timer = useRef<number | null>(null);
+  const ask = useRef(0);
 
-  /** Places read since the catalogue loaded: search matches and a run's
-   *  places, whose states moved. */
+  /** Places read since the catalogue loaded: lookups and a run's places. */
   const [fresh, setFresh] = useState<ReadonlyMap<string, PlaceHit>>(new Map());
-
-  const [picked, setPicked] = useState<ReadonlySet<string>>(NONE);
+  const [page, setPage] = useState(1);
   const [running, setRunning] = useState<CrenupAction | null>(null);
   const [results, setResults] = useState<Record<string, BatchRow>>({});
   const [summary, setSummary] = useState<string | null>(null);
-  /** Every place a run took since the list last changed, so the next pick of
+  /** Every place a run took since the box last changed, so the next run of
    *  250 moves on instead of taking the same ones. */
   const [ran, setRan] = useState<ReadonlySet<string>>(NONE);
   const [copyNote, setCopyNote] = useState<string | null>(null);
 
   useEffect(
     () => () => {
-      if (pasteTimer.current !== null) window.clearTimeout(pasteTimer.current);
+      if (timer.current !== null) window.clearTimeout(timer.current);
     },
     [],
   );
@@ -114,51 +100,33 @@ export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the G
     return m;
   }, [catalog.places, fresh]);
 
-  /** What Google and the paste brought, first; then every place on Mesita. */
-  const extras: ListRow[] = useMemo(() => {
-    const out = new Map<string, ListRow>();
-    for (const p of google?.uniquePlaces ?? []) out.set(p.id, googleRow(p, known.get(p.id) ?? null));
-    for (const id of pastedIds) if (!out.has(id)) out.set(id, pastedRow(id, known.get(id) ?? null));
-    return [...out.values()];
-  }, [google, pastedIds, known]);
+  const found = useMemo(() => {
+    const m = new Map<string, PlaceLite>();
+    for (const p of google?.uniquePlaces ?? []) m.set(p.id, p);
+    return m;
+  }, [google]);
 
-  const mesitaRows: ListRow[] = useMemo(() => {
-    const inCatalog = new Set(catalog.places.map((p) => p.id));
-    const brought = new Set(extras.map((r) => r.key));
-    return [
-      ...catalog.places.map((p) => mesitaRow((p.google_place_id && known.get(p.google_place_id)) || p)),
-      // A place a run just created, or one a search found, once the catalogue is in.
-      ...(catalog.loading ? [] : [...fresh.values()].filter((p) => !inCatalog.has(p.id)).map(mesitaRow)),
-    ].filter((r) => !brought.has(r.key));
-  }, [extras, known, fresh, catalog.places, catalog.loading]);
-
-  const rows = useMemo(() => [...extras, ...mesitaRows], [extras, mesitaRows]);
-  const groups = useMemo(() => filterGroups(mesitaRows), [mesitaRows]);
-  // What Google or the paste brought always shows; so does a place the last
-  // run wrote, whatever its new state is.
-  const shown = useMemo(
-    () => [...extras, ...mesitaRows.filter((r) => results[r.key] || rowMatches(r, filter, words))],
-    [extras, mesitaRows, results, filter, words],
+  const rows: ListRow[] = useMemo(
+    () =>
+      ids.map((id) => {
+        const p = found.get(id);
+        return p ? googleRow(p, known.get(id) ?? null) : pastedRow(id, known.get(id) ?? null);
+      }),
+    [ids, found, known],
   );
-  const view = pageOf(shown, page);
-  const pickedRows = useMemo(() => rows.filter((r) => picked.has(r.key)), [rows, picked]);
+  const view = pageOf(rows, page);
 
-  const pickable = shown.filter((r) => r.googleId);
-  const waiting = pickable.filter((r) => !ran.has(r.key));
-  const nextPick = (waiting.length > 0 ? waiting : pickable).slice(0, MAX_GOOGLE_PLACE_IDS);
+  // One run takes 250 at most: the first 250 no run has taken yet.
+  const waiting = rows.filter((r) => !ran.has(r.key));
+  const batch = (waiting.length > 0 ? waiting : rows).slice(0, MAX_GOOGLE_PLACE_IDS);
 
+  const mesitaIds = useMemo(
+    () => catalog.places.map((p) => p.google_place_id).filter((id): id is string => Boolean(id)),
+    [catalog.places],
+  );
+  const noId = catalog.places.length - mesitaIds.length;
+  const capped = !catalog.loading && catalog.total !== null && catalog.places.length < catalog.total;
   const busy = running !== null;
-  const loading = catalog.loading || searching || looking;
-
-  /** The list changed: nothing picked or reported about the old one holds. */
-  function newList() {
-    setPage(1);
-    setPicked(NONE);
-    setResults({});
-    setSummary(null);
-    setRan(NONE);
-    setCopyNote(null);
-  }
 
   function keep(hits: PlaceHit[]) {
     setFresh((m) => {
@@ -168,12 +136,44 @@ export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the G
     });
   }
 
+  /** The box changed: nothing reported about the old IDs holds. `sure` are
+   *  IDs whose places are already read, so they need no lookup. */
+  function change(next: string, sure: ReadonlySet<string> = NONE) {
+    setText(next);
+    setPage(1);
+    setResults({});
+    setSummary(null);
+    setRan(NONE);
+    setCopyNote(null);
+    setLookError(null);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    const turn = ++ask.current;
+    const all = parseGooglePlaceIds(next, Infinity);
+    const unread = all.filter((id) => !sure.has(id) && !known.has(id));
+    if (unread.length === 0) {
+      setIds(all);
+      setLooking(false);
+      return;
+    }
+    // Nothing shows until the read says which of these Mesita holds: a place
+    // read as "not on Mesita" too early would offer Create.
+    setIds([]);
+    setLooking(true);
+    timer.current = window.setTimeout(async () => {
+      const r = await readHits(unread);
+      if (turn !== ask.current) return;
+      keep(r.hits);
+      if (r.error) setLookError(`Couldn't look these places up: ${r.error}`);
+      else setIds(all);
+      setLooking(false);
+    }, TYPING_WAIT_MS);
+  }
+
   async function search(q: GoogleQuery) {
-    newList();
     setSearching(true);
     setGoogle(null);
-    setFindError((e) => ({ ...e, google: undefined }));
-    let error: string | undefined;
+    setSearchError(null);
+    let error: string | null = null;
     try {
       const data = await readBulkSearch(
         await fetch("/api/bulk-search", {
@@ -187,71 +187,38 @@ export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the G
         keep(held.hits);
         setGoogle(data);
         if (held.error) error = `Couldn't read the states of the places on Mesita: ${held.error}`;
+        // Google's own answer says which of these Mesita holds, and those
+        // were just read: none needs a second lookup.
+        const got = data.uniquePlaces.map((p) => p.id);
+        if (!held.error && got.length > 0) change(withIds(text, got), new Set(got));
       } else error = data.error || "Search failed";
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
-    setFindError((e) => ({ ...e, google: error }));
+    setSearchError(error);
     setSearching(false);
   }
 
-  function paste(text: string) {
-    setPasted(text);
-    newList();
-    if (pasteTimer.current !== null) window.clearTimeout(pasteTimer.current);
-    const ask = ++pasteAsk.current;
-    const ids = parseGooglePlaceIds(text, Infinity);
-    // Nothing shows until the read says which of these Mesita holds.
-    setPastedIds([]);
-    setLooking(ids.length > 0);
-    setFindError((e) => ({ ...e, paste: undefined }));
-    if (ids.length === 0) return;
-    pasteTimer.current = window.setTimeout(async () => {
-      const r = await readHits(ids);
-      if (ask !== pasteAsk.current) return;
-      keep(r.hits);
-      if (r.error) setFindError((e) => ({ ...e, paste: `Couldn't look these places up: ${r.error}` }));
-      else setPastedIds(ids);
-      setLooking(false);
-    }, PASTE_WAIT_MS);
-  }
-
   async function run(action: CrenupAction, targets: ListRow[]) {
-    const ids = targets.map((r) => r.googleId).filter((id): id is string => Boolean(id));
-    if (busy || ids.length === 0) return;
+    const runIds = targets.map((r) => r.googleId).filter((id): id is string => Boolean(id));
+    if (busy || runIds.length === 0) return;
     setRunning(action);
     setSummary(null);
     setCopyNote(null);
-    setResults(Object.fromEntries(ids.map((id) => [id, { state: "running" as const }])));
-    const done = await runPlaces(action, ids);
+    setResults((old) => ({ ...old, ...Object.fromEntries(runIds.map((id) => [id, { state: "running" as const }])) }));
+    const done = await runPlaces(action, runIds);
     // The states moved: read these places again before the bar unlocks.
-    const after = await readHits(ids);
+    const after = await readHits(runIds);
     keep(after.hits);
-    setResults(done);
-    setSummary(
-      runSummary(action, done) + (after.error ? " · states not refreshed, press Reload" : ""),
-    );
-    setRan((s) => new Set([...s, ...ids]));
-    setPicked(NONE);
+    setResults((old) => ({ ...old, ...done }));
+    setSummary(runSummary(action, done) + (after.error ? " · states not refreshed" : ""));
+    setRan((s) => new Set([...s, ...runIds]));
     setRunning(null);
   }
 
-  function togglePage() {
-    const keys = view.rows.filter((r) => r.googleId).map((r) => r.key);
-    const all = keys.every((k) => picked.has(k));
-    setPicked((s) => {
-      const next = new Set(s);
-      for (const k of keys) {
-        if (all) next.delete(k);
-        else next.add(k);
-      }
-      return next;
-    });
-  }
-
-  async function copy(ids: string[], what: string) {
+  async function copy(list: string[], what: string) {
     try {
-      await navigator.clipboard.writeText(ids.join("\n"));
+      await navigator.clipboard.writeText(list.join("\n"));
       setCopyNote(`${what} copied`);
     } catch {
       setCopyNote("Could not copy: the browser refused the clipboard");
@@ -263,75 +230,76 @@ export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the G
   const failedIds = Object.keys(results).filter((id) => results[id].state === "error");
   const failedQueries = google?.queries.filter((q) => q.error !== null) ?? [];
   const emptyQueries = google?.queries.filter((q) => q.error === null && q.places.length === 0) ?? [];
-  const capped = !catalog.loading && catalog.total !== null && catalog.places.length < catalog.total;
-
-  const emptyText = rows.length > 0 ? "No places match." : "No places on Mesita.";
+  const left = waiting.length - batch.length;
 
   return (
-    <section aria-label="Places" className={CARD_CLASS}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchField
-            aria-label="Find a place"
-            placeholder="Name, city, street or category"
-            value={words}
-            disabled={busy}
-            onChange={(v) => {
-              setWords(v);
-              newList();
-            }}
-            className="min-w-0 flex-1 basis-60"
-          />
-          <SelectField
-            aria-label="Filter by state"
-            value={filter}
-            disabled={busy}
-            onChange={(v) => {
-              setFilter(v);
-              newList();
-            }}
-            className="w-full sm:w-56"
+    <>
+      <SectionCard icon={<Search />} title="Google Search" subtitle="One search per line. What Google finds goes into Actions.">
+        <div className="mt-4 flex flex-col gap-4">
+          <GoogleForm busy={busy || searching} searching={searching} onSearch={(q) => void search(q)} />
+          {searchError ? <Notice>{searchError}</Notice> : null}
+          {failedQueries.length > 0 ? (
+            <Notice>
+              {failedQueries.map((q) => (
+                <p key={q.query}>
+                  {q.query}: {q.error}
+                </p>
+              ))}
+            </Notice>
+          ) : null}
+          {google?.mesitaLookupError ? (
+            <Notice tone="warning">
+              Couldn&apos;t check which places are already on Mesita: {google.mesitaLookupError}. Create skips the ones that are.
+            </Notice>
+          ) : null}
+          {google ? (
+            <p className="text-muted-foreground text-xs" role="status">
+              {[
+                `${placesWord(google.uniquePlaces.length)} found`,
+                google.filteredOutCount > 0 ? `${google.filteredOutCount} removed by the place rules` : null,
+                emptyQueries.length > 0 ? `nothing for ${emptyQueries.map((q) => q.query).join(", ")}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
+        </div>
+      </SectionCard>
+
+      <SectionCard icon={<Store />} title="Mesita Search" subtitle="Every place on Mesita, into Actions.">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            tone="secondary"
+            pending={catalog.loading}
+            disabled={busy || catalog.loading || mesitaIds.length === 0}
+            onClick={() => change(withIds(text, mesitaIds))}
           >
-            <option value="">Any state</option>
-            {groups.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label} ({o.count})
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </SelectField>
+            {catalog.loading ? "Loading places…" : `Select all ${mesitaIds.length}`}
+          </Button>
+          {!catalog.loading ? (
+            <Button
+              tone="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setFresh(new Map());
+                catalog.reload();
+              }}
+            >
+              Reload
+            </Button>
+          ) : null}
+          <span className="text-muted-foreground text-xs">
+            {[
+              noId > 0 ? `${noId} without a Google ID cannot be selected` : null,
+              capped ? `${catalog.total} on Mesita, not all loaded` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
-
-        <div className="[&>details]:mt-0">
-          <Collapsible id="k-google" summary="Add from Google" defaultOpen={openGoogle}>
-            <div className="flex flex-col gap-4">
-              <GoogleForm busy={busy || searching} searching={searching} onSearch={(q) => void search(q)} />
-              <TextAreaField
-                label="Or paste Google Place IDs"
-                placeholder="One per line"
-                value={pasted}
-                onChange={paste}
-                disabled={busy}
-                spellCheck={false}
-                rows={3}
-              />
-              <FileField
-                label="Upload CSV or TXT"
-                accept=".csv,.txt,text/csv,text/plain"
-                disabled={busy}
-                onText={(text) => paste(pasted ? `${pasted}\n${text}` : text)}
-              />
-            </div>
-          </Collapsible>
-        </div>
-
-        {findError.google ? <Notice>{findError.google}</Notice> : null}
-        {findError.paste ? <Notice>{findError.paste}</Notice> : null}
         {catalog.error ? (
-          <Notice tone="warning">
+          <Notice tone="warning" className="mt-4">
             <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1">
                 Loaded {catalog.places.length}, then stopped: {catalog.error}
@@ -342,137 +310,81 @@ export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the G
             </div>
           </Notice>
         ) : null}
-        {failedQueries.length > 0 ? (
-          <Notice>
-            {failedQueries.map((q) => (
-              <p key={q.query}>
-                {q.query}: {q.error}
-              </p>
-            ))}
-          </Notice>
-        ) : null}
-        {google?.mesitaLookupError ? (
-          <Notice tone="warning">
-            Couldn&apos;t check which places are already on Mesita: {google.mesitaLookupError}. Create skips the ones that are.
-          </Notice>
-        ) : null}
-        {google && (google.filteredOutCount > 0 || emptyQueries.length > 0) ? (
-          <p className="text-muted-foreground text-xs">
-            {[
-              google.filteredOutCount > 0 ? `${google.filteredOutCount} removed by the place rules` : null,
-              emptyQueries.length > 0 ? `Nothing for ${emptyQueries.map((q) => q.query).join(", ")}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        ) : null}
-      </div>
+      </SectionCard>
 
-      <div className="border-border -mx-4 mt-4 border-t sm:-mx-6">
-        {shown.length > 0 ? (
-          <PlacesTable
-            rows={view.rows}
-            lastHead="Has"
-            picked={picked}
-            results={results}
-            locked={busy}
-            onPick={(key) =>
-              setPicked((s) => {
-                const next = new Set(s);
-                if (!next.delete(key)) next.add(key);
-                return next;
-              })
-            }
-            onPickPage={togglePage}
+      <SectionCard icon={<Play />} title="Actions" subtitle="The places to act on, by Google Place ID. The two searches fill this box; you can also paste or upload IDs.">
+        <div className="mt-4 flex flex-col gap-4">
+          <TextAreaField
+            label="Google Place IDs"
+            placeholder="One per line"
+            value={text}
+            onChange={(v) => change(v)}
+            disabled={busy}
+            spellCheck={false}
+            rows={4}
           />
-        ) : loading ? (
-          <div className="px-4 sm:px-6">
-            <Spinner label="Loading places" />
-          </div>
-        ) : (
-          <EmptyState className="m-4 sm:m-6">{emptyText}</EmptyState>
-        )}
-      </div>
+          <FileField
+            label="Upload CSV or TXT"
+            accept=".csv,.txt,text/csv,text/plain"
+            disabled={busy}
+            onText={(more) => change(text ? `${text}\n${more}` : more)}
+          />
+          {lookError ? <Notice>{lookError}</Notice> : null}
+        </div>
 
-      <div className="border-border bg-card sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center gap-3 rounded-b-2xl border-t px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
-        {pickedRows.length > 0 ? (
-          <ActionBar
-            picked={pickedRows}
-            running={running}
-            onRun={(action, targets) => void run(action, targets)}
-            onClear={() => setPicked(NONE)}
-          />
-        ) : (
-          <>
-            <span className="text-sm tabular-nums" aria-live="polite">
-              {summary ??
-                (shown.length === 0
-                  ? loading
-                    ? "Loading…"
-                    : "No places"
-                  : view.pages > 1
-                    ? `${view.from} to ${view.to} of ${view.total}`
-                    : placesWord(view.total))}
-              {!summary && catalog.loading && shown.length > 0 ? ", loading more…" : ""}
-              {!summary && capped ? ` (${catalog.total} on Mesita, not all loaded)` : ""}
-            </span>
-            {view.pages > 1 ? (
-              <span className="flex gap-2">
-                <Button tone="secondary" size="icon" aria-label="Previous page" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)}>
-                  <ChevronLeft aria-hidden className="h-4 w-4" />
-                </Button>
-                <Button tone="secondary" size="icon" aria-label="Next page" disabled={view.page >= view.pages} onClick={() => setPage(view.page + 1)}>
-                  <ChevronRight aria-hidden className="h-4 w-4" />
-                </Button>
+        <div className="border-border -mx-6 mt-4 border-t">
+          {rows.length > 0 ? (
+            <PlacesTable rows={view.rows} lastHead="Has" results={results} />
+          ) : looking ? (
+            <div className="px-6 pt-4">
+              <Spinner label="Looking these places up" />
+            </div>
+          ) : (
+            <EmptyState className="m-6 mb-2">No places yet. Search, select all, or paste IDs.</EmptyState>
+          )}
+        </div>
+
+        {rows.length > 0 ? (
+          <div className="border-border bg-card sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 rounded-b-3xl border-t px-6 py-3">
+            <ActionBar picked={batch} running={running} onRun={(action, targets) => void run(action, targets)} onClear={() => change("")} />
+            <span className="flex w-full flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground tabular-nums" aria-live="polite">
+                {summary ??
+                  (rows.length > MAX_GOOGLE_PLACE_IDS
+                    ? `${rows.length} places, ${MAX_GOOGLE_PLACE_IDS} a run${left > 0 ? ` · ${left} after this run` : ""}`
+                    : view.pages > 1
+                      ? `${view.from} to ${view.to} of ${view.total}`
+                      : "")}
               </span>
-            ) : null}
-            <span className="flex flex-wrap items-center gap-1 sm:ml-auto">
-              {copyNote ? (
-                <span className="text-muted-foreground text-xs" role="status">
-                  {copyNote}
+              {view.pages > 1 ? (
+                <span className="flex gap-2">
+                  <Button tone="secondary" size="icon" aria-label="Previous page" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)}>
+                    <ChevronLeft aria-hidden className="h-4 w-4" />
+                  </Button>
+                  <Button tone="secondary" size="icon" aria-label="Next page" disabled={view.page >= view.pages} onClick={() => setPage(view.page + 1)}>
+                    <ChevronRight aria-hidden className="h-4 w-4" />
+                  </Button>
                 </span>
               ) : null}
-              {failedIds.length > 0 ? (
-                <Button tone="ghost" size="sm" onClick={() => void copy(failedIds, "Failed IDs")}>
-                  Copy failed IDs
-                </Button>
-              ) : null}
-              {nextPick.length > 0 && !loading ? (
-                <Button tone="ghost" size="sm" onClick={() => setPicked(new Set(nextPick.map((r) => r.key)))}>
-                  Pick {nextPick.length === pickable.length ? `all ${nextPick.length}` : `${ran.size > 0 ? "next" : "first"} ${nextPick.length}`}
-                </Button>
-              ) : null}
-              {pickable.length > 0 ? (
-                <>
-                  <Button tone="ghost" size="sm" onClick={() => void copy(pickable.map((r) => r.googleId ?? ""), "IDs")}>
-                    Copy IDs
+              <span className="flex flex-wrap items-center gap-1 sm:ml-auto">
+                {copyNote ? (
+                  <span className="text-muted-foreground" role="status">
+                    {copyNote}
+                  </span>
+                ) : null}
+                {failedIds.length > 0 ? (
+                  <Button tone="ghost" size="sm" onClick={() => void copy(failedIds, "Failed IDs")}>
+                    Copy failed IDs
                   </Button>
-                  <Button
-                    tone="ghost"
-                    size="sm"
-                    onClick={() => saveCsv("places", listCsv(shown))}
-                  >
-                    Download CSV
-                  </Button>
-                </>
-              ) : null}
-              {!catalog.loading ? (
-                <Button
-                  tone="ghost"
-                  size="sm"
-                  onClick={() => {
-                    newList();
-                    setFresh(new Map());
-                    catalog.reload();
-                  }}
-                >
-                  Reload
+                ) : null}
+                <Button tone="ghost" size="sm" onClick={() => saveCsv("places", listCsv(rows))}>
+                  Download CSV
                 </Button>
-              ) : null}
+              </span>
             </span>
-          </>
-        )}
-      </div>
-    </section>
+          </div>
+        ) : null}
+      </SectionCard>
+    </>
   );
 }

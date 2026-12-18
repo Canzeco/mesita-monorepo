@@ -35,7 +35,7 @@ A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard i
 
 **Special pages:**
 
-- **Multiple Places** is one untitled card: a list of places, and one action bar stuck to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
+- **Multiple Places** is three cards: Google Search, Mesita Search and Actions, whose bar sticks to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
 - **Single Place** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
 
