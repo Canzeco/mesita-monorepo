@@ -3,25 +3,15 @@
     "nav": {
       "label": "Menú",
       "home": "Home",
-      "search": "Search",
-      "app": "App",
-      "getApp": "Obtén la app",
-      "addPlace": "Agregar",
       "discover": "Descubre",
-      "addAPlace": "Agregar un lugar",
-      "business": "Negocio",
       "referrals": "Referrals",
       "create": "Agregar",
-      "consumer": "Usuario",
       "consumerApp": "App de usuarios",
       "businessApp": "Portal de negocios"
     },
     "getApp": {
-      "title": "Consigue las apps de Mesita",
       "close": "Cerrar",
-      "button": "Descarga la app",
       "qr": "Código QR a mesita.ai/consumer-app",
-      "both": "Dos apps: una para salir, otra para administrar tu lugar.",
       "scan": "Escanéalo con tu teléfono."
     },
     "guarantor": {
@@ -224,27 +214,6 @@
         "discovery": { "title": "Place Discovery", "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis." },
         "prepaid": { "title": "Prepaid Sales", "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo." }
       },
-      "more": {
-        "eyebrow": "En la app",
-        "title": "Todo para salir, en una sola app.",
-        "find": {
-          "title": "Global Discovery",
-          "body": "Todos los restaurantes, cafés y bares cerca de ti, con fotos, horarios y precios."
-        },
-        "book": {
-          "title": "Reservations Agent",
-          "body": "Elige el día, la hora y cuántos van. El agente de Mesita llama al lugar y reserva por ti."
-        },
-        "save": {
-          "title": "Discount Credits",
-          "body": "Compra crédito por adelantado en un lugar que te gusta y recibe extra para gastar ahí. Nunca caduca."
-        },
-        "gift": {
-          "title": "Gift Credits",
-          "body": "Envía a un amigo crédito en cualquier lugar con un link. Paga su comida."
-        },
-        "getLine": "Encuentra, reserva, ahorra y regala desde tu teléfono."
-      },
       "businessIphone": "Mesita Business para iPhone",
       "businessAndroid": "Mesita Business para Android"
     },
@@ -308,12 +277,6 @@
       "reviews": "reseñas",
       "followers": "seguidores",
       "discounts": "Descuentos"
-    },
-    "likes": {
-      "one": "A {{name}} le gusta esto",
-      "others_one": "A {{name}} y {{others}} más les gusta esto",
-      "others_other": "A {{name}} y {{others}} más les gusta esto",
-      "others_many": "A {{name}} y {{others}} más les gusta esto"
     },
     "banner": {
       "refTitle": "Gana 50%",
