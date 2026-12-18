@@ -5,7 +5,6 @@
 import type { AreaLocation, LatLng } from "./area-score.ts";
 import { orderFeed } from "./feed-order.ts";
 import type { FeedKey } from "./discovery-feeds.ts";
-import type { DiscoveryConfig } from "./discovery-config.ts";
 import { feedRecipe, feedRow, type FeedLane } from "./discovery-feed-params.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import type { AreaPoolPlace, AreaPoolSummary, PoolRow } from "./area-pool-shape.ts";
