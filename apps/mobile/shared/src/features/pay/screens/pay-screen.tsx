@@ -170,7 +170,7 @@ export function PayScreen({
         </View>
         <View style={styles.box}>
           <View style={styles.boxHead}>
-            <View style={styles.boxMark}>
+            <View style={styles.greyMark}>
               <Icon strokeWidth={2} name="wallet" size={18} />
             </View>
             <Text role="payLine" accessibilityRole="header">{t("pay.myCredits")}</Text>
@@ -412,17 +412,14 @@ function MethodTile({ focused, onPress }: { focused: boolean; onPress: () => voi
   return <HalfTile mark={<CardMark of={mark} />} title={t("pay.method.title")} says={says} onPress={onPress} />;
 }
 
-/** Method or Tickets: a grey half tile, its small framed mark and its name,
+/** Method or Tickets: a grey half tile, its mark in a white circle beside its
+ *  name, the two centred together as the Credits title is (Pato, MESITA-7388),
  *  never a second line (Pato, MESITA-7134). `says` is for a screen reader. */
 function HalfTile({ mark, title, says, onPress }: { mark: ReactNode; title: string; says?: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={says ? `${title}. ${says}` : title} onPress={onPress} style={({ pressed }) => [styles.halfTile, pressed && pressedStyle]}>
-      <View style={styles.chip}>
-        {mark}
-      </View>
-      <View style={styles.flex}>
-        <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
-      </View>
+      <View style={styles.greyMark}>{mark}</View>
+      <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit style={styles.halfWord}>{title}</Text>
     </Pressable>
   );
 }
@@ -447,20 +444,22 @@ const styles = StyleSheet.create({
   tag: { position: "absolute", top: -8, left: 28, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
   pair: { flexDirection: "row", gap: space.sm },
   creditTile: { flex: 1, minWidth: 0 },
-  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
-  chip: { width: 40, height: 28, borderRadius: 7, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
+  halfWord: { flexShrink: 1 },
+  // Every grey box's mark: one white circle, wide enough for a card's logo.
+  greyMark: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // My Credits fills what is left of the page, never under 200.
-  // E2: light grey boxes on the white page, My Credits led by a wallet mark.
+  // E2: light grey boxes on the white page, My Credits' mark and title
+  // centred over a thin line, its rows under it (Pato, MESITA-7388).
   box: { flex: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
-  boxHead: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
-  boxMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  boxHead: { minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   addRow: { borderStyle: "dashed", backgroundColor: "transparent", paddingRight: space.md },
   addPlus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // Scrollbar: a faint 3px track inset 3 from the right, a grey thumb.
   track: { position: "absolute", top: 0, bottom: 0, right: 3, width: 3 },
   thumb: { position: "absolute", left: 0, width: 3, borderRadius: 1.5, backgroundColor: colors.muted, opacity: 0.45 },
   // Rows 4 apart (MESITA-6986, Pato: "less space between each place card").
-  rows: { padding: space.sm, paddingTop: space.sm + 6, paddingRight: space.sm + 6, gap: space.xs },
+  rows: { padding: space.sm, paddingRight: space.sm + 6, gap: space.xs },
   // Shorter rows (MESITA-6986, Pato: "keep bars of places smaller"): 46 tall,
   // a 36 photo and a 36 gift button.
   row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5, paddingLeft: 8, paddingRight: 5, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
