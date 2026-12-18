@@ -1,7 +1,7 @@
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import { EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import type { ActionResult } from "@/lib/action-result";
-import type { BillOfferStats } from "./actions";
+import type { BillOfferStats } from "../payments/actions";
 
 // THE PAY BILL OFFER, MEASURED (MESITA-5145): the last `window_days` days
 // (the server's window, 30 today) of the box that offers Buy Credits on the

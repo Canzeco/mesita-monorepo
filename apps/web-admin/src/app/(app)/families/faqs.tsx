@@ -26,7 +26,7 @@ export const ATLAS_FAQS: readonly Faq[] = [
     a: (
       <p>
         Allowed categories can come onto Mesita. A place whose main Google category is not allowed is refused
-        by Create, unless Configurations › Creation lets places outside Atlas in.
+        by Create, unless Settings › Creation lets places outside Atlas in.
       </p>
     ),
   },

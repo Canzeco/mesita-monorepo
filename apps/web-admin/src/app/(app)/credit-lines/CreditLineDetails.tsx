@@ -132,7 +132,6 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   const signals: [string, string][] = [
     ["Account age", ageDays(l.place_created_at)],
     ["Voucher sales, 30 days", money(l.sales_30d_cents, l.place_currency)],
-    ["Outstanding / limit", `${money(l.outstanding_cents, l.place_currency)} / ${money(l.limit_cents, l.place_currency)}`],
     ["Refunds · disputes, 90 days", `${l.refunds_90d} · ${l.disputes_90d}`],
     ["Fee disclosed", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} at signing`],
     ["Terms", l.terms_version],

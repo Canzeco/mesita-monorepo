@@ -36,7 +36,7 @@
 | `query` over 1,000 characters (`ASK_QUERY_MAX`) | 400 `query_too_long`, "That's too long. Ask in a few words." |
 | over the daily limit | 429 `limit` with `retry_at`, "You've asked a lot today. Try again later." |
 
-- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › System › Limits) before OpenAI or Google is asked, counted by the member's id. A visitor's turn takes two instead: one of `ask_turns_per_visitor_day` (15 a day, counted by a hash of their address) and one of `ask_turns_visitors_day` (500 a day, every visitor together, the most the open door can cost). If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
+- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › Settings › Limits) before OpenAI or Google is asked, counted by the member's id. A visitor's turn takes two instead: one of `ask_turns_per_visitor_day` (15 a day, counted by a hash of their address) and one of `ask_turns_visitors_day` (500 a day, every visitor together, the most the open door can cost). If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
 - **Nothing else fails the turn.** A failed tool, config read or model call degrades the answer; a model failure returns the "line dropped" sentence with `ok: true`.
 
 ## The model
@@ -45,7 +45,7 @@ The chat model is `models_config.memo.model`, set on Admin › Models; a blank v
 
 ## The voice
 
-- **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). It is edited on Admin › Configurations › Memo. The default is Memo: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
+- **The persona** is `discovery_config.chat.prompt` when it is set; blank, or unreadable, falls back to the one in code (`SYSTEM_PROMPT` in `_shared/discovery/memo-prompt.ts`). It is edited on Admin › Settings › Memo. The default is Memo: the guest's language (masculine in Spanish), warm and direct, plain text, one to three sentences, one question at a time, only places, going out and tables.
 - **The rules** (`CHAT_RULES`) always follow the persona, whatever is saved: look it up before saying it, never invent, never say how many stars a place has, name at most 3 places, answer in the language of the last message, call nothing past 50 km near (it says Mesita has no places there yet), ask which place and when before checking any table, and never say a table is booked, changed or cancelled, only that the button on the card sends it.
 - **The greeting** is `memo_config.greeting`, read as saved; it has no editor and is blank by default.
 

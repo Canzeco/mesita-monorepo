@@ -1,6 +1,6 @@
 "use client";
 
-// System › Limits (MESITA-5756; Genesis M3, point 24: "manual limits on
+// Settings › Limits (MESITA-5756; Genesis M3, point 24: "manual limits on
 // specific actions in the app, to prevent abuse. Keep suspension as the
 // strictest limit"). Every limit comes from admin-limits-list with its number,
 // window, switch and hits; one number or switch saves through admin-limit-set

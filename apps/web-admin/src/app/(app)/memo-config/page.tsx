@@ -6,7 +6,7 @@ import { ConfigLastSaved, DiscoverySaveScope } from "../filters-config/PipelineB
 import { MemoSearchBox, MemoVoiceBox } from "./MemoBoxes";
 import { MEMO_FAQS } from "./faqs";
 
-// Configurations › Memo (MESITA-7173, Pato: "in configurations add a page for
+// Settings › Memo (MESITA-7173, Pato: "in configurations add a page for
 // memo"). Memo's settings live on the discovery config (`chat.prompt`,
 // `deep`), so its cards save through Discovery's one write path and stamp.
 // The model is Models' and the daily limits are Limits': the FAQs link there.

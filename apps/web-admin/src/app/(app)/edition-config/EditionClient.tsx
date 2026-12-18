@@ -2,7 +2,7 @@
 
 // Edition (MESITA-6908, cut down in MESITA-6947): the rules for what a person
 // changes by hand. Three cards and one Save: the two safety checks, the kinds
-// they refuse, the limits. No log of any kind: a Configurations page holds
+// they refuse, the limits. No log of any kind: a Settings page holds
 // settings only (Pato, 2026-12-14). The save sends only the keys that changed
 // with the stamp the page loaded; a stale stamp is refused 409 and nothing is
 // written. `dirty` gates on loadError, so a failed read can never overwrite

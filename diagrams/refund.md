@@ -2,7 +2,7 @@
 
 When a place's Commerce account ends, the credit its guests hold there locks. The place owes it to Mesita, and Mesita pays it on to each guest: one **Refund** per guest per ended account. It is not a refund of the sale.
 
-**Diagram:** [refund.mmd](refund.mmd). From the locked card to the money in the guest's bank account. The ticket is built. Staff pay in Admin › Payouts › Refunds. Nothing is paid while the flag `global_payouts` is off.
+**Diagram:** [refund.mmd](refund.mmd). From the locked card to the money in the guest's bank account. The ticket is built. Staff pay in Admin › Logs › Refunds. Nothing is paid while the flag `global_payouts` is off.
 
 | The guest reads | What it means |
 | --- | --- |

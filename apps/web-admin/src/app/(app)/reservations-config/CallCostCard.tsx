@@ -3,7 +3,7 @@ import { EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import { money as moneyText } from "@/lib/format";
 import { getCallCost } from "./actions";
 
-// Configurations › Reservations › Call cost (MESITA-4043, Pato: "a section
+// Settings › Reservations › Call cost (MESITA-4043, Pato: "a section
 // calculating how much a one minute call of eleven labs reservation costs on
 // average"). A server component under its own Suspense: ElevenLabs is read
 // on page load, and a slow read never holds up the Testing card.

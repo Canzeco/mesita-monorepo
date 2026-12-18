@@ -34,7 +34,7 @@ Under 2 characters the answer is an empty list, not an error.
 
 ## Rate limits
 
-- **Guest search.** Every `consumer-places-suggest` call (a search, an anchor or a preview) first takes one slot of `google_suggests_per_caller_hour` (Admin › System › Limits), counted by the signed-in user's id, or else by a keyed hash of the caller's address. Over it the answer is 429 `google_over_query_limit` with `retry_at` and "Too many searches right now. Try again later."; the hit is logged in `app_limit_hits`. The bar shows that line. This is Mesita's own limit, so it is a 429, unlike Google's.
+- **Guest search.** Every `consumer-places-suggest` call (a search, an anchor or a preview) first takes one slot of `google_suggests_per_caller_hour` (Admin › Settings › Limits), counted by the signed-in user's id, or else by a keyed hash of the caller's address. Over it the answer is 429 `google_over_query_limit` with `retry_at` and "Too many searches right now. Try again later."; the hit is logged in `app_limit_hits`. The bar shows that line. This is Mesita's own limit, so it is a 429, unlike Google's.
 - **Signed-out visitors** never spend a slot: the anonymous gate answers the call empty without sending it ([Callers and caps](callers.md)).
 - **Business search.** `business-place-find` takes one slot of a per-account daily budget before any Google spend; over it, 429 `search_budget`.
 - **Admin search** has no per-caller limit; it is super-admins only.

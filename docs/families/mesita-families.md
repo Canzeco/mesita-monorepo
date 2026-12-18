@@ -19,7 +19,7 @@ The catalog is the table `public.place_families`, seeded by `seed_place_families
 
 ## What each family means
 
-Every family carries a one-line meaning the model reads. The master copy is `FAMILY_MEANINGS` in `_shared/places/families-infer.ts`, and Configurations › Atlas shows each meaning beside its family. A few are worth knowing:
+Every family carries a one-line meaning the model reads. The master copy is `FAMILY_MEANINGS` in `_shared/places/families-infer.ts`, and Settings › Atlas shows each meaning beside its family. A few are worth knowing:
 
 - **Restaurants** is the wide table. It is a fact of the main Google category, not a judgement, so code sets it.
 - **Bar** is the whole drinking table: bars, pubs, breweries, cantinas, cocktail, wine and sports bars, and any place whose name or main Google category is a bar, pub, cantina, brewpub or bar and grill. Not a restaurant that merely serves beer.
@@ -52,7 +52,7 @@ Every family write logs one line, `{fn:"families", caller, placeId, source, pick
 
 ## Limits
 
-Seven is the hard cap: `ENRICH_FIELD_LIMITS.familiesPerPlace`, held by `pickFamilies`, the editor and the database trigger. Below it, Create and Enrich each have a live limit on Configurations › Atlas › Limits ([where a profile is managed](../atlas/profile-management.md)).
+Seven is the hard cap: `ENRICH_FIELD_LIMITS.familiesPerPlace`, held by `pickFamilies`, the editor and the database trigger. Below it, Create and Enrich each have a live limit on Settings › Atlas › Limits ([where a profile is managed](../atlas/profile-management.md)).
 
 ## Reading families
 

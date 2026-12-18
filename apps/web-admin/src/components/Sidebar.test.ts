@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_NAV, CONFIGURATIONS_NAV, PAYOUTS_NAV, PEOPLE_NAV, PLACES_NAV, SYSTEM_NAV } from "./Sidebar";
+import { ACTIVITY_NAV, CONFIGURATIONS_NAV, PEOPLE_NAV, PLACES_NAV } from "./Sidebar";
 
 const APP = join(__dirname, "..", "app", "(app)");
 
@@ -10,9 +10,7 @@ const APP = join(__dirname, "..", "app", "(app)");
 const RAILS = {
   Places: PLACES_NAV,
   People: PEOPLE_NAV,
-  Payouts: PAYOUTS_NAV,
-  Configurations: CONFIGURATIONS_NAV,
-  System: SYSTEM_NAV,
+  Settings: CONFIGURATIONS_NAV,
   Activity: ACTIVITY_NAV,
 };
 
@@ -29,8 +27,8 @@ describe.each(Object.entries(RAILS))("%s rail", (_name, rail) => {
   });
 });
 
-// Pato, 2026-12-04 (MESITA-5706): Money issues is a card on Offers, not a
-// page; its old address redirects there (next.config.ts).
+// Pato, 2026-12-04 (MESITA-5706): Money issues is a card, not a page (on
+// Logs › Sales since MESITA-7316); its old address redirects there.
 describe("rail", () => {
   it("has no Money issues row or page", () => {
     const all = Object.values(RAILS).flat().map((i) => i.href);

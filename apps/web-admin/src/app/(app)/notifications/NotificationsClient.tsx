@@ -1,6 +1,6 @@
 "use client";
 
-// System › Notifications (MESITA-5728): one switch per event type, deciding
+// Settings › Notifications (MESITA-5728): one switch per event type, deciding
 // whether it sends a push.
 //
 // The rows are the server's, in the server's order. A flip saves at once,

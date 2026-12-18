@@ -2,7 +2,7 @@
 
 Edition is what a person changes by hand. [Creation](../creation/README.md) is how a place is made and [Updation](../updation/README.md) is what refreshes by itself; Edition holds the rules a hand edit must pass before Mesita stores or shows it: an owner editing their place in Business (web and phone), and a guest editing their own profile. Today its rules are a safety check on every uploaded photo and typed text, sent to OpenAI's moderation, and the caps on a place's and a guest's profile. Nothing Mesita fetches by itself is checked here.
 
-The rules are set on Admin › Configurations › **Edition**.
+The rules are set on Admin › Settings › **Edition**.
 
 ## Topics
 

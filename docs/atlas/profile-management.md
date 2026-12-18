@@ -1,6 +1,6 @@
 # Where a profile is managed
 
-A place profile has one editor: the place's page in Mesita Business (`business.mesita.ai/places/[id]/…`). The place's owner and editors use it (a viewer sees it and changes nothing), and Mesita staff use the same screens, with staff-only cards added. The admin console finds places and works on many at once, and shows the vocabularies on Configurations › Atlas, but it has no profile editor of its own.
+A place profile has one editor: the place's page in Mesita Business (`business.mesita.ai/places/[id]/…`). The place's owner and editors use it (a viewer sees it and changes nothing), and Mesita staff use the same screens, with staff-only cards added. The admin console finds places and works on many at once, and shows the vocabularies on Settings › Atlas, but it has no profile editor of its own.
 
 ## The place's page in Business
 
@@ -24,7 +24,7 @@ Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds
 
 `/manage-multiple` works on many places at once. Its boxes are Google Search and Mesita Search (read), and Mesita Create, Mesita Edit and Mesita Delete (write). Mesita Edit runs Fast Update, Deep Update, Rebuild, Enable or Disable on a list of places. Below them is the **Re-pick families** card ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
 
-## Configurations › Atlas
+## Settings › Atlas
 
 `/families` is a read-mostly page that shows how places are described. It reads `admin-families-get` and has four sections:
 

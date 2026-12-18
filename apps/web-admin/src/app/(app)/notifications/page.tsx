@@ -2,7 +2,7 @@ import { ConfigPageLayout } from "@/components/admin-ui";
 import { getNotifications } from "./actions";
 import { NotificationsClient } from "./NotificationsClient";
 
-// System › Notifications (MESITA-5728; Genesis L3 and M, point 36): only
+// Settings › Notifications (MESITA-5728; Genesis L3 and M, point 36): only
 // important events send a push, and the admin chooses which.
 export const dynamic = "force-dynamic";
 

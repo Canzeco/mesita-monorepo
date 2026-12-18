@@ -1,6 +1,6 @@
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import { Notice, SectionCard, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
-import type { AddFunnel } from "./pricing-rules";
+import type { AddFunnel } from "../payments/pricing-rules";
 
 // PLACES ADDED PER WEEK (MESITA-6390): the add-a-place funnel's last eight
 // weeks, counted by admin-pricing-get from the raw funnel_events on every
