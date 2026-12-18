@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-nat
 import { Text } from "@/components/text";
 import { colors, pressedStyle } from "@/theme";
 
-/** One of several: Reserve's red when chosen, a grey chip when not. */
+/** One of several: Reserve's red when chosen, white with a thin
+ *  outline when not (Pato, MESITA-7401: a grey chip was the page's grey and read
+ *  as a hole in the white box). One that cannot be chosen has no outline. */
 export function Choice({
   label,
   on,
@@ -35,7 +37,7 @@ export function Choice({
       accessibilityLabel={spoken ?? label}
       disabled={dead}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, styles.rest, style, on && styles.on, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.choice, styles.rest, style, dead && styles.off, on && styles.on, pressed && pressedStyle]}
     >
       {over ? <Text role="meta" tone={on ? "onInk" : "muted"} numberOfLines={1}>{over}</Text> : null}
       <Text role={role} tone={on ? "onInk" : dead ? "muted" : "ink"} numberOfLines={1} style={dead && styles.dead}>{label}</Text>
@@ -46,7 +48,8 @@ export function Choice({
 
 const styles = StyleSheet.create({
   choice: { alignItems: "center", justifyContent: "center" },
-  rest: { backgroundColor: colors.fill },
-  on: { backgroundColor: colors.reserve },
+  rest: { borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper },
+  off: { borderColor: colors.paper },
+  on: { borderColor: colors.reserve, backgroundColor: colors.reserve },
   dead: { textDecorationLine: "line-through" },
 });
