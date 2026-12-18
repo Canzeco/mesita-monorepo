@@ -87,8 +87,6 @@ export function useGuestPlaceActions(
     onShare,
     onReserve: () => openAppDialog("reserve", place.name ?? undefined),
     onBidCredits: () => openAppDialog("discounts", place.name ?? undefined),
-    // Reserve and Buy Credits are black on the guest web (MESITA-6918).
-    inkButtons: true,
     onOpenMenu: (item) => {
       const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
       if (index < 0) return;
