@@ -54,6 +54,8 @@
   },
   "shown": "Showing {{n}} of {{m}}",
   "shownSome": "Showing {{n}}",
+  "reservationsNote": "Only reservations made through Mesita show here. Bookings from your phone or another system do not.",
+  "reservationsEmpty": "No reservations through Mesita yet.",
   "youGot": "you got {{amount}}",
   "giftTo": "{{from}} to {{to}}",
   "lockedTitle": "Activate Commerce first",

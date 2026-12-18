@@ -54,6 +54,8 @@
   },
   "shown": "Mostrando {{n}} de {{m}}",
   "shownSome": "Mostrando {{n}}",
+  "reservationsNote": "Aquí solo salen las reservaciones hechas por Mesita. Las de tu teléfono o de otro sistema no aparecen.",
+  "reservationsEmpty": "Todavía no hay reservaciones por Mesita.",
   "youGot": "recibiste {{amount}}",
   "giftTo": "{{from}} a {{to}}",
   "lockedTitle": "Primero activa Commerce",
