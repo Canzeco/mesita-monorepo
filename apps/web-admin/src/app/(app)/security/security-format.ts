@@ -1,4 +1,4 @@
-// System › Limits › the labels and the phone-list classes the limits, hits,
+// Settings › Limits › the labels and the phone-list classes the limits, hits,
 // suspended guests and closed tickets share.
 
 import type { AdminLimit, LimitHit } from "./actions";

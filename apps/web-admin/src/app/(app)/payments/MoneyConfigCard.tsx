@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Payments › Money (MESITA-5595, Pato 2026-12-04, Genesis M, Global
+// Admin › Prices › Money (MESITA-5595, Pato 2026-12-04, Genesis M, Global
 // configuration: "checkout grace periods and the money switches are global
 // configuration, edited in the admin console"). The `money` section of
 // admin-config-get / admin-config-update, for every place at once:

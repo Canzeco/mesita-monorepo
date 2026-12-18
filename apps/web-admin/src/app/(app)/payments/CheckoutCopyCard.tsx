@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Payments › Checkout copy (MESITA-5653, Pato 2026-12-04, Genesis B6:
+// Admin › Prices › Checkout copy (MESITA-5653, Pato 2026-12-04, Genesis B6:
 // "legal copy lives in configuration so the lawyer's wording goes in without
 // a deploy"). The `checkout_copy` section of admin-config-get /
 // admin-config-update, for every place at once:

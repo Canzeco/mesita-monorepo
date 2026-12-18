@@ -8,7 +8,7 @@ export type Faq = { q: string; a: React.ReactNode };
 /**
  * FAQs (MESITA-5232, Pato: "create a FAQs … explain how certain things
  * work … one faqs for each admin subpage in CONFIGURATIONS"). The last card
- * on every Configurations page. Each question opens on its own; all start
+ * on every Settings page. Each question opens on its own; all start
  * closed. Plain <details>, so it renders on the server.
  */
 export function FaqCard({ items }: { items: readonly Faq[] }) {

@@ -27,10 +27,6 @@ export default async function AccountPage() {
             <dt className="text-muted-foreground type-eyebrow">Email</dt>
             <dd className="min-w-0 font-medium break-words">{user.email ?? "(no email on file)"}</dd>
           </div>
-          <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
-            <dt className="text-muted-foreground type-eyebrow">User id</dt>
-            <dd className="text-muted-foreground min-w-0 font-mono text-xs break-all">{user.id}</dd>
-          </div>
         </dl>
         <form action={authSignOut} className="border-border mt-2 border-t pt-5">
           <Button

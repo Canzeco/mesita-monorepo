@@ -1,7 +1,7 @@
 "use client";
 
 // Google Places Text Search call count for the bulk-search UI. Spend math
-// does not live here — Create and Enrich estimates are on Configurations ›
+// does not live here — Create and Enrich estimates are on Settings ›
 // Creation and Enrichment.
 
 const PAGE_SIZE = 20;

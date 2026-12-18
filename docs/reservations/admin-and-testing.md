@@ -1,6 +1,6 @@
 # Admin and testing
 
-How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Places › Reservations**, a read-only record of every ticket and its calls, and **Admin › Configurations › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Logs › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
+How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Places › Reservations**, a read-only record of every ticket and its calls, and **Admin › Settings › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Logs › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
 
 ## Admin › Places › Reservations
 
@@ -8,11 +8,11 @@ How an operator watches reservations, sets their policy, and tests the whole flo
 
 Under each ticket a fold lists its calls by kind: booking and notice. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
 
-## Admin › Configurations › Reservations
+## Admin › Settings › Reservations
 
 `/reservations-config` (`apps/web-admin/src/app/(app)/reservations-config/`), stored in `app_config.reservations_config` and read by the calling functions through `_shared/reservations/reservations-config.ts`. Anything missing or malformed reads as the safe default: test mode on, ringing the test number, never a real place. The cards, in order:
 
-- **Calls**: how long a call may last, and the stop switch. Every call ends after 30 seconds of silence (fixed in code, `reservationist/settings.ts`) or at **Longest call** (5 minutes, `retry.maxCallMinutes`), which each call Mesita places carries; a call a place makes to Mesita always ends at 5 minutes. The switch is **Stop outbound reservation calls** (`limits.killSwitch`, [Always moves](always-moves.md)). Turning it back off asks first, because every call that waited goes out within a minute. A second line states the inbound cap as it holds, calls a day per caller number (`inbound_calls_per_caller_day`, edited on Admin › System › Limits, linked from the card); an unset, off or unreadable cap reads amber.
+- **Calls**: how long a call may last, and the stop switch. Every call ends after 30 seconds of silence (fixed in code, `reservationist/settings.ts`) or at **Longest call** (5 minutes, `retry.maxCallMinutes`), which each call Mesita places carries; a call a place makes to Mesita always ends at 5 minutes. The switch is **Stop outbound reservation calls** (`limits.killSwitch`, [Always moves](always-moves.md)). Turning it back off asks first, because every call that waited goes out within a minute. A second line states the inbound cap as it holds, calls a day per caller number (`inbound_calls_per_caller_day`, edited on Admin › Settings › Limits, linked from the card); an unset, off or unreadable cap reads amber.
 - **Testing**: who the agent phones when a guest books (below).
 - **Retries**: four numbers for when nobody answers: **Calls per reservation** (3 when the place was closed at the first call; an open one gets one fewer), **Minutes between calls** (15), **Minutes after opening** (30) and **Give up · minutes before the table** (120). All are live, within fixed bounds: [The retry protocol](../voice-agent/retry-protocol.md).
 - **Save** for the two cards above.
@@ -31,7 +31,7 @@ Testers use their own phones, so their numbers never sit in the console. **Who t
 
 In both test modes the Reserve page adds its yellow Test step and Sent says Mesita calls a test phone, not the place ([The Reserve page](reserve-page.md)). An absent `target` reads as the test number. A ticket keeps the number its first call dialled (`place_phone`), so changing the mode never moves a ticket already in progress. Guest phones are stored as bare digits and the dialler adds the "+" (`dialable`).
 
-Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the plan's counts, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Only the limit's own switch on Admin › System › Limits lifts the cap; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
+Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the plan's counts, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Only the limit's own switch on Admin › Settings › Limits lifts the cap; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
 
 ## Where the work runs
 

@@ -26,7 +26,7 @@ export const MODELS_FAQS: readonly Faq[] = [
     q: "Does a change cost more?",
     a: (
       <p>
-        It can: a deeper preset costs more per place. The estimates on Configurations › Creation and Updation do
+        It can: a deeper preset costs more per place. The estimates on Settings › Creation and Updation do
         not read the preset.
       </p>
     ),

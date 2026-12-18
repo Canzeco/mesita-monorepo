@@ -1,6 +1,6 @@
 # System and Activity
 
-The System group holds the pages that act on the backend itself: Database, Notifications and Limits. The Activity group is where operators watch what happened: Logs, Ping and Cost. Settings are changed on Configurations and System; outcomes are watched on Activity. Notifications is in [Money and Notifications](money-and-notifications.md) and Limits in [Limits](limits.md); this page covers the rest.
+Database and Cost are rows of the Settings group; the Activity group is where operators watch what happened: Logs and Ping. Settings are changed on Settings; outcomes are watched on Activity (Pato, 2026-12-17, MESITA-7316: four groups, with sales and refunds inside Logs). Notifications is in [Money and Notifications](money-and-notifications.md) and Limits in [Limits](limits.md); this page covers the rest.
 
 ## Database
 
@@ -21,7 +21,15 @@ Delete consumer and Delete place appear under "Coming later", disabled.
 
 ## Logs
 
-**Logs** (`/logs`) is the activity view. It refreshes every minute while visible, and has a Refresh button.
+**Logs** (`/logs`) is what happened, in three tabs, each reading only its own data: **Activity** (`/logs`), **Sales** (`/logs?tab=sales`) and **Refunds** (`/logs?tab=refunds`).
+
+**Sales** is Mesita's view of the money: an open voucher dispute first as an alert, **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Money issues**, **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. These cards sat on Payments until MESITA-7316.
+
+**Money issues** (`MoneyIssuesCard.tsx`, `/logs?tab=sales#money-issues`; `/money-issues` redirects here) lists, in order: the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
+
+**Refunds** pays the guests of a restaurant whose Commerce account ended; see [Payouts](payouts.md).
+
+**Activity** refreshes every minute while visible, and has a Refresh button.
 
 - **Reservations that need attention** comes first: tickets that failed in a way that will not fix itself (a notice never delivered, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
 - **Google IDs to look at**: places guests see whose Google Place ID Google changed and Mesita could not settle by itself, newest first, at most 100 (`admin-place-google-ids-list`). Each opens on the place's Admin tab, whose [Google ID card](../business-app/admin.md#google-id) sets the right one. Nothing to look at, no card; a failed read is shown.

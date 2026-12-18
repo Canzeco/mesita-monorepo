@@ -3,8 +3,8 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { voucherRefundedLabel } from "@mesita/place-profile/lib/ticket-catalog";
 import { SectionCard, StatusChip } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
-import type { VoucherDispute } from "./actions";
-import type { VoucherSize } from "./package-rules";
+import type { VoucherDispute } from "../payments/actions";
+import type { VoucherSize } from "../payments/package-rules";
 
 // THE CHARGEBACK ALERT (MESITA-5138): every voucher purchase Stripe has
 // ever disputed, newest first by `voucherDisputes`' own sort; a lost one and

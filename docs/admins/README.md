@@ -4,9 +4,7 @@ The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita'
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. A control that is saved but not read by any code says so beside itself ("Not wired"); one that the server obeys says "Enforced".
 
-The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Payouts**, **Configurations**, Memo's page (`/memo-config`, the chat agent's voice and its search) is off the rail while Memo chat is switched off; its address still opens it. [Configurations](configurations.md)
-
-**System** and **Activity**, with Account at the foot. Design rules every console page follows live in [Design](../design/README.md).
+The rail has four groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`: **Places**, **People**, **Settings** and **Activity**, with Account at the foot (Pato, 2026-12-17, MESITA-7316; Payouts, Configurations and System were groups before). Places and People are what staff look up; Settings is every page where something is set; Activity is what happened. Memo's page (`/memo-config`, the chat agent's voice and its search) is off the rail while Memo chat is switched off; its address still opens it. Design rules every console page follows live in [Design](../design/README.md).
 
 ## Page map
 
@@ -25,32 +23,25 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
 
-**Payouts**
+**Settings**
 
-- Refunds (`/payouts/refunds`): pay guests the credit of a restaurant whose Commerce account ended. [Payouts](payouts.md)
-
-**Configurations**
-
-- Models (`/models-config`): which AI model each running job uses. [Configurations](configurations.md)
-- Atlas (`/families`): Mesita families, Google categories and tags. [Configurations](configurations.md)
-- Creation (`/enricher-config/creation`): how a new place is created. [Configurations](configurations.md)
-- Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Rebuild run. [Configurations](configurations.md)
-- Edition (`/edition-config`): the safety checks on hand-uploaded photos and typed text, and the photo limits. [Configurations](configurations.md)
-- Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Configurations](configurations.md)
-- Reservations (`/reservations-config`): the reservation voice agents and their calls. [Configurations](configurations.md)
-- Payments (`/payments`): every price on the platform, what every place sells, the money switches, checkout copy, sales, money issues, the add and upgrade funnels. [Configurations](configurations.md), [Money and Notifications](money-and-notifications.md)
-
-**System**
-
-- Database (`/manage-database`): reset the whole environment. [System and Activity](system-and-activity.md)
+- Models (`/models-config`): which AI model each running job uses. [Settings](configurations.md)
+- Atlas (`/families`): Mesita families, Google categories and tags. [Settings](configurations.md)
+- Creation (`/enricher-config/creation`): how a new place is created. [Settings](configurations.md)
+- Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Rebuild run. [Settings](configurations.md)
+- Edition (`/edition-config`): the safety checks on hand-uploaded photos and typed text, and the photo limits. [Settings](configurations.md)
+- Cost (`/cost`): what one place costs Mesita in vendor calls. [System and Activity](system-and-activity.md)
+- Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Settings](configurations.md)
+- Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
+- Prices (`/payments`): every price on the platform, the prepay preview, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
 - Notifications (`/notifications`): which events send a push. [Money and Notifications](money-and-notifications.md)
 - Limits (`/security`): every rate limit, its recent hits, suspended guests. [Limits](limits.md)
+- Database (`/manage-database`): reset the whole environment. [System and Activity](system-and-activity.md)
 
 **Activity**
 
-- Logs (`/logs`): reservations needing attention, Google IDs to look at, the recent activity feed, the Enrichment workflow's raw lines. [System and Activity](system-and-activity.md)
+- Logs (`/logs`): three tabs. Activity: reservations needing attention, Google IDs to look at, the recent feed, the Enrichment workflow's raw lines. Sales: voucher sales, the Pay Bill offer, money issues, places added per week, the add and upgrade funnels. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
 - Ping (`/billing-test`): checks every paid vendor's key and balance, and Apify usage. [System and Activity](system-and-activity.md)
-- Cost (`/cost`): what one place costs Mesita in vendor calls. [System and Activity](system-and-activity.md)
 
 ## Topics
 
@@ -59,7 +50,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - [Credit Lines and the People pages](credit-lines-and-people.md)
 - [Reports](reports.md)
 - [Payouts](payouts.md)
-- [Configurations](configurations.md)
+- [Settings](configurations.md)
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)
 - [System and Activity](system-and-activity.md)

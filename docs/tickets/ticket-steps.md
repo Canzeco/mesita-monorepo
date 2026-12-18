@@ -44,7 +44,7 @@ A voucher is credit bought ahead with `consumer-voucher-buy` ([Vouchers](../vouc
 
 - **The amount** is what can be spent: the paid part while the bonus waits ("Ready to spend now. MX$400 more at 6:40 PM."), paid and bonus once it landed.
 - **The facts:** You paid, Bonus with its percent and Your credits. The card that paid is an event, "Paid with Visa •• 4242". A refunded one shows To your card, Credits removed and the card instead; a failed one says Your credits: None. A purchase still processing or failed names no card: the server has recorded none.
-- **The bonus wait** is the voucher line's `bonus_after_sec`, shown on Admin › Payments. The server writes `bonus_available_at` when the purchase settles (`availableAtFor` in `_shared/wallet/wallet.ts`). Whether a part is on hold comes from the wallet line's own `pending`, never the phone's clock.
+- **The bonus wait** is the voucher line's `bonus_after_sec`, shown on Admin › Prices. The server writes `bonus_available_at` when the purchase settles (`availableAtFor` in `_shared/wallet/wallet.ts`). Whether a part is on hold comes from the wallet line's own `pending`, never the phone's clock.
 - **The status** follows `voucherTicketStatus`: Processing, then Paid, bonus pending until the bonus lands, then Completed; Failed when the payment did not go through; Disputed while a chargeback is open, or lost and not yet taken back; Refunded once money went back.
 - **Under the card:** the two legal lines from `checkout_copy` on a bought voucher, and the purchase number.
 - **Buttons:** Done while the bank confirms; Try again after a failure; **Pay Bill** when there is credit to spend and **Gift credits** when the guest may send; Get help on a dispute; Buy again on a refund.

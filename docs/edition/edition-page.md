@@ -1,6 +1,6 @@
 # The Edition page
 
-Admin › Configurations › **Edition** (`/edition-config`, `apps/web-admin/src/app/(app)/edition-config/`) sets the rules a hand edit must pass. It sits after Creation and Updation on the rail. It configures; it never edits a place.
+Admin › Settings › **Edition** (`/edition-config`, `apps/web-admin/src/app/(app)/edition-config/`) sets the rules a hand edit must pass. It sits after Creation and Updation on the rail. It configures; it never edits a place.
 
 ## The cards
 

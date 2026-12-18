@@ -4,8 +4,8 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { EmptyState, Notice, SectionCard, StatusChip, TBody, THead, Table, Td, Th, Tr, buttonClass } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
-import type { SizeTotal, VoucherPurchaseRow, VoucherSalesWeek, VoucherTicket } from "./actions";
-import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
+import type { SizeTotal, VoucherPurchaseRow, VoucherSalesWeek, VoucherTicket } from "../payments/actions";
+import { VOUCHER_SIZES, type VoucherSize } from "../payments/package-rules";
 
 // VOUCHER SALES BY WEEK (MESITA-5138): the count and money of Small, Medium
 // and Big voucher sales (no Welcome in the MVP, MESITA-6212: a Welcome column
@@ -119,7 +119,7 @@ function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
         <StatusChip type="voucher" status={ticket.ticket_status} />
         <span className="text-muted-foreground text-xs">{ticket.place_name}</span>
         {ticket.paid_at ? <span className="text-muted-foreground text-xs">{formatDateTime(ticket.paid_at)}</span> : null}
-        <Link href="/payments#voucher-sales" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
+        <Link href="/logs?tab=sales#voucher-sales" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
           Close
         </Link>
       </div>
@@ -185,7 +185,7 @@ function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; 
                   {p.id === openId ? (
                     <span className="text-muted-foreground text-sm whitespace-nowrap">Open below</span>
                   ) : (
-                    <Link href={`/payments?ticket=${p.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
+                    <Link href={`/logs?tab=sales&ticket=${p.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
                       Open
                     </Link>
                   )}

@@ -4,7 +4,7 @@ Two sets of on/off switches decide which events buzz a phone. Mesita's admins ho
 
 ## The admin switches
 
-Admin › System › Notifications (`apps/web-admin/src/app/(app)/notifications/`) shows one switch per event type. The list, its order, each label and each default are the server's (`PUSH_EVENTS` in `_shared/notifications/policy.ts`); the console keeps only a line saying when each fires.
+Admin › Settings › Notifications (`apps/web-admin/src/app/(app)/notifications/`) shows one switch per event type. The list, its order, each label and each default are the server's (`PUSH_EVENTS` in `_shared/notifications/policy.ts`); the console keeps only a line saying when each fires.
 
 | Event type | What it covers |
 | --- | --- |

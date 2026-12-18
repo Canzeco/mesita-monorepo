@@ -47,7 +47,7 @@ export function useRowCreates({
     setRowNotes((n) => ({ ...n, [googleId]: rowNote }));
   }
 
-  /** With Create-on-open on (Configurations › Creation), a Google-only row's
+  /** With Create-on-open on (Settings › Creation), a Google-only row's
    *  name creates the place and opens it, the way a guest's tap does
    *  (MESITA-2298). The EF re-checks the switch. */
   async function openGoogleRow(row: FindRow) {

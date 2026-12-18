@@ -1,6 +1,6 @@
 "use client";
 
-// System › Limits › the Limits card (one row per limit: its number, switch and
+// Settings › Limits › the Limits card (one row per limit: its number, switch and
 // hits) and the Recent hits card under it.
 
 import { useState } from "react";

@@ -38,4 +38,4 @@ Each tool an agent calls is an HTTPS webhook to one Edge Function (`tools.ts`):
 
 ## What it costs
 
-Admin › Configurations › Reservations shows a Call cost card (`admin-call-cost-get`): ElevenLabs' charge for the agents' calls over the last 30 days, per minute and per call, and the credits left. Twilio's line is billed separately and is not in it. Admin › Activity › Ping probes the ElevenLabs key and credits, and the post-call webhook. Details: [Reservations](../reservations/README.md).
+Admin › Settings › Reservations shows a Call cost card (`admin-call-cost-get`): ElevenLabs' charge for the agents' calls over the last 30 days, per minute and per call, and the credits left. Twilio's line is billed separately and is not in it. Admin › Activity › Ping probes the ElevenLabs key and credits, and the post-call webhook. Details: [Reservations](../reservations/README.md).

@@ -1,6 +1,6 @@
-# Configurations
+# Settings
 
-The Configurations group holds the live settings the server reads, one page per system. Changing a value here changes how the product behaves from the next request or run, with no deploy. This page says what each page controls and how saving works; the systems themselves are explained in their own folders, and live numbers are read on the pages, never copied into Docs.
+The Settings group (it read Configurations until MESITA-7316) holds the live settings the server reads, one page per system. Changing a value here changes how the product behaves from the next request or run, with no deploy. This page says what each page controls and how saving works; the systems themselves are explained in their own folders, and live numbers are read on the pages, never copied into Docs.
 
 ## How every configuration page works
 
@@ -38,21 +38,19 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 ## Payments
 
-**Payments** (`/payments`) is the money page for every place: `/payments-config` and `/pricing` redirect here. An open voucher dispute shows first as an alert. Then five groups:
+**Prices** (`/payments`; the row read Payments until MESITA-7316) is the money settings page for every place: `/payments-config` and `/pricing` redirect here. Three groups:
 
 - **Prices**: the price boxes (below).
 - **What every place sells**: the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
 - **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)) and the **Checkout copy** card.
-- **How it is going**: **Voucher sales** by week (`admin-voucher-sales-get`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), and **Money issues**.
-- **Adds and Premier**: **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`), with the Stripe webhook events that failed in the last 30 days.
+
+Sales, money issues and the funnels are not here: they are on [Logs › Sales](system-and-activity.md#logs) (MESITA-7316).
 
 **Checkout copy** (`CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`) edits the `checkout_copy` section: the legal lines about refunds and invoices shown at checkout, each in English and Spanish. Each box shows its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
 
-**Money issues** (`MoneyIssuesCard.tsx`, `/payments#money-issues`; `/money-issues` redirects here) lists, in order: the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
-
 ## Prices
 
-The **Prices** group of Payments sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
+The **Prices** group of the Prices page sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
 
 - **Small** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. The two boxes share one stamp. Medium is off sale and has no box: a save that does not name it moves its stored price and bonus between Small's and Big's, so the ladder Small ≤ Medium ≤ Big never refuses a save (`mergeVoucherInput`, MESITA-7271).
 - **Price to add a place** and **Premier · US$ a year**: one US$ price each, the same in every country. Premier is the one plan (stored as `premier_pro_cents`). A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; each box shows the Price it charges, and a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).

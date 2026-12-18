@@ -36,7 +36,7 @@ import {
 type GetDiscoveryConfigResult = ActionResult<{
   config: DiscoveryConfig;
   updatedAt: string | null;
-  /** The voice Memo uses when none is saved (Configurations › Memo); null
+  /** The voice Memo uses when none is saved (Settings › Memo); null
    *  from a server build that does not send it. */
   memoDefaultVoice: string | null;
 }>;
