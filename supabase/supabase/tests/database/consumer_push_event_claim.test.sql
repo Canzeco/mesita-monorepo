@@ -27,20 +27,8 @@ select col_is_null('public', 'consumer_push_sends', 'reservation_id',
   'a send about something else than a reservation has no reservation');
 select col_is_null('public', 'consumer_push_sends', 'outcome', 'nor an outcome');
 
-select is(
-  array[public.consumer_push_reservation_event('made'),
-        public.consumer_push_reservation_event('confirmed'),
-        public.consumer_push_reservation_event('declined'),
-        public.consumer_push_reservation_event('unreachable'),
-        public.consumer_push_reservation_event('unresolved'),
-        public.consumer_push_reservation_event('place_cancelled'),
-        public.consumer_push_reservation_event('counter_offer'),
-        public.consumer_push_reservation_event('change_proposed'),
-        public.consumer_push_reservation_event('something new')],
-  array['reservation_made', 'reservation_finished', 'reservation_finished', 'reservation_finished',
-        'reservation_finished', 'reservation_finished', 'reservation_needs_answer',
-        'reservation_needs_answer', 'other'],
-  'each reservation outcome answers to its switch');
+select ok(to_regprocedure('public.consumer_push_reservation_event(text)') is null,
+  'its outcome-to-switch helper is gone too (MESITA-7331)');
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5723');
 insert into public.consumers (id, first_name, birth_year)
