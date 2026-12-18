@@ -13,7 +13,7 @@ The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native
 | Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls, not drawn ones |
 | Words | `i18next` with `react-i18next`; the phone's language from `expo-localization` | Two catalogs: en, es-MX |
 | Sign-in | Supabase Auth: phone code, Google, and Apple through `expo-apple-authentication` | |
-| Hosted web flows | `expo-web-browser`: Stripe Checkout and other hosted pages in the in-app browser (`lib/open-web-flow.ts`, `lib/web-return.ts`) | Returns to the app with its params |
+| Hosted web flows | `expo-web-browser`: Stripe Checkout and other hosted pages in the in-app browser (`lib/web-return.ts`) | Returns to the app with its params |
 | Embedded pages | `react-native-webview`, only for PDF and Drive menus, https only | |
 | Icons | lucide icons drawn through `react-native-svg` (`Icon`) | The web's icons; `@expo/vector-icons` is deprecated |
 | Styling | React Native `StyleSheet` and one typed token file | No Tailwind, NativeWind or CSS-in-JS, no build plugins |

@@ -91,7 +91,7 @@ business/src/features/business/
 | File input and canvas resize | The photo picker and image manipulator, with the same 2048px, JPEG 0.85, 3.8 MB and count limits |
 | `<input type=time>`, `<select>` | The system time picker; a picker sheet |
 | Google Maps iframe | A still map of the pin; a tap opens Maps |
-| Stripe by `window.location` and its returns | The in-app browser (`openCheckout`, `openWebFlow`) with the same return params |
+| Stripe by `window.location` and its returns | The in-app browser (`openCheckout`) with the same return params |
 | `beforeunload` on Profile | The discard question on Back, Open Mesita, another place and Sign out (`profile/leave.ts`) |
 | CSV download | The same file, handed to the share sheet |
 | `router.refresh`, the new-build watcher | Refetching the page; the app's own update flow |
