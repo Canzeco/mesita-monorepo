@@ -2,8 +2,8 @@
 
 // Discovery: ONE page (MESITA-2327). Numbers first (MESITA-4694, Pato:
 // "make it cleaner … simpler"): every card shows its numbers, one short line
-// of help per field, a status line and Save; anything longer sits in a closed
-// "How it works" at the card's foot. Six cards, in render order (page.tsx):
+// of help per field, a status line and Save; anything longer is a question in
+// the page's FAQs (MESITA-7414). Six cards, in render order (page.tsx):
 //
 //   Score overlay       Home's score numbers on the photos → `general.showScores`
 //   Lanes               the lane rows, each with its batch → `params.recipes`

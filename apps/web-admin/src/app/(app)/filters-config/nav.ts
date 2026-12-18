@@ -14,6 +14,6 @@ export const FILTERS_PARENT = {
 // Deep link from Crenup and Multiple Places to the Search bars card: what
 // Google Search, Create and Find may admit is Discovery's place rules —
 // Mesita's place types and the stored Google floors (map.minRating,
-// minReviews, minPopularity; 0 = off, edited on the Map card since MESITA-7327) — stated in that
-// card's "How it works" always-on rules (MESITA-2338). `#s-name` is frozen.
+// minReviews, minPopularity; 0 = off, edited on the Map card since MESITA-7327) — stated in
+// the FAQs' always-on rules (MESITA-2338). `#s-name` is frozen.
 export const DISCOVERY_SEARCH_BARS_HREF = "/filters-config#s-name" as const;

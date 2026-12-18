@@ -2,7 +2,6 @@
 
 import { Shuffle } from "lucide-react";
 import {
-  Collapsible,
   NumberCell,
   NumberField,
   Notice,
@@ -317,25 +316,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
         </Notice>
       ) : null}
       <Save editor={editor} dirty={dirty} />
-      <Collapsible summary="How it works">
-        <div className="flex flex-col gap-3">
-          <Meta>
-            A feed is what a guest sees, built from the Lanes box. Each round takes each lane&apos;s Batch size
-            (set in Lanes). An ad follows every N places (N = places between ads), up to the Premier
-            lane&apos;s places for the round. Rounds
-            repeat until the lanes run out, and a place appears once. Guests see &ldquo;Ad&rdquo; only on a
-            Premier place in an ad slot. At 0 there are no ads.
-          </Meta>
-          <Meta>
-            Home: every round is reshuffled by the feed&apos;s Temperature on every reload, ads fixed in
-            place. 0 = the same order · 0.1 keeps ranking order among places the guest hasn&apos;t seen · 0.5
-            mixes the top · 3+ ≈ random. Places this guest has already been shown move down either way; the
-            first screen draws from the feed&apos;s first rounds. A reload (a new page load on the web; a pull, a cold start or 30 minutes away on the phone)
-            and a move of more than 300 m make a new feed; the server keeps none. The Map: the same rounds,
-            never shuffled; Most pins shown and Most marks shown in the Map section above cut it into pins and dots.
-          </Meta>
-        </div>
-      </Collapsible>
     </SectionCard>
   );
 }
