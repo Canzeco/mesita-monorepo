@@ -5,7 +5,6 @@ import { getDiscoveryConfig } from "./actions";
 import { JumpRow } from "./JumpRow";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "./catalog";
 import { ConfigLastSaved, DiscoverySaveScope } from "./PipelineBoxes";
-import { LanesBox } from "./LanesBox";
 import { FeedsBox } from "./FeedsBox";
 import { MapDisplayBox } from "./MapDisplayBox";
 import { SearchbarsBox } from "./SearchbarsBox";
@@ -13,8 +12,8 @@ import { SocialDiscoveryBox } from "./SocialDiscoveryBox";
 
 // Discovery: ONE page, no subpages (MESITA-2327). Numbers first since
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, the
-// page's "Config last saved" line, then five cards in this order:
-// Lanes, Feeds, Map, Search bars, Social (the last card, MESITA-5693),
+// page's "Config last saved" line, then four cards in this order:
+// Feeds, Map, Search bars, Social (the last card, MESITA-5693),
 // and after them the FAQs. Timing periods, read only, left (MESITA-7271): the
 // periods are fixed in code and the FAQ explains them.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
@@ -35,7 +34,6 @@ export default async function DiscoveryPage() {
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">
           <ConfigLastSaved />
-          <LanesBox {...seed} />
           <FeedsBox {...seed} />
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />

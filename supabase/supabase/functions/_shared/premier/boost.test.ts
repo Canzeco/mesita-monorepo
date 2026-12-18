@@ -5,9 +5,8 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { type AreaCandidate, areaScore, premierFactor } from "../discovery/area-score.ts";
-import { premierFactors } from "../discovery/rank-lanes-sql.ts";
-import { DEFAULT_MIX } from "../discovery/discovery-recipes.ts";
-import { normalizeMix } from "../discovery/discovery-recipes-normalize.ts";
+import { feedConfig } from "../discovery/rank-lanes-sql.ts";
+import { DEFAULT_FEEDS, normalizeSignalParams } from "../discovery/discovery-feed-params.ts";
 import type { Recipe } from "../discovery/pipeline-signals-score.ts";
 import { premierFactorOf } from "./boost.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey } from "../integrations/stripe/stripe.ts";
@@ -57,10 +56,10 @@ Deno.test("payments have their own mode: Premier going live never takes payments
   assertEquals(paymentsLivemode(env({ PAYMENTS_STRIPE_MODE: "live" })), false);
 });
 
-Deno.test("premier: the factor is the tier's number; a Google stub is never Premier (MESITA-2925)", () => {
+Deno.test("premier: both paid tiers earn the one number; a Google stub is never Premier (MESITA-2925)", () => {
   assertEquals(premierFactor({ source: "mesita", premierTier: 0 }), 1);
   assertEquals(premierFactor({ source: "mesita", premierTier: 1 }), 2);
-  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 3);
+  assertEquals(premierFactor({ source: "mesita", premierTier: 2 }), 2);
   // A tier outside 0..2 earns no paid reach (MESITA-3041).
   assertEquals(premierFactor({ source: "mesita", premierTier: 3 }), 1);
   assertEquals(premierFactor({ source: "mesita" }), 1);
@@ -68,8 +67,7 @@ Deno.test("premier: the factor is the tier's number; a Google stub is never Prem
 });
 
 // MESITA-6694: Premier's rank multiplier is Pato's one admin number,
-// `params.mix.premierMultiplier` (Admin › Discovery › Feeds), default 2 (the
-// factor Pro had), so today's ranking is unchanged.
+// Premier on each row of the feed table (MESITA-7432), default 2.
 Deno.test("Premier multiplier: 1 ranks Premier like no plan, 2 doubles its score; default 2, bounds 1–10 (MESITA-6694)", () => {
   const recipe: Recipe = { halfKm: null, distanceExp: null, googleExp: 0.5, foursquareExponent: 20, premierExp: 1, offersExp: 0 };
   const place = (premierTier: number): AreaCandidate => ({
@@ -93,17 +91,16 @@ Deno.test("Premier multiplier: 1 ranks Premier like no plan, 2 doubles its score
   assertEquals(score(1, 2), 2 * free);
   assertEquals(score(0, 2), free);
   assertEquals(score(0, 7), free);
-  // Absent reads the default, 2: today's ranking.
-  assertEquals(DEFAULT_MIX.premierMultiplier, 2);
+  // Absent reads the default, 2.
+  assertEquals(DEFAULT_FEEDS.proximity.premier, 2);
   assertEquals(score(1), score(1, 2));
-  // The SQL rank gets the same factors; old Max days never fall below Premier.
-  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 1 } } } as never), { premier1: 1, premier2: 3 });
-  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 2.5 } } } as never), { premier1: 2.5, premier2: 3 });
-  assertEquals(premierFactors({ params: { mix: { ...DEFAULT_MIX, premierMultiplier: 5 } } } as never), { premier1: 5, premier2: 5 });
+  // The SQL rank gets the feed's own number; old Max days read as Premier.
+  const feeds = { ...DEFAULT_FEEDS, map: { ...DEFAULT_FEEDS.map, premier: 2.5 } };
+  const sent = feedConfig("map", { params: { feeds } });
+  assertEquals([sent.premier1, sent.premier2], [2.5, 2.5]);
+  assertEquals(feedConfig("pay", { params: { feeds } }).premier1, 1);
   assertEquals(premierFactorOf(1, Number.NaN), 2);
-  // The stored value is clamped to 1–10, two decimals; missing reads 2.
-  assertEquals(normalizeMix({}).premierMultiplier, 2);
-  assertEquals(normalizeMix({ premierMultiplier: 0.5 }).premierMultiplier, 1);
-  assertEquals(normalizeMix({ premierMultiplier: 99 }).premierMultiplier, 10);
-  assertEquals(normalizeMix({ premierMultiplier: 2.345 }).premierMultiplier, 2.35);
+  // The stored value is clamped to 1–10, two decimals; missing reads the table.
+  const stored = (premier?: number) => normalizeSignalParams({ feeds: { map: { premier } } }).feeds.map.premier;
+  assertEquals([stored(), stored(0.5), stored(99), stored(2.345)], [2, 1, 10, 2.35]);
 });

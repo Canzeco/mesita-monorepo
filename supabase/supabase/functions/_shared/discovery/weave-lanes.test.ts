@@ -1,24 +1,23 @@
-// MESITA-4517: a feed is its lanes' batches, woven; Family both is the
-// places strong on close AND well known, never an average.
+// MESITA-7432: one Premier slot after every N regular places, each place once.
 import { assertEquals } from "jsr:@std/assert@1";
-import { weaveLanes } from "./pipeline-signals-weave.ts";
+import { weaveFeed } from "./pipeline-signals-weave.ts";
 
-Deno.test("weaveLanes: each lane gives its batch per weave, one place once, ads by cadence and capped per weave", () => {
-  const both = { key: "both", ids: ["a", "c"], batch: 2 };
-  const close = { key: "close", ids: ["a", "b", "c", "d", "e", "f"], batch: 2 };
-  const well = { key: "well", ids: ["c", "f", "a", "b", "e", "d"], batch: 2 };
-  const out = weaveLanes([both, close, well], { key: "ad", ids: ["p", "q", "r"], batch: 1 }, 2);
-  // Weave 1: both a,c · close b,d · well f,e → interleaved a,b,f,c,d,e; one ad after 2 organic, at most 1.
-  assertEquals(out.order.slice(0, 7), ["a", "b", "p", "f", "c", "d", "e"]);
-  assertEquals(out.weaves[0], 7);
-  assertEquals(new Set(out.order).size, out.order.length);
-  assertEquals(out.laneOf.c, "both");
-  assertEquals(out.laneOf.b, "close");
-  assertEquals(out.laneOf.f, "well");
-  assertEquals(out.laneOf.p, "ad");
-  assertEquals(out.adIds[0], "p");
-  // Every organic place is in the feed.
-  for (const id of close.ids) assertEquals(out.order.includes(id), true, id);
-  // adEvery 0: no ads.
-  assertEquals(weaveLanes([close], { key: "ad", ids: ["p"], batch: 5 }, 0).adIds, []);
+const regular = ["a", "b", "c", "d", "p", "e", "q"];
+
+Deno.test("weaveFeed: a slot after every N regular places, filled by the best Premier place left, else by a regular one", () => {
+  const slotted = ["p", "a", "b", "q", "c", "d", "e"];
+  const out = weaveFeed(regular, slotted, new Set(["p", "q"]), 2, 3);
+  assertEquals(out.order, ["a", "b", "p", "c", "d", "q", "e"]);
+  assertEquals(out.adIds, ["p", "q"]);
+  assertEquals(out.weaves, [3, 3, 1]);
+  // b beats q for the first slot: the slot holds the next regular place.
+  const late = weaveFeed(regular, ["b", "c", "d", "p", "q", "a", "e"], new Set(["p", "q"]), 1, 10);
+  assertEquals(late.order, ["a", "b", "c", "d", "p", "q", "e"]);
+  assertEquals(late.adIds, ["q"]);
+  assertEquals(new Set(late.order).size, regular.length);
+});
+
+Deno.test("weaveFeed: every 0 is the regular order with no slot", () => {
+  const out = weaveFeed(regular, ["p", "q"], new Set(["p", "q"]), 0, 10);
+  assertEquals([out.order, out.adIds, out.weaves], [regular, [], [7]]);
 });

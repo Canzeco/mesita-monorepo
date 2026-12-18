@@ -11,7 +11,7 @@ import { type CatalogRankRpc, CatalogReadError, type PoolBuilder } from "./area-
 import type { PoolRow } from "./area-pool-shape.ts";
 import { mapRankLimit, resolveAreaLocation, selectMapPool } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
-import { PREMIER_FACTOR } from "../premier/boost.ts";
+import { GOOGLE_STARS_EXP } from "./discovery-feed-params.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";
 import { shuffleWeaves } from "./pipeline-signals-weave.ts";
 
@@ -101,12 +101,10 @@ function fakeRank(order: string[], opts: { fail?: boolean; read?: number; premie
       opts.fail ? fail : {
         data: {
           read: opts.read ?? order.length,
-          // Popular's close ranking (the Nearby Organic row, 0.1 km) comes
-          // back empty, so its "both" lane is empty and the feed is the
-          // Popular lane alone, as these tests assume (MESITA-4548).
-          ids: (args.p_config as { organic: { halfKm: number } }).organic.halfKm === 0.1 ? [] : order,
+          ids: order,
+          // The slots' order: the Premier places, then the rest.
+          inorganic: [...(opts.premier ?? []), ...order.filter((id) => !(opts.premier ?? []).includes(id))],
           premier: opts.premier ?? [],
-          inorganic_total: (opts.premier ?? []).length + 2,
         },
         error: null,
       },
@@ -136,18 +134,13 @@ function pool(
     ...DISCOVERY_DEFAULTS,
     params: {
       ...DISCOVERY_DEFAULTS.params,
-      mix: {
-        ...DISCOVERY_DEFAULTS.params.mix,
-        temperature: { nearby: t, popular: t },
-        adEvery: opts.adEvery ?? 1,
-      },
-      // The first page is the first weave (MESITA-4517): the Places
-      // Organic lane's batch stands in for the old page size. Every Home
-      // rank reads the Places lanes while Home is one list (MESITA-6958).
-      recipes: {
-        ...DISCOVERY_DEFAULTS.params.recipes,
-        places: {
-          ...DISCOVERY_DEFAULTS.params.recipes.places,
+      // The page is the Proximity row's batch (MESITA-7432).
+      feeds: {
+        ...DISCOVERY_DEFAULTS.params.feeds,
+        proximity: {
+          ...DISCOVERY_DEFAULTS.params.feeds.proximity,
+          temperature: t,
+          premierEvery: opts.adEvery ?? 1,
           batch: opts.pageSize ?? 100,
         },
       },
@@ -157,7 +150,6 @@ function pool(
     rankLanes: ranker.rankLanes,
     read: fake.read,
     cfg,
-    mode: "popular",
     seed: opts.seed ?? 7,
     location: resolveAreaLocation(CENTER, null),
     families: [],
@@ -173,7 +165,6 @@ Deno.test("the Catalog never walks: one SQL rank, then only the first page's car
   const order = rows.map((r) => r.id).reverse();
   const { run, seen, lanesCalls } = pool(rows, order, { pageSize: 100 });
   const out = await run;
-  // Popular is one lane (MESITA-5030).
   assertEquals(lanesCalls.length, 1);
   // No scoring-column walk at all, so no 10,000-row cap: card reads only.
   assertEquals(seen.every((s) => s.columns.startsWith(CARDS)), true);
@@ -183,7 +174,7 @@ Deno.test("the Catalog never walks: one SQL rank, then only the first page's car
   assertEquals(out.summary.capped, true);
   assertEquals(out.places.map((p) => p.id), order.slice(0, 100));
   // Each card carries its breakdown, scored from the same point.
-  // The Places Organic row's half distance (MESITA-4454, MESITA-6958).
+  // The Proximity row's half distance (MESITA-6958).
   assertEquals(out.places[0].area.halfKm, 3);
   assertEquals(out.places[0].name, "Place 1249");
   assertEquals(
@@ -193,49 +184,33 @@ Deno.test("the Catalog never walks: one SQL rank, then only the first page's car
   assertEquals(out.summary.surface, "catalog");
 });
 
-Deno.test("catalog_rank_lanes' arguments are the mode's two recipe rows, the gates and the mix (MESITA-4454)", () => {
+Deno.test("catalog_rank_lanes' arguments are the gates and the Proximity row, Premier on the slots' order alone (MESITA-7432)", () => {
   const cfg = DISCOVERY_DEFAULTS;
-  const near = catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["dinner"], "nearby");
+  const near = catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["dinner"]);
   assertEquals([near.p_lat, near.p_lng], [CENTER.lat, CENTER.lng]);
-  const c = near.p_config;
-  assertEquals([c.premier1, c.premier2], [PREMIER_FACTOR[1], PREMIER_FACTOR[2]]);
   assertEquals(near.p_families, ["dinner"]);
   assert((near.p_known_families as string[]).includes("dinner"));
   assertEquals((near.p_known_families as string[]).includes("undefined"), false);
   assertEquals(near.p_require_active, cfg.general.requireActive);
-  // One Home list (MESITA-6958): Nearby, Popular and no mode all send the Places pair.
-  const o = cfg.params.recipes.places;
-  const i = cfg.params.recipes.placesPremier;
-  assertEquals(
-    [c.organic.halfKm, c.organic.distanceExp, c.organic.googleExp, c.organic.premierExp],
-    [o.halfKm, o.distanceExp, o.googleExp, 0],
-  );
-  assertEquals(
-    [c.ad.halfKm, c.ad.distanceExp, c.ad.googleExp, c.ad.premierExp],
-    [i.halfKm, i.distanceExp, i.googleExp, i.premierExp],
-  );
-  assertEquals(
-    [c.organic.foursquareExponent, c.ad.foursquareExponent],
-    [o.foursquareExponent, i.foursquareExponent],
-  );
-  assertEquals([c.organic.offersExp, c.ad.offersExp], [o.offersExp, i.offersExp]);
-  // One jsonb, not 25 numbers (MESITA-5454): no positional recipe argument is sent.
+  const r = cfg.params.feeds.proximity;
+  const numbers = {
+    halfKm: r.halfKm,
+    distanceExp: r.distance,
+    googleExp: r.google,
+    starsExp: GOOGLE_STARS_EXP,
+    foursquareExponent: r.foursquare,
+    offersExp: r.commerce,
+    timingExp: r.timing,
+  };
+  assertEquals(near.p_config, {
+    organic: { ...numbers, premierExp: 0 },
+    ad: { ...numbers, premierExp: 1 },
+    premier1: r.premier,
+    premier2: r.premier,
+  });
   assertEquals(Object.keys(near).sort(), ["p_config", "p_families", "p_known_families", "p_lat", "p_lng", "p_require_active"]);
-  // No ad floor since MESITA-5029: none is sent.
-  assert(!("p_ad_floor" in near));
-  // No repeat penalty since MESITA-4463: no mode sends one.
-  assert(!("p_repeat" in near));
-  const popular = catalogRankLanesArgs(cfg, resolveAreaLocation(null, null), [], "popular");
-  assertEquals([popular.p_lat, popular.p_lng], [null, null]);
-  assert(!("p_repeat" in popular));
-  assertEquals(popular.p_config.organic, near.p_config.organic);
-  assertEquals(popular.p_config.ad, near.p_config.ad);
-  // A named organic row ranks with that row (MESITA-5162).
-  assertEquals(
-    catalogRankLanesArgs(cfg, resolveAreaLocation(CENTER, null), ["tacos"], "nearby", "popular")
-      .p_config.organic.halfKm,
-    cfg.params.recipes.popular.halfKm,
-  );
+  const nowhere = catalogRankLanesArgs(cfg, resolveAreaLocation(null, null), []);
+  assertEquals([nowhere.p_lat, nowhere.p_lng], [null, null]);
 });
 
 Deno.test("the shuffle after the merge: same ids, a new first page", async () => {
@@ -253,9 +228,8 @@ Deno.test("the shuffle after the merge: same ids, a new first page", async () =>
   // Temperature 0 is the woven order unshuffled: the reference per weave.
   const woven = (await pool(rows, order, { temperature: 0, pageSize: 20 }).run).order;
   assertEquals(paged.weaves, (await pool(rows, order, { temperature: 0, pageSize: 20 }).run).weaves);
-  // Popular's first-screen pool is its first 3 weaves, one group; every weave
-  // after it is a permutation of itself.
-  const groups = [paged.weaves.slice(0, 3).reduce((a, b) => a + b, 0), ...paged.weaves.slice(3)];
+  // Every page is a permutation of itself: no place changes page.
+  const groups = paged.weaves;
   let at = 0;
   for (const len of groups) {
     assertEquals([...paged.order.slice(at, at + len)].sort(), [...woven.slice(at, at + len)].sort(), `group at ${at}`);
@@ -268,13 +242,12 @@ Deno.test("the shuffle after the merge: same ids, a new first page", async () =>
   for (const [id, rank] of Object.entries(paged.preShuffle)) assertEquals(order[rank - 1], id);
 });
 
-Deno.test("the lanes merge: ad slots carry adIds over the whole order, the ad cards wear `ad` (MESITA-4454)", async () => {
+Deno.test("Premier slots carry adIds over the whole order, their cards wear `ad` (MESITA-7432)", async () => {
   const rows = Array.from({ length: 30 }, (_, i) => row(i, i === 25 || i === 28 ? { boost_tier: 2 } : {}));
   const organic = rows.map((r) => r.id);
   const premier = [pid(28), pid(25)];
   const { run, lanesCalls } = pool(rows, organic, { premier, pageSize: 10 });
   const out = await run;
-  // Popular is one lane (MESITA-5030).
   assertEquals(lanesCalls.length, 1);
   assertEquals(out.order.slice(0, 5), [pid(0), pid(28), pid(1), pid(25), pid(2)]);
   assertEquals(out.order.length, 30);
@@ -286,11 +259,10 @@ Deno.test("the lanes merge: ad slots carry adIds over the whole order, the ad ca
   assertEquals(out.lanes, {
     organic: 30,
     premier: 2,
-    inorganicTotal: 4,
     adsFirstPage: 2,
-    byLane: { places: 28, placesPremier: 2 },
+    byLane: { proximity: 28, proximityPremier: 2 },
   });
-  // adEvery 0: no ad slots at all.
+  // Premier every 0: no slots at all.
   const off = await pool(rows, organic, { premier, adEvery: 0 }).run;
   assertEquals([off.adIds, off.order], [[], organic]);
 });
@@ -358,7 +330,7 @@ Deno.test("a failed read names its pass and its page or chunk", async () => {
 Deno.test("catalog order stops at 1,000 ids and the summary says it was capped (MESITA-4462)", async () => {
   const organic = Array.from({ length: 600 }, (_, i) => pid(i));
   const premier = Array.from({ length: 600 }, (_, i) => pid(1000 + i));
-  const out = await pool([], organic, { pageSize: 0, premier, adEvery: 1 }).run;
+  const out = await pool([], organic, { pageSize: 10, premier, adEvery: 1 }).run;
   assertEquals(out.order.length, CATALOG_ORDER_CAP);
   assertEquals(out.summary.capped, true);
   assertEquals(out.summary.total, 1200);
@@ -394,12 +366,14 @@ Deno.test("the Map ranks in SQL and reads only the kept cards; the next ranks ar
   const rows = Array.from({ length: 1500 }, (_, i) => row(i, { boost_tier: i === 1499 ? 2 : 0 }));
   const order = rows.map((r) => r.id).reverse();
   const fake = fakeRead(rows);
-  // Cadence 0: the Organic lane alone (the weave's ad slots are pinned in
-  // area-pipeline.test.ts, MESITA-5151).
+  // No Premier slots (they are pinned in area-pipeline.test.ts).
   const cfg = {
     ...DISCOVERY_DEFAULTS,
     map: { ...DISCOVERY_DEFAULTS.map, placesShown: 50, dotsShown: 80 },
-    params: { ...DISCOVERY_DEFAULTS.params, mix: { ...DISCOVERY_DEFAULTS.params.mix, adEvery: 0 } },
+    params: {
+      ...DISCOVERY_DEFAULTS.params,
+      feeds: { ...DISCOVERY_DEFAULTS.params.feeds, map: { ...DISCOVERY_DEFAULTS.params.feeds.map, premierEvery: 0 } },
+    },
   };
   const calls: Record<string, unknown>[] = [];
   const limit = mapRankLimit(cfg.map);
@@ -427,7 +401,7 @@ Deno.test("the Map ranks in SQL and reads only the kept cards; the next ranks ar
     cardColumns: CARDS,
     wire,
   });
-  // One rank: the box, the radius, no Proximity, each lane as deep as the dots need.
+  // One rank: the box, the radius, no Proximity at Distance 0, each order as deep as the dots need.
   assertEquals(calls.length, 1);
   assertEquals([calls[0].p_radius_km, calls[0].p_limit], [3, limit]);
   assert(limit >= 2 * 80);
@@ -485,7 +459,7 @@ Deno.test("a reload: ad slots never move, unseen places lead the pool, the same 
   const order = ["A", "P", "B", "Q", "C", "R", "D", "S", "E", "T"];
   const adSlot = new Set(["P", "Q", "R", "S", "T"]);
   const run = (seed: number, temperature = 1) =>
-    shuffleWeaves({ order, weaves: [10], adSlot, seen: new Set(["A", "B"]), poolWeaves: 1, temperature, seed });
+    shuffleWeaves({ order, weaves: [10], adSlot, seen: new Set(["A", "B"]), temperature, seed });
   const out = run(42);
   const odd = out.filter((_, i) => i % 2 === 1);
   const even = out.filter((_, i) => i % 2 === 0);

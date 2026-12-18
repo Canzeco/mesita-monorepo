@@ -2,24 +2,16 @@
 // (MESITA-7206): the slice names, and how a card's edits are laid over the
 // live blob. catalog.ts re-exports all three, so importers read it there.
 
-import { LANE_KEYS, type DiscoveryConfig, type Recipe, type RecipeRow, type Recipes } from "./catalog";
+import type { DiscoveryConfig } from "./catalog";
 
 /** A card's share of the blob. Each Discovery card names its own in
  *  PipelineBoxes.tsx's BOX_SLICES; no two cards share one. */
 export type DiscoverySlice =
-  // The Map display card (MESITA-4454): the reload timing of `map`, nothing
-  // else. The pin counts moved to
-  // `mapSize` (MESITA-5267).
-  | "mapDisplay"
-  // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
-  // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
-  | "mapSize"
+  // The Map card: `map`'s pins, marks and reload timing, nothing else
+  // (MESITA-4454, MESITA-7432).
+  | "map"
   | "nameDeep"
-  // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
-  // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
-  | "lanes"
-  // The Feeds card (MESITA-5151, was Mixing): `params.mix` only (the batches
-  // moved to Lanes, MESITA-5262).
+  // The Feeds card: the whole table, `params.feeds` (MESITA-7432).
   | "feeds"
   // The Social card (MESITA-4572): `social`, sent whole: the feed's length
   // and ranking (MESITA-6938).
@@ -33,31 +25,12 @@ export type DiscoverySlice =
   | "nameIdle"
   | "nameAdmin";
 
-/** The `map` keys the Map display card owns (MESITA-4454): reload timing
- *  since MESITA-5267. */
-const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
-/** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
-const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
+/** The `map` keys the Map card owns. */
+const MAP_KEYS = ["placesShown", "dotsShown", "reloadIdleSec", "reloadMinViewportPct"] as const;
 
 function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
   const out = {} as Pick<T, K>;
   for (const k of keys) out[k] = o[k];
-  return out;
-}
-
-/** `keys` of every row in `sent`, laid over `live` row by row, over the
- *  union of both row sets so no row is dropped (MESITA-5151). */
-function layRecipes(live: Recipes, sent: Recipes, keys: readonly (keyof Recipe)[]): Recipes {
-  const out = { ...live } as Recipes;
-  const rows = new Set<RecipeRow>([...(Object.keys(live) as RecipeRow[]), ...(Object.keys(sent) as RecipeRow[])]);
-  for (const row of rows) {
-    const from = sent[row];
-    const base = live[row] ?? from;
-    if (!base) continue;
-    const next = { ...base };
-    if (from) for (const k of keys) (next as Record<string, unknown>)[k] = from[k];
-    out[row] = next;
-  }
   return out;
 }
 
@@ -78,8 +51,7 @@ export function laySlices(
     },
     map: {
       ...live.map,
-      ...(keys.has("mapDisplay") ? pick(edited.map, MAP_DISPLAY_KEYS) : null),
-      ...(keys.has("mapSize") ? pick(edited.map, MAP_SIZE_KEYS) : null),
+      ...(keys.has("map") ? pick(edited.map, MAP_KEYS) : null),
     },
     name: {
       ...live.name,
@@ -90,10 +62,7 @@ export function laySlices(
     },
     params: {
       ...live.params,
-      recipes: keys.has("lanes")
-        ? layRecipes(live.params.recipes, edited.params.recipes, LANE_KEYS)
-        : live.params.recipes,
-      ...(keys.has("feeds") ? { mix: edited.params.mix } : null),
+      ...(keys.has("feeds") ? { feeds: edited.params.feeds } : null),
     },
     chat: keys.has("memoVoice") ? edited.chat : live.chat,
     deep: keys.has("memoSearch") ? edited.deep : live.deep,
