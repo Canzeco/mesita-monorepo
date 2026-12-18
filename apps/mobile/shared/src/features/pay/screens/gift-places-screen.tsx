@@ -52,7 +52,7 @@ export function GiftPlacesScreen({ onBack, onGift, onBuy }: {
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     enabled: open,
   });
-  const header = <TaskHeader title="Gift Credits" line={open && at ? t("pay.pick.nearYou") : null} back={onBack} />;
+  const header = <TaskHeader title={t("pay.label.giftCredits")} line={open && at ? t("pay.pick.nearYou") : null} back={onBack} />;
 
   if (!wallet.data) {
     return (
@@ -148,7 +148,7 @@ function GiftCard({ row: { place, does }, onGift }: { row: Row; onGift: (placeId
           onPress={() => onGift(place.place_id)}
           style={({ pressed }) => [styles.gift, pressed && pressedStyle]}
         >
-          <Text role="strong" tone="onInk">Gift Credits</Text>
+          <Text role="strong" tone="onInk">{t("pay.label.giftCredits")}</Text>
         </Pressable>
       ) : null}
     </PlaceBox>

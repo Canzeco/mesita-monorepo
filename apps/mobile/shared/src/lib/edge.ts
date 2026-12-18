@@ -144,8 +144,8 @@ async function send(name: string, body: unknown, token: Token, opts: CallOptions
   } catch (err) {
     if (opts.signal?.aborted && !timedOut) throw err;
     throw timedOut
-      ? fail("timeout", "Mesita took too long to answer.")
-      : fail("network", "No connection.");
+      ? fail("timeout", i18n.t("app.label.mesitaTookTooLongToAnswer"))
+      : fail("network", i18n.t("app.label.noConnection"));
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", cancel);
@@ -219,7 +219,7 @@ async function call<S extends z.ZodType>(
       retry: "safe",
       code: "network",
       status: null,
-      message: "No connection.",
+      message: i18n.t("app.label.noConnection"),
       body: {},
       requestId: null,
     });
@@ -239,7 +239,7 @@ async function call<S extends z.ZodType>(
         retry: "after-fix",
         code: "sign_in",
         status: 401,
-        message: "Sign in to continue.",
+        message: i18n.t("app.label.signInToContinue"),
         body: {},
         requestId: null,
       });
@@ -289,7 +289,7 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
   ) => new EdgeError({ fn: name, kind, retry, code, status, message, body: extra, requestId });
 
   if (status >= 500) {
-    const sentence = typeof envelope?.error === "string" ? envelope.error : "Mesita could not answer.";
+    const sentence = typeof envelope?.error === "string" ? envelope.error : i18n.t("app.label.mesitaCouldNotAnswer");
     const code = typeof envelope?.code === "string" ? envelope.code : `http_${status}`;
     const error = make("server", lost, code, sentence);
     report(error);
@@ -299,7 +299,7 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
   if (!envelope || (status >= 400 && envelope.ok)) {
     if (status < 400) throw unreadable(make, lost, ["(answer)"]);
     // A gateway's own answer: nothing of ours ran.
-    throw make("refusal", status === 429 ? "safe" : "after-fix", `http_${status}`, "Mesita could not answer.");
+    throw make("refusal", status === 429 ? "safe" : "after-fix", `http_${status}`, i18n.t("app.label.mesitaCouldNotAnswer"));
   }
 
   if (!envelope.ok) {
@@ -309,7 +309,7 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
       ? i18n.t(EDITION_REFUSALS[code])
       : typeof rawError === "string"
       ? rawError
-      : "Something went wrong.";
+      : i18n.t("app.label.somethingWentWrong");
     if (code === "update_app") emit({ code });
     if (code === "suspended") emit({ code, message });
     if (code === "google_only") emit({ code });
@@ -328,7 +328,7 @@ function unreadable(
   retry: EdgeRetry,
   keys: string[],
 ): EdgeError {
-  const error = make("unreadable", retry, "unreadable_answer", "Mesita's answer could not be read.", { keys });
+  const error = make("unreadable", retry, "unreadable_answer", i18n.t("app.label.mesitasAnswerCouldNotBeRead"), { keys });
   report(error, { keys: keys.join(" ") });
   return error;
 }

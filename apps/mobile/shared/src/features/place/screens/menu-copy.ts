@@ -12,7 +12,7 @@ type Nutrition = {
 
 /** The word under a menu's name. */
 function menuKindLabel(kind: MenuKind): string {
-  if (kind === "image") return "Image";
+  if (kind === "image") return i18n.t("place.label.image");
   if (kind === "pdf") return "PDF";
   return "Google Drive";
 }

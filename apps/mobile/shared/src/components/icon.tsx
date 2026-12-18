@@ -3,6 +3,7 @@ import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect } from "react
 
 import { ICONS, type IconShape } from "@/components/icon-nodes";
 import { colors, iconStroke } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 const TAGS = { path: Path, circle: Circle, rect: Rect, line: Line, polyline: Polyline, polygon: Polygon, ellipse: Ellipse } as const;
 
@@ -61,8 +62,9 @@ export function PremierSeal({
   color?: string;
   check?: string;
 }) {
+  const t = useT();
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Mesita Premier">
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t("app.label.mesitaPremier")}>
       <Path d={SEAL} fill={color} />
       <Path d={CHECK} fill={check} />
     </Svg>

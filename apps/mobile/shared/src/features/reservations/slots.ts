@@ -6,6 +6,7 @@ import {
   slotMinutes,
   WEEK_KEYS,
 } from "@/generated/shared/lib/place-time";
+import i18n from "@/lib/i18n/config";
 
 /** One month ahead, on the place's calendar. */
 const HORIZON_MONTHS = 1;
@@ -17,8 +18,11 @@ const DAY_MS = 86_400_000;
 
 const BASELINE = ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00"] as const;
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
+const dayName = (i: number) => i18n.t(`bookings.date.day.${DAY_KEYS[i]}`);
+const monthName = (i: number) => i18n.t(`bookings.date.month.${MONTH_KEYS[i]}`);
+const monthFull = (i: number) => i18n.t(`bookings.date.monthFull.${MONTH_KEYS[i]}`);
 
 type DayKey = (typeof WEEK_KEYS)[number];
 type HourRange = { open: string; close: string };
@@ -34,8 +38,6 @@ export type DateOption = {
   monthYear: string;
   disabled: boolean;
 };
-
-const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const DAY_LABEL: Record<string, DayKey> = {
   monday: "monday",
@@ -146,10 +148,10 @@ export function buildDateOptions(hours: WeeklyHours | null | undefined, tz?: str
     const parts = placeDateParts(iso);
     return {
       iso,
-      weekday: index === 0 ? "Today" : DAY_NAMES[parts.weekday],
+      weekday: index === 0 ? i18n.t("bookings.label.today") : dayName(parts.weekday),
       day: parts.day,
-      month: MONTH_NAMES[parts.month],
-      monthYear: `${MONTH_FULL[parts.month]} ${iso.slice(0, 4)}`,
+      month: monthName(parts.month),
+      monthYear: `${monthFull(parts.month)} ${iso.slice(0, 4)}`,
       disabled: isDateSpent(iso, hours, tz),
     };
   });

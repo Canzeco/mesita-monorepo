@@ -18,8 +18,8 @@ export function ContactScreen() {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <SettingsGroup>
-        <SettingsRow icon="mail" label="Email us" sub={EMAIL} onPress={() => mail()} />
-        <SettingsRow icon="message" label="Get help" sub={t("me.contact.helpSub")} onPress={() => mail("I need help with Mesita")} />
+        <SettingsRow icon="mail" label={t("settings.label.emailUs")} sub={EMAIL} onPress={() => mail()} />
+        <SettingsRow icon="message" label={t("settings.label.getHelp")} sub={t("me.contact.helpSub")} onPress={() => mail("I need help with Mesita")} />
         <SettingsRow icon="sparkles" label="Instagram" sub="@mesita.ai" onPress={() => void openExternal(INSTAGRAM)} />
       </SettingsGroup>
     </ScrollView>

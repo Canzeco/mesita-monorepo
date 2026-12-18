@@ -3,6 +3,7 @@ import { z } from "zod";
 import { placeSchema, type CatalogPlace } from "@/features/discovery";
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { callEdge } from "@/lib/edge";
+import i18n from "@/lib/i18n/config";
 
 const text = z.string().nullish().catch(null);
 
@@ -59,7 +60,7 @@ const itemSchema = z
       placeId: row.placeId,
       kind: row.kind,
       at: row.at,
-      name: row.person?.name ?? "Guest",
+      name: row.person?.name ?? i18n.t("social.label.guest"),
       avatarUrl: row.person?.avatarUrl ?? null,
       age: row.person?.age ?? null,
       sex: row.person?.sex ?? null,
@@ -167,7 +168,7 @@ export function getPerson(
   ).then((answer) =>
     answer.person
       ? {
-          name: answer.person.name ?? "Guest",
+          name: answer.person.name ?? i18n.t("social.label.guest"),
           avatarUrl: answer.person.avatarUrl ?? null,
           age: answer.person.age ?? null,
           sex: answer.person.sex ?? null,
@@ -195,10 +196,10 @@ export function getPersonCards(placeIds: string[], signal?: AbortSignal): Promis
 }
 
 export const REPORT_REASONS = [
-  { key: "harassment", label: "Harassment" },
-  { key: "spam", label: "Spam" },
-  { key: "inappropriate", label: "Inappropriate" },
-  { key: "other", label: "Something else" },
+  { key: "harassment", get label() { return i18n.t("social.label.harassment"); } },
+  { key: "spam", get label() { return i18n.t("social.label.spam"); } },
+  { key: "inappropriate", get label() { return i18n.t("social.label.inappropriate"); } },
+  { key: "other", get label() { return i18n.t("social.label.somethingElse"); } },
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["key"];

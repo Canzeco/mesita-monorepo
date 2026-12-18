@@ -27,7 +27,7 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
     <View style={styles.card}>
       <View style={styles.band}>
         <View style={[styles.words, styles.titleRow]}>
-          <Text role="heading" tone="onInk" accessibilityRole="header">Mesita One</Text>
+          <Text role="heading" tone="onInk" accessibilityRole="header">{t("bookings.label.mesitaOne")}</Text>
           {current ? (
             <View style={styles.currentPill}>
               <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>

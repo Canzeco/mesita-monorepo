@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
 import { StatusBox } from "@/components/status-box";
 import { businessColors as colors, radius, space, type as roles, weight } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
@@ -51,6 +52,7 @@ type Props = {
 };
 
 export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
@@ -69,18 +71,18 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
   return (
     <Modal visible={shown} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: slide }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.closeMenu")} onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        accessibilityLabel="Menu"
+        accessibilityLabel={t("app.label.menu")}
         style={[
           styles.drawer,
           { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.md },
           { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-MENU_WIDTH, 0] }) }] },
         ]}
       >
-        <Pressable accessibilityRole="link" accessibilityLabel="Mesita Beta" onPress={close(onWordmark)} style={styles.wordmark}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("app.label.mesitaBeta")} onPress={close(onWordmark)} style={styles.wordmark}>
           <Text role="wordmark" style={styles.onInk}>
             Mesita
           </Text>
@@ -91,7 +93,7 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
               photo, name, role, and the up-down chevron that says it changes. */}
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={place.hasPlace ? `${place.name}, switch place` : "Places"}
+            accessibilityLabel={place.hasPlace ? t("app.label.switchPlace", { name: place.name }) : t("app.label.places")}
             accessibilityState={{ selected: place.active }}
             onPress={close(place.onPress)}
             style={({ pressed }) => [styles.placeCard, pressed && styles.pressed]}
@@ -102,7 +104,7 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
                 {place.name}
               </Text>
               <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
-                {place.role ?? "Places"}
+                {place.role ?? t("app.label.places")}
               </Text>
             </View>
             <Icon name="chevrons-up-down" size={18} color={colors.onMenuSoft} strokeWidth={2} />
@@ -138,6 +140,7 @@ function Face({ face }: { face: { photo: string | null; initials: string } }) {
 /** Every row one size (MESITA-3153): 44pt, 15pt words, a 20pt icon slot. The
  *  open page: the grey pill, the heavier icon and word. */
 function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) {
+  const t = useT();
   const inner = (
     <>
       <View style={styles.iconSlot}>
@@ -160,7 +163,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   );
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={`${row.label}: choose a place first`} accessibilityState={{ disabled: true }} style={[styles.row, styles.off]}>
+      <View accessible accessibilityLabel={t("app.label.chooseAPlaceFirst", { label: row.label })} accessibilityState={{ disabled: true }} style={[styles.row, styles.off]}>
         {inner}
       </View>
     );
@@ -168,7 +171,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.locked ? `${row.label}: locked` : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
+      accessibilityLabel={row.locked ? t("app.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}

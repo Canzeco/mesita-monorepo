@@ -37,7 +37,7 @@ export function FeedbackScreen({ ticket = null, onDone }: { ticket?: CreditsTick
       <Text role="body" tone="muted">{t(ticket ? "me.feedback.creditsLine" : "me.feedback.line")}</Text>
       <TextArea
         bare
-        label="Feedback"
+        label={t("settings.label.feedback")}
         value={note}
         onChange={setNote}
         max={REPORT_NOTE_MAX}

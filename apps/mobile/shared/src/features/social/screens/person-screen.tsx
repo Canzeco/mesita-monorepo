@@ -71,7 +71,7 @@ export function PersonScreen({
   const person = query.data;
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-      <Stack.Screen options={{ headerRight: member ? () => <HeaderButton icon="flag" label="Report" onPress={onReport} /> : undefined }} />
+      <Stack.Screen options={{ headerRight: member ? () => <HeaderButton icon="flag" label={t("social.label.report")} onPress={onReport} /> : undefined }} />
       <RemoveSaved
         name={drop?.name ?? null}
         onCancel={() => setDrop(null)}
@@ -110,7 +110,7 @@ export function PersonScreen({
         {(["viewed", "saved"] as const).map((id) => {
           const on = tab === id;
           const n = historyEntries(person.history, id).length;
-          const word = id === "viewed" ? "View" : "Like";
+          const word = id === "viewed" ? t("app.label.view") : t("app.label.like");
           return (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
               <Icon name={id === "viewed" ? "eye" : "heart"} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.ink} />
@@ -163,7 +163,7 @@ export function PersonScreen({
               </View>
             )}
             {more ? (
-              <Button label={fill.failed ? t("home.social.moreFailed") : "Show more"} kind="grey" pill busy={fill.filling} onPress={loadMore} />
+              <Button label={fill.failed ? t("home.social.moreFailed") : t("social.label.showMore")} kind="grey" pill busy={fill.filling} onPress={loadMore} />
             ) : null}
           </>
         );

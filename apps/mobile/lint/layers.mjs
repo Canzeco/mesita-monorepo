@@ -66,13 +66,13 @@ function zones({ shared: src, routes, business }) {
     ...ROUTES.map((from) => ({
       target: at("components"),
       from,
-      message: "components may import only components and theme: pass the data in as props.",
+      message: "components may import only components, theme and the catalog's useT: pass the data in as props.",
     })),
     {
       target: at("components"),
       from: src,
-      except: ["./components", "./theme.ts"],
-      message: "components may import only components and theme: pass the data in as props.",
+      except: ["./components", "./theme.ts", "./lib/i18n/useT.ts"],
+      message: "components may import only components, theme and the catalog's useT: pass the data in as props.",
     },
     {
       target: at("theme.ts"),

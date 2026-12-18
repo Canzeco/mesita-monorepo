@@ -4,6 +4,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 type ButtonProps = {
   label: string;
@@ -20,9 +21,10 @@ type ButtonProps = {
  *  shit"): inside the button it ran into a centred label like "Continue with
  *  Google". The words stay English, as the web's. */
 function LastUsedTag() {
+  const t = useT();
   return (
     <View style={styles.tag} testID="last-used" pointerEvents="none">
-      <Text role="caption" tone="ink">Last used</Text>
+      <Text role="caption" tone="ink">{t("signIn.label.lastUsed")}</Text>
     </View>
   );
 }
@@ -39,10 +41,11 @@ export function ActionButton({
   lastUsed = false,
   onPink = false,
 }: ButtonProps & { onPink?: boolean }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={lastUsed ? `${label}, last used` : label}
+      accessibilityLabel={lastUsed ? t("signIn.label.lastUsed2", { label }) : label}
       accessibilityState={{ disabled: busy || disabled, busy }}
       disabled={busy || disabled}
       onPress={onPress}
@@ -72,10 +75,11 @@ export function OutlineButton({
   testID,
   lastUsed = false,
 }: ButtonProps & { icon: IconName }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={lastUsed ? `${label}, last used` : label}
+      accessibilityLabel={lastUsed ? t("signIn.label.lastUsed2", { label }) : label}
       accessibilityState={{ disabled: busy || disabled, busy }}
       disabled={busy || disabled}
       onPress={onPress}

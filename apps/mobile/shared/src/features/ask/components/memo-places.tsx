@@ -14,10 +14,11 @@ import type { AskPlace } from "../api";
 
 /** Open in green or Closed in red, then the hour; nothing when unknown. */
 export function OpenLine({ open }: { open: Facts["open"] }) {
+  const t = useT();
   if (!open) return null;
   return (
     <Text role="small" numberOfLines={1}>
-      <Text role="label" style={{ color: open.now ? colors.price : colors.closed }}>{open.now ? "Open" : "Closed"}</Text>
+      <Text role="label" style={{ color: open.now ? colors.price : colors.closed }}>{open.now ? t("app.label.open") : t("memo.label.closed")}</Text>
       {open.when ? ` · ${open.when}` : ""}
     </Text>
   );
@@ -48,7 +49,7 @@ export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen
           {place.takes_reservations === false ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel={t("place.spoken.reserveAt", { place: place.name })} onPress={onReserve} style={({ pressed }) => [styles.button, styles.reserve, pressed && pressedStyle]}>
               <Icon name="calendar-check" size={18} strokeWidth={2.25} color={colors.onInk} />
-              <Text role="rowStrong" tone="onInk">Reserve</Text>
+              <Text role="rowStrong" tone="onInk">{t("app.label.reserve")}</Text>
             </Pressable>
           )}
         </View>

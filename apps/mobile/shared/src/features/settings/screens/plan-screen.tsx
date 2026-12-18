@@ -196,7 +196,7 @@ function FreeBox({ view, locale }: { view: GuestPlanView; locale: string }) {
       <Image source={FREE_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={[StyleSheet.absoluteFill, styles.wash]} />
       <View style={styles.row}>
-        <Text role="cover" accessibilityRole="header">Mesita Free</Text>
+        <Text role="cover" accessibilityRole="header">{t("settings.label.mesitaFree")}</Text>
         {free ? (
           <View style={styles.currentPill}>
             <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
@@ -241,7 +241,7 @@ function OneBox({ view, children }: { view: GuestPlanView; children?: ReactNode 
       <View style={styles.shadeLow} />
       <View style={styles.row}>
         <View style={styles.titleRow}>
-          <Text role="cover" tone="onPhoto" accessibilityRole="header">Mesita One</Text>
+          <Text role="cover" tone="onPhoto" accessibilityRole="header">{t("settings.label.mesitaOne")}</Text>
           {current ? (
             <View style={[styles.currentPill, styles.glassPill]}>
               <Text role="meta" tone="onPhoto">{t("me.plan.currentMark")}</Text>

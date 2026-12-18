@@ -81,13 +81,13 @@ export function ReceiptScreen({ id }: { id: string }) {
         icon="receipt"
         title={t("pay.proof.openFailed")}
         message={query.error instanceof EdgeError && query.error.status === 404 && !proof ? t("pay.proof.notHere") : t("pay.proof.notYours")}
-        action={{ label: "Done", onPress: leave }}
+        action={{ label: t("app.label.done"), onPress: leave }}
       />
     );
   }
   if (!proof) {
     if (query.isError) {
-      return <EmptyState icon="receipt" title={t("pay.proof.openFailed")} message={t("pay.checkConnection")} action={{ label: "Try again", onPress: () => void query.refetch() }} />;
+      return <EmptyState icon="receipt" title={t("pay.proof.openFailed")} message={t("pay.checkConnection")} action={{ label: t("app.label.tryAgain"), onPress: () => void query.refetch() }} />;
     }
     return <PageLoading />;
   }
@@ -118,7 +118,7 @@ export function ReceiptScreen({ id }: { id: string }) {
               <Text role="small" tone="muted" style={styles.center}>{t("pay.proof.placeSlow")}</Text>
             </>
           ) : (
-            <Text role="label" accessibilityLiveRegion="polite">Confirming…</Text>
+            <Text role="label" accessibilityLiveRegion="polite">{t("pay.label.confirming")}</Text>
           )
         ) : phase === "closed" ? (
           <Text role="label" accessibilityLiveRegion="polite">{t("pay.proof.failed")}</Text>
@@ -143,7 +143,7 @@ export function ReceiptScreen({ id }: { id: string }) {
           <View style={[styles.status, reconnecting && !seen && styles.faded]} accessibilityLiveRegion="polite">
             {seen ? <Icon name="check-circle-2" size={16} /> : null}
             <Text role="small">
-              {seen ? `Seen · ${moment(seen, now)}` : `Paid · ${moment(proof.paidAt, now)}`}
+              {seen ? t("pay.label.seen", { seen: moment(seen, now) }) : t("pay.label.paid3", { paidAt: moment(proof.paidAt, now) })}
               {reconnecting && !seen ? ` · ${t("pay.proof.reconnecting")}` : ""}
             </Text>
           </View>
@@ -153,15 +153,15 @@ export function ReceiptScreen({ id }: { id: string }) {
             {new Date(now).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </Text>
         ) : null}
-        {proof.ticket ? <Text role="small" tone="muted">{`Ticket ${proof.ticket}`}</Text> : null}
+        {proof.ticket ? <Text role="small" tone="muted">{t("pay.label.ticket", { ticket: proof.ticket })}</Text> : null}
         {phase !== "refunded" && proof.proofUrl ? (
           <View style={[styles.qr, seen ? styles.faded : null]} accessibilityLabel={t("pay.proof.qrLabel")} accessibilityRole="image">
             <QRCode value={proof.proofUrl} size={220} />
           </View>
         ) : null}
       </View>
-      {confirming && slow ? <Button label={refreshing ? "Refreshing…" : "Refresh"} kind="secondary" busy={refreshing} onPress={refresh} /> : null}
-      <Button label="Done" kind={confirming ? "quiet" : "primary"} onPress={leave} />
+      {confirming && slow ? <Button label={refreshing ? t("pay.label.refreshing") : t("pay.label.refresh")} kind="secondary" busy={refreshing} onPress={refresh} /> : null}
+      <Button label={t("app.label.done")} kind={confirming ? "quiet" : "primary"} onPress={leave} />
     </ScrollView>
   );
 }

@@ -74,7 +74,7 @@ export function visitEvents(v: Visit, now: number = Date.now()): TicketEvent[] {
   add(v.openedAt, i18n.t("tickets.visit.opened"));
   add(v.billedAt, i18n.t("tickets.visit.billed"));
   for (const p of v.parts) {
-    const name = PART_NAME[p.part ?? ""] ? i18n.t(PART_NAME[p.part ?? ""]) : "Payment";
+    const name = PART_NAME[p.part ?? ""] ? i18n.t(PART_NAME[p.part ?? ""]) : i18n.t("tickets.label.payment");
     if (p.status === "failed" && !p.paidAt) add(p.createdAt, i18n.t("tickets.visit.partFailed", { name }), "bad");
   }
   add(v.paidAt, i18n.t("tickets.visit.youPaid"));

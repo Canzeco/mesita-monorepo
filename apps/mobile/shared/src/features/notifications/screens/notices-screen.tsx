@@ -104,7 +104,7 @@ export function NoticesScreen() {
           </Text>
           {row.view ? (
             <View style={styles.view}>
-              <Text role="label">View</Text>
+              <Text role="label">{t("app.label.view")}</Text>
             </View>
           ) : null}
         </Pressable>

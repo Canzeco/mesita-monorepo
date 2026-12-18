@@ -95,11 +95,11 @@ export function UpdateView(props: { state: UpdateState; onRetry: () => void; onS
   const { state, onRetry, onStore } = props;
   return (
     <Screen center>
-      <Text role="title">Update Mesita</Text>
+      <Text role="title">{t("signIn.label.updateMesita")}</Text>
       <Text tone="muted">{t(WORDS[state])}</Text>
-      {state === "failed" ? <Button label="Try again" onPress={onRetry} /> : null}
+      {state === "failed" ? <Button label={t("app.label.tryAgain")} onPress={onRetry} /> : null}
       {state === "downloading" ? null : (
-        <Button kind={state === "failed" ? "secondary" : "primary"} label="Open the store" onPress={onStore} />
+        <Button kind={state === "failed" ? "secondary" : "primary"} label={t("signIn.label.openTheStore")} onPress={onStore} />
       )}
     </Screen>
   );

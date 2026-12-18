@@ -66,10 +66,10 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
   return (
     <CoverPage>
       <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change number" onPress={onWrongNumber} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("signIn.label.changeNumber")} onPress={onWrongNumber} style={styles.back}>
           <Icon strokeWidth={2.25} name="arrow-left" size={12} color={colors.onPhotoSoft} />
           <Text role="label" tone="onPhotoSoft">
-            Change number
+            {t("signIn.label.changeNumber")}
           </Text>
         </Pressable>
         <Text role="small" tone="onPhotoSoft">
@@ -78,10 +78,10 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
       </View>
       <View style={styles.field}>
         <Text role="label" tone="onPhotoSoft">
-          {`${CODE_LENGTH}-digit code`}
+          {t("signIn.label.digitCode", { digits: CODE_LENGTH })}
         </Text>
         <TextInput
-          accessibilityLabel={`${CODE_LENGTH}-digit code`}
+          accessibilityLabel={t("signIn.label.digitCode", { digits: CODE_LENGTH })}
           value={code}
           onChangeText={(typed) => {
             const digits = typed.replace(/\D/g, "").slice(0, CODE_LENGTH);
@@ -102,7 +102,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
       <CoverNote>{t("signIn.sent", { digits: CODE_LENGTH })}</CoverNote>
       {error ? <CoverNote error>{error}</CoverNote> : null}
       <ActionButton
-        label="Verify"
+        label={t("signIn.label.verify")}
         busy={busy}
         disabled={code.length !== CODE_LENGTH}
         onPress={() => void verify(code)}

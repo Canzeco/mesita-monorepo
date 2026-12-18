@@ -21,6 +21,7 @@ import { colors, radius, space } from "@/theme";
 
 import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
+import i18n from "@/lib/i18n/config";
 
 // The title and body are catalog keys (MESITA-5833), the web's
 // home.social.blocked.<reason>; the button stays English.
@@ -28,13 +29,13 @@ const BLOCKED: Record<string, { title: string; body: string; fix: string | null 
   private: {
     title: "home.social.blocked.private.title",
     body: "home.social.blocked.private.description",
-    fix: "Change privacy",
+    get fix() { return i18n.t("social.label.changePrivacy"); },
   },
   minor: { title: "home.social.blocked.minor.title", body: "home.social.blocked.minor.description", fix: null },
   no_birth_year: {
     title: "home.social.blocked.no_birth_year.title",
     body: "home.social.blocked.no_birth_year.description",
-    fix: "Open Profile",
+    get fix() { return i18n.t("social.label.openProfile"); },
   },
 };
 
@@ -92,7 +93,7 @@ function Strip({ busy, held, onPress }: { busy: boolean; held: number; onPress: 
   const t = useT();
   const words = held > 0 ? t("social.newPosts", { count: held }) : busy ? t("social.checkingEvents") : t("social.upToDate");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Check for new events" onPress={onPress} style={styles.strip}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("social.label.checkForNewEvents")} onPress={onPress} style={styles.strip}>
       {busy ? (
         <ActivityIndicator size="small" color={colors.muted} style={styles.stripMark} />
       ) : (
@@ -276,7 +277,7 @@ export function FeedScreen({
           renderItem={({ item }) => <Row item={item} onPerson={() => onOpen(item)} onPlace={() => onOpenPlace(item.placeId)} />}
           ListFooterComponent={
             query.hasNextPage ? (
-              <Button label="More" kind="secondary" busy={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />
+              <Button label={t("social.label.more")} kind="secondary" busy={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />
             ) : null
           }
         />
@@ -286,12 +287,13 @@ export function FeedScreen({
 }
 
 function Switch({ onPlaces, social }: { onPlaces: () => void; social: boolean }) {
+  const t = useT();
   return (
     <View style={styles.switch}>
-      <Pressable onPress={onPlaces} accessibilityRole="button" accessibilityLabel="Places">
-        <Text role="label" tone={social ? "muted" : "ink"}>Places</Text>
+      <Pressable onPress={onPlaces} accessibilityRole="button" accessibilityLabel={t("app.label.places")}>
+        <Text role="label" tone={social ? "muted" : "ink"}>{t("app.label.places")}</Text>
       </Pressable>
-      <Text role="label">Social</Text>
+      <Text role="label">{t("social.label.social")}</Text>
     </View>
   );
 }

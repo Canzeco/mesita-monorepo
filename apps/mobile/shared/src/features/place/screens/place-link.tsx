@@ -50,7 +50,7 @@ function MapsAsk({ url, placeName, onClose }: { url: string | null; placeName: s
   return (
     <Modal visible={url !== null} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Not now" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.notNow")} style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.card} accessibilityViewIsModal>
           <Text role="heading">{t("place.maps.title")}</Text>
           <Text role="small" tone="muted">{placeName ? t("place.maps.leaveTo", { place: placeName }) : t("place.maps.leave")}</Text>
@@ -62,10 +62,10 @@ function MapsAsk({ url, placeName, onClose }: { url: string | null; placeName: s
             }}
             style={[styles.button, styles.primary]}
           >
-            <Text role="strong" tone="onInk">Open Google Maps</Text>
+            <Text role="strong" tone="onInk">{t("place.label.openGoogleMaps")}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}>
-            <Text role="strong">Not now</Text>
+            <Text role="strong">{t("place.label.notNow")}</Text>
           </Pressable>
         </View>
       </View>

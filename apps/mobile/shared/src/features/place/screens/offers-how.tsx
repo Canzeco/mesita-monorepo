@@ -8,7 +8,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { bonusAfterSec, bonusWaitSec, bonusWaitSpan } from "@/generated/shared/lib/offers";
 import type { VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
-import { useLocale } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, radius, shadow, space } from "@/theme";
 
 // HOW PREPAY WORKS (the web's PrepayHowItWorks in vouchers.tsx, MESITA-5254,
@@ -22,6 +22,7 @@ import { colors, radius, shadow, space } from "@/theme";
 type Offer = { key: VoucherKey; short: string };
 
 export function HowItWorks({ offers, catalog, currency }: { offers: Offer[]; catalog: Partial<Record<VoucherKey, VoucherCatalogLine>>; currency: string }) {
+  const t = useT();
   const pt = usePlaceT();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -46,29 +47,29 @@ export function HowItWorks({ offers, catalog, currency }: { offers: Offer[]; cat
             <Text role="label" tone="onPay" style={styles.tight}>{offer.short}</Text>
             <Text role="figure" tone="onPay" style={styles.tight}>{percent}</Text>
           </View>
-          <Text role="title" style={styles.bold}>{`Pay ${pay}`}</Text>
+          <Text role="title" style={styles.bold}>{pt("payOnly", { pay })}</Text>
         </>
       ),
-      title: `Pay ${pay}`,
+      title: pt("payOnly", { pay }),
       text: pt("prepayStepPay"),
     },
-    { art: <ArtCredit amount={pay} />, title: `Get ${pay}`, text: pt("prepayStepGet") },
+    { art: <ArtCredit amount={pay} />, title: t("place.label.get", { pay }), text: pt("prepayStepGet") },
   ];
   if (waits) scenes.push({ art: <ArtClock text={wait} />, title: pt("prepaySceneWait", { wait }), text: pt("prepayStepWait") });
-  if (hasBonus) scenes.push({ art: <ArtCredit amount={get} />, title: `Get ${bonus} more`, text: pt("prepayStepBonus", { get, pay }) });
+  if (hasBonus) scenes.push({ art: <ArtCredit amount={get} />, title: t("place.label.getMore", { bonus }), text: pt("prepayStepBonus", { get, pay }) });
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.open} testID="offers-how">
         <Icon name="info" size={18} strokeWidth={2.25} color={colors.muted} />
-        <Text role="label" tone="muted">How it works</Text>
+        <Text role="label" tone="muted">{t("place.label.howItWorks")}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={styles.scrim}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
           <View accessibilityViewIsModal style={styles.card}>
             <View style={styles.head}>
               <Text role="strong" accessibilityRole="header">{pt("prepayHowTitle")}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setOpen(false)} style={styles.close}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={() => setOpen(false)} style={styles.close}>
                 <Icon name="x" size={24} strokeWidth={2.25} />
               </Pressable>
             </View>
@@ -123,10 +124,11 @@ export function HowItWorks({ offers, catalog, currency }: { offers: Offer[]; cat
 
 /** The guest's credit here: the Wallet's black card. */
 function ArtCredit({ amount }: { amount: string }) {
+  const t = useT();
   return (
     <View style={styles.creditCard}>
       <View style={styles.creditTop}>
-        <Text role="small" tone="page">Credits</Text>
+        <Text role="small" tone="page">{t("app.label.credits")}</Text>
         <Icon name="wallet" size={16} strokeWidth={2.25} color={colors.page} />
       </View>
       <Text role="figure" tone="page" style={styles.bold}>{amount}</Text>

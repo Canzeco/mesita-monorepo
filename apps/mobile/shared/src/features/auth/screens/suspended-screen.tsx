@@ -28,8 +28,8 @@ export function SuspendedScreen() {
       const unpaid = unpaidRefund(err);
       if (unpaid) {
         Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid.amount }), [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: () => void remove(true) },
+          { text: t("app.label.cancel"), style: "cancel" },
+          { text: t("signIn.label.delete"), style: "destructive", onPress: () => void remove(true) },
         ]);
         return;
       }
@@ -39,8 +39,8 @@ export function SuspendedScreen() {
 
   const ask = () =>
     Alert.alert(t("me.delete.askTitle"), t("app.suspended.deleteBody"), [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => void remove() },
+      { text: t("app.label.cancel"), style: "cancel" },
+      { text: t("signIn.label.delete"), style: "destructive", onPress: () => void remove() },
     ]);
 
   return (
@@ -58,15 +58,15 @@ export function SuspendedScreen() {
         style={({ pressed }) => [styles.write, pressed && pressedStyle]}
       >
         <Text role="strong" tone="onInk">
-          Write to us
+          {t("signIn.label.writeToUs")}
         </Text>
       </Pressable>
       <Text role="small" tone="muted">
         {SUPPORT}
       </Text>
       <View style={styles.more}>
-        <Button kind="secondary" label="Sign out" onPress={() => void signOut()} />
-        <Button kind="quiet" label="Delete account" busy={busy} onPress={ask} />
+        <Button kind="secondary" label={t("signIn.label.signOut")} onPress={() => void signOut()} />
+        <Button kind="quiet" label={t("app.label.deleteAccount")} busy={busy} onPress={ask} />
         {error ? <FieldError>{error}</FieldError> : null}
       </View>
     </View>

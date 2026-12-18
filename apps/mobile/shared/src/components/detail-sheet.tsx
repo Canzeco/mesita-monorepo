@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { businessColors as colors, fontMono, pressedStyle, radius, space, type } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 export type DetailLine = { label: string; value: string; strong?: boolean; muted?: boolean; rule?: boolean };
 export type DetailAction = { label: string; icon?: IconName; onPress: () => void };
@@ -40,6 +41,7 @@ export function DetailSheet({
   id?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   // A field inside (Report guest, MESITA-7148) stays above the keyboard.
   const keyboard = useKeyboardHeight();
@@ -63,7 +65,7 @@ export function DetailSheet({
                 </Text>
               ) : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} style={styles.close}>
               <Icon name="x" size={22} strokeWidth={2.25} />
             </Pressable>
           </View>

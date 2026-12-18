@@ -8,11 +8,12 @@ import { space } from "@/theme";
 import type { ReserveWindow } from "../api";
 import { Box } from "./box";
 import { Choice } from "./choice";
+import i18n from "@/lib/i18n/config";
 
 const OPTIONS: readonly { value: ReserveWindow; label: string }[] = [
-  { value: 0, label: "Exact" },
-  { value: 30, label: "± 30 min" },
-  { value: 60, label: "± 1 hour" },
+  { value: 0, get label() { return i18n.t("bookings.label.exact"); } },
+  { value: 30, get label() { return i18n.t("bookings.label.n30Min"); } },
+  { value: 60, get label() { return i18n.t("bookings.label.n1Hour"); } },
 ];
 
 function shifted(time: string, minutes: number): string {

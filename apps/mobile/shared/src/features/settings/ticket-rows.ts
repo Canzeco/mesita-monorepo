@@ -63,10 +63,10 @@ export function visitTicketRows(visits: Ticket[]): TicketRow[] {
   return visits.map((v) => ({
     key: `visit-${v.id}`,
     kind: "visits",
-    what: v.kind === "payment" ? "Payment" : "Visit",
+    what: v.kind === "payment" ? i18n.t("tickets.label.payment") : i18n.t("app.label.visit"),
     title: v.place,
     // No amount yet: the headline is words ("Waiting for the bill").
-    detail: join(v.kind === "payment" && "Payment", v.amount ? v.line : v.headline, day(v.at, v.state.key === "in_progress")),
+    detail: join(v.kind === "payment" && i18n.t("tickets.label.payment"), v.amount ? v.line : v.headline, day(v.at, v.state.key === "in_progress")),
     photo: v.photo,
     amount: v.amount ? v.headline : "",
     status: v.state,
@@ -80,7 +80,7 @@ export function voucherTicketRows(lines: WalletLine[]): TicketRow[] {
   return lines.map((v) => ({
     key: `voucher-${v.id}`,
     kind: "vouchers",
-    what: "Voucher",
+    what: i18n.t("tickets.label.voucher"),
     title: v.place,
     detail: join(v.line, day(v.at, v.state.label === PROCESSING)),
     photo: v.photo,
@@ -96,7 +96,7 @@ export function giftTicketRows(lines: GiftLine[]): TicketRow[] {
   return lines.map((g) => ({
     key: `gift-${g.id}`,
     kind: "gifts",
-    what: "Gift",
+    what: i18n.t("app.label.gift"),
     title: g.place,
     detail: join(g.line, day(g.at, g.state.label === SENT)),
     photo: g.photo,
@@ -117,7 +117,7 @@ export function refundTicketRows(refunds: Refund[]): TicketRow[] {
     return {
       key: `refund-${r.id}`,
       kind: "refunds",
-      what: "Refund",
+      what: i18n.t("tickets.label.refund"),
       title: r.place,
       detail: join(day(r.paidAt ?? r.endedAt)),
       photo: r.photo,
@@ -142,7 +142,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
     return {
       key: `bid-${b.id}`,
       kind: "bids",
-      what: "Bid",
+      what: i18n.t("tickets.label.bid"),
       title: won ? name(b.accepted_place_id) : places,
       detail: join(
         live && i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) }),
@@ -166,8 +166,8 @@ export function reservationTicketRows(rows: readonly Reservation[], nowMs: numbe
     return {
       key: `reservation-${r.id}`,
       kind: "reservations",
-      what: "Reservation",
-      title: r.placeName ?? "Reservation",
+      what: i18n.t("tickets.label.reservation"),
+      title: r.placeName ?? i18n.t("tickets.label.reservation"),
       detail: join(timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
       photo: r.placePhoto,
       amount: shortDay(r.when, { timeZone: placeTz(r.timezone) }),

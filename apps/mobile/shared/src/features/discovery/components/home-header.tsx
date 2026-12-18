@@ -10,6 +10,7 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 
 import { type ActiveLocation } from "../model";
 import { LocationMark } from "./location-mark";
+import { useT } from "@/lib/i18n/useT";
 
 type Props = {
   /** The chosen place, its name as Home says it; null while the device's storage answers (the web's loading frame). */
@@ -25,13 +26,14 @@ type Props = {
  *  in its light grey box, a light hairline under it. Home's index says
  *  `statusBarStyle: "dark"` ((home)/_layout.tsx). */
 export function HomeHeader({ location, missing = false, onPress }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const tint = missing ? colors.danger : colors.ink;
   return (
     <View style={[styles.band, { paddingTop: insets.top }]}>
       <View style={styles.row}>
         {/* Mesita Beta (MESITA-5739): the word and its generated Beta tag, one header to a screen reader. */}
-        <View accessible accessibilityRole="header" accessibilityLabel="Mesita Beta" style={styles.wordmark}>
+        <View accessible accessibilityRole="header" accessibilityLabel={t("home.label.mesitaBeta")} style={styles.wordmark}>
           <Text role="wordmark" tone="ink">
             Mesita
           </Text>
@@ -42,14 +44,14 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={missing ? "No location. Choose location" : `Location: ${location?.name}. Change location`}
+            accessibilityLabel={missing ? t("home.label.noLocationChooseLocation") : t("home.label.locationChangeLocation", { name: location?.name })}
             onPress={onPress}
             testID="location"
             style={({ pressed }) => [styles.location, missing && styles.missing, pressed && pressedStyle]}
           >
             {location ? <LocationMark location={location} /> : <Icon strokeWidth={2.25} name="map-pin-off" size={18} color={tint} />}
             <Text role="strong" numberOfLines={1} style={[styles.name, { color: tint }]}>
-              {location?.name ?? "No location"}
+              {location?.name ?? t("home.label.noLocation")}
             </Text>
             <Icon strokeWidth={2.25} name="chevron-down" size={16} color={missing ? colors.danger : colors.muted} />
           </Pressable>

@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
+import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -12,6 +13,7 @@ export const unstable_settings = { anchor: "index" };
  *  Back returns to the one used. Tickets and each ticket draw the one header
  *  themselves (MESITA-6794). */
 export default function Layout() {
+  const t = useT();
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -21,8 +23,8 @@ export default function Layout() {
       <Stack.Screen name="gift" options={{ headerShown: false }} />
       <Stack.Screen name="referral" options={{ headerShown: false }} />
       <Stack.Screen name="refund" options={{ headerShown: false }} />
-      <Stack.Screen name="report" options={{ title: "Get help" }} />
-      <Stack.Screen name="receipt" options={{ title: "Receipt" }} />
+      <Stack.Screen name="report" options={{ title: t("tickets.label.getHelp") }} />
+      <Stack.Screen name="receipt" options={{ title: t("tickets.label.receipt") }} />
     </Stack>
   );
 }

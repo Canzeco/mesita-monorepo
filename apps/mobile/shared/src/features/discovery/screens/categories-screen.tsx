@@ -6,6 +6,7 @@ import { colors } from "@/theme";
 import { FamilyChip } from "../components/family-chip";
 import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../families";
 import { useActiveLocation } from "../location-context";
+import { useT } from "@/lib/i18n/useT";
 
 /** Every family, five across, under the specials (the web's
  *  CategoriesModal). No Saved here (MESITA-5463): it is Me › Saved. */
@@ -16,6 +17,7 @@ export function CategoriesScreen({
   onClose: () => void;
   home?: boolean;
 }) {
+  const t = useT();
   const context = useActiveLocation();
   // Home's window writes Home's chip; Search's writes the map's own.
   const chip = home ? context.chip : context.mapChip;
@@ -35,7 +37,7 @@ export function CategoriesScreen({
     <FamilyChip key={c.key} chip={c} on={c.key === chip} wide={isSpecial(c.key) ? "special" : "grid"} onPress={() => pick(c.key)} />
   );
   return (
-    <Window title="Categories" label="Categories" onClose={onClose}>
+    <Window title={t("home.label.categories")} label={t("home.label.categories")} onClose={onClose}>
       <ScrollView>
         <View style={styles.specials}>
           {/* All, on Home and on Search alike; Saved left the window

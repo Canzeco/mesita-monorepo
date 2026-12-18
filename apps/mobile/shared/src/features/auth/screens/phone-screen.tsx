@@ -62,7 +62,7 @@ export function PhoneScreen({ onSent }: Props) {
       {error ? <CoverNote error>{error}</CoverNote> : null}
       {Platform.OS === "ios" ? (
         <OutlineButton
-          label="Continue with Apple"
+          label={t("signIn.label.continueWithApple")}
           icon="apple"
           busy={leaving === "apple"}
           disabled={leaving !== null}
@@ -72,7 +72,7 @@ export function PhoneScreen({ onSent }: Props) {
         />
       ) : null}
       <OutlineButton
-        label="Continue with Google"
+        label={t("signIn.label.continueWithGoogle")}
         icon="google"
         busy={leaving === "google"}
         disabled={leaving !== null}
@@ -81,7 +81,7 @@ export function PhoneScreen({ onSent }: Props) {
         lastUsed={last === "google"}
       />
       <ActionButton
-        label="Continue with phone"
+        label={t("signIn.label.continueWithPhone")}
         disabled={leaving !== null}
         onPress={() => setWay("phone")}
         testID="continue-phone"
@@ -148,11 +148,11 @@ function PhoneStep({
         />
       </View>
       {error ? <CoverNote error>{error}</CoverNote> : null}
-      <ActionButton label="Text me the code" busy={busy} onPress={() => void send()} testID="send-code" />
+      <ActionButton label={t("signIn.label.textMeTheCode")} busy={busy} onPress={() => void send()} testID="send-code" />
       <Pressable accessibilityRole="button" onPress={onOtherWays} style={styles.other}>
         <Icon strokeWidth={2.25} name="arrow-left" size={12} color={colors.onPhotoSoft} />
         <Text role="label" tone="onPhotoSoft">
-          Other ways
+          {t("signIn.label.otherWays")}
         </Text>
       </Pressable>
     </CoverPage>

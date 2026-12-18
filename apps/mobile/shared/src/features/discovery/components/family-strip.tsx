@@ -7,6 +7,7 @@ import { colors, radius } from "@/theme";
 
 import { isSpecial, type Chip, type ChipKey } from "../families";
 import { FamilyChip } from "./family-chip";
+import { useT } from "@/lib/i18n/useT";
 
 type Props = {
   chips: readonly Chip[];
@@ -24,6 +25,7 @@ type Props = {
 /** Menu pinned at the left, the chips sliding beside it. The chosen chip
  *  scrolls into view with an 8 pt margin, as the web's does. */
 export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false, startX = 0, onScrollX }: Props) {
+  const t = useT();
   const filtered = !isSpecial(chosen);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const boxes = useRef(new Map<ChipKey, LayoutRectangle>());
@@ -44,7 +46,7 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false,
     <View style={styles.strip}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={filtered ? "Menu, a family is chosen" : "Menu"}
+        accessibilityLabel={filtered ? t("home.label.menuAFamilyIsChosen") : t("app.label.menu")}
         accessibilityState={{ expanded: menuOpen }}
         onPress={onMenu}
         testID="menu"
@@ -58,7 +60,7 @@ export function FamilyStrip({ chips, chosen, onSelect, onMenu, menuOpen = false,
           )}
         </View>
         <Text role="meta" tone="muted">
-          Menu
+          {t("app.label.menu")}
         </Text>
       </Pressable>
       <ScrollView

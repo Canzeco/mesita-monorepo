@@ -20,6 +20,7 @@ import { TicketList, TicketListWait } from "../components/ticket-list";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
 import { refundTickets, type Refund } from "../refund";
 import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
+import i18n from "@/lib/i18n/config";
 
 // VOUCHERS · BIDS · VISITS · GIFTS · REFUNDS (Pato, 2026-12-14, MESITA-6959: no
 // All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
@@ -28,11 +29,11 @@ import { bidTicketRows, giftTicketRows, inOrder, refundTicketRows, visitTicketRo
 // (Pato, 2026-12-17, MESITA-7220).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
-  { id: "vouchers", label: "Vouchers", icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
-  { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
-  { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
-  { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
-  { id: "refunds", label: "Refunds", icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
+  { id: "vouchers", get label() { return i18n.t("tickets.label.vouchers"); }, icon: "percent", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
+  { id: "bids", get label() { return i18n.t("tickets.label.bids"); }, icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
+  { id: "visits", get label() { return i18n.t("tickets.label.visits"); }, icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
+  { id: "gifts", get label() { return i18n.t("tickets.label.gifts"); }, icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
+  { id: "refunds", get label() { return i18n.t("tickets.label.refunds"); }, icon: "rotate-ccw", empty: "tickets.empty.refunds", line: "tickets.empty.refundsLine", action: null },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string | null }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
@@ -140,7 +141,7 @@ export function TicketsScreen({
   };
   return (
     <View style={styles.fill}>
-      <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
+      <TaskHeader title={t("app.label.tickets")} back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
       <PageTabs tabs={TABS.filter((row) => row.id !== "bids" || bidsOn)} on={tab} onPick={setTab} />
       {pending ? (
         <TicketListWait />

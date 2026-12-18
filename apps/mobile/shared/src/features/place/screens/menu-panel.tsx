@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { colors, pressedSoft, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 const SMART_MENU = require("../../../../assets/place/smart-menu.svg");
 
@@ -29,20 +30,21 @@ export function EmptyScreen({ icon, title, line }: { icon: IconName; title: stri
  *  A place with stored menus adds one white card under it, a row a file; a
  *  row opens that file. */
 export function MenuTab({ place, onOpen }: { place: PlaceDetail; onOpen: (index: number) => void }) {
+  const t = useT();
   const pt = usePlaceT();
   const menus = place.products.menu;
   return (
     <>
       <View style={styles.soon}>
         <Image source={SMART_MENU} style={styles.soonDrawing} contentFit="contain" accessible={false} />
-        <Text role="heading" style={styles.soonTitle}>Smart Menu</Text>
+        <Text role="heading" style={styles.soonTitle}>{t("place.label.smartMenu")}</Text>
         <Text role="prose" tone="muted" style={styles.emptyLine}>{pt("smartMenu")}</Text>
       </View>
       {menus.length ? (
         <View style={styles.card}>
           {menus.map((item, index) => (
             <Pressable key={item.url} accessibilityRole="button" onPress={() => onOpen(index)} style={({ pressed }) => [styles.row, index > 0 && styles.rule, pressed && pressedSoft]}>
-              <Text role="prose">{item.name || "Menu"}</Text>
+              <Text role="prose">{item.name || t("app.label.menu")}</Text>
             </Pressable>
           ))}
         </View>

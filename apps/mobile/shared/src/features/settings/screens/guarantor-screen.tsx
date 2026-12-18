@@ -104,8 +104,8 @@ function GuarantorView({ link, onSign, reread, debt }: { link: GuarantorLink; on
             {t("me.guarantor.record")}
           </Text>
           {refused && refused.code !== "bad_name" && refused.code !== "bad_email" ? <FieldError>{refused.message}</FieldError> : null}
-          {refused?.code === "needs_phone" ? <Button kind="secondary" label="Verify phone" onPress={() => router.push("/me/phone")} /> : null}
-          <Button label="Agree and sign" busy={busy} disabled={name.trim().length < 5 || !name.trim().includes(" ")} onPress={sign} />
+          {refused?.code === "needs_phone" ? <Button kind="secondary" label={t("settings.label.verifyPhone")} onPress={() => router.push("/me/phone")} /> : null}
+          <Button label={t("settings.label.agreeAndSign")} busy={busy} disabled={name.trim().length < 5 || !name.trim().includes(" ")} onPress={sign} />
         </>
       )}
     </FormScroll>

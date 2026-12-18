@@ -35,7 +35,7 @@ export function MenuScreen({ id, index, onOpen }: { id: string; index: number | 
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
       {menus.length === 0 ? <Text role="body">{t("place.menu.none")}</Text> : menus.map((item, i) => (
         <Pressable key={item.url} accessibilityRole="button" onPress={() => onOpen(i)} style={styles.row}>
-          <Text role="label">{item.name || "Menu"}</Text>
+          <Text role="label">{item.name || t("app.label.menu")}</Text>
           {item.updated_label ? <Text role="caption" tone="muted">{item.updated_label}</Text> : null}
         </Pressable>
       ))}

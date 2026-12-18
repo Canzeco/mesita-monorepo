@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { StatusBox, type StatusTone, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 export { StatusBox, type StatusTone, type TicketStatus };
 
@@ -35,9 +36,10 @@ export function VoucherBadge({ name }: { name: string }) {
 /** A credit row: a gift is amber "Gift", bought credit grey "Credit", a
  *  spend or refund grey "Visit". */
 export function CreditBadge({ kind }: { kind: "gift" | "credit" | "spend" | "refund" }) {
-  if (kind === "gift") return <Badge icon="gift" label="Gift" bg={TONE.amber.bg} ink={TONE.amber.ink} />;
-  if (kind === "credit") return <Badge icon="coins" label="Credit" bg={TONE.grey.bg} ink={TONE.grey.ink} />;
-  return <Badge icon="receipt" label="Visit" bg={TONE.grey.bg} ink={TONE.grey.ink} />;
+  const t = useT();
+  if (kind === "gift") return <Badge icon="gift" label={t("app.label.gift")} bg={TONE.amber.bg} ink={TONE.amber.ink} />;
+  if (kind === "credit") return <Badge icon="coins" label={t("app.label.credit")} bg={TONE.grey.bg} ink={TONE.grey.ink} />;
+  return <Badge icon="receipt" label={t("app.label.visit")} bg={TONE.grey.bg} ink={TONE.grey.ink} />;
 }
 
 export function VisitBadge({ status }: { status: TicketStatus }) {
@@ -46,11 +48,13 @@ export function VisitBadge({ status }: { status: TicketStatus }) {
 }
 
 export function CardBadge() {
-  return <Badge icon="card" label="Card" bg={colors.stripeSoft} ink={colors.stripe} />;
+  const t = useT();
+  return <Badge icon="card" label={t("app.label.card")} bg={colors.stripeSoft} ink={colors.stripe} />;
 }
 
 export function CashBadge() {
-  return <Badge icon="banknote" label="Cash" bg={TONE.green.bg} ink={TONE.green.ink} />;
+  const t = useT();
+  return <Badge icon="banknote" label={t("app.label.cash")} bg={TONE.green.bg} ink={TONE.green.ink} />;
 }
 
 /** How a visit was paid, always card · cash · credit. */

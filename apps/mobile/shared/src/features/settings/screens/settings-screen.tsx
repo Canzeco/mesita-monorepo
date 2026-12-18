@@ -38,31 +38,31 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const [faqsOpen, setFaqsOpen] = useState(false);
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: () => void signOut() },
+      { text: t("app.label.cancel"), style: "cancel" },
+      { text: t("settings.label.signOut"), style: "destructive", onPress: () => void signOut() },
     ]);
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       {/* MESITA-6959: small labels outside the cards, cards hold only rows,
           no card title that repeats its one row. */}
-      <Section label="Account">
+      <Section label={t("settings.label.account")}>
         <SettingsGroup>
           {phone ? (
-            <SettingsRow icon="phone" label="Phone" sub={phone} />
+            <SettingsRow icon="phone" label={t("app.label.phone")} sub={phone} />
           ) : account ? (
             <SettingsRow icon="mail" label={account.via} sub={account.email} />
           ) : null}
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
           {/* The Integrations page, named by what it holds (MESITA-6959). */}
-          <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub="Integrations" onPress={nav.onIntegrations} />
+          <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub={t("settings.label.integrations")} onPress={nav.onIntegrations} />
         </SettingsGroup>
       </Section>
-      <Section label="Help">
+      <Section label={t("settings.label.help")}>
         <SettingsGroup>
           {/* FAQs (MESITA-5302): the web's questions, opened in place; a tap
               on a question opens its answer. */}
-          <SettingsRow icon="help-circle" label="FAQs" onPress={() => setFaqsOpen((o) => !o)} />
+          <SettingsRow icon="help-circle" label={t("settings.label.faqs")} onPress={() => setFaqsOpen((o) => !o)} />
           {faqsOpen ? (
             <View style={styles.faqs}>
               {CREDITS_FAQS.map((f) => (
@@ -70,21 +70,21 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
               ))}
             </View>
           ) : null}
-          <SettingsRow icon="message" label="Contact" sub={t("me.settings.contactSub")} onPress={nav.onContact} />
+          <SettingsRow icon="message" label={t("app.label.contact")} sub={t("me.settings.contactSub")} onPress={nav.onContact} />
           {/* Share Mesita (MESITA-6292): its page existed with no way in. */}
-          {nav.onShare ? <SettingsRow icon="send" label="Share Mesita" sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
+          {nav.onShare ? <SettingsRow icon="send" label={t("settings.label.shareMesita")} sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
         </SettingsGroup>
       </Section>
-      <Section label="Legal">
+      <Section label={t("settings.label.legal")}>
         <SettingsGroup>
-          <SettingsRow icon="scroll" label="Terms of use" external onPress={() => void openExternal(TERMS)} />
-          <SettingsRow icon="scroll" label="Privacy policy" external onPress={() => void openExternal(PRIVACY)} />
+          <SettingsRow icon="scroll" label={t("settings.label.termsOfUse")} external onPress={() => void openExternal(TERMS)} />
+          <SettingsRow icon="scroll" label={t("settings.label.privacyPolicy")} external onPress={() => void openExternal(PRIVACY)} />
         </SettingsGroup>
       </Section>
       <SettingsGroup>
         <Pressable accessibilityRole="button" testID="sign-out" onPress={askSignOut} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
           <Icon strokeWidth={2.25} name="log-in" size={16} />
-          <Text role="label">Sign out</Text>
+          <Text role="label">{t("settings.label.signOut")}</Text>
         </Pressable>
       </SettingsGroup>
       {/* DELETE ACCOUNT, NEAR SIGN OUT (MESITA-6292): the web dropped it
@@ -92,7 +92,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           deleted in the app (App Store 5.1.1(v)); its page asks first. */}
       {nav.onDelete ? (
         <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
-          <Text role="small" tone="muted">Delete account</Text>
+          <Text role="small" tone="muted">{t("app.label.deleteAccount")}</Text>
         </Pressable>
       ) : null}
       <Text role="caption" tone="muted" style={styles.version}>{`Mesita · ${CONTRACT}`}</Text>

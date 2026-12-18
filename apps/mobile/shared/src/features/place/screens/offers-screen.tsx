@@ -26,18 +26,18 @@ import { payPick } from "../pay-pick";
 import { HowItWorks } from "./offers-how";
 
 const NAME: Record<VoucherKey, string> = {
-  voucher_welcome: "Welcome Bonus",
-  voucher_200: "Small Bonus",
-  voucher_1000: "Medium Bonus",
-  voucher_5000: "Big Bonus",
+  get voucher_welcome() { return i18n.t("place.label.welcomeBonus"); },
+  get voucher_200() { return i18n.t("place.label.smallBonus"); },
+  get voucher_1000() { return i18n.t("place.label.mediumBonus"); },
+  get voucher_5000() { return i18n.t("place.label.bigBonus"); },
 };
 
 /** The row's name: the size alone (the web's Product.short). */
 const SHORT: Record<VoucherKey, string> = {
-  voucher_welcome: "Welcome",
-  voucher_200: "Small",
-  voucher_1000: "Medium",
-  voucher_5000: "Big",
+  get voucher_welcome() { return i18n.t("place.label.welcome"); },
+  get voucher_200() { return i18n.t("place.label.small"); },
+  get voucher_1000() { return i18n.t("place.label.medium"); },
+  get voucher_5000() { return i18n.t("place.label.big"); },
 };
 
 /** The row's rule (the web's Product.brief): Welcome's alone; the others say
@@ -53,7 +53,7 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null 
   // MESITA-5744: no credit line has no stock to count, never Sold out.
   if (box?.vouchers_on_sale === false && box?.vouchers_paused === "no_line") return null;
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
-  return s === "sold_out" ? "Sold out" : null;
+  return s === "sold_out" ? i18n.t("place.label.soldOut") : null;
 }
 
 /** "Not read yet": a number before its catalog line arrives. */
@@ -82,7 +82,7 @@ function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: Place
   const t = useT();
   const credit = creditParts(moneyBox);
   const line = credit ? [t("pay.offersCredit.youHave", { amount: credit.ready }), credit.pending].filter(Boolean).join(" · ") : null;
-  return <TaskHeader title={place?.name ?? "Buy Credits"} line={line} back={onBack} />;
+  return <TaskHeader title={place?.name ?? t("app.label.buyCredits")} line={line} back={onBack} />;
 }
 
 /** What this place sells: ONE COLUMN OF FOUR ROWS, ONE WAY TO BUY (Pato,
@@ -230,7 +230,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           const later = words ? words.later : pt("cardLater", { amount: UNREAD, wait: UNREAD });
           const pct = words?.pct ?? UNREAD;
           const note = shut ? lock : !blocked && RULE[key] ? t(RULE[key]) : "";
-          const label = [SHORT[key], `Pay ${pay}`, now, later, out ? "Sold out" : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
+          const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? t("place.label.soldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
           const ink = shut ? colors.muted : fill.ink;
           const bg = shut ? colors.inkTenth : out ? colors.prepayFaded : fill.bg;
           return (
@@ -256,7 +256,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
               <View style={styles.cardBody}>
                 <Text role="voucherSize" style={[styles.sizeWord, { color: ink }]}>{SHORT[key]}</Text>
                 <Text role="voucherLine" style={{ color: ink }}>
-                  Pay <Text role="voucherLineBold" style={{ color: ink }}>{pay}</Text>
+                  {t("app.label.pay")}{" "}<Text role="voucherLineBold" style={{ color: ink }}>{pay}</Text>
                 </Text>
                 <Text role="voucherLineBold" style={{ color: ink }}>{now}</Text>
                 {later ? <Text role="voucherLineBold" style={{ color: ink }}>{later}</Text> : null}
@@ -270,7 +270,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 ]}
               >
                 {out ? (
-                  <Text role="voucherBonus" tone="onInk" style={styles.center}>Sold out</Text>
+                  <Text role="voucherBonus" tone="onInk" style={styles.center}>{t("place.label.soldOut")}</Text>
                 ) : shut ? (
                   <Icon name="lock" size={24} strokeWidth={2.5} color={colors.muted} />
                 ) : (

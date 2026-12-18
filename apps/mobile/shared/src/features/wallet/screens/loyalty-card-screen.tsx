@@ -34,6 +34,7 @@ import {
   type WalletGift,
 } from "../api";
 import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
+import i18n from "@/lib/i18n/config";
 
 // THE GUEST'S CREDITS AT ONE PLACE (MESITA-5428; the canvas Pato approved,
 // MESITA-6779). Top to bottom: a round Back and the place's name; the black
@@ -84,7 +85,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     const err = wallet.error;
     return (
       <View style={styles.page}>
-        <TaskHeader title="Credits" back={back} />
+        <TaskHeader title={t("app.label.credits")} back={back} />
         <ErrorState
           title={t("pay.wallet.creditFailed")}
           message={t("pay.checkConnection")}
@@ -97,7 +98,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   if (!card || !wallet.data) {
     return (
       <View style={styles.page}>
-        <TaskHeader title={card?.name ?? "Credits"} back={back} />
+        <TaskHeader title={card?.name ?? t("app.label.credits")} back={back} />
         <ScrollView style={styles.page} contentContainerStyle={frame}>
           {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
           <View style={styles.dark}>
@@ -116,9 +117,9 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
 
   const remove = () =>
     Alert.alert(t("pay.card.removeTitle", { place: card.name }), t("pay.card.removeBody"), [
-      { text: "Cancel", style: "cancel" },
+      { text: t("app.label.cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("app.label.remove"),
         style: "destructive",
         onPress: () =>
           void removeLoyaltyCard(placeId)
@@ -221,7 +222,7 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
         <View>
           <Text role="cardAmount" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
           <View style={styles.cardFoot}>
-            <Text role="button" tone="creditCardSoft" style={styles.creditsWord}>CREDITS</Text>
+            <Text role="button" tone="creditCardSoft" style={styles.creditsWord}>{t("pay.label.credits2")}</Text>
             {coming ? (
               <View style={styles.coming}>
                 <Icon name="clock" size={13} strokeWidth={2.25} color={colors.onInk} />
@@ -240,15 +241,15 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
         <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
       ) : (
         <View style={styles.actions}>
-          {card.sells ? <Round icon="percent" label="Buy Credits" onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
-          {takesBids ? <Round icon="gavel" label="Bid Credits" onPress={() => go("/pay/bid")} /> : null}
-          {locked ? null : <Round icon="qr" label="Pay Bill" onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />}
+          {card.sells ? <Round icon="percent" label={t("app.label.buyCredits")} onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
+          {takesBids ? <Round icon="gavel" label={t("pay.label.bidCredits")} onPress={() => go("/pay/bid")} /> : null}
+          {locked ? null : <Round icon="qr" label={t("pay.label.payBill")} onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />}
           {gift === "open" ? (
-            <Round icon="gift" label="Send Gift" onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
+            <Round icon="gift" label={t("pay.label.sendGift")} onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
           ) : gift ? (
-            <Round icon="gift" label="Send Gift" dim onPress={() => Alert.alert(t(gift.blocked))} />
+            <Round icon="gift" label={t("pay.label.sendGift")} dim onPress={() => Alert.alert(t(gift.blocked))} />
           ) : null}
-          <Round icon="store" label="View Place" onPress={() => go(`/place/${card.placeId}`)} />
+          <Round icon="store" label={t("pay.label.viewPlace")} onPress={() => go(`/place/${card.placeId}`)} />
         </View>
       )}
       {card.lockedCents > 0 ? (
@@ -273,10 +274,10 @@ function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: nu
 }
 
 const TABS: { kind: PlaceTicketTab; label: string }[] = [
-  { kind: "vouchers", label: "Vouchers" },
-  { kind: "bids", label: "Bids" },
-  { kind: "visits", label: "Visits" },
-  { kind: "gifts", label: "Gifts" },
+  { kind: "vouchers", get label() { return i18n.t("pay.label.vouchers"); } },
+  { kind: "bids", get label() { return i18n.t("pay.label.bids"); } },
+  { kind: "visits", get label() { return i18n.t("pay.label.visits"); } },
+  { kind: "gifts", get label() { return i18n.t("pay.label.gifts"); } },
 ];
 
 /** THIS PLACE'S TICKETS (MESITA-6292, the deleted web guest app's TicketsBoard with a place,
@@ -311,7 +312,7 @@ function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: Plac
 
   return (
     <View style={styles.panel}>
-      <Text role="payTitle" accessibilityRole="header">Tickets</Text>
+      <Text role="payTitle" accessibilityRole="header">{t("app.label.tickets")}</Text>
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.filter((tab) => tab.kind !== "bids" || bids !== null).map((tab) => (
           <Pressable

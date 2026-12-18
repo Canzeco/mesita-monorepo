@@ -57,17 +57,17 @@ export function VisitScreen({ id }: { id: string }) {
   }, [unbilled, visit, router]);
 
   const onBack = () => backToTickets(router, "visits");
-  if (query.isPending) return <TicketLoading title="Visit" onBack={onBack} />;
-  if (query.isError && !visit) return <TicketFailed title="Visit" error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
-  if (!visit) return <TicketGone title="Visit" icon="receipt" what={t("tickets.visit.loadFailed")} action={t("tickets.backToTickets")} onBack={onBack} />;
-  if (unbilled) return <TicketLoading title="Visit" onBack={onBack} />;
+  if (query.isPending) return <TicketLoading title={t("app.label.visit")} onBack={onBack} />;
+  if (query.isError && !visit) return <TicketFailed title={t("app.label.visit")} error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
+  if (!visit) return <TicketGone title={t("app.label.visit")} icon="receipt" what={t("tickets.visit.loadFailed")} action={t("tickets.backToTickets")} onBack={onBack} />;
+  if (unbilled) return <TicketLoading title={t("app.label.visit")} onBack={onBack} />;
   if (phase === "confirming") {
     const slow = visit.updatedAt ? now - Date.parse(visit.updatedAt) > CONFIRM_SLOW_MS : false;
     return (
-      <TicketPage title="Visit" line={visit.place} onBack={onBack} progress={ticketProgress("visit", visit.state.key)} whole>
+      <TicketPage title={t("app.label.visit")} line={visit.place} onBack={onBack} progress={ticketProgress("visit", visit.state.key)} whole>
         <View style={styles.centered} accessibilityLiveRegion="polite">
           <Spinner />
-          <Text role="title">Confirming…</Text>
+          <Text role="title">{t("tickets.label.confirming")}</Text>
           {slow ? <Text role="small" tone="muted" style={styles.center}>{t("pay.guest.slow")}</Text> : null}
         </View>
       </TicketPage>
@@ -92,7 +92,7 @@ export function VisitScreen({ id }: { id: string }) {
         { label: t("pay.strip.bill"), value: visit.bill },
         visit.tipCents > 0
           ? { label: t("tickets.visit.tipPct", { pct: `${tipPct}%` }), value: visit.tip }
-          : { label: "Tip", value: t("tickets.visit.noTip") },
+          : { label: t("tickets.label.tip"), value: t("tickets.visit.noTip") },
       ]
     : [];
   const facts: TicketFact[] = live
@@ -133,7 +133,7 @@ export function VisitScreen({ id }: { id: string }) {
   const lines = live
     ? [t("tickets.visit.billOpen"), clock ? t("tickets.visit.timeLeft", { time: clock }) : null]
     : paid
-      ? [visit.creditCents > 0 ? t("tickets.look.creditsCame", { amount: visit.credit }) : "Paid.", visit.stateNote]
+      ? [visit.creditCents > 0 ? t("tickets.look.creditsCame", { amount: visit.credit }) : t("tickets.label.paid"), visit.stateNote]
       : // NOT PAID: never "nothing was paid" on cash the guest may have handed over (MESITA-4524).
         [visit.cashCents > 0 ? t("pay.guest.notConfirmed") : (visit.stateNote?.replace(". ", ".\n") ?? `${t("pay.guest.nothingPaid")}.`)];
   const buttons: FootButton[] = live
@@ -149,7 +149,7 @@ export function VisitScreen({ id }: { id: string }) {
         : [];
   return (
     <TicketPage
-      title="Visit"
+      title={t("app.label.visit")}
       progress={ticketProgress("visit", visit.state.key)}
       line={visit.place}
       onBack={onBack}
@@ -161,7 +161,7 @@ export function VisitScreen({ id }: { id: string }) {
       {visit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={visit.state} big={empty ? t("tickets.visit.noBill") : m(wholeCents)} lines={lines.filter((line): line is string => !!line)} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={visitEvents(visit)} />
-      {visit.ticket ? <Text role="caption" tone="muted" style={styles.number}>{`Ticket #${visit.ticket}`}</Text> : null}
+      {visit.ticket ? <Text role="caption" tone="muted" style={styles.number}>{t("tickets.label.ticket", { ticket: visit.ticket })}</Text> : null}
       <TicketNumber id={visit.id} label={t("tickets.visit.number")} spoken={t("tickets.visit.copyNumber")} />
     </TicketPage>
   );

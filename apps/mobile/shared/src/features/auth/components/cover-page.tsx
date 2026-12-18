@@ -53,7 +53,7 @@ export function CoverPage({ children, footer, onClose, aboveBar = false, headlin
           <View style={styles.top}>
             <CoverWordmark />
             {onClose ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} style={styles.close}>
                 <Icon strokeWidth={2.25} name="x" size={24} color={colors.onPhoto} />
               </Pressable>
             ) : null}

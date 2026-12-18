@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
-import { checkoutOn, prepayBonuses, PREPAY_TILE_NAMES, VOUCHERS, type PayDoor, type PayPlace } from "../places";
+import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
@@ -95,7 +95,7 @@ export function PlacesScreen({
 
   return (
     <View style={styles.page}>
-      <TaskHeader title={door === "pay" ? t("pay.payBill") : "Buy Credits"} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
+      <TaskHeader title={door === "pay" ? t("pay.payBill") : t("app.label.buyCredits")} line={at ? t("pay.pick.nearYou") : null} back={onBack} />
       <BuyTip line={t("pay.pick.tip")} onPress={door === "pay" ? onBuy : undefined} />
       <TextInput
         value={query}
@@ -155,7 +155,7 @@ export function PlacesScreen({
 function GoogleHit({ hit }: { hit: Suggestion }) {
   const t = useT();
   return (
-    <PlaceBox label={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
+    <PlaceBox label={t("pay.label.mesita", { mainText: hit.mainText, notOn: t("pay.pick.notOn") })}>
       <View style={styles.who}>
         <PlacePhoto place={{ photo: null }} size={48} />
         <View style={styles.name}>
@@ -209,8 +209,8 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
           const pct = bonuses[i] ?? null;
           if (pct === null) {
             return (
-              <View key={key} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${PREPAY_TILE_NAMES[i]}. ${t("pay.pick.notAvailable")}`} style={[styles.voucher, styles.voucherOff]}>
-                <Text role="tileValue" tone="offInk">{PREPAY_TILE_NAMES[i]}</Text>
+              <View key={key} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${prepayTileName(i)}. ${t("pay.pick.notAvailable")}`} style={[styles.voucher, styles.voucherOff]}>
+                <Text role="tileValue" tone="offInk">{prepayTileName(i)}</Text>
                 <Text role="tileLabel" tone="offInk" numberOfLines={1}>{t("pay.pick.notAvailable")}</Text>
               </View>
             );
@@ -223,11 +223,11 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={`${t("pay.pick.buyAt", { place: name })}: ${PREPAY_TILE_NAMES[i]} +${pct}%${price ? `, ${price}` : ""}`}
+              accessibilityLabel={`${t("pay.pick.buyAt", { place: name })}: ${prepayTileName(i)} +${pct}%${price ? `, ${price}` : ""}`}
               onPress={() => onPick(place.place_id, key)}
               style={({ pressed }) => [styles.voucher, styles.voucherOn, pressed && pressedStyle]}
             >
-              <Text role="tileValue" tone="onPrepay">{`${PREPAY_TILE_NAMES[i]} +${pct}%`}</Text>
+              <Text role="tileValue" tone="onPrepay">{`${prepayTileName(i)} +${pct}%`}</Text>
               {price ? <Text role="tileLabel" tone="onPrepay" numberOfLines={1}>{price}</Text> : null}
             </Pressable>
           );

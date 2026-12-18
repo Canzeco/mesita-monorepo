@@ -1,5 +1,6 @@
 /** The numbers the Pay list prints. The server decides them; these only read the fields. */
 
+import i18n from "@/lib/i18n/config";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
 export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
@@ -98,7 +99,7 @@ export function hasCredits(p: PayPlace): boolean {
 }
 
 /** VOUCHERS' order, one name each. */
-export const PREPAY_TILE_NAMES = ["Small", "Big"] as const;
+export const prepayTileName = (i: number): string => i18n.t(i === 0 ? "pay.label.small" : "pay.label.big");
 
 /** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
  *  server flag alone; the cashback column and filter went. */

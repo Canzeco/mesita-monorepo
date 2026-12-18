@@ -56,9 +56,9 @@ async function pick(source: "camera" | "library"): Promise<ImagePicker.ImagePick
 function pickSource(): Promise<"camera" | "library" | null> {
   return new Promise((resolve) => {
     Alert.alert(i18n.t("me.photoSource"), undefined, [
-      { text: "Take Photo", onPress: () => resolve("camera") },
-      { text: "Choose Photo", onPress: () => resolve("library") },
-      { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+      { text: i18n.t("me.label.takePhoto"), onPress: () => resolve("camera") },
+      { text: i18n.t("me.label.choosePhoto"), onPress: () => resolve("library") },
+      { text: i18n.t("app.label.cancel"), style: "cancel", onPress: () => resolve(null) },
     ]);
   });
 }

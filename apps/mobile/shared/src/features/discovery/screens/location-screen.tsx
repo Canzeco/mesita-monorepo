@@ -82,7 +82,7 @@ export function LocationScreen({ onDone, onAdd }: { onDone: () => void; onAdd: (
       <LocationCard title={t("home.location.cardCurrent")} lens={t(SPLIT_POINT_BAR ? "home.location.lensPoint" : "home.location.lensCity")}>
         <LocationRow
           icon="map-pin"
-          title={device === "asking" ? "Locating…" : here ? HERE : "Use my location"}
+          title={device === "asking" ? t("home.label.locating2") : here ? HERE : t("home.label.useMyLocation")}
           line={here && hereName && HELP[device] === undefined ? hereName : t(HELP[device] ?? "home.location.shareHint")}
           alert={HELP[device] !== undefined}
           busy={device === "asking"}

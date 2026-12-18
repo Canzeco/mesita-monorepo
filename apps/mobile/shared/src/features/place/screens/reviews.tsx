@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
-import { useLocale } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { ActionSheetIOS, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { GoogleTile } from "@/components/channel-marks";
@@ -12,14 +12,15 @@ import { colors, radius, space } from "@/theme";
 
 import { EmptyScreen } from "./menu-panel";
 import { usePlaceLink } from "./place-link";
+import i18n from "@/lib/i18n/config";
 
 const PAGE = 5;
 const LONG = 220;
 type Sort = "newest" | "best" | "worst";
 const SORTS: { key: Sort; label: string }[] = [
-  { key: "newest", label: "Newest" },
-  { key: "best", label: "Best" },
-  { key: "worst", label: "Worst" },
+  { key: "newest", get label() { return i18n.t("place.label.newest"); } },
+  { key: "best", get label() { return i18n.t("place.label.best"); } },
+  { key: "worst", get label() { return i18n.t("place.label.worst"); } },
 ];
 
 /** Google's reviews, the web's GoogleReviewsBox (MESITA-6346): the G and
@@ -27,6 +28,7 @@ const SORTS: { key: Sort; label: string }[] = [
  *  split by hairlines, Show more its last row, then Leave a review on
  *  Google as its own white button. No names (MESITA-2916). */
 export function Reviews({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const pt = usePlaceT();
   const locale = useLocale();
   const [now] = useState(() => Date.now());
@@ -50,7 +52,7 @@ export function Reviews({ place }: { place: PlaceDetail }) {
   // The web's native select: the phone's own picker on iPhone; Android steps.
   const pick = () => {
     if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions({ options: [...SORTS.map((o) => o.label), "Cancel"], cancelButtonIndex: SORTS.length }, (index) => {
+      ActionSheetIOS.showActionSheetWithOptions({ options: [...SORTS.map((o) => o.label), t("app.label.cancel")], cancelButtonIndex: SORTS.length }, (index) => {
         const option = SORTS[index];
         if (option) choose(option.key);
       });
@@ -73,7 +75,7 @@ export function Reviews({ place }: { place: PlaceDetail }) {
         <GoogleTile tiny />
         <Text role="caption" tone="muted" style={styles.privacy}>{pt("reviewsNamesHidden")}</Text>
         {sorted.length > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Sort reviews" onPress={pick} hitSlop={14} style={styles.sort}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.sortReviews")} onPress={pick} hitSlop={14} style={styles.sort}>
             <Text role="button">{SORTS.find((o) => o.key === sort)?.label}</Text>
             <Icon name="chevron-down" size={14} strokeWidth={2.5} />
           </Pressable>
@@ -85,7 +87,7 @@ export function Reviews({ place }: { place: PlaceDetail }) {
         ))}
         {shown < sorted.length ? (
           <Pressable accessibilityRole="button" onPress={() => setShown((n) => n + PAGE)} style={[styles.more, styles.rule]}>
-            <Text role="label">Show more</Text>
+            <Text role="label">{t("place.label.showMore")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -96,8 +98,9 @@ export function Reviews({ place }: { place: PlaceDetail }) {
 
 /** Google's yellow for the earned stars, a pale grey for the rest (review-card-parts.tsx). */
 function Stars({ rating }: { rating: number }) {
+  const t = useT();
   return (
-    <View style={styles.stars} accessible accessibilityLabel={`${rating} out of 5 stars`}>
+    <View style={styles.stars} accessible accessibilityLabel={t("place.label.outOf5Stars", { rating })}>
       {[0, 1, 2, 3, 4].map((i) => (
         <Icon key={i} name="star-filled" size={16} strokeWidth={0} color={i < rating ? colors.starOn : colors.starOff} />
       ))}
@@ -106,6 +109,7 @@ function Stars({ rating }: { rating: number }) {
 }
 
 function Quote({ first, rating, date, text }: { first: boolean; rating: number; date: string; text: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const long = text.length > LONG;
   const clamp = long && !open;
@@ -119,7 +123,7 @@ function Quote({ first, rating, date, text }: { first: boolean; rating: number; 
         <Text role="quote" numberOfLines={clamp ? 4 : undefined}>{text}</Text>
         {clamp ? (
           <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.readMore}>
-            <Text role="label">Read more</Text>
+            <Text role="label">{t("place.label.readMore")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -130,11 +134,12 @@ function Quote({ first, rating, date, text }: { first: boolean; rating: number; 
 /** Leave a review: Google opens through the place's ask-first link, as
  *  every other link here (MESITA-6373). */
 function Leave({ url }: { url: string }) {
+  const t = useT();
   const openLink = usePlaceLink();
   return (
     <Pressable accessibilityRole="link" onPress={() => openLink(url)} style={({ pressed }) => [styles.leave, pressed && styles.pressed]}>
       <GoogleTile />
-      <Text role="label">Leave a review on Google</Text>
+      <Text role="label">{t("place.label.leaveAReviewOnGoogle")}</Text>
     </Pressable>
   );
 }

@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
+import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -8,20 +9,21 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
  *  slides in from the right over the whole screen and Back returns to the
  *  page that opened it, Pay or any other. Pay itself is the tab. */
 export default function Layout() {
+  const t = useT();
   return (
     <Stack screenOptions={taskHeaderOptions}>
       {/* Pay Bill's and Buy Credits' lists, and the bill, draw their own header. */}
       <Stack.Screen name="places" options={{ headerShown: false }} />
       <Stack.Screen name="code" options={{ headerShown: false }} />
-      <Stack.Screen name="methods" options={{ title: "Payment methods" }} />
-      <Stack.Screen name="saved-card" options={{ title: "Card" }} />
+      <Stack.Screen name="methods" options={{ title: t("pay.label.paymentMethods") }} />
+      <Stack.Screen name="saved-card" options={{ title: t("app.label.card") }} />
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
-      <Stack.Screen name="bid" options={{ title: "Bid Credits" }} />
-      <Stack.Screen name="bid-how" options={{ title: "How it works" }} />
+      <Stack.Screen name="bid" options={{ title: t("pay.label.bidCredits") }} />
+      <Stack.Screen name="bid-how" options={{ title: t("pay.label.howItWorks") }} />
       {/* Bids are off at launch (MESITA-6839): how bids will work. */}
-      <Stack.Screen name="bid-soon" options={{ title: "Bid Credits" }} />
+      <Stack.Screen name="bid-soon" options={{ title: t("pay.label.bidCredits") }} />
       {/* A friend's gift link (MESITA-5387): the title Send Gift's web page uses. */}
-      <Stack.Screen name="gift/[token]" options={{ title: "Credit from a friend" }} />
+      <Stack.Screen name="gift/[token]" options={{ title: t("pay.label.creditFromAFriend") }} />
     </Stack>
   );
 }

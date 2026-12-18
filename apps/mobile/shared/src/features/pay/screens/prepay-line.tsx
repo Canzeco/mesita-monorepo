@@ -42,7 +42,7 @@ export function PrepayLine({ offer, place, outsideCents }: { offer: BillOfferSta
         </View>
         {view.line ? <Text role="label" tone="danger">{view.line}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !view.canStop }} disabled={!view.canStop} onPress={offer.payInstead} style={styles.link}>
-          <Text role="label" tone={view.canStop ? "ink" : "muted"}>Pay by card instead</Text>
+          <Text role="label" tone={view.canStop ? "ink" : "muted"}>{t("pay.label.payByCardInstead")}</Text>
         </Pressable>
       </View>
     );
@@ -94,6 +94,7 @@ export function PrepayLine({ offer, place, outsideCents }: { offer: BillOfferSta
 
 /** A card from the bottom over the dimmed bill. */
 function PrepaySheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
@@ -102,7 +103,7 @@ function PrepaySheet({ open, title, onClose, children }: { open: boolean; title:
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
           <View style={styles.row}>
             <Text role="payTitle" accessibilityRole="header" style={styles.grow}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
               <Icon strokeWidth={2.25} name="x" size={20} />
             </Pressable>
           </View>

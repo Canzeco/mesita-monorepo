@@ -52,7 +52,7 @@ export function ReservationScreen({ id, ...doors }: { id: string } & Reservation
   const copy = useErrorCopy(query.error);
   if (query.data) return <Ticket row={query.data} {...doors} />;
   return (
-    <TicketPage title="Reservation" onBack={doors.onBack} whole>
+    <TicketPage title={t("bookings.label.reservation")} onBack={doors.onBack} whole>
       {query.isPending ? (
         <PageLoading />
       ) : query.isError ? (
@@ -185,7 +185,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
 
   return (
     <>
-      <TicketPage title="Reservation" progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
+      <TicketPage title={t("bookings.label.reservation")} progress={ticketProgress("reservation", status.key)} line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {awaitingPlace(row, now) && !picked ? <TurnOnPush /> : null}
         {picked ? (

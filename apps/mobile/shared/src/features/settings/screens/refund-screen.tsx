@@ -33,7 +33,7 @@ function RefundView({ refund, account, onCard, onWrite, onReturn, onBack }: {
   const [now] = useState(() => Date.now());
   const view = refundView(refund, account ? account.open : null, now);
   return (
-    <TicketPage title="Refund" progress={ticketProgress("refund", refund.state.key)} line={refund.place} onBack={onBack} links={refund.state.key === "problem" || refund.state.key === "not_recovered" ? [{ label: t("tickets.refund.write"), onPress: onWrite }] : []}>
+    <TicketPage title={t("tickets.label.refund")} progress={ticketProgress("refund", refund.state.key)} line={refund.place} onBack={onBack} links={refund.state.key === "problem" || refund.state.key === "not_recovered" ? [{ label: t("tickets.refund.write"), onPress: onWrite }] : []}>
       {refund.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={refund.state} big={refund.amount} lines={view.lines} facts={[{ label: t("tickets.refund.card"), value: refund.place, onPress: onCard }]} />
       {view.bank && account ? <BankAccountCard account={account} failed={refund.bounced} here={`/tickets/refund?id=${encodeURIComponent(refund.id)}`} words={WORDS} onReturn={onReturn} /> : null}
@@ -53,10 +53,10 @@ export function RefundScreen({ id }: { id: string }) {
     return { refund, hasCard: refund !== null && read.balances.some((b) => b.place_id === refund.placeId) };
   }));
   const bank = useQuery({ queryKey: BANK_ACCOUNT_KEY, queryFn: ({ signal }) => readBankAccount(signal), enabled: !!query.data?.refund });
-  if (query.isPending) return <TicketLoading title="Refund" onBack={onBack} />;
-  if (query.isError && !query.data) return <TicketFailed title="Refund" error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
+  if (query.isPending) return <TicketLoading title={t("tickets.label.refund")} onBack={onBack} />;
+  if (query.isError && !query.data) return <TicketFailed title={t("tickets.label.refund")} error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
   const refund = query.data?.refund;
-  if (!refund) return <TicketGone title="Refund" icon="rotate-ccw" what={t("tickets.refund.gone")} action={t("tickets.backToTickets")} onBack={onBack} />;
+  if (!refund) return <TicketGone title={t("tickets.label.refund")} icon="rotate-ccw" what={t("tickets.refund.gone")} action={t("tickets.backToTickets")} onBack={onBack} />;
   return (
     <RefundView
       refund={refund}

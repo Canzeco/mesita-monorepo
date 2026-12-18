@@ -7,6 +7,7 @@ import { colors, radius, space } from "@/theme";
 
 import { placeWhere, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
+import { useT } from "@/lib/i18n/useT";
 
 /** ONE CARD FOR THE THREE LISTS (Pato, MESITA-7257: "keep standard design"):
  *  Pay Bill, Buy Credits and Gift Credits draw a place in this box, white with
@@ -19,6 +20,7 @@ export function PlaceBox({ children, label }: { children: ReactNode; label?: str
  *  at the right. $0 is plain muted type, never a box (MESITA-5249). `note` says
  *  why the place has no button. */
 export function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
+  const t = useT();
   const cents = place.available_cents ?? 0;
   const where = placeWhere(place);
   return (
@@ -32,7 +34,7 @@ export function Who({ place, name, note }: { place: PayPlace; name: string; note
       </View>
       <View style={styles.credits}>
         <Text role={cents > 0 ? "numeric" : "body"} tone={cents > 0 ? "ink" : "muted"}>{moneyLabel(cents, place.currency ?? "mxn")}</Text>
-        <Text role="small" tone="muted">credits</Text>
+        <Text role="small" tone="muted">{t("pay.label.credits")}</Text>
       </View>
     </View>
   );

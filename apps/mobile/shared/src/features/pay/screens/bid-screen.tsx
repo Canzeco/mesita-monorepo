@@ -60,7 +60,7 @@ export function BidScreen({ againId, onAddCard, onHow, onTicket }: { againId?: s
   const followed = data ? ((followId ? data.bids.find((b) => b.id === followId) : null) ?? liveBid(data.bids)) : null;
   // The header names what is on the screen.
   const navigation = useNavigation();
-  const title = followed?.status === "live" ? t("bids.live.title") : "Bid Credits";
+  const title = followed?.status === "live" ? t("bids.live.title") : t("pay.label.bidCredits");
   useLayoutEffect(() => {
     navigation.setOptions({ title });
   }, [navigation, title]);

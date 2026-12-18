@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 type Props = { title?: string; label: string; onClose: () => void; children: ReactNode };
 
 /** The web's floating window: a card 20 pt in from the edges over the dimmed
  *  screen. Its route is a transparent modal. */
 export function Window({ title, label, onClose, children }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg }]}>
@@ -21,7 +23,7 @@ export function Window({ title, label, onClose, children }: Props) {
             <Text role="strong" style={styles.title}>
               {title}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} style={styles.close}>
               <Icon strokeWidth={2.25} name="x" size={24} />
             </Pressable>
           </View>

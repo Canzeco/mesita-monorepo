@@ -67,7 +67,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
     return (
       <View style={styles.box} testID="keep-in-calendar">
           <Text role="small" tone="danger" accessibilityRole="alert">{t("bookings.calendar.loadFailedTitle")}</Text>
-        <Button label="Try again" kind="secondary" busy={query.isFetching} disabled={query.isFetching} onPress={() => void refetch()} />
+        <Button label={t("app.label.tryAgain")} kind="secondary" busy={query.isFetching} disabled={query.isFetching} onPress={() => void refetch()} />
       </View>
     );
   }

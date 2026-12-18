@@ -137,7 +137,7 @@ export type Facts = {
 function hoursTail(openNow: boolean, when: string | null | undefined): string | null {
   const label = when?.trim();
   if (!label) return null;
-  if (!openNow && /^tomorrow\b/i.test(label)) return "Open tomorrow";
+  if (!openNow && /^tomorrow\b/i.test(label)) return i18n.t("home.label.openTomorrow");
   return openNow ? `until ${label}` : `opens ${label}`;
 }
 
@@ -222,7 +222,7 @@ export function readActiveLocation(raw: string | null): ActiveLocation | null {
   try {
     const v = JSON.parse(raw ?? "null") as Partial<ActiveLocation> | null;
     if (!v || typeof v.lat !== "number" || typeof v.lng !== "number") return null;
-    const name = typeof v.name === "string" ? v.name : "Your location";
+    const name = typeof v.name === "string" ? v.name : i18n.t("home.label.yourLocation");
     return typeof v.savedId === "string" && v.savedId ? { lat: v.lat, lng: v.lng, name, savedId: v.savedId } : { lat: v.lat, lng: v.lng, name };
   } catch {
     return null;

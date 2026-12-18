@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** The Business side's top bar (the web's PhoneTop, MESITA-6327, 6782): the
  *  menu button, the place's name, and the place's photo, which opens Places.
@@ -26,6 +27,7 @@ export function TopBar({
   onMenu: () => void;
   onPlace: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.band, { paddingTop: insets.top }]}>
@@ -33,7 +35,7 @@ export function TopBar({
         <Pressable
           testID="menu-button"
           accessibilityRole="button"
-          accessibilityLabel={news ? `Open menu: ${news}` : "Open menu"}
+          accessibilityLabel={news ? t("app.label.openMenu", { news }) : t("app.label.openMenu2")}
           onPress={onMenu}
           style={({ pressed }) => [styles.menu, pressed && pressedStyle]}
         >

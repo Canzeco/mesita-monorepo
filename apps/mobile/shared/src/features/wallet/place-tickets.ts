@@ -66,7 +66,7 @@ export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
     const refunded = !!e.purchase_id && card.entries.some((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === e.purchase_id);
     out.push({
       key: `b-${e.at}-${i}`,
-      title: "Voucher",
+      title: i18n.t("pay.label.voucher"),
       big: moneyLabel(e.amount_cents + (bonus && !refunded ? bonus.amount_cents : 0), card.currency),
       sign: refunded ? null : "+",
       line: join(
@@ -82,7 +82,7 @@ export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
     if (used.has(e)) return;
     out.push({
       key: `bo-${e.at}-${i}`,
-      title: "Bonus",
+      title: i18n.t("pay.label.bonus"),
       big: moneyLabel(e.amount_cents, card.currency),
       sign: "+",
       line: e.pending ? availableIn(e.available_at, now) : entryDate(e.at),
@@ -104,7 +104,7 @@ export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: numbe
     const at = v.paid_at ?? v.created_at;
     return {
       key: `v-${v.tab_id}`,
-      title: "Visit",
+      title: i18n.t("app.label.visit"),
       big: v.bill_cents != null ? moneyLabel(v.bill_cents + (v.tip_cents ?? 0), v.currency) : i18n.t("tickets.row.waitingBill"),
       sign: null,
       line: entryDate(at),
@@ -127,10 +127,10 @@ export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: numbe
     const at = g.map((e) => e.at).sort()[0] ?? "";
     return {
       key: id ? `p-${id}` : `p-${at}-${i}`,
-      title: "Payment",
+      title: i18n.t("pay.label.payment"),
       big: spent > 0 ? moneyLabel(spent, card.currency) : i18n.t("pay.strip.payment"),
       sign: spent > 0 ? "−" : null,
-      line: join(spent > 0 && "Credits", g.some((e) => e.pending) && i18n.t("tickets.row.pending"), entryDate(at)),
+      line: join(spent > 0 && i18n.t("app.label.credits"), g.some((e) => e.pending) && i18n.t("tickets.row.pending"), entryDate(at)),
       status: catalogStatus("visit", "completed"),
       at,
       path: id ? `/tickets/receipt?id=${encodeURIComponent(id)}` : null,

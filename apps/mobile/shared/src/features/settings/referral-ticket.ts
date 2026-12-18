@@ -95,7 +95,7 @@ export function referralRows(t: T, purchases: PartnerPurchase[], payoutsOpen: bo
     return {
       key: `referral-${p.id}`,
       kind: "referrals",
-      what: "Referral",
+      what: t("tickets.label.referral"),
       title: p.place_name ?? t("mePartners.aPlace"),
       detail: [boughtWords(t, p), Number.isNaN(at.getTime()) ? null : day(at)].filter(Boolean).join(" · "),
       photo: null,

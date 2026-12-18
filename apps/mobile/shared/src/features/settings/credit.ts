@@ -37,7 +37,7 @@ const LABEL_KEY: Record<string, string> = {
 export type CreditFact = { label: string; value: string; strong?: boolean };
 
 export type Credit = {
-  title: "Voucher" | "Bid" | "Credits";
+  title: string;
   place: string;
   placeId: string;
   /** The place's own page (null: the place left). */
@@ -181,7 +181,7 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
   ];
   return {
     ...base(wallet, balance),
-    title: bought?.voucher === "bid" ? "Bid" : "Voucher",
+    title: bought?.voucher === "bid" ? i18n.t("tickets.label.bid") : i18n.t("tickets.label.voucher"),
     state,
     kind,
     big: moneyLabel(kind === "refunded" && refund ? refunded : done ? paid + extra : paid, cur),
@@ -209,7 +209,7 @@ function waiting(wallet: WalletRead, purchase: WalletPurchase, now: number): Cre
     testMode: wallet.test_mode,
     canPay: false,
     canGift: false,
-    title: purchase.voucher === "bid" ? "Bid" : "Voucher",
+    title: purchase.voucher === "bid" ? i18n.t("tickets.label.bid") : i18n.t("tickets.label.voucher"),
     state,
     kind: failed ? "failed" : "processing",
     big: moneyLabel(purchase.amount_cents, cur),
@@ -261,7 +261,7 @@ function line(wallet: WalletRead, balance: WalletBalance, entry: WalletEntry, no
   const shared = base(wallet, balance);
   return {
     ...shared,
-    title: "Credits",
+    title: i18n.t("app.label.credits"),
     state: creditEntryStatus(entry, { gift: gift ?? null, refunded: false, bonusPending: false }),
     kind: "line",
     big: `${out ? "−" : entry.kind === "bonus" || entry.kind === "gift_in" ? "+" : ""}${amount}`,
