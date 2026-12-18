@@ -122,4 +122,4 @@ Viewers are never pushed, except a seat Mesita staff hold. Switches, recipients 
 
 ## Beside the other tickets
 
-How a bid compares with a voucher, a visit and a gift (who starts, who confirms, when money moves, the clock, the fee, how each ends, who is told) is the table in [Tickets](../tickets/README.md#the-four-money-tickets-side-by-side).
+How a bid compares with a voucher, a visit and a gift (who starts, who confirms, when money moves, the clock, the fee, how each ends, who is told) is the table in [Tickets](../tickets/README.md#voucher-bid-visit-and-gift-side-by-side).

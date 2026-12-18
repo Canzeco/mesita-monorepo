@@ -1,6 +1,6 @@
 # Draft contract: Mexico
 
-**Versión 0.3. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-planned-order-not-built).
+**Versión 0.3. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-credit-account.md#the-full-contract-comes-later-not-built).
 
 ## Contrato de Cuenta Commerce de Mesita: México
 
