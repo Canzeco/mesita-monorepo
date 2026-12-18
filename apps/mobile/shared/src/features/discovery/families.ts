@@ -1,37 +1,38 @@
 import { FAMILY_PICTURES } from "@/components/family-pictures";
+import i18n from "@/lib/i18n/config";
 
 // The chips, in the web's order. The keys are the backend's and are never
 // renamed; the pictures are Fluent Emoji Flat. Nearby and Popular stay
 // Search's chips; Home asks them from its top bar (Pato, MESITA-5176).
 
 export const CHIPS = [
-  { key: "near", label: "Nearby", picture: FAMILY_PICTURES.near },
-  { key: "all", label: "Popular", picture: FAMILY_PICTURES.all },
-  { key: "restaurants", label: "Restaurants", picture: FAMILY_PICTURES.restaurants },
-  { key: "coffee", label: "Coffee", picture: FAMILY_PICTURES.coffee },
-  { key: "drinks", label: "Bar", picture: FAMILY_PICTURES.drinks },
-  { key: "breakfast", label: "Breakfast", picture: FAMILY_PICTURES.breakfast },
-  { key: "brunch", label: "Brunch", picture: FAMILY_PICTURES.brunch },
-  { key: "dinner", label: "Dinner", picture: FAMILY_PICTURES.dinner },
-  { key: "quick_bite", label: "Quick", picture: FAMILY_PICTURES.quick_bite },
-  { key: "tacos", label: "Tacos", picture: FAMILY_PICTURES.tacos },
-  { key: "seafood", label: "Seafood", picture: FAMILY_PICTURES.seafood },
-  { key: "asian", label: "Asian", picture: FAMILY_PICTURES.asian },
-  { key: "european", label: "European", picture: FAMILY_PICTURES.european },
-  { key: "fancy", label: "Fancy", picture: FAMILY_PICTURES.fancy },
-  { key: "steak", label: "Steak", picture: FAMILY_PICTURES.steak },
-  { key: "japanese", label: "Japanese", picture: FAMILY_PICTURES.japanese },
-  { key: "american", label: "American", picture: FAMILY_PICTURES.american },
-  { key: "healthy", label: "Healthy", picture: FAMILY_PICTURES.healthy },
-  { key: "italian", label: "Italian", picture: FAMILY_PICTURES.italian },
-  { key: "sushi", label: "Sushi", picture: FAMILY_PICTURES.sushi },
-  { key: "pizza", label: "Pizza", picture: FAMILY_PICTURES.pizza },
-  { key: "burgers", label: "Burgers", picture: FAMILY_PICTURES.burgers },
-  { key: "arabic", label: "Arabic", picture: FAMILY_PICTURES.arabic },
-  { key: "sweet", label: "Dessert", picture: FAMILY_PICTURES.sweet },
-  { key: "night_out", label: "Club", picture: FAMILY_PICTURES.night_out },
-  { key: "fun", label: "Fun", picture: FAMILY_PICTURES.fun },
-  { key: "casino", label: "Casino", picture: FAMILY_PICTURES.casino },
+  { key: "near", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
+  { key: "all", get label() { return i18n.t("home.label.popular"); }, picture: FAMILY_PICTURES.all },
+  { key: "restaurants", get label() { return i18n.t("home.label.restaurants"); }, picture: FAMILY_PICTURES.restaurants },
+  { key: "coffee", get label() { return i18n.t("home.label.coffee"); }, picture: FAMILY_PICTURES.coffee },
+  { key: "drinks", get label() { return i18n.t("home.label.bar"); }, picture: FAMILY_PICTURES.drinks },
+  { key: "breakfast", get label() { return i18n.t("home.label.breakfast"); }, picture: FAMILY_PICTURES.breakfast },
+  { key: "brunch", get label() { return i18n.t("home.label.brunch"); }, picture: FAMILY_PICTURES.brunch },
+  { key: "dinner", get label() { return i18n.t("home.label.dinner"); }, picture: FAMILY_PICTURES.dinner },
+  { key: "quick_bite", get label() { return i18n.t("home.label.quick"); }, picture: FAMILY_PICTURES.quick_bite },
+  { key: "tacos", get label() { return i18n.t("home.label.tacos"); }, picture: FAMILY_PICTURES.tacos },
+  { key: "seafood", get label() { return i18n.t("home.label.seafood"); }, picture: FAMILY_PICTURES.seafood },
+  { key: "asian", get label() { return i18n.t("home.label.asian"); }, picture: FAMILY_PICTURES.asian },
+  { key: "european", get label() { return i18n.t("home.label.european"); }, picture: FAMILY_PICTURES.european },
+  { key: "fancy", get label() { return i18n.t("home.label.fancy"); }, picture: FAMILY_PICTURES.fancy },
+  { key: "steak", get label() { return i18n.t("home.label.steak"); }, picture: FAMILY_PICTURES.steak },
+  { key: "japanese", get label() { return i18n.t("home.label.japanese"); }, picture: FAMILY_PICTURES.japanese },
+  { key: "american", get label() { return i18n.t("home.label.american"); }, picture: FAMILY_PICTURES.american },
+  { key: "healthy", get label() { return i18n.t("home.label.healthy"); }, picture: FAMILY_PICTURES.healthy },
+  { key: "italian", get label() { return i18n.t("home.label.italian"); }, picture: FAMILY_PICTURES.italian },
+  { key: "sushi", get label() { return i18n.t("home.label.sushi"); }, picture: FAMILY_PICTURES.sushi },
+  { key: "pizza", get label() { return i18n.t("home.label.pizza"); }, picture: FAMILY_PICTURES.pizza },
+  { key: "burgers", get label() { return i18n.t("home.label.burgers"); }, picture: FAMILY_PICTURES.burgers },
+  { key: "arabic", get label() { return i18n.t("home.label.arabic"); }, picture: FAMILY_PICTURES.arabic },
+  { key: "sweet", get label() { return i18n.t("home.label.dessert"); }, picture: FAMILY_PICTURES.sweet },
+  { key: "night_out", get label() { return i18n.t("home.label.club"); }, picture: FAMILY_PICTURES.night_out },
+  { key: "fun", get label() { return i18n.t("home.label.fun"); }, picture: FAMILY_PICTURES.fun },
+  { key: "casino", get label() { return i18n.t("home.label.casino"); }, picture: FAMILY_PICTURES.casino },
 ] as const;
 
 export type ChipKey = (typeof CHIPS)[number]["key"];
@@ -56,9 +57,9 @@ export function chipsFor(): readonly Chip[] {
 export const LENSES = [
   // AN ICON BEFORE EACH WORD (Pato, 2026-11-29, MESITA-5177): the pin, the
   // star and the face the chips wore.
-  { key: "nearby", label: "Nearby", picture: FAMILY_PICTURES.near },
-  { key: "popular", label: "Popular", picture: FAMILY_PICTURES.all },
-  { key: "social", label: "Social", picture: FAMILY_PICTURES.social },
+  { key: "nearby", get label() { return i18n.t("home.label.nearby"); }, picture: FAMILY_PICTURES.near },
+  { key: "popular", get label() { return i18n.t("home.label.popular"); }, picture: FAMILY_PICTURES.all },
+  { key: "social", get label() { return i18n.t("home.label.social"); }, picture: FAMILY_PICTURES.social },
 ] as const;
 export type Lens = (typeof LENSES)[number]["key"];
 
@@ -71,7 +72,7 @@ export type Segment = { key: BarKey; label: string; picture: number };
  *  (places) or (nearby and popular) are hidden"). A city reads Places ·
  *  Social; a point Nearby · Popular · Social only while `SPLIT_POINT_BAR`
  *  (below) is true. */
-const PLACES: Segment = { key: "places", label: "Places", picture: FAMILY_PICTURES.every };
+const PLACES: Segment = { key: "places", get label() { return i18n.t("app.label.places"); }, picture: FAMILY_PICTURES.every };
 export const CITY_BAR: readonly Segment[] = [PLACES, LENSES[2]];
 /** ONE LIST WHILE THE CATALOG IS THIN (Pato, 2026-12-14, MESITA-6958:
  *  "since i don't yet have enough places, instead of having nearby and
@@ -94,7 +95,7 @@ export function homeChips(): readonly Chip[] {
     if (c.key === "near") return [];
     // All wears its own flat storefront (MESITA-5184; a line store under
     // MESITA-5183): the ⭐ is Popular's, on the top bar (MESITA-5177).
-    return [c.key === "all" ? { ...c, label: "All", picture: FAMILY_PICTURES.every } : c];
+    return [c.key === "all" ? { ...c, label: i18n.t("home.label.all"), picture: FAMILY_PICTURES.every } : c];
   });
 }
 

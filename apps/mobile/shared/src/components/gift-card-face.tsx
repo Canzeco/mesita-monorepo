@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-nativ
 
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** THE PACKED GIFT CARD (the web's GiftCardFace, MESITA-4333/4352/4371): a
  *  wine-red face wrapped in one gold ribbon down its right third and one
@@ -21,6 +22,7 @@ export function GiftCardFace({
   amount: string;
   accessibilityLabel: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.card} accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
@@ -56,7 +58,7 @@ export function GiftCardFace({
       </View>
       <View>
         <Text role="cover" tone="onInk">{amount}</Text>
-        <Text role="tag" tone="onInkSoft">Gift Card</Text>
+        <Text role="tag" tone="onInkSoft">{t("app.label.giftCard")}</Text>
       </View>
     </View>
   );

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { pressedStyle, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 // THE AMOUNT KEYPAD (the deleted web guest app's AmountKeypad, MESITA-4333): twelve keys, no
 // phone keyboard. `pressKey` is the web's lib/pay-keypad rule: digits after
@@ -23,13 +24,14 @@ export function pressKey(text: string, key: Key): string {
 }
 
 export function AmountKeypad({ onKey }: { onKey: (key: Key) => void }) {
+  const t = useT();
   return (
     <View style={styles.grid}>
       {KEYS.map((key) => (
         <Pressable
           key={key}
           accessibilityRole="button"
-          accessibilityLabel={key === "back" ? "Delete" : key}
+          accessibilityLabel={key === "back" ? t("app.label.delete") : key}
           onPress={() => {
             void Haptics.selectionAsync().catch(() => undefined);
             onKey(key);

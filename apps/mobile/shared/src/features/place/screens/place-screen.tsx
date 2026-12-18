@@ -67,6 +67,7 @@ type Nav = {
 
 const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
 type Tab = (typeof TABS)[number];
+const TAB_WORD = { Overview: "place.tab.overview", Reviews: "place.tab.reviews", Social: "place.tab.social", Menu: "place.tab.menu" } as const;
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const t = useT();
@@ -204,14 +205,14 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
           <View style={styles.actions}>
             {/* Liked is a red heart with a white outline on the grey tile
                 (MESITA-2635, MESITA-4408), never a red tile. */}
-            <Black label={saved ? "Liked" : "Like"} icon="heart" liked={saved} onPress={() => (saved ? setDrop(true) : like())} />
+            <Black label={saved ? t("app.label.liked") : t("app.label.like")} icon="heart" liked={saved} onPress={() => (saved ? setDrop(true) : like())} />
             {/* The folded map, the web's (MESITA-2669): always live, the
                 directions to the place (ProfileActions.tsx, MESITA-6373). */}
-            <Black label="Maps" spoken={t("place.spoken.directions")} icon="map" onPress={maps} />
+            <Black label={t("place.label.maps")} spoken={t("place.spoken.directions")} icon="map" onPress={maps} />
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
-            <Black label="Contact" icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
-            <Black label="Share" icon="share-2" onPress={share} />
-            <Black label="Claim" icon="store" onPress={() => setMoreOpen(claimable)} />
+            <Black label={t("app.label.contact")} icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
+            <Black label={t("place.label.share")} icon="share-2" onPress={share} />
+            <Black label={t("place.label.claim")} icon="store" onPress={() => setMoreOpen(claimable)} />
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -227,7 +228,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
           <View style={styles.tabs}>
             {TABS.map((name) => (
               <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
-                <Text role={tab === name ? "chipBold" : "chip"} tone={tab === name ? "tabActive" : "muted"} style={styles.tabLabel}>{name}</Text>
+                <Text role={tab === name ? "chipBold" : "chip"} tone={tab === name ? "tabActive" : "muted"} style={styles.tabLabel}>{t(TAB_WORD[name])}</Text>
                 {tab === name ? <View style={styles.tabLine} /> : null}
               </Pressable>
             ))}
@@ -264,10 +265,11 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
  *  `loading`: a 16×160 bone where the name goes (PlaceDetailTitle's
  *  skeleton). */
 function TopBar({ title, onBack, loading = false, children }: { title: string; onBack: () => void; loading?: boolean; children?: ReactNode }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.top, { height: 56 + insets.top, paddingTop: insets.top }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.back")} onPress={onBack} style={styles.iconBtn}>
         <Icon strokeWidth={2.25} name="chevron-left" size={24} />
       </Pressable>
       {loading ? (
@@ -289,6 +291,7 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
  *  inert with Overview selected, then Overview's cards: Photos,
  *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {
+  const t = useT();
   const pt = usePlaceT();
   return (
     <View style={styles.screen}>
@@ -328,7 +331,7 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
           <View style={styles.tabs}>
             {TABS.map((name) => (
               <View key={name} accessibilityState={{ disabled: true }} style={styles.tab}>
-                <Text role={name === "Overview" ? "chipBold" : "chip"} tone={name === "Overview" ? "tabActive" : "muted"} style={styles.tabLabel}>{name}</Text>
+                <Text role={name === "Overview" ? "chipBold" : "chip"} tone={name === "Overview" ? "tabActive" : "muted"} style={styles.tabLabel}>{t(TAB_WORD[name])}</Text>
                 {name === "Overview" ? <View style={styles.tabLine} /> : null}
               </View>
             ))}

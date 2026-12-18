@@ -83,12 +83,12 @@ export function CreditScreen({ placeId, entryKey }: { placeId: string; entryKey:
   useEffect(() => {
     if (giftId) router.replace({ pathname: "/tickets/gift", params: { id: giftId } });
   }, [giftId, router]);
-  if (entryKey && (query.isPending || giftId)) return <TicketLoading title="Voucher" onBack={onBack} />;
+  if (entryKey && (query.isPending || giftId)) return <TicketLoading title={t("tickets.label.voucher")} onBack={onBack} />;
   if (query.isError && !query.data) {
-    return <TicketFailed title="Voucher" what={t("tickets.credit.loadFailed")} error={query.error} onBack={onBack} onRetry={() => void refetch()} />;
+    return <TicketFailed title={t("tickets.label.voucher")} what={t("tickets.credit.loadFailed")} error={query.error} onBack={onBack} onRetry={() => void refetch()} />;
   }
   if (!query.data) {
-    return <TicketGone title="Voucher" icon="percent" what={t("tickets.credit.gone")} line={t("tickets.moved")} action={t("tickets.backToTickets")} onBack={onBack} />;
+    return <TicketGone title={t("tickets.label.voucher")} icon="percent" what={t("tickets.credit.gone")} line={t("tickets.moved")} action={t("tickets.backToTickets")} onBack={onBack} />;
   }
   return <Body credit={query.data} onBack={onBack} />;
 }

@@ -225,7 +225,7 @@ export function toWallet(answer: WalletRead): Wallet {
     gifts: answer.gifts,
     cards: answer.balances.map((b) => ({
       placeId: b.place_id,
-      name: b.place?.name ?? "A Mesita place",
+      name: b.place?.name ?? i18n.t("pay.label.aMesitaPlace"),
       photo: b.place?.photo ?? null,
       currency: b.currency,
       balanceCents: b.balance_cents,

@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space, text, tracking, weight } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 // THE WEB'S PAGE HEADER, DRAWN (Pato, 2026-11-28, MESITA-5102: "Use Mesita
 // own components for both bottom menu and headers"). Copied from
@@ -53,11 +54,12 @@ function Header({
   onBack: (() => void) | null;
   right?: ReactNode;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + space.sm }, title ? styles.rule : null]}>
       <View style={styles.side}>
-        {onBack ? <HeaderButton icon="chevron-left" label="Back" onPress={onBack} /> : <View style={styles.spacer} />}
+        {onBack ? <HeaderButton icon="chevron-left" label={t("app.label.back")} onPress={onBack} /> : <View style={styles.spacer} />}
       </View>
       <Text role="heading" numberOfLines={1} style={styles.title} accessibilityRole="header">
         {title}

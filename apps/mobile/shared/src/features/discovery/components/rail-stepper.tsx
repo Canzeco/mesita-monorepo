@@ -5,16 +5,18 @@ import { Text } from "@/components/text";
 import { colors, radius, shadow, text, weight } from "@/theme";
 
 import { PAGE_INSET } from "../search-map";
+import { useT } from "@/lib/i18n/useT";
 
 /** The web's RailStepper (MESITA-5325): a small white glass box above the card (MESITA-5329, white since MESITA-6977). */
 export function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
+  const t = useT();
   return (
     <View style={styles.stepper} testID="rail-stepper">
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous place" disabled={at <= 1} onPress={() => onStep(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("home.label.previousPlace")} disabled={at <= 1} onPress={() => onStep(-1)} style={[styles.stepArrow, at <= 1 && styles.stepOff]}>
         <Icon strokeWidth={2.5} name="chevron-left" size={14} color={colors.ink} />
       </Pressable>
       <Text style={styles.stepCount}>{`${at}/${of}`}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next place" disabled={at >= of} onPress={() => onStep(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("home.label.nextPlace")} disabled={at >= of} onPress={() => onStep(1)} style={[styles.stepArrow, at >= of && styles.stepOff]}>
         <Icon strokeWidth={2.5} name="chevron-right" size={14} color={colors.ink} />
       </Pressable>
     </View>

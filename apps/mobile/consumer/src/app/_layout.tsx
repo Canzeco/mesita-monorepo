@@ -29,6 +29,7 @@ import { startReporting } from "@/lib/report";
 import { useStripeReturn } from "@/lib/stripe";
 import { useToast } from "@/lib/toast";
 import { followUpdates } from "@/lib/updates";
+import i18n from "@/lib/i18n/config";
 
 export { RouteError as ErrorBoundary };
 
@@ -49,7 +50,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   categories: WINDOW,
   // Stripe's card sheet over the page that asked (MESITA-7181).
   "add-card": WINDOW,
-  ask: { title: "Memo" },
+  ask: { get title() { return i18n.t("app.label.memo"); } },
   // Its own pages since MESITA-6940, each drawing its header.
   location: { headerShown: false },
   // Signed out, sign-in is the whole app (MESITA-6842): a page, not a modal.
@@ -58,7 +59,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   suspended: { headerShown: false },
   // A new account owes its profile before anything else (MESITA-6842); the
   // screen has its own Sign out.
-  onboarding: { title: "About you", headerBackVisible: false, gestureEnabled: false },
+  onboarding: { get title() { return i18n.t("app.label.aboutYou"); }, headerBackVisible: false, gestureEnabled: false },
   place: { headerShown: false },
   // Pay's pages and Tickets stand above the tabs (MESITA-7135).
   pay: { headerShown: false },

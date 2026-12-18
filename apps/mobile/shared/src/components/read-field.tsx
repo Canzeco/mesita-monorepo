@@ -5,6 +5,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** A read-only field (web-business ui/manage ReadField): the label, an
  *  "auto" lock when Mesita fills it, and the value, boxed or plain, with a
@@ -26,6 +27,7 @@ export function ReadField({
   trailing?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
@@ -35,10 +37,10 @@ export function ReadField({
             {label}
           </Text>
           {auto ? (
-            <View style={styles.auto} accessibilityLabel="filled by Mesita">
+            <View style={styles.auto} accessibilityLabel={t("app.label.filledByMesita")}>
               <Icon name="lock" size={12} color={colors.muted} />
               <Text role="caption" tone="muted">
-                auto
+                {t("app.label.auto")}
               </Text>
             </View>
           ) : null}
@@ -54,7 +56,9 @@ export function ReadField({
 }
 
 /** "Open ↗": a web address, a phone, a mail; a bare host gets https://. */
-export function OpenLink({ href, label = "Open" }: { href: string; label?: string }) {
+export function OpenLink({ href, label: given }: { href: string; label?: string }) {
+  const t = useT();
+  const label = given ?? t("app.label.open");
   const url = /^(https?:|tel:|mailto:|sms:)/i.test(href) ? href : `https://${href}`;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`${label} ${href}`} hitSlop={8} onPress={() => void Linking.openURL(url).catch(() => undefined)} style={styles.inline}>
@@ -67,7 +71,9 @@ export function OpenLink({ href, label = "Open" }: { href: string; label?: strin
 }
 
 /** Copy an id; "Copied" for 1.2 s. A refused clipboard says nothing. */
-export function CopyButton({ value, label = "Copy" }: { value: string; label?: string }) {
+export function CopyButton({ value, label: given }: { value: string; label?: string }) {
+  const t = useT();
+  const label = given ?? t("app.label.copy");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -77,14 +83,14 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={copied ? "Copied" : `${label} ${value}`}
+      accessibilityLabel={copied ? t("app.label.copied") : `${label} ${value}`}
       hitSlop={8}
       onPress={() => void Clipboard.setStringAsync(value).then(() => setCopied(true), () => undefined)}
       style={styles.inline}
     >
       <Icon name={copied ? "check" : "copy"} size={14} color={copied ? colors.statusGreenInk : colors.muted} />
       <Text role="tag" tone="muted">
-        {copied ? "Copied" : label}
+        {copied ? t("app.label.copied") : label}
       </Text>
     </Pressable>
   );

@@ -316,7 +316,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
     return (
       <View style={styles.none} testID="empty-state">
         <View style={styles.gate}>
-          <Button label="Choose location" icon="map-pin" onPress={onChooseLocation} />
+          <Button label={t("home.label.chooseLocation")} icon="map-pin" onPress={onChooseLocation} />
         </View>
       </View>
     );
@@ -576,7 +576,7 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                   {t("search.areaFailed")}
                 </Text>
               </View>
-              <SmallButton label="Try again" icon="rotate-cw" filled onPress={() => void map.refetch()} />
+              <SmallButton label={t("app.label.tryAgain")} icon="rotate-cw" filled onPress={() => void map.refetch()} />
             </View>
           ) : null}
         </SearchHeader>

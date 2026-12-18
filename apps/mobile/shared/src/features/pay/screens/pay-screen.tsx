@@ -132,7 +132,7 @@ export function PayScreen({
         ) : null}
         <View style={styles.pair} onLayout={(e) => setCreditHeight(e.nativeEvent.layout.height)}>
           <CreditTile
-            title="Buy Credits"
+            title={t("app.label.buyCredits")}
             line={t("pay.tile.prepay")}
             wash={colors.prepayWash}
             ink="prepayInk"
@@ -154,7 +154,7 @@ export function PayScreen({
           ) : null}
           <CreditTile
             testID="gift-credits"
-            title="Gift Credits"
+            title={t("pay.label.giftCredits")}
             line={t("pay.tile.gift")}
             wash={colors.giftWash}
             ink="giftInk"
@@ -167,7 +167,7 @@ export function PayScreen({
             MESITA-7232): the colors together on top, the grey below. */}
         <View style={styles.pair}>
           <MethodTile focused={focused} onPress={onMethod} />
-          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
+          <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title={t("app.label.tickets")} onPress={onTickets} />
         </View>
         <View style={styles.box}>
           {/* The title heads the box; with no credit it sits in the middle

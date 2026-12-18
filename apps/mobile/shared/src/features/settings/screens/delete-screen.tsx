@@ -37,9 +37,9 @@ export function DeleteScreen() {
         const unpaid = unpaidRefund(err);
         if (unpaid) {
           Alert.alert(t("me.delete.unpaidTitle"), t("me.delete.unpaidBody", { amount: unpaid.amount }), [
-            { text: "Keep my account", style: "cancel" },
-            ...(unpaid.refundIds.length > 0 ? [{ text: "See my Refund", onPress: () => router.push(refundPath(unpaid.refundIds) as Href) }] : []),
-            { text: "Delete account", style: "destructive", onPress: () => close(true) },
+            { text: t("settings.label.keepMyAccount"), style: "cancel" },
+            ...(unpaid.refundIds.length > 0 ? [{ text: t("settings.label.seeMyRefund"), onPress: () => router.push(refundPath(unpaid.refundIds) as Href) }] : []),
+            { text: t("app.label.deleteAccount"), style: "destructive", onPress: () => close(true) },
           ]);
           return;
         }
@@ -50,8 +50,8 @@ export function DeleteScreen() {
   };
   const ask = () =>
     Alert.alert(t("me.delete.askTitle"), t("me.delete.askBody", { amount: labels.join(" + ") }), [
-      { text: "Keep my account", style: "cancel" },
-      { text: "Delete account", style: "destructive", onPress: () => close() },
+      { text: t("settings.label.keepMyAccount"), style: "cancel" },
+      { text: t("app.label.deleteAccount"), style: "destructive", onPress: () => close() },
     ]);
   return (
     <ScrollView contentContainerStyle={styles.page}>
@@ -59,7 +59,7 @@ export function DeleteScreen() {
         <Text key={label} role="title">{label}</Text>
       ))}
       <Text role="body">{t("me.delete.body")}</Text>
-      <Button label="Delete account" kind="danger" busy={busy} onPress={ask} />
+      <Button label={t("app.label.deleteAccount")} kind="danger" busy={busy} onPress={ask} />
     </ScrollView>
   );
 }

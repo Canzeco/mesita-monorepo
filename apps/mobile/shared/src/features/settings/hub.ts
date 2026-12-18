@@ -207,7 +207,7 @@ function paymentTicket(
     state: catalogStatus("visit", "completed"),
     headline: spent ? `−${money(credits, cur)}` : i18n.t("pay.strip.payment"),
     line: [
-      spent ? "Credits" : null,
+      spent ? i18n.t("app.label.credits") : null,
       takenBack > 0 ? i18n.t("tickets.row.takenBack", { amount: `−${money(takenBack, cur)}` }) : null,
       givenBack > 0 ? i18n.t("tickets.row.givenBack", { amount: `+${money(givenBack, cur)}` }) : null,
       group.some((e) => e.pending) ? i18n.t("tickets.row.pending") : null,

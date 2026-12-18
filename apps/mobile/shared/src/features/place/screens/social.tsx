@@ -26,7 +26,7 @@ const BLOCKED = {
   no_birth_year: "home.social.blocked.no_birth_year",
 } as const;
 
-const VERB = { saved: "liked", viewed: "viewed" } as const;
+const DID = { saved: "place.label.likedThisPlace", viewed: "place.label.viewedThisPlace" } as const;
 
 
 /** Who viewed and liked this place. The links live on Contact.
@@ -62,7 +62,7 @@ export function Social({ placeId }: { placeId: string }) {
       <View style={[styles.card, styles.failed]}>
         <Text role="small" tone="muted" style={styles.centerText}>{t("place.social.loadFailed")}</Text>
         <View style={styles.hug}>
-          <Button label="Try again" onPress={() => void query.refetch()} />
+          <Button label={t("app.label.tryAgain")} onPress={() => void query.refetch()} />
         </View>
       </View>
     );
@@ -120,7 +120,7 @@ export function Social({ placeId }: { placeId: string }) {
           <View style={styles.words}>
             <Text role="quote" numberOfLines={2}>
               <Text role="quote" style={styles.name}>{item.name}</Text>
-              {` ${VERB[item.kind]} this place`}
+              {` ${t(DID[item.kind])}`}
             </Text>
             <View style={styles.when}>
               <Icon name="clock" size={12} strokeWidth={2.25} color={colors.muted} />
@@ -142,7 +142,7 @@ export function Social({ placeId }: { placeId: string }) {
             onPress={() => void query.fetchNextPage()}
             style={({ pressed }) => [styles.more, query.isFetchingNextPage && styles.busy, pressed && pressedSoft]}
           >
-            <Text role="label">{query.isFetchingNextPage ? "Loading…" : "Show more"}</Text>
+            <Text role="label">{query.isFetchingNextPage ? t("place.label.loading") : t("place.label.showMore")}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -6,6 +6,7 @@ import { placeMoneyFrom, placeRowToDetail, type ResolvedTag } from "@/generated/
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 import { rememberCreatedPlace } from "./created";
+import i18n from "@/lib/i18n/config";
 
 /** The web's place profile, from the same row, and its slug for a shared
  *  link. Null when the server says it is gone. */
@@ -174,7 +175,7 @@ const activitySchema = z
       .catch(null),
   })
   .transform((row): PlaceActivity => ({
-    name: row.person?.name?.trim() || "Guest",
+    name: row.person?.name?.trim() || i18n.t("place.label.guest"),
     kind: row.kind,
     at: row.at,
     avatarUrl: row.person?.avatarUrl || null,

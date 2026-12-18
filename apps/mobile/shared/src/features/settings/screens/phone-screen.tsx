@@ -128,17 +128,17 @@ function PhoneCard({ profile }: { profile: Profile }) {
   return (
     <>
       <Hero>
-        <Text role="title" numberOfLines={1} style={styles.center}>{phone ?? "No phone yet"}</Text>
+        <Text role="title" numberOfLines={1} style={styles.center}>{phone ?? t("settings.label.noPhoneYet")}</Text>
         {phone ? <PhonePill verified={verified} /> : null}
       </Hero>
 
-      {mode === "view" && !phone ? <Button label="Add phone" onPress={() => setMode("edit")} /> : null}
+      {mode === "view" && !phone ? <Button label={t("settings.label.addPhone")} onPress={() => setMode("edit")} /> : null}
 
       {mode === "view" && phone ? (
         <SettingsGroup>
-          {!verified ? <SettingsRow icon="shield-check" label="Verify" onPress={() => setMode("verify")} /> : null}
-          <SettingsRow icon="pencil" label="Change" onPress={() => setMode("edit")} />
-          <SettingsRow icon="trash-2" label="Remove" onPress={() => void (busy ? null : write(null))} />
+          {!verified ? <SettingsRow icon="shield-check" label={t("settings.label.verify")} onPress={() => setMode("verify")} /> : null}
+          <SettingsRow icon="pencil" label={t("settings.label.change")} onPress={() => setMode("edit")} />
+          <SettingsRow icon="trash-2" label={t("app.label.remove")} onPress={() => void (busy ? null : write(null))} />
         </SettingsGroup>
       ) : null}
 
@@ -163,8 +163,8 @@ function PhoneCard({ profile }: { profile: Profile }) {
                 style={styles.input}
               />
             </View>
-            <Button label="Save" pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
-            <Button label="Cancel" kind="grey" pill disabled={busy} onPress={close} />
+            <Button label={t("settings.label.save")} pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
+            <Button label={t("app.label.cancel")} kind="grey" pill disabled={busy} onPress={close} />
           </View>
         </SettingsGroup>
       ) : null}
@@ -182,7 +182,8 @@ function PhoneCard({ profile }: { profile: Profile }) {
 
 /** The web's pill: green Verified, amber Not verified. */
 function PhonePill({ verified }: { verified: boolean }) {
-  return <StatusBox status={verified ? { label: "Verified", tone: "green" } : { label: "Not verified", tone: "amber" }} />;
+  const t = useT();
+  return <StatusBox status={verified ? { label: t("settings.label.verified"), tone: "green" } : { label: t("settings.label.notVerified"), tone: "amber" }} />;
 }
 
 /** Auth texts a 6-digit code to the saved number; the typed code makes it the
@@ -249,7 +250,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
       </Text>
       {sent && !confirmed ? (
         <TextInput
-          accessibilityLabel={`${OTP_LENGTH}-digit code`}
+          accessibilityLabel={t("settings.label.digitCode", { digits: OTP_LENGTH })}
           value={code}
           onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, OTP_LENGTH))}
           placeholder="123456"
@@ -265,10 +266,10 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
       ) : null}
       {error ? <Text role="small" tone="danger">{error}</Text> : null}
       {confirmed ? (
-        <Button label="Try again" pill busy={loading} onPress={() => void reread()} />
+        <Button label={t("app.label.tryAgain")} pill busy={loading} onPress={() => void reread()} />
       ) : (
         <Button
-          label={sent ? "Verify" : "Text me the code"}
+          label={sent ? t("settings.label.verify") : t("settings.label.textMeTheCode")}
           pill
           busy={loading}
           disabled={sent && code.length !== OTP_LENGTH}
@@ -283,7 +284,7 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
           onPress={() => void send()}
         />
       ) : null}
-      <Button label="Not now" kind="quiet" disabled={loading} onPress={onDone} />
+      <Button label={t("settings.label.notNow")} kind="quiet" disabled={loading} onPress={onDone} />
     </View>
   );
 }

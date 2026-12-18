@@ -8,6 +8,7 @@ import { useMeNews } from "@/features/notifications";
 import { useT } from "@/lib/i18n/useT";
 import { CONSUMER_TABS, type ConsumerTabId } from "@/lib/route-map";
 import { report } from "@/lib/report";
+import i18n from "@/lib/i18n/config";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -19,10 +20,10 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 // CONSUMER_TABS below, so a tab added, dropped or reordered in one place
 // fails loudly here.
 const CHROME: Record<ConsumerTabId, TabItem> = {
-  home: { route: "(home)", label: "Home", icon: "mark" },
-  search: { route: "search", label: "Search", icon: "search" },
-  pay: { route: "pay", label: "Pay", icon: "qr" },
-  me: { route: "me", label: "Me", icon: "user" },
+  home: { route: "(home)", get label() { return i18n.t("app.label.home"); }, icon: "mark" },
+  search: { route: "search", get label() { return i18n.t("app.label.search"); }, icon: "search" },
+  pay: { route: "pay", get label() { return i18n.t("app.label.pay"); }, icon: "qr" },
+  me: { route: "me", get label() { return i18n.t("app.label.me"); }, icon: "user" },
 };
 
 for (const tab of CONSUMER_TABS) {
@@ -101,13 +102,14 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
 }
 
 export default function TabsLayout() {
+  const t = useT();
   return (
     <Tabs
       backBehavior="firstRoute"
       tabBar={(props) => <Bar {...props} />}
       screenOptions={{ headerShown: false, animation: "none" }}
     >
-      <Tabs.Screen name="(home)" />
+      <Tabs.Screen name={t("app.label.home2")} />
       <Tabs.Screen name="search" />
       <Tabs.Screen name="pay" />
       <Tabs.Screen name="me" />

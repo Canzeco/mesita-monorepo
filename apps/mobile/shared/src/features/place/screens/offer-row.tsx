@@ -124,7 +124,7 @@ export function OfferRow({
           >
             <Icon strokeWidth={2.25} name={table?.confirmed ? "check" : "calendar-check"} size={18} color={colors.onInk} />
             <Text role="button" tone="onInk" numberOfLines={1}>
-              {table ? (alone && table.when ? `${table.label} · ${table.when}` : table.label) : "Reserve"}
+              {table ? (alone && table.when ? `${table.label} · ${table.when}` : table.label) : t("app.label.reserve")}
             </Text>
           </Pressable>
         ) : null}
@@ -136,7 +136,7 @@ export function OfferRow({
             style={({ pressed }) => [styles.button, styles.buyButton, pressed && pressedSoft]}
           >
             <Icon strokeWidth={2.25} name="tag" size={18} color={colors.onPrepay} />
-            <Text role="button" style={{ color: colors.onPrepay }} numberOfLines={1}>Buy Credits</Text>
+            <Text role="button" style={{ color: colors.onPrepay }} numberOfLines={1}>{t("app.label.buyCredits")}</Text>
           </Pressable>
         ) : null}
         {onPayBill ? (
@@ -148,12 +148,12 @@ export function OfferRow({
         {bidLive ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Bid Credits: name an amount and let places compete with a bonus"
+            accessibilityLabel={t("place.label.bidCreditsNameAnAmountAnd")}
             onPress={onBid}
             style={({ pressed }) => [styles.button, styles.bidButton, pressed && pressedSoft]}
           >
             <Icon strokeWidth={2.25} name="hand-coins" size={18} color={colors.onBid} />
-            <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>Bid Credits</Text>
+            <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>{t("place.label.bidCredits")}</Text>
           </Pressable>
         ) : null}
       </View>

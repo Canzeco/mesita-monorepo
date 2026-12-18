@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, disabledOpacity, pressedStyle, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 export type TaskHeaderProps = {
   /** What it is: "Pay Bill", "Voucher". */
@@ -41,13 +42,14 @@ export type TaskHeaderProps = {
  *      right={<Text role="taskClock">8:52</Text>} steps={{ names, at: 3, spoken }} />
  */
 export function TaskHeader({ title, line, onLine, back, leave, right, steps, progress, inSheet }: TaskHeaderProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }]}>
       <View style={styles.row}>
         <View style={styles.side}>
           {back ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.back")} onPress={back} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
               <Icon name="chevron-left" size={24} strokeWidth={2} />
             </Pressable>
           ) : leave ? (

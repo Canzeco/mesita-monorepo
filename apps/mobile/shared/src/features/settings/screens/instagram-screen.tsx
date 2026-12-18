@@ -124,9 +124,9 @@ export function InstagramScreen() {
   const remove = () => {
     if (!current) return;
     Alert.alert(t("me.instagram.removeTitle", { handle: current }), t("me.instagram.removeBody"), [
-      { text: "Cancel", style: "cancel" },
+      { text: t("app.label.cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("app.label.remove"),
         style: "destructive",
         onPress: () => {
           setRemoving(true);
@@ -163,14 +163,14 @@ export function InstagramScreen() {
             />
             {current ? <Text role="small" tone="muted">{t("me.instagram.newHandle", { handle: current })}</Text> : null}
             {said ? <Text role="small" tone="danger">{said}</Text> : null}
-            <Button label={busy ? "Saving…" : current ? "Save" : "Continue"} busy={busy} disabled={handle.trim().length < 1} onPress={save} />
+            <Button label={busy ? t("app.label.saving") : current ? t("settings.label.save") : t("settings.label.continue")} busy={busy} disabled={handle.trim().length < 1} onPress={save} />
             {current ? (
               <View style={styles.pair}>
                 <View style={styles.half}>
-                  <Button label="Cancel" kind="grey" onPress={() => setEditing(false)} />
+                  <Button label={t("app.label.cancel")} kind="grey" onPress={() => setEditing(false)} />
                 </View>
                 <View style={styles.half}>
-                  <Button label="Remove" kind="grey" busy={removing} onPress={remove} />
+                  <Button label={t("app.label.remove")} kind="grey" busy={removing} onPress={remove} />
                 </View>
               </View>
             ) : null}
@@ -208,14 +208,14 @@ export function InstagramScreen() {
           </View>
         </View>
         <View style={styles.hueWords}>
-          <Text role="small" tone="onInk">Your Instagram</Text>
+          <Text role="small" tone="onInk">{t("settings.label.yourInstagram")}</Text>
           <Text role="title" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{`@${current}`}</Text>
         </View>
       </View>
       <View style={styles.card}>
-        <Row icon="pencil" label="Change handle" onPress={() => setEditing(true)} />
+        <Row icon="pencil" label={t("settings.label.changeHandle")} onPress={() => setEditing(true)} />
         {photo ? <PhotoRow handle={photo.instagramHandle ?? ""} state={photo.instagramPhotoState} /> : null}
-        <Row icon="trash-2" label="Remove Instagram" danger busy={removing} onPress={remove} />
+        <Row icon="trash-2" label={t("settings.label.removeInstagram")} danger busy={removing} onPress={remove} />
       </View>
       {/* Why Mesita asks for it (Pato, MESITA-7402). */}
       <View style={styles.why}>
@@ -247,7 +247,7 @@ export function InstagramScreen() {
           </Pressable>
           <Text role="small" tone="muted">{t("me.instagram.pasteCode", { account: claim.account, handle: claim.handle })}</Text>
           <Button
-            label="Send my code on Instagram"
+            label={t("settings.label.sendMyCodeOnInstagram")}
             icon="send"
             onPress={() => {
               if (!claim.link) return;
@@ -263,7 +263,7 @@ export function InstagramScreen() {
         </View>
       ) : !proved ? (
         <>
-          {live ? <Button label="Verify" busy={busy} onPress={start} /> : null}
+          {live ? <Button label={t("settings.label.verify")} busy={busy} onPress={start} /> : null}
         </>
       ) : null}
       {problemLine ? <Text role="small" tone="danger" style={styles.under}>{problemLine}</Text> : null}

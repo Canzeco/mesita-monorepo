@@ -15,6 +15,7 @@ import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { colors, radius, searchMapStyle, shadow, space, weight } from "@/theme";
 import { usePlaceLink } from "./place-link";
+import i18n from "@/lib/i18n/config";
 
 /** A boxed section, titled, white on the grey page (box.tsx; MESITA-5111). */
 function Box({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -53,6 +54,7 @@ export function Overview({ place, distance = null, photo, onPhoto }: { place: Pl
  *  pill dots on the photo's top, "n / m" at its top right (1 / 1 too,
  *  MESITA-3532), a tap on a side third pages. */
 function Photos({ photos, photo, onPhoto }: { photos: string[]; photo: number; onPhoto: (index: number) => void }) {
+  const t = useT();
   const [side, setSide] = useState(0);
   const track = useRef<ComponentRef<typeof ScrollView>>(null);
   const page = (direction: -1 | 1) => {
@@ -61,7 +63,7 @@ function Photos({ photos, photo, onPhoto }: { photos: string[]; photo: number; o
     onPhoto(next);
   };
   return (
-    <Box title="Photos">
+    <Box title={t("place.label.photos")}>
       <View style={[styles.carousel, side ? { height: side } : null]} onLayout={(e) => setSide(e.nativeEvent.layout.width)}>
         {side ? (
           <ScrollView
@@ -76,8 +78,8 @@ function Photos({ photos, photo, onPhoto }: { photos: string[]; photo: number; o
         ) : null}
         {photos.length > 1 ? (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" onPress={() => page(-1)} style={[styles.zone, styles.zoneLeft]} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Next photo" onPress={() => page(1)} style={[styles.zone, styles.zoneRight]} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.previousPhoto")} onPress={() => page(-1)} style={[styles.zone, styles.zoneLeft]} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.nextPhoto")} onPress={() => page(1)} style={[styles.zone, styles.zoneRight]} />
             <View pointerEvents="none" style={styles.dots}>
               {photos.map((uri, index) => <View key={`${uri}-${index}`} style={[styles.dot, index === photo && styles.dotOn]} />)}
             </View>
@@ -102,18 +104,19 @@ function presentationText(text: string): string {
 }
 
 function Presentation({ text }: { text: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const body = presentationText(text);
   if (!body) return null;
   const folded = body.length > FOLD_OVER && !open;
   return (
-    <Box title="Presentation">
+    <Box title={t("place.label.presentation")}>
       {/* The text in its own grey panel (AboutBox.tsx, MESITA-3435). */}
       <View style={[styles.panel, styles.aboutPanel, !folded && styles.aboutOpen]}>
         <Text role="prose" numberOfLines={folded ? 6 : undefined}>{body}</Text>
         {folded ? (
           <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.inlineButton}>
-            <Text role="label">Show more</Text>
+            <Text role="label">{t("place.label.showMore")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -123,7 +126,7 @@ function Presentation({ text }: { text: string }) {
 
 function uberUrl(place: PlaceDetail): string {
   const drop: Record<string, string | number> = {
-    addressLine1: place.name.trim() || "Destination",
+    addressLine1: place.name.trim() || i18n.t("place.label.destination"),
     addressLine2: place.address.trim(),
   };
   if (typeof place.lat === "number" && Number.isFinite(place.lat) && typeof place.lng === "number" && Number.isFinite(place.lng)) {
@@ -144,7 +147,7 @@ function Location({ place, distance }: { place: PlaceDetail; distance: number | 
   if (!place.address && !hasCoords && !place.reviews_maps.google_maps_url) return null;
   const maps = place.reviews_maps.google_maps_url ?? `https://maps.google.com/?q=${encodeURIComponent(place.address)}`;
   return (
-    <Box title="Location" right={distance != null ? formatDistanceKm(distance) : undefined}>
+    <Box title={t("place.label.location")} right={distance != null ? formatDistanceKm(distance) : undefined}>
       {/* The map first, 144pt, a tap through to Google Maps; the address
           under it; then Google Maps and Ask Uber side by side, each with
           its own mark (location-hours.tsx, MESITA-2688). */}
@@ -178,7 +181,7 @@ function Location({ place, distance }: { place: PlaceDetail; distance: number | 
         </Pressable>
         <Pressable accessibilityRole="link" onPress={() => openLink(uberUrl(place))} style={({ pressed }) => [styles.placeButton, pressed && styles.pressed]}>
           <UberBadge height={16} />
-          <Text role="label" numberOfLines={1}>Ask Uber</Text>
+          <Text role="label" numberOfLines={1}>{t("place.label.askUber")}</Text>
         </Pressable>
       </View>
     </Box>
@@ -197,6 +200,7 @@ function weekdayThere(tz: string): string {
 const rangeAmPm = (range: string) => range.replace(/\d{1,2}:\d{2}/g, (time) => toAmPm(time));
 
 function Hours({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const today = place.timezone ? weekdayThere(place.timezone) : "";
   const until = place.open_now ? place.closes_at : place.opens_at;
   // In the guest's language (MESITA-5954): "Abierto hasta las 11:00 PM",
@@ -210,11 +214,11 @@ function Hours({ place }: { place: PlaceDetail }) {
         : pt(open ? "stateOpen" : "stateClosed")
       : null;
   const rows = [
-    ...(now ? [{ key: "now", day: "Now", range: now, now: true }] : []),
+    ...(now ? [{ key: "now", day: t("place.label.now"), range: now, now: true }] : []),
     ...place.hours_table.map((row) => ({ key: row.day, day: row.day, range: row.range, now: false })),
   ];
   return (
-    <Box title="Hours">
+    <Box title={t("place.label.hours")}>
       {/* The week in the grey panel, a hairline between rows, Now first
           with a clock, green open, red closed (location-hours.tsx). */}
       <View style={[styles.panel, styles.listPanel]}>
@@ -226,7 +230,7 @@ function Hours({ place }: { place: PlaceDetail }) {
               {row.now ? (
                 <View style={styles.nowLabel}>
                   <Icon name="clock" size={16} strokeWidth={2} color={colors.muted} />
-                  <Text role="small" tone="muted">Now</Text>
+                  <Text role="small" tone="muted">{t("place.label.now")}</Text>
                 </View>
               ) : (
                 <Text role={on ? "label" : "small"} tone={on ? "ink" : "muted"}>{row.day}</Text>
@@ -259,7 +263,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const featured = days.find((day) => day.day === selected) ?? days[0];
   const bars = featured.bars.filter((value) => Number.isFinite(value));
   return (
-    <Box title="Popular times" right={t("place.popular.fromGoogle")}>
+    <Box title={t("place.label.popularTimes")} right={t("place.popular.fromGoogle")}>
       <View style={styles.sorts}>
         {days.map((day) => {
           const on = day.day === featured.day;
@@ -291,14 +295,15 @@ function scoreNumber(value: number | null | undefined, digits = 2): string {
 }
 
 function Stats({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: "Mesita Views", n: stats.viewed, icon: "eye" as const },
-    { key: "saved", label: "Mesita Likes", n: stats.saved, icon: "heart" as const },
+    { key: "viewed", label: t("place.label.mesitaViews"), n: stats.viewed, icon: "eye" as const },
+    { key: "saved", label: t("place.label.mesitaLikes"), n: stats.saved, icon: "heart" as const },
   ];
   return (
-    <Box title="Stats">
+    <Box title={t("place.label.stats")}>
       <View style={styles.pair}>
         {cells.map((cell) => (
           <View key={cell.key} style={styles.stat}>
@@ -315,21 +320,22 @@ function Stats({ place }: { place: PlaceDetail }) {
 }
 
 function Score({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const score = place.score;
   if (!score) return null;
   const rows: { key: string; label: string; value: string; strong?: boolean }[] = [
-    { key: "proximity", label: "Proximity", value: scoreNumber(score.proximity) },
+    { key: "proximity", label: t("place.label.proximity"), value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Google", value: scoreNumber(score.popularity) },
-    { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
+    { key: "premier", label: t("place.label.premier"), value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [
-          { key: "timing", label: "Timing", value: `×${scoreNumber(score.timing)}` },
+          { key: "timing", label: t("place.label.timing"), value: `×${scoreNumber(score.timing)}` },
         ]
       : []),
-    { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },
+    { key: "final", label: t("place.label.final"), value: scoreNumber(score.final), strong: true },
   ];
   return (
-    <Box title="Score">
+    <Box title={t("place.label.score")}>
       <View>
         {rows.map((row, index) => (
           <View key={row.key} style={[styles.listRow, index > 0 && styles.listRule, index === 0 && styles.listFirst, index === rows.length - 1 && styles.listLast]}>
@@ -343,11 +349,12 @@ function Score({ place }: { place: PlaceDetail }) {
 }
 
 function Tags({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const familyLabels = new Set(place.families.map((row) => row.label.trim().toLowerCase()));
   const tags = place.tags.filter((tag) => !familyLabels.has(tag.label.trim().toLowerCase()));
   if (place.families.length === 0 && tags.length === 0) return null;
   return (
-    <Box title="Tags">
+    <Box title={t("place.label.tags")}>
       <View style={styles.tags}>
         {/* A family wears its bundled picture, the chips' own, never the
             emoji as text: iOS drew one of those as "?" (MESITA-6322). */}
@@ -396,15 +403,16 @@ function isBookingPage(key: "opentable" | "ubereats", url: string): boolean {
  *  arrow on every link that leaves the app. Phone · Website · WhatsApp ·
  *  Instagram · Facebook · OpenTable · Uber Eats · Google Maps. */
 function Links({ place }: { place: PlaceDetail }) {
+  const t = useT();
   const openLink = usePlaceLink();
   // grid-cols-2 gap-2: each button half the row less the gap, so an odd
   // last one stays half wide (MESITA-6373).
   const [row, setRow] = useState(0);
   const half = row ? (row - space.sm) / 2 : undefined;
   const channels: { key: string; label: string; mark: ReactNode; url: string }[] = [];
-  if (place.phone) channels.push({ key: "phone", label: "Phone", mark: <Icon name="phone" size={16} strokeWidth={2} color={colors.emerald} />, url: `tel:${place.phone.replace(/\s+/g, "")}` });
+  if (place.phone) channels.push({ key: "phone", label: t("app.label.phone"), mark: <Icon name="phone" size={16} strokeWidth={2} color={colors.emerald} />, url: `tel:${place.phone.replace(/\s+/g, "")}` });
   const { website_url, whatsapp_url, instagram_url, facebook_url } = place.channels;
-  if (website_url && isHttps(website_url)) channels.push({ key: "website", label: "Website", mark: <Icon name="globe" size={16} strokeWidth={2} color={colors.website} />, url: website_url });
+  if (website_url && isHttps(website_url)) channels.push({ key: "website", label: t("place.label.website"), mark: <Icon name="globe" size={16} strokeWidth={2} color={colors.website} />, url: website_url });
   if (whatsapp_url && isHttps(whatsapp_url)) channels.push({ key: "whatsapp", label: "WhatsApp", mark: <WhatsAppChannelMark size={16} />, url: whatsapp_url });
   if (instagram_url && isHttps(instagram_url)) channels.push({ key: "instagram", label: "Instagram", mark: <InstagramLogo size={16} />, url: instagram_url });
   if (facebook_url && isHttps(facebook_url)) channels.push({ key: "facebook", label: "Facebook", mark: <FacebookLogo size={16} />, url: facebook_url });
@@ -415,7 +423,7 @@ function Links({ place }: { place: PlaceDetail }) {
   if (mapsUrl && isHttps(mapsUrl)) channels.push({ key: "maps", label: "Google Maps", mark: <GoogleG size={16} />, url: mapsUrl });
   if (channels.length === 0) return null;
   return (
-    <Box title="Links">
+    <Box title={t("place.label.links")}>
       <View style={styles.links} onLayout={(e) => setRow(e.nativeEvent.layout.width)}>
         {channels.map((channel) => (
           <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => openLink(channel.url)} style={({ pressed }) => [styles.placeButton, styles.linkButton, half ? { width: half } : null, pressed && styles.pressed]}>

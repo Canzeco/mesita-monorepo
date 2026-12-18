@@ -75,7 +75,7 @@ function MemberClaim({ token }: { token: string }) {
     );
   }
   const gift = look.data;
-  const name = gift.placeName ?? "this place";
+  const name = gift.placeName ?? t("pay.label.thisPlace");
   const placeId = claimed?.placeId ?? gift.placeId;
 
   const take = () => {
@@ -99,7 +99,7 @@ function MemberClaim({ token }: { token: string }) {
     body = (
       <>
         <GiftFace name={name} photo={null} amount={moneyLabel(claimed.amountCents, claimed.currency)} />
-        <Text role="title">{moneyLabel(claimed.amountCents, claimed.currency)} is yours</Text>
+        <Text role="title">{moneyLabel(claimed.amountCents, claimed.currency)}{" "}{t("pay.label.isYours")}</Text>
         <Text role="small" tone="muted">{t("pay.claim.taken", { place: name })}</Text>
         {claimed.placeId ? (
           <Button label={t("pay.claim.openCard")} onPress={() => router.replace({ pathname: "/wallet/place/[id]", params: { id: claimed.placeId! } })} />
@@ -112,7 +112,7 @@ function MemberClaim({ token }: { token: string }) {
     body = (
       <>
         <Text role="small" accessibilityRole="alert">{claimError}</Text>
-        {claimFinal ? null : <Button label={busy ? "Taking…" : "Take the credit"} busy={busy} onPress={take} />}
+        {claimFinal ? null : <Button label={busy ? t("pay.label.taking") : t("pay.label.takeTheCredit")} busy={busy} onPress={take} />}
       </>
     );
   } else if (gift.yours || gift.status === "claimed") {
@@ -138,7 +138,7 @@ function MemberClaim({ token }: { token: string }) {
         <GiftFace name={name} photo={null} amount={amount} />
         <Text role="title">{amount}</Text>
         <Text role="small" tone="muted">{t("pay.send.fromFriend", { place: name })}</Text>
-        <Button label={busy ? "Taking…" : "Take the credit"} busy={busy} onPress={take} />
+        <Button label={busy ? t("pay.label.taking") : t("pay.label.takeTheCredit")} busy={busy} onPress={take} />
       </>
     );
   }
@@ -148,7 +148,7 @@ function MemberClaim({ token }: { token: string }) {
       {body}
       {placeId && !claimed ? (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/place/[id]", params: { id: placeId } })}>
-          <Text role="label" tone="muted">{`Open ${name}`}</Text>
+          <Text role="label" tone="muted">{t("pay.label.open", { name })}</Text>
         </Pressable>
       ) : null}
     </Frame>

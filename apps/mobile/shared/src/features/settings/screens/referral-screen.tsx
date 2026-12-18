@@ -39,7 +39,7 @@ function Body({ purchase: p, payoutsOpen, testMode, onBack }: { purchase: Partne
     ...(p.state === "paid" ? [{ what: t("mePartners.eventArrived"), when: at(p.paid_at) }] : [{ what: t("mePartners.eventNext"), state: "next" as const }]),
   ].filter((event) => !(p.state === "void" && event.state === "next"));
   return (
-    <TicketPage title="Referral" line={p.place_name} progress={referralProgress(t, p.state, payoutsOpen)} onBack={onBack}>
+    <TicketPage title={t("settings.label.referral")} line={p.place_name} progress={referralProgress(t, p.state, payoutsOpen)} onBack={onBack}>
       {testMode ? <Text role="small">{t("mePartners.testMode")}</Text> : null}
       <TicketCard status={referralStatus(t, p.state, payoutsOpen)} big={money(p.commission_cents)} lines={[t(referralLine(p.state, payoutsOpen))]} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={events} />
@@ -54,14 +54,14 @@ export function ReferralScreen({ id }: { id: string }) {
   const onBack = () => (router.canGoBack() ? router.back() : router.replace("/me/partners"));
   const standing = usePartnerStanding(true);
   const list = useQuery({ queryKey: PARTNER_PURCHASES_KEY, queryFn: ({ signal }) => listPartnerPurchases(signal) });
-  if (list.isPending || standing.isPending) return <TicketLoading title="Referral" onBack={onBack} />;
+  if (list.isPending || standing.isPending) return <TicketLoading title={t("settings.label.referral")} onBack={onBack} />;
   if (!list.data || !standing.data) {
-    return <TicketFailed title="Referral" error={list.error ?? standing.error} onBack={onBack} onRetry={() => void Promise.all([list.refetch(), standing.refetch()])} />;
+    return <TicketFailed title={t("settings.label.referral")} error={list.error ?? standing.error} onBack={onBack} onRetry={() => void Promise.all([list.refetch(), standing.refetch()])} />;
   }
   const ready = list.data.kind === "ready" ? list.data.data : null;
   const purchase = ready?.purchases.find((p) => p.id === id);
   if (!ready || !purchase) {
-    return <TicketGone title="Referral" icon="megaphone" what={t("mePartners.ticketGone")} action={t("mePartners.backToReferrals")} onBack={onBack} />;
+    return <TicketGone title={t("settings.label.referral")} icon="megaphone" what={t("mePartners.ticketGone")} action={t("mePartners.backToReferrals")} onBack={onBack} />;
   }
   return <Body purchase={purchase} payoutsOpen={standing.data.on && standing.data.standing.payoutsOpen} testMode={ready.testMode} onBack={onBack} />;
 }

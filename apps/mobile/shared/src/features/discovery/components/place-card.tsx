@@ -10,6 +10,7 @@ import { colors, leading, motion, radius, text, tracking, weight } from "@/theme
 import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
 import { LikesBar } from "./likes-bar";
 import { ScoreLabel, type Rank } from "./score-label";
+import { useT } from "@/lib/i18n/useT";
 
 type Props = {
   place: CatalogPlace;
@@ -54,6 +55,7 @@ const STEP = 8;
  * catch their own taps.
  */
 export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
+  const t = useT();
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
@@ -81,7 +83,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={google ? `Create ${place.name} on Mesita` : i18n.t("place.spoken.open", { place: place.name })}
+        accessibilityLabel={google ? t("home.label.createOnMesita", { name: place.name }) : i18n.t("place.spoken.open", { place: place.name })}
         accessibilityState={{ disabled: google && !onGenerate }}
         disabled={google && !onGenerate}
         onPress={open}
@@ -157,7 +159,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {map && facts.open && facts.distance ? <Text role="small">·</Text> : null}
               {map && facts.open ? (
                 <Text role="small" numberOfLines={1}>
-                  {facts.open.now ? "Open" : "Closed"}
+                  {facts.open.now ? t("app.label.open") : t("home.label.closed")}
                 </Text>
               ) : null}
             </View>
@@ -165,7 +167,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {facts.open && !map ? (
             <View style={styles.line}>
               <Icon strokeWidth={2} name="clock" size={14} color={colors.ink} />
-              <Text role="small">{facts.open.now ? "Open" : "Closed"}</Text>
+              <Text role="small">{facts.open.now ? t("app.label.open") : t("home.label.closed")}</Text>
               {facts.open.when ? (
                 <Text role="small" numberOfLines={1} style={styles.shrink} testID="place-hours">{`· ${facts.open.when}`}</Text>
               ) : null}
@@ -202,18 +204,18 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {onGenerate && google ? (
             <View style={styles.actions}>
-              <CardButton icon="sparkles" label="Add" spoken={`Add ${place.name} to Mesita`} onPress={onGenerate} />
+              <CardButton icon="sparkles" label={t("home.label.add")} spoken={`Add ${place.name} to Mesita`} onPress={onGenerate} />
             </View>
           ) : (
             <View style={styles.actions}>
               <CardButton
                 icon={saved ? "heart-filled" : "heart"}
-                label={saved ? "Liked" : "Like"}
+                label={saved ? t("app.label.liked") : t("app.label.like")}
                 spoken={i18n.t(saved ? "place.spoken.unfavorite" : "place.spoken.favorite", { place: place.name })}
                 onPress={onSave}
                 on={saved}
               />
-              <CardButton icon="share-2" label="Share" spoken={`Share ${place.name}`} onPress={onShare} />
+              <CardButton icon="share-2" label={t("home.label.share")} spoken={`Share ${place.name}`} onPress={onShare} />
             </View>
           )}
         </View>
@@ -231,7 +233,7 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
     <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, black && styles.black, styles.flex, styles.snug]}>
       <Icon strokeWidth={2} name="calendar-check" size={14} color={colors.onInk} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.shrink]}>
-        {table ? table.label : "Reserve"}
+        {table ? table.label : i18n.t("app.label.reserve")}
       </Text>
     </Pressable>
   );

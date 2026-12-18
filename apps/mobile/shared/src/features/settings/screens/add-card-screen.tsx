@@ -124,11 +124,11 @@ export function AddCardScreen({ onSaved, onClose }: Props) {
 
   if (phase.kind === "failed") {
     return (
-      <Window title="Add card" label="Add card" onClose={onClose}>
+      <Window title={t("settings.label.addCard")} label={t("settings.label.addCard")} onClose={onClose}>
         <View style={styles.failed} accessibilityLiveRegion="polite">
           <Text style={styles.center}>{t(phase.line, { max: MAX_SAVED_CARDS })}</Text>
           <Button
-            label="Retry"
+            label={t("settings.label.retry")}
             pill
             onPress={() => {
               setPhase({ kind: "loading" });

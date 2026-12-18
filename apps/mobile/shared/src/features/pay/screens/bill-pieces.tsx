@@ -56,7 +56,7 @@ export function QrBox({ code, failed, credits, onRetry }: { code: PayCode | null
       <Text role="payTitle" tone="onPayBill" style={styles.center}>{t("pay.code.showWaiter")}</Text>
       <View style={[styles.qr, { minHeight: size + 32, width: size + 32 }]}>
         {code ? (
-          <View accessible accessibilityRole="image" accessibilityLabel="Your Mesita QR">
+          <View accessible accessibilityRole="image" accessibilityLabel={t("pay.label.yourMesitaQr")}>
             <QRCode value={code.url} size={size} color={colors.ink} backgroundColor={colors.paper} />
           </View>
         ) : failed ? (
@@ -236,7 +236,7 @@ function receiptOf(bill: GuestBill, card: string | null, t: ReturnType<typeof us
       { label: t("pay.code.rowTip"), value: money(bill.tipCents) },
     ],
     paid: [
-      ...(credits > 0 ? [{ label: "Credits", value: money(credits) }] : []),
+      ...(credits > 0 ? [{ label: t("app.label.credits"), value: money(credits) }] : []),
       ...(outside > 0 ? [{ label: bill.tender === "card" ? (card ?? t("pay.bill.card")) : t("pay.bill.atTable"), value: money(outside) }] : []),
     ],
   };
@@ -248,7 +248,7 @@ export function receiptText(bill: GuestBill, card: string | null, t: ReturnType<
   const row = (l: { label: string; value: string }) => `${l.label}: ${l.value}`;
   return [
     `Mesita · ${bill.place.name ?? t("pay.code.aPlace")}`,
-    `Paid ${r.total}${r.when ? ` · ${r.when}` : ""}`,
+    t("pay.label.paid", { total: r.total, when: r.when ? ` · ${r.when}` : "" }),
     ...r.lines.map(row),
     `${t("pay.bill.paidWith")}: ${r.paid.map((l) => `${l.label} ${l.value}`).join(" + ")}`,
   ].join("\n");
@@ -264,7 +264,7 @@ export function PaidPage({ bill, card, left }: { bill: GuestBill; card: string |
     <View style={[styles.box, styles.receipt]} accessibilityLiveRegion="polite">
       <View style={[styles.centered, styles.tight]}>
         <View style={styles.paid}>
-          <Text role="paySmall" tone="onPay">Paid</Text>
+          <Text role="paySmall" tone="onPay">{t("pay.label.paid2")}</Text>
         </View>
         <Text role="payHuge" numberOfLines={1} adjustsFontSizeToFit style={styles.center}>{r.total}</Text>
         {r.when ? <Text role="small" tone="muted" style={styles.center}>{r.when}</Text> : null}

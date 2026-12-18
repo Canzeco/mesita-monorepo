@@ -191,8 +191,8 @@ export function ReserveScreen({
       if (!dirty || sent || !event.data?.action) return;
       event.preventDefault();
       Alert.alert(t("bookings.reserve.discardTitle"), undefined, [
-        { text: "Keep editing", style: "cancel" },
-        { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(event.data!.action as never) },
+        { text: t("bookings.label.keepEditing"), style: "cancel" },
+        { text: t("bookings.label.discard"), style: "destructive", onPress: () => navigation.dispatch(event.data!.action as never) },
       ]);
     }) as never);
     return () => sub();
@@ -318,10 +318,10 @@ export function ReserveScreen({
   }
 
   const header = (bar: boolean) => (
-    <TaskHeader title="Reserve" line={placeName} leave={{ label: "Cancel", onPress: leave }} steps={bar ? stepsOf(steps.map((s) => t(STEP_LABEL[s])), at + 1) : null} />
+    <TaskHeader title={t("app.label.reserve")} line={placeName} leave={{ label: t("app.label.cancel"), onPress: leave }} steps={bar ? stepsOf(steps.map((s) => t(STEP_LABEL[s])), at + 1) : null} />
   );
   const day = options.find((option) => option.iso === draft.date);
-  const dayLabel = day ? (day.weekday === "Today" ? "Today" : `${day.weekday} ${day.day}`) : "";
+  const dayLabel = day ? (day.weekday === t("bookings.label.today") ? t("bookings.label.today") : `${day.weekday} ${day.day}`) : "";
   const asked = `${[dayLabel, draft.time && slotClock(draft.time)].filter(Boolean).join(", ")} · ${t("bookings.reserve.party", { count: party })}`;
 
   if (existing) {
@@ -332,8 +332,8 @@ export function ReserveScreen({
         foot={
           <TaskFoot
             buttons={[
-              { label: "Change it", kind: "reserve", onPress: () => onReschedule(existing.id) },
-              { label: "Cancel it", kind: "line", onPress: () => onOpenReservation(existing.id) },
+              { label: t("bookings.label.changeIt"), kind: "reserve", onPress: () => onReschedule(existing.id) },
+              { label: t("bookings.label.cancelIt"), kind: "line", onPress: () => onOpenReservation(existing.id) },
             ]}
           />
         }
@@ -410,7 +410,7 @@ export function ReserveScreen({
         <TaskFoot
           back={back ? { spoken: t("bookings.reserve.backTo", { step: t(STEP_LABEL[steps[at - 1]]) }), onPress: back } : null}
           wrong={wrong}
-          buttons={[button(), ...(MESITA_ONE_ON && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: "See your plan", kind: "line" as const, onPress: onSeePlan }] : [])]}
+          buttons={[button(), ...(MESITA_ONE_ON && wrong && error === RESERVATION_LIMIT_MESSAGE ? [{ label: t("bookings.label.seeYourPlan"), kind: "line" as const, onPress: onSeePlan }] : [])]}
         />
       }
     >

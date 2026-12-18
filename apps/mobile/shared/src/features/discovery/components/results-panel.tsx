@@ -8,6 +8,7 @@ import { colors, radius, shadow } from "@/theme";
 import type { Suggestion } from "../api";
 import { AddPlaceRow } from "./add-place-row";
 import { useT } from "@/lib/i18n/useT";
+import i18n from "@/lib/i18n/config";
 
 type Props = {
   rows: Suggestion[];
@@ -47,7 +48,7 @@ export function ResultsPanel(props: Props) {
                 {error}
               </Text>
             </View>
-            <SmallButton label="Try again" icon="rotate-cw" onPress={props.onRetry} />
+            <SmallButton label={t("app.label.tryAgain")} icon="rotate-cw" onPress={props.onRetry} />
           </View>
         ) : null}
         {settled && rows.length === 0 ? (
@@ -79,21 +80,21 @@ export function ResultsPanel(props: Props) {
 function locationTypeLabel(type: string | null): string {
   switch (type) {
     case "locality":
-      return "City";
+      return i18n.t("home.label.city");
     case "administrative_area_level_1":
-      return "State";
+      return i18n.t("home.label.state");
     case "administrative_area_level_2":
-      return "Region";
+      return i18n.t("home.label.region");
     case "country":
-      return "Country";
+      return i18n.t("home.label.country");
     case "postal_code":
-      return "Postal code";
+      return i18n.t("home.label.postalCode");
     case "neighborhood":
     case "sublocality":
     case "sublocality_level_1":
-      return "Neighborhood";
+      return i18n.t("home.label.neighborhood");
     default:
-      return "Location";
+      return i18n.t("home.label.location");
   }
 }
 
@@ -134,13 +135,13 @@ function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolea
       {location ? null : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={row.onMesita ? `Open ${row.mainText}` : `Create ${row.mainText} on Mesita`}
+          accessibilityLabel={row.onMesita ? t("home.label.open", { mainText: row.mainText }) : t("home.label.createOnMesita2", { mainText: row.mainText })}
           onPress={onAction}
           style={({ pressed }) => [styles.action, row.onMesita ? styles.open : styles.generate, pressed && styles.actionPressed]}
         >
           {row.onMesita ? null : <Icon strokeWidth={2.25} name="sparkles" size={14} color={colors.paper} />}
           <Text role="button" tone={row.onMesita ? "ink" : "paper"}>
-            {row.onMesita ? "Open" : "Add"}
+            {row.onMesita ? t("app.label.open") : t("home.label.add")}
           </Text>
         </Pressable>
       )}

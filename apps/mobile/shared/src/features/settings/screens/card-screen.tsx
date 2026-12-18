@@ -100,9 +100,9 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
   const askRemove = (id: string, title: string) => {
     if (removing) return;
     Alert.alert(t("me.methods.removeTitle", { card: title }), t("me.methods.addAgain"), [
-      { text: "Cancel", style: "cancel" },
+      { text: t("app.label.cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("app.label.remove"),
         style: "destructive",
         onPress: () => {
           setRemoving(id);
@@ -138,7 +138,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
       {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
       <View style={styles.box}>
         {cards.map((card, at) => {
-          const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
+          const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : t("app.label.card");
           const title = `${brand} ···· ${card.last4}`;
           const exp = card.expired ? t("me.methods.expired") : card.exp ? t("me.methods.expires", { date: card.exp }) : "";
           return (
@@ -155,7 +155,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
               trailing={
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${title}`}
+                  accessibilityLabel={t("settings.label.remove", { title })}
                   accessibilityState={{ busy: removing === card.id, disabled: removing !== null }}
                   disabled={removing !== null}
                   onPress={() => askRemove(card.id, title)}
@@ -170,7 +170,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
         {full ? null : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add card"
+            accessibilityLabel={t("settings.label.addCard")}
             onPress={onAddCard}
             style={({ pressed }) => [styles.row, styles.pad, cards.length > 0 && styles.line, pressed && pressedStyle]}
             testID="add-card"
@@ -178,7 +178,7 @@ export function CardScreen({ onAddCard }: { onAddCard: () => void }) {
             <View style={[styles.mark, styles.plus]}>
               <Icon name="plus" size={18} strokeWidth={2.25} color={colors.onInk} />
             </View>
-            <Text role="strong" style={styles.grow}>Add card</Text>
+            <Text role="strong" style={styles.grow}>{t("settings.label.addCard")}</Text>
             <Icon name="chevron-right" size={18} strokeWidth={2} color={colors.muted} />
           </Pressable>
         )}

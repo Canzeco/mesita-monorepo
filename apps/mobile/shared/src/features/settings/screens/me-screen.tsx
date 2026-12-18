@@ -21,6 +21,7 @@ import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
+import i18n from "@/lib/i18n/config";
 
 
 export type MeState =
@@ -54,15 +55,15 @@ type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: Icon
  *  a guest signs in, never a cell or a Profile row (MESITA-7216).
  *  Referrals is the one box under the grid. */
 const ME_TILES: readonly Tile[] = [
-  { key: "onProfile", label: "Profile", icon: "user" },
+  { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
-  { key: "onSaved", label: "Liked", icon: "heart" },
-  { key: "onReservations", label: "Reservations", icon: "calendar-check" },
-  { key: "onTickets", label: "Tickets", icon: "ticket" },
-  { key: "onNotifications", label: "Notifications", icon: "bell" },
-  { key: "onBusiness", label: "Business", icon: "store" },
-  { key: "onFeedback", label: "Feedback", icon: "message-square" },
-  { key: "onSettings", label: "Settings", icon: "settings" },
+  { key: "onSaved", get label() { return i18n.t("app.label.liked"); }, icon: "heart" },
+  { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
+  { key: "onTickets", get label() { return i18n.t("app.label.tickets"); }, icon: "ticket" },
+  { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
+  { key: "onBusiness", get label() { return i18n.t("settings.label.business"); }, icon: "store" },
+  { key: "onFeedback", get label() { return i18n.t("settings.label.feedback"); }, icon: "message-square" },
+  { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
 
 /** A cell's signals (components/count-bubble.tsx): what is new, red; and what
@@ -144,7 +145,7 @@ export function MeView({
                 one back. No photo shows the name's initial, never a ghost. */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={addPhoto.uploading ? "Adding your photo" : "Change profile photo"}
+              accessibilityLabel={addPhoto.uploading ? t("settings.label.addingYourPhoto") : t("settings.label.changeProfilePhoto")}
               disabled={addPhoto.uploading}
               onPress={() => void addPhoto.open()}
               style={({ pressed }) => [styles.avatarButton, pressed && pressedStyle]}
@@ -167,7 +168,7 @@ export function MeView({
             </Pressable>
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={`Profile: ${name}`}
+              accessibilityLabel={t("settings.label.profile2", { name })}
               onPress={nav?.onProfile}
               style={({ pressed }) => [styles.heroRow, pressed && pressedStyle]}
             >
@@ -175,7 +176,7 @@ export function MeView({
             </Pressable>
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={handle ? `Instagram: @${handle}` : "Connect Instagram"}
+              accessibilityLabel={handle ? t("settings.label.instagram", { handle }) : t("settings.label.connectInstagram")}
               onPress={nav?.onInstagram}
               style={({ pressed }) => [styles.heroRow, !handle && styles.connect, pressed && pressedStyle]}
             >
@@ -184,7 +185,7 @@ export function MeView({
               {handle ? null : <InstagramWash />}
               <Icon strokeWidth={2.25} name="instagram" size={18} color={handle ? colors.ink : colors.onInk} />
               <Text role="strong" tone={handle ? "ink" : "onInk"} numberOfLines={1} style={styles.shrink}>
-                {handle ? `@${handle}` : "Connect Instagram"}
+                {handle ? `@${handle}` : t("settings.label.connectInstagram")}
               </Text>
               {/* Verified (✓) or Not verified (grey ?), MESITA-5296/5341. */}
               {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} /> : null}
@@ -221,12 +222,12 @@ export function MeView({
             <Pressable
               testID="me-referrals"
               accessibilityRole="button"
-              accessibilityLabel={`Referrals. ${t("mePartners.earn")} 50%`}
+              accessibilityLabel={t("settings.label.referrals50", { earn: t("mePartners.earn") })}
               onPress={nav?.onPartners}
               style={({ pressed }) => [styles.card, pressed && pressedStyle]}
             >
               <View style={styles.cardText}>
-                <Text role="label" tone="muted">Referrals</Text>
+                <Text role="label" tone="muted">{t("settings.label.referrals")}</Text>
                 <Text role="title" tone="ink" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
               </View>
               <View style={styles.go}>

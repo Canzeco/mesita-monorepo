@@ -53,7 +53,7 @@ app  →  features  →  components · theme · lib · generated
 - Imports only go down. A route imports a screen from `features/<name>/screens/` (or the feature's `index.ts`). A route file holds no logic and may not import `components`, `lib` or `generated`; layouts and Expo Router's `+` files may, for chrome and providers.
 - A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
 - Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `social`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports neither app's routes.
-- `components` imports only `theme`; never a feature, `lib/supabase` or a query.
+- `components` imports only `theme` and the catalog's `lib/i18n/useT.ts`, for the words a part says itself (Back, Close, Try again); never a feature, `lib/supabase` or a query.
 - `theme.ts` imports only `design-tokens.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
 

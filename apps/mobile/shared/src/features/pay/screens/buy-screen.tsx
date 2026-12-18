@@ -331,7 +331,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
           <>
             {walletButton}
             <Button
-              label={phase === "waiting" ? "Confirming…" : total ? t("pay.offer.payAmount", { amount: moneyLabel(total.price_cents, currency) }) : "Pay"}
+              label={phase === "waiting" ? t("pay.label.confirming") : total ? t("pay.offer.payAmount", { amount: moneyLabel(total.price_cents, currency) }) : t("app.label.pay")}
               busy={busy}
               disabled={!line || !onSale}
               onPress={() => void pay()}
@@ -347,7 +347,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
         ) : (
           <>
             {walletButton}
-            <Button label="Add a card" onPress={() => router.push("/add-card")} />
+            <Button label={t("pay.label.addACard")} onPress={() => router.push("/add-card")} />
           </>
         )
       }
@@ -355,13 +355,13 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
       {money?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <View style={styles.panel}>
         <Text role="small" tone="muted">{detail.data.name}</Text>
-        <Text role="title">{`${qty > 1 ? `${qty} × ` : ""}${name || "Credits"}`}</Text>
+        <Text role="title">{`${qty > 1 ? `${qty} × ` : ""}${name || t("app.label.credits")}`}</Text>
         {total ? (
           <>
             <Text role="body">{`${prepaySplitWords(total, currency, locale)}.`}</Text>
             <View style={styles.rows}>
-              <Row label="You pay" value={moneyLabel(total.price_cents, currency)} />
-              <Row label="You get" value={moneyLabel(total.credit_cents, currency)} />
+              <Row label={t("pay.label.youPay")} value={moneyLabel(total.price_cents, currency)} />
+              <Row label={t("pay.label.youGet")} value={moneyLabel(total.credit_cents, currency)} />
             </View>
           </>
         ) : (
@@ -379,7 +379,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
             <Icon name="card" size={20} />
             <Text role="label" style={styles.flex}>{`${card.data.brand.toUpperCase()} •••• ${card.data.last4}`}</Text>
             <Pressable accessibilityRole="button" onPress={() => router.push("/pay/methods")} style={styles.change}>
-              <Text role="label">Change</Text>
+              <Text role="label">{t("pay.label.change")}</Text>
             </Pressable>
           </View>
         ) : card.isError ? (

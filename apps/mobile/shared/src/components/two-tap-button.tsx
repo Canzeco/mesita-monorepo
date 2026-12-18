@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from "react-native";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** Team's two-tap rule: the first tap arms it ("Tap to confirm"), the
  *  second acts; five quiet seconds disarm it. */
@@ -20,6 +21,7 @@ export function TwoTapButton({
   busy?: boolean;
   disabled?: boolean;
 }) {
+  const t = useT();
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -32,7 +34,7 @@ export function TwoTapButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={armed ? `${label}: tap to confirm` : label}
+      accessibilityLabel={armed ? t("app.label.tapToConfirm", { label }) : label}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={() => {
@@ -46,7 +48,7 @@ export function TwoTapButton({
         <Spinner />
       ) : (
         <Text role="label" tone={ink}>
-          {armed ? "Tap to confirm" : label}
+          {armed ? t("app.label.tapToConfirm2") : label}
         </Text>
       )}
     </Pressable>

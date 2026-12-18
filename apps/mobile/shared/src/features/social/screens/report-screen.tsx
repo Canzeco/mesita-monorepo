@@ -45,7 +45,7 @@ export function ReportPersonScreen({
     return (
       <ScrollView style={styles.fill} contentContainerStyle={styles.page} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         <Text role="body">{t("place.report.thanks")}</Text>
-        <Button label="Done" onPress={onSent} />
+        <Button label={t("app.label.done")} onPress={onSent} />
       </ScrollView>
     );
   }
@@ -70,7 +70,7 @@ export function ReportPersonScreen({
         multiline
       />
       {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
-      <Button label="Send" onPress={() => void send()} busy={busy} />
+      <Button label={t("social.label.send")} onPress={() => void send()} busy={busy} />
     </ScrollView>
   );
 }

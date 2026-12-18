@@ -93,9 +93,9 @@ function TakeBack({ row }: { row: GiftLine }) {
   const [busy, setBusy] = useState(false);
   const takeBack = () => {
     Alert.alert(t("tickets.gift.takeBackAmount", { amount: row.amount }), t("tickets.gift.takeBackBody", { place: row.place }), [
-      { text: "Keep it open", style: "cancel" },
+      { text: t("tickets.label.keepItOpen"), style: "cancel" },
       {
-        text: "Take it back",
+        text: t("tickets.label.takeItBack"),
         onPress: () => {
           setBusy(true);
           void takeBackGift(row.id)
@@ -115,13 +115,13 @@ function TakeBack({ row }: { row: GiftLine }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Take back ${row.amount}`}
+      accessibilityLabel={t("tickets.label.takeBack", { amount: row.amount })}
       accessibilityState={{ busy }}
       disabled={busy}
       onPress={takeBack}
       style={({ pressed }) => [styles.takeBack, pressed && pressedStyle]}
     >
-      <Text role="label">Take back</Text>
+      <Text role="label">{t("tickets.label.takeBack2")}</Text>
     </Pressable>
   );
 }

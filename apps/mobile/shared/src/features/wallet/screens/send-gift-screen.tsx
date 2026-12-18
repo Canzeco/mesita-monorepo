@@ -177,7 +177,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
       <Screen
         footer={
           <>
-            <Button label="New gift" onPress={() => setFresh(true)} />
+            <Button label={t("pay.label.newGift")} onPress={() => setFresh(true)} />
             <Text role="caption" tone="muted" style={styles.center}>{t("pay.send.orView")}</Text>
           </>
         }
@@ -202,7 +202,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
                 <Text role="small" tone="muted">{`${t("pay.send.packedOn", { date: entryDate(l.created_at) })}${shareable ? "" : ` · ${t("pay.send.linkNotSaved")}`}`}</Text>
               </View>
               <View style={[styles.pill, shareable ? styles.pillInk : styles.pillQuiet]}>
-                <Text role="label" tone={shareable ? "onInk" : "ink"}>{opening === l.gift_id ? "…" : shareable ? "View" : "Take back"}</Text>
+                <Text role="label" tone={shareable ? "onInk" : "ink"}>{opening === l.gift_id ? "…" : shareable ? t("app.label.view") : t("pay.label.takeBack")}</Text>
               </View>
             </Pressable>
           );
@@ -223,7 +223,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
               ? t(GIFT_PENDING)
               : t("pay.send.noCredit", { place: card.name })}
         </Text>
-        {canSend && buy ? <Button label="Buy Credits" onPress={buy} /> : null}
+        {canSend && buy ? <Button label={t("app.label.buyCredits")} onPress={buy} /> : null}
       </Screen>
     );
   }
@@ -233,16 +233,16 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     <Screen
       footer={
         <>
-          {(over || short) && buy ? <Button label="Buy Credits" kind="secondary" onPress={buy} /> : null}
-          <Button label={busy ? "Packing…" : cents > 0 ? `Pack ${moneyLabel(cents, currency)}` : "Pack"} busy={busy} disabled={over || cents <= 0} onPress={() => void pack()} />
+          {(over || short) && buy ? <Button label={t("app.label.buyCredits")} kind="secondary" onPress={buy} /> : null}
+          <Button label={busy ? t("pay.label.packing") : cents > 0 ? t("pay.label.pack", { amount: moneyLabel(cents, currency) }) : t("pay.label.pack2")} busy={busy} disabled={over || cents <= 0} onPress={() => void pack()} />
           <Text role="caption" tone="muted" style={styles.center}>{t("pay.send.intoCard")}</Text>
         </>
       }
     >
       {placePanel}
       <View style={styles.giftPanel}>
-        <Text role="strong">Gift</Text>
-        <Text role="hero" style={styles.center} accessibilityLabel={`Gift ${amount || "0"}`}>{`${currencyPrefix(currency)}${(amount || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}</Text>
+        <Text role="strong">{t("app.label.gift")}</Text>
+        <Text role="hero" style={styles.center} accessibilityLabel={t("pay.label.gift", { amount: amount || "0" })}>{`${currencyPrefix(currency)}${(amount || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}</Text>
         {error || over ? (
           <Text role="small" tone="danger" style={styles.center} accessibilityRole="alert">
             {error ?? t("pay.send.upTo", { amount: moneyLabel(spendable, currency) })}
@@ -293,8 +293,8 @@ function PackedGift({
     <Screen
       footer={
         <>
-          <Button label="Done" kind="secondary" onPress={onDone} />
-          {packed.giftId ? <Button label="Take it back" kind="quiet" disabled={busy} onPress={() => onTakeBack(packed.giftId!)} /> : null}
+          <Button label={t("app.label.done")} kind="secondary" onPress={onDone} />
+          {packed.giftId ? <Button label={t("pay.label.takeItBack")} kind="quiet" disabled={busy} onPress={() => onTakeBack(packed.giftId!)} /> : null}
         </>
       }
     >
@@ -308,10 +308,10 @@ function PackedGift({
         <Channel label="Instagram" face={colors.paper} onPress={instagram}>
           <InstagramChannelMark size={24} />
         </Channel>
-        <Channel label="Messages" face={colors.paper} onPress={() => void openExternal(`sms:?&body=${encodeURIComponent(message)}`)}>
+        <Channel label={t("pay.label.messages")} face={colors.paper} onPress={() => void openExternal(`sms:?&body=${encodeURIComponent(message)}`)}>
           <MessagesChannelMark size={24} />
         </Channel>
-        <Channel label="Copy link" face={colors.ink} onPress={copy}>
+        <Channel label={t("pay.label.copyLink")} face={colors.ink} onPress={copy}>
           <Icon name="link-2" size={24} color={colors.onInk} />
         </Channel>
       </View>

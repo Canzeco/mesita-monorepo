@@ -20,6 +20,7 @@ import { useAvatarUpload } from "../avatar";
 import { birthYears, checkDraft, draftOf, SEXES, type Draft } from "../model";
 import { useSaveDetails } from "../queries";
 import { useT } from "@/lib/i18n/useT";
+import i18n from "@/lib/i18n/config";
 
 // ME › PROFILE IS THE WEB'S LAST PROFILE (MESITA-6342; the web's
 // EditProfileSheet, deleted in MESITA-6289). Pato, 2026-12-07: "this must
@@ -48,8 +49,8 @@ import { useT } from "@/lib/i18n/useT";
 // MESITA-6292): Private or Public; a stored "instagram" level reads as
 // Public, and "instagram" is never written.
 const LEVELS = [
-  { level: "private" as const, title: "Private", sub: "me.privacy.private", icon: "lock" as IconName },
-  { level: "public" as const, title: "Public", sub: "me.privacy.public", icon: "eye" as IconName },
+  { level: "private" as const, get title() { return i18n.t("me.label.private"); }, sub: "me.privacy.private", icon: "lock" as IconName },
+  { level: "public" as const, get title() { return i18n.t("me.label.public"); }, sub: "me.privacy.public", icon: "eye" as IconName },
 ];
 
 /** The choice a stored level shows as. */
@@ -110,7 +111,7 @@ export function ProfileScreen() {
       <View style={styles.photoRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={addPhoto.uploading ? "Adding your photo" : "Change profile photo"}
+          accessibilityLabel={addPhoto.uploading ? t("me.label.addingYourPhoto") : t("me.label.changeProfilePhoto")}
           disabled={addPhoto.uploading}
           onPress={() => void addPhoto.open()}
           style={({ pressed }) => [styles.avatarButton, pressed && pressedStyle]}
@@ -137,7 +138,7 @@ export function ProfileScreen() {
           onPress={() => void addPhoto.open()}
           style={({ pressed }) => [styles.changePhoto, pressed && pressedStyle]}
         >
-          <Text role="label">{addPhoto.uploading ? "Uploading…" : "Change photo"}</Text>
+          <Text role="label">{addPhoto.uploading ? t("me.label.uploading") : t("me.label.changePhoto")}</Text>
         </Pressable>
       </View>
 
@@ -188,7 +189,7 @@ export function ProfileScreen() {
         <FieldError>{wrong}</FieldError>
       ) : null}
       <SaveButton
-        label={save.isPending ? "Saving…" : saved ? "Saved" : "Save"}
+        label={save.isPending ? t("app.label.saving") : saved ? t("me.label.saved") : t("me.label.save")}
         done={saved}
         busy={save.isPending}
         off={!dirty || !details || addPhoto.uploading}
@@ -249,7 +250,7 @@ export function ProfileScreen() {
               <Icon strokeWidth={2.25} name="lock" size={18} />
             </View>
             <View style={styles.choiceWords}>
-              <Text role="label">Private</Text>
+              <Text role="label">{t("me.label.private")}</Text>
               <Text role="small" tone="muted">
                 {profile.socialLock === "minor" ? t("me.privacy.minor") : t("me.privacy.noBirthYear")}
               </Text>

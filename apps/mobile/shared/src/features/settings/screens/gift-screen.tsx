@@ -57,9 +57,9 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
   };
   const takeBack = () =>
     Alert.alert(t("tickets.gift.takeBackAmount", { amount }), t("tickets.gift.takeBackBody", { place: gift.place }), [
-      { text: "Keep it open", style: "cancel" },
+      { text: t("tickets.label.keepItOpen"), style: "cancel" },
       {
-        text: "Take it back",
+        text: t("tickets.label.takeItBack"),
         onPress: () => {
           setBusy("back");
           void takeBackGift(gift.id)
@@ -76,7 +76,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
   const buttons: FootButton[] = {
     share: [
       { label: t("tickets.look.shareLink"), busy: busy === "share", disabled: busy === "back", onPress: () => void share() },
-      { label: "Take back", kind: "line" as const, busy: busy === "back", disabled: busy === "share", onPress: takeBack },
+      { label: t("tickets.label.takeBack2"), kind: "line" as const, busy: busy === "back", disabled: busy === "share", onPress: takeBack },
     ],
     again: [
       gift.state.key === "received"
@@ -96,7 +96,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
     ...(here && view.next === "spend" ? [{ label: t("tickets.look.creditsHere"), value: moneyLabel(here.spendableCents, here.currency), strong: true, onPress: card }] : []),
   ];
   return (
-    <TicketPage title="Gift" progress={ticketProgress("gift", gift.state.key)} line={gift.place} onBack={onBack} onLine={gift.placeId && !here?.gone ? () => router.push({ pathname: "/place/[id]", params: { id: gift.placeId } }) : null} buttons={buttons}>
+    <TicketPage title={t("app.label.gift")} progress={ticketProgress("gift", gift.state.key)} line={gift.place} onBack={onBack} onLine={gift.placeId && !here?.gone ? () => router.push({ pathname: "/place/[id]", params: { id: gift.placeId } }) : null} buttons={buttons}>
       {gift.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={gift.state} big={view.big} lines={view.lines} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={view.events} />
@@ -110,8 +110,8 @@ export function GiftScreen({ id }: { id: string }) {
   const router = useRouter();
   const onBack = () => backToTickets(router, "gifts");
   const query = useQuery(walletQuery((read) => giftFrom(read, id)));
-  if (query.isPending) return <TicketLoading title="Gift" onBack={onBack} />;
-  if (query.isError && !query.data) return <TicketFailed title="Gift" error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
-  if (!query.data) return <TicketGone title="Gift" icon="gift" what={t("tickets.gift.goneDot")} action={t("tickets.backToTickets")} onBack={onBack} />;
+  if (query.isPending) return <TicketLoading title={t("app.label.gift")} onBack={onBack} />;
+  if (query.isError && !query.data) return <TicketFailed title={t("app.label.gift")} error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <TicketGone title={t("app.label.gift")} icon="gift" what={t("tickets.gift.goneDot")} action={t("tickets.backToTickets")} onBack={onBack} />;
   return <Body gift={query.data} onBack={onBack} />;
 }

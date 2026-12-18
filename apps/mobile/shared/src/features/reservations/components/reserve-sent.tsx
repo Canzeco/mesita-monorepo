@@ -48,13 +48,13 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
   const lines = [note ? t(note.key, note.values ?? {}) : calls, ...(waits ? [t("bookings.reserve.willUpdate")] : [])];
   return (
     <TicketPage
-      title="Reservation"
+      title={t("bookings.label.reservation")}
       progress={ticketProgress("reservation", status?.key ?? "pending")}
       line={placeName}
       onBack={onDone}
       buttons={[
         { label: t("bookings.reserve.seeReservation"), onPress: onOpen },
-        { label: "Done", kind: "line", onPress: onDone },
+        { label: t("app.label.done"), kind: "line", onPress: onDone },
       ]}
     >
       <TicketCard
@@ -73,8 +73,8 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
         // arrival; a sooner one on the next visit.
         <View style={styles.prepay} testID="reserve-done-prepay">
           <Text role="strong" tone="bonusPillInk" style={styles.words}>{t(nudge.beforeTable ? "bookings.reserve.prepayBefore" : "bookings.reserve.prepayNextVisit", { pct: nudge.pct })}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Buy Credits" onPress={onOffers} style={({ pressed }) => [styles.buy, pressed && pressedStyle]}>
-            <Text role="label" tone="onPrepay">Buy</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.buyCredits")} onPress={onOffers} style={({ pressed }) => [styles.buy, pressed && pressedStyle]}>
+            <Text role="label" tone="onPrepay">{t("bookings.label.buy")}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -45,16 +45,16 @@ export function Calendars() {
 
   const askOff = (kind: Kind, app: string) => {
     Alert.alert(t("bookings.calendar.turnOffTitle", { app }), t("bookings.calendar.turnOffBody", { app }), [
-      { text: "Cancel", style: "cancel" },
-      { text: "Turn off", onPress: () => flip(kind, app, false) },
+      { text: t("app.label.cancel"), style: "cancel" },
+      { text: t("settings.label.turnOff"), onPress: () => flip(kind, app, false) },
     ]);
   };
 
   const reset = () => {
     Alert.alert(t("bookings.calendar.linksTitle"), t("bookings.calendar.linksBody"), [
-      { text: "Cancel", style: "cancel" },
+      { text: t("app.label.cancel"), style: "cancel" },
       {
-        text: "Make new links",
+        text: t("settings.label.makeNewLinks"),
         onPress: () => {
           setSaid(null);
           void refresh({ reset: true })
@@ -90,7 +90,7 @@ export function Calendars() {
       {/* Only once a calendar has read its link is there one to replace. */}
       {ROWS.some((row) => rows[row.kind].last_read_at) ? (
         <Pressable accessibilityRole="button" onPress={reset} style={styles.reset}>
-          <Text role="caption" tone="muted">Make new links</Text>
+          <Text role="caption" tone="muted">{t("settings.label.makeNewLinks")}</Text>
         </Pressable>
       ) : null}
       {said ? <Text role="small">{t(said.key, { app: said.app })}</Text> : null}

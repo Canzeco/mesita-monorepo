@@ -4,6 +4,7 @@ import { useWords } from "@/components/words";
 import { colors, radius, space } from "@/theme";
 
 import { Text } from "./text";
+import { useT } from "@/lib/i18n/useT";
 
 /** Asks before a hearted place leaves Saved. Saving itself stays immediate. */
 export function RemoveSaved({
@@ -15,6 +16,7 @@ export function RemoveSaved({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const words = useWords();
   return (
     <Modal visible={name !== null} transparent animationType="fade" onRequestClose={onCancel}>
@@ -24,10 +26,10 @@ export function RemoveSaved({
           <Text role="small" tone="muted">{name ? words.removeSavedNamed(name) : words.removeSavedPlace}</Text>
           <View style={styles.row}>
             <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
-              <Text role="strong">Cancel</Text>
+              <Text role="strong">{t("app.label.cancel")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={onConfirm} style={styles.remove}>
-              <Text role="strong" tone="onInk">Remove</Text>
+              <Text role="strong" tone="onInk">{t("app.label.remove")}</Text>
             </Pressable>
           </View>
         </View>

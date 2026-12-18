@@ -59,7 +59,7 @@ export function TabBar(props: Props) {
           const route = props.routes.find((r) => r.name === item.route);
           if (!route) return null;
           const focused = route.key === props.focusedKey;
-          const photo = item.route === "me" && item.label === "Me" && props.avatarUrl ? props.avatarUrl : null;
+          const photo = item.route === "me" && props.avatarUrl ? props.avatarUrl : null;
           // The bubble is drawn, not read (accessible={false}): its count rides on the label.
           const bubble = item.route === "me" && props.unseen > 0;
           return (

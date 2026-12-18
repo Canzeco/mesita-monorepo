@@ -98,7 +98,7 @@ function GuarantorDebtView({ debt, onPay }: { debt: GuarantorDebt; onPay: () => 
         </View>
       ) : null}
       {failed ? <FieldError>{t("me.guarantor.debt.payFailed")}</FieldError> : null}
-      {quote ? <Button label={`Pay ${cash(quote.total_cents)}`} busy={busy} onPress={pay} /> : null}
+      {quote ? <Button label={t("settings.label.pay", { amount: cash(quote.total_cents) })} busy={busy} onPress={pay} /> : null}
     </View>
   );
 }

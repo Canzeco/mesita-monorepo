@@ -6,16 +6,18 @@ import { colors, radius, shadow } from "@/theme";
 
 import { PAGE_INSET, RAIL_BOTTOM } from "../search-map";
 import { SearchCardSkeleton } from "./search-card";
+import { useT } from "@/lib/i18n/useT";
 
 /** The deleted web guest app's search/loading.tsx: the green veil, the bar, the chip placeholders, two skeleton cards. */
 export function SearchLoading({ width, insetTop }: { width: number; insetTop: number }) {
+  const t = useT();
   const page = width - PAGE_INSET;
   return (
     <View style={styles.page} testID="search-loading">
       <View style={[styles.chrome, styles.loadingChrome, { paddingTop: insetTop + 12 }]}>
         <View style={styles.barBlock} />
         <View style={styles.chipsBlock}>
-          {["Menu", "All", "Coffee", "Breakfast", "Brunch", "Bakery"].map((w) => (
+          {[t("app.label.menu"), t("home.label.all"), t("home.label.coffee"), t("home.label.breakfast"), t("home.label.brunch"), t("home.label.bakery")].map((w) => (
             // The real chip's own width: an invisible copy over a white pulse.
             <View key={w} style={styles.chipBlock}>
               <Skeleton style={styles.chipPulse} />

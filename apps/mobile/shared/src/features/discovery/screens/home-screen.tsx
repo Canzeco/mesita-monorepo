@@ -238,6 +238,7 @@ type ViewProps = Nav & {
 };
 
 export function HomeView(props: ViewProps) {
+  const t = useT();
   // A TAP ON THE LIT SEGMENT GOES TO THE TOP (Pato, 2026-11-29, MESITA-5183:
   // "if i am in nearby and i click nearby, scroll to the top"); another
   // segment's list already opens at its top (listKey remounts it).
@@ -281,7 +282,7 @@ export function HomeView(props: ViewProps) {
       <View style={styles.none} testID="empty-state">
         <View style={styles.gate}>
           <Button
-            label="Choose location"
+            label={t("home.label.chooseLocation")}
             icon="map-pin"
             onPress={props.onChooseLocation}
           />
@@ -371,7 +372,7 @@ function Body({
   }
   if (state.kind !== "places") {
     const label =
-      props.chips.find((c) => c.key === props.chip)?.label ?? "Places";
+      props.chips.find((c) => c.key === props.chip)?.label ?? t("app.label.places");
     return props.chip === "all" ? (
       <EmptyState title={t("home.catalog.emptyTitle")} message={t("home.catalog.emptyLine")} />
     ) : (

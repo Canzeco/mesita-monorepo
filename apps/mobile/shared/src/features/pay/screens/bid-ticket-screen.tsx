@@ -44,7 +44,7 @@ export function BidTicketScreen({ bidId, ...doors }: { bidId: string } & BidTick
   // A status this build does not know is never drawn as another one.
   if (read && bid?.status) return <Ticket bid={bid} status={bid.status} read={read} {...doors} />;
   return (
-    <TicketPage title="Bid" onBack={doors.onBack} whole>
+    <TicketPage title={t("pay.label.bid")} onBack={doors.onBack} whole>
       {query.isPending ? (
         <Skeleton style={{ flex: 1 }} />
       ) : query.isError ? (
@@ -144,7 +144,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
           ];
 
   return (
-    <TicketPage title="Bid" progress={ticketProgress("bid", status)} line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} buttons={buttons}>
+    <TicketPage title={t("pay.label.bid")} progress={ticketProgress("bid", status)} line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} buttons={buttons}>
       <TicketCard status={state} big={m(landed ? bid.amount_cents + bonus : bid.amount_cents)} lines={lines[status]} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={events()} />
     </TicketPage>

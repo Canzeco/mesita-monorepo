@@ -4,9 +4,9 @@ import i18n from "@/lib/i18n/config";
 export const MIN_AGE = 14;
 
 export const SEXES = [
-  { value: "female", label: "Female" },
-  { value: "male", label: "Male" },
-  { value: "other", label: "Other" },
+  { value: "female", get label() { return i18n.t("me.label.female"); } },
+  { value: "male", get label() { return i18n.t("me.label.male"); } },
+  { value: "other", get label() { return i18n.t("me.label.other"); } },
 ] as const;
 export type Sex = (typeof SEXES)[number]["value"];
 

@@ -65,13 +65,13 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
     <View style={styles.fill}>
       <View style={styles.head}>
         <View style={styles.words}>
-          <Text role="strong" numberOfLines={1}>{menu.name || "Menu"}</Text>
+          <Text role="strong" numberOfLines={1}>{menu.name || t("app.label.menu")}</Text>
           <Text role="caption" tone="muted" numberOfLines={1}>{placeName}</Text>
           {nutrition ? <Text role="caption" numberOfLines={1}>{nutrition}</Text> : null}
           <Text role="caption" tone="muted" numberOfLines={1}>{menuMeta(menu.kind, menu.pages)}</Text>
         </View>
-        <Pressable accessibilityRole="link" accessibilityLabel="Open externally" onPress={() => void openOutside(menu.url)} style={styles.open}>
-          <Text role="label">Open</Text>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.label.openExternally")} onPress={() => void openOutside(menu.url)} style={styles.open}>
+          <Text role="label">{t("app.label.open")}</Text>
         </Pressable>
       </View>
       {zoomable ? (
@@ -127,14 +127,14 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
           <Text role="body" tone="muted">{t("place.menu.inlineFailed")}</Text>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
           <Pressable accessibilityRole="button" onPress={() => void viewInApp(inApp)} style={styles.view}>
-            <Text role="strong" tone="onInk">View menu</Text>
+            <Text role="strong" tone="onInk">{t("place.label.viewMenu")}</Text>
           </Pressable>
         </View>
       ) : (
         <View style={styles.missing}>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
           <Pressable accessibilityRole="link" onPress={() => void openOutside(menu.url)}>
-            <Text role="label">Open full</Text>
+            <Text role="label">{t("place.label.openFull")}</Text>
           </Pressable>
         </View>
       )}
@@ -146,11 +146,11 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
       ) : null}
       {zoomable ? (
         <View style={styles.zoom}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" disabled={zoom <= 0.75} onPress={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))} style={styles.zoomBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.zoomOut")} disabled={zoom <= 0.75} onPress={() => setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))} style={styles.zoomBtn}>
             <Text role="strong">−</Text>
           </Pressable>
           <Text role="caption" tone="muted">{`${Math.round(zoom * 100)}%`}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" disabled={zoom >= 2.5} onPress={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))} style={styles.zoomBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("place.label.zoomIn")} disabled={zoom >= 2.5} onPress={() => setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))} style={styles.zoomBtn}>
             <Text role="strong">+</Text>
           </Pressable>
         </View>

@@ -162,7 +162,7 @@ export function OnboardingScreen() {
   }
 
   const meta = STEPS[step];
-  const label = phase === "a1" ? "Try again" : nameOnly ? "Save" : step === COUNT - 1 ? "Create account" : "Next";
+  const label = phase === "a1" ? t("app.label.tryAgain") : nameOnly ? t("me.label.save") : step === COUNT - 1 ? t("me.label.createAccount") : t("me.label.next");
   // The sex step has no button: a row is the answer and the way on.
   const showPrimary = phase === "a1" || step !== SEX_STEP;
   const bottom = keyboard > 0 ? keyboard : insets.bottom;
@@ -225,7 +225,7 @@ export function OnboardingScreen() {
             ) : null}
 
             {step === SEX_STEP ? (
-              <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel="Sex">
+              <View style={styles.rows} accessibilityRole="radiogroup" accessibilityLabel={t("me.label.sex")}>
                 {SEXES.map(({ value }, i) => {
                   const text = t(`me.profile.sex.${value}`);
                   const on = draft.sex === value;
@@ -312,7 +312,7 @@ export function OnboardingScreen() {
           {step > 0 && phase === "steps" ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t("app.label.back")}
               disabled={busy}
               onPress={() => go(step - 1)}
               style={({ pressed }) => [styles.back, pressed && pressedStyle, busy && { opacity: disabledOpacity }]}
@@ -334,14 +334,14 @@ export function OnboardingScreen() {
             style={styles.quiet}
           >
             <Text role="strong" tone="onInkSoft">
-              Skip
+              {t("me.label.skip")}
             </Text>
           </Pressable>
         ) : null}
         {step === 0 && phase === "steps" ? (
           <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.quiet}>
             <Text role="label" tone="onInkSoft">
-              Not you? Sign out
+              {t("me.label.notYouSignOut")}
             </Text>
           </Pressable>
         ) : null}

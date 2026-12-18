@@ -28,12 +28,12 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
   if (!card) {
     return <EmptyState icon="card" title={t("me.methods.refusal.not_found")} action={{ label: t("me.methods.backToCards"), onPress: onRemoved }} />;
   }
-  const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
+  const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : t("app.label.card");
   const remove = () => {
     Alert.alert(t("me.methods.removeTitle", { card: `${brand} ···· ${card.last4}` }), t("me.methods.addAgain"), [
-      { text: "Cancel", style: "cancel" },
+      { text: t("app.label.cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("app.label.remove"),
         style: "destructive",
         onPress: () => {
           setBusy(true);
@@ -57,7 +57,7 @@ export function SavedCardScreen({ id, onRemoved }: { id: string; onRemoved: () =
       {card.exp ? <Text role="body">{t("me.methods.expires", { date: card.exp })}</Text> : null}
       <Text role="small" tone="muted">{t("me.methods.savedOn")}</Text>
       {said ? <Text role="small">{said}</Text> : null}
-      <Button label={busy ? "Removing…" : "Remove card"} kind="danger" busy={busy} onPress={remove} />
+      <Button label={busy ? t("settings.label.removing") : t("settings.label.removeCard")} kind="danger" busy={busy} onPress={remove} />
     </ScrollView>
   );
 }

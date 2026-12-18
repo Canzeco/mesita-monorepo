@@ -1,4 +1,5 @@
 import { defaultCardId } from "./last-card";
+import i18n from "@/lib/i18n/config";
 
 // THE DEFAULT WAY TO PAY (MESITA-6289, the web's lib/pay-wallet defaultMethod,
 // MESITA-4526). One answer for Pay's Payment Method card, Me › Method and the
@@ -43,7 +44,7 @@ const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard",
 
 /** "Visa •• 4242": the card everywhere but Me › Method (MESITA-6779). */
 export function cardDots(card: Pick<MethodCard, "brand" | "last4">): string {
-  const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";
+  const brand = BRANDS[card.brand.toLowerCase()] ?? i18n.t("app.label.card");
   return card.last4 ? `${brand} •• ${card.last4}` : brand;
 }
 

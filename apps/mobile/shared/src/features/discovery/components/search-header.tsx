@@ -79,7 +79,7 @@ export function SearchHeader({ field, ...props }: Props) {
               testID="search-field"
             />
             {props.term ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => props.onTerm("")} style={styles.clear}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("home.label.clearSearch")} onPress={() => props.onTerm("")} style={styles.clear}>
                 <Icon strokeWidth={2} name="x" size={16} color={colors.muted} />
               </Pressable>
             ) : null}
@@ -89,7 +89,7 @@ export function SearchHeader({ field, ...props }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                props.locate === "locating" ? "Locating" : props.locate === "located" ? "Recentre on your location" : "Use my location"
+                props.locate === "locating" ? t("home.label.locating") : props.locate === "located" ? t("home.label.recentreOnYourLocation") : t("home.label.useMyLocation")
               }
               accessibilityState={{ disabled: props.locate === "locating", busy: props.locate === "locating" }}
               disabled={props.locate === "locating"}
@@ -117,14 +117,14 @@ export function SearchHeader({ field, ...props }: Props) {
           <View style={styles.chipRow} pointerEvents="box-none">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={filtered ? "Menu, a family is chosen" : "Menu"}
+              accessibilityLabel={filtered ? t("home.label.menuAFamilyIsChosen") : t("app.label.menu")}
               onPress={props.onMenu}
               testID="menu"
               style={({ pressed }) => [styles.chip, filtered ? styles.chipFiltered : styles.chipOff, pressed && styles.chipPressed]}
             >
               <Icon strokeWidth={2} name="layout-grid" size={16} color={filtered ? colors.danger : colors.ink} />
               <Text role="label" tone={filtered ? "danger" : "ink"}>
-                Menu
+                {t("app.label.menu")}
               </Text>
             </Pressable>
             <ScrollView

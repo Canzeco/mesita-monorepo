@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { useT } from "@/lib/i18n/useT";
 
 /** Profile's one save (web-business PlaceSaveBar): what is unsaved, or
  *  Saving…, or Saved; Discard and Save changes. */
@@ -25,6 +26,7 @@ export function SaveBar({
   onDiscard: () => void;
   onSave: () => void;
 }) {
+  const t = useT();
   const off = saving || dirty === 0;
   return (
     <View style={styles.bar}>
@@ -37,12 +39,12 @@ export function SaveBar({
         {saving ? (
           <>
             <Spinner size="sm" />
-            <Text role="label">Saving…</Text>
+            <Text role="label">{t("app.label.saving")}</Text>
           </>
         ) : dirty > 0 ? (
           <>
             <View style={styles.dot} />
-            <Text role="label">{dirty} unsaved</Text>
+            <Text role="label">{dirty}{" "}{t("app.label.unsaved")}</Text>
             <Text role="caption" tone="muted" numberOfLines={1} style={styles.names}>
               {names.join(", ")}
             </Text>
@@ -50,7 +52,7 @@ export function SaveBar({
         ) : saved ? (
           <>
             <Icon name="circle-check" size={16} color={colors.statusGreenInk} />
-            <Text role="label">Saved</Text>
+            <Text role="label">{t("app.label.saved")}</Text>
           </>
         ) : null}
       </View>
@@ -61,7 +63,7 @@ export function SaveBar({
           onPress={onDiscard}
           style={({ pressed }) => [styles.button, styles.discard, pressed && pressedStyle, off && { opacity: disabledOpacity }]}
         >
-          <Text role="label">Discard</Text>
+          <Text role="label">{t("app.label.discard")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -70,7 +72,7 @@ export function SaveBar({
           style={({ pressed }) => [styles.button, styles.save, pressed && pressedStyle, off && { opacity: disabledOpacity }]}
         >
           <Text role="label" tone="onBusiness">
-            Save changes
+            {t("app.label.saveChanges")}
           </Text>
         </Pressable>
       </View>

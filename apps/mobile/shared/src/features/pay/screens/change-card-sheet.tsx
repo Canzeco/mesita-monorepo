@@ -183,7 +183,7 @@ function CardSheet({
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
           <View style={styles.head}>
             <Text role="payTitle" accessibilityRole="header" style={styles.grow}>{title}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={4} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} disabled={busy} hitSlop={4} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
               <Icon strokeWidth={2.25} name="x" size={20} />
             </Pressable>
           </View>

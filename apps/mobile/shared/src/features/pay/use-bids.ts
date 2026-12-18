@@ -76,7 +76,7 @@ function placeBidRow(b: Bid, now: number): PlaceTicketRow {
         .join(" · ");
   return {
     key: `bid-${b.id}`,
-    title: "Bid",
+    title: i18n.t("pay.label.bid"),
     big: moneyLabel(bidCredited(b.status) ? b.credit_cents : b.amount_cents, b.currency),
     sign: won ? "+" : null,
     line,
