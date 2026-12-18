@@ -250,7 +250,9 @@ function fxAdmin(row: Row, rates: RateRow[]) {
   const admin = {
     // deno-lint-ignore no-explicit-any
     from: (name: string) => (name === "fx_daily_rates" ? table : (base as any).from(name)),
-    rpc: wrote("rpc"),
+    // guest_credit_limit is a stable read (the status block, MESITA-7322);
+    // any other rpc counts as a write.
+    rpc: (name: string) => (name === "guest_credit_limit" ? Promise.resolve({ data: 2400000, error: null }) : wrote("rpc")()),
     // deno-lint-ignore no-explicit-any
   } as any as SupabaseClient;
   return { admin, writes };
@@ -300,6 +302,10 @@ Deno.test("money: a read of the section calls no provider and writes no row, wha
         // The switches load whatever the rates say.
         assertEquals(body.config.buying_paused, true, key);
         assertEquals(body.limits, MONEY_LIMITS, key);
+        // The read-only status rides along: the stored switches as they are.
+        assertEquals([body.status.collect_fee, body.status.gifts_live, body.status.gift_wait_days, body.status.basket_max], [false, true, 90, 5], key);
+        assertEquals(body.status.guest_credit_limit[0], { currency: "MXN", cents: 2400000 }, key);
+        assertEquals(body.status.flags.every((f: { on: boolean }) => f.on === false), true, key);
       }
       assertEquals(fetched, [], `${key}: the read called out`);
       assertEquals(writes, [], `${key}: the read wrote`);
