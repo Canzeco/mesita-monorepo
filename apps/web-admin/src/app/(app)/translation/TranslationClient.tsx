@@ -1,6 +1,6 @@
 "use client";
 
-// Translation › Consumers and › Business (Pato, 2026-12-18, MESITA-7421): one
+// Translation › Consumer and › Business (Pato, 2026-12-18, MESITA-7421): one
 // row per text, one column per language, one Save. The model only drafts: a
 // draft sits in its box unsaved until somebody reads it and saves.
 

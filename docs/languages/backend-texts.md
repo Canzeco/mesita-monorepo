@@ -35,7 +35,7 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 ## The page
 
-Translation has two pages, **Consumers** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
+Translation has two pages, **Consumer** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
 
 - **Missing**: no Spanish yet.
 - **English changed**: the English is not the one the Spanish was written from. **Keep** confirms the Spanish as it is; Translate writes a new one.
