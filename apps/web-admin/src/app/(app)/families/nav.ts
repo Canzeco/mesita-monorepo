@@ -4,15 +4,9 @@ import { MapTrifoldIcon } from "@phosphor-icons/react/dist/ssr";
 // page"): how a place is filed, built, refreshed and edited by hand, as four
 // sections of one page with one Save. It was four tabs for a day
 // (MESITA-7364); their addresses forward here (next.config.ts). The route
-// stays /families.
+// stays /families. No chips or tabs over it (MESITA-7369, Pato: "only one
+// page, no subpages"): the sections are headings, read top to bottom.
 export const PLACE_SETTINGS_HREF = "/families";
-
-export const PLACE_SETTINGS_SECTIONS = [
-  { id: "s-categories", label: "Categories" },
-  { id: "s-creation", label: "Creation" },
-  { id: "s-updation", label: "Updation" },
-  { id: "s-edition", label: "Edition" },
-] as const;
 
 export const PLACE_SETTINGS_TITLE = "Places";
 

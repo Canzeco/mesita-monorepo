@@ -7,7 +7,6 @@ import { CREATION_FAQS, UPDATION_FAQS } from "../enricher-config/faqs";
 import { crenupSettingsFrom, SETTINGS_FALLBACK } from "../enricher-config/seed";
 import { getFamiliesMap } from "./actions";
 import { CATEGORIES_FAQS } from "./faqs";
-import { JumpRow } from "./JumpRow";
 import { PLACE_SETTINGS_TITLE } from "./nav";
 import { PlacesSettingsClient } from "./PlacesSettingsClient";
 
@@ -28,7 +27,6 @@ export default async function PlacesSettingsPage() {
     <ConfigPageLayout
       title={PLACE_SETTINGS_TITLE}
       description="How a place is filed, built, refreshed and edited by hand. One Save for the whole page."
-      subnav={<JumpRow />}
     >
       <PlacesSettingsClient
         map={map.ok ? map : null}
