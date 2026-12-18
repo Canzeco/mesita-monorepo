@@ -103,7 +103,7 @@ export function MoneyConfigCard({
   // carries its `updatedAt`, and a 409 re-reads the section then.
   const seed = initialConfig;
   const seededRead: MoneyRead | null =
-    seed && !loadError ? { ok: true, config: seed, updatedAt: initialUpdatedAt, limits: initialLimits, fx: initialFx } : null;
+    seed && !loadError ? { ok: true, config: seed, updatedAt: initialUpdatedAt, limits: initialLimits, fx: initialFx, status: null } : null;
   const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor<
     MoneyConfig | null,
     MoneyRead

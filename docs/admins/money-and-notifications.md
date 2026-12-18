@@ -20,6 +20,7 @@ The `money` section of `admin-config-get` and `admin-config-update` (`_shared/ad
 ### Saving
 
 - A save sends only the keys it changes; the server lays them over the stored blob. Keys the section does not own (`sending_live`, the settle bounds) stay as stored and are ignored if sent, as is any unknown name.
+- **Switches** (`MoneyStatusCard.tsx`, MESITA-7322) is a read-only card under Money: whether Mesita's fee is charged (`money_config.collect_fee`), whether Gift Credits is live (`sending_live`) and its wait in days (`gift_dispute_window_days`), the most vouchers in one payment (`BASKET_MAX_QTY`), the most credit one guest may hold at one place per currency (`guest_credit_limit` in the database), how many guests pressed "Tell me when it's ready" on Bids (`bid_interest`), and every feature flag of `_shared/core/flags.ts` with its state. The `money` section's read answers them as `status` (`readMoneyStatus` in `config-section-money.ts`); a piece that cannot be read is null and never fails the read. Nothing on the card saves: each value changes by a migration (MESITA-6253).
 - A bad value (a window outside 5–120, an unknown wallet, seconds outside 15–600) answers 400 and writes nothing.
 - Every save is conditional on `app_config.updated_at`: the page's `expectedUpdatedAt` when sent, else the stamp the handler just read. Of two racing saves, one answers 409 `config_conflict`. The stamp covers the whole row, so a save of another section at the same moment also causes a 409.
 - Every answer carries `limits`, the ranges a save is checked against.

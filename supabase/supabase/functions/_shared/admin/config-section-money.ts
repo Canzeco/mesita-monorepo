@@ -51,6 +51,8 @@ import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord, isIntIn } from "../core/config-coerce.ts";
 import { jsonError, jsonOk } from "../core/http.ts";
 import { fxStore, fxSupported, normRate, rate4 } from "../business/fx.ts";
+import { FLAG_NAMES, FLAGS, flagsFrom } from "../core/flags.ts";
+import { BASKET_MAX_QTY } from "../wallet/voucher-basket.ts";
 import { VOUCHER_CURRENCY_LIST } from "../wallet/money.ts";
 import {
   BILL_POLL_SECONDS,
@@ -199,6 +201,66 @@ export function validateMoneyChanges(sent: unknown): MoneyChanges {
   return { ok: true, changes };
 }
 
+/** What the console shows and cannot change (MESITA-7322): the money
+ *  switches that move only by a migration, the two purchase caps, and how
+ *  many guests asked to hear when Bids opens. Every piece is read on its own
+ *  and a piece that cannot be read is null: the status never fails the read
+ *  of the section. */
+export type MoneyStatus = {
+  /** money_config.collect_fee: whether a charge carries Mesita's fee. */
+  collect_fee: boolean;
+  /** money_config.sending_live: whether live credit can be gifted. */
+  gifts_live: boolean;
+  /** money_config.gift_dispute_window_days as wallet_send_credit reads it:
+   *  the days bought credit waits before it can be gifted; unset means 90. */
+  gift_wait_days: number;
+  /** The most of one voucher a single payment takes. */
+  basket_max: number;
+  /** guest_credit_limit per voucher currency, in cents: the most credit one
+   *  guest may hold at one place. Null when it could not be read. */
+  guest_credit_limit: { currency: string; cents: number }[] | null;
+  /** Every feature flag with its state, in name order. */
+  flags: { name: string; about: string; on: boolean }[];
+  /** Guests who pressed "Tell me when it's ready" on Bids; null unread. */
+  bid_interest: number | null;
+};
+
+const GIFT_WAIT_DAYS_UNSET = 90;
+
+export async function readMoneyStatus(admin: SupabaseClient, money: unknown, flags: unknown): Promise<MoneyStatus> {
+  const o = asRecord(money);
+  const wait = o.gift_dispute_window_days;
+  const states = flagsFrom(flags);
+  let guestLimit: MoneyStatus["guest_credit_limit"] = null;
+  try {
+    const rows = await Promise.all(VOUCHER_CURRENCY_LIST.map(async (c) => {
+      const { data, error } = await admin.rpc("guest_credit_limit", { p_currency: c.code });
+      if (error) throw new Error(error.message);
+      const cents = Number(data);
+      return Number.isSafeInteger(cents) && cents > 0 ? [{ currency: c.code.toUpperCase(), cents }] : [];
+    }));
+    guestLimit = rows.flat();
+  } catch {
+    guestLimit = null;
+  }
+  let interest: number | null = null;
+  try {
+    const { count, error } = await admin.from("bid_interest").select("consumer_id", { count: "exact", head: true });
+    interest = error || typeof count !== "number" ? null : count;
+  } catch {
+    interest = null;
+  }
+  return {
+    collect_fee: o.collect_fee === true,
+    gifts_live: o.sending_live === true,
+    gift_wait_days: typeof wait === "number" && Number.isInteger(wait) && wait >= 0 ? wait : GIFT_WAIT_DAYS_UNSET,
+    basket_max: BASKET_MAX_QTY,
+    guest_credit_limit: guestLimit,
+    flags: FLAG_NAMES.map((name) => ({ name, about: FLAGS[name].about, on: states[name] })),
+    bid_interest: interest,
+  };
+}
+
 export async function readMoneySection(
   admin: SupabaseClient,
   section: ConfigSection,
@@ -206,7 +268,7 @@ export async function readMoneySection(
 ): Promise<Response> {
   const res = await readAppConfig(
     admin,
-    `${section.column}, updated_at`,
+    `${section.column}, feature_flags, updated_at`,
     section.readError ?? `${section.column}_read`,
   );
   if (!res.ok) return res.response;
@@ -216,6 +278,7 @@ export async function readMoneySection(
     updatedAt: res.row.updated_at,
     limits: MONEY_LIMITS,
     fx: await readFx(admin),
+    status: await readMoneyStatus(admin, res.row[section.column], res.row.feature_flags),
   });
 }
 

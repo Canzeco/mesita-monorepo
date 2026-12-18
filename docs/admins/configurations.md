@@ -42,7 +42,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 - **Prices**: the price boxes (below).
 - The **Prepay preview** order left the page (MESITA-7319). The stored order (`cashback_defaults.preview_order`) still decides which one voucher Home's card, Search, the Wallet and the place screen show; `admin-cashback-defaults-save` still accepts it, with no caller in the console.
-- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)) and the **Checkout copy** card.
+- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), the read-only **Switches** card (the fee, gifts, the purchase caps, the Bids interest and every feature flag, MESITA-7322) and the **Checkout copy** card.
 
 Sales, money issues and the funnels are not here: they are on [Logs › Sales](system-and-activity.md#logs) (MESITA-7316).
 

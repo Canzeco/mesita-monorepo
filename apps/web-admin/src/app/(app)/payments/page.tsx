@@ -1,6 +1,7 @@
 import { FaqCard, Notice, PageContainer, PageHeader } from "@/components/admin-ui";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
+import { MoneyStatusCard } from "./MoneyStatusCard";
 import { CheckoutCopyCard } from "./CheckoutCopyCard";
 import { getCheckoutCopy } from "./checkout-copy";
 import { OFFERS_FAQS } from "./faqs";
@@ -54,6 +55,9 @@ export default async function PaymentsPage() {
           initialFx={money.ok ? money.fx : null}
           loadError={money.ok ? null : money.error}
         />
+        {/* MESITA-7322: what is on, read-only: the fee, gifts, the caps, the
+            feature flags and the Bids interest. */}
+        <MoneyStatusCard status={money.ok ? money.status : null} loadError={money.ok ? null : money.error} />
         {/* MESITA-5653: the legal lines about refunds and invoices, in English
             and Spanish: the `checkout_copy` section, edited without a deploy. */}
         <CheckoutCopyCard

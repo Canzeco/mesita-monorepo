@@ -27,20 +27,22 @@ import {
   moneyPayload,
   readMoneyFx,
   readMoneyLimits,
+  readMoneyStatus,
   untouchedSince,
   type MoneyConfig,
   type MoneyFxRow,
   type MoneyLimits,
+  type MoneyStatus,
 } from "./money-rules";
 
-type MoneyAnswer = { config: MoneyConfig; updatedAt: string | null; limits?: unknown; fx?: unknown };
+type MoneyAnswer = { config: MoneyConfig; updatedAt: string | null; limits?: unknown; fx?: unknown; status?: unknown };
 
 /** A failure keeps the server's code and status, so the card tells a
  *  conflict from a refusal without reading the sentence. */
 type MoneyFailure = { ok: false; error: string; code: string | null; status: number };
 
 export type MoneyRead =
-  | { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null; fx: MoneyFxRow[] | null }
+  | { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null; fx: MoneyFxRow[] | null; status: MoneyStatus | null }
   | MoneyFailure;
 type MoneySave = { ok: true; config: MoneyConfig; updatedAt: string | null; limits: MoneyLimits | null } | MoneyFailure;
 
@@ -56,6 +58,7 @@ export async function getMoneyConfig(): Promise<MoneyRead> {
     updatedAt: r.data.updatedAt ?? null,
     limits: readMoneyLimits(r.data.limits),
     fx: readMoneyFx(r.data.fx),
+    status: readMoneyStatus(r.data.status),
   };
 }
 

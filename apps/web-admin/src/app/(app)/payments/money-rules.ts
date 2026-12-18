@@ -116,3 +116,42 @@ export function readMoneyFx(v: unknown): MoneyFxRow[] | null {
     return [{ quote: r.quote, rate: null, rate_date: null, error: typeof r.error === "string" ? r.error : "Exchange rate unavailable" }];
   });
 }
+
+/** The read-only status the money section answers (MESITA-7322): switches a
+ *  migration moves, the purchase caps, the feature flags, the Bids interest. */
+export type MoneyStatus = {
+  collect_fee: boolean;
+  gifts_live: boolean;
+  gift_wait_days: number;
+  basket_max: number;
+  guest_credit_limit: { currency: string; cents: number }[] | null;
+  flags: { name: string; about: string; on: boolean }[];
+  bid_interest: number | null;
+};
+
+/** The server's status; null when it sent none (an older build) or a shape
+ *  this page cannot read, so the card says so and never shows a guess. */
+export function readMoneyStatus(v: unknown): MoneyStatus | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.collect_fee !== "boolean" || typeof o.gifts_live !== "boolean") return null;
+  if (typeof o.gift_wait_days !== "number" || typeof o.basket_max !== "number" || !Array.isArray(o.flags)) return null;
+  const limit = Array.isArray(o.guest_credit_limit)
+    ? o.guest_credit_limit.flatMap((row) => {
+        const r = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+        return typeof r.currency === "string" && typeof r.cents === "number" ? [{ currency: r.currency, cents: r.cents }] : [];
+      })
+    : null;
+  return {
+    collect_fee: o.collect_fee,
+    gifts_live: o.gifts_live,
+    gift_wait_days: o.gift_wait_days,
+    basket_max: o.basket_max,
+    guest_credit_limit: limit,
+    flags: o.flags.flatMap((row) => {
+      const r = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+      return typeof r.name === "string" ? [{ name: r.name, about: typeof r.about === "string" ? r.about : "", on: r.on === true }] : [];
+    }),
+    bid_interest: typeof o.bid_interest === "number" ? o.bid_interest : null,
+  };
+}
