@@ -154,29 +154,3 @@ export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number)
 export function sizeClosedSentence(usdCents: number, needsUsdCents: number): string {
   return `${moneyLabel(usdCents, "USD")} opens once Mesita approves a ${moneyLabel(needsUsdCents, "USD")} line`;
 }
-
-/** Admin › Offers' fee inputs (MESITA-5409): each optional (absent keeps the
- *  saved one), 0 ≤ min ≤ current ≤ max ≤ 2000 bps (20 %). out_of_range names
- *  the field and the bounds it must sit in. */
-export function readFeeInput(
-  body: Record<string, unknown>,
-  saved: FeeTerms,
-): { ok: true; fee: FeeTerms; changed: boolean } | { ok: false; code: "out_of_range"; field: string; min: number; max: number; error: string } {
-  const pick = (k: string, fallback: number): number | null => {
-    const v = body[k];
-    if (v === undefined || v === null) return fallback;
-    return typeof v === "number" && Number.isInteger(v) ? v : null;
-  };
-  const min = pick("voucher_fee_min_bps", saved.min_bps);
-  const max = pick("voucher_fee_max_bps", saved.max_bps);
-  const fee = pick("voucher_fee_bps", saved.fee_bps);
-  const bad = (field: string, lo: number, hi: number) => ({
-    ok: false as const, code: "out_of_range" as const, field, min: lo, max: hi,
-    error: "Current must be between min and max; max ≤ 20%",
-  });
-  if (min === null || min < 0 || min > 2000) return bad("voucher_fee_min_bps", 0, 2000);
-  if (max === null || max < min || max > 2000) return bad("voucher_fee_max_bps", min, 2000);
-  if (fee === null || fee < min || fee > max) return bad("voucher_fee_bps", min, max);
-  const next = { min_bps: min, max_bps: max, fee_bps: fee };
-  return { ok: true, fee: next, changed: min !== saved.min_bps || max !== saved.max_bps || fee !== saved.fee_bps };
-}

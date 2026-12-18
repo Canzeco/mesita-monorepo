@@ -446,24 +446,6 @@ Deno.test("chain: only live lines in the place's currency are in the chain, in s
   assertEquals(views[2].fx_rate, "18.0000");
 });
 
-Deno.test("fee inputs: 0 ≤ min ≤ current ≤ max ≤ 20 %, absent keeps the saved one", async () => {
-  const { readFeeInput } = await import("./credit-lines-catalog.ts");
-  const saved = { min_bps: 200, max_bps: 1000, fee_bps: 500 };
-  assertEquals(readFeeInput({}, saved), { ok: true, fee: saved, changed: false });
-  assertEquals(readFeeInput({ voucher_fee_bps: 700 }, saved), { ok: true, fee: { ...saved, fee_bps: 700 }, changed: true });
-  const code = (b: Record<string, unknown>) => {
-    const r = readFeeInput(b, saved);
-    return r.ok ? "ok" : `${r.code}:${r.field}`;
-  };
-  assertEquals(code({ voucher_fee_bps: 1100 }), "out_of_range:voucher_fee_bps");
-  assertEquals(code({ voucher_fee_bps: 100 }), "out_of_range:voucher_fee_bps");
-  assertEquals(code({ voucher_fee_max_bps: 2100 }), "out_of_range:voucher_fee_max_bps");
-  assertEquals(code({ voucher_fee_min_bps: -1 }), "out_of_range:voucher_fee_min_bps");
-  assertEquals(code({ voucher_fee_min_bps: 600 }), "out_of_range:voucher_fee_bps", "min above current");
-  assertEquals(code({ voucher_fee_bps: 5.5 }), "out_of_range:voucher_fee_bps");
-  assertEquals(code({ voucher_fee_min_bps: 0, voucher_fee_bps: 0, voucher_fee_max_bps: 2000 }), "ok");
-});
-
 // ── MESITA-5686: sizes open in order ──
 // US$1,000 first; US$10,000 once an approved catalog US$1,000 line is held
 // (live or ended); US$100,000 once a US$10,000 one is. Legacy and manual
