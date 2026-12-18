@@ -1,6 +1,7 @@
 {
   "views": "Clientes que vieron tu lugar.",
   "likes": "Clientes que le dieron like a tu lugar.",
+  "bookings": "Mesas que tus clientes reservaron aquí por Mesita.",
   "visits": "Cuentas que los clientes pagaron fuera de Mesita (efectivo o terminal) o en Mesita (tarjeta o crédito).",
   "vouchers": "Crédito que los clientes compraron por adelantado para gastar aquí.",
   "bids": "Ofertas que los clientes te están enviando ahora.",

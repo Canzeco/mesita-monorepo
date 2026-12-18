@@ -1,6 +1,6 @@
 # The place's side: one switch, one number
 
-A place does almost nothing to take reservations through Mesita: it keeps answering its phone. The only settings are one switch (does it take table requests?) and one number (which phone Mesita's agent dials). The place never installs anything and never sees a list of bookings; Mesita's agent phones it to book, move or release a table, and the place can phone Mesita's line to cancel or change one ([Voice agent](../voice-agent/README.md)).
+A place does almost nothing to take reservations through Mesita: it keeps answering its phone. The only settings are one switch (does it take table requests?) and one number (which phone Mesita's agent dials). The place never installs anything; it can read the tables booked through Mesita, and only those, on Mesita Business › Activity › Reservations ([Activity](../business-app/monitor.md)); Mesita's agent phones it to book, move or release a table, and the place can phone Mesita's line to cancel or change one ([Voice agent](../voice-agent/README.md)).
 
 ## When Reserve is on
 

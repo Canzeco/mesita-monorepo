@@ -49,19 +49,21 @@ export const ADD_PLACE = "/add";
 // Bids is the live page, the menu's first row; past bids and their numbers are
 // Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
-const PLACE_TABS = ["bids", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
+// Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
+// through Mesita. Its key differs from `reservations`, General's switch.
+const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the pills under its header move
  *  between them, as Profile's do (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): the live bids and Activity's money lists. Until then each
- *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers, Views and Likes are open from day
- *  one (Pato, 2026-12-17, MESITA-7223). */
+ *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers, Views, Likes
+ *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */

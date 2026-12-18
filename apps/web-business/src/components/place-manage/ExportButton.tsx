@@ -13,6 +13,8 @@ import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPayouts, listCustomers, listMonitor } from "@/lib/api/monitor";
 import { listPlaceViewsLog, type ViewsList } from "@/lib/api/views";
+import { listBookings } from "@/lib/api/bookings";
+import { BOOKING_COLUMNS, bookingName, type BookingCursor } from "@/lib/bookings";
 import {
   customerLabel,
   isoLocal,
@@ -35,7 +37,7 @@ const WHO = ["Guest name", "Customer no."];
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
 
-type ExportKind = MonitorKind | "customers" | ViewsList | "payouts";
+type ExportKind = MonitorKind | "customers" | ViewsList | "bookings" | "payouts";
 
 /** The rows as the file's text (Bids' export reads it too, MESITA-6544). */
 export function csv(rows: string[][]): string {
@@ -86,6 +88,20 @@ async function viewRows(placeId: string, list: ViewsList, customer: string | nul
     for (const e of r.data.events) {
       out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.person.handle ? `@${e.person.handle}` : ""]);
     }
+    before = r.data.next;
+  } while (before && out.length <= MAX);
+  return out;
+}
+
+/** Reservations (MESITA-7413). The name a table is under is no customer, so
+ *  Customer no. stays empty. */
+async function bookingRows(placeId: string, period: MonitorPeriod | null): Promise<string[][]> {
+  const out: string[][] = [[...WHO, ...BOOKING_COLUMNS.map((c) => c.label)]];
+  let before: BookingCursor = null;
+  do {
+    const r = await listBookings(placeId, period, before);
+    if (!r.ok) throw new Error(r.error);
+    for (const b of r.data.rows) out.push([bookingName(b), "", ...BOOKING_COLUMNS.map((c) => csvText(c, b, r.data.timezone))]);
     before = r.data.next;
   } while (before && out.length <= MAX);
   return out;
@@ -164,6 +180,8 @@ export function ExportButton({
                 ? await customerRows(placeId, filter.id ?? null, filter.period ?? null)
                 : kind === "views" || kind === "likes"
                   ? await viewRows(placeId, kind, filter.customer ?? null, timezone, filter.period ?? null)
+                  : kind === "bookings"
+                    ? await bookingRows(placeId, filter.period ?? null)
                   : kind === "payouts"
                     ? await payoutRows(placeId, timezone, filter.period ?? null)
                     : await monitorRows(placeId, kind, filter);

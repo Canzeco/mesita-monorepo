@@ -141,6 +141,9 @@ const RESERVATION_TICKET_READ_ALLOWLIST = [
   // Manage › Reservations (MESITA-3960): every ticket, read-only, for the
   // admin list; columns name place_id directly, error checked.
   "_shared/admin/reservations-list.ts",
+  // Business › Activity › Reservations (MESITA-7413): one place's tickets,
+  // read-only, with no member id; place_id named directly, error checked.
+  "_shared/business/place-reservations.ts",
   // The calendar feed (MESITA-3954): the token owner's upcoming tables, the
   // same columns Upcoming lists minus notes and names. Error checked.
   "_shared/reservations/ical-feed.ts",
