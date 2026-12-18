@@ -1,16 +1,14 @@
 # The Edition page
 
-Admin › Settings › **Edition** (`/edition-config`, `apps/web-admin/src/app/(app)/edition-config/`) sets the rules a hand edit must pass. It sits after Creation and Updation on the rail. It configures; it never edits a place.
+Admin › Settings › Places › **Edition** (`/families#s-edition`, the last section of the Places page; its code is `apps/web-admin/src/app/(app)/edition-config/`) sets the rules a hand edit must pass. It configures; it never edits a place.
 
 ## The cards
 
-Three cards, one Save, then the FAQs. Short labels, no hint under a kind or a limit.
+Two cards, Safety checks and Hand-edit limits, saved by the Places page's one Save; the FAQs are in the page's one FAQ card. Short labels, no hint under a kind or a limit.
 
 - **Safety checks:** **Check photos** and **Check text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
 - **Refused kinds** has no card since MESITA-7319. The stored `refused_categories`, or the server's four defaults when nothing is stored (sexual content, sexual content involving minors, graphic violence, self-harm; production stores nothing), keep being refused. `admin-config-update` still accepts the key.
-- **Limits:** **Photo size · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Gallery photos** (1–10), **Description · characters** (100–2000), **Tags** (1–20), **Families** (1–7; the database refuses more than 7), **Guest name · characters** (10–60; a longer name is cut) and **Instagram photo wait · minutes** (10–1440, 60 by default; each copy is a paid read). Each range's ceiling is the code's own cap, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
-- **Save.**
-- **FAQs** (`faqs.tsx`).
+- **Hand-edit limits:** **Photo size · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Gallery photos** (1–10), **Description · characters** (100–2000), **Tags** (1–20), **Families** (1–7; the database refuses more than 7), **Guest name · characters** (10–60; a longer name is cut) and **Instagram photo wait · minutes** (10–1440, 60 by default; each copy is a paid read). Each range's ceiling is the code's own cap, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
 
 No log: the page never shows what the checks refused (Pato, 2026-12-14). Why every other hand-edit rule stays in code: [Every hand edit and its limits](hand-edits.md). The ranges and the list of kinds come with the read; the page holds no copy of them.
 

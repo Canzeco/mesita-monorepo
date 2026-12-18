@@ -63,21 +63,25 @@ export function useConfigEditor<C, R extends Loaded<C>>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once on mount
   }, []);
 
-  const saveWith = (write: (cfg: C) => Promise<Loaded<C>>) => {
-    if (loadBlocked) return;
-    setError(null);
-    startTransition(async () => {
-      const r = await write(cfg);
-      if (r.ok) {
-        setSaved(r.config);
-        setCfg(r.config);
-        setUpdatedAt(r.updatedAt ?? null);
-        setOk(true);
-      } else {
-        setError(r.error);
-      }
+  /** Answers what the write answered, or null when a failed load blocks it:
+   *  a page that saves several sections in a row waits on it (MESITA-7366). */
+  const saveWith = (write: (cfg: C) => Promise<Loaded<C>>) =>
+    new Promise<Loaded<C> | null>((resolve) => {
+      if (loadBlocked) return resolve(null);
+      setError(null);
+      startTransition(async () => {
+        const r = await write(cfg);
+        if (r.ok) {
+          setSaved(r.config);
+          setCfg(r.config);
+          setUpdatedAt(r.updatedAt ?? null);
+          setOk(true);
+        } else {
+          setError(r.error);
+        }
+        resolve(r);
+      });
     });
-  };
 
   return { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith };
 }

@@ -1,32 +1,6 @@
-import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
+// Creation and Updation are sections of Settings › Places (MESITA-7366), no
+// longer pages: these are their addresses, for the pages that link to them.
+// /enricher-config and everything under it forwards to Places.
+export const CREATION_PARENT = { href: "/families#s-creation", label: "Creation" } as const;
 
-// Two sidebar entries, Creation and Updation, over the one Crenup client
-// (CrenupClient's `view`).
-//
-// Creation is Models (the Enricher's web-search preset) · Create (the whole pipeline,
-// MESITA-6926); Updation is Fast Update · Deep Update · Rebuild. What Create and Google Search may admit
-// lives on Discovery › Search bars (DISCOVERY_SEARCH_BARS_HREF).
-// THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,
-// admin-*-enricher-config. Bare /enricher-config 308s to Creation.
-//
-// Icons (MESITA-2716): Creation adds a pin to the map, Updation stacks
-// data onto it.
-export const CREATION_PARENT = {
-  href: "/enricher-config/creation",
-  label: "Creation",
-  Icon: MapPinPlusIcon,
-} as const;
-
-// Updation (MESITA-3934, Pato: "create a page ... include both
-// the admin configuration of Update and Enrich"): one page for Fast Update,
-// Deep Update and Rebuild, one Save. The buttons keep the verbs Rebuild and
-// Update; the two backends stay separate (MESITA-3844). /enricher-config/
-// enrichment and /updating 308 here.
-export const UPRICH_PARENT = {
-  href: "/enricher-config/uprich",
-  label: "Updation",
-  Icon: StackIcon,
-} as const;
-
-// Editing (MESITA-2796) is gone (MESITA-3162, Pato: "there is no editing
-// anymore"); /enricher-config/editing falls to [...slug] and lands on Creation.
+export const UPRICH_PARENT = { href: "/families#s-updation", label: "Updation" } as const;

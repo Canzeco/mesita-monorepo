@@ -38,7 +38,7 @@ export type CrenupPrompt = {
   input: string;
 };
 
-type EnrichConfigResponse = {
+export type EnrichConfigResponse = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
   enrichImageVisionEnabled: boolean;

@@ -18,10 +18,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
 | `/reports` | Reports (Revisions, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
-| `/families` | Places › Categories (Settings) | `(app)/families` | page | Which Google categories are allowed on Mesita |
-| `/enricher-config/creation` | Places › Creation (Settings) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings |
-| `/enricher-config/uprich` | Places › Updation (Settings) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
-| `/edition-config` | Places › Edition (Settings) | `(app)/edition-config` | page | The rules for what a person changes by hand: safety checks on uploaded photos and typed text, the kinds they refuse, the limits |
+| `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
