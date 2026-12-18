@@ -17,10 +17,10 @@ Over the map's top float:
 
 **The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, about 190px tall and 216px from `lg` (Pato, MESITA-7438, replacing MESITA-7397's square; wider and taller, MESITA-7439), with the same rows:
 
-- **the photo** at the left, 120px wide (180px from `lg`) and the card's height, rounded, with nothing on it (a place with no photo shows its family emoji or initials);
+- **the photo** at the left, 120px wide (164px from `lg`) and the card's height, rounded, with nothing on it (a place with no photo shows its family emoji or initials);
 - at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
 - three equal gray boxes, 13px (Pato, MESITA-7410): Google's reviews, Instagram's and Facebook's followers, each a centred logo and number. A number we don't have is a dash beside a grey logo;
-- the two buttons, 40px tall, 8px apart, Discounts naming its bonus ("Discounts +20%"), without icons.
+- the two buttons, 40px tall, 8px apart, Discounts naming its bonus ("Discounts +20%"). Discounts is the wider of the two, three fifths, so its words fit. From `lg` each keeps its icon (Pato, MESITA-7440); below `lg` the card is narrower and they are words only.
 
 After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); never on the first load or an error.
 
@@ -36,7 +36,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 
 ## The two buttons
 
-`SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is 8px; words only in the places column; on the carousel card, with icons, 8px from its edges. There is no Like or Share on a card.
+`SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is 8px; words only in the places column below `lg`; on the carousel card, 8px from its edges. There is no Like or Share on a card.
 
 - **Reserve** is black (ink `#141414`, white words; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
 - **Discounts** is black while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
