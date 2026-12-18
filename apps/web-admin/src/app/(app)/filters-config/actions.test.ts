@@ -23,11 +23,8 @@ import type { DiscoverySlice } from "./catalog";
 import {
   coerceConfig,
   DEFAULT_CONFIG,
-  DEFAULT_RECIPES,
+  DEFAULT_FEEDS,
   type DiscoveryConfig,
-  LANE_KEYS,
-  RECIPE_KEYS,
-  RECIPE_ROWS,
 } from "./catalog";
 import { BOX_SLICES } from "./PipelineBoxes";
 
@@ -35,13 +32,17 @@ const mockInvoke = vi.mocked(efInvoke);
 type Blob = Record<string, unknown>;
 const rec = (v: unknown): Blob => (v && typeof v === "object" && !Array.isArray(v) ? (v as Blob) : {});
 
+const OLD_RECIPES = { nearby: { halfKm: 0.5 } };
+const OLD_MIX = { adEvery: 1 };
+
 /** What the singleton holds before the save: the live keys, a retired key
  *  under each of params and map, and keys no build knows yet. */
 function storedBlob(): Blob {
   const live = coerceConfig({ ...DEFAULT_CONFIG, chat: { prompt: "live prompt" } });
   return {
     ...live,
-    params: { ...live.params, future: { knob: 1 } },
+    // `recipes` and `mix` are the numbers before MESITA-7432: kept, unread.
+    params: { ...live.params, future: { knob: 1 }, recipes: OLD_RECIPES, mix: OLD_MIX },
     map: { ...live.map, popularityRoot: 0.2, futureMap: true },
     filters: { requireReady: true, minRating: 3.5, minReviews: 0, maxDistanceKm: 0 },
     swipe: { radiusKm: 5, minReviews: 1 },
@@ -51,7 +52,7 @@ function storedBlob(): Blob {
 }
 
 /** A stand-in for the discovery section of the config EFs. */
-function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean } = {}) {
+function server(initial: Blob, opts: { olderBuild?: boolean } = {}) {
   const state = { stored: initial, updatedAt: "2026-11-19T10:00:00.000Z", n: 0, sent: [] as Blob[] };
   mockInvoke.mockImplementation(async (fn: string, body: unknown) => {
     if (fn === "admin-config-get") {
@@ -79,14 +80,8 @@ function server(initial: Blob, opts: { olderBuild?: boolean; oldLanes?: boolean 
     };
     if (opts.olderBuild) {
       // An older build rebuilt `params` key by key and dropped what it did not know.
-      const { recipes: _r, mix: _m, ...rest } = rec(merged.params);
+      const { feeds: _f, ...rest } = rec(merged.params);
       merged.params = rest;
-    }
-    if (opts.oldLanes) {
-      // The Edge Function before MESITA-5162 knew only the twelve old rows.
-      const recipes = { ...rec(rec(merged.params).recipes) };
-      for (const row of ["nearby", "nearbyPremier", "popular", "popularPremier"]) delete recipes[row];
-      merged.params = { ...rec(merged.params), recipes };
     }
     state.stored = merged;
     state.updatedAt = `2026-11-19T10:00:0${++state.n}.000Z`;
@@ -101,12 +96,11 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
     ...live,
     params: {
       ...live.params,
-      recipes: {
-        ...live.params.recipes,
-        nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
-        popularPremier: { ...live.params.recipes.popularPremier, googleExp: 0.5, batch: 7 },
+      feeds: {
+        ...live.params.feeds,
+        proximity: { ...live.params.feeds.proximity, halfKm: 0.3, batch: 12 },
+        pay: { ...live.params.feeds.pay, google: 0.5, premierEvery: 3 },
       },
-      mix: { temperature: { nearby: 2, popular: 2 }, adEvery: 3, premierMultiplier: 2.5 },
     },
     map: {
       ...live.map,
@@ -157,26 +151,6 @@ describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESIT
 });
 
 describe("each card writes its own slice and nothing else (MESITA-4454)", () => {
-  it("Lanes writes every recipe key, the batch too, never the mix or the Map (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
-    const srv = server(storedBlob());
-    const before = coerceConfig(srv.stored);
-    const edited = editedEverywhere(before);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], srv.updatedAt);
-    expect(r.ok).toBe(true);
-    const after = coerceConfig(srv.stored);
-    for (const row of RECIPE_ROWS) {
-      for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(edited.params.recipes[row][k]);
-    }
-    expect(after.params.recipes.nearby.halfKm).toBe(0.3);
-    expect(after.params.mix).toEqual(before.params.mix);
-    // The Map's pins and marks are Feeds' since MESITA-5276.
-    expect(after.map).toEqual(before.map);
-    expect({ ...after, params: { ...after.params, recipes: before.params.recipes } }).toEqual({
-      ...before,
-      params: { ...before.params, recipes: before.params.recipes },
-    });
-  });
-
   it("Memo's cards write the voice or the search, never each other's or Discovery's (MESITA-7173)", async () => {
     for (const [box, key] of [["memoVoice", "chat"], ["memoSearch", "deep"]] as const) {
       const srv = server(storedBlob());
@@ -187,67 +161,32 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     }
   });
 
-  it("Feeds writes the mix and the Map's pins and marks, never a recipe key or the reload timing (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
+  it("Feeds writes the whole table and nothing else (MESITA-7432)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     const edited = editedEverywhere(before);
     const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds], srv.updatedAt);
     expect(r.ok).toBe(true);
     const after = coerceConfig(srv.stored);
-    for (const row of RECIPE_ROWS) {
-      for (const k of LANE_KEYS) expect(after.params.recipes[row][k]).toEqual(before.params.recipes[row][k]);
-    }
-    expect(after.params.recipes.popularPremier.batch).toBe(before.params.recipes.popularPremier.batch);
-    expect(after.params.mix).toEqual(edited.params.mix);
-    expect(after.map).toEqual({ ...before.map, placesShown: 77, dotsShown: 300 });
-    expect({ ...after, map: before.map, params: { ...after.params, recipes: before.params.recipes, mix: before.params.mix } }).toEqual(before);
+    expect(after.params.feeds).toEqual(edited.params.feeds);
+    expect({ ...after, params: { ...after.params, feeds: before.params.feeds } }).toEqual(before);
   });
 
-  it("the Lanes keys cover every Recipe key once (MESITA-5151, MESITA-5262)", () => {
-    expect([...LANE_KEYS].sort()).toEqual([...RECIPE_KEYS].sort());
-    expect(Object.keys(DEFAULT_RECIPES.popular).sort()).toEqual([...RECIPE_KEYS].sort());
-  });
-
-  it.each([
-    ["Lanes then Feeds", [BOX_SLICES.lanes, BOX_SLICES.feeds]],
-    ["Feeds then Lanes", [BOX_SLICES.feeds, BOX_SLICES.lanes]],
-  ])("%s on one page keeps both boxes' edits, with no conflict (MESITA-5151)", async (_label, order) => {
-    const srv = server(storedBlob());
-    const seed = coerceConfig(srv.stored);
-    const edited = editedEverywhere(seed);
-    let stamp: string | null = srv.updatedAt;
-    for (const slices of order) {
-      const r = await updateDiscoveryConfig(edited, [...slices], stamp);
-      expect(r.ok).toBe(true);
-      if (r.ok) stamp = r.updatedAt;
-    }
-    const after = coerceConfig(srv.stored);
-    expect(after.params.recipes).toEqual(edited.params.recipes);
-    expect(after.params.mix).toEqual(edited.params.mix);
-  });
-
-  it("Map display writes the reload timing, never the pins, the page size or the root (MESITA-5267)", async () => {
+  it("Map writes the pins, the marks and the reload timing, never a ranking number (MESITA-7432)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.mapDisplay], srv.updatedAt);
+    await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.map], srv.updatedAt);
     const after = coerceConfig(srv.stored);
-    expect(after.map).toEqual({
-      ...before.map,
-      reloadIdleSec: 3,
-      reloadMinViewportPct: 20,
-    });
+    expect(after.map).toEqual({ ...before.map, placesShown: 77, dotsShown: 300, reloadIdleSec: 3, reloadMinViewportPct: 20 });
     expect({ ...after, map: before.map }).toEqual(before);
   });
 
   it.each([
-    // Both write `map` (MESITA-5276: the pins and marks are Feeds').
-    ["Feeds then Map display", [BOX_SLICES.feeds, BOX_SLICES.mapDisplay]],
-    ["Map display then Feeds", [BOX_SLICES.mapDisplay, BOX_SLICES.feeds]],
-  ])("%s keeps both cards' edits", async (_label, order) => {
+    ["Feeds then Map", [BOX_SLICES.feeds, BOX_SLICES.map]],
+    ["Map then Feeds", [BOX_SLICES.map, BOX_SLICES.feeds]],
+  ])("%s on one page keeps both cards' edits, with no conflict", async (_label, order) => {
     const srv = server(storedBlob());
-    const seed = coerceConfig(srv.stored);
-    // Both cards seeded from the same load; each saves its own edit.
-    const edited = editedEverywhere(seed);
+    const edited = editedEverywhere(coerceConfig(srv.stored));
     let stamp: string | null = srv.updatedAt;
     for (const slices of order) {
       const r = await updateDiscoveryConfig(edited, [...slices], stamp);
@@ -256,25 +195,25 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     }
     const after = coerceConfig(srv.stored);
     expect(after.map.placesShown).toBe(77);
-    expect(after.map.dotsShown).toBe(300);
     expect(after.map.reloadIdleSec).toBe(3);
-    expect(after.params.mix).toEqual(edited.params.mix);
+    expect(after.params.feeds).toEqual(edited.params.feeds);
   });
 });
 
 describe("unknown and retired keys survive every Save (H-2)", () => {
-  // Lanes and Feeds send recipes and mix themselves; every other card
-  // must keep them from an old-shape console copy.
-  const others = ALL_BOX_SLICES.filter((s) => !s.includes("lanes") && !s.includes("feeds"));
-  it.each(others)("saving %s from an old-shape copy keeps params.recipes, params.mix and the unknown keys", async (...slices) => {
+  // Feeds sends its table itself; every other card must keep it from an
+  // old-shape console copy.
+  const others = ALL_BOX_SLICES.filter((s) => !s.includes("feeds"));
+  it.each(others)("saving %s from an old-shape copy keeps params.feeds, the old rows and the unknown keys", async (...slices) => {
     const srv = server(storedBlob());
-    // An old-shape console copy: built before recipes and mix existed.
-    const { recipes: _r, mix: _m, ...oldParams } = coerceConfig(srv.stored).params;
+    // An old-shape console copy: built before the feed table existed.
+    const { feeds: _f, ...oldParams } = coerceConfig(srv.stored).params;
     const old = { ...editedEverywhere(coerceConfig(srv.stored)), params: oldParams } as unknown as DiscoveryConfig;
     const r = await updateDiscoveryConfig(old, slices, srv.updatedAt);
     expect(r.ok).toBe(true);
-    expect(params(srv.stored).recipes).toEqual(DEFAULT_RECIPES);
-    expect(params(srv.stored).mix).toEqual(DEFAULT_CONFIG.params.mix);
+    expect(params(srv.stored).feeds).toEqual(DEFAULT_FEEDS);
+    expect(params(srv.stored).recipes).toEqual(OLD_RECIPES);
+    expect(params(srv.stored).mix).toEqual(OLD_MIX);
     expect(params(srv.stored).future).toEqual({ knob: 1 });
     expect(map(srv.stored).futureMap).toBe(true);
     // Retired keys wait for their migration (F8).
@@ -283,10 +222,10 @@ describe("unknown and retired keys survive every Save (H-2)", () => {
 
   it("the sent blob carries the unknown keys too, so an older server keeps them", async () => {
     const srv = server(storedBlob());
-    await updateDiscoveryConfig(editedEverywhere(coerceConfig(srv.stored)), [...BOX_SLICES.mapDisplay], srv.updatedAt);
+    await updateDiscoveryConfig(editedEverywhere(coerceConfig(srv.stored)), [...BOX_SLICES.map], srv.updatedAt);
     expect(params(srv.sent[0]).future).toEqual({ knob: 1 });
     expect(map(srv.sent[0]).futureMap).toBe(true);
-    expect(params(srv.sent[0]).recipes).toEqual(DEFAULT_RECIPES);
+    expect(params(srv.sent[0]).recipes).toEqual(OLD_RECIPES);
   });
 });
 
@@ -297,11 +236,11 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     const edited = editedEverywhere(coerceConfig(srv.stored));
     // Another tab saves first.
     await updateDiscoveryConfig(edited, [...BOX_SLICES.searchbars], seen);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], seen);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds], seen);
     expect(srv.sent.at(-1)).toBeDefined();
     expect(mockInvoke.mock.calls.at(-1)?.[1]).toMatchObject({ section: "discovery", expectedUpdatedAt: seen });
     expect(r).toEqual({ ok: false, error: "Config changed, reload" });
-    expect(coerceConfig(srv.stored).params.recipes).toEqual(DEFAULT_RECIPES);
+    expect(coerceConfig(srv.stored).params.feeds).toEqual(DEFAULT_FEEDS);
   });
 
   it("a page that holds no stamp still sends the field, is told to reload, and nothing is written (MESITA-5631)", async () => {
@@ -309,7 +248,7 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     const before = structuredClone(srv.stored);
     const edited = editedEverywhere(coerceConfig(srv.stored));
     for (const none of [null, ""]) {
-      const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], none);
+      const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds], none);
       const sent = mockInvoke.mock.calls.at(-1);
       expect(sent?.[0]).toBe("admin-config-update");
       expect(sent?.[1]).toHaveProperty("expectedUpdatedAt", null);
@@ -323,33 +262,33 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     const seen = srv.updatedAt;
     const loaded = coerceConfig(srv.stored);
     const edited = editedEverywhere(loaded);
-    // Another tab saves the Searchbars card: the stamp moves, the lanes do not.
+    // Another tab saves the Searchbars card: the stamp moves, the feeds do not.
     expect((await updateDiscoveryConfig(edited, [...BOX_SLICES.searchbars], seen)).ok).toBe(true);
     const fresh = srv.updatedAt;
     expect(fresh).not.toBe(seen);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.lanes], seen, loaded);
+    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.feeds], seen, loaded);
     expect(r.ok).toBe(true);
     expect(mockInvoke.mock.calls.at(-1)?.[1]).toMatchObject({ section: "discovery", expectedUpdatedAt: fresh });
-    expect(coerceConfig(srv.stored).params.recipes.nearby.halfKm).toBe(0.3);
+    expect(coerceConfig(srv.stored).params.feeds.proximity.halfKm).toBe(0.3);
   });
 
   it("a card whose own slices moved under it is sent on the old stamp and refused, and the other save stands (MESITA-6015)", async () => {
     const srv = server(storedBlob());
     const seen = srv.updatedAt;
     const loaded = coerceConfig(srv.stored);
-    // Another tab saves a different Lanes value first.
+    // Another tab saves a different Feeds value first.
     const theirs: DiscoveryConfig = {
       ...loaded,
       params: {
         ...loaded.params,
-        recipes: { ...loaded.params.recipes, nearby: { ...loaded.params.recipes.nearby, halfKm: 0.7 } },
+        feeds: { ...loaded.params.feeds, proximity: { ...loaded.params.feeds.proximity, halfKm: 0.7 } },
       },
     };
-    expect((await updateDiscoveryConfig(theirs, [...BOX_SLICES.lanes], seen, loaded)).ok).toBe(true);
-    const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.lanes], seen, loaded);
+    expect((await updateDiscoveryConfig(theirs, [...BOX_SLICES.feeds], seen, loaded)).ok).toBe(true);
+    const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.feeds], seen, loaded);
     expect(mockInvoke.mock.calls.at(-1)?.[1]).toMatchObject({ section: "discovery", expectedUpdatedAt: seen });
     expect(r).toEqual({ ok: false, error: "Config changed, reload" });
-    expect(coerceConfig(srv.stored).params.recipes.nearby.halfKm).toBe(0.7);
+    expect(coerceConfig(srv.stored).params.feeds.proximity.halfKm).toBe(0.7);
   });
 
   it("a page with no stamp is never moved onto the fresh one, even with `loaded` (MESITA-6015)", async () => {
@@ -357,7 +296,7 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
     const before = structuredClone(srv.stored);
     const loaded = coerceConfig(srv.stored);
     for (const none of [null, ""]) {
-      const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.lanes], none, loaded);
+      const r = await updateDiscoveryConfig(editedEverywhere(loaded), [...BOX_SLICES.feeds], none, loaded);
       expect(mockInvoke.mock.calls.at(-1)?.[1]).toHaveProperty("expectedUpdatedAt", null);
       expect(r).toEqual({ ok: false, error: "Config changed, reload" });
     }
@@ -367,25 +306,12 @@ describe("a stale page and an older server are refused aloud (H-2, H-3)", () => 
   it("an answer without the written slice reads Saved by an older server, retry", async () => {
     const srv = server(storedBlob(), { olderBuild: true });
     const live = coerceConfig(storedBlob());
-    for (const slices of [BOX_SLICES.lanes, BOX_SLICES.feeds]) {
-      const r = await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt);
-      expect(r).toEqual({ ok: false, error: "Saved by an older server, retry" });
-    }
-    const r = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay], srv.updatedAt);
+    const refused = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.feeds], srv.updatedAt);
+    expect(refused).toEqual({ ok: false, error: "Saved by an older server, retry" });
+    const r = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.map], srv.updatedAt);
     expect(r.ok).toBe(true);
   });
 
-  it("a Lanes or Feeds save answered without the three lanes says they need the new server (MESITA-5162)", async () => {
-    const srv = server(storedBlob(), { oldLanes: true });
-    const live = coerceConfig(storedBlob());
-    const error = "The three lanes need the new server; retry in a few minutes";
-    for (const slices of [BOX_SLICES.feeds, BOX_SLICES.lanes]) {
-      expect(await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt)).toEqual({ ok: false, error });
-    }
-    // The Map box writes no lane, so the same server takes it.
-    const m = await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.mapDisplay], srv.updatedAt);
-    expect(m.ok).toBe(true);
-  });
 });
 
 describe("the Name boxes", () => {
@@ -427,7 +353,7 @@ describe("the Name boxes", () => {
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "memoVoice", "memoSearch"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "feeds", "map", "social", "memoVoice", "memoSearch"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");

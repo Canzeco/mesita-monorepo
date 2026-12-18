@@ -5,8 +5,8 @@
 //
 // 1. NO SAVE ERASES WHAT IT DID NOT SEND (H-2). The stored `params` and `map`
 //    are the base and the console's are laid over them key by key, so a
-//    console that predates a key (an older build without `params.recipes` or
-//    `params.mix`) or a card that sends one slice never deletes another
+//    console that predates a key (an older build without
+//    `params.feeds`) or a card that sends one slice never deletes another
 //    card's keys. The normalizer then rebuilds the typed keys and keeps the
 //    rest (`normalizeDiscoveryConfig`).
 // 2. A STALE PAGE CANNOT OVERWRITE A NEWER SAVE (H-3, DX-g). The write is

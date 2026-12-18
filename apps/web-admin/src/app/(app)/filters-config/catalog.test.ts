@@ -4,20 +4,11 @@ import { join } from "node:path";
 
 import {
   coerceConfig,
-  coerceMix,
-  coerceRecipes,
   DEFAULT_CONFIG,
+  DEFAULT_FEEDS,
   DEFAULT_GENERAL,
   DEFAULT_MAP,
-  DEFAULT_MIX,
   DEFAULT_NAME,
-  DEFAULT_RECIPES,
-  EXPONENT_MAX,
-  EXPONENT_MIN,
-  HALF_KM_MAX,
-  HALF_KM_MIN,
-  MIX_BOUNDS,
-  RECIPE_BOUNDS,
 } from "./catalog";
 
 // `app_config.discovery_config` as stored on 2026-10-18 (trimmed): the
@@ -49,11 +40,7 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
   });
 
   it("params keeps every typed key at its value, and an unknown key rides along untouched until a migration deletes it (H-2, MESITA-4454)", () => {
-    const typed = (cfg: ReturnType<typeof coerceConfig>) => {
-      const { recipes, mix } = cfg.params;
-      return { recipes, mix };
-    };
-    expect(typed(coerceConfig(LIVE_BLOB))).toEqual(DEFAULT_CONFIG.params);
+    expect(coerceConfig(LIVE_BLOB).params.feeds).toEqual(DEFAULT_FEEDS);
     const params = coerceConfig({
       params: {
         proximity: { maxKm: 30, halfDistanceKm: 6, radiusDivisor: 3 },
@@ -181,83 +168,20 @@ describe("coerceConfig", () => {
   });
 });
 
-describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normalizeMix", () => {
-  it("read the recipe table and the mix defaults when absent", () => {
-    expect(coerceConfig({}).params.recipes).toEqual(DEFAULT_RECIPES);
-    expect(coerceConfig({}).params.mix).toEqual(DEFAULT_MIX);
-    expect(DEFAULT_RECIPES.nearby).toEqual({ halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
-    expect(DEFAULT_RECIPES.popular).toEqual({ halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-    expect(DEFAULT_RECIPES.nearbyPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
-    expect(DEFAULT_RECIPES.popularPremier).toEqual({ halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
-    expect(Object.keys(DEFAULT_RECIPES)).toEqual(["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
-    // Home's one list (MESITA-6958, Pato 2026-12-14).
-    expect(DEFAULT_RECIPES.places).toEqual({ halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
-    expect(DEFAULT_RECIPES.placesPremier).toEqual({ halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
-    // The Lanes table hides Nearby and Popular, and a save sends every row:
-    // a stored config from before the Places pair keeps those rows as stored
-    // and reads the table for Places (never the legacy `premier` row).
-    const before = coerceRecipes({ nearby: { halfKm: 0.5, distanceExp: 5, batch: 5 }, popularPremier: { halfKm: 10, distanceExp: 3 }, premier: { halfKm: 7 } });
-    expect([before.nearby.halfKm, before.nearby.distanceExp, before.nearby.batch]).toEqual([0.5, 5, 5]);
-    expect([before.popularPremier.halfKm, before.popularPremier.distanceExp]).toEqual([10, 3]);
-    expect([before.places, before.placesPremier]).toEqual([DEFAULT_RECIPES.places, DEFAULT_RECIPES.placesPremier]);
-    // MESITA-6911: the payment lanes' starting values (Pato, 2026-12-14).
-    for (const lane of [DEFAULT_RECIPES.pay, DEFAULT_RECIPES.credits]) {
-      expect([lane.halfKm, lane.distanceExp, lane.premierExp, lane.offersExp]).toEqual([0.5, 5, 0, 10]);
-    }
-  });
-
-  it("clamp each field; an organic row's Premier exponent is 0; a retired row is dropped (C1, L-1, MESITA-5162)", () => {
-    const r = coerceRecipes({
-      popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2 },
-      popularPremier: { premierExp: 3, googleExp: "0.5" },
-      nearby: { halfKm: null, distanceExp: "x", batch: 0 },
-      pay: { offersExp: 19, premierExp: 0.24, halfKm: 7, distanceExp: 3, googleExp: 0.9, timingExp: 3, batch: 99 },
-      catalogNearbyOrganic: { halfKm: 3 },
-    });
-    expect(r.popular).toEqual({ halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-    expect(r.popularPremier.premierExp).toBe(2);
-    expect(r.popularPremier.googleExp).toBe(0.5);
-    // A config from before MESITA-5176: its one `premier` row seeds both
-    // Premier lanes and is never kept (MESITA-5176).
-    const old = coerceRecipes({ premier: { halfKm: 7 } });
-    expect([old.nearbyPremier.halfKm, old.popularPremier.halfKm]).toEqual([7, 7]);
-    expect(old).not.toHaveProperty("premier");
-    expect([r.nearby.halfKm, r.nearby.distanceExp]).toEqual([0.5, 4]);
-    expect(r.nearby.batch).toBe(1);
-    expect(r).not.toHaveProperty("catalogNearbyOrganic");
-    expect(coerceRecipes({ nearby: { halfKm: 0.123 } }).nearby.halfKm).toBe(0.12);
-    expect(coerceRecipes({ nearbyPremier: { batch: 300 } }).nearbyPremier.batch).toBe(50); // 1–50: a weave stays within one 100-id fill (MESITA-6179)
-    expect(coerceRecipes({ nearby: { foursquareFactor: 0 } }).nearby).not.toHaveProperty("foursquareFactor");
-    // A fraction is kept, never rounded to a whole number (MESITA-5132).
-    expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);
-    // MESITA-6911: Buy Credits and Pay Bill keep Half distance, Distance
-    // exponent, Premier exponent, Commerce exponent and `batch`; the rest is the table's.
-    const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
-    expect(r.pay).toEqual({ ...DEFAULT_RECIPES.pay, ...money });
-    expect(r.credits).toEqual({ ...DEFAULT_RECIPES.credits, ...money });
-    expect(coerceRecipes({ pay: { batch: 20 } }).pay).toEqual(DEFAULT_RECIPES.pay);
-    expect(coerceRecipes({ nearby: { offersExp: 2 } }).nearby.offersExp).toBe(0);
-  });
-
-  it("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
-    // A stored Home Family temperature is dropped (MESITA-5181).
-    expect(coerceMix({ temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 })).toEqual({
-      temperature: { nearby: 5, popular: 0.33 },
-      adEvery: 4,
-      premierMultiplier: 2,
-    });
-    // MESITA-5150: a saved Pro / Max knob is dropped; Premier's multiplier is
-    // its own key, 1–10, default 2 (MESITA-6694).
-    expect(coerceMix({ premierMultiplier: 99 }).premierMultiplier).toBe(10);
-    expect(coerceMix({ premierMultiplier: 0 }).premierMultiplier).toBe(1);
-    expect(coerceMix({ proFactor: 7, maxFactor: 9 })).not.toHaveProperty("proFactor");
-    expect(coerceMix({ adEvery: 0 }).adEvery).toBe(0);
-    expect(coerceMix({ adEvery: 99 }).adEvery).toBe(10);
+describe("the feed table (MESITA-7432), the twin of normalizeSignalParams", () => {
+  it("reads the defaults when absent, the old rows included; a stored number is clamped and rounded", () => {
+    expect(coerceConfig({ params: { recipes: { pay: { batch: 3 } } } }).params.feeds).toEqual(DEFAULT_FEEDS);
+    const { feeds } = coerceConfig({
+      params: { feeds: { map: { distance: 2, halfKm: 500, premierEvery: 3.6 }, pay: { timing: "x", batch: 0 }, nearby: { batch: 7 } } },
+    }).params;
+    expect(feeds.map).toEqual({ ...DEFAULT_FEEDS.map, distance: 2, halfKm: 100, premierEvery: 4 });
+    expect(feeds.pay).toEqual({ ...DEFAULT_FEEDS.pay, batch: 1 });
+    expect(feeds).not.toHaveProperty("nearby");
   });
 
   it("an unknown key under params and map survives coerce and a round trip (H-2)", () => {
     const raw = {
-      params: { future: { knob: 1 }, recipes: { nearby: { halfKm: 0.3 } } },
+      params: { future: { knob: 1 }, feeds: { proximity: { halfKm: 0.3 } } },
       map: { futureMap: true },
       future: { top: 1 },
     };
@@ -265,27 +189,22 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     for (const cfg of [once, coerceConfig(once)]) {
       expect((cfg.params as unknown as Record<string, unknown>).future).toEqual({ knob: 1 });
       expect((cfg.map as unknown as Record<string, unknown>).futureMap).toBe(true);
-      expect(cfg.params.recipes.nearby.halfKm).toBe(0.3);
+      expect(cfg.params.feeds.proximity.halfKm).toBe(0.3);
       expect(cfg).not.toHaveProperty("future");
     }
   });
 
-  it("the bounds name the same ranges as the constants", () => {
-    expect(RECIPE_BOUNDS.halfKm).toEqual({ min: HALF_KM_MIN, max: HALF_KM_MAX, decimals: 2 });
-    expect(RECIPE_BOUNDS.distanceExp).toEqual({ min: EXPONENT_MIN, max: EXPONENT_MAX, decimals: 1 });
-    expect(MIX_BOUNDS.adEvery.decimals).toBe(0);
-  });
 });
 
 describe("Discovery page box order", () => {
-  it("is ONE page of six sections in the guest's order, no subpages (MESITA-2327, MESITA-3828, MESITA-4454, MESITA-4463, MESITA-4694)", () => {
+  it("is ONE page, its cards in order, no subpages (MESITA-2327, MESITA-3828, MESITA-4454, MESITA-4463, MESITA-4694)", () => {
     const page = readFileSync(join(__dirname, "page.tsx"), "utf8");
     const nav = readFileSync(join(__dirname, "nav.ts"), "utf8");
     const nextConfig = readFileSync(
       join(__dirname, "../../../../next.config.ts"),
       "utf8",
     );
-    const order = ["<LanesBox", "<FeedsBox", "<MapDisplayBox", "<SearchbarsBox", "<SocialDiscoveryBox", "<FaqCard"].map((tag) =>
+    const order = ["<FeedsBox", "<MapDisplayBox", "<SearchbarsBox", "<SocialDiscoveryBox", "<FaqCard"].map((tag) =>
       page.indexOf(tag),
     );
     expect(order.every((at) => at > -1)).toBe(true);

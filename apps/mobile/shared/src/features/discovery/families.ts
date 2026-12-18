@@ -77,8 +77,8 @@ export const CITY_BAR: readonly Segment[] = [PLACES, LENSES[2]];
  *  "since i don't yet have enough places, instead of having nearby and
  *  popular and social i should only have Places and Social"). False: a point
  *  reads Places · Social too, and the server ranks every Home list with the
- *  Places lanes. True brings Nearby · Popular · Social back for a point; flip
- *  the server's `HOME_SPLIT` (discovery-feeds.ts) with it. */
+ *  Proximity row (MESITA-7432). True brings Nearby · Popular · Social back for
+ *  a point; the server then needs a row for each (discovery-feeds.ts). */
 export const SPLIT_POINT_BAR: boolean = false;
 export const POINT_BAR: readonly Segment[] = SPLIT_POINT_BAR ? LENSES : CITY_BAR;
 /** The lens a point's list asks: the chosen one when the bar is split, else

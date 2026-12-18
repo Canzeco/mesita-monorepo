@@ -24,20 +24,13 @@
 // GATE and only a gate (Pato, MESITA-2909: distance "como screening dentro
 // del radio, pero no la metería ya para el sorting"): Mesita's read is boxed
 // to it, the Radius gate drops what lies past it, and the places inside are
-// ranked in two lanes, no Proximity (MESITA-4454, MESITA-4514): the Map Organic row
-// (((1 − w) × stars × reviews + w × growth)^GoogleExp; w is 0 with no usable
-// review history; its Premier exponent is 0) and the
-// Map Inorganic row over every place (× premierFactor^PremierExp; the factor
-// is 1 with no plan, the Premier multiplier for Premier, MESITA-5150,
-// MESITA-6694), woven by their batches like Home's (MESITA-5151: the organic
-// batch, then one ad after every `params.mix.adEvery` organic places, at most
-// the inorganic batch per weave; 0 = no ads; a place shows once). A Premier
-// pin in an ad slot carries `ad: true`; every pin in an ad slot counts
-// against `map.placesShown`; ties break by id. EVERY ready place in the box is
-// ranked (MESITA-2950): one SQL call, `map_rank_lanes` (`selectMapPool`,
-// MESITA-6206), ranks the box, then only
-// the kept places' cards are read, so a wide ring never ranks an id-ordered
-// slice.
+// ranked with the Map row of `params.feeds` (MESITA-7432), whose Distance
+// starts at 0 (no Proximity). One Premier slot follows every `premierEvery`
+// regular pins (`orderFeed`); a Premier pin in one carries `ad: true`, and
+// every slot counts against `map.placesShown`; ties break by id. EVERY ready
+// place in the box is ranked (MESITA-2950): one SQL call, `map_rank_lanes`
+// (`selectMapPool`, MESITA-6206), ranks the box, then only the kept places'
+// cards are read, so a wide ring never ranks an id-ordered slice.
 // The Map shows the top `map.placesShown` as cards; the ranked places after
 // them, up to `map.dotsShown` in all, come back as `dots` — id, lat, lng,
 // no card read — the small "zoom in here" marks (MESITA-3980). The family chip gates; the guest

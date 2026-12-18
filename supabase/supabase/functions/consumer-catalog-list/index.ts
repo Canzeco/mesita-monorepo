@@ -13,30 +13,20 @@
 // Nothing is ranked again on scroll. Any request without `fill` is a rank.
 // Every log line names its `mode` (fill | rank). Nothing here calls Google.
 //
-// DISCOVERY RANKING v2 (MESITA-4454): one formula, two lanes, three modes.
-//   Score     = Proximity × ((1 − w) × stars × reviews + w × growth) ^ GoogleExp
-//               × premierFactor ^ PremierExp
-//   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp); no point = 1
-//   premierFactor = 1 with no plan, the Premier multiplier for Premier
-//   (Admin › Discovery › Feeds, default 2; old Max days the larger of 3 and
-//   it; premierFactorOf, MESITA-6694). The Inorganic lane ranks every place;
-//   only its Premier ids are `adIds`.
-// The numbers are the mode's recipe rows (`params.recipes`). SQL
-// (`catalog_rank_lanes`) ranks the Organic lane (every place; the n-th of a
-// kind × `params.variety.repeat`^(n − 1), off on Nearby) and the Inorganic
-// lane (every place since MESITA-5150; no ad floor since MESITA-5029). FEEDS AND LANES (MESITA-5162): Home
-// Nearby is Nearby + Premier, Home Popular is Popular + Premier, either
-// inside the guest's families (discovery-feeds.ts; Home Family is gone,
-// MESITA-5181).
-// One SQL rank per organic lane, each ranking Premier too. Each
-// lane gives its `batch` per weave; a weave interleaves the lanes and puts
-// one ad after every `params.mix.adEvery` organic places (0 = no ads; a
-// place appears once), weaves repeating until the lanes run out. The first
-// weave is the page. EVERY weave is shuffled by the mode's
-// `params.mix.temperature` with the guest's seed, keyed per place, ad slots
-// fixed; the first-screen pool puts places this guest has not been shown
-// first (MESITA-5170, `shuffleWeaves`). The server stores no order: a reload
-// is a new seed. A place with 0 reviews or no stars ranks last.
+// THE RANKING (MESITA-4454, MESITA-7432): one score, one row of numbers.
+//   Score     = Proximity × Timing × Google × Foursquare × Commerce
+//   Proximity = 1 ÷ (1 + (distance ÷ Half distance) ^ Distance); no point = 1
+// The numbers are the Proximity row of `params.feeds` (the City row for a
+// picked city), and an exponent at 0 turns its factor off. SQL
+// (`catalog_rank_lanes`) answers two orders of the same places: by the score,
+// and by the score × Premier. `orderFeed` takes the regular places from the
+// first and puts one Premier slot after every `premierEvery` of them, filled
+// from the second; only a Premier place in a slot is in `adIds`. Pages hold
+// `batch` places, and each is shuffled by `temperature` with the guest's
+// seed, keyed per place, slots fixed; the first page puts places this guest
+// has not been shown first (MESITA-5170). The server stores no order: a
+// reload is a new seed. A place with 0 reviews or no stars ranks last while
+// Google is on.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds?, laneOf?, radiusKm? }
@@ -46,14 +36,14 @@
 //                phone builds fail loudly) = 400 `rank_mode_invalid`
 //                before any read. Any rank (no `fill`) with no point = 400
 //                `location_required` (MESITA-4542).
-//   shuffleSeed  integer 0…2^32 − 1 (one per page load and mode); absent
+//   shuffleSeed  integer 0…2^32 − 1 (one per page load); absent
 //                draws one, echoed as `seed`. Anything else = 400
 //                `shuffle_seed_invalid`.
 //   seedLat/Lng  the point the seed was made at (sent until the guest moves
 //                300 m): when a valid pair, it is the point that ranks.
 //   seen         up to 40 place ids. With `seenV: 2` (MESITA-5170): ids this
 //                guest has been shown at least once; they go after unseen
-//                places in the first-screen pool. Without it (older builds):
+//                places on the first page. Without it (older builds):
 //                ids shown 3+ times, sunk to the end of the first page.
 //   lat/lng      a POINT; required for a rank (MESITA-4542). A fill without
 //                one scores with Proximity 1.
@@ -62,14 +52,14 @@
 //                only, in that order; anything else = 400 `fill_invalid`.
 //   adIds        with `fill`: the rank's `adIds` (uuids); a bad `adIds` or
 //                `laneOf` is 400 `fill_invalid` too; those cards score
-//                with the mode's Inorganic row and carry `ad: true`. A fill
+//                × Premier and carry `ad: true`. A fill
 //                never adds or removes an ad.
 //   laneOf       with `fill`: the rank's `laneOf` for those ids; each card
-//                scores with its organic lane's row and carries `lane`.
+//                carries its `lane`.
 //   radiusKm     with rankMode "city" (MESITA-6912): the city's circle, 1…100
 //                km, else 400 `city_radius_invalid` (a rank only; a city fill
 //                is not checked). A city rank is the Map's
-//                (`map_rank_lanes` over the circle, the Map and City lanes,
+//                (`map_rank_lanes` over the circle, the City row,
 //                no shuffle, no distance on the cards); a city fill scores
 //                with those lanes. Nearby and Popular ignore it, whatever it
 //                holds (MESITA-7075).

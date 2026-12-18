@@ -99,8 +99,8 @@ const COLUMNS: readonly string[] = [
   "enriched_at",
   // Premier (MESITA-2925): the paid level, 0 · 1 · 2 (Off · Premier · Max,
   // old Max days only), written only by place_premier_recompute. A place is
-  // Premier at 1 or more; the Inorganic lane multiplies it by the Premier
-  // multiplier (premierFactorOf, _shared/premier/boost.ts), and cards and
+  // Premier at 1 or more; a Premier slot multiplies its score by the feed's
+  // Premier number (premierFactorOf, _shared/premier/boost.ts), and cards and
   // pins say Premier, never the level. `places.selected` is read by no one
   // (MESITA-2925).
   "boost_tier",

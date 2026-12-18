@@ -6,9 +6,9 @@ import { num } from "../core/config-coerce.ts";
 
 /**
  * The Map and Catalog pipelines' policy (MESITA-2909): the Map ranks every
- * Mesita place inside its screen radius by Popularity × the Premier factor
- * and shows the top `placesShown`; the Catalog ranks the whole catalog by
- * Proximity × Popularity × the factor, in weaves sized by each lane's `batch`.
+ * Mesita place inside its screen radius and shows the top `placesShown`; the
+ * Catalog ranks the whole catalog, in pages. Their numbers are rows of
+ * `params.feeds` (MESITA-7432).
  * Mesita's places only (Google Nearby retired in MESITA-2872). Operator
  * numbers since MESITA-1699. No minimum stars, reviews or Popularity
  * (MESITA-7415): every place shows.
@@ -42,7 +42,7 @@ export type MapConfig = {
   /**
    * THE MAP'S MOST PINS (Pato, MESITA-2713, MESITA-2909: "cuántos puntos se
    * van a mostrar máximo, cincuenta"): the top N of the places inside the
-   * screen radius, by Popularity × the Premier factor.
+   * screen radius, Premier slots included.
    * `MAP_PLACES_SHOWN_MIN`..`MAX`, whole, default 50.
    */
   placesShown: number;

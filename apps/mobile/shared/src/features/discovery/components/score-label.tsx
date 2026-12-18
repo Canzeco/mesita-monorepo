@@ -11,13 +11,12 @@ export type Rank = { pre: number | null; shown: number };
 /** A lane key's name on the label (MESITA-4517); the seven lanes since
  *  MESITA-5202. An unknown key prints as it came. */
 const LANE_NAMES: Record<string, string> = {
-  nearby: "Nearby",
-  popular: "Popular",
-  nearbyPremier: "Nearby Inorganic",
-  popularPremier: "Popular Inorganic",
-  map: "Map Organic",
-  mapPremier: "Map Inorganic",
-  premier: "Premier",
+  proximity: "Proximity",
+  proximityPremier: "Proximity, Premier slot",
+  map: "Map",
+  mapPremier: "Map, Premier slot",
+  city: "City",
+  cityPremier: "City, Premier slot",
 };
 
 /** Four significant digits; under 0.0001 in scientific form; missing reads n/a. */
@@ -44,7 +43,7 @@ export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: bo
   if (!area) return null;
   const head = rank ? (rank.pre !== null ? `#${rank.pre} → ${ordinal(rank.shown)}` : ordinal(rank.shown)) : null;
   const rows: [string, string][] = [
-    ["Lane", lane ? (LANE_NAMES[lane] ?? lane) : ad ? "Inorganic" : "Organic"],
+    ["Lane", lane ? (LANE_NAMES[lane] ?? lane) : ad ? "Premier slot" : "Regular"],
     ["Proximity", scoreNumber(area.signals.proximity)],
     ...(area.google !== undefined ? [["Google", scoreNumber(area.google)] as [string, string]] : []),
     ...(area.foursquare ? [["Foursquare", `×${scoreNumber(area.foursquare.boost)}`] as [string, string]] : []),

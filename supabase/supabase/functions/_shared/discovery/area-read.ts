@@ -70,9 +70,9 @@ export function mesitaPoolQuery<Q extends MesitaPoolQuery<Q>>(
 // Neither walks rows. Both rank every gated place in one SQL
 // statement and read cards only for the ids they keep:
 //   - the Map: `map_rank_lanes`, catalog_rank_lanes' bbox variant (the box
-//     and the Radius gate, no Proximity, ties by id), answers each lane's
-//     first ids, the Premier ids and where each kept place sits; the lanes
-//     are woven here (`weaveMap`), the top `map.placesShown` get cards, the
+//     and the Radius gate, ties by id), answers both orders' first ids, the
+//     Premier ids and where each kept place sits; the slots go in here
+//     (`orderFeed`), the top `map.placesShown` get cards, the
 //     next ones up to `map.dotsShown` come back as dots (MESITA-6206).
 //   - the Catalog: `catalog_rank_lanes` ranks every gated place in the whole
 //     catalog and answers the ordered ids as one jsonb value (no `max_rows`,

@@ -534,8 +534,8 @@ Deno.test("the Map: one Premier slot after every premierEvery regular pins; 0 an
   const one = await run({ premierEvery: 1 });
   // The slot after p0 is x1's; the next slots go to regular places until x2 is all that is left.
   assertEquals(ids(one.places), ["p0", "x1", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "x2"]);
-  assertEquals(one.places.filter((p) => p.ad).map((p) => p.id), ["x1"]);
-  assertEquals(one.summary.ads, 1);
+  assertEquals(one.places.filter((p) => p.ad).map((p) => p.id), ["x1", "x2"]);
+  assertEquals(one.summary.ads, 2);
   const three = await run({ premierEvery: 3 });
   assertEquals(ids(three.places).slice(0, 4), ["p0", "p1", "p2", "x1"]);
   const none = await run({ premierEvery: 0 });
