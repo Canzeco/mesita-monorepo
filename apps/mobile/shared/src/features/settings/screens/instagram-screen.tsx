@@ -7,6 +7,7 @@ import { FormScroll } from "@/components/form-scroll";
 import { Button } from "@/components/button";
 import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
+import { InstagramWash } from "@/components/instagram-wash";
 import { SettingsGroup } from "@/components/settings-row";
 import { Spinner } from "@/components/spinner";
 import { Field } from "@/components/field";
@@ -193,36 +194,36 @@ export function InstagramScreen() {
           ? t("me.instagram.codeFailed")
           : null;
 
-  // ME › INSTAGRAM, DESIGN 1 (Pato, MESITA-6966): an ink card (the mark in
-  // a soft square, "Your Instagram", the handle big, its state as a pill),
-  // one card of rows (Change handle · Use my Instagram photo · Remove
-  // Instagram, red), then a grey note; verifying follows.
+  // ME › INSTAGRAM (Pato, MESITA-7390): a card in Instagram's own gradient
+  // (the logo, the state as a white tag, "Your Instagram", the handle big),
+  // one card of rows (Change handle · Use my Instagram photo with its state ·
+  // Remove Instagram, red), then a quiet line; verifying follows.
   const photo = profile && !profile.socialLock ? profile : null;
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.content}>
-      <View style={styles.ink}>
-        <View style={styles.markBox}>
-          <Icon name="instagram" size={26} strokeWidth={2} color={colors.onInk} />
+      <View style={styles.hue}>
+        <InstagramWash />
+        <View style={styles.hueTop}>
+          <Icon name="instagram" size={34} strokeWidth={2} color={colors.onInk} />
+          <View style={styles.tag}>
+            <InstagramMark verified={proved} />
+            <Text role="button">{proved ? "Verified" : "Not verified yet"}</Text>
+          </View>
         </View>
-        <View style={styles.inkWords}>
-          <Text role="small" tone="onInkSoft">Your Instagram</Text>
+        <View style={styles.hueWords}>
+          <Text role="small" tone="onInk">Your Instagram</Text>
           <Text role="title" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{`@${current}`}</Text>
-        </View>
-        <View style={styles.inkPill}>
-          <InstagramMark verified={proved} onDark />
-          <Text role="small" tone="onInk">{proved ? "Verified" : "Not verified yet"}</Text>
         </View>
       </View>
       <View style={styles.card}>
         <Row icon="pencil" label="Change handle" onPress={() => setEditing(true)} />
-        {photo ? <PhotoRow handle={photo.instagramHandle ?? ""} /> : null}
+        {photo ? <PhotoRow handle={photo.instagramHandle ?? ""} state={photo.instagramPhotoState} /> : null}
         <Row icon="trash-2" label="Remove Instagram" danger busy={removing} onPress={remove} />
       </View>
-      {photo ? <PhotoLine state={photo.instagramPhotoState} /> : null}
       {!proved && channel.data?.channel === "off" ? (
         <View style={styles.note}>
-          <Icon name="clock" size={18} strokeWidth={2} color={colors.ink} />
-          <Text role="small" style={styles.noteWords}>{t("me.instagram.verifyOff")}</Text>
+          <Icon name="clock" size={18} strokeWidth={2} color={colors.muted} />
+          <Text role="small" tone="muted" style={styles.noteWords}>{t("me.instagram.verifyOff")}</Text>
         </View>
       ) : null}
       {claim ? (
@@ -283,21 +284,14 @@ function Hero({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
-/** The line under the card, the catalogs' me.instagram.photoLine, one per
- *  state the server sends (MESITA-5941); "off" has none. */
-function PhotoLine({ state }: { state: Profile["instagramPhotoState"] }) {
-  const t = useT();
-  const shown = state ?? "not_live";
-  if (shown === "off") return null;
-  return <Text role="small" tone="muted" style={styles.under}>{t(`me.instagram.photoLine.${shown}`)}</Text>;
-}
-
 /** The photo yes as one row (MESITA-5301, MESITA-6959), the web's
  *  PhotoButton: each tap says yes again; the server copies it at the next DM
  *  check. A tap asks first, and the server takes one yes an hour
- *  (MESITA-5342). */
-function PhotoRow({ handle }: { handle: string }) {
+ *  (MESITA-5342). Under its words, the catalogs' me.instagram.photoLine, one
+ *  per state the server sends (MESITA-5941); "off" has none. */
+function PhotoRow({ handle, state }: { handle: string; state: Profile["instagramPhotoState"] }) {
   const t = useT();
+  const shown = state ?? "not_live";
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const save = () => {
@@ -315,28 +309,31 @@ function PhotoRow({ handle }: { handle: string }) {
   };
   return (
     <View testID="instagram-photo">
-      <Row icon="image-plus" label={t("me.instagram.useButton")} busy={busy} onPress={() => !busy && setAsking(true)} />
+      <Row icon="image-plus" label={t("me.instagram.useButton")} line={shown === "off" ? undefined : t(`me.instagram.photoLine.${shown}`)} busy={busy} onPress={() => !busy && setAsking(true)} />
       <InstagramPhotoAsk handle={handle} open={asking} onConfirm={save} onCancel={() => setAsking(false)} />
     </View>
   );
 }
 
-/** One row of the white card: an icon, the words, a chevron (red and no
- *  chevron for Remove). */
-function Row(props: { icon: IconName; label: string; danger?: boolean; busy?: boolean; onPress: () => void }) {
-  const { icon, label, danger = false, busy = false, onPress } = props;
+/** One row of the white card: an icon, the words over an optional quiet line,
+ *  a chevron (red and no chevron for Remove). */
+function Row(props: { icon: IconName; label: string; line?: string; danger?: boolean; busy?: boolean; onPress: () => void }) {
+  const { icon, label, line, danger = false, busy = false, onPress } = props;
   const tint = danger ? colors.danger : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={line ? `${label}. ${line}` : label}
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && pressedStyle]}
     >
       <Icon name={icon} size={20} strokeWidth={2} color={tint} />
-      <Text role="label" tone={danger ? "danger" : "ink"} style={styles.rowWords}>{label}</Text>
+      <View style={styles.rowWords}>
+        <Text role="label" tone={danger ? "danger" : "ink"}>{label}</Text>
+        {line ? <Text role="caption" tone="muted">{line}</Text> : null}
+      </View>
       {busy ? <Spinner /> : danger ? null : <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.muted} />}
     </Pressable>
   );
@@ -349,16 +346,16 @@ const styles = StyleSheet.create({
   hero: { alignItems: "center", gap: space.sm, paddingTop: space.md },
   circle: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
   stack: { gap: space.md },
-  // The ink card (MESITA-6966).
-  // Wine, never black (MESITA-6968).
-  ink: { backgroundColor: colors.wine, borderRadius: radius["2xl"], padding: space.xl, gap: space.lg },
-  markBox: { width: 52, height: 52, borderRadius: radius.xl, backgroundColor: colors.onInkWash, alignItems: "center", justifyContent: "center" },
-  inkWords: { gap: 4 },
-  inkPill: { alignSelf: "flex-start", height: 28, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.onInkWash },
+  // Instagram's gradient; its purple shows until the wash is measured.
+  hue: { backgroundColor: colors.instagramPurple, borderRadius: radius["3xl"], padding: space.xl, gap: 40, overflow: "hidden" },
+  hueTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // Clear of the orange corner, where white words would fade.
+  hueWords: { gap: 4, maxWidth: "78%" },
+  tag: { minHeight: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 9, paddingRight: 12, borderRadius: radius.full, backgroundColor: colors.paper },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden" },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rowWords: { flex: 1, minWidth: 0 },
-  note: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, padding: space.lg, borderRadius: radius.xl, backgroundColor: colors.fill },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: space.xs },
   noteWords: { flex: 1, minWidth: 0 },
   code: { minHeight: 48, flexDirection: "row", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   waiting: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
