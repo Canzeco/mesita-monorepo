@@ -28,7 +28,6 @@ import { EDITION_PARENT } from "@/app/(app)/edition-config/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
-import { MODELS_PARENT } from "@/app/(app)/models-config/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -88,14 +87,13 @@ export const PEOPLE_NAV: NavItem[] = [
  * comment or a skill file (MESITA-1225). Anything that needs the set imports
  * it.
  *
- * The order: a place's life (the models, Atlas, Creation, Updation, Edition,
+ * The order: a place's life (Atlas, Creation, Updation, Edition,
  * and what a build costs), then a guest's night (Discovery, Reservations,
  * Prices, Notifications, Limits), and Database last, because it is the
  * dangerous one. Memo left the rail while its chat is off (MESITA-7306); its
  * page stays at /memo-config.
  */
 export const CONFIGURATIONS_NAV: NavItem[] = [
-  MODELS_PARENT,
   FAMILIES_PARENT,
   CREATION_PARENT,
   UPRICH_PARENT,

@@ -4,7 +4,7 @@ Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enriche
 
 ## What the page holds
 
-- **Models** — one line linking to Admin › Models, where each AI job's model is set. It copies nothing ([channels, sources and models](../enrichment/channels-sources-models.md)).
+- **Models** — one picker, **Enricher web search**: the web-search preset the Enricher uses (`enrichPerplexityPreset`), saved with the page's Save. Every other model is fixed in code ([channels, sources and models](../enrichment/channels-sources-models.md)). It was a page of its own until MESITA-7319.
 - **Create** — the card for the Create function. Its header says Create runs the whole pipeline, steps 0–8, and the place stays hidden until the build lands. It shows when Create starts (a person adds a place; Discovery's place rules decide whether the add is allowed), when it stops (`CLOSED_PERMANENTLY` refused before any row), the step chips 0–8 (each jumps to its settings below) and a live cost estimate for one place, the whole build (published vendor rates, not a bill). Under it sit the build's settings, which Rebuild reuses: Links (candidates per source and the Resolver's prompt), Reviews (the 100 newest, fixed), Images (the image funnel and its two editable prompts) and Models and prompts ([the Enricher settings](../enrichment/console.md)). Then the add knobs:
   - **Create the profile on open · consumer app** and **· admin app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
   - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Prices.

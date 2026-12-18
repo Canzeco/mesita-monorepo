@@ -136,19 +136,7 @@ export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOff
 
 /** What the package card says when its save is refused as stale (MESITA-6016). */
 
-/** MESITA-5158: saves the Prepay preview's order alone (the rates stay as
- *  saved). The answer must carry the order just sent: an Edge Function from
- *  before MESITA-5158 ignores the key and answers ok, which would read
- *  "Saved" with nothing stored. */
-export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ preview_order: string[] }>> {
-  const r = await efInvoke<{ cashback_defaults: { preview_order?: unknown } }>("admin-cashback-defaults-save", { preview_order: order });
-  if (!r.ok) return { ok: false, error: r.error };
-  const saved = previewOrderOf(r.data.cashback_defaults?.preview_order);
-  if (!saved || saved.join() !== order.join()) {
-    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
-  }
-  return { ok: true, preview_order: saved };
-}
+
 
 /** What the prices card says when its save is refused as stale (MESITA-5634). */
 

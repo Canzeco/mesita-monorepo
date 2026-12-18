@@ -92,8 +92,8 @@ export function clampFunnel(s: CrenupSettings): CrenupSettings {
 
 /**
  * What one Save sends (MESITA-3939). Pure, so its exact keys are pinned by a
- * test: a live enrichment_config write. `perplexityPreset` is Models'
- * and never sent from here.
+ * test: a live enrichment_config write. `perplexityPreset` is sent from
+ * here since the Models page left (MESITA-7319).
  */
 export function savePayload(s: CrenupSettings) {
   return {
@@ -106,6 +106,7 @@ export function savePayload(s: CrenupSettings) {
     analyzeInstagramImages: s.analyzeInstagramImages,
     imageAnalysisPrompt: s.imageAnalysisPrompt,
     imageSortingPrompt: s.imageSortingPrompt,
+    perplexityPreset: s.perplexityPreset,
     discoverWebsiteN: s.discoverWebsiteN,
     discoverInstagramN: s.discoverInstagramN,
     discoverFacebookN: s.discoverFacebookN,
@@ -153,3 +154,12 @@ export function changedPayload(
     ),
   );
 }
+
+/** The Enricher's web-search presets, as Creation's Models card offers them
+ *  (they sat on the Models page until MESITA-7319). */
+export const ENRICHER_PERPLEXITY_PRESETS: readonly { value: CrenupSettings["perplexityPreset"]; label: string }[] = [
+  { value: "fast-search", label: "fast-search · fastest" },
+  { value: "pro-search", label: "pro-search · standard" },
+  { value: "deep-research", label: "deep-research · slow, costs more" },
+  { value: "advanced-deep-research", label: "advanced-deep-research · slowest, costs most" },
+];

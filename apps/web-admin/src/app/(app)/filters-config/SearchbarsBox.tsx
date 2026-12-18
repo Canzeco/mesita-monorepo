@@ -10,8 +10,6 @@ import {
   NAME_LANE_COUNT_MAX,
   NAME_POPULARITY_FLOOR_MAX,
   NAME_POPULARITY_FLOOR_MIN,
-  POPULARITY_ROOT_MAX,
-  POPULARITY_ROOT_MIN,
   type DiscoveryConfig,
 } from "./catalog";
 import { HowItWorks } from "./PipelineBox";
@@ -46,13 +44,8 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
     setOk(false);
     setCfg((c) => ({ ...c, name: { ...c.name, admin: { ...c.name.admin, ...p } } }));
   };
-  const root = (popularityRoot: number) => {
-    setOk(false);
-    setCfg((c) => ({ ...c, params: { ...c.params, popularity: { ...c.params.popularity, root: popularityRoot } } }));
-  };
   const a = cfg.name.admin;
   const dirty =
-    cfg.params.popularity.root !== saved.params.popularity.root ||
     !same(cfg.name.deep, saved.name.deep) ||
     !same(cfg.name.admin, saved.name.admin) ||
     cfg.name.locations !== saved.name.locations ||
@@ -127,16 +120,6 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               disabled={off}
               hint={`${floorHint} Google score = (1 + reviews × stars)^${floorExp}.`}
               onChange={(popularityFloor) => name({ popularityFloor })}
-            />
-            <NumberField
-              label="Popularity root"
-              value={cfg.params.popularity.root}
-              min={POPULARITY_ROOT_MIN}
-              max={POPULARITY_ROOT_MAX}
-              decimals
-              disabled={off}
-              hint="The exponent of Google score: 0.33 is the cube root, 1 the plain count. Moves Minimum Google only; the Map, Home and Chat do not read it."
-              onChange={root}
             />
           </div>
         </Group>

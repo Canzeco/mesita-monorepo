@@ -25,7 +25,6 @@ The rail has four groups, defined in code in `apps/web-admin/src/components/Side
 
 **Settings**
 
-- Models (`/models-config`): which AI model each running job uses. [Settings](configurations.md)
 - Atlas (`/families`): Mesita families, Google categories and tags. [Settings](configurations.md)
 - Creation (`/enricher-config/creation`): how a new place is created. [Settings](configurations.md)
 - Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Rebuild run. [Settings](configurations.md)
@@ -33,7 +32,7 @@ The rail has four groups, defined in code in `apps/web-admin/src/components/Side
 - Cost (`/cost`): what one place costs Mesita in vendor calls. [System and Activity](system-and-activity.md)
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
-- Prices (`/payments`): every price on the platform, the prepay preview, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
+- Prices (`/payments`): every price on the platform, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
 - Notifications (`/notifications`): which events send a push. [Money and Notifications](money-and-notifications.md)
 - Limits (`/security`): every rate limit and its recent hits. [Limits](limits.md)
 - Database (`/manage-database`): reset the whole environment. [System and Activity](system-and-activity.md)

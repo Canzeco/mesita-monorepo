@@ -18,7 +18,6 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/verifications` | Verifications (People) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
 | `/reports` | Reports (People, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
 | `/admin-config` | Admins (People) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
-| `/models-config` | Models (Settings) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs |
 | `/families` | Atlas (Settings) | `(app)/families` | page | Which Google categories are allowed on Mesita |
 | `/enricher-config/creation` | Creation (Settings) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings |
 | `/enricher-config/uprich` | Updation (Settings) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
@@ -26,7 +25,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries, call cost |
-| `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform, the prepay preview and the money rules |
+| `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Settings) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
 | `/notifications` | Notifications (Settings) | `(app)/notifications` | page | The push switches |
 | `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits |
