@@ -152,6 +152,37 @@ export function TextAreaField({
   );
 }
 
+/** A text area as a bare table cell (MESITA-7421): as tall as its text.
+ *  `ariaLabel` names the row and column for a screen reader. */
+export function TextAreaCell({
+  ariaLabel,
+  invalid = false,
+  value,
+  onChange,
+  disabled,
+  lang,
+}: {
+  ariaLabel: string;
+  invalid?: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  lang?: string;
+}) {
+  return (
+    <Textarea
+      fit
+      aria-label={ariaLabel}
+      aria-invalid={invalid || undefined}
+      lang={lang}
+      rows={1}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 /** A native <select> (the iOS picker), in the field look. */
 export function SelectField({
   label,

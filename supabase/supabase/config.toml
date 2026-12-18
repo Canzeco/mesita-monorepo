@@ -1200,3 +1200,21 @@ verify_jwt = true
 # over 30 days, upgrade flows stuck at the claim, error-coded webhook events.
 [functions.admin-pricing-funnel]
 verify_jwt = true
+
+# MESITA-7421: the apps' texts. Nobody is signed in on a sign-in screen, so the
+# two reads are open; they name no guest and no place.
+[functions.consumer-texts-get]
+verify_jwt = false
+
+[functions.business-texts-get]
+verify_jwt = false
+
+# Admin › Translation: lists the texts, saves them, drafts translations.
+[functions.admin-texts-get]
+verify_jwt = true
+
+[functions.admin-texts-save]
+verify_jwt = true
+
+[functions.admin-texts-translate]
+verify_jwt = true

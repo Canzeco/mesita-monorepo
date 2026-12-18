@@ -53,6 +53,14 @@ export const PAGE_FAQS = {
     qa("Can I switch a feature here?", "No. Features are read-only here; each one changes by a database migration."),
     qa("Who reads the checkout copy?", "Guests at checkout and on their ticket, and owners in Mesita Business. A saved line is the one shown from the next read."),
   ],
+  translation: [
+    qa("What is on this page?", "Every text these apps show, by the part of the app it is in. Change one, press Save, and the app shows it the next time it loads. No release is needed."),
+    qa("What does Translate do?", "It writes a Spanish draft with AI. Nothing is saved until you read it and press Save."),
+    qa("What does English changed mean?", "The English was edited after the Spanish was written. Translate it again, or press Keep if the Spanish still fits."),
+    qa("Why do some words stay in English?", "Mesita keeps its own words in English in every language: the menu, the main buttons, product names and ticket statuses. A translation that changes one is refused."),
+    qa("What are the parts in brackets?", "Blanks the app fills in, like {{time}} or {amount}. Keep each one exactly as it is."),
+    qa("What does Reset do?", "It gives back the text the app shipped with."),
+  ],
   verifications: [
     qa("Who is waiting here?", "People who say they run a place and have not been confirmed, oldest first."),
     qa("How do I decide?", "Write to them on WhatsApp, then open the place to approve or reject with a note."),

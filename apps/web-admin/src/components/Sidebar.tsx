@@ -24,6 +24,7 @@ import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
+import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS } from "@/app/(app)/translation/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -52,7 +53,7 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 
 // The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account at the foot
 // (MESITA-3261): Objects is what staff look up, Settings every page where
-// something is set, Revisions what waits for an answer, Activity what
+// something is set, Translation what the apps say, Revisions what waits for an answer, Activity what
 // happened, Analysis what it costs and whether the vendors answer.
 // THE PAGE SET IS CODE-DEFINED: these arrays are the SoT, never mirror them
 // into a doc, a comment or a skill file (MESITA-1225).
@@ -81,6 +82,10 @@ export const SETTINGS_NAV: NavItem[] = [
   SECURITY_PARENT,
 ];
 
+// Translation: every text of the guest apps and of the Business app, in each
+// language (Pato, 2026-12-18, MESITA-7421).
+export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_BUSINESS];
+
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
 // a credit line or due to be stopped or closed, what guests and places report
 // (MESITA-7148), each with a badge, then what got stuck (MESITA-7412).
@@ -102,6 +107,7 @@ const SIDEBAR_SECTIONS: {
 }[] = [
   { id: "objects", label: "Objects", items: OBJECTS_NAV },
   { id: "configurations", label: "Settings", items: SETTINGS_NAV },
+  { id: "translation", label: "Translation", items: TRANSLATION_NAV },
   { id: "revisions", label: "Revisions", items: REVISIONS_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
   { id: "analysis", label: "Analysis", items: ANALYSIS_NAV },

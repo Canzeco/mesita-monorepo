@@ -1,6 +1,6 @@
 # Where the words live
 
-Every translated sentence lives in a catalog: one file (or one map) per language, keyed by the same keys as English. A screen never writes a translated sentence in place; it asks the catalog by key. Each app keeps its own catalogs and its own i18next instance, so nothing about language crosses the network between apps. A sentence in none of the catalogs below is English in every language.
+Every translated sentence lives in a catalog: one file (or one map) per language, keyed by the same keys as English. A screen never writes a translated sentence in place; it asks the catalog by key. Each app keeps its own catalogs and its own i18next instance, so nothing about language crosses the network between apps. A sentence in none of the catalogs below is English in every language. The catalogs are the first version of each text: the backend serves them, and staff can change any of them in Admin ([Texts from the backend](backend-texts.md)).
 
 ## The system
 
