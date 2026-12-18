@@ -14,7 +14,7 @@ The guest's place screen (`packages/place-profile`) shows an image or PDF link i
 
 The Presentation (`places.description`) is the place's paragraph of prose, inferred by the Description step and editable on Basics.
 
-- **Length.** Storage holds at most 2,000 characters (`ENRICH_FIELD_LIMITS.description`, `_shared/enrich/enrich-field-limits.ts`). Each stage (Create, Enrich) has its own lower limit on Configurations › Atlas › Limits. The Enrich prompt asks for about three quarters of its limit, and never above 1,500 characters.
+- **Length.** Storage holds at most 2,000 characters (`ENRICH_FIELD_LIMITS.description`, `_shared/enrich/enrich-field-limits.ts`). Each stage (Create, Enrich) has its own lower limit on Settings › Atlas › Limits. The Enrich prompt asks for about three quarters of its limit, and never above 1,500 characters.
 - **Cut at a sentence.** Every writer trims at the last full sentence, never mid-word (`capPresentation`, `_shared/discovery/presentation-cap.ts`).
 - **What a guest sees.** `AboutBox` in `packages/place-profile` folds a text longer than 400 characters to its first six lines with **Show more**, which opens it all. The business editor shows the full text.
 - **Ownership.** An edit makes the Presentation operator-owned, so Enrich keeps it until Reset ([who writes it](profile-spec.md)).

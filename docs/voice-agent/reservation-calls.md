@@ -16,7 +16,7 @@ Each kind of call is a **leg** of the ticket with its own state and log: the boo
 | **6 · Place cancels** | The place cancelled on a3's line. The guest gets a notification; nobody calls them | At once | The app shows it |
 | **Move a table** | The guest reschedules a confirmed table: a1 asks the place to move it (`modification`) | As step 1 | The old time is released (step 5) |
 
-Needs attention is a card on Admin › Logs listing notices and booking runs that failed. Admin › Configurations › Reservations holds the kill switch **Stop outbound reservation calls**, which holds every outbound call while a3 keeps answering, and a test mode that dials a test line instead of the place ([Reservations](../reservations/README.md)).
+Needs attention is a card on Admin › Logs listing notices and booking runs that failed. Admin › Settings › Reservations holds the kill switch **Stop outbound reservation calls**, which holds every outbound call while a3 keeps answering, and a test mode that dials a test line instead of the place ([Reservations](../reservations/README.md)).
 
 ## The statuses
 

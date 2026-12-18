@@ -3,7 +3,7 @@
 // Multiple Places — five boxes (MESITA-3942): Google Search and Mesita
 // Search read; Mesita Create, Mesita Edit and Mesita Delete write over one
 // shared Google Place ID box. Sticky rail so none scroll away. Spend
-// estimates live on Configurations › Creation and Updation.
+// estimates live on Settings › Creation and Updation.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SectionCard } from "@/components/admin-ui";

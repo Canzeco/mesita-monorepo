@@ -1,6 +1,6 @@
 # Money and Notifications settings
 
-Two settings sections the server reads on every call, with no cache: the **money** switches, edited on Configurations › Payments, and the **notifications** switches (which events send a push), edited on System › Notifications. A saved value is obeyed from the next request. This page describes both sections and the console cards that edit them.
+Two settings sections the server reads on every call, with no cache: the **money** switches, edited on Settings › Prices, and the **notifications** switches (which events send a push), edited on Settings › Notifications. A saved value is obeyed from the next request. This page describes both sections and the console cards that edit them.
 
 ## Money
 
@@ -30,7 +30,7 @@ The read also carries `fx`: the newest stored row of `fx_daily_rates` for each v
 
 ### The Money card
 
-The **Money** card on Configurations › Payments (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments/money-config.ts`) edits the section for every place:
+The **Money** card on Settings › Prices (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments/money-config.ts`) edits the section for every place:
 
 - **Pause buying**, **Apple Pay** and **Google Pay** switches.
 - **Ticket window**: the pay window. Its help line says an unpaid purchase is cancelled after it and one already open keeps its minutes.
@@ -70,4 +70,4 @@ A push to a place's team needs two switches: the event's switch here and the mem
 
 The console reads and writes the `notifications` section of `admin-config-get` and `admin-config-update` (`_shared/admin/config-section-notifications.ts`). The read answers every switch plus `known`: each event type's name, words and default, so the page draws its list from the server. A save sends only the switches it changes and must carry `expectedUpdatedAt`; with none, or after anyone saved since, it answers 409 `config_conflict`. A value that is not true or false, or an unknown event type, answers 400.
 
-**System › Notifications** (`/notifications`) shows one row per event type, in the server's order: the name, one line saying when it fires (`WHEN_IT_FIRES` in `apps/web-admin/src/app/(app)/notifications/switches.ts`; an event it does not know has no line), and a switch. The card is marked Enforced once ("The push sender asks these before every push."). The header says the switches control push on iOS and Android only. A flip saves only that switch, and the switch moves only once the server answers with what it saved. A 409 leaves the screen as it was and says to reload; a failed load disables every switch.
+**Settings › Notifications** (`/notifications`) shows one row per event type, in the server's order: the name, one line saying when it fires (`WHEN_IT_FIRES` in `apps/web-admin/src/app/(app)/notifications/switches.ts`; an event it does not know has no line), and a switch. The card is marked Enforced once ("The push sender asks these before every push."). The header says the switches control push on iOS and Android only. A flip saves only that switch, and the switch moves only once the server answers with what it saved. A 409 leaves the screen as it was and says to reload; a failed load disables every switch.

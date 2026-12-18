@@ -1,10 +1,10 @@
 # The console pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 34 `page.tsx` files in Admin (27 pages, `/brand`, 6 redirects) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 28 `page.tsx` files in Admin (26 pages, `/brand`, 1 redirect) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
 
 ## Admin
 
-Directories under `apps/web-admin/src/app/`. The rail groups are Places, People, Payouts, Configurations, System and Activity, with Account at the foot. A feature flag has no page: it changes by a migration on `app_config.feature_flags`.
+Directories under `apps/web-admin/src/app/`. The rail groups are Places, People, Settings and Activity, with Account at the foot. A feature flag has no page: it changes by a migration on `app_config.feature_flags`.
 
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
@@ -18,33 +18,28 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/verifications` | Verifications (People) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
 | `/reports` | Reports (People, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
 | `/admin-config` | Admins (People) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
-| `/payouts/refunds` | Refunds (Payouts) | `(app)/payouts/refunds` | page | Pays the guests of a place whose Commerce account ended |
-| `/models-config` | Models (Configurations) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs |
-| `/families` | Atlas (Configurations) | `(app)/families` | page | Which Google categories are allowed on Mesita |
-| `/enricher-config/creation` | Creation (Configurations) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings |
-| `/enricher-config/uprich` | Updation (Configurations) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
-| `/edition-config` | Edition (Configurations) | `(app)/edition-config` | page | The rules for what a person changes by hand: safety checks on uploaded photos and typed text, the kinds they refuse, the limits |
-| `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
+| `/models-config` | Models (Settings) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs |
+| `/families` | Atlas (Settings) | `(app)/families` | page | Which Google categories are allowed on Mesita |
+| `/enricher-config/creation` | Creation (Settings) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings |
+| `/enricher-config/uprich` | Updation (Settings) | `(app)/enricher-config/uprich` | page | Fast Update, Deep Update and Rebuild on one page |
+| `/edition-config` | Edition (Settings) | `(app)/edition-config` | page | The rules for what a person changes by hand: safety checks on uploaded photos and typed text, the kinds they refuse, the limits |
+| `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
-| `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries, call cost |
-| `/payments` | Payments (Configurations) | `(app)/payments` | page | Every price on the platform, the offers every place sells and the money rules |
-| `/manage-database` | Database (System) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
-| `/notifications` | Notifications (System) | `(app)/notifications` | page | The push switches |
-| `/security` | Limits (System) | `(app)/security` | page | The abuse limits and their hits, suspended guests, the last closed tickets |
-| `/logs` | Logs (Activity) | `(app)/logs` | page | The recent activity feed |
+| `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries, call cost |
+| `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform, the prepay preview and the money rules |
+| `/manage-database` | Database (Settings) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
+| `/notifications` | Notifications (Settings) | `(app)/notifications` | page | The push switches |
+| `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits, suspended guests, the last closed tickets |
+| `/logs` | Logs (Activity) | `(app)/logs` | page | Three tabs: the activity feed, sales and money issues, refunds |
 | `/billing-test` | Ping (Activity) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
-| `/cost` | Cost (Activity) | `(app)/cost` | page | US dollars per place after Google's free cap |
+| `/cost` | Cost (Settings) | `(app)/cost` | page | US dollars per place after Google's free cap |
 | `/account` | Account (rail foot) | `(app)/account` | page | The signed-in operator and sign-out |
 | `/brand` | none (unlisted) | `(app)/brand` | page | The brand guidelines page, drawn from the generated tokens ([the brand system](../brand/system.md)) |
 | `/enricher-config` | — | `(app)/enricher-config` | redirect | to Creation |
-| `/enricher-config/[...slug]` | — | `(app)/enricher-config/[...slug]` | redirect | to Creation |
-| `/enricher-config/enrichment` | — | `(app)/enricher-config/enrichment` | redirect | to Updation |
-| `/enricher-config/updating` | — | `(app)/enricher-config/updating` | redirect | to Updation |
-| `/general-config` | — | `(app)/general-config` | redirect | to `/models-config` |
-| `/manage-multiple/[...slug]` | — | `(app)/manage-multiple/[...slug]` | redirect | to `/manage-multiple` |
 | `/payments-config/credits-limit` | — | `next.config.ts` | redirect | to `/credit-lines?tab=all` |
 | `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
-| `/money-issues` | — | `next.config.ts` | redirect | to `/payments#money-issues` |
+| `/money-issues` | — | `next.config.ts` | redirect | to `/logs?tab=sales#money-issues` |
+| `/payouts/refunds` | — | `next.config.ts` | redirect | to `/logs?tab=refunds` |
 | `/central` | — | `next.config.ts` | redirect | to `/manage-multiple` |
 | `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |
 

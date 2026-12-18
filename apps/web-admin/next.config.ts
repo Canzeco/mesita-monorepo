@@ -85,11 +85,12 @@ const nextConfig: NextConfig = {
     return [
       // The empty landing page is gone (MESITA-3261); old bookmarks still land.
       { source: "/central", destination: "/manage-multiple", permanent: false },
-      // Money issues is a card on Payments now (MESITA-5706); the old address
-      // lands on it.
-      { source: "/money-issues", destination: "/payments#money-issues", permanent: false },
-      { source: "/money-issues/:path*", destination: "/payments#money-issues", permanent: false },
-      // Offers and Pricing are one page, Payments (MESITA-6873). Credits
+      // Money issues is a card on Logs › Sales (MESITA-7316); Refunds is a
+      // tab of Logs too. The old addresses land on them.
+      { source: "/money-issues", destination: "/logs?tab=sales#money-issues", permanent: false },
+      { source: "/money-issues/:path*", destination: "/logs?tab=sales#money-issues", permanent: false },
+      { source: "/payouts/refunds", destination: "/logs?tab=refunds", permanent: false },
+      // Offers and Pricing are one page (MESITA-6873), the rail's Prices. Credits
       // Limit went to Credit Lines' All places tab (MESITA-5409).
       { source: "/payments-config/credits-limit", destination: "/credit-lines?tab=all", permanent: false },
       { source: "/payments-config", destination: "/payments", permanent: false },

@@ -1,6 +1,6 @@
 # Limits
 
-Every rate limit the server enforces lives in one table, `app_limits`, and is set on System › Limits (`/security`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
+Every rate limit the server enforces lives in one table, `app_limits`, and is set on Settings › Limits (`/security`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
 
 ## How a limit works
 
@@ -21,7 +21,7 @@ Two calls racing for the last slot let exactly one through. A limit that is off,
 
 ## Every limit
 
-The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on System › Limits, not here.
+The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on Settings › Limits, not here.
 
 - **Voucher purchases per guest** (`voucher_buys_per_guest_day`, 24 hours, by account). `consumer-voucher-buy` takes one slot per purchase (by its request id) before Stripe is asked and gives it back when the tap opened no purchase. Refused: 429 `daily_limit` with `retry_at`; the phone says "You've reached the purchase limit for now. You can buy again at {time}." ("Try again later." with no time), in the guest's language. A take that cannot be asked refuses the buy.
 - **Pay Bill checkouts per guest** (`pay_bill_checkouts_per_guest_hour`, 1 hour, by guest). Taken inside `pay_bill_open` (`service-bill-open`: the waiter's scan or Send again) just before a new bill row; re-opening a running bill takes none, and a failed open gives its slot back. Refused: 429 `checkout_limit`; the waiter reads "This guest can't start another checkout right now. Try again later.", and for 2 minutes the guest's QR screen says they reached the hourly limit (read from the hits by `consumer-pay-code-get`). A per-place hourly cap stays in SQL.
@@ -36,7 +36,7 @@ The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on System ›
 - **Premier ad impressions and taps per caller** (`premier_ad_records_per_caller_day`, 24 hours). `consumer-premier-ad-record` takes one per record. Refused: 429 `limit` with `retry_at`.
 - **Signed-out place views per address and place** (`anonymous_views_per_address_place_hour`, 1 hour). `consumer-activity-track` takes one for a signed-out view (`_shared/social/activity-record.ts`). Refused: the call still answers ok and records nothing.
 - **Share-link opens recorded per caller** (`share_opens_per_caller_hour`, 1 hour, by user id, else a keyed hash of the address). `consumer-share-open-track` takes one before writing a `share_opens` row.
-- **Calls to Mesita's reservation line per caller number** (`inbound_calls_per_caller_day`, by a keyed hash of the caller's number and their local day, so the count restarts at midnight). The inbound agent's first step takes a slot before the call goes on. Refused: the agent says one line and hangs up. A take that cannot be asked lets the call through. Configurations › Reservations › Calls shows the number with a link here. See [Reservations](../reservations/README.md).
+- **Calls to Mesita's reservation line per caller number** (`inbound_calls_per_caller_day`, by a keyed hash of the caller's number and their local day, so the count restarts at midnight). The inbound agent's first step takes a slot before the call goes on. Refused: the agent says one line and hangs up. A take that cannot be asked lets the call through. Settings › Reservations › Calls shows the number with a link here. See [Reservations](../reservations/README.md).
 - **Reservation requests per guest** (`reservations_per_guest_month`, a calendar month in Mexico City, by guest). The one limit `limit_take` never counts: the guest's own tickets of the month are the count, whatever they became, plus one `app_limit_takes` row for each change they asked for (`reservation_move_take`), test ones out. It is the only limit on a guest's reservations; the daily one is retired, do not rebuild it (MESITA-7258). `consumer-reservation-create` reads the number and `reservation_insert_capped` counts and inserts under one lock; a refusal there writes the hit. Switched off, no monthly cap. Its `window_seconds` is only filler for the column, so the console says "per calendar month" instead. Refused: 409 `reservation_limit_reached` with `limit`. See [The monthly cap](../reservations/reservation-cap.md).
 
 **Guards outside `app_limits`.** Some guards keep their own numbers in code: `place_take_code_try`, `place_create_ip_take`, `business_search_take`, `place_take_verification_send`, `wallet_gift_link_guard`, `reservation_insert_capped`. Nothing counts place adds: the daily limit `places_added_per_account_day` is retired, do not rebuild it. The Add sheet's preview is metered separately, by a Creation setting (`_shared/places/create-quota.ts`).
@@ -50,7 +50,7 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 ## The page
 
-**System › Limits** is at `/security` (the route and `admin-security-list` keep the old name). Its cards:
+**Settings › Limits** is at `/security` (the route and `admin-security-list` keep the old name). Its cards:
 
 - **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes), an on/off switch that saves at once, and its hits in the last 24 hours and 7 days. A limit with no row reads "Not set up". A 409 shows a warning with Reload; flipping the switch keeps an unsaved number. No rule text is written into the page.
 - **Recent hits**: the last 50, with the limit, the time and the subject (shortened, full value on hover).

@@ -33,7 +33,7 @@ Three constants in `_shared/wallet/money.ts`, in basis points: `MESITA_FEE_BPS_V
 
 - `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded. `payments-page.ts` sends the three rates to Business › Commerce as `fee_rates`, so Switches reads 5% · 5% · 10%.
 - `cashback_defaults` holds 500 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`). A save that names a fee number answers 400 `fee_locked`.
-- Admin › Payments shows the fee locked ("Nobody can change it").
+- Admin › Prices shows the fee locked ("Nobody can change it").
 - The public site's twins are `VOUCHER_FEE_BPS`, `BILL_FEE_BPS` and `BID_FEE_BPS` in `apps/web-landing/src/lib/platform-prices.ts`. Its test fails when they disagree with the server ([Plans and prices](plans-and-prices-page.md)).
 
 ## What a row stores

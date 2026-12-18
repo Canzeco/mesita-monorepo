@@ -47,7 +47,7 @@ As the guest nears the end of the list, the app sends `fill`: the next weave's i
 
 ## What each card carries
 
-Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonus the place sells now, a whole percent, or null), `mesita_pay` (whether the place's account can take payments) and `offers`. These come from two batched reads per page, never one per card; a failed read answers null for the page. The card's Prepay preview names one voucher and its bonus, never an amount, chosen by the order the operator sets in Admin › Payments (`previewVoucherOf` in place-profile's `lib/offers.ts`). See [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md).
+Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonus the place sells now, a whole percent, or null), `mesita_pay` (whether the place's account can take payments) and `offers`. These come from two batched reads per page, never one per card; a failed read answers null for the page. The card's Prepay preview names one voucher and its bonus, never an amount, chosen by the order the operator sets in Admin › Prices (`previewVoucherOf` in place-profile's `lib/offers.ts`). See [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md).
 
 ## A new feed on every reload
 

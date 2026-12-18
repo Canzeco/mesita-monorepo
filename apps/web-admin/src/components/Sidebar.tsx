@@ -18,7 +18,6 @@ import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
-import { REFUND_PAYOUTS_PARENT } from "@/app/(app)/payouts/refunds/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import {
@@ -49,23 +48,20 @@ type NavItem = {
   Icon: Icon;
 };
 
-// Labels never repeat their section heading — the heading already says
-// "Configurations", so no item ends in "Config" (MESITA-1073).
+// Labels never repeat their section heading, so no item ends in "Config"
+// (MESITA-1073).
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The rail (MESITA-6255): Places · People · Payouts · Configurations ·
-// System · Activity, with Account at the foot (MESITA-3261). Alerts (Global Monitor, Credits Liability) are deleted, routes and
-// all — Pato, 2026-10-10: "kill the stupid alerts". Testing › Billing went
-// with them and came back the same day (MESITA-2125).
+// The rail (MESITA-7316, Pato, 2026-12-17: fewer sections): Places · People ·
+// Settings · Activity, with Account at the foot (MESITA-3261). Places and
+// People are what staff look up; Settings is every page where something is
+// set; Activity is what happened. Payouts and System left as sections:
+// Refunds is a tab of Logs, Database, Notifications and Limits are settings.
 
-// Places · People · System replace the one Manage list (Pato, 2026-12-06,
-// MESITA-6255: "sort this in a better way, better sections"). Manage had grown
-// to twelve rows; each row now sits under what it is about.
-//
 // Places — the places Mesita lists, MANY at once, then ONE (MESITA-2084),
 // then every reservation ticket (MESITA-3960; its policy stays on
-// Configurations › Reservations), then each place's credit line.
+// Settings › Reservations), then each place's credit line.
 export const PLACES_NAV: NavItem[] = [
   MULTIPLE_PLACES_PARENT,
   SINGLE_PLACE_PARENT,
@@ -76,8 +72,7 @@ export const PLACES_NAV: NavItem[] = [
 // People — every guest, everyone who runs a place on Mesita Business
 // (MESITA-5386), the people waiting to become one (MESITA-5699), what guests
 // and places report (MESITA-7148), and last who may operate this console.
-// Referrals left the console with the program (MESITA-7269). Admins is
-// a plural noun: the row lists WHO has access; route and EFs stay
+// Admins is a plural noun: the row lists WHO has access; route and EFs stay
 // `admin-config` / `admin-*`.
 export const PEOPLE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
@@ -87,65 +82,39 @@ export const PEOPLE_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
 
-// Payouts — where staff send people money (MESITA-7133): the credit of a
-// restaurant whose Commerce account ended.
-export const PAYOUTS_NAV: NavItem[] = [REFUND_PAYOUTS_PARENT];
-
-// System — the backend itself: the database, which events send a push
-// (MESITA-5728) and the rate limits (MESITA-6252).
-export const SYSTEM_NAV: NavItem[] = [DB_PARENT, NOTIFICATIONS_PARENT, SECURITY_PARENT];
-
-// Configurations. Models, then Atlas (the Mesita Families,
-// Google's categories enabled and not enabled on Mesita, and every tag),
-// then Creation, Updation, Edition, Discovery, Reservations, Payments.
-// The row left Manage for this rail (Pato, 2026-10-13) and took the name
-// Atlas (Pato, 2026-10-14). The rest stays the MESITA-2083 order: which
-// model each subsystem thinks with, then a place's life (Creation, then
-// Updation, then Edition), then a guest's night (how they find a place, how they book it).
-//
-// Visits (with Ojo and Visits Rewards), Orders and Payments were off-rail
-// pages until MESITA-2088 deleted them: the MVP has no Second Stage.
-//
-// Memo, the guest's chat agent, left the rail while its chat is switched off
-// (MESITA-7306); its page stays at /memo-config for the day it returns.
-
 /**
- * THE CONFIG PAGE SET IS CODE-DEFINED. This array is the SoT — never mirror
- * the list into a doc, a comment or a skill file (MESITA-1225).
+ * Settings (the heading read Configurations until MESITA-7316). THE PAGE SET
+ * IS CODE-DEFINED: this array is the SoT, never mirror the list into a doc, a
+ * comment or a skill file (MESITA-1225). Anything that needs the set imports
+ * it.
  *
- * Every prose copy of it drifted within two days of the MESITA-1175 rail
- * rework: Rules §0, Product Rules §A, the doctor's Scope 4 and the comment
- * block 20 lines above this one all disagreed with each other and with the
- * console. Same argument `_shared/places/channels.ts` makes about `ChannelKey` — it
- * has never drifted, because there is nothing to copy.
- *
- * Anything that needs to know the set imports it. Anything that only needs to
- * NAME it points here instead of enumerating.
+ * The order: a place's life (the models, Atlas, Creation, Updation, Edition,
+ * and what a build costs), then a guest's night (Discovery, Reservations,
+ * Prices, Notifications, Limits), and Database last, because it is the
+ * dangerous one. Memo left the rail while its chat is off (MESITA-7306); its
+ * page stays at /memo-config.
  */
 export const CONFIGURATIONS_NAV: NavItem[] = [
-  // Models — every AI job and its model; two are picked here. /general-config
-  // redirects here (MESITA-1788).
   MODELS_PARENT,
-  // Taxonomy. The switches write discovery_config. The lists do not.
   FAMILIES_PARENT,
-  // Creation, then Updation: Fast Update, Deep Update and Rebuild on one page (MESITA-3934).
   CREATION_PARENT,
   UPRICH_PARENT,
-  // Edition: the rules for what a person changes by hand (MESITA-6908).
   EDITION_PARENT,
-  // Discovery.
+  // Cost: the per-place bill, driven by Updation's schedule (MESITA-4518).
+  COST_PARENT,
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
-  // Payments: every price, the offers and the money rules (MESITA-6873:
-  // Offers and Pricing merged).
+  // Prices: every price, the prepay preview and the money rules, at /payments.
   PAYMENTS_PARENT,
+  // Which events send a push (MESITA-5728), then the rate limits (MESITA-6252).
+  NOTIFICATIONS_PARENT,
+  SECURITY_PARENT,
+  DB_PARENT,
 ];
 
-// Activity — platform observability (MESITA-2745): logs. Feedback left
-// (MESITA-6254, Pato: "remove the feedback. only leave logs."). The old Extra
-// section merged in (MESITA-6255): Ping probes the paid vendors, Cost is the
-// per-place bill (MESITA-4518).
-export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, BILLING_TEST_PARENT, COST_PARENT];
+// Activity — what happened: Logs (the feed, sales and money issues, refunds)
+// and Ping, which probes the paid vendors.
+export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, BILLING_TEST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;
@@ -154,9 +123,7 @@ const SIDEBAR_SECTIONS: {
 }[] = [
   { id: "places", label: "Places", items: PLACES_NAV },
   { id: "people", label: "People", items: PEOPLE_NAV },
-  { id: "payouts", label: "Payouts", items: PAYOUTS_NAV },
-  { id: "configurations", label: "Configurations", items: CONFIGURATIONS_NAV },
-  { id: "system", label: "System", items: SYSTEM_NAV },
+  { id: "configurations", label: "Settings", items: CONFIGURATIONS_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
 ];
 

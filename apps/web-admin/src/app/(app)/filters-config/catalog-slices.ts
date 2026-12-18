@@ -27,7 +27,7 @@ export type DiscoverySlice =
   // The Social card (MESITA-4572): `social`, sent whole: the feed's length
   // and the three likes ranking parameters (MESITA-5693).
   | "social"
-  // Configurations › Memo's two cards (MESITA-7173): `chat` and `deep`.
+  // Settings › Memo's two cards (MESITA-7173): `chat` and `deep`.
   | "memoVoice"
   | "memoSearch"
   // Name's Locations switch (MESITA-2319).

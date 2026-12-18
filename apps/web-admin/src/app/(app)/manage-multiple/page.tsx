@@ -2,7 +2,7 @@ import { MultiplePlacesClient } from "./MultiplePlacesClient";
 
 // The whole tool, one page. Five boxes: Google Search and Mesita Search
 // read; Mesita Create, Mesita Edit and Mesita Delete write. Spend estimates
-// are on Configurations › Creation and Updation — this page does not price a
+// are on Settings › Creation and Updation — this page does not price a
 // run.
 
 export const dynamic = "force-dynamic";

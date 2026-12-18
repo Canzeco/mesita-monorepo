@@ -27,7 +27,7 @@ A call that rang out; one that only a machine took (an answering machine, a phon
 
 ## The numbers
 
-They are on Admin › Configurations › Reservations and stored in `reservations_config.retry`. A change is read at the next wake, so it also reaches reservations already waiting.
+They are on Admin › Settings › Reservations and stored in `reservations_config.retry`. A change is read at the next wake, so it also reaches reservations already waiting.
 
 | Field | Key | Default | Range |
 | --- | --- | --- | --- |

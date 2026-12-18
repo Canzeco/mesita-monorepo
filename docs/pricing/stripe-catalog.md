@@ -1,17 +1,17 @@
 # The Stripe catalog and its test harness
 
-Every platform price (adding a place, Premier, and the retired Max) is a Stripe Price on Mesita's own Stripe account, made by the server when Admin › Payments saves it. Nobody makes a Product or a Price by hand in the Stripe dashboard. The checkouts charge the stored Price, and fall back to an inline price at the saved amount when none is stored, so a missing Price never stops a sale. This file also holds the operator's harness for testing the platform webhook in Stripe's test mode.
+Every platform price (adding a place, Premier, and the retired Max) is a Stripe Price on Mesita's own Stripe account, made by the server when Admin › Prices saves it. Nobody makes a Product or a Price by hand in the Stripe dashboard. The checkouts charge the stored Price, and fall back to an inline price at the saved amount when none is stored, so a missing Price never stops a sale. This file also holds the operator's harness for testing the platform webhook in Stripe's test mode.
 
 ## The catalog
 
-| Admin › Payments box | Price key | Stripe Product (fixed id) | Price `lookup_key` | Billing |
+| Admin › Prices box | Price key | Stripe Product (fixed id) | Price `lookup_key` | Billing |
 | --- | --- | --- | --- | --- |
 | Price to add a place | `place_create_cents` | Mesita Standard (`mesita_standard`) | `mesita_standard` | one time |
 | Premier · US$ a year | `premier_pro_cents` | Mesita Premier Pro (`mesita_premier_pro`) | `mesita_premier_pro_year` | yearly Price; Premier is sold one time |
 
 Production holds US$20 to add a place (`place_create_cents` = 2000) and US$200 for a year of Premier (`premier_pro_cents` = 20000), which is also `PLATFORM_PRICE_SEED`. Premier is one plan, bought with a one-time Checkout that never renews; the yearly Price is made on save but charged only by the dark `premier_subscriptions` path.
 
-**Historic keys.** Max is gone: no door sells it (`SOLD_TIERS = [1]`, a start for tier 2 answers `tier_retired`). The code still carries `premier_max_cents` (seed US$1,000), its Product `mesita_premier_max` and `lookup_key` `mesita_premier_max_year` in `STRIPE_CATALOG`, Admin › Payments has no box for it and refuses a save that names it (400 `plan_retired`), and subscription events still map the Product to tier 2, for places that hold Max days. The names `premier_pro_cents` and "Mesita Premier Pro" are Premier's.
+**Historic keys.** Max is gone: no door sells it (`SOLD_TIERS = [1]`, a start for tier 2 answers `tier_retired`). The code still carries `premier_max_cents` (seed US$1,000), its Product `mesita_premier_max` and `lookup_key` `mesita_premier_max_year` in `STRIPE_CATALOG`, Admin › Prices has no box for it and refuses a save that names it (400 `plan_retired`), and subscription events still map the Product to tier 2, for places that hold Max days. The names `premier_pro_cents` and "Mesita Premier Pro" are Premier's.
 
 The amounts are live settings in the one row `platform_prices`, one US-dollar price each for every country. The seed and fallback is `PLATFORM_PRICE_SEED` (`_shared/pricing/platform-prices.ts`); the public pricing page holds a twin that a test keeps equal ([Plans and prices](plans-and-prices-page.md)). A door that only shows a price reads the row and falls back to the seed one number at a time; a door that charges reads it strictly and answers a retryable 503 `prices_unavailable` when it cannot, so nobody pays a stale seed.
 
@@ -34,7 +34,7 @@ No Stripe key answers 503 `not_configured` naming the env var (never its value);
 ## The checkouts
 
 - **Add a place** (`consumer-place-create-start`) charges the stored "Mesita Standard" Price. A referral-code discount, or a payment row opened before a price change, charges its own amount on the same Product. No Stripe key answers 503 `not_configured` and opens nothing.
-- **No stored Price** for the saved amount (nothing saved yet in this mode, a stored Price for another amount, or a failed read of `platform_stripe_prices`) does not stop the add. The Checkout opens at the saved amount as `price_data`, on the stored row's Product when there is one, else on an inline product named "Create {name} on Mesita", and the server logs one line, `[place-create] catalog_price_missing {"price_key":"place_create_cents",…}`. Saving the price in Admin › Payments ends the warnings.
+- **No stored Price** for the saved amount (nothing saved yet in this mode, a stored Price for another amount, or a failed read of `platform_stripe_prices`) does not stop the add. The Checkout opens at the saved amount as `price_data`, on the stored row's Product when there is one, else on an inline product named "Create {name} on Mesita", and the server logs one line, `[place-create] catalog_price_missing {"price_key":"place_create_cents",…}`. Saving the price in Admin › Prices ends the warnings.
 - **Premier.** The live Checkout is one time: a year of Premier at the saved `premier_pro_cents`, on an inline `product_data` line, never the yearly Price (`premier_subscriptions` is off). Only that dark path charges the yearly Price, with the same fallback (yearly `price_data`, logged `catalog_price_missing` with `premier_pro_cents`). See [Premier subscriptions](../premier/subscriptions.md).
 - **Metadata.** `planCheckoutMetadata` writes the plan's keys on every Checkout Session, Subscription (`subscription_data.metadata`) and, in payment mode, PaymentIntent: `mesita_kind`, `place_id` (the `place_creation_payments` row id until the place exists), `payer_id`, `flow_id`. The add-a-place Checkout carries them next to its own `row_id` and `consumer_id`.
 

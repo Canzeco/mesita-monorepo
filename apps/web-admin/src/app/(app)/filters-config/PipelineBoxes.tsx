@@ -50,7 +50,7 @@ export const BOX_SLICES = {
   mapDisplay: ["mapDisplay"],
   social: ["social"],
   scoreOverlay: ["scoreOverlay"],
-  // Configurations › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
+  // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
   memoVoice: ["memoVoice"],
   memoSearch: ["memoSearch"],
 } as const satisfies Record<string, readonly DiscoverySlice[]>;

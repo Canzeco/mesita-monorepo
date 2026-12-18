@@ -1,13 +1,13 @@
 # The Creation page
 
-Admin › Configurations › **Creation** (`/enricher-config/creation`; bare `/enricher-config` and any unknown path under it land here) configures Create; it does not run it. Creates run from Multiple Places › Mesita Create and Single Place › Find, and the page's last line links there ("Create a place ›"). The page and its sibling, Configurations › [Updation](../updation/updation-page.md), are one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) with one Save each.
+Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enricher-config` and any unknown path under it land here) configures Create; it does not run it. Creates run from Multiple Places › Mesita Create and Single Place › Find, and the page's last line links there ("Create a place ›"). The page and its sibling, Settings › [Updation](../updation/updation-page.md), are one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) with one Save each.
 
 ## What the page holds
 
 - **Models** — one line linking to Admin › Models, where each AI job's model is set. It copies nothing ([channels, sources and models](../enrichment/channels-sources-models.md)).
 - **Create** — the card for the Create function. Its header says Create runs the whole pipeline, steps 0–8, and the place stays hidden until the build lands. It shows when Create starts (a person adds a place; Discovery's place rules decide whether the add is allowed), when it stops (`CLOSED_PERMANENTLY` refused before any row), the step chips 0–8 (each jumps to its settings below) and a live cost estimate for one place, the whole build (published vendor rates, not a bill). Under it sit the build's settings, which Rebuild reuses: Links (candidates per source and the Resolver's prompt), Reviews (the 100 newest, fixed), Images (the image funnel and its two editable prompts) and Models and prompts ([the Enricher settings](../enrichment/console.md)). Then the add knobs:
   - **Create the profile on open · consumer app** and **· admin app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
-  - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Payments.
+  - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Prices.
   - **Guest previews per day** — how many new places one guest may preview on the Add sheet in 24 hours. It counts previews, never adds.
   - **Allow places outside Atlas's Google categories · every app** — off, Create refuses a place whose main Google category Atlas does not allow; on, it lands on Undefined. This category check is the only gate on a guest's add: there is no minimum Google reviews or stars (MESITA-6901).
 - **FAQ** — plain-language answers (`faqs.tsx`, `CREATION_FAQS`).

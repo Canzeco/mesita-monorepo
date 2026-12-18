@@ -10,7 +10,7 @@
 // stuff"). THREE boxes: Calls (the stop switch, MESITA-6303, and
 // the longest call, MESITA-7159), Testing, and Retries (the retry protocol's
 // numbers, MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs
-// on a Configurations page). No Calls card, no fleet strip, no workflow diagram.
+// on a Settings page). No Calls card, no fleet strip, no workflow diagram.
 //
 // STOP RENDERING, NEVER STOP CARRYING: `limits.killSwitch` is the Calls
 // card's switch (MESITA-6303); the rest of `limits` (daily caps) has no
