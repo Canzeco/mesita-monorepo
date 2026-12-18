@@ -1,74 +1,34 @@
 "use client";
 
-// Single Place › Find › a row's state cells: the general states (Premier as
-// a tier), the Place States, and Views · Likes.
+// Single Place › Find › a row's state cells (MESITA-7372, Pato: "only display
+// shit that makes sense, not all fucking states"): the one state the place is
+// in and what it has, the same two Multiple Places prints, then Views · Likes.
 
-import { Fragment } from "react";
 import { Chip, Td } from "@/components/admin-ui";
-import { StatePill } from "@/app/(app)/manage-multiple/PlaceFacts";
-import { factOn } from "@/app/(app)/manage-multiple/mesita-search-facts";
-import { PlaceStateCells } from "@/app/(app)/manage-multiple/PlaceStateCells";
-import {
-  BAD_WHEN_TRUE,
-  premierTierChip,
-  GENERAL_STATE_FACTS,
-  STATE_FACT_FALSE_TONE,
-} from "@/lib/state-vocabulary";
+import { hasLine, placeWord, STATE_TONE } from "@/app/(app)/manage-multiple/list-rows";
 import type { FindRow } from "./find-results";
-import { GROUP_EDGE, STATE_CELL } from "./find-table-classes";
+import { GROUP_EDGE } from "./find-table-classes";
 
 export function ProfileCells({ row, enrichingNow }: { row: FindRow; enrichingNow: boolean }) {
   const hit = row.placeHit;
+  const read = placeWord({ onMesita: row.held, hit });
+  // A Rebuild this page just started shows before the next read says so.
+  const word = enrichingNow && read === "Live" ? "Rebuilding" : read;
   return (
     <>
-      {GENERAL_STATE_FACTS.map((f) => (
-        <Fragment key={f.key}>
-          <Td className="whitespace-nowrap">
-            {f.key === "enriching" && enrichingNow ? (
-              <StatePill
-                on={true}
-                falseTone={STATE_FACT_FALSE_TONE[f.key]}
-                badWhenTrue={BAD_WHEN_TRUE.has(f.key)}
-              />
-            ) : hit ? (
-              <StatePill
-                on={factOn(hit, f.key)}
-                falseTone={STATE_FACT_FALSE_TONE[f.key]}
-                badWhenTrue={BAD_WHEN_TRUE.has(f.key)}
-              />
-            ) : row.held ? (
-              <StatePill on="unknown" />
-            ) : (
-              <Miss label={f.label} />
-            )}
-          </Td>
-          {f.key === "enriched" ? (
-            <Td className="whitespace-nowrap">
-              {hit ? (
-                <PremierPill tier={hit.boost_tier} />
-              ) : row.held ? (
-                <StatePill on="unknown" />
-              ) : (
-                <Miss label="Premier" />
-              )}
-            </Td>
-          ) : null}
-        </Fragment>
-      ))}
-      <PlaceStateCells
-        hit={hit}
-        className={STATE_CELL}
-        edgeClassName={GROUP_EDGE}
-        empty={(label) => (row.held ? <StatePill on="unknown" /> : <Miss label={label} />)}
-      />
+      <Td className="whitespace-nowrap">
+        <Chip tone={STATE_TONE[word]}>{word}</Chip>
+      </Td>
+      <Td className="text-muted-foreground max-w-xs min-w-48">{hit ? hasLine(hit) : <Miss label="Has" unread={row.held} />}</Td>
       {QUICK_STATS.map((q, i) => (
         <Td key={q.key} numeric className={`whitespace-nowrap ${i === 0 ? GROUP_EDGE : ""}`}>
-          {hit ? (
-            <StatCount value={hit[q.key]} label={q.label} />
-          ) : row.held ? (
-            <StatePill on="unknown" />
+          {hit && hit[q.key] != null ? (
+            <span className="type-label font-semibold">
+              <span className="sr-only">{q.label}: </span>
+              {hit[q.key]}
+            </span>
           ) : (
-            <Miss label={q.label} />
+            <Miss label={q.label} unread={row.held} />
           )}
         </Td>
       ))}
@@ -77,38 +37,21 @@ export function ProfileCells({ row, enrichingNow }: { row: FindRow; enrichingNow
 }
 
 /** Views · Likes (MESITA-2809): unique members who viewed / liked (saved)
- *  the place — the quick stats beside the states. Wire key `saved` is Likes. */
+ *  the place. Wire key `saved` is Likes. */
 export const QUICK_STATS = [
   { key: "viewed", label: "Views" },
   { key: "saved", label: "Likes" },
 ] as const;
 
-/** Premier is a tier, not a yes/no: Off · Premier · Max (Max only for old
- *  Max days). Off is the normal case, so it is muted rather than
- *  rose; a paid tier is green. */
-function PremierPill({ tier }: { tier: number | null | undefined }) {
-  const chip = premierTierChip(tier);
-  if (chip === "?") return <StatePill on="unknown" />;
-  return <Chip tone={tier ? "success" : "neutral"}>{chip}</Chip>;
-}
-
-function StatCount({ value, label }: { value: number | null | undefined; label: string }) {
-  if (value == null) return <StatePill on="unknown" />;
-  return (
-    <span className="type-label font-semibold">
-      <span className="sr-only">{label}: </span>
-      {value}
-    </span>
-  );
-}
-
-function Miss({ label }: { label: string }) {
+/** Nothing to show: the place is not on Mesita, or it is and its read failed
+ *  ("?", never a false no). */
+function Miss({ label, unread }: { label: string; unread: boolean }) {
   return (
     <>
       <span aria-hidden="true" className="text-muted-foreground">
-        —
+        {unread ? "?" : "—"}
       </span>
-      <span className="sr-only">{label}: not on Mesita</span>
+      <span className="sr-only">{unread ? `${label}: could not be read` : `${label}: not on Mesita`}</span>
     </>
   );
 }

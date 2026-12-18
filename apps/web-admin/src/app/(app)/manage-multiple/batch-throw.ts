@@ -94,8 +94,8 @@ function rowAfterThrow(action: CrenupAction, error: string, found: Recheck | und
   }
   if (action === "delete") {
     return found.state === "archived"
-      ? { state: "ok", name, detail: `Archived (${CHECKED})` }
-      : retryRow(error, "Not archived", name);
+      ? { state: "ok", name, detail: `Deleted (${CHECKED})` }
+      : retryRow(error, "Not deleted", name);
   }
   if (action === "enrich" && found.enriching) {
     return { state: "enriching", name, detail: `Rebuild running (${CHECKED})` };

@@ -53,6 +53,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
 - **House Credits · Loyalty Cards** → Credits.
 - **Credits Agreement** → Credit Account.
+- **Credit Account** (as a place's state, in the admin console and Business › Admin) → Commerce. The agreement an owner signs in Business keeps the name for now.
 - **Credits Limit** → credit line / limit.
 
 ## The waiter and the bill
