@@ -9,7 +9,7 @@ Until the schema drop (the last step of MESITA-7304), the database keeps the sub
 - `public.premier_subscriptions`, EF-only (RLS on, no policy), and its readers `premier_active(place_id)` and the subscription leg of `place_premier_recompute`. With no row, a place's level comes only from its one-time years (`place_manual_premier`).
 - The SQL writers `premier_subscription_sync`, `premier_subscription_mark_duplicate`, `premier_subscription_notice` and `premier_take_over_notice`, which no Edge Function calls.
 - `premier_owner_emails`, the outbox the failure notice filled; nothing writes or drains it.
-- `delete-history-free.ts` still lists `premier_subscriptions` in `HISTORY` and still reads it before deleting a closed guest's Stripe customer (`sweepClosedPayerCustomers`, run by `cron-premier-sync`); with no row, every closed guest's customer is deleted.
+- `delete-history-free.ts` still lists `premier_subscriptions` in `HISTORY` (and `premier_owner_emails` in `PERSONAL`), so a close counts and clears them. A closed guest's Stripe customer is no longer kept for a running subscription: the close deletes it at once (MESITA-7315).
 
 Stripe's `customer.subscription.*` and `invoice.*` events reaching Mesita's own webhook answer 200 `ignored: unhandled` (a Commerce debt's events are routed first and are unaffected).
 

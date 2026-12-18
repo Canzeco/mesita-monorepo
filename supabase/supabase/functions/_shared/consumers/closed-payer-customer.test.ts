@@ -1,8 +1,7 @@
-// MESITA-6477 (money): closing the account of a guest who pays a Premier
-// subscription never deletes the Stripe customer that subscription bills.
-// Deleting a Stripe customer cancels its subscriptions at once, so the place
-// would lose the paid year with no refund. The customer stays with its
-// mapping row until cron-premier-sync's sweep finds the subscription over.
+// MESITA-6477, MESITA-7315 (data loss): a closed guest's Stripe customer is
+// deleted at the close; one Stripe refused stays with its mapping row until
+// cron-premier-sync's sweep deletes it. Premier subscriptions no longer keep
+// a customer: none exist.
 //
 // Run: deno test supabase/functions/_shared/consumers/closed-payer-customer.test.ts
 
@@ -54,10 +53,11 @@ function memTable(rows: Row[], failReads = false) {
 }
 
 /** The world one close and one sweep see. */
-function world(opts: { subs: Row[]; customers: Row[]; premierReadFails?: boolean }) {
+function world(opts: { customers: Row[]; customersReadFails?: boolean }) {
   const tables: Record<string, ReturnType<typeof memTable>> = {
-    premier_subscriptions: memTable(opts.subs, opts.premierReadFails),
-    consumer_stripe_customers: memTable(opts.customers),
+    consumer_stripe_customers: memTable(opts.customers, opts.customersReadFails),
+    // One booking: the close is the soft one, the path that keeps a refused customer's row.
+    reservations: memTable([{ consumer_id: PAYER }]),
   };
   const admin = {
     rpc: () => Promise.resolve({ data: 1, error: null }),
@@ -79,7 +79,6 @@ function world(opts: { subs: Row[]; customers: Row[]; premierReadFails?: boolean
 }
 
 const PAYER = "11111111-1111-4111-8111-111111111111";
-const sub = (status: string, livemode = false): Row => ({ payer_id: PAYER, status, livemode });
 const customer = (deleted_at: string | null, livemode = false, consumer_id = PAYER, stripe_customer = "cus_payer"): Row => ({
   consumer_id,
   livemode,
@@ -88,59 +87,27 @@ const customer = (deleted_at: string | null, livemode = false, consumer_id = PAY
 });
 const NO_PLAN = { endPlan: () => Promise.resolve({ ok: true as const, ended: [] }) };
 
-for (const status of ["active", "past_due", "scheduled", "pending_checkout", "unknown", "pending_scheduled"]) {
-  Deno.test(`closing a payer with a ${status} Premier subscription keeps the Stripe customer (MESITA-6477)`, async () => {
-    const customers = [customer(null)];
-    const w = world({ subs: [sub(status)], customers });
-    const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => w.stripe });
-    assert(res.ok);
-    assertEquals(res.mode, "soft");
-    assertEquals(w.calls, [], "no DELETE customers: it would cancel the paid year at once");
-    assertEquals(customers.length, 1, "the mapping row stays for the sweep");
-  });
-}
-
-Deno.test("closing a payer whose Premier subscriptions are all over deletes the customer (MESITA-6477)", async () => {
+Deno.test("closing a guest deletes their Stripe customer at once (MESITA-7315)", async () => {
   const customers = [customer(null)];
-  const w = world({ subs: [sub("canceled"), sub("refunded_duplicate")], customers });
+  const w = world({ customers });
   const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => w.stripe });
   assert(res.ok);
+  assertEquals(res.mode, "soft");
   assertEquals(w.calls, ["DELETE customers/cus_payer"]);
   assertEquals(customers.length, 0);
 });
 
-Deno.test("a live subscription in the other mode does not keep this mode's customer (MESITA-6477)", async () => {
-  const customers = [customer(null, false)];
-  const w = world({ subs: [sub("active", true)], customers });
-  const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => w.stripe });
-  assert(res.ok);
-  assertEquals(w.calls, ["DELETE customers/cus_payer"]);
-});
-
-Deno.test("a Premier read that fails keeps the customer: unread is not over (MESITA-6477)", async () => {
+Deno.test("a customer Stripe refuses at the close keeps its row, and the sweep deletes it later (MESITA-6477)", async () => {
   const customers = [customer(null)];
-  const w = world({ subs: [sub("canceled")], customers, premierReadFails: true });
-  const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => w.stripe });
+  const w = world({ customers });
+  const refusing: StripeCall = () => Promise.reject(new Error("stripe down"));
+  const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => refusing });
   assert(res.ok);
-  assertEquals(res.mode, "soft");
-  assertEquals(w.calls, []);
-  assertEquals(customers.length, 1);
-});
+  assertEquals(customers.length, 1, "the mapping row stays for the sweep");
 
-Deno.test("the sweep waits while the paid year runs, then deletes the customer once it ends (MESITA-6477)", async () => {
-  const subs = [sub("active")];
-  const customers = [customer("2026-12-09T10:00:00.000Z")];
-  const w = world({ subs, customers });
-
-  const running = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
-  assertEquals(running, { deleted: 0, kept: 1, failed: 0 });
-  assertEquals(w.calls, []);
-  assertEquals(customers.length, 1);
-
-  // The period ends: customer.subscription.deleted moves the row to canceled.
-  subs[0].status = "canceled";
-  const over = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
-  assertEquals(over, { deleted: 1, kept: 0, failed: 0 });
+  (customers[0].consumers as Row).deleted_at = "2026-12-09T10:00:00.000Z";
+  const swept = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
+  assertEquals(swept, { deleted: 1, failed: 0 });
   assertEquals(w.calls, ["DELETE customers/cus_payer"]);
   assertEquals(customers.length, 0);
 });
@@ -151,27 +118,27 @@ Deno.test("the sweep never touches an open account's customer, nor another mode'
     customer(null, false, OTHER, "cus_open"),
     customer("2026-12-09T10:00:00.000Z", true, PAYER, "cus_live"),
   ];
-  const w = world({ subs: [], customers });
+  const w = world({ customers });
   const res = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
-  assertEquals(res, { deleted: 0, kept: 0, failed: 0 });
+  assertEquals(res, { deleted: 0, failed: 0 });
   assertEquals(w.calls, []);
   assertEquals(customers.length, 2);
 });
 
 Deno.test("a customer Stripe will not delete keeps its row for the next sweep (MESITA-6477)", async () => {
   const customers = [customer("2026-12-09T10:00:00.000Z")];
-  const w = world({ subs: [], customers });
+  const w = world({ customers });
   const refusing: StripeCall = () => Promise.reject(new Error("stripe down"));
   const res = await sweepClosedPayerCustomers(w.admin, refusing, false, 100);
-  assertEquals(res, { deleted: 0, kept: 0, failed: 1 });
+  assertEquals(res, { deleted: 0, failed: 1 });
   assertEquals(customers.length, 1);
 });
 
-Deno.test("a sweep whose Premier read fails deletes nothing (MESITA-6477)", async () => {
+Deno.test("a sweep whose read fails deletes nothing (MESITA-6477)", async () => {
   const customers = [customer("2026-12-09T10:00:00.000Z")];
-  const w = world({ subs: [], customers, premierReadFails: true });
+  const w = world({ customers, customersReadFails: true });
   const res = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
-  assertEquals(res, { deleted: 0, kept: 0, failed: 1 });
+  assertEquals(res, { deleted: 0, failed: 1 });
   assertEquals(w.calls, []);
   assertEquals(customers.length, 1);
 });

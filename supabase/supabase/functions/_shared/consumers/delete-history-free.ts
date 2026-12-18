@@ -73,8 +73,8 @@ export const HISTORY = [
  * name the person, so a soft close deletes them (a hard delete cascades them).
  * [table, column] for every foreign key to consumers or auth.users that is not
  * history. `consumer_stripe_customers` goes after its customer is deleted at
- * Stripe (detachStripeCustomers; one kept for a running Premier subscription
- * goes later, sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
+ * Stripe (detachStripeCustomers; one Stripe refused to delete goes later,
+ * sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
  */
 export const PERSONAL = [
   // MESITA-7224: asked to be told when bids open; a closed account is told nothing.
@@ -170,36 +170,6 @@ export async function consumerHasTransactionHistory(
   return { ok: true, hasHistory: reads.some((r) => (r.count ?? 0) > 0) };
 }
 
-/**
- * Premier statuses whose subscription still bills the payer's Stripe customer,
- * or may yet (MESITA-6477): every status but the terminal `canceled` and
- * `refunded_duplicate`. Deleting a Stripe customer cancels its subscriptions at
- * once, so a close that deleted it would end the paid year the day the
- * account closes and the place would lose its tier with no refund.
- */
-const CUSTOMER_HOLDING_STATUSES = [
-  "pending_checkout",
-  "pending_scheduled",
-  "unknown",
-  "active",
-  "past_due",
-  "scheduled",
-] as const;
-
-/** The payers among `payerIds` with a Premier subscription in this mode that
- *  still needs their customer. Throws when the read fails. */
-async function premierHolders(admin: SupabaseClient, payerIds: string[], livemode: boolean): Promise<Set<string>> {
-  if (payerIds.length === 0) return new Set();
-  const { data, error } = await admin
-    .from("premier_subscriptions")
-    .select("payer_id")
-    .in("payer_id", payerIds)
-    .eq("livemode", livemode)
-    .in("status", [...CUSTOMER_HOLDING_STATUSES]);
-  if (error) throw new Error(`premier_subscriptions read: ${error.message}`);
-  return new Set(((data ?? []) as Array<{ payer_id: string }>).map((r) => r.payer_id));
-}
-
 /** One customer deleted at Stripe, then its mapping row. False (logged) when
  *  Stripe refused; one already gone counts as deleted. */
 async function deleteCustomer(
@@ -226,18 +196,13 @@ async function deleteCustomer(
  * (MESITA-6169), then their mapping rows. Best effort and logged: a customer
  * that cannot be deleted (no key for its universe, Stripe down) keeps its
  * mapping row, so nothing is lost track of. One already gone counts as deleted.
- *
- * `keepPremier` (the soft close, MESITA-6477): a customer whose Premier
- * subscription still runs (CUSTOMER_HOLDING_STATUSES) stays, with its row,
- * until sweepClosedPayerCustomers finds the subscription over. A Premier read
- * that fails keeps the customer too. A hard close needs no check: a guest with
- * a premier_subscriptions row is history, never hard-closed.
+ * Premier subscriptions once kept a soft close's customer until their paid
+ * year ended (MESITA-6477); none exist any more (MESITA-7315).
  */
 async function detachStripeCustomers(
   admin: SupabaseClient,
   userId: string,
   stripeFor: StripeFor,
-  opts: { keepPremier: boolean },
 ): Promise<void> {
   const rows = await admin.from(STRIPE_CUSTOMERS).select("livemode, stripe_customer").eq("consumer_id", userId);
   if (rows.error) {
@@ -246,19 +211,6 @@ async function detachStripeCustomers(
   }
   for (const c of (rows.data ?? []) as Array<{ livemode: boolean; stripe_customer: string }>) {
     const livemode = c.livemode === true;
-    if (opts.keepPremier) {
-      let holds: boolean;
-      try {
-        holds = (await premierHolders(admin, [userId], livemode)).has(userId);
-      } catch (err) {
-        console.error(`[delete-account] stripe customer ${c.stripe_customer} stays: ${String(err)}`);
-        continue;
-      }
-      if (holds) {
-        console.log(`[delete-account] stripe customer ${c.stripe_customer} stays until its Premier subscription ends`);
-        continue;
-      }
-    }
     const stripe = stripeFor(livemode);
     if (!stripe) {
       console.error(`[delete-account] stripe customer ${c.stripe_customer} stays: no key for its universe`);
@@ -271,15 +223,14 @@ async function detachStripeCustomers(
 /** How many closed guests' customers one sweep reads. */
 const SWEEP_SCAN = 1000;
 
-type CustomerSweep = { deleted: number; kept: number; failed: number };
+type CustomerSweep = { deleted: number; failed: number };
 
 /**
  * The rest of a close (MESITA-6477), run by cron-premier-sync: the Stripe
- * customers of closed guests that a close kept for a running Premier
- * subscription, or could not delete, in this mode. Each one whose guest has no
- * subscription in CUSTOMER_HOLDING_STATUSES left is deleted at Stripe, then
- * its mapping row; the rest wait for the next run. At most `limit` deletes.
- * Never throws: a read that fails deletes nothing and counts one failure.
+ * customers of closed guests that a close could not delete, in this mode,
+ * are deleted at Stripe, then their mapping rows; a refusal waits for the
+ * next run. At most `limit` deletes. Never throws: a read that fails deletes
+ * nothing and counts one failure.
  */
 export async function sweepClosedPayerCustomers(
   admin: SupabaseClient,
@@ -287,7 +238,7 @@ export async function sweepClosedPayerCustomers(
   livemode: boolean,
   limit: number,
 ): Promise<CustomerSweep> {
-  const counts: CustomerSweep = { deleted: 0, kept: 0, failed: 0 };
+  const counts: CustomerSweep = { deleted: 0, failed: 0 };
   const { data, error } = await admin
     .from(STRIPE_CUSTOMERS)
     .select("consumer_id, stripe_customer, consumers!inner(deleted_at)")
@@ -295,21 +246,12 @@ export async function sweepClosedPayerCustomers(
     .not("consumers.deleted_at", "is", null)
     .order("created_at", { ascending: true })
     .limit(SWEEP_SCAN);
-  const rows = (data ?? []) as Array<{ consumer_id: string; stripe_customer: string }>;
-  let holders: Set<string>;
-  try {
-    if (error) throw new Error(`closed customers read: ${error.message}`);
-    holders = await premierHolders(admin, [...new Set(rows.map((r) => r.consumer_id))], livemode);
-  } catch (err) {
-    // Unread is not over: every customer waits for the next run.
-    console.error("[delete-account] closed customers sweep", String(err));
+  if (error) {
+    console.error("[delete-account] closed customers sweep", `closed customers read: ${error.message}`);
     return { ...counts, failed: 1 };
   }
+  const rows = (data ?? []) as Array<{ consumer_id: string; stripe_customer: string }>;
   for (const row of rows) {
-    if (holders.has(row.consumer_id)) {
-      counts.kept++;
-      continue;
-    }
     if (counts.deleted + counts.failed >= limit) break;
     if (await deleteCustomer(admin, row.consumer_id, row.stripe_customer, stripe)) counts.deleted++;
     else counts.failed++;
@@ -328,8 +270,7 @@ async function authUpdate(admin: SupabaseClient, userId: string, attrs: Record<s
  * Hide the row, clear the person off it and free phone/email/sign-in so the
  * same person can sign up again (MESITA-6169): the guest's name and phone come
  * off reservations and verification requests, their personal rows are
- * deleted, their Stripe customer is deleted at Stripe (unless a Premier
- * subscription they pay still runs, MESITA-6477), every sign-in link
+ * deleted, their Stripe customer is deleted at Stripe, every sign-in link
  * (Google, Apple) is unlinked and the Auth profile data is cleared. A phone
  * that cannot be freed fails the close: the guest could not sign up again.
  */
@@ -380,10 +321,10 @@ export async function tombstoneDeletedConsumer(
     if (error) return { ok: false, error: `${table}_clear: ${error.message}` };
   }
 
-  if (stripeFor) await detachStripeCustomers(admin, userId, stripeFor, { keepPremier: true });
+  if (stripeFor) await detachStripeCustomers(admin, userId, stripeFor);
   for (const [table, column] of PERSONAL) {
-    // Its rows went with their customers above, or stay with a customer kept
-    // for a running Premier subscription (MESITA-6477).
+    // Its rows went with their customers above, or stay with a customer
+    // Stripe refused to delete, for the sweep.
     if (table === STRIPE_CUSTOMERS) continue;
     const { error } = await admin.from(table).delete().eq(column, userId);
     if (error) return { ok: false, error: `${table}_clear: ${error.message}` };
@@ -434,7 +375,7 @@ export async function deleteConsumerAccount(
     return { ok: true, mode: "soft" };
   }
 
-  if (deps.stripeFor) await detachStripeCustomers(admin, userId, deps.stripeFor, { keepPremier: false });
+  if (deps.stripeFor) await detachStripeCustomers(admin, userId, deps.stripeFor);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return { ok: false, error: `auth_delete: ${error.message}` };
   await removeAvatars(admin, userId, avatarKey);

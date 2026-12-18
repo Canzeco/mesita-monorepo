@@ -33,7 +33,7 @@ The lists live in `delete-history-free.ts`, and a pgTAP test (`consumer_fk_class
 
 Then:
 
-- **Stripe customers** are deleted at Stripe, then their rows. A customer Stripe refuses keeps its row and is logged. A customer still billing a Premier subscription the guest pays stays until that subscription ends; `cron-premier-sync` deletes it then, and retries the ones Stripe refused.
+- **Stripe customers** are deleted at Stripe, then their rows. A customer Stripe refuses keeps its row and is logged; `cron-premier-sync` retries it every 5 minutes (`sweepClosedPayerCustomers`). Nothing keeps a customer alive on purpose any more: the Premier subscriptions that once did are gone (MESITA-7315).
 - **Soft or hard.** A guest with history gets a soft close: the row keeps its id with `deleted_at` set and name, sex, birth, photo and phone cleared. A guest with no history gets a hard close: the Auth user is deleted and `consumers` cascades.
 - **The Auth user** (soft close) gets a tombstone email, a long ban and a freed phone, so the same phone or Google account can make a new account. Sign-in links go through the service-only `consumer_auth_identities_delete`, which also empties `auth.users.raw_user_meta_data`. A phone that cannot be freed fails the close (`ok: false`) after one full attempt and one phone-only retry.
 
