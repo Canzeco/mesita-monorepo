@@ -152,8 +152,10 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
     next();
     setLimit(PAGE);
   };
-  // One press translates a list that needs it; a row already drafted is left alone.
-  const toTranslate = filter === "missing" || filter === "changed" || filter === "same" ? found.filter((r) => !(editId(r, "es-MX") in edits)) : [];
+  // One press translates a list that needs it; a row already drafted is left
+  // alone. Never the texts that read the same in both: many stay English on
+  // purpose, such as the bottom menu (Pato, MESITA-7437).
+  const toTranslate = filter === "missing" || filter === "changed" ? found.filter((r) => !(editId(r, "es-MX") in edits)) : [];
   const apps = [...new Set(sections.map((s) => s.app))];
 
   if (!initial.ok) return <Notice tone="error">{`Couldn't load the texts: ${initial.error}. Reload the page to try again.`}</Notice>;
