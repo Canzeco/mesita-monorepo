@@ -23,7 +23,7 @@ Enter picks the first row, or pays for the chosen one. "Searching…" shows whil
 
 ## Back from Stripe
 
-- **Paid.** Stripe returns to `/add` with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "An AI is building its profile from the web. Its page opens here when it is ready.", and polls `consumer-place-create-anonymous-get` with `row_id` every 3 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
+- **Paid.** Stripe returns to `/add` with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "Its page opens here when it is ready." (guests never read that a place is building: Pato, 2026-12-18, MESITA-7433), and polls `consumer-place-create-anonymous-get` with `row_id` every 3 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
 - **Cancelled.** Coming back with `cancel=1` tells the server to end the unpaid Checkout (`cancel: true`) and shows nothing.
 
 Escape or Close leaves at any time.

@@ -226,9 +226,9 @@
       "pay": "Ponlo en Mesita · {{price}}",
       "payNoPrice": "Continuar",
       "backTitle": "Pagado. Agregando {{name}}",
-      "backLine": "Una IA está armando su perfil con lo que hay en la web. Su página se abre aquí cuando esté lista.",
-      "building": "Creando el perfil… Tarda unos dos minutos.",
-      "buildingSlow": "Aún se está creando. Su página aparecerá en Mesita en breve.",
+      "backLine": "Su página se abre aquí cuando esté lista.",
+      "building": "Agregándolo a Mesita… Tarda unos dos minutos.",
+      "buildingSlow": "Ya casi está. Su página aparecerá en Mesita en breve.",
       "backFailedTitle": "Este lugar no se agregó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
       "failed": "No se pudo agregar este lugar. Intenta de nuevo."

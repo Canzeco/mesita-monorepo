@@ -1269,7 +1269,7 @@
       "confirming": "Confirming your payment",
       "confirmingNow": "Confirming your payment…",
       "fewSeconds": "This takes a few seconds.",
-      "building": "Building the profile… This takes about two minutes.",
+      "building": "Adding it to Mesita… This takes about two minutes.",
       "refundedTitle": "Couldn't add this place",
       "refundedLine": "We couldn't add {{name}}. Your {{price}} is on its way back.",
       "refundedLineThis": "We couldn't add this place. Your {{price}} is on its way back.",

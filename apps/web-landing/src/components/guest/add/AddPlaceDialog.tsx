@@ -17,7 +17,7 @@ import { GHOST } from "../modal/parts";
 // `?place_create=<row>`; this dialog, mounted once in the shell, waits for
 // the place, made with no owner, and opens it; it is claimed later.
 // MESITA-6926: a new place is building until its first build ends (about two
-// minutes): the dialog says "Building the profile…" and keeps asking every
+// minutes): the dialog says "Adding it to Mesita…" and keeps asking every
 // 3 s; after 5 minutes it says the place will appear shortly.
 
 const POLL_MS = 3000;
