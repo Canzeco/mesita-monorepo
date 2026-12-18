@@ -1,7 +1,8 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
 import { getApifyUsage } from "./actions";
 import { ApifyUsagePanel } from "./ApifyUsagePanel";
 import { BillingTestClient } from "./BillingTestClient";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // Ping — Extra. Probes each paid third-party API on its own so an outage can
 // be attributed to a vendor rather than inferred from a degraded pipeline.
@@ -22,6 +23,7 @@ export default async function BillingTestPage() {
         <BillingTestClient />
         <ApifyUsagePanel initial={apify} />
       </div>
+      <FaqCard folded items={PAGE_FAQS.ping} />
     </ConfigPageLayout>
   );
 }

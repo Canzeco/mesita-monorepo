@@ -1,8 +1,9 @@
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
-import { ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
 import { formatCountOf } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 import { ManagersClient, type Person } from "./ManagersClient";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // Objects › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
 // person, their contact lines under the name and each place they run under
@@ -55,6 +56,7 @@ export default async function ManagersPage() {
           <ManagersClient people={people} />
         </SectionCard>
       )}
+      <FaqCard folded items={PAGE_FAQS.managers} />
     </ConfigPageLayout>
   );
 }

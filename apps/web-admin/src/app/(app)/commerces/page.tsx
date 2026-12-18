@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { CurrencyDollarIcon } from "@phosphor-icons/react/dist/ssr";
-import { Chip, ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
+import { FaqCard, Chip, ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
 import { formatCountOf } from "@/lib/format";
 import { CREDIT_LINES_PARENT } from "../credit-lines/nav";
 import { listCommerces } from "./actions";
 import { CommercesClient } from "./CommercesClient";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // Objects › Commerces (MESITA-7368, Pato, 2026-12-18: "one place has one
 // commerce inside … commerces have lifecyles"). Every Commerce account, one
@@ -44,6 +45,7 @@ export default async function CommercesPage() {
           <CommercesClient commerces={res.commerces} />
         </SectionCard>
       )}
+      <FaqCard folded items={PAGE_FAQS.commerces} />
     </ConfigPageLayout>
   );
 }

@@ -1,10 +1,11 @@
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
-import { ConfigPageLayout, buttonClass, Chip, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout, buttonClass, Chip, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatAbsoluteUtc, formatCount, formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
 import { listVerifications, type DecidedVerification, type PendingVerification } from "./actions";
 import { VERIFICATIONS_PARENT } from "./nav";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // PEOPLE › VERIFICATIONS (MESITA-5699; Pato, 2026-12-04, Genesis M2): "Places
 // that could not be verified automatically, each with a contact number. Pato
@@ -156,6 +157,7 @@ export default async function VerificationsPage() {
           </div>
         </SectionCard>
       ) : null}
+      <FaqCard folded items={PAGE_FAQS.verifications} />
     </ConfigPageLayout>
   );
 }

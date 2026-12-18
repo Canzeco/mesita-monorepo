@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { Button, ConfigPageLayout, SectionCard } from "@/components/admin-ui";
+import { FaqCard, Button, ConfigPageLayout, SectionCard } from "@/components/admin-ui";
 import { authSignOut } from "@/app/auth/actions";
 import { LogOut, UserRound } from "lucide-react";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function AccountPage() {
           </Button>
         </form>
       </SectionCard>
+      <FaqCard folded items={PAGE_FAQS.account} />
     </ConfigPageLayout>
   );
 }

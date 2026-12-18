@@ -1,30 +1,13 @@
 import { ToggleLeft } from "lucide-react";
 import { Chip, Notice, SectionCard } from "@/components/admin-ui";
-import { formatCount, humanizeCode, money } from "@/lib/format";
+import { formatCount, money } from "@/lib/format";
 import type { MoneyStatus } from "./money-rules";
 
 // What is on, read-only (MESITA-7322). Everything here changes by a
 // migration, never from the console (MESITA-6253): the fee switch, the gift
-// switches, the two purchase caps, every feature flag, and how many guests
-// asked to hear when Bids opens. The server sends each value; the card holds
+// switches, the two purchase caps, and how many guests asked to hear when
+// Bids opens. The feature flags are on Settings › Etcetera (MESITA-7374). The server sends each value; the card holds
 // no copy of any of them.
-
-/** A flag's name in the console's words; a flag this map has not learned
- *  shows its stored name. */
-const FLAG_LABEL: Record<string, string> = {
-  genesis_premier_plans: "Premier plans",
-  genesis_partners: "Referrals",
-  claim_calls_live: "Claim calls to the place",
-  business_language: "Business app language",
-  guest_language: "Guest app language",
-  realtime: "Live updates",
-  bill_realtime: "Pay Bill live updates",
-  instagram_verification: "Instagram verification",
-  bids: "Bids",
-  credit_requests: "Credit requests",
-  global_payouts: "Payouts to people",
-  commerce_terminate: "Terminate a Commerce account",
-};
 
 function OnOff({ on }: { on: boolean }) {
   return on ? (
@@ -81,11 +64,6 @@ export function MoneyStatusCard({ status, loadError }: { status: MoneyStatus | n
           <Row label="Guests waiting for Bids" hint="Pressed “Tell me when it’s ready” on the phone.">
             {status.bid_interest === null ? "Unavailable" : formatCount(status.bid_interest)}
           </Row>
-          {status.flags.map((f) => (
-            <Row key={f.name} label={FLAG_LABEL[f.name] ?? humanizeCode(f.name)} hint={f.about}>
-              <OnOff on={f.on} />
-            </Row>
-          ))}
         </div>
       )}
     </SectionCard>
