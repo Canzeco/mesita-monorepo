@@ -15,9 +15,9 @@ const BASE = {
   history: "Collecting history.",
 };
 
-Deno.test("the profile card uses Home's organic lane and the same boost as ranking", () => {
+Deno.test("the profile card uses Home's row and the same boost as ranking", () => {
   const missing = explainPlaceScores(BASE);
-  assertEquals(missing.context, "Places Organic · the place screen's ranking");
+  assertEquals(missing.context, "Home's ranking");
   assertEquals(missing.rows[0].value, explainPlaceScores({ ...BASE, foursquarePopularity: 0 }).rows[0].value);
   const full = explainPlaceScores({ ...BASE, foursquarePopularity: 1 });
   const google = googlePopularity({ rating: 4, reviewCount: 100 }, 0.5);
@@ -29,7 +29,7 @@ Deno.test("the profile card uses Home's organic lane and the same boost as ranki
   assertEquals(unavailable.rows[4].detail, "Unavailable · 1×");
   assertEquals(unavailable.rows[4].href, "https://foursquare.com/v/abc");
   assertEquals(unavailable.rows[5].detail.includes("Your plan is Max"), true);
-  assertEquals(unavailable.rows[5].value, "1×");
+  assertEquals(unavailable.rows[5].value, "2×");
   assertEquals(unavailable.rows[6].detail, "Distance depends on the guest's location.");
 });
 

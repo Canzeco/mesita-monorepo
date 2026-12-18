@@ -15,143 +15,113 @@ const MIX: readonly [string, string, string][] = [
 
 // Rush now on a Wednesday at 13:00, no Visiting hours table: the place's
 // 1,680 units split evenly over its open hours, read through the five periods
-// (MESITA-5421, local-time.ts availability), and the Timing it gives at
-// Popular's exponent (0.5) and Nearby's (4).
+// (MESITA-5421, local-time.ts availability), and the Timing it gives at the
+// Map's starting exponent (0.5) and Proximity's (2).
 const TIMING_X: readonly [string, string, string, string][] = [
-  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 36.62"],
-  ["Open 09:00–15:00", "2.02", "× 1.42", "× 16.65"],
-  ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 2.01"],
-  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.87"],
+  ["Lunch place, open 12:00–17:00", "2.46", "× 1.57", "× 6.05"],
+  ["Open 09:00–15:00", "2.02", "× 1.42", "× 4.08"],
+  ["Opens 14:00, closes 23:00", "1.19", "× 1.09", "× 1.42"],
+  ["Open 08:00–24:00", "1.17", "× 1.08", "× 1.37"],
   ["Open around the clock", "1.00", "× 1.00", "× 1.00"],
-  ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.21"],
-  ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.09"],
-];
-
-// Which screen reads which lane (the How ranking works card's list until
-// MESITA-5280).
-const USES: readonly [string, string][] = [
-  ["Home › Places", "Places Organic + Places Inorganic. Home is one list since MESITA-6958: the Nearby and Popular lanes are read by nothing, and their saved numbers are kept for the day the two lists come back."],
-  ["Home › a family chip", "Places, inside that family."],
-  ["Chat", "Places Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
-  ["The place screen's score", "Places Organic"],
-  ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
-  ["Buy Credits", "Buy Credits Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
-  ["Pay Bill", "Pay Bill Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
-  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are the Social card."],
+  ["Dinner place, opens 19:00", "0.68", "× 0.83", "× 0.46"],
+  ["Club, Friday and Saturday nights only", "0.55", "× 0.74", "× 0.30"],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
- *  ranking works and write them as FAQs"). The card's text, one question per
- *  part; Google and Foursquare already had their own. */
+ *  ranking works and write them as FAQs"), over the feed table (MESITA-7432). */
 const RANKING_FAQS: readonly Faq[] = [
   {
     q: "How is a place's score worked out?",
     a: (
       <>
-        <Formula>
-          Score = Premier × Google × Foursquare × Commerce × Timing × Proximity
-        </Formula>
+        <Formula>Score = Distance × Timing × Google × Foursquare × Commerce</Formula>
         <p>
-          Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
-          stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill use a shorter score,
-          Premier × Commerce × Proximity: the places where the guest already holds credit come first, and
-          the score orders the rest. Google, Stars, Foursquare and Timing play no part there.
+          Every row multiplies the same five factors, each with that row&apos;s own number. 0 turns a factor off: it
+          counts as × 1 for every place. While Google is on, a place with no reviews or no stars scores 0 and ranks
+          last; it is never hidden.
         </p>
       </>
     ),
   },
   {
-    q: "What is Proximity?",
+    q: "Where is each row used?",
     a: (
       <>
         <p>
-          Proximity = 1 ÷ (1 + (distance ÷ Half distance) ^ Distance exponent): 1 at the guest, ½ at the Half
-          distance. With no location it counts as 1.
+          <strong>Proximity</strong> is Home for a guest with a location, inside a family chip too. Memo and the place
+          screen&apos;s score read its numbers as well, with no Premier places and no shuffle.{" "}
+          <strong>Map</strong> is the Search map: the places inside the screen&apos;s circle. <strong>City</strong> is
+          Home with a city picked: the places inside the city&apos;s circle.
         </p>
-        <p>The Map has no Proximity: the visible circle decides who is on it, never the order.</p>
+        <p>
+          <strong>Credits</strong> is Buy Credits and Gift Credits; the places where the guest already holds credit
+          come first. <strong>Pay</strong> is Pay Bill; the places that can take a bill come first. The row orders the
+          rest.
+        </p>
       </>
     ),
   },
   {
-    q: "What does Premier do to the score?",
+    q: "What do Half distance and Distance do?",
+    a: (
+      <>
+        <Formula>Distance factor = 1 ÷ (1 + (km ÷ Half distance) ^ Distance)</Formula>
+        <p>
+          It is 1 at the guest and ½ at the Half distance. Distance is how fast it falls past that; at 0 distance does
+          not count, and neither does Half distance. On the Map and in a city it is measured from the centre of the
+          circle. With no location it counts as 1.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "What does Commerce do?",
     a: (
       <p>
-        Premier is the place&apos;s level from an Upgrade: 1 with none, the Premier multiplier (Feeds, default 2) for
-        Premier, and at least 3 for old Max days. Its weight in the score is Premier ^ Premier exponent, so at the
-        defaults exponent 2 reads 1 · 4 · 9. The Organic lanes keep exponent 0, so an
-        Upgrade never moves them.
+        Commerce factor = (1 + commerce points) ^ Commerce. A place earns one point for each thing it offers: Pay Bill,
+        the Small voucher, the Big voucher and Bids, so 0 to 4. Bids count only while Bids are switched on for guests. A
+        place that offers nothing is always × 1. The higher the number, the more a place that offers more leads.
       </p>
     ),
   },
   {
-    q: "What does Commerce do to the score?",
-    a: (
-      <p>
-        Commerce = (1 + commerce points) ^ Commerce exponent. A place earns one point for each thing it offers:
-        Pay Bill, the Small voucher, the Big voucher and Bids, so 0 to 4. Bids count only while Bids are switched
-        on for guests. Exponent 0 means × 1, and a place that offers nothing is always × 1. Home and the Map stay
-        at 0. Buy Credits and Pay Bill read it: the higher the exponent, the more a place that offers more leads.
-      </p>
-    ),
-  },
-  {
-    q: "What are Organic and Inorganic lanes?",
+    q: "What do Premier × and Premier every do?",
     a: (
       <>
         <p>
-          A lane is one ranked list. Every feed has two: an Organic lane and an Inorganic lane, its ad slots.
-          Places Organic is Home&apos;s one list: good places around the guest. Map and City Organic is the Search
-          map&apos;s order and a picked city&apos;s.
+          Premier every is how many regular places come before each Premier slot: 1 is one slot after every place, 3 is
+          one after every three, 0 is no slots. A slot takes the place with the best score × Premier ×. Only a Premier
+          place gets the multiplier, so when none is good enough the slot goes to the next regular place.
         </p>
         <p>
-          The Inorganic lanes rank every place, Premier first. Every place can take an inorganic slot; guests see
-          &ldquo;Ad&rdquo; only on a Premier place there.
+          Premier × 1 turns the slots off. A regular spot never counts Premier. Guests see &ldquo;Ad&rdquo; only on a
+          Premier place in a slot.
         </p>
       </>
     ),
   },
   {
-    q: "How are lanes woven into a feed?",
+    q: "What do Temperature and Batch do?",
     a: (
       <>
         <p>
-          Lanes holds each lane&apos;s numbers, its Batch size first. Feeds holds how two lanes become what a guest
-          sees. A weave takes the organic batch, with one inorganic place after every N organic places (N = places
-          between ads), up to the inorganic batch. Weaves repeat until the lanes run out; a place appears once.
+          Batch is how many places one load brings, Premier slots included. Temperature shuffles the places inside each
+          batch: 0 keeps the order, 0.1 moves little, 0.5 mixes the top, 3 or more is close to random. Regular places
+          change places with regular ones and Premier with Premier, so the slots stay where they are.
         </p>
         <p>
-          Home and the Map weave the same way. The first weave is Home&apos;s first screen. On the Map, Most pins
-          shown and Most marks shown (Feeds › Map) cut the woven feed into pins and dots.
+          Home gets a new shuffle on every reload, and on its first batch the places the guest has already been shown go
+          last. The Map, Credits and Pay keep one shuffle for the day, so a list does not jump while the guest uses it.
+          On the Map, Batch is only the group Temperature shuffles within: how many places it marks is in the Map card.
         </p>
       </>
     ),
   },
   {
-    q: "Which screen reads which lane?",
-    a: (
-      <div className="max-w-full overflow-x-auto">
-        <table className="w-fit text-xs">
-          <tbody>
-            {USES.map(([screen, lane]) => (
-              <tr key={screen}>
-                <td className="text-foreground pr-6 align-top font-medium">{screen}</td>
-                <td>{lane}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ),
-  },
-  {
-    q: "How do Home and Chat rank, in full?",
+    q: "How does Home rank, in full?",
     a: (
       <>
-        <p>
-          Home ranks every Mesita place for the guest&apos;s location in its lanes, weaves them, then shuffles
-          every batch, ads fixed, with places the guest hasn&apos;t seen first. The server keeps no feed: each
-          reload is a new one. There is no radius: a far place is never cut, only lowered.
-        </p>
+        <p>There is no radius: a far place is never cut, only lowered.</p>
         <HowItWorks pipeline="catalog" summary="Sources, signals and gates" explanation="Home and Chat, from the model." />
       </>
     ),
@@ -160,10 +130,7 @@ const RANKING_FAQS: readonly Faq[] = [
     q: "How does the Search map rank, in full?",
     a: (
       <>
-        <p>
-          Every Mesita place inside the visible circle, ranked by the Map lanes. Distance only decides who is on
-          the map, never the order. Never shuffled.
-        </p>
+        <p>Every Mesita place inside the visible circle, ranked by the Map row.</p>
         <HowItWorks pipeline="map" summary="Sources, signals and gates" explanation="The Search map, from the model." />
       </>
     ),
@@ -173,52 +140,6 @@ const RANKING_FAQS: readonly Faq[] = [
 /** What the cards' "How it works" folds said (Pato, 2026-12-18, MESITA-7414:
  *  "send how it works to FAQs"), one question per part, in the cards' order. */
 const CARD_FAQS: readonly Faq[] = [
-  {
-    q: "Lanes: what does the Effect column say?",
-    a: (
-      <p>
-        What the row&apos;s numbers do to a real place: the distance where Proximity is ½, its value at 2 km, what a
-        typical place open now (Rush now 1.3) gets and what one closed for now (0.7) keeps. On Buy Credits and Pay
-        Bill: what a place that offers one thing, and one that offers all four, is multiplied by.
-      </p>
-    ),
-  },
-  {
-    q: "Lanes: how are Buy Credits and Pay Bill ordered?",
-    a: (
-      <p>
-        The places where the guest already holds credit come first. The rest are ordered by Premier × Commerce ×
-        Proximity, so only Half distance and the Distance, Premier and Commerce exponents count. With a high Commerce
-        exponent the list is in effect ordered by how much a place offers, then by distance: at 10, a place that
-        offers all four scores about 10,000,000 against 1 for one that offers nothing.
-      </p>
-    ),
-  },
-  {
-    q: "Feeds: when does a guest see an ad?",
-    a: (
-      <p>
-        An ad slot follows every N places (N = places between ads), up to the Inorganic lane&apos;s Batch size for
-        the round. Guests see &ldquo;Ad&rdquo; only on a Premier place in an ad slot. At 0 there are no ads.
-      </p>
-    ),
-  },
-  {
-    q: "Feeds: what does Temperature do?",
-    a: (
-      <>
-        <p>
-          It shuffles each round of Home on every reload, with the ads fixed in place. 0 keeps the same order; 0.1
-          keeps the ranking among places the guest hasn&apos;t seen; 0.5 mixes the top; 3 or more is close to random.
-          Places the guest has already been shown move down either way. The Map is never shuffled.
-        </p>
-        <p>
-          A new feed is made by a reload and by a move of more than 300 m. On the phone a reload is a pull, a cold
-          start or 30 minutes away.
-        </p>
-      </>
-    ),
-  },
   {
     q: "Map: which places are pins and which are dots?",
     a: (
@@ -306,13 +227,12 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It mixes two numbers. <strong>Lifetime</strong> is stars ^ Google Stars exponent × reviews (2 on
-          every lane: stars squared): everything the place has ever earned. <strong>Recent</strong> is how fast it
+          It mixes two numbers. <strong>Lifetime</strong> is stars squared × reviews: everything the place has ever earned. <strong>Recent</strong> is how fast it
           is getting new reviews now, scaled by the same stars. Stars act only here; there is no separate Stars
           factor. The mix is
         </p>
         <Formula>
-          Google = ((1 − w) × lifetime + w × recent) ^ Google exponent
+          Google = ((1 − w) × lifetime + w × recent) ^ Google
         </Formula>
         <p>
           w is the recent share. It grows with how many days of review history we have: 20% plus 2% for every
@@ -383,22 +303,22 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <Formula>
-          Foursquare boost = 1 + Foursquare raw score ^ Foursquare exponent
+          Foursquare factor = 1 + Foursquare raw score ^ Foursquare
         </Formula>
         <p>
-          The Foursquare raw score (Foursquare&apos;s own number) runs from 0 to 1. The boost multiplies Google and is at most 2×. A high
-          exponent (the default is 20) leaves most places near 1× and gives the boost only to the very top. A
-          place with no Foursquare score gets 1×.
+          The Foursquare raw score (Foursquare&apos;s own number) runs from 0 to 1. The factor is at most 2×. A high
+          number (Home starts at 20) leaves most places near 1× and lifts only the very top. A
+          place with no Foursquare score gets 1×, and 0 turns it off.
         </p>
       </>
     ),
   },
   {
-    q: "What does the Google exponent do?",
+    q: "What does the Google number do?",
     a: (
       <p>
         It flattens the Google score. At 1, a place with ten times the reviews scores ten times higher. Lower
-        exponents shrink that gap, so Google stops drowning out distance and the other parts of the score.
+        numbers shrink that gap, so Google stops drowning out distance and the other parts of the score.
       </p>
     ),
   },
@@ -426,11 +346,10 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
         <Formula>
-          Timing = Rush now ^ Timing exponent
+          Timing factor = Rush now ^ Timing
         </Formula>
         <p>
-          Rush now is the average of the five periods. The whole score is multiplied by Timing, and the exponent is
-          applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.3 while it is open and about 0.7
+          Rush now is the average of the five periods. The power is applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.3 while it is open and about 0.7
           while it is closed. On a Wednesday at 13:00, for places with no Visiting hours table (a place open fewer
           hours holds more units in each):
         </p>
@@ -440,17 +359,17 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
               <tr className="text-foreground">
                 <th className="pr-6 text-left font-medium">Place</th>
                 <th className="pr-6 text-left font-medium">Rush now</th>
-                <th className="pr-6 text-left font-medium">Timing at exponent 0.5</th>
-                <th className="text-left font-medium">Timing at exponent 4</th>
+                <th className="pr-6 text-left font-medium">With Timing 0.5</th>
+                <th className="text-left font-medium">With Timing 2</th>
               </tr>
             </thead>
             <tbody>
-              {TIMING_X.map(([place, rush, popular, nearby]) => (
+              {TIMING_X.map(([place, rush, low, high]) => (
                 <tr key={place}>
                   <td className="pr-6">{place}</td>
                   <td className="pr-6">{rush}</td>
-                  <td className="pr-6">{popular}</td>
-                  <td>{nearby}</td>
+                  <td className="pr-6">{low}</td>
+                  <td>{high}</td>
                 </tr>
               ))}
             </tbody>
@@ -460,17 +379,17 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What does the Timing exponent do?",
+    q: "What does the Timing number do?",
     a: (
       <>
         <p>
-          It sets how hard Rush now moves the score. Places starts at 2: a typical open place gets about × 1.7 and a
+          It sets how hard Rush now moves the score. Proximity starts at 2: a typical open place gets about × 1.7 and a
           closed one keeps about × 0.5, so open places lead without burying a great one that opens later. The Map is 0.5: there Timing only
           breaks ties between similar places (about × 1.1 open, × 0.8 closed), so the best places stay on top even
           when they open later. 0 turns Timing off.
         </p>
         <p>
-          Buy Credits and Pay Bill stay 0: guests often pay right before closing, and Timing would push the place
+          Credits and Pay start at 0: guests often pay right before closing, and Timing would push the place
           they are sitting in down.
         </p>
       </>

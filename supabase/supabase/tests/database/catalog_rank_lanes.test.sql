@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(25);
+select plan(30);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000445401', 'mesita-4454-a', 'active', 'ready', 'MXN', 'Lanes A'),
@@ -210,6 +210,34 @@ select ok(
   (select c.discovery_config #> '{params,mix,proFactor}' is null and c.discovery_config #> '{params,mix,maxFactor}' is null
      from public.app_config c where c.id = 1),
   'the Pro and Max factor knobs are gone from the config (MESITA-5150)');
+
+-- ━━━ 0 turns a factor off; the Map can use distance (MESITA-7432) ━━━━━━━━━━
+
+create or replace function pg_temp.catalog_with(p_row jsonb)
+returns text language sql as $$
+  select pg_temp.letters(public.catalog_rank_lanes(
+    p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2, 'premier2', 2)) -> 'ids')
+$$;
+create or replace function pg_temp.map_with(p_row jsonb)
+returns text language sql as $$
+  select pg_temp.letters(public.map_rank_lanes(
+    p_lat => 25.67, p_lng => -100.30, p_radius_km => 100,
+    p_south => 24, p_north => 27, p_west => -102, p_east => -99,
+    p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
+    p_config => jsonb_build_object('organic', p_row, 'ad', p_row, 'premier1', 2, 'premier2', 2), p_limit => 10) -> 'ids')
+$$;
+
+select is(pg_temp.catalog_with('{"halfKm": 1, "distanceExp": 2, "googleExp": 0}'), 'ABCDEF',
+  'Google 0 is off: only distance orders, places with no reviews or stars included');
+select is(pg_temp.catalog_with('{"halfKm": 1, "distanceExp": 0, "googleExp": 0.5}'), 'AEFDBC',
+  'Distance 0 is off: Google alone orders, far F included');
+select is(pg_temp.map_with('{"halfKm": 1, "distanceExp": 0, "googleExp": 0}'), 'ABCDEF',
+  'the Map with both off ties every place, by id');
+select is(left(pg_temp.map_with('{"halfKm": 1, "distanceExp": 0, "googleExp": 0.5}'), 4), 'AEFD',
+  'the Map with Distance 0 orders by Google alone');
+select is(left(pg_temp.map_with('{"halfKm": 1, "distanceExp": 2, "googleExp": 0.5}'), 4), 'ADEF',
+  'the Map with a Distance uses it: D, close, passes E and F');
 
 -- ━━━ The family filter ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
