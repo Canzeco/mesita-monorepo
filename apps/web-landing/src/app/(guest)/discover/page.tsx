@@ -5,7 +5,7 @@ import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 // DISCOVER (MESITA-6438, MESITA-6683): the map and its places, behind
 // GUEST_WEB like every guest page, at /discover (MESITA-7297). proxy.ts
 // sends `/` here (307) and /search and /home/* (308), `?q=` kept; with the
-// switch off it answers /search itself with the "Open Mesita" page. The map fills the window beside the side bar from md
+// switch off it answers /search itself with the "Open Mesita" page. The map fills the window under the top bar from lg
 // (a place opens as a modal over it) and the space between the header and
 // the bottom bar on a phone.
 //

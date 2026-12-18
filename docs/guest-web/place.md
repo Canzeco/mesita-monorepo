@@ -18,7 +18,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 - **Opened from a card.** A card is a Next `Link` to `/place/<slug>`, a soft navigation on every page, Discover included. The `@place` parallel slot of `(guest)/layout.tsx` intercepts it (`@place/(.)place/[id]`), so the page under it stays mounted: the map, the cards and the search field never blank or reload behind the modal. From `md` the place is the plain centred white modal over a light dim ([The frame](frame.md#the-place-modal)); below `md` it is a full screen with Back.
 - **Pasted or shared.** `app/(guest)/place/[id]/(profile)/page.tsx` draws the place itself, as the same modal from `md` over Discover's map, and as a full screen below `md`.
 - **Contact and menus** opened from the modal stay in it. A Contact or menu address opened directly is a full screen.
-- **Back** goes back in history, else to `/discover`. The side bar lights Discover.
+- **Back** goes back in history, else to `/discover`. The top bar lights Discover.
 
 ## The screen
 

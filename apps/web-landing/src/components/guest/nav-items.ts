@@ -5,7 +5,7 @@ import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · For Consumers ·
 // For Businesses (Pato, MESITA-7384), with Referrals after Add while it is open (MESITA-7215). The
-// wide side bar draws the same list (shell/SideBar).
+// wide top bar draws the same list (shell/TopBar).
 // For Consumers opens /consumer-app, the page with Get the app's QR; the web
 // never signs anyone in.
 

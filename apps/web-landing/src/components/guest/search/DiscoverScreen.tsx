@@ -8,7 +8,7 @@ import { SearchClient } from "./SearchClient";
  *  place's modal (MESITA-6741, Pato: "why do I see that background in the
  *  modal, the old routes"). The phone: the screen less the bar (4.5rem plus
  *  the safe area), the map is the page (MESITA-6485). From lg: the screen's
- *  full height beside the side menu (MESITA-6673, WIDE_PAGE_H). The Create
+ *  height under the top bar (MESITA-7434, WIDE_PAGE_H). The Create
  *  bar floats under the search field (MESITA-6882, SearchHeader).
  *
  *  The Maps key is public by design (NEXT_PUBLIC_, restricted by HTTP

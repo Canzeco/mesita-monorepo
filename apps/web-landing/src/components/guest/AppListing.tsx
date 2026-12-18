@@ -40,7 +40,7 @@ import { APP_URL, AppQr } from "./AppQr";
 // get it, so the sheet drops its name row; what it does is rows split by
 // hairlines (Consumers: three UVPs, "better just mention 3"); the store
 // buttons carry an outbound arrow ("like external links").
-// From md: two halves beside the side bar, the photo (a rounded card, the
+// From md: two halves under the top bar, the photo (a rounded card, the
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
 //
@@ -75,7 +75,7 @@ export function AndroidMark() {
 
 /** THE PHONE'S HEADER ON AN APP PAGE (MESITA-6984): the wine band, the
  *  Mesita tile (a link to Discover), the app's name and how to download it.
- *  Below md only; from md the side bar and the name row take over. */
+ *  Below md only; from md the top bar and the name row take over. */
 function AppHeader({ name, line }: { name: string; line: string }) {
   return (
     <header
@@ -161,7 +161,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const android = t("guest.apps.platform.android");
   return (
     <main
-      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid lg:h-dvh md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
+      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid lg:h-[calc(100dvh-4rem)] md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
       <AppHeader
@@ -232,7 +232,7 @@ export function AppListing({ kind }: { kind: Kind }) {
 
 
         {/* THE STORES, over a hairline on a phone ("a line also dividing").
-            Beside the side bar three do not fit one row until 2xl: Web takes
+            Three do not fit one row until 2xl: Web takes
             its own. */}
         <div
           className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
