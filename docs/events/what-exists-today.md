@@ -5,7 +5,7 @@ Nothing guest-facing exists for events. There is no events table, no Edge Functi
 ## Things that sound related but are not
 
 - **Home's Social chip** is live, but it is the members' feed of likes and views, not happenings at a place ([Social](../social/README.md)).
-- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the members' feed's length, its distance and recency ranking, and the likes ranking, not events.
+- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the members' feed's length and its distance and recency ranking, not events.
 - **Discovery's signals score the place**, not what it is doing tonight. If events are ever read, they arrive through that Mesita Social Search source, not as a new signal ([Discovery](../discovery/README.md)).
 
 ## The word "event" is already used in engineering

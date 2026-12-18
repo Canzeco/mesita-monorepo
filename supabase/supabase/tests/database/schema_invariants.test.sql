@@ -1575,6 +1575,9 @@ select ok(
                       -- MESITA-7415: no minimum of any kind.
                       'minRating', 'minReviews', 'minPopularity'])
       and discovery_config #> '{name,popularityFloor}' is null
+      -- MESITA-7428: the likes preview takes no number.
+      and not (coalesce(discovery_config -> 'social', '{}'::jsonb)
+             ?| array['halfLifeHours', 'followerCap', 'unknownFollowers'])
       -- MESITA-3086: the Map's own Popularity root is a number when present.
       and coalesce(jsonb_typeof(discovery_config #> '{map,popularityRoot}'), 'number') = 'number'
       -- MESITA-2702: no Name reviews floor (`general.minReviews`).

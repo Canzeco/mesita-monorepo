@@ -11,7 +11,7 @@
 //                       `params.mix`; its Map section's pins and dots → two `map` keys
 //   Map                 reload timing → two `map` keys
 //   Search bars         the guest bar and the Business bar, one Save
-//   Social              Home › Social's length and order, and the likes ranking → `social`
+//   Social              Home › Social's length and order → `social`
 //   (How ranking works is the FAQs' first questions, MESITA-5280.)
 //
 // Each card saves only its own slices (BOX_SLICES, pinned by actions.test.ts),

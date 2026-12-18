@@ -22,7 +22,7 @@ export type DiscoverySlice =
   // moved to Lanes, MESITA-5262).
   | "feeds"
   // The Social card (MESITA-4572): `social`, sent whole: the feed's length
-  // and the three likes ranking parameters (MESITA-5693).
+  // and ranking (MESITA-6938).
   | "social"
   // Settings › Memo's two cards (MESITA-7173): `chat` and `deep`.
   | "memoVoice"

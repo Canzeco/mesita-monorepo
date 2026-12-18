@@ -37,7 +37,7 @@ const USES: readonly [string, string][] = [
   ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
   ["Buy Credits", "Buy Credits Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Pay Bill", "Pay Bill Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
-  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are the first four columns of the Social card."],
+  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are the Social card."],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
@@ -291,19 +291,9 @@ const CARD_FAQS: readonly Faq[] = [
   {
     q: "Social: whose likes show on a place?",
     a: (
-      <>
-        <p>
-          Home names a place&apos;s top three likes. A newer like ranks higher, and so does one from someone with more
-          Instagram followers.
-        </p>
-        <Formula>
-          Score = (1/2) ^ (age in hours ÷ Like half-life) × log10(1 + followers, up to the Follower cap)
-        </Formula>
-        <p>
-          The Follower cap stops a huge account from always winning: followers above it add nothing. Followers when
-          unknown is the count used for someone whose followers Mesita does not know. Guests never see these numbers.
-        </p>
-      </>
+      <p>
+        The three newest. Likes from private members never show, and a guest never sees someone they blocked.
+      </p>
     ),
   },
 ];

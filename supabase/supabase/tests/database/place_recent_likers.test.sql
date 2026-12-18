@@ -1,7 +1,6 @@
 -- MESITA-5226 — Home's likes preview: who place_recent_likers returns. Private
 -- members, possible minors, quiet and deleted likers never come back; at most
--- three per place, by score (MESITA-5601: recency and capped followers, so
--- with no follower count known the newest first; a photo moves nobody up); the
+-- three per place, the newest first (MESITA-7428; a photo moves nobody up); the
 -- total counts every shown liker; no consumer id and no last name leave; only
 -- service_role may call it. The ranking itself: place_like_preview.test.sql.
 
@@ -40,10 +39,10 @@ select is(
 select is(
   (select array_agg(avatar_url order by created_at desc) from public.place_recent_likers(array['00000000-0000-4000-8000-000000005226']::uuid[])),
   array['https://x/ana.jpg', null, null]::text[],
-  'newest first when no follower count is known, the photo whatever the level'
+  'newest first, the photo whatever the level'
 );
--- MESITA-5601 retires MESITA-5344's photo-first: recency and capped followers
--- are the only inputs, so an older liker with a photo stays behind.
+-- MESITA-5601 retires MESITA-5344's photo-first, and MESITA-7428 the score:
+-- only the time of the like counts, so an older liker with a photo stays behind.
 update public.consumers set avatar_url = 'https://x/dani.jpg' where id = '00000000-0000-4000-8000-0000000e5226';
 update public.place_like_preview set refreshed_at = now() - interval '16 minutes'
  where place_id = '00000000-0000-4000-8000-000000005226';

@@ -6,7 +6,7 @@
 // never the database.
 
 /** Home's likes preview (MESITA-5226, MESITA-5687): the server's
- *  top three likers in its order, the stored total, and the first name of the
+ *  three newest likers in its order, the stored total, and the first name of the
  *  first face. A face is the photo, else its initials. `sex` and `age` still
  *  ride the wire; the bar does not draw them. No id, no other name. */
 type PlaceLikeFace = {

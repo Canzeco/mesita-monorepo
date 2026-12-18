@@ -123,23 +123,20 @@ describe("coerceConfig", () => {
     expect(coerceConfig({ map: { reloadMinViewportPct: 12.26 } }).map.reloadMinViewportPct).toBe(12.3);
   });
 
-  it("coerceConfig keeps social's four keys; the retired engine's knobs drop (MESITA-2144, MESITA-4572, MESITA-5693)", () => {
+  it("coerceConfig keeps social's four keys; the retired engine's knobs drop (MESITA-2144, MESITA-4572, MESITA-7428)", () => {
     // The tentative Social engine's knobs had no reader. A blob that still
     // carries them comes back without them, so a whole-blob Save stops
-    // writing them. Social holds the feed length (MESITA-4572) and the three
-    // likes ranking parameters (MESITA-5588).
+    // writing them. Social holds the feed's length (MESITA-4572) and its
+    // ranking (MESITA-6938); the likes preview's three numbers are retired
+    // too (MESITA-7428).
     const cfg = coerceConfig({
       social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
     });
-    expect(cfg.social).toEqual({ latestEvents: 100, halfLifeHours: 48, followerCap: 10_000, unknownFollowers: 100, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
+    expect(cfg.social).toEqual({ latestEvents: 100, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
     expect(coerceConfig({ social: { latestEvents: 9999 } }).social.latestEvents).toBe(500);
-    // The three likes ranking parameters are kept, clamped to the server's bounds (MESITA-5693).
     expect(
       coerceConfig({ social: { latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    ).toEqual({ latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
-    expect(
-      coerceConfig({ social: { halfLifeHours: 0, followerCap: 99_000_000, unknownFollowers: -4 } }).social,
-    ).toEqual({ latestEvents: 100, halfLifeHours: 1, followerCap: 10_000_000, unknownFollowers: 0, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
+    ).toEqual({ latestEvents: 80, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 });
   });
 
   it("coerceConfig drops the retired Search-bar family switches (MESITA-2767)", () => {
