@@ -223,7 +223,7 @@
       "title": "Agrega un lugar a Mesita",
       "close": "Cerrar",
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
-      "pay": "Continuar · {{price}}",
+      "pay": "Ponlo en Mesita · {{price}}",
       "payNoPrice": "Continuar",
       "backTitle": "Pagado. Agregando {{name}}",
       "backLine": "Una IA está armando su perfil con lo que hay en la web. Su página se abre aquí cuando esté lista.",
@@ -242,8 +242,8 @@
       "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
     "create": {
-      "title": "Agrega un lugar.",
-      "steps": { "name": "Escribe el nombre del lugar.", "build": "Nuestra IA arma su perfil completo.", "find": "Todos en Mesita pueden encontrarlo." },
+      "title": "Pon un lugar en Mesita.",
+      "steps": { "name": "Busca cualquier restaurante, café o bar.", "build": "Nuestra IA arma su página en minutos.", "find": "La gente cerca lo encuentra y va a comer." },
       "placeholder": "Restaurante, café o bar",
       "go": "Agregar",
       "results": {
@@ -253,11 +253,12 @@
         "add": "Agregar"
       },
       "choice": {
-        "once": "una sola vez",
+        "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "Una IA arma su perfil con información de la web",
-          "facts": "Fotos, horario, reseñas y precios",
-          "map": "Visible para todos los usuarios de Mesita"
+          "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
+          "facts": "Una página completa: fotos, horario, reseñas y precios",
+          "map": "La gente cerca lo encuentra cuando elige dónde comer",
+          "claim": "El dueño puede reclamarlo gratis en Mesita Business"
         }
       },
       "code": {

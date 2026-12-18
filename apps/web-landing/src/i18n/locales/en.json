@@ -223,7 +223,7 @@
       "title": "Add a place to Mesita",
       "close": "Close",
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
-      "pay": "Continue · {{price}}",
+      "pay": "Put it on Mesita · {{price}}",
       "payNoPrice": "Continue",
       "backTitle": "Paid. Adding {{name}}",
       "backLine": "An AI is building its profile from the web. Its page opens here when it is ready.",
@@ -242,8 +242,8 @@
       "likeLine": "Your likes live in the Mesita app, with the places you want to try next."
     },
     "create": {
-      "title": "Add a place.",
-      "steps": { "name": "Type the place’s name.", "build": "Our AI builds its full profile.", "find": "Everyone on Mesita can find it." },
+      "title": "Put a place on Mesita.",
+      "steps": { "name": "Search any restaurant, café or bar.", "build": "Our AI builds its full page in minutes.", "find": "Diners nearby find it and walk in." },
       "placeholder": "Restaurant, café or bar",
       "go": "Add",
       "results": {
@@ -253,11 +253,12 @@
         "add": "Add"
       },
       "choice": {
-        "once": "one time",
+        "once": "one payment, no subscription",
         "createGets": {
-          "built": "An AI builds its profile from the web",
-          "facts": "Photos, hours, reviews and prices",
-          "map": "Visible to all users on Mesita"
+          "built": "Live on Mesita in about 2 minutes, built by AI from the web",
+          "facts": "A full page: photos, hours, reviews and prices",
+          "map": "Guests nearby find it when they choose where to eat",
+          "claim": "The owner can claim it for free in Mesita Business"
         }
       },
       "code": {
