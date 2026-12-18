@@ -8,7 +8,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
-import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow, SOCIAL_BOX, SOCIAL_ROW } from "./SearchListRow";
+import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO, SearchListRow, SOCIAL_BOX, SOCIAL_ROW } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
@@ -73,10 +73,10 @@ export function SearchListPanel({
           <div aria-hidden className={COUNT_BOX}>
             <Skeleton className="h-3.5 w-40 rounded" />
           </div>
-          <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
+          <ul role="list" aria-hidden className="flex flex-col gap-3 pb-4">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className={cn(CARD, "shrink-0")}>
-                <Skeleton className={cn("rounded-none", PHOTO_H)} />
+                <Skeleton className={PHOTO} />
                 <span className={CARD_BODY}>
                   <span className={CARD_LINES}>
                     <span className="flex h-[22px] items-center"><Skeleton className="h-4 w-3/5 rounded" /></span>
@@ -86,8 +86,8 @@ export function SearchListPanel({
                   <span className={SOCIAL_ROW}>
                     {[0, 1, 2].map((n) => <Skeleton key={n} className={SOCIAL_BOX} />)}
                   </span>
+                  <SearchRowButtonsSkeleton className={CARD_FOOT} />
                 </span>
-                <SearchRowButtonsSkeleton className={CARD_FOOT} />
               </li>
             ))}
           </ul>
@@ -120,7 +120,7 @@ export function SearchListPanel({
           <ul
             role="list"
             className={cn(
-              "flex flex-col gap-4 pb-4 transition-opacity",
+              "flex flex-col gap-3 pb-4 transition-opacity",
               loading && "opacity-55",
             )}
           >
