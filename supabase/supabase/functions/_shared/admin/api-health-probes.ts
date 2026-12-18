@@ -524,7 +524,7 @@ export const PROBES: ProbeSpec[] = [
   {
     id: "email",
     label: "Email (Resend)",
-    impact: "Receipts, sign-in links for Business and the letters to places. Without it no email leaves",
+    impact: "Team invites and the owner's credit-line decision email. Without it those are skipped; nothing else breaks",
     envKeys: ["EMAIL_API_KEY"],
     run: async (keys) => {
       const key = firstKey(keys, ["EMAIL_API_KEY"])!;
