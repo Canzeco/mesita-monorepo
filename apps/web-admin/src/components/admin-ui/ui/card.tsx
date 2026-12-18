@@ -5,13 +5,15 @@ import { cn } from "../cn";
 function Card({
   className,
   danger = false,
+  inset = false,
   ...props
-}: React.ComponentProps<"section"> & { danger?: boolean }) {
+}: React.ComponentProps<"section"> & { danger?: boolean; inset?: boolean }) {
   return (
     <section
       data-slot="card"
       className={cn(
-        "rounded-2xl border p-4 sm:p-6",
+        "border p-4",
+        inset ? "rounded-xl" : "rounded-2xl sm:p-6",
         danger ? "border-destructive/40 bg-destructive/5" : "border-border bg-card",
         className,
       )}

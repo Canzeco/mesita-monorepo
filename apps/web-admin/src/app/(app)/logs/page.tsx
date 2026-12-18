@@ -50,14 +50,14 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       subnav={
         <nav aria-label="Logs" className={`${JUMP_BAR_CLASS} z-20 flex flex-wrap gap-2`}>
           {TABS.map(([id, label]) => (
-          <Link
-            key={id}
-            href={id === "activity" ? "/logs" : `/logs?tab=${id}`}
-            aria-current={tab === id ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold transition",
-              tab === id ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
-            )}
+            <Link
+              key={id}
+              href={id === "activity" ? "/logs" : `/logs?tab=${id}`}
+              aria-current={tab === id ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold transition",
+                tab === id ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
+              )}
             >
               {label}
             </Link>
@@ -128,7 +128,7 @@ async function SalesTab({ ticketParam }: { ticketParam?: string }) {
 async function RefundsTab() {
   const res = await getPayouts("refunds");
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <p className="text-muted-foreground text-sm">Credit locked when a restaurant&apos;s Commerce account ended, paid to each guest&apos;s bank account.</p>
       <PayoutsClient page="refunds" initial={res.ok ? res.data : null} loadError={res.ok ? null : res.error} />
     </div>

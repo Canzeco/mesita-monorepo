@@ -59,7 +59,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
                 Total
               </Td>
               {sizes.map((s) => (
-                <Td key={s} numeric className="font-semibold">
+                <Td key={s} numeric className="font-semibold whitespace-nowrap">
                   {cell(week.total[s], week.currency)}
                 </Td>
               ))}
@@ -68,7 +68,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
               <Tr key={p.place_id} data-voucher-week-place={p.place_id}>
                 <Td sticky>{p.place_name}</Td>
                 {sizes.map((s) => (
-                  <Td key={s} numeric>
+                  <Td key={s} numeric className="whitespace-nowrap">
                     {cell(p[s], p.currency)}
                   </Td>
                 ))}
@@ -177,7 +177,7 @@ function PurchaseList({ purchases, openId }: { purchases: VoucherPurchaseRow[]; 
           <TBody>
             {purchases.map((p) => (
               <Tr key={p.id} data-voucher-purchase={p.id}>
-                <Td sticky>{p.place_name}</Td>
+                <Td sticky className="min-w-36">{p.place_name}</Td>
                 <Td>{SIZE_NAME[p.size]}</Td>
                 <Td numeric>{moneyLabel(p.amount_cents, p.currency)}</Td>
                 <Td numeric>{moneyLabel(p.bonus_cents, p.currency)}</Td>

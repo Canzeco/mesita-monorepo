@@ -49,6 +49,7 @@ export function PlacesMap({ places }: { places: PlaceLite[] }) {
   if (!GOOGLE_MAPS_KEY) {
     return (
       <SectionCard
+        inset
         icon={<MapPin />}
         title="Map unavailable"
         subtitle="NEXT_PUBLIC_GMP_KEY isn't set on this deployment."
@@ -59,6 +60,7 @@ export function PlacesMap({ places }: { places: PlaceLite[] }) {
   if (mappable.length === 0) {
     return (
       <SectionCard
+        inset
         icon={<MapPin />}
         title="No mappable results"
         subtitle="None of the returned places included coordinates."
@@ -68,6 +70,7 @@ export function PlacesMap({ places }: { places: PlaceLite[] }) {
 
   return (
     <SectionCard
+      inset
       icon={<MapPin />}
       title="Map"
       right={

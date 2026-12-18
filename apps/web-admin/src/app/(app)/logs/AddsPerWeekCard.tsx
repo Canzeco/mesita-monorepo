@@ -38,7 +38,7 @@ export function AddsPerWeekCard({ funnel }: { funnel: AddFunnel | null }) {
             <TBody>
               {funnel.weeks.map((w) => (
                 <Tr key={w.week_start}>
-                  <Td>{weekLabel(w.week_start)}</Td>
+                  <Td className="whitespace-nowrap">{weekLabel(w.week_start)}</Td>
                   <Td numeric>{w.steps.place_added}</Td>
                   <Td numeric>{w.added.consumer}</Td>
                   <Td numeric>{w.added.business}</Td>

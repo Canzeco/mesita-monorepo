@@ -17,7 +17,7 @@ export default function ManageMultipleLayout({
   return (
     <ConfigPageLayout
         title="Multiple Places"
-        description="Many places at once. Google Search and Mesita Search look them up; Create, Edit and Delete write them. The rail jumps to each; one place at a time is Single Place."
+        description="Many places at once. Google Search and Mesita Search look them up; Create, Edit and Delete write them. The bar jumps to each; one place at a time is Single Place."
         subnav={<PipelineNav />}
     >
       {/* pb tops the page's own pb-10/sm:pb-14 up to 64/96px. */}

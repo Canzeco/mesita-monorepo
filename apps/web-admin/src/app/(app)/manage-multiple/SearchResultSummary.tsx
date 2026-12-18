@@ -28,6 +28,7 @@ export function ResultSummary({
     result.minRating > 0 || result.minUserRatingCount > 0;
   return (
     <SectionCard
+      inset
       icon={<ListChecks />}
       title="Result"
       right={
