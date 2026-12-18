@@ -10,12 +10,12 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no rail) | `page.tsx` | page | Google sign-in for Mesita staff; a signed-in admin goes on to the console |
 | `/manage-multiple` | Multiple Places (Objects) | `(app)/manage-multiple` | page | Work on many places at once: Google Search, Mesita Search (Select all), and Actions on a box of Google Place IDs |
-| `/manage-single` | Places (Objects) | `(app)/manage-single` | page | Find one place by name or Google Place ID; it opens in Business's Admin tab |
+| `/manage-single` | Places (Objects) | `(app)/manage-single` | page | Every place on Mesita; a name opens it in Business's Admin tab |
 | `/manage-reservations` | — | `next.config.ts` | redirect | to `/tickets?tab=reservations` |
 | `/credit-lines` | Commerce (Revisions, with a count) | `(app)/credit-lines` | page | Credit line requests, live lines and history: approve, reject, end |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
 | `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Commerce account, one row each, with its place, state and Stripe account |
-| `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one block per person |
+| `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
 | `/reports` | Reports (Revisions, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |

@@ -15,9 +15,7 @@ import { MAX_CATALOG_BATCHES } from "./search-tab-constants";
 // functions. The operator's JWT email is in super_admins, which is the whole
 // gate _shared/core/auth.ts applies.
 //
-// Single Place (`manage-single`) imports them from here rather than owning a
-// copy — ONE caller set, so the two pages cannot drift on what a button does.
-// Neither page edits a place: a place opens in the Business app
+// Places (`manage-single`) reads its list from here too. Neither page edits a place: a place opens in the Business app
 // (apps/web-business, MESITA-3104), reached through lib/business-url.ts.
 // ════════════════════════════════════════════════════════════════════════
 
@@ -72,12 +70,12 @@ export async function listPlacesBatch(
 }
 
 /**
- * Every place on Mesita, sorted by name — Manage Single's empty search.
+ * Every place on Mesita, sorted by name — Objects › Places.
  * Loops listPlacesBatch until `next` is null, so the state filters cover
  * every place (MESITA-3595). `total` rides beside the rows, so a run that
  * stops short can say so. Any failed batch is an error: a partial catalogue
- * would read the missing places as not on Mesita (Single Place's page sets
- * maxDuration for the whole loop).
+ * would hide the missing places (the Places page sets maxDuration for the
+ * whole loop).
  */
 export async function listAllPlaces(): Promise<
   Result<{ places: PlaceHit[]; total: number }>
@@ -154,11 +152,6 @@ async function enrichPlaces(placeIds: string[]): Promise<EnrichStart> {
   return { ok: true, data: { skipped: Array.isArray(r.data.skipped) ? r.data.skipped : [] } };
 }
 
-export async function enrichPlace(placeId: string): Promise<Result<true>> {
-  const r = await enrichPlaces([placeId]);
-  return r.ok ? { ok: true, data: true } : r;
-}
-
 // ── Update (Google factuals, never the photos, MESITA-3931) ──
 
 /** Update Reviews for one place (admin-place-reviews-update,
@@ -182,46 +175,7 @@ async function updatePlaceGoogle(placeId: string): Promise<Result<true>> {
   return { ok: true, data: true };
 }
 
-// ── Name searches (Single Place › Find, MESITA-2116 · MESITA-2124) ───────
-
-/** One row as admin-places-suggest ships it, in any mode. `placeId` is
- *  the Google Place ID (empty on a Mesita row that has none); `mesitaId`
- *  rides only a row resolved to — or drawn from — a Mesita place. */
-export type SuggestHit = {
-  placeId: string;
-  mainText: string;
-  secondaryText: string;
-  state: "not_in_mesita" | "web_listed";
-  mesitaId?: string;
-};
-
-async function suggestPlacesIn(
-  mode: "fast",
-  input: string,
-  sessionToken: string,
-): Promise<Result<SuggestHit[]>> {
-  const q = input.trim();
-  if (q.length < 2) return { ok: true, data: [] };
-  const r = await efInvoke<{ predictions: SuggestHit[] }>("admin-places-suggest", {
-    input: q,
-    sessionToken,
-    mode,
-  });
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, data: r.data.predictions ?? [] };
-}
-
-/** Google Places Autocomplete Search for a name — the lane's `fast` mode,
- *  Autocomplete alone. Discovery's active check cuts it as it cuts every Google
- *  lane. */
-export async function autocompleteGooglePlaces(
-  input: string,
-  sessionToken: string,
-): Promise<Result<SuggestHit[]>> {
-  return suggestPlacesIn("fast", input, sessionToken);
-}
-
-// ── Create (the Create box and Single Place) ─────────────────────────────
+// ── Create ───────────────────────────────────────────────────────────────
 // Each Google Place ID runs through admin-place-create, which fetches
 // Google data and persists the ugly profile (ready, not Enriched). Enricher is
 // not queued — Enrich is a second call. Callers invoke this once per Place ID.
@@ -254,21 +208,11 @@ type CreatePlaceErrorBody = {
   existing?: { id?: string; name?: string };
 };
 
-export async function createPlaceFromGooglePlaceId(
-  placeId: string,
-  opts: {
-    /** The create an OPEN caused (a Google-only row's name on Find): the EF
-     *  gates it on Creation › "Create the profile on open · admin app". */
-    onOpen?: boolean;
-  } = {},
-): Promise<CreatePlaceResult> {
+async function createPlaceFromGooglePlaceId(placeId: string): Promise<CreatePlaceResult> {
   const id = (placeId ?? "").toString().trim();
   if (!id) return { ok: false, error: "Empty Place ID" };
 
-  const r = await efInvoke<CreatePlaceResponse>("admin-place-create", {
-    placeId: id,
-    ...(opts.onOpen ? { onOpen: true } : {}),
-  });
+  const r = await efInvoke<CreatePlaceResponse>("admin-place-create", { placeId: id });
   if (!r.ok) {
     // Duplicate error responses carry an `existing` object.
     const body = (r.data ?? {}) as CreatePlaceErrorBody;

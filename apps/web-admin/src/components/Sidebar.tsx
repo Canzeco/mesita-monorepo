@@ -57,19 +57,17 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // THE PAGE SET IS CODE-DEFINED: these arrays are the SoT, never mirror them
 // into a doc, a comment or a skill file (MESITA-1225).
 
-// Objects: places, MANY at once then ONE (MESITA-2084), then people: guests,
-// everyone who runs a place (MESITA-5386), and who may operate this console.
+// Objects (Pato's order, 2026-12-18, MESITA-7416): the database, then what is
+// in it, five pages that are the same table (ObjectTable), then the bulk page.
 // Admins is a plural noun; route and EFs stay `admin-config` / `admin-*`.
 export const OBJECTS_NAV: NavItem[] = [
-  SINGLE_PLACE_PARENT,
-  MULTIPLE_PLACES_PARENT,
-  // The Commerce accounts inside the places (MESITA-7368).
-  COMMERCES_PARENT,
+  DB_PARENT,
+  { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
-  { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
-  // Last, "for the moment" (Pato, 2026-12-18, MESITA-7367): the reset and its jobs.
-  DB_PARENT,
+  SINGLE_PLACE_PARENT,
+  COMMERCES_PARENT,
+  MULTIPLE_PLACES_PARENT,
 ];
 
 // Settings: Places is one page of four sections (families/nav.ts), then a

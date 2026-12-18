@@ -9,7 +9,7 @@ export default async function ConsumersPage() {
   const res = await listConsumers();
   return (
     <ConfigPageLayout title="Consumers" description="Every guest on Mesita, newest first.">
-      <ConsumersClient initialConsumers={res.ok ? res.consumers : null} loadError={res.ok ? null : res.error} />
+      <ConsumersClient consumers={res.ok ? res.consumers : []} loadError={res.ok ? null : `Couldn't load the consumers: ${res.error}`} />
       <FaqCard folded items={PAGE_FAQS.consumers} />
     </ConfigPageLayout>
   );

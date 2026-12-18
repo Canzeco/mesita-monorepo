@@ -1,4 +1,4 @@
-// A place as Multiple and Single Place list it (split from actions.ts,
+// A place as Places and Multiple Places list it (split from actions.ts,
 // MESITA-7206): the row admin-places-search ships, and its defensive read.
 // actions.ts re-exports the types; a "use server" file exports only async
 // functions, so the read lives here.

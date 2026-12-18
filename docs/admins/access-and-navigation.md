@@ -24,7 +24,7 @@ The sign-in page (`/`) is the Mesita logo, "Mesita Admin", and one Google button
 **Admins** (`/admin-config`, under Objects) lists who has access and adds or removes people.
 
 - **Add an admin** takes an email and an optional note and calls `admin-admin-grant`. Adding an email already on the list refreshes its note.
-- **Who has access** lists each admin with their note and the date added, and marks your own row "You".
+- **The table** lists each admin with their note and the date added. Your own row's button reads "You" and is off.
 - **Remove** asks first, then calls `admin-admin-revoke`. You cannot remove yourself ("You can't remove your own admin access.") and nobody can remove the last admin ("Can't remove the last remaining admin."); both answer 400.
 - The list comes from `admin-admins-list`.
 

@@ -22,7 +22,7 @@ const SECTIONS: readonly (readonly [string, string])[] = [
   ["s-lanes", "Lanes"],
   ["s-feeds", "Feeds"],
   ["s-map", "Map"],
-  // `s-name` is frozen: Crenup, Multiple Places and Single Place link to it.
+  // `s-name` is frozen: Crenup and Multiple Places link to it.
   ["s-name", "Search bars"],
   // The last box on the page (MESITA-5693).
   ["s-social", "Social"],
