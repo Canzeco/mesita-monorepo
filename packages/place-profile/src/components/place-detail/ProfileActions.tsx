@@ -310,7 +310,7 @@ export function MesitaActions({
         <MoneyButton
           Icon={reservation ? (reservation.confirmed ? Check : CalendarCheck) : CalendarCheck}
           word={reservation ? `${reservation.confirmed ? "Booked" : "Booking"} ${reservation.time}`.trim() : "Reserve"}
-          tone={actions?.inkButtons ? INK_BUTTON : RESERVE_BUTTON}
+          tone={RESERVE_BUTTON}
           onClick={onReserve ?? reservation?.onOpen}
           ariaLabel={
             reservation
@@ -325,7 +325,7 @@ export function MesitaActions({
         <MoneyButton
           Icon={Tag}
           word="Buy Credits"
-          tone={actions?.inkButtons ? INK_BUTTON : BUY_BUTTON}
+          tone={BUY_BUTTON}
           onClick={onBuy}
           ariaLabel={row.offers.loading ? "Buy Credits, loading" : offersLabel(place.name, row.offers.slides)}
           mark={needsApp(actions, "offers")}
@@ -364,8 +364,6 @@ const RESERVE_BUTTON = "bg-[#DA3743] text-white";
 // Stripe Link green, the offers' one green (MESITA-4210).
 const BUY_BUTTON = "bg-[#00D66F] text-neutral-950";
 const BID_BUTTON = "bg-[#2563EB] text-white";
-/** Reserve and Buy Credits where the host asks for ink (MESITA-6918). */
-const INK_BUTTON = "bg-[#141414] text-white";
 
 /** One of the row's solid buttons: 52px, the glyph beside the word. */
 function MoneyButton({

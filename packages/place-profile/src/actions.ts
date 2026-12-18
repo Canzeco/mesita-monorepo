@@ -61,10 +61,6 @@ export type PlaceActions = {
    *  a bonus (MESITA-6542). Drawn only where the place read's `bids` is true
    *  (MESITA-6568); absent there, the button is drawn and inert. */
   onBidCredits?: () => void;
-  /** Reserve and Buy Credits in ink with white words, not red and green
-   *  (MESITA-6918, the guest web only: Pato "make the buttons for reserve
-   *  and discount black"). */
-  inkButtons?: boolean;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).
