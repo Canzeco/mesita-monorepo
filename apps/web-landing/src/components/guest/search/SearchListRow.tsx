@@ -22,35 +22,39 @@ export function searchFactLine(place: Place): string | null {
   return placeFactLine({ ...place, distance_km: null });
 }
 
-// ONE PLACE IN DISCOVER'S PLACES COLUMN: A SQUARE, HALF PHOTO, HALF DETAILS
-// (MESITA-7397, Pato 2026-12-18: "the place items must be squared, 50% for
-// image and 50% for context"; led by its photo since MESITA-7105). Every card
-// has the same rows, whatever the place knows about itself:
-// - the top half is the photo, edge to edge, with nothing on it;
+// ONE PLACE IN DISCOVER'S PLACES COLUMN: A WIDE ROW, PHOTO LEFT, DETAILS RIGHT
+// (MESITA-7438, Pato 2026-12-18: "do the items more rectangular to save
+// vertical space. do them horizontal. image at the left"; the square of
+// MESITA-7397 is gone). Every card has the same rows, whatever the place
+// knows about itself:
+// - at the left the photo, 120px wide, the card's height, rounded, with
+//   nothing on it;
 // - the name, `kind · area`, then Open or Closed with its hour and the price,
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
 // - Google's reviews, Instagram's and Facebook's followers in three equal
 //   gray boxes, each centred (SocialNumbers; Pato, MESITA-7410). A number we
 //   don't have is a dash beside a grey logo;
-// - Reserve · Discounts +X%, 40px (SearchRowButtons `big`).
-// The bottom half needs 176px, so a card of 354px or more fits it all.
-// All but the buttons is one link that selects the place and opens it; the
-// buttons never do. The selected place's card wears an ink ring.
+// - Reserve · Discounts +X%, 40px (SearchRowButtons `big`), their icons left
+//   out so the words fit the right column.
+// About 190px tall: four cards show where one square did. The whole card is
+// one link (the name's, stretched over it) that selects the place and opens
+// it; the buttons sit above it and never do. The selected place's card wears
+// an ink ring.
 
-/** The card, square. SearchListPanel's loading card reads these too. */
-export const CARD = "@container bg-card flex aspect-square flex-col overflow-hidden rounded-[20px] border border-[#ebebeb]";
-/** The photo, edge to edge: half the card. */
-export const PHOTO_H = "h-[50cqw] shrink-0";
-/** Under the photo: 14px at the sides. */
-export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3.5 pt-3 pb-2";
-/** The buttons, 14px from the card's sides. */
-export const CARD_FOOT = "shrink-0 px-3.5 pb-3";
+/** The card, a row. SearchListPanel's loading card reads these too. */
+export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[#ebebeb] p-3";
+/** The photo, at the left: 120px wide, the card's height. */
+export const PHOTO = "w-[120px] shrink-0 self-stretch rounded-[12px]";
+/** At the photo's right: the lines, the numbers, the buttons. */
+export const CARD_BODY = "flex min-w-0 flex-1 flex-col gap-2";
+/** The buttons, words only. */
+export const CARD_FOOT = "relative z-10 [&_svg]:hidden";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
 /** The three numbers' row, on the buttons' 8px gap. */
-export const SOCIAL_ROW = "grid grid-cols-3 gap-2";
+export const SOCIAL_ROW = "grid grid-cols-3 gap-1.5";
 /** One number's box: 36px, light gray, the buttons' corners. */
 export const SOCIAL_BOX = "h-9 min-w-0 rounded-[10px]";
 
@@ -76,9 +80,9 @@ function SocialNumbers({ place }: { place: Place }) {
     },
   ];
   return (
-    <span className={cn(SOCIAL_ROW, "text-sm leading-5")} data-row-social>
+    <span className={cn(SOCIAL_ROW, "text-[13px] leading-5")} data-row-social>
       {items.map((item) => (
-        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1.5 bg-[#f2f2f2]")}>
+        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1 bg-[#f2f2f2]")}>
           <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
           <span className="sr-only">{item.name}</span>
           <span className={item.value === null ? "text-muted-foreground" : "text-foreground font-bold"}>
@@ -116,52 +120,49 @@ export function SearchListRow({
       data-selected={selected || undefined}
       className={cn(CARD, "shrink-0", selected && "ring-foreground ring-2")}
     >
-      <Link
-        href={target}
-        onClick={() => onSelect(place)}
-        aria-current={selected ? "true" : undefined}
-        className="focus-visible:ring-primary flex min-h-0 flex-1 flex-col rounded-t-[19px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
-      >
-        <span className={cn("bg-muted relative block overflow-hidden", PHOTO_H)}>
-          {photo ? (
-            <SizedImage src={photo} size="card" alt="" fill sizes="400px" className="object-cover object-[center_30%]" />
-          ) : (
-            <span
-              aria-hidden
-              className={cn(
-                "text-muted-foreground flex h-full items-center justify-center leading-none select-none",
-                placeholder.kind === "emoji" ? "text-6xl" : "text-4xl font-bold tracking-tight",
-              )}
-            >
-              {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
-            </span>
-          )}
-        </span>
-        <span className={CARD_BODY}>
-          <span className={cn(CARD_LINES, "text-muted-foreground text-sm leading-5")}>
-            <span className="text-foreground truncate text-lg leading-[22px] font-bold tracking-[-0.01em]">
-              {place.name}
-            </span>
-            <span className="h-5 truncate" data-row-facts>
-              {what}
-            </span>
-            <span className="h-5 truncate" data-row-open>
-              {open ? (
-                <>
-                  <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
-                    {open.open ? "Open" : "Closed"}
-                  </span>
-                  {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
-                </>
-              ) : null}
-              {open && price ? " · " : null}
-              {price}
-            </span>
+      <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
+        {photo ? (
+          <SizedImage src={photo} size="card" alt="" fill sizes="120px" className="object-cover object-[center_30%]" />
+        ) : (
+          <span
+            className={cn(
+              "text-muted-foreground flex h-full items-center justify-center leading-none select-none",
+              placeholder.kind === "emoji" ? "text-4xl" : "text-2xl font-bold tracking-tight",
+            )}
+          >
+            {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
           </span>
-          <SocialNumbers place={place} />
+        )}
+      </span>
+      <span className={CARD_BODY}>
+        <span className={cn(CARD_LINES, "text-muted-foreground text-sm leading-5")}>
+          <Link
+            href={target}
+            onClick={() => onSelect(place)}
+            aria-current={selected ? "true" : undefined}
+            className="text-foreground focus-visible:after:ring-primary truncate text-lg leading-[22px] font-bold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-[19px] focus-visible:after:ring-2"
+          >
+            {place.name}
+          </Link>
+          <span className="h-5 truncate" data-row-facts>
+            {what}
+          </span>
+          <span className="h-5 truncate" data-row-open>
+            {open ? (
+              <>
+                <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
+                  {open.open ? "Open" : "Closed"}
+                </span>
+                {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
+              </>
+            ) : null}
+            {open && price ? " · " : null}
+            {price}
+          </span>
         </span>
-      </Link>
-      <SearchRowButtons place={place} big className={CARD_FOOT} />
+        <SocialNumbers place={place} />
+        <SearchRowButtons place={place} big className={CARD_FOOT} />
+      </span>
     </li>
   );
 }
