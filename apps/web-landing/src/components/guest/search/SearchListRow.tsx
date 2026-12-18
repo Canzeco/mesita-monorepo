@@ -49,10 +49,10 @@ export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[#
 export const PHOTO = "w-[120px] shrink-0 self-stretch rounded-[12px] lg:w-[164px]";
 /** At the photo's right: the lines, the numbers, the buttons. */
 export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2";
-/** The buttons, above the card's link. Discounts takes three fifths, so
+/** The buttons, above the card's link. Discounts is the wider one, so
  *  "Discounts +20%" fits. From lg they keep their icons (Pato, MESITA-7440);
  *  below lg the card is too narrow and they are words only. */
-export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden grid-cols-[2fr_3fr]";
+export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden grid-cols-[3fr_5fr] lg:grid-cols-[2fr_3fr]";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
