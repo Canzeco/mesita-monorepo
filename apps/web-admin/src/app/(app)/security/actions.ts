@@ -3,13 +3,11 @@
 // Security › Limits (MESITA-5756; MESITA-4899 before it). Limits are read
 // from admin-limits-list and one number or switch is saved through
 // admin-limit-set (MESITA-5736): the save lands only on the version the page
-// read, else 409 and the page asks for a reload. Suspension, the strictest
-// limit, keeps admin-security-list and admin-consumer-reinstate.
+// read, else 409 and the page asks for a reload. The Suspended guests and
+// Closed tickets cards left (MESITA-7318): nothing has written either table
+// since waiter codes went (MESITA-5464), and production held no row.
 
 import { efInvoke } from "@/lib/supabase-ef";
-
-export type Suspension = { id: string; guest: string; place: string | null; closures: number; suspended_at: string; reinstated_at: string | null };
-export type Closure = { id: string; guest: string; place: string | null; created_at: string };
 
 /** One limit as admin-limits-list answers it. `max`, `window_seconds`,
  *  `enabled` and `updated_at` are null when the key has no row yet. */
@@ -38,39 +36,17 @@ type SavedLimit = { key: string; max: number; window_seconds: number; enabled: b
  *  (MESITA-6015), so the page never prints a number of its own. */
 const capOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
 
-export async function listSecurity(): Promise<
-  | { ok: true; suspensions: Suspension[]; closures: Closure[]; closuresCap: number | null; suspensionsCap: number | null; suspensionsCapped: boolean }
-  | { ok: false; error: string }
-> {
-  const r = await efInvoke<{
-    suspensions?: Suspension[];
-    closures?: Closure[];
-    closuresCap?: unknown;
-    suspensionsCap?: unknown;
-    suspensionsCapped?: unknown;
-  }>("admin-security-list", {});
-  if (!r.ok) return { ok: false, error: r.error };
-  return {
-    ok: true,
-    suspensions: r.data.suspensions ?? [],
-    closures: r.data.closures ?? [],
-    closuresCap: capOf(r.data.closuresCap),
-    suspensionsCap: capOf(r.data.suspensionsCap),
-    suspensionsCapped: r.data.suspensionsCapped === true,
-  };
-}
-
-export async function reinstateGuest(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  const r = await efInvoke<Record<string, unknown>>("admin-consumer-reinstate", { suspension_id: id });
-  return r.ok ? { ok: true } : { ok: false, error: r.error };
-}
+/** Limits the page does not list (MESITA-7318): each guards a door that
+ *  answers 404 while its feature flag is off (referral codes, credit
+ *  requests), so its number is never reached. The server keeps them. */
+const OFF_FEATURE_LIMITS: ReadonlySet<string> = new Set(["partner_code_checks_per_session", "credit_requests_per_place_month"]);
 
 export async function listLimits(): Promise<
   { ok: true; limits: AdminLimit[]; hits: LimitHit[]; hitsCap: number | null } | { ok: false; error: string }
 > {
   const r = await efInvoke<{ limits?: AdminLimit[]; hits?: LimitHit[]; hitsCap?: unknown }>("admin-limits-list", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, limits: r.data.limits ?? [], hits: r.data.hits ?? [], hitsCap: capOf(r.data.hitsCap) };
+  return { ok: true, limits: (r.data.limits ?? []).filter((l) => !OFF_FEATURE_LIMITS.has(l.key)), hits: r.data.hits ?? [], hitsCap: capOf(r.data.hitsCap) };
 }
 
 // Not exported: a "use server" file exports async functions only.

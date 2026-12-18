@@ -53,10 +53,8 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Reservation made (`reservation_made`)
 - Reservation finished: confirmed, declined, expired, cancelled by the place (`reservation_finished`)
 - Reservation needs the guest's answer: counter-offer, change proposed (`reservation_needs_answer`)
-- Bids: a place's team hears about a bid, when it is new, when its bonus is halfway down its fall, and in its last 5 minutes (`bid_team`; see [Bids](../bids/README.md))
-- Bids: the guest hears how their bid ended, accepted, card declined or expired (`bid_guest`; see [The bid pushes](../bids/team-pushes.md))
-- A place's Commerce account ended: the guests whose credit there is locked, the place's team, and its guarantor when something is owed (`commerce_ended`; see [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md))
-- A guest Mesita pays: their Refund moved, or their bank account changed (`guest_payouts`; see [The Refund ticket](../tickets/refund.md))
+
+Four more events exist on the server and are not listed on the page, because each belongs to a feature that is built and switched off, so its switch decides nothing today (MESITA-7318): `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts`. The server keeps each one and its default (on); `OFF_FEATURE_EVENTS` in `notifications/switches.ts` names them, and an event comes back to the page by leaving that set. What each covers is in [Push switches](../notifications/switches.md).
 
 ### How the switches are read
 

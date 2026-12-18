@@ -35,7 +35,7 @@ The rail has four groups, defined in code in `apps/web-admin/src/components/Side
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
 - Prices (`/payments`): every price on the platform, the prepay preview, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
 - Notifications (`/notifications`): which events send a push. [Money and Notifications](money-and-notifications.md)
-- Limits (`/security`): every rate limit, its recent hits, suspended guests. [Limits](limits.md)
+- Limits (`/security`): every rate limit and its recent hits. [Limits](limits.md)
 - Database (`/manage-database`): reset the whole environment. [System and Activity](system-and-activity.md)
 
 **Activity**
