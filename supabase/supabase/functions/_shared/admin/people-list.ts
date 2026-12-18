@@ -8,11 +8,14 @@ import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.t
 import { nonBlank } from "../core/input.ts";
 import { effectivePlan, PLAN_COLUMNS } from "../consumers/guest-plan.ts";
 import { boostLivemode } from "../integrations/stripe/stripe.ts";
-import { afterNewest, authEmails, personName } from "./people.ts";
+import { afterNewest, authAccounts, authEmails, personName } from "./people.ts";
 import { readKeyset } from "./read-capped.ts";
+import { monthReservationsUsed } from "./reservations-list.ts";
+import { monthlyReservationCap, MONTHLY_LIMIT_KEY, readCapOverride } from "../reservations/reservation-cap.ts";
+import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
 
 const CONSUMER_SELECT =
-  `id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, ${PLAN_COLUMNS}, is_test_guest, created_at`;
+  `id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, ${PLAN_COLUMNS}, is_test_guest, reservation_cap_override, deleted_at, created_at`;
 
 type ConsumerRaw = {
   id: string;
@@ -28,17 +31,21 @@ type ConsumerRaw = {
   plan_paid_until: string | null;
   plan_livemode: boolean | null;
   is_test_guest: boolean | null;
+  reservation_cap_override: number | null;
+  deleted_at: string | null;
   created_at: string;
 };
 
 export async function listConsumers(admin: SupabaseClient): Promise<Response> {
   let rows: ConsumerRaw[];
   let managed: { id: string; consumer_id: string }[];
-  let emails: Map<string, string>;
+  let accounts: Awaited<ReturnType<typeof authAccounts>>;
+  let used: Map<string, number>;
+  let cap: number | null;
   try {
-    [rows, managed, emails] = await Promise.all([
+    [rows, managed, accounts, used, cap] = await Promise.all([
       readKeyset<ConsumerRaw>((after, limit) => {
-        let q = admin.from("consumers").select(consumerSelect(CONSUMER_SELECT)).is("deleted_at", null);
+        let q = admin.from("consumers").select(consumerSelect(CONSUMER_SELECT));
         if (after) q = q.or(afterNewest(after));
         return q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit) as unknown as PromiseLike<
           { data: ConsumerRaw[] | null; error: { message: string } | null }
@@ -51,7 +58,9 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
           { data: { id: string; consumer_id: string }[] | null; error: { message: string } | null }
         >;
       }),
-      authEmails(admin),
+      authAccounts(admin),
+      monthReservationsUsed(admin, zoneMonthStart(new Date(), DEFAULT_ZONE).toISOString(), MONTHLY_LIMIT_KEY),
+      monthlyReservationCap(admin, null),
     ]);
   } catch (err) {
     return json({ ok: false, error: `list_failed: ${err instanceof Error ? err.message : String(err)}` }, 500);
@@ -70,12 +79,18 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
       id: r.id,
       name: personName(r),
       code: nonBlank(r.code),
-      email: emails.get(r.id) ?? null,
+      email: accounts.get(r.id)?.email ?? null,
+      signIn: accounts.get(r.id)?.signIn ?? [],
       phone: nonBlank(r.phone),
       instagram: nonBlank(r.instagram_verified_at) ? nonBlank(r.instagram_handle) : null,
       plan: effectivePlan(r, now, livemode),
       managesPlaces: places.get(r.id) ?? 0,
       isTest: r.is_test_guest === true,
+      // This month, Mexico City's: what the guest used and the most they may,
+      // their own override first; null cap = the limit is switched off.
+      reservationsUsed: used.get(r.id) ?? 0,
+      reservationCap: readCapOverride(r.reservation_cap_override) ?? cap,
+      closedAt: r.deleted_at,
       createdAt: r.created_at,
     })),
   });

@@ -1,7 +1,8 @@
 "use client";
 
 // People › Consumers (MESITA-5386). One card: every guest (email, phone,
-// plan, places managed), searchable here because the list is whole.
+// how they sign in, the month's reservations, places managed; closed
+// accounts carry a Closed chip, MESITA-7323), searchable here because the list is whole.
 // Design pass (MESITA-5689): below md each guest is one stacked row with its
 // contact lines under the name, so nothing scrolls sideways at 375 px; from
 // md the table puts the three contact fields in one column so it fits the pane.
@@ -28,7 +29,7 @@ const date = (iso: string | null) => (iso ? formatShortDate(iso) : "—");
 
 /** Lower-cased haystack a search matches against. */
 const haystack = (c: Consumer) =>
-  [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.instagram].filter(Boolean).join(" ").toLowerCase();
+  [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.instagram, c.closedAt ? "closed" : null].filter(Boolean).join(" ").toLowerCase();
 
 /** The contact lines a guest has, in a fixed order; empty ones left out. */
 function contacts(c: Consumer): { label: string; value: string }[] {
@@ -39,6 +40,13 @@ function contacts(c: Consumer): { label: string; value: string }[] {
   return rows;
 }
 
+const SIGN_IN: Record<string, string> = { apple: "Apple", google: "Google", phone: "Phone", email: "Email" };
+/** "Apple · Phone", or a dash for an account Auth no longer holds. */
+const signInLabel = (c: Consumer) => (c.signIn ?? []).map((m) => SIGN_IN[m] ?? m).join(" · ") || "—";
+/** "3 of 10" this month; "3" when the limit is switched off. */
+const reservationsLabel = (c: Consumer) =>
+  c.reservationCap == null ? formatCount(c.reservationsUsed ?? 0) : `${formatCount(c.reservationsUsed ?? 0)} of ${formatCount(c.reservationCap)}`;
+
 const managesLabel = (n: number) => `Manages ${formatCountOf(n, "place", "places")}`;
 
 /** Name, then the Test chip; the name breaks rather than widen the row. */
@@ -47,6 +55,7 @@ function GuestName({ c }: { c: Consumer }) {
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-foreground min-w-0 font-semibold break-words">{c.name}</span>
       {c.isTest ? <Chip tone="neutral">Test</Chip> : null}
+      {c.closedAt ? <Chip tone="warning">{`Closed ${date(c.closedAt)}`}</Chip> : null}
     </div>
   );
 }
@@ -77,6 +86,7 @@ function GuestList({ rows }: { rows: Consumer[] }) {
             ) : (
               <p className="text-muted-foreground text-sm">No email, phone or Instagram.</p>
             )}
+            <p className="text-muted-foreground text-sm">{`Signs in with ${signInLabel(c)} · Reservations this month ${reservationsLabel(c)}`}</p>
             {c.managesPlaces > 0 ? <p className="text-foreground text-sm">{managesLabel(c.managesPlaces)}</p> : null}
           </li>
         );
@@ -89,11 +99,13 @@ function GuestList({ rows }: { rows: Consumer[] }) {
 function GuestTable({ rows }: { rows: Consumer[] }) {
   return (
     <div className="hidden md:block">
-      <Table className="min-w-[640px]" data-admin-consumers>
+      <Table className="min-w-[820px]" data-admin-consumers>
         <THead>
           <Tr>
             <Th>Consumer</Th>
             <Th>Contact</Th>
+            <Th>Signs in with</Th>
+            <Th numeric>Reservations this month</Th>
             <Th numeric>Manages</Th>
             <Th>Joined</Th>
           </Tr>
@@ -121,6 +133,8 @@ function GuestTable({ rows }: { rows: Consumer[] }) {
                     <span className="text-muted-foreground">—</span>
                   )}
                 </Td>
+                <Td className="align-top">{signInLabel(c)}</Td>
+                <Td numeric className="align-top">{reservationsLabel(c)}</Td>
                 <Td numeric className="align-top">
                   {c.managesPlaces > 0 ? formatCount(c.managesPlaces) : "—"}
                 </Td>
@@ -160,7 +174,11 @@ export function ConsumersClient({
     <SectionCard
       icon={<UsersIcon aria-hidden />}
       title="Consumers"
-      subtitle={consumers ? `${formatCountOf(consumers.length, "guest", "guests")}, closed accounts left out.` : undefined}
+      subtitle={
+        consumers
+          ? `${formatCountOf(consumers.length, "guest", "guests")}, ${formatCount(consumers.filter((c) => c.closedAt).length)} closed.`
+          : undefined
+      }
     >
       <div className="mt-4 flex flex-col gap-4">
         <SearchField

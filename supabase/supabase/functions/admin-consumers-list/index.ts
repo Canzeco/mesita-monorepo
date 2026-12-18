@@ -1,8 +1,9 @@
 // Supabase Edge Function — admin-consumers-list
 //
-// Admin › Manage › Consumers (MESITA-5386): every guest account (closed ones
-// left out), newest first, with email, phone and how many places each
-// manages. Read-only; super-admin only. VIP left (MESITA-5455).
+// Admin › Manage › Consumers (MESITA-5386): every guest account, closed ones
+// included with the day they closed (MESITA-7323), newest first, with email,
+// phone, how each signs in, the month's reservations used against the limit
+// and how many places each manages. Read-only; super-admin only. VIP left (MESITA-5455).
 //
 // Body: {}
 // Response: { ok: true, consumers: ConsumerRow[] }

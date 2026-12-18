@@ -39,6 +39,8 @@ type SidebarProps = {
   creditBadge?: string | null;
   /** How many reports are open (MESITA-7148), read the same way. */
   reportsBadge?: string | null;
+  /** How many verification requests wait (MESITA-7323), read the same way. */
+  verificationsBadge?: string | null;
 };
 
 type NavItem = {
@@ -222,14 +224,15 @@ function useRailBadge(url: string, read: (b: BadgeAnswer) => string | null, path
   return badge;
 }
 
-/** The rail's two badges. One caller: AppShell, once for both rails (MESITA-6013). */
-export function useRailBadges(pathname: string): { creditBadge: string | null; reportsBadge: string | null } {
+/** The rail's three badges. One caller: AppShell, once for both rails (MESITA-6013). */
+export function useRailBadges(pathname: string): { creditBadge: string | null; reportsBadge: string | null; verificationsBadge: string | null } {
   const creditBadge = useRailBadge("/api/credit-lines-badge", creditBadgeOf, pathname);
   const reportsBadge = useRailBadge("/api/reports-badge", reportsBadgeOf, pathname);
-  return { creditBadge, reportsBadge };
+  const verificationsBadge = useRailBadge("/api/verifications-badge", reportsBadgeOf, pathname);
+  return { creditBadge, reportsBadge, verificationsBadge };
 }
 
-export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null }: SidebarProps) {
+export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, verificationsBadge = null }: SidebarProps) {
   const pathname = usePathname();
 
   // Width is the shell's call, so the rail fills its column. Only the groups
@@ -259,7 +262,15 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null }:
                   {...item}
                   active={isNavActive(pathname, item.href)}
                   onNavigate={onNavigate}
-                  badge={item.href === CREDIT_LINES_PARENT.href ? creditBadge : item.href === REPORTS_PARENT.href ? reportsBadge : null}
+                  badge={
+                    item.href === CREDIT_LINES_PARENT.href
+                      ? creditBadge
+                      : item.href === REPORTS_PARENT.href
+                        ? reportsBadge
+                        : item.href === VERIFICATIONS_PARENT.href
+                          ? verificationsBadge
+                          : null
+                  }
                 />
               ))}
             </div>
