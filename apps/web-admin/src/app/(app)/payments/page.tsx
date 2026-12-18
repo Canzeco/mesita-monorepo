@@ -1,4 +1,4 @@
-import { ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
+import { CardGroup, ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
 import { MoneyStatusCard } from "./MoneyStatusCard";
@@ -33,15 +33,15 @@ export default async function PaymentsPage() {
     >
       {/* PRICES (MESITA-6354): Small and Big, the price to add a place,
           Premier. Read-only cards left (MESITA-7271). */}
-      <Group id="payments-prices" title="Prices">
+      <CardGroup id="payments-prices" title="Prices">
         {pricing.ok ? (
           <PricingClient initial={pricing.pricing} />
         ) : (
           <Notice>Couldn&apos;t load the prices: {pricing.error}</Notice>
         )}
-      </Group>
+      </CardGroup>
 
-      <Group id="offers-rules" title="Money rules">
+      <CardGroup id="offers-rules" title="Money rules">
         {/* MESITA-5595: the money section of app_config, for every place: the
             buying pause, the wallets, the pay window, the Pay Bill graces,
             and today's ECB rate, read-only. */}
@@ -61,21 +61,9 @@ export default async function PaymentsPage() {
           initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
           loadError={copy.ok ? null : copy.error}
         />
-      </Group>
+      </CardGroup>
 
       <FaqCard items={OFFERS_FAQS} />
     </ConfigPageLayout>
-  );
-}
-
-/** A group of cards under one small heading. */
-function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-muted-foreground type-label font-semibold">
-        {title}
-      </h2>
-      <div className="flex flex-col gap-6">{children}</div>
-    </section>
   );
 }

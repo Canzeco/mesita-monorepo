@@ -39,7 +39,7 @@ function Step({
           </span>
         }
       >
-        <div className="mt-5">{children}</div>
+        <div>{children}</div>
       </SectionCard>
     </div>
   );

@@ -1,5 +1,6 @@
+import { Wallet, Receipt } from "lucide-react";
 import Link from "next/link";
-import { ConfigPageLayout, Notice, SectionCard, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { CardGroup, ConfigPageLayout, Notice, SectionCard, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import { getAtlasSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
@@ -73,6 +74,7 @@ function JobCard({ job, schedule }: { job: CostJob; schedule: ViewSchedule }) {
   const when = cadence(job, schedule);
   return (
     <SectionCard
+      icon={<Receipt />}
       title={job.alsoCalled ? `${job.title} · ${job.alsoCalled}` : job.title}
       subtitle={when ? `${when}. ${job.when}` : job.when}
       right={<Stat label="Per place" value={usd(total)} />}
@@ -131,6 +133,7 @@ const TRIGGER_NAMES: Record<string, string> = {
 function SpendCard({ spend }: { spend: RunSpend }) {
   return (
     <SectionCard
+      icon={<Wallet />}
       title="What builds really cost"
       subtitle={`The last ${spend.days} days, as each run recorded it. It leaves out Google and the final OpenAI write, so it reads lower than the rates below.`}
       right={<Stat label="Average per build" value={spend.avgSucceededUsd === null ? "No builds" : usd(spend.avgSucceededUsd)} />}
@@ -177,15 +180,11 @@ export default async function CostPage() {
         ) : null}
         {spend ? <SpendCard spend={spend} /> : null}
         {SECTIONS.map((section) => (
-          <section key={section.id} className="flex flex-col gap-6">
-            <div>
-              <h2 className="text-muted-foreground type-eyebrow">{section.title}</h2>
-              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{section.lede}</p>
-            </div>
+          <CardGroup key={section.id} id={`cost-${section.id}`} title={section.title} lede={section.lede}>
             {jobsIn(section.id).map((job) => (
               <JobCard key={job.id} job={job} schedule={schedule} />
             ))}
-          </section>
+          </CardGroup>
         ))}
         <Notice tone="info">
           A page load pays nothing. On{" "}

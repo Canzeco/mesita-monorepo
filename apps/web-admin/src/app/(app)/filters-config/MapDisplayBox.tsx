@@ -38,7 +38,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <Group title="Reload">
           <div className="grid gap-3 sm:grid-cols-2">
             <NumberField

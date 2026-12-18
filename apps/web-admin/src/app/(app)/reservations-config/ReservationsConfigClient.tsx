@@ -127,6 +127,7 @@ export function ReservationsConfigClient({
       />
       <RetriesCard cfg={cfg} pending={pending} patch={patch} />
       <SaveRow
+        bare
         pending={pending}
         dirty={dirty && !blocked}
         ok={ok}

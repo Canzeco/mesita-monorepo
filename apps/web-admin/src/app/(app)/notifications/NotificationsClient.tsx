@@ -47,7 +47,7 @@ export function NotificationsClient({
       subtitle="On sends a push to the guest's phone. Off sends none."
       right={<KnobState kind="enforced" reason="The push sender asks these before every push." />}
     >
-      <div className="mt-5 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {cfg.length === 0 && !loadBlocked ? <EmptyState>No event types right now.</EmptyState> : null}
         {cfg.map((row) => (
           <SwitchRow

@@ -1,5 +1,6 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { useState } from "react";
 import { Bug, RefreshCw } from "lucide-react";
 import { Button, ChoicePill, EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
@@ -62,7 +63,7 @@ function ScraperCard({ s }: { s: ApifyScraper }) {
   return (
     // A container: its four stats sit in one row only when the card itself is
     // wide enough, so a half-width card on a laptop never squeezes the numerals.
-    <div className="border-border @container flex min-w-0 flex-col gap-3 rounded-xl border p-4">
+    <div className={`${INSET_CLASS} @container flex min-w-0 flex-col gap-3`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-display truncate text-sm font-semibold">{s.label}</h3>
@@ -138,7 +139,7 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
         </Button>
       }
     >
-      <div className="mt-4 flex flex-col gap-4" aria-busy={loading}>
+      <div className="flex flex-col gap-4" aria-busy={loading}>
         {error ? <Notice tone="error">{error}</Notice> : null}
 
         {m ? (

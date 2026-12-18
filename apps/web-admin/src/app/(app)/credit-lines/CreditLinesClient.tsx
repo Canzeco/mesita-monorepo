@@ -357,16 +357,16 @@ export function CreditLinesClient({
       {tab === "lines" ? (
         <>
           <SectionCard icon={<ClockIcon aria-hidden />} title="Pending" subtitle="An approved line goes live once the owner accepts it, its amount fixed at that day's rate. Approve re-checks that the place's Stripe account charges and its currency is the line's.">
-            <div className="mt-4">{table(pending, "pending")}</div>
+            <div>{table(pending, "pending")}</div>
           </SectionCard>
           <SectionCard icon={<HandCoinsIcon aria-hidden />} title="Live" subtitle="Each place's lines fill oldest first. Ending one drops the limit at once. A line waiting for the owner adds nothing until accepted; End withdraws the approval.">
-            <div className="mt-4">{table(live, "live")}</div>
+            <div>{table(live, "live")}</div>
           </SectionCard>
           <SectionCard icon={<ListChecksIcon aria-hidden />} title="History" subtitle="Rejected, withdrawn and ended lines.">
-            <div className="mt-4">{table(history, "history")}</div>
+            <div>{table(history, "history")}</div>
           </SectionCard>
           <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant credit line" subtitle="Any amount in the place's own currency, live at once. It never changes the place's fee. A note is required.">
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3">
               <SelectField label="Place" value={grantPlace} onChange={setGrantPlace}>
                 <option value="">Choose a place</option>
                 {data.places.map((p) => (

@@ -78,7 +78,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <NumberField
           label="Latest events shown"
           value={cfg.social.latestEvents}

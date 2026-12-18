@@ -31,7 +31,7 @@ import { KnobState, SaveRow } from "@/components/admin-ui/config";
 </ConfigPageLayout>
 ```
 
-A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard title="…"><Table>…</Table></SectionCard></ConfigPageLayout>`.
+A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard icon={<List />} title="…"><Table>…</Table></SectionCard></ConfigPageLayout>`.
 
 **Special pages:**
 
@@ -47,14 +47,14 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 
 - **The card:** `bg-card border-border rounded-2xl border p-4 sm:p-6`, no shadow. Its header is an optional muted icon (never a tinted icon chip), the title, a wrapping `text-sm` muted subtitle, and a right slot that stacks under the title below `sm`. `tone="danger"` is `border-destructive/40 bg-destructive/5` (used by the database reset).
 - **Only overlays float:** `OVERLAY_SURFACE_CLASS` (`bg-card border-border rounded-2xl border shadow-elev`) for popovers, map overlays and `ConfirmDialog`; `DRAWER_SURFACE_CLASS` (a shadow) for the phone drawer.
-- **Shapes:** buttons and chips `rounded-full`, inputs `rounded-xl`, inner wells `rounded-xl p-4`.
+- **Shapes:** buttons and chips `rounded-full`, inputs `rounded-xl`, inner wells `INSET_CLASS` (hairline, `rounded-xl`, `p-4`, no fill).
 
 ## The kit
 
 `apps/web-admin/src/components/admin-ui/`, exported from `index.ts`:
 
 - **layout:** `ConfigPageLayout`, the one page template. `PageContainer` and `PageHeader` stay inside the kit (the template and the loading screen use them).
-- **card:** `SectionCard`, `Stat` (the only source of stat numerals).
+- **card:** `SectionCard`, `CardGroup`, `Stat` (the only source of stat numerals). Every card has an icon, and its content starts 20px under the header: the kit sets that distance, never the page. `readOnly` adds the Read-only tag (values the console shows and cannot change); `tone="danger"` adds the Danger tag. `CardGroup` is the only heading outside a card: the group label, an optional line, then its cards (`columns={2}` for small siblings: Ping's vendors, Database's jobs).
 - **button:** `Button`. Tones `primary`, `secondary`, `ghost`, `danger`, `danger-ghost`; sizes `md` (h-10), `sm` (h-8), `field` (h-11, h-10 from `sm`), `icon`. `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
 - **field:** `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `ReadField`; a labelled field sits in the internal `FieldWell` (label row, control, hint). A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
 - **region:** `RegionField`, an optional country picker: a combobox filter whose highlighted option a screen reader announces, closing on a click outside or blur.
@@ -66,7 +66,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
 - **faq:** `FaqCard`. **save:** `SaveBar` (sticky, card surface, ink Save; states blocked, dirty, saved, clean).
 - **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
-- **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow`.
+- **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow` (the card's footer: a hairline, Save on the left, Saved beside it; `bare` where one Save sits under several cards, Reservations).
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
 - **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).
 
@@ -86,8 +86,8 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 ## Type: five roles
 
 1. Page title: the band's `h1` (`font-display text-2xl font-semibold tracking-tight`).
-2. Card title: `SectionCard`'s (`font-display text-base font-semibold tracking-tight`). No `text-lg` or `text-xl` card titles.
-3. Group label: `type-eyebrow`.
+2. Card title: `SectionCard`'s (`font-display text-lg font-semibold`), one size on every card.
+3. Group label: `type-eyebrow`, drawn by `CardGroup` above cards.
 4. Body and help: `text-sm leading-relaxed text-muted-foreground`.
 5. Meta: `type-meta` or `type-label`.
 

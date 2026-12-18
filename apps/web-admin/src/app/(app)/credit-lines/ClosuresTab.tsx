@@ -91,7 +91,7 @@ export function ClosuresTab() {
       {done ? <Notice tone="success">{done}</Notice> : null}
 
       <SectionCard icon={<MagnifyingGlassIcon aria-hidden />} title="Places to check" subtitle="Guests reported them closed, or Google says so. Call the place before you close it: a report alone changes nothing.">
-        <div className="mt-4">
+        <div>
           {check.length === 0 ? <EmptyState>No place to check.</EmptyState> : (
             <ul className="divide-border flex flex-col divide-y">
               {check.map((p) => (
@@ -113,7 +113,7 @@ export function ClosuresTab() {
       </SectionCard>
 
       <SectionCard icon={<DoorIcon aria-hidden />} title="Closed places" subtitle="Hidden from guests, selling nothing. One that ever signed a Credit Account stays closed: it can't be deleted.">
-        <div className="mt-4">
+        <div>
           {closed.length === 0 ? <EmptyState>No closed places.</EmptyState> : (
             <ul className="divide-border flex flex-col divide-y">
               {closed.map((p) => (

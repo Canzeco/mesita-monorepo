@@ -1,5 +1,6 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { FlaskConical } from "lucide-react";
 import {
   Chip,
@@ -76,7 +77,7 @@ export function TestingCard({
       subtitle="Who the agent phones when a guest books. Keep a test mode until you go live."
       right={live ? <LiveState live={live} /> : undefined}
     >
-      <div className="border-border bg-background mt-5 rounded-xl border p-4">
+      <div className={`${INSET_CLASS} mt-5`}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm font-medium">Who the agent calls</span>
           <span

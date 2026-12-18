@@ -6,6 +6,7 @@
 // step keeps on Create and on Enrich, under the hard maximum the database and
 // the editor enforce. Saved through the `enricher` config section.
 
+import { Ruler } from "lucide-react";
 import { useState } from "react";
 import { Notice, NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { SaveRow } from "@/components/admin-ui/config";
@@ -60,6 +61,7 @@ export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; up
 
   return (
     <SectionCard
+      icon={<Ruler />}
       title="Limits"
       subtitle={
         <>

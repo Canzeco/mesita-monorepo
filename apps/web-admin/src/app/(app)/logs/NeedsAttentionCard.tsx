@@ -1,3 +1,4 @@
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { AlertTriangle } from "lucide-react";
 import { reservationTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import { Chip, Notice, SectionCard, StatusChip } from "@/components/admin-ui";
@@ -61,7 +62,7 @@ export function NeedsAttentionCard({
           {rows.map((row) => (
             <li
               key={row.id}
-              className="border-border bg-card flex min-w-0 flex-col gap-1.5 rounded-xl border p-3 sm:p-4"
+              className={`${INSET_CLASS} flex min-w-0 flex-col gap-1.5`}
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-mono text-xs font-semibold tabular-nums">

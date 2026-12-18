@@ -3,7 +3,7 @@
 // directly, never through this barrel.
 // One page template (MESITA-7352): the container and the band are not exported, so a page cannot build its own.
 export { ConfigPageLayout } from "./layout";
-export { SectionCard, Stat } from "./card";
+export { SectionCard, CardGroup, Stat } from "./card";
 export { Button, buttonClass } from "./button";
 export {
   TextField,

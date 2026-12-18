@@ -63,7 +63,7 @@ export function EditionClient({
   return (
     <div className="flex flex-col gap-6">
       <SectionCard icon={<ShieldCheck />} title="Safety checks" subtitle="OpenAI checks a hand edit before it is saved.">
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <SwitchRow
             label="Check photos"
             hint="A place's photos and a guest's profile photo."
@@ -82,7 +82,7 @@ export function EditionClient({
       </SectionCard>
 
       <SectionCard icon={<Ruler />} title="Limits" subtitle="A hand save over a limit is refused.">
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {number("max_photo_mb", "Photo size · MB")}
           {number("max_gallery_photos", "Gallery photos")}
           {number("max_description_chars", "Description · characters")}

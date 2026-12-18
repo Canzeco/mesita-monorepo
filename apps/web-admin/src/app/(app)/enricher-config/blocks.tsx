@@ -1,5 +1,6 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import Link from "next/link";
 import {
   Chip,
@@ -89,7 +90,7 @@ export function FlowEstimate({
   estimate: CostEstimate;
 }) {
   return (
-    <div className="border-border rounded-xl border p-4">
+    <div className={INSET_CLASS}>
       <p className="text-muted-foreground type-eyebrow">Estimate</p>
       <p className="mt-1 text-sm font-semibold tabular-nums">
         {money(estimate.perPlace)} / place · {fmtTime(estimate.perPlaceSecs)}

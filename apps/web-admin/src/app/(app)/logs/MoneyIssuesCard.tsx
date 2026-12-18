@@ -190,7 +190,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
       subtitle="Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."
       right={data && !data.livemode ? <Chip tone="neutral">Test mode</Chip> : null}
     >
-      <div className="mt-4 flex flex-col gap-6" data-admin-money-issues-card>
+      <div className="flex flex-col gap-6" data-admin-money-issues-card>
         {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
         {stale ? <Notice tone="warning">{stale}</Notice> : null}

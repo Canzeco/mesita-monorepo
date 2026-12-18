@@ -36,7 +36,7 @@ export function MemoVoiceBox({
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <TextAreaField
           label="Memo's voice"
           value={prompt}
@@ -81,7 +81,7 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <NumberField
           label="Places per search"
           value={cfg.deep.limit}
