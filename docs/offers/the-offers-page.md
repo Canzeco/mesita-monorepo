@@ -40,7 +40,7 @@ A voucher the guest cannot buy is still drawn, greyed, with one label (`offerLoc
 - **Paused for now**: Mesita's buying pause, or Stripe not charging.
 - **Not at this place yet**: the place cannot sell at all (`no_line`, or nothing read).
 
-A place that cannot sell (no credit line, no Stripe account, or no read) reads **No offers** in lists, with no Buy Credits button. A place that sells shows a green Buy Credits button, and its card previews one voucher's bonus as a "Prepay +N%" pill: the first voucher on sale in Admin › Prices' preview order, Big before Small by default.
+A place that cannot sell (no credit line, no Stripe account, or no read) sells nothing in lists either: the phone's Buy Credits list keeps its two buttons grey and blocked, **Not available** (Pato, MESITA-7394), and a place card has no Buy Credits button. A place that sells shows a green Buy Credits button, and its card previews one voucher's bonus as a "Prepay +N%" pill: the first voucher on sale in Admin › Prices' preview order, Big before Small by default.
 
 ## The phone's Offers page
 
