@@ -9,10 +9,10 @@ const qa = (q: string, a: string): Faq => ({ q, a: <p>{a}</p> });
 
 export const PAGE_FAQS = {
   multiple: [
-    qa("What is this page for?", "Working on many places at once. Pick places in the list, then use the bar at the foot of the screen: it holds only the actions those places can take."),
+    qa("What is this page for?", "Working on many places at once. Fill Actions with Google Place IDs, then press what to do with those places."),
+    qa("How do places get into Actions?", "Three ways: a Google search adds what it finds, Select all adds every place on Mesita, or you paste or upload the IDs yourself."),
     qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. Live means guests can see it."),
-    qa("How do I add places Mesita does not have?", "Open Add from Google. Search Google or paste Google Place IDs; what they find joins the top of the same list, ready to pick and create."),
-    qa("Why can't I pick a place?", "Every action goes by Google Place ID. A place without one cannot be picked."),
+    qa("How many places can one run take?", "250. With more in the box, each run takes the next 250."),
     qa("What does Re-pick families do?", "It picks the Mesita Families again for every place, from the rules on Settings › Places."),
   ],
   single: [
