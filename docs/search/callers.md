@@ -6,7 +6,7 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 |---|---|---|---|---|---|
 | Guest Search bar (phone) | `consumer-places-suggest` | deep | `name.deep` (Autocomplete rows, Text Search rows) | yes | Minimum Google |
 | Add a place pickers (phone, mesita.ai) | `consumer-places-suggest` | fast | `name.fast` | dropped by the client | Google's |
-| Admin Single Place › Find, Multiple Places | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
+| Admin Places › Find, Multiple Places | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
 | Business › Places, Claim your place | `business-place-find` | deep | `name.admin` (Autocomplete rows, Text Search rows) | no | Google's |
 | Chat Agent | in `consumer-memo-ask` | one Text Search | Chat's place limit | no | Google's |
 
@@ -21,7 +21,7 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 
 The phone's and mesita.ai's Add a place flows search Google in fast mode (Autocomplete only, capped by `name.fast`) and drop Location rows. A row Mesita already holds comes back with its Mesita id, so the flow can open it instead of adding it. The flow itself is [Creation](../creation/README.md).
 
-## Admin Single Place › Find
+## Admin Places › Find
 
 Find (`apps/web-admin/src/app/(app)/manage-single/`) asks two sources for a name and shows them as columns:
 

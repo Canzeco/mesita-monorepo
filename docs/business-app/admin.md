@@ -1,6 +1,6 @@
 # Admin
 
-Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu, shown to Mesita staff only. Staff also reach it from the admin console's Single Place and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx` and `admin/google-id-card.tsx`) with the same words.
+Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu, shown to Mesita staff only. Staff also reach it from the admin console's Places and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx` and `admin/google-id-card.tsx`) with the same words.
 
 ## Who sees it
 

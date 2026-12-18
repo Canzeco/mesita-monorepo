@@ -5,9 +5,9 @@ import { DEFAULT_NAME_ADMIN } from "../filters-config/catalog";
 import { SinglePlaceClient } from "./SinglePlaceClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
-// Objects › Single Place — the picker. One box finds a place by Google Place
+// Objects › Places — the picker. One box finds a place by Google Place
 // ID or by name; a hit opens the place in the Business app (MESITA-3104), which
-// is the Single Place editor rendered here (MESITA-2086). An ID
+// is the place editor rendered here (MESITA-2086). An ID
 // Mesita does not hold yet gets Create, and then opens the same way. With
 // Creation › "Create the profile on open · admin app" on, a Google-only
 // row's name creates and opens it too (MESITA-2298); the EF re-checks the
@@ -35,7 +35,7 @@ export default async function ManageSinglePlacePage() {
     : true;
   return (
     <ConfigPageLayout
-        title="Single Place"
+        title="Places"
         description="Find one place by name or Google Place ID, then open it."
     >
       <div className="pb-6 sm:pb-10">

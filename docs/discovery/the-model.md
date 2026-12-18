@@ -25,7 +25,7 @@ Which source can feed which signal is **derived** from the fields each source de
 
 | Pipeline | Question | Sources | Signals | Gates | Callers |
 |---|---|---|---|---|---|
-| **Name** | Find this place by its name | Autocomplete, Text Search | none (Google's order) | none | the guest Search bar, Admin Single Place › Find, Business › Places, the Chat Agent |
+| **Name** | Find this place by its name | Autocomplete, Text Search | none (Google's order) | none | the guest Search bar, Admin Places › Find, Business › Places, the Chat Agent |
 | **Map** | Which places are on my screen | Mesita Places | Google | Family, Radius | the Search tab (`consumer-places-list`) |
 | **Catalog** | Rank every Mesita place for me | Mesita Places | Proximity, Google | Family | Home (`consumer-catalog-list`), the Chat Agent |
 | **Deep** | A request in my own words | Mesita Places, Mesita Social | Description | none | the Chat Agent only |

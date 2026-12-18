@@ -202,7 +202,7 @@ export function CreationCards({
                 />
                 <SwitchRow
                   label="Create the profile on open · admin app"
-                  hint="An admin opens a Google-only row from Single Place › Find."
+                  hint="An admin opens a Google-only row from Places › Find."
                   checked={settings.createOnOpenAdmin}
                   pending={off}
                   quiet

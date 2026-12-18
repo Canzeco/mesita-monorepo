@@ -1,6 +1,6 @@
-# Places: Multiple Places, Single Place and Reservations
+# Places, Multiple Places and Reservations
 
-Three rail rows find and work on places: Multiple Places for many at once and Single Place for one, both under Objects, and Reservations for every reservation ticket, under Activity. Commerce is in [Activations and People](credit-lines-and-people.md).
+Three rail rows find and work on places: Places for one and Multiple Places for many at once, the first two rows of Objects, and Reservations for every reservation ticket, under Activity. Commerce is in [Activations and People](credit-lines-and-people.md).
 
 ## A place opens in the Business app
 
@@ -38,9 +38,9 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 **Re-pick families.** The button in the page's header re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Its progress shows in a card above the list. Families are explained in [Families](../families/README.md).
 
-## Single Place
+## Places
 
-**Single Place** (`/manage-single`) finds one place by Google Place ID or by name, then lets you create, enrich or open it.
+**Places** (`/manage-single`, Objects; it read Single Place until MESITA-7409, Pato 2026-12-18) finds one place by Google Place ID or by name, then lets you create, enrich or open it.
 
 **Finding.** A name asks Google only, through Autocomplete and Text Search (`admin-places-suggest`), and shows one table. Mesita's catalogue is never searched by name; it only marks which hits Mesita holds and the name Mesita shows them by. A typed search adds one rank column, Text Search, saying where Google ranked the row (a dash when only Autocomplete found it). If the catalogue read fails, the page says so above the table. How the admin name search behaves is a Discovery setting (Search bars card).
 

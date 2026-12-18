@@ -60,7 +60,7 @@ export const CREATION_FAQS: readonly Faq[] = [
       <>
         <p>
           A guest, by opening a Google-only place from Home, Search or a place link, when &ldquo;Create the profile on
-          open · consumer app&rdquo; is on. An admin, by opening a Google-only row from Single Place › Find, when
+          open · consumer app&rdquo; is on. An admin, by opening a Google-only row from Places › Find, when
           the admin switch is on.
         </p>
         <p>
@@ -144,7 +144,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
           Rebuild has one number: every how many views. With 300 it runs at views 300, 600, 900 and so on. Each
           card says its views in words.
         </p>
-        <p>An admin can also run any of them by hand from Multiple Places or Single Place.</p>
+        <p>An admin can also run any of them by hand from Objects › Multiple Places or Objects › Places.</p>
       </>
     ),
   },
