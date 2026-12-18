@@ -75,11 +75,8 @@ select is(
 select ok(
   not has_function_privilege('anon', 'public.wallet_dispute_claims(uuid, boolean, timestamptz, uuid, text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_dispute_claims(uuid, boolean, timestamptz, uuid, text)', 'EXECUTE')
-    and not has_function_privilege('anon', 'public.wallet_dispute_held(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_dispute_held(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE')
-    and has_function_privilege('service_role', 'public.wallet_dispute_claims(uuid, boolean, timestamptz, uuid, text)', 'EXECUTE')
-    and has_function_privilege('service_role', 'public.wallet_dispute_held(uuid, uuid, text, boolean, timestamptz)', 'EXECUTE'),
-  'the two reads behind the hold are service-role only');
+    and has_function_privilege('service_role', 'public.wallet_dispute_claims(uuid, boolean, timestamptz, uuid, text)', 'EXECUTE'),
+  'the read behind the hold is service-role only');
 
 -- ━━━ 1. An accepted bill held the credit; the bill is then cancelled ━━━━━━━
 
@@ -138,7 +135,7 @@ select is(
 select is(pg_temp.stands(3), '33000|0|11000|22000',
   'the hold is what is left of the purchase (MX$110): the refunded half is not held twice, the other purchase is whole');
 select is(
-  public.wallet_dispute_held(pg_temp.guest(3), '00000000-0000-4000-8000-000000015644', 'mxn', false),
+  internal.commerce_account_dispute_held(pg_temp.guest(3), internal.commerce_account_open_id('00000000-0000-4000-8000-000000015644'), 'mxn', false, now()),
   11000, 'the hold and the balance agree');
 select is(pg_temp.can_spend(3, 40000), 22000, 'a bill takes the other purchase''s MX$220 and none of the disputed MX$110');
 select is(
