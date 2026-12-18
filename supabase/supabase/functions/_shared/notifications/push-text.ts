@@ -85,15 +85,6 @@ const EN = {
   "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in {wait}.",
   "credit.bonus": "Your bonus of {amount} in credits arrived.",
   "bill.paid": "{amount} paid.",
-  // Premier billing (MESITA-6472): the place's name is the title.
-  "premier.renewal_failed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
-  "premier.ended": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
-  // MESITA-6479, to the owner: a guest's Premier ended with no take-over.
-  "premier.take_over": "The Premier a guest paid for here ended; the place is Standard now. Subscribe to keep it Premier.",
-  // Premier (MESITA-6471): the place's name is the title; {tier} is the
-  // plan's name, Premier (or Max for a year of the retired Max), {date} the
-  // renewal day as the sender writes it in this language.
-  "premier.renews": "Your {tier} renews on {date} for {amount}.",
   // Bids (MESITA-6545), to a place's team: the place's name is the title.
   // {amount} the bid, {percent} its bonus now, {minutes} the minutes it has
   // left, {credit} what the guest would get (amount + bonus).
@@ -151,10 +142,6 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en {wait}.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
-    "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
-    "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
-    "premier.take_over": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
-    "premier.renews": "Tu {tier} se renueva el {date} por {amount}.",
     "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
     "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",

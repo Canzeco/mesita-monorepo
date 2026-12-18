@@ -16,8 +16,6 @@ Admin › Settings › Notifications lists only the events of features that are 
 | `reservation_made` | A reservation request reached the place |
 | `reservation_finished` | Confirmed, declined, expired, or cancelled by the place |
 | `reservation_needs_answer` | A counter-offer or a proposed change the guest must answer |
-| `premier_renewal_reminder` | A Premier year renews in seven days |
-| `premier_billing` | A Premier renewal failed or ended, and the owner's take-over offer |
 | `bid_team` | A place's team hears about a bid (new, halfway down, last 5 minutes) |
 | `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
 | `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team and its guarantor are told |

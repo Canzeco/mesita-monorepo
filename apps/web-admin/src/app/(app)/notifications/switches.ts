@@ -23,13 +23,10 @@ export const WHEN_IT_FIRES: Record<string, string> = {
 };
 
 /** Events the page does not list (MESITA-7318): each belongs to a feature
- *  that is built and switched off (Bids, yearly Premier subscriptions, ending
- *  a Commerce account, refunds), so its switch decides nothing today. The
+ *  that is built and switched off (Bids, ending a Commerce account, refunds), so its switch decides nothing today. The
  *  server keeps the event and its default; when the feature opens, take its
  *  name out of this set and give it a line above. */
 export const OFF_FEATURE_EVENTS: ReadonlySet<string> = new Set([
-  "premier_renewal_reminder",
-  "premier_billing",
   "bid_team",
   "bid_guest",
   "commerce_ended",

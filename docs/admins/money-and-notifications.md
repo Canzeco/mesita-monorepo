@@ -54,7 +54,7 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Reservation finished: confirmed, declined, expired, cancelled by the place (`reservation_finished`)
 - Reservation needs the guest's answer: counter-offer, change proposed (`reservation_needs_answer`)
 
-Six more events exist on the server and are not listed on the page, because each belongs to a feature that is built and switched off, so its switch decides nothing today (MESITA-7318): `premier_renewal_reminder`, `premier_billing`, `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts`. The server keeps each one and its default (on); `OFF_FEATURE_EVENTS` in `notifications/switches.ts` names them, and an event comes back to the page by leaving that set. What each covers is in [Push switches](../notifications/switches.md).
+Four more events exist on the server and are not listed on the page, because each belongs to a feature that is built and switched off, so its switch decides nothing today (MESITA-7318): `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts`. The server keeps each one and its default (on); `OFF_FEATURE_EVENTS` in `notifications/switches.ts` names them, and an event comes back to the page by leaving that set. What each covers is in [Push switches](../notifications/switches.md).
 
 ### How the switches are read
 

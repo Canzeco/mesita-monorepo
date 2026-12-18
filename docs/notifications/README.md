@@ -1,6 +1,6 @@
 # Notifications
 
-Notifications are how Mesita tells a person that something happened without their asking: the place confirmed their table, their credits arrived, their bill is paid, their Premier renews next week, a guest bid on their place. There is one account per person, so a guest and a place owner hear through the same channels.
+Notifications are how Mesita tells a person that something happened without their asking: the place confirmed their table, their credits arrived, their bill is paid, a guest bid on their place. There is one account per person, so a guest and a place owner hear through the same channels.
 
 The mental model is **a row first, a push second**. Almost every notice is a row in `consumer_notifications`, listed on the phone under **Me › Notifications**. Writing the row is the event's own job, done by the code that changed the state (often in the same database transaction). Then the row is handed to the one push sender, `_shared/notifications/push.ts`, which asks the admin console's switch for that event type, sends it to each of the person's phones through Expo in their language, and makes sure each row is pushed at most once. A phone that registers later catches up on the last day's rows. The list always shows every row; the switches decide only whether the phone buzzes. The one exception is the bid alert to a place's team: a push with no row.
 
