@@ -21,6 +21,7 @@ import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
 import { useFollowLanguage } from "@/features/settings";
 import { useWalletLive } from "@/features/wallet";
+import { followTexts } from "@/lib/i18n/served-texts";
 import { useT } from "@/lib/i18n/useT";
 import { queryClient } from "@/lib/query";
 import { RealtimeProvider } from "@/lib/realtime";
@@ -76,6 +77,8 @@ export default function RootLayout() {
     void start();
     return stop;
   }, []);
+  // What an admin changed in Admin › Translation (MESITA-7423).
+  useEffect(() => followTexts(), []);
   const t = useT();
   // The shared components' own sentences, in the guest's language (MESITA-5833).
   const words = useMemo<ComponentWords>(
