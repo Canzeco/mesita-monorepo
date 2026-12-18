@@ -54,7 +54,7 @@
 //                          box: today's rate, the catalog at it, Mesita's fee
 //                          range and the terms text; blocked_by: not_owner |
 //                          stripe_not_charging | needs_contract (the
-//                          Commerce agreement is not signed at the current
+//                          Commerce account is not signed at the current
 //                          version, MESITA-5577) | currency_unsupported |
 //                          pending_exists | fx_unavailable | fx_stale | null,
 //                          the first missing step in the request's own order

@@ -1,4 +1,4 @@
--- MESITA-7125 — a guarantor signs the Commerce agreement with the company.
+-- MESITA-7125 — a guarantor signs the Commerce account with the company.
 --
 -- What a failure here would cost: a place that signed today's text asked for
 -- something new, or stopped (the requirement must travel with the text); a

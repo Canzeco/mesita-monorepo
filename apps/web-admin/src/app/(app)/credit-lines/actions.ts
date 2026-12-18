@@ -59,7 +59,7 @@ export type AdminCreditLine = {
   commerce_account_number?: number;
   commerce_account_status?: CommerceAccountStatus;
   /** MESITA-7125: the guarantors asked on that account, the live one first;
-   *  empty until a Commerce agreement text asks for one. Absent from a server
+   *  empty until the Commerce account terms ask for one. Absent from a server
    *  older than this read. */
   guarantors?: GuarantorEvidence[];
 };

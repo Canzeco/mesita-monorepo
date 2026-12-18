@@ -1,6 +1,6 @@
 # The guarantor
 
-A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Commerce agreement the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Commerce agreement text in force does not require it, and everything below is built and off. **The draft contract goes another way:** one verified person signs and owes the debt, through Docusign, with no second signature (Pato, 2026-12-17, MESITA-7241; [the drafts](../credits/README.md), one per country). What is below stays as built until that contract is approved and built.
+A guarantor is one person who answers, with the restaurant's company, for what it owes Mesita. They sign the same Commerce account the owner signed, from their own link, with their own Mesita account. **No place is asked for one today:** the Commerce account terms in force do not require it, and everything below is built and off. **The draft contract goes another way:** one verified person signs and owes the debt, through Docusign, with no second signature (Pato, 2026-12-17, MESITA-7241; [the drafts](../credits/README.md), one per country). What is below stays as built until that contract is approved and built.
 
 ## The text decides
 
@@ -13,7 +13,7 @@ While the guarantor has not signed, the database refuses, whoever asks:
 - the US$10,000 line the owner's signature brings: the signature is saved and the line waits; once the guarantor has signed, the owner presses **Read and accept** again and it opens;
 - approving a request or granting a line (Admin), and accepting an approved one (the owner): `needs_guarantor`, 409;
 - any line going live (trigger `place_credit_lines_need_guarantor`);
-- selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-commerce-agreement.md#a-new-owner)). Credit guests already hold works.
+- selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-commerce-account.md#a-new-owner)). Credit guests already hold works.
 
 ## The owner's side
 

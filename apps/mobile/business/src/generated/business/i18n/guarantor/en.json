@@ -1,7 +1,7 @@
 {
   "setupTitle": "Four steps, then your payments switch on.",
   "about": "One person who answers with your company for the credit guests hold. They sign with their own link.",
-  "locked": "One person who answers with your company. Opens after you sign the Commerce agreement.",
+  "locked": "One person who answers with your company. Opens after you sign the Commerce account.",
   "invited": "Waiting for their signature. You made the link on {{date}}.",
   "signed": "{{name}} signed on {{date}}.",
   "dialogTitle": "Send this link to your guarantor",
@@ -10,5 +10,5 @@
   "replaceTitle": "Make a new link?",
   "replaceBody": "The last one stops working.",
   "noCopy": "Couldn't copy. Select the link and copy it.",
-  "paused": "Vouchers and bids are paused until your guarantor signs the Commerce agreement."
+  "paused": "Vouchers and bids are paused until your guarantor signs the Commerce account."
 }

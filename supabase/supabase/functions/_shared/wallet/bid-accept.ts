@@ -66,11 +66,11 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     return json({ ok: false, code: "needs_stripe", error: NEEDS_STRIPE_LINE }, 409);
   }
 
-  // A signature on the Commerce agreement is missing: a new owner's (MESITA-7108)
+  // A signature on the Commerce account is missing: a new owner's (MESITA-7108)
   // or the guarantor's (MESITA-7125). The purchase's own lock refuses it too,
   // as place_cap.
   if ((await placesAwaitingSignature(admin, [placeId])).has(placeId)) {
-    return json({ ok: false, code: "needs_agreement", error: "A signature on the Commerce agreement is missing. The owner finishes it in Commerce first." }, 409);
+    return json({ ok: false, code: "needs_agreement", error: "A signature on the Commerce account is missing. The owner finishes it in Commerce first." }, 409);
   }
 
   const { data, error } = await admin.rpc("wallet_bid_accept_open", {

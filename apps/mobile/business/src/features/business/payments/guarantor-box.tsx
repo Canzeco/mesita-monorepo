@@ -12,7 +12,7 @@ import { guarantorSays, type Guarantor } from "./guarantor";
 import { attempt } from "./rules";
 
 // THE GUARANTOR (MESITA-7125, web-business payments/Guarantor): the person who
-// signs the Commerce agreement beside the owner, when its text asks for one; null
+// signs the Commerce account beside the owner, when its text asks for one; null
 // until then, and nothing here shows. The owner makes the link and sends it
 // from the phone's share sheet. The server answers it once, so this screen
 // keeps it while it is open; after that only a new one can be made, and the

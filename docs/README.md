@@ -50,7 +50,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 - [Bids](bids/README.md): Bid Credits.
 - [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
 - [Gifts](gifts/README.md): sending credit to a friend.
-- [Credit lines](credit-lines/README.md): the Commerce agreement, credit lines, capacity.
+- [Credit lines](credit-lines/README.md): the Commerce account, credit lines, capacity.
 - [Stripe Connect](stripe-connect/README.md): how a place connects to Stripe.
 - [Disputes and refunds](disputes-and-refunds/README.md): card disputes, and why Mesita makes no refunds.
 - [Closure](closure/README.md): how a place stops.

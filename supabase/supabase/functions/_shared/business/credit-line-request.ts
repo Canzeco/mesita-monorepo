@@ -1,7 +1,7 @@
 // A place's credit line request (MESITA-5409).
 //
 // MESITA-6751 (Pato, MESITA-6702): the request carries no signature; the
-// Commerce agreement is the one signature. The rate, the local amount and the
+// Commerce account is the one signature. The rate, the local amount and the
 // terms version stored here are the preview the owner read when asking; the
 // owner fixes them at acceptance, after Mesita approves
 // (credit-line-accept.ts), and only then is the line live. While an approved
@@ -10,13 +10,13 @@
 // The order is fixed: the request_id replay first (a replay returns the
 // stored line; a changed payload is request_id_conflict), then the
 // questionnaire, owner, Stripe,
-// the Commerce agreement, catalog, size order, currency, one pending, the terms version, and
+// the Commerce account, catalog, size order, currency, one pending, the terms version, and
 // the rate last. Pure
 // over its deps so every guard is tested without a database
 // (credit-line-request.test.ts).
 //
 // MESITA-5577 (Genesis A1): the onboarding order is the server's. Stripe and
-// the Commerce agreement are the place's onboarding state (onboarding-state.ts),
+// the Commerce account are the place's onboarding state (onboarding-state.ts),
 // read by the caller; a request before the signature is needs_contract.
 //
 // MESITA-5598 (Genesis A3): a request carries the questionnaire's answers
@@ -168,7 +168,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!checked.ok) return fail("bad_questionnaire", checked.error, { field: checked.field, reason: checked.reason });
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
-  if (!deps.contractSigned) return fail("needs_contract", "Sign the Commerce agreement first");
+  if (!deps.contractSigned) return fail("needs_contract", "Sign the Commerce account first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", NOT_IN_CATALOG_SENTENCE);
   const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
   if (!size.open) {

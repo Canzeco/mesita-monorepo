@@ -156,7 +156,7 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
 };
 
 // Who answers for the account with the company (MESITA-7125): shown only once
-// a Commerce agreement text asked for one.
+// the Commerce account terms asked for one.
 const guarantors = (l: AdminCreditLine) =>
   l.guarantors?.length
     ? group(

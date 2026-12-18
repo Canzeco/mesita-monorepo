@@ -1,4 +1,4 @@
--- MESITA-6197 — a signed credit line and a signed Commerce agreement
+-- MESITA-6197 — a signed credit line and a signed Commerce account
 -- survive a place delete: the foreign keys restrict, a BEFORE DELETE and a
 -- BEFORE TRUNCATE trigger refuse outside mesita.reset, and admin_reset_database
 -- still empties both. One transaction that rolls back.
@@ -49,7 +49,7 @@ select throws_ok(
   '55000', null, 'a DELETE of a signed credit line raises');
 select throws_ok(
   $$delete from public.loyalty_cards_contracts where id = '00000000-0000-4000-8000-0000000d6197'$$,
-  '55000', null, 'a DELETE of a signed Commerce agreement raises');
+  '55000', null, 'a DELETE of a signed Commerce account raises');
 select throws_ok(
   $$delete from public.places where id = '00000000-0000-4000-8000-000000016197'$$,
   '23503', null, 'a place with signatures cannot be deleted');

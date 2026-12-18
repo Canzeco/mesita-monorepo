@@ -356,11 +356,11 @@ Deno.test("request: guards answer their codes, in order", async () => {
   assertEquals(await code(deps({ isOwner: false })), "not_owner");
   assertEquals(await code(deps({ stripeCharging: false })), "stripe_not_charging");
   assertEquals(await code(deps({ isOwner: false, stripeCharging: false })), "not_owner", "owner is checked before Stripe");
-  // MESITA-5577: the Commerce agreement, after Stripe and before every later guard.
+  // MESITA-5577: the Commerce account, after Stripe and before every later guard.
   assertEquals(await code(deps({ contractSigned: false })), "needs_contract");
-  assertEquals(await code(deps({ isOwner: false, contractSigned: false })), "not_owner", "owner is checked before the Commerce agreement");
-  assertEquals(await code(deps({ stripeCharging: false, contractSigned: false })), "stripe_not_charging", "Stripe is checked before the Commerce agreement");
-  assertEquals(await code(deps({ contractSigned: false }), { ...ask, usd_cents: 500_000 }), "needs_contract", "the Commerce agreement is checked before the catalog");
+  assertEquals(await code(deps({ isOwner: false, contractSigned: false })), "not_owner", "owner is checked before the Commerce account");
+  assertEquals(await code(deps({ stripeCharging: false, contractSigned: false })), "stripe_not_charging", "Stripe is checked before the Commerce account");
+  assertEquals(await code(deps({ contractSigned: false }), { ...ask, usd_cents: 500_000 }), "needs_contract", "the Commerce account is checked before the catalog");
   assertEquals(await code(deps({ contractSigned: false, currency: "COP" })), "needs_contract", "and before the currency");
   assertEquals(await code(deps({ contractSigned: false, pending: () => Promise.resolve(row()) })), "needs_contract", "and before the pending request");
   assertEquals(await code(deps(), { ...ask, usd_cents: 500_000 }), "amount_not_in_catalog");
@@ -381,7 +381,7 @@ Deno.test("request: Stripe charging and no current signature is needs_contract, 
     rate: () => (later++, Promise.resolve({ ok: true, quote: "MXN", rate: "18.00000000", rate_date: "2026-12-02", source: "ecb" })),
   });
   const r = await requestCreditLine(d, ask);
-  assertEquals(r, { ok: false, code: "needs_contract", error: "Sign the Commerce agreement first" });
+  assertEquals(r, { ok: false, code: "needs_contract", error: "Sign the Commerce account first" });
   assertEquals([later, d.inserted.length], [0, 0]);
   assertEquals(CREDIT_LINE_ERRORS.needs_contract, { status: 409, retryable: false });
 });

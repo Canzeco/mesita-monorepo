@@ -114,7 +114,7 @@ export function AgreementRow({
   const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at, undefined, language) : null;
   return (
     <li id="loyalty-cards-agreement" className={ACCOUNT_ROW} data-place-state="loyalty_cards_contract">
-      <span className={LABEL}>Commerce agreement</span>
+      <span className={LABEL}>Commerce account</span>
       <div className="min-w-0">
         <p className="break-words">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
         {date ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem] tabular-nums">{date}</p> : null}
@@ -276,7 +276,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-signed-agreement-title" className="text-base font-semibold">
-          Commerce agreement
+          Commerce account
         </h2>
         <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
           {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}

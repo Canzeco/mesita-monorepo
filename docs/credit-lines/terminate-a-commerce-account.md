@@ -35,7 +35,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 
 ## After the end
 
-- **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Commerce agreement, connecting or confirming Stripe, asking for or accepting a credit line, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
+- **Nothing sells or spends.** Vouchers, bids and Pay Bill (cash included) answer what they answer for a place Mesita switched off. Signing the Commerce account, connecting or confirming Stripe, asking for or accepting a credit line, adding the place's card to a wallet, sending a bill, accepting one and sending a gift answer 409 `commerce_account_terminated` with a plain sentence.
 - **The guest's credit is locked.** It is in no balance and spends nowhere. `consumer-wallet-get` answers it apart, as `locked: { amount_cents, since, refund_ids }` on the place's balance, from the refunds not yet sent. The phone shows the place's card with the amount, a lock, and "The restaurant's account ended, so this credit is locked. Mesita pays you when the restaurant pays Mesita." **See your Refund** opens [the Refund ticket](../tickets/refund.md).
 - **The place sees what it owes.** Business › Commerce becomes one card: "This Commerce account ended", the date, the amount owed, and how to [pay it](pay-the-debt.md).
 - **Staff see it** on All places: the account's number and state, when it ended, what it owes and its payment, with **Record a transfer** and **Collection** ([In collection](collection.md)).
@@ -52,7 +52,7 @@ The refunds always sum to the debt. If the payment is later refunded or disputed
 
 ## The next account, and deleting
 
-Only staff open another account, and only once this one is Settled ([Commerce accounts](commerce-accounts.md#opening-another-account)); opening it turns Mesita's two switches back on. A place that ever signed a Commerce agreement is never deleted, paid or not: it is closed and hidden ([Closing a place](../closure/closure.md#deleting-a-closed-place)).
+Only staff open another account, and only once this one is Settled ([Commerce accounts](commerce-accounts.md#opening-another-account)); opening it turns Mesita's two switches back on. A place that ever signed a Commerce account is never deleted, paid or not: it is closed and hidden ([Closing a place](../closure/closure.md#deleting-a-closed-place)).
 
 A guest who deletes their account while Mesita still has to pay them is warned first ([Closing an account](../consumers/closing-an-account.md)).
 

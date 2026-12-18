@@ -2,7 +2,7 @@
 
 // Commerce › Account once the place is onboarded (MESITA-7230): the accounts its
 // three steps opened, in one box (./AccountsCard): the Stripe account, the
-// Commerce agreement and the credit lines. Before that, Account is the steps
+// Commerce account and the credit lines. Before that, Account is the steps
 // themselves (./OnboardingView). Stripe's way back lands here.
 
 import { useState } from "react";

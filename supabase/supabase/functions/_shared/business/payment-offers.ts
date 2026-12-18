@@ -6,8 +6,8 @@ import { type ContractView } from "./payments-terms.ts";
 import { type StripeState } from "./payments-stripe-state.ts";
 
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
-const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Commerce agreement first." };
-const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Commerce agreement has new terms: sign the new version." };
+const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Commerce account first." };
+const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Commerce account has new terms: sign the new version." };
 const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
 /** MESITA-5145: the loyalty_cards guard's `cashback_off:`. */
 const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };

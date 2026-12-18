@@ -15,7 +15,7 @@ type Rows = {
   accountError?: Err;
   contract?: { signed_at: string; terms_version: string } | null;
   contractError?: Err;
-  /** The newest stored Commerce agreement version (MESITA-5709); default the seed. */
+  /** The newest stored Commerce account terms version (MESITA-5709); default the seed. */
   terms?: Awaited<ReturnType<typeof storedTerms>>;
   /** Approved, not-ended lines in the place's currency, by livemode. */
   lines?: { livemode: boolean }[];

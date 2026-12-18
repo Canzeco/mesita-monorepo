@@ -28,7 +28,7 @@ The removed person can be invited again, or claim the place again through [Verif
 
 ## Handing the place over
 
-`business-owner-transfer` with `{ place_id, manager_id }`, owner or staff only. It calls `place_transfer_owner`, which under the lock checks that `manager_id` is a live editor or viewer of this place (else 409 `not_an_editor`, "Only a member of the team can become the owner"), turns the current owner into an editor, then makes the chosen member the owner. The old owner keeps their seat as an editor. The new owner now holds the team and the money. Card payments and credit sales pause until the new owner confirms or connects Stripe and signs the Commerce agreement ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); the same holds for every other way a place changes owner. Audit action `owner_transfer`.
+`business-owner-transfer` with `{ place_id, manager_id }`, owner or staff only. It calls `place_transfer_owner`, which under the lock checks that `manager_id` is a live editor or viewer of this place (else 409 `not_an_editor`, "Only a member of the team can become the owner"), turns the current owner into an editor, then makes the chosen member the owner. The old owner keeps their seat as an editor. The new owner now holds the team and the money. Card payments and credit sales pause until the new owner confirms or connects Stripe and signs the Commerce account ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); the same holds for every other way a place changes owner. Audit action `owner_transfer`.
 
 ## Leaving
 

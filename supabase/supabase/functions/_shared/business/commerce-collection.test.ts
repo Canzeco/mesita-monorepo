@@ -56,7 +56,7 @@ Deno.test("the debt, its guests as a number, and what is not set or not signed",
   for (const said of ["66,000.00 MXN", "<td class=\"num\">41</td>", "PRO010101AA1", "abc123", "Not set", "Not paid"]) assertStringIncludes(en.html, said);
   assertEquals(en.filename, "case-file-fogon-img-src-x-onerror-alert-1-1-2026-12-16.html");
   const bare = caseFile({ ...DATA, guarantor: null, contract: null, company: null, notices: [], payments: [], collection: [] }, "en").html;
-  for (const said of ["No guarantor signed", "No signature of the Commerce agreement", "Nobody has tried to pay", "Never sent to collection"]) assertStringIncludes(bare, said);
+  for (const said of ["No guarantor signed", "No signature of the Commerce account", "Nobody has tried to pay", "Never sent to collection"]) assertStringIncludes(bare, said);
 });
 
 function staff(answers: Record<string, unknown>) {

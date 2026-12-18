@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-guarantor-sign
 //
-// MESITA-7125: a person signs a place's Commerce agreement as its guarantor. They
+// MESITA-7125: a person signs a place's Commerce account as its guarantor. They
 // are signed in to Mesita; the phone kept with the signature is the one they
 // proved with a code, read from their account, never from the body. The
 // signature keeps the typed legal name, the phone, the email if given, the

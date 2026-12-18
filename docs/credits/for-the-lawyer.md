@@ -15,8 +15,8 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 - **The place is the seller.** Every guest charge (a voucher, a card bill, an accepted bid) is a direct charge on the place's own Stripe account. The place is the merchant of record (Pato, 2026-12-11, MESITA-6459). The guest's money lands with the place; Mesita never receives or holds it.
 - **Prepayments.** A guest buys credit at one place in advance: a voucher (Small MX$200 +10% bonus, Big MX$2,000 +20%, [Vouchers](../vouchers/README.md)) or an accepted bid, an offer the guest makes and the place accepts ([Bids](../bids/README.md)). There is no cashback and no money off the bill. A bill can also be paid by card through Mesita where the place switched it on ([Pay bill](../pay-bill/README.md)).
 - **"Discounts" button.** A place's card on Home shows it while it sells a voucher. It leads only to buying one; the "discount" is the bonus credit.
-- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, as the owner's signed Commerce agreement says ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-agreement.md)).
-- **Credit lines.** Mesita caps how much credit a place may owe its guests. The owner signs the Commerce agreement once (the master contract, in the app, no DocuSign); it brings one line of US$10,000 for that place. Asking for more is switched off ([Credit lines](../credit-lines/README.md)).
+- **Credit is the place's debt.** Credit is spendable only at that place, at the table, through the waiter. It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (an append-only ledger); the debt is the place's, as the owner's signed Commerce account says ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
+- **Credit lines.** Mesita caps how much credit a place may owe its guests. The owner signs the Commerce account once (the master contract, in the app, no DocuSign); it brings one line of US$10,000 for that place. Asking for more is switched off ([Credit lines](../credit-lines/README.md)).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link, still spendable only there. It is on in live mode since 2026-12-17, with this list open ([Gifts](../gifts/README.md)).
 - **Mesita's fee** ([Mesita's fee](../pricing/mesitas-fee.md)). 5% of a voucher's price, 5% of the card part of a bill paid by card through Mesita (never the tip, never the part paid with credit), 10% of an accepted bid's price (the sale Mesita brought); never of the bonus. It is taken at the charge: Stripe splits it off as Mesita's application fee, the place receives the rest at once, and in Mesita's model Mesita pays Stripe's card fee. Example: on a MX$200 voucher the place gets MX$190 and Mesita MX$10. The fee is switched off today until a live test passes: on 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican account. Until then the place keeps the whole price.
 - **What a place pays Mesita directly.** Adding a place Mesita does not list yet: US$20, one time, or nothing more when it is added with Premier ([The paid add](../creation/paid-add.md)). Premier, a visibility plan: US$200 for one year, paid once, never renewing ([Pricing](../pricing/README.md)). Both are charged on Mesita's own Stripe account.
@@ -52,9 +52,9 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 
 **E. The place's agreement**
 
-13. **Closure.** The Commerce agreement has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not what the place must do about it when it closes. What must it say? Does Mesita have any duty to the guests of a closed place, such as telling them or helping them claim?
-14. **The first places.** Can the first places run on the Commerce agreement as signed in the app, with no DocuSign? What else must the agreement with the place say?
-15. **One signature, one click per line** (MESITA-6703, MESITA-7239). The owner signs the Commerce agreement once, and it brings US$10,000 of credit at once, with no review by Mesita. Is the signature alone enough for that? Each later credit line is accepted with one recorded click, no new signature. The click stores the amount, its value in pesos, the exchange rate and its date, the person, the time, the IP address, the user agent and the version of the credit line terms. Is that legally enough in Mexico and in the US? If not, what does each line need (a signature, a notice, a different text)?
+13. **Closure.** The Commerce account has no closure clause. It says the guests' credit is the place's debt and that credit already sold stays owed and honoured, but not what the place must do about it when it closes. What must it say? Does Mesita have any duty to the guests of a closed place, such as telling them or helping them claim?
+14. **The first places.** Can the first places run on the Commerce account as signed in the app, with no DocuSign? What else must the agreement with the place say?
+15. **One signature, one click per line** (MESITA-6703, MESITA-7239). The owner signs the Commerce account once, and it brings US$10,000 of credit at once, with no review by Mesita. Is the signature alone enough for that? Each later credit line is accepted with one recorded click, no new signature. The click stores the amount, its value in pesos, the exchange rate and its date, the person, the time, the IP address, the user agent and the version of the credit line terms. Is that legally enough in Mexico and in the US? If not, what does each line need (a signature, a notice, a different text)?
 
 **F. Mesita's own income**
 
@@ -68,11 +68,11 @@ The brief Pato forwards to a Mexican lawyer about Mesita's money (MESITA-3274): 
 ## What we need back
 
 - A written answer under each number, 1 to 18 (19 to 42 in the second text): yes or no first, then what to change.
-- The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Commerce agreement (13, 14, 15).
+- The exact wording to use where a text is wrong: the checkout lines (10), the guest terms (4, 5, 6), the privacy notice (12), the Commerce account (13, 14, 15).
 - Every registration, license or tax step Canzeco or a place must take (1, 9, 16, 17), with a deadline and whether it blocks selling now.
 - Which answers block what already runs: those come first.
-- On request: the Commerce agreement text, the credit line terms and screenshots.
+- On request: the Commerce account terms, the credit line terms and screenshots.
 
 ## Answers
 
-None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Commerce agreement text, the credit line acceptance, sending in live mode, Closure, referral terms).
+None yet. When Pato pastes the lawyer's answers on MESITA-3274, an agent writes each one here under its number, with the date, and changes the topics it touches (the checkout copy, the Commerce account terms, the credit line acceptance, sending in live mode, Closure, referral terms).

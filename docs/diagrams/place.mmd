@@ -9,7 +9,7 @@ flowchart TD
   B -->|"the first build ends, about 2 minutes"| L["Live: guests see it"]
   L -->|"someone proves they run it"| O["Owned"]
   subgraph CA["Its Commerce account, one open at a time"]
-    C["Commerce agreement signed"] -->|"connects Stripe"| S["Can charge cards"]
+    C["Commerce account signed"] -->|"connects Stripe"| S["Can charge cards"]
     S -->|"US$10,000 of credit opens, and the owner turns vouchers on"| V["Sells vouchers"]
     V -.->|"the place changes owner"| N["New owner: card sales paused"]
     N -->|"keeps or connects Stripe, and signs"| V
@@ -20,5 +20,5 @@ flowchart TD
   D -->|"a person enables it"| L
   L -.->|"Mesita closes it"| X["Closed: hidden, sells nothing"]
   D -.->|"Mesita closes it"| X
-  X -->|"it never signed a Commerce agreement"| A["Deleted: archived for good"]
+  X -->|"it never signed a Commerce account"| A["Deleted: archived for good"]
   X -.->|"Mesita reopens it"| D

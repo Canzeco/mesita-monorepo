@@ -7,7 +7,7 @@ How a place's offers go on and off: the owner's switches in Business › Commerc
 Business › Commerce (`/places/<id>/payments`, `payments/CommercePage.tsx` in `apps/web-business`, and the phone's Business side) has two sub-pages, Account · Payments ([Commerce](../business-app/payments.md#account-and-payments)). Where the offers stand is read on the server every time:
 
 - **The steps**, until the place is onboarded (`OnboardingView.tsx`): a "How it works" card that shows the vouchers as the server's catalog prices them in the place's currency, Mesita's fee and the bonus wait, then the steps: Accept the terms (with US$10,000 of credit), Connect Stripe, Turn on Commerce. Each step's state and lock is the server's (`onboarding` in `business-place-get`).
-- **The switches**, once it is, on Payments (`PaymentsPanel.tsx`): the Switches table, then an Activity banner that links to Activity and Payouts (`ActivityBanner.tsx`). The accounts behind them (`AccountsCard.tsx`: the Stripe account, the Commerce agreement, the credit line and its lines table) are on Account. The page draws no numbers: the fee breakdown has no screen ([Credits › The fee breakdown](../credits/fee-breakdown.md)).
+- **The switches**, once it is, on Payments (`PaymentsPanel.tsx`): the Switches table, then an Activity banner that links to Activity and Payouts (`ActivityBanner.tsx`). The accounts behind them (`AccountsCard.tsx`: the Stripe account, the Commerce account, the credit line and its lines table) are on Account. The page draws no numbers: the fee breakdown has no screen ([Credits › The fee breakdown](../credits/fee-breakdown.md)).
 
 "Onboarded" is one rule, `placeOnboarded` (`apps/web-business/src/lib/onboarding.ts`): the place has ever held a live credit line in its own currency (`ever_approved_line`). That is stricter on purpose than the two conditions that unlock the voucher switches: without a live line the vouchers stay paused (`no_line`), so a place whose line Mesita ended sells nothing. The rule is one-way (a line that ends, or Stripe that stops charging, never sends a place back to the steps), and a read the server could not answer counts as onboarded, so a failed read never hides the switches. No flag decides it. When the line goes live the page refreshes and the server draws the switches.
 
@@ -17,7 +17,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 
 | Key | What it is | Gate |
 | --- | --- | --- |
-| `voucher_200`, `voucher_5000` | Small and Big | On needs the Commerce agreement signed at the current terms version (409 `needs_contract`, "Sign the Commerce agreement first." or "The Commerce agreement has new terms: sign the new version.") and the Stripe account charging (409 `needs_stripe`). On also sets Accept Stripe Payments on. |
+| `voucher_200`, `voucher_5000` | Small and Big | On needs the Commerce account signed at the current terms version (409 `needs_contract`, "Sign the Commerce account first." or "The Commerce account has new terms: sign the new version.") and the Stripe account charging (409 `needs_stripe`). On also sets Accept Stripe Payments on. |
 | `cash_payments` | Pay Bill: guests pay the bill at the table through Mesita | Off refuses a new bill at the place (`service-bill-open` 409 `pay_off`). On is refused while Mesita holds Pay Bill off (409 `pay_off_by_mesita`). Whatever the switch says, Pay Bill waits for an active Commerce account ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). |
 | `pay_cards` | Mesita Payments: Pay Bill by card | On needs the Stripe account charging. |
 | `stripe_payments` | Accept Stripe Payments | Off is refused while any offer is on (409 `offers_on`). |
@@ -33,7 +33,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 
 The two vouchers are rows of Commerce › Payments › Switches (`SwitchesTable.tsx`), between Bill and Bid: Voucher - Small and Voucher - Big, each with its green mark, the bonus as a green chip by the name, one paragraph built from the server's split (catalog `fee_cents` / `place_cents`): "The guest pays MX$2,000 now. You receive MX$1,900 now, after Mesita's 5% (MX$100). Mesita pays the card fee. You owe them MX$2,400 to spend at your place. The credit never expires." (without the split, the shorter "The guest pays MX$2,000 now. You owe them MX$2,400 to spend at your place. The credit never expires."), Mesita's fee from the server (`fee_rates`) and the switch. Bill and Bid say the same of their own fee. A voucher that is off is never hidden.
 
-When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once this place has a live credit line." with a link to the Commerce agreement; with `limit`, the used-up line. The page's sentences read in English and Spanish (`offers.*` in the web-business catalogs).
+When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once this place has a live credit line." with a link to the Commerce account; with `limit`, the used-up line. The page's sentences read in English and Spanish (`offers.*` in the web-business catalogs).
 
 ## Mesita's override
 

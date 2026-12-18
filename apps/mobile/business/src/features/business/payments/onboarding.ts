@@ -49,7 +49,7 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
 export const SETUP_STEPS = [
   { key: "stripe", title: "Create Stripe account" },
   { key: "credits", title: "Open your Credits account" },
-  // MESITA-7125: shown only while the Commerce agreement's text asks for one.
+  // MESITA-7125: shown only while the Commerce account's terms ask for one.
   { key: "guarantor", title: "Your guarantor signs" },
   { key: "payments", title: "Turn on payments" },
 ] as const;
@@ -59,7 +59,7 @@ export type Three = Record<StepKey, StepStatus>;
 const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
 
 /** The three steps from the server's facts (web OnboardingView, MESITA-6736):
- *  step 2 is the Commerce agreement and the credit line together, done when a
+ *  step 2 is the Commerce account and the credit line together, done when a
  *  line is approved; step 3 has nothing to do here. */
 export function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
   const credits: StepStatus =

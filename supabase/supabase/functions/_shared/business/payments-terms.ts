@@ -1,10 +1,10 @@
-// Business › Payments: the Commerce agreement, its stored versions and a
+// Business › Payments: the Commerce account, its stored versions and a
 // place's live signature (MESITA-3589, MESITA-5709). Split from payments.ts (MESITA-7042).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
-/** The place's credits agreement (MESITA-3589), "the Commerce agreement".
+/** The place's credits agreement (MESITA-3589), "the Commerce account".
  *  v2, `package-2026-11` (Pato, gate uc2a, MESITA-5134): Mesita sets one
  *  package for every place, within ceilings (each voucher bonus at most
  *  +50 %, cashback at most 10 %, the cashback_defaults CHECKs); a change
@@ -103,7 +103,7 @@ export async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-/** The current Commerce agreement text (MESITA-5709): the newest stored
+/** The current Commerce account terms (MESITA-5709): the newest stored
  *  version. `sha256` is the stored one, which the table checks against
  *  `text`. */
 export type CreditAccountTerms = { version: string; text: string; sha256: string };
