@@ -79,9 +79,6 @@ export function placeCreateOptions(placeCents: number): PlaceCreateOption[] {
   }];
 }
 
-/** How the plan is sold: a one-time year, or (MESITA-6466) a yearly subscription. */
-export type PlanMode = "pack" | "subscription";
-
 /** The start body's `plan`: missing is 0; anything but 0 is null. Premier
  *  (1) is no longer sold with an add (MESITA-7219); Max left in MESITA-6696. */
 export function parsePlan(raw: unknown): PlanTier | null {
@@ -152,11 +149,6 @@ export type PlaceCreateRow = {
   discount_cents?: number;
   /** MESITA-6390: the add flow (funnel_events.flow_id) this payment belongs to. */
   funnel_flow_id?: string | null;
-  /** MESITA-6466: always `pack` (the subscription mode left, MESITA-7312);
-   *  the column drops with the schema (MESITA-7304). */
-  plan_mode?: PlanMode;
-  /** Never set since MESITA-7312; drops with the schema. */
-  stripe_subscription_id?: string | null;
   /** MESITA-6630: true only for a row the anonymous door opened
    *  (place_create_open p_anonymous); a deleted guest's row stays false. */
   anonymous?: boolean;
