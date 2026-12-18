@@ -46,5 +46,5 @@ One key of `app_config.feature_flags` decides what a door sells: `genesis_premie
 ## The level
 
 - `places.premier_tier` (0 · 1 · 2) is the running one-time year in `place_manual_premier` (old Max days before Premier); nothing else grants a level ([Premier subscriptions](subscriptions.md)).
-- `place_premier_recompute(place_id)` is its only writer. It is called by the `place_manual_premier` trigger, by every subscription row transition, and by `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 minutes, over every place with a level, a year that just started, or a live subscription row). Never by hand and never by the webhook.
+- `place_premier_recompute(place_id)` is its only writer. It is called by the `place_manual_premier` trigger and by `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 minutes, over every place with a level or a year that just started). Never by hand and never by the webhook.
 - **Stored names.** The wire key is still `boost_tier` (`PLACE_DB_COLUMN` maps it), and `_shared/premier/boost.ts` keeps the old name. Tables and two EFs say refill: `premier_refill_purchases`, `consumer-premier-refill-start`, `consumer-premier-refill-get`. The rest say Premier: `business-premier-get`, `business-premier-start`, `cron-premier-sync` (pg_cron `sync-premier`). Premier has no codes of its own.
