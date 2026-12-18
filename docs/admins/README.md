@@ -13,6 +13,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Multiple Places (`/manage-multiple`): find places on Google or Mesita and create, refresh, show, hide or archive them in bulk. [Places](places.md)
 - Single Place (`/manage-single`): find one place by name or Google Place ID, then create, enrich or open it. [Places](places.md)
 - Consumers (`/consumers`): every guest account. [Commerce and People](credit-lines-and-people.md)
+- Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Commerce and People](credit-lines-and-people.md)
 - Managers (`/managers`): everyone who runs a place on Mesita Business. [Commerce and People](credit-lines-and-people.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
 

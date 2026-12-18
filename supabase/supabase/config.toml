@@ -871,6 +871,10 @@ verify_jwt = true
 [functions.admin-members-list]
 verify_jwt = true
 
+# Admin › Objects › Commerces (MESITA-7368).
+[functions.admin-commerces-list]
+verify_jwt = true
+
 # Admin › Security (MESITA-4899).
 [functions.admin-security-list]
 verify_jwt = true
