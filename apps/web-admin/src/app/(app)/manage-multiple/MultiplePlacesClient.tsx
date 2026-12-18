@@ -20,9 +20,9 @@ import { ActionBar } from "./ActionBar";
 import type { BatchRow } from "./batch-throw";
 import { GoogleForm, type GoogleQuery } from "./GoogleForm";
 import { MAX_GOOGLE_PLACE_IDS, parseGooglePlaceIds } from "./google-place-ids";
-import { googleRow, listCsv, pastedRow, type ListRow } from "./list-rows";
+import { googleRow, listCsv, pastedRow, placeWord, type ListRow } from "./list-rows";
 import { pageOf } from "./mesita-search-page";
-import type { CrenupAction } from "./pipeline";
+import { planRun, type CrenupAction } from "./pipeline";
 import { PlacesTable } from "./PlacesTable";
 import { placesWord, runPlaces, runSummary } from "./run-places";
 import { useCatalog } from "./use-catalog";
@@ -81,9 +81,9 @@ export function MultiplePlacesClient() {
   const [running, setRunning] = useState<CrenupAction | null>(null);
   const [results, setResults] = useState<Record<string, BatchRow>>({});
   const [summary, setSummary] = useState<string | null>(null);
-  /** Every place a run took since the box last changed, so the next run of
-   *  250 moves on instead of taking the same ones. */
-  const [ran, setRan] = useState<ReadonlySet<string>>(NONE);
+  /** The last action and every place it took since the box changed, so the
+   *  next run of 250 moves on instead of taking the same ones. */
+  const [ran, setRan] = useState<{ action: CrenupAction; keys: ReadonlySet<string> } | null>(null);
   const [copyNote, setCopyNote] = useState<string | null>(null);
 
   useEffect(
@@ -116,9 +116,10 @@ export function MultiplePlacesClient() {
   );
   const view = pageOf(rows, page);
 
-  // One run takes 250 at most: the first 250 no run has taken yet.
-  const waiting = rows.filter((r) => !ran.has(r.key));
-  const batch = (waiting.length > 0 ? waiting : rows).slice(0, MAX_GOOGLE_PLACE_IDS);
+  // One run takes 250 at most: the first 250 this action has not taken yet.
+  const ranBy = (action: CrenupAction) => (ran?.action === action ? ran.keys : NONE);
+  const plan = (action: CrenupAction) => planRun(action, rows, placeWord, ranBy(action), MAX_GOOGLE_PLACE_IDS);
+  const left = ran ? rows.filter((r) => !ran.keys.has(r.key)).length : 0;
 
   const mesitaIds = useMemo(
     () => catalog.places.map((p) => p.google_place_id).filter((id): id is string => Boolean(id)),
@@ -143,7 +144,7 @@ export function MultiplePlacesClient() {
     setPage(1);
     setResults({});
     setSummary(null);
-    setRan(NONE);
+    setRan(null);
     setCopyNote(null);
     setLookError(null);
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -199,20 +200,30 @@ export function MultiplePlacesClient() {
     setSearching(false);
   }
 
-  async function run(action: CrenupAction, targets: ListRow[]) {
+  async function run(action: CrenupAction) {
+    if (busy) return;
+    const { targets, refused } = plan(action);
     const runIds = targets.map((r) => r.googleId).filter((id): id is string => Boolean(id));
-    if (busy || runIds.length === 0) return;
+    const no: Record<string, BatchRow> = Object.fromEntries(
+      refused.map(({ row, why }) => [row.key, { state: "error" as const, name: row.name, error: why }]),
+    );
+    setCopyNote(null);
+    // No place can take it: nothing is sent, and every place says why.
+    if (runIds.length === 0) {
+      setResults((old) => ({ ...old, ...no }));
+      setSummary(runSummary(action, no));
+      return;
+    }
     setRunning(action);
     setSummary(null);
-    setCopyNote(null);
-    setResults((old) => ({ ...old, ...Object.fromEntries(runIds.map((id) => [id, { state: "running" as const }])) }));
+    setResults((old) => ({ ...old, ...no, ...Object.fromEntries(runIds.map((id) => [id, { state: "running" as const }])) }));
     const done = await runPlaces(action, runIds);
     // The states moved: read these places again before the bar unlocks.
     const after = await readHits(runIds);
     keep(after.hits);
     setResults((old) => ({ ...old, ...done }));
-    setSummary(runSummary(action, done) + (after.error ? " · states not refreshed" : ""));
-    setRan((s) => new Set([...s, ...runIds]));
+    setSummary(runSummary(action, { ...no, ...done }) + (after.error ? " · states not refreshed" : ""));
+    setRan({ action, keys: new Set([...ranBy(action), ...runIds, ...Object.keys(no)]) });
     setRunning(null);
   }
 
@@ -230,7 +241,6 @@ export function MultiplePlacesClient() {
   const failedIds = Object.keys(results).filter((id) => results[id].state === "error");
   const failedQueries = google?.queries.filter((q) => q.error !== null) ?? [];
   const emptyQueries = google?.queries.filter((q) => q.error === null && q.places.length === 0) ?? [];
-  const left = waiting.length - batch.length;
 
   return (
     <>
@@ -333,15 +343,16 @@ export function MultiplePlacesClient() {
 
         {rows.length > 0 ? (
           <div className="border-border bg-card sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 rounded-b-3xl border-t px-6 py-3">
-            <ActionBar picked={batch} running={running} onRun={(action, targets) => void run(action, targets)} onClear={() => change("")} />
+            <ActionBar count={rows.length} plan={plan} running={running} onRun={(action) => void run(action)} onClear={() => change("")} />
             <span className="flex w-full flex-wrap items-center gap-2 text-xs">
               <span className="text-muted-foreground tabular-nums" aria-live="polite">
-                {summary ??
-                  (rows.length > MAX_GOOGLE_PLACE_IDS
-                    ? `${rows.length} places, ${MAX_GOOGLE_PLACE_IDS} a run${left > 0 ? ` · ${left} after this run` : ""}`
+                {summary
+                  ? summary + (left > 0 ? ` · ${left} left for the next run` : "")
+                  : rows.length > MAX_GOOGLE_PLACE_IDS
+                    ? `${rows.length} places, ${MAX_GOOGLE_PLACE_IDS} a run`
                     : view.pages > 1
                       ? `${view.from} to ${view.to} of ${view.total}`
-                      : "")}
+                      : ""}
               </span>
               {view.pages > 1 ? (
                 <span className="flex gap-2">

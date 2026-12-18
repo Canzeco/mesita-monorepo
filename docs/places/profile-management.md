@@ -22,7 +22,7 @@ Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds
 
 ## Admin › Multiple Places
 
-`/manage-multiple` works on many places at once: one list, from Mesita, a Google search or pasted IDs, and one bar that runs Create, Fast Update, Deep Update, Rebuild, Enable, Disable or Delete on the places picked. Its header holds **Re-pick families** ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
+`/manage-multiple` works on many places at once: one list, from Mesita, a Google search or pasted IDs, and one bar that runs Create, Fast Update, Deep Update, Rebuild, Enable, Disable or Delete on the places in the box; a place that cannot take the action says why. Its header holds **Re-pick families** ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
 
 ## Settings › Places › Categories
 

@@ -12,25 +12,27 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 1. **Google Search** runs one search per line, with a number of results each and an optional country, through the app's `/api/bulk-search` route and `admin-places-discover`. Google Place IDs may be typed there too. Discovery's place rules apply, and the card says how many places it found, how many the rules removed, which searches found nothing and which failed. What it finds is added to the Actions box.
 2. **Mesita Search** is one button, **Select all**, with the count. It adds every place on Mesita to the Actions box. The catalogue loads through `admin-places-search`, 2,000 places per batch, up to 50 batches; if a batch fails the card keeps what it has and offers Retry from where it stopped. A place with no Google Place ID cannot be selected, since every write goes by that ID, and the card says how many those are.
-3. **Actions** holds the box of Google Place IDs, one per line, typed, pasted or from a CSV or TXT file. Under it, the places behind those IDs, 50 a page, then the bar. A typed ID is looked up before its row shows, so a place Mesita holds is never offered Create. An ID Mesita lacks that no Google search found shows as the bare ID: asking Google for its name is a paid call.
+3. **Actions** holds the box of Google Place IDs, one per line, typed, pasted or from a CSV or TXT file. Under it, the places behind those IDs, 50 a page, then the bar. A typed ID is looked up before its row shows, so a place Mesita holds is never created twice. An ID Mesita lacks that no Google search found shows as the bare ID: asking Google for its name is a paid call.
 
 **Each row** reads **one** state, the strongest first: Deleted, Closed ([Closing a place](../closure/closure.md)), Building, Disabled, Rebuilding, Live, or Not on Mesita. The last column says what the place has (Premier and the Place States that are on), or Google's rating for a place Google found. A name opens the place in Mesita Business. **Download CSV** takes every row; **Clear** empties the box.
 
-**The bar** offers what those places can take:
+**The bar** always shows the seven actions, in this order and in one color (Pato, 2026-12-18, MESITA-7408):
 
 - **Create**, for places not on Mesita (`admin-place-create`). It runs the whole paid pipeline: Google's facts and a quick profile, then the full build on Render. The place is **building** and hidden from guests until that build lands. Rules: [Creation](../creation/README.md).
 - **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Rebuild** (the whole build again, paid, only for places with no owner; `admin-place-enrich`), for places on Mesita. See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
 - **Enable** and **Disable** (`admin-place-listed-set`), which show or hide them from guests.
 - **Delete** (`admin-place-delete` sets `places.status` to `archived` through `place_archive`). The console has no undo.
 
-**Before a run.** Every action but Fast Update asks first, in the bar, naming the count and whether it is paid. Delete above 10 places also asks for the number typed. One run takes 250 places at most: with more in the box, each run takes the next 250 no run has taken, and the bar says how many are left. The guard is `mayRun` in `run-places.ts`, pinned by `pipeline.test.ts`.
+**An action a place cannot take is an error on that place**, and nothing is sent for it: Create on a place already on Mesita or deleted from it; any other action on one Mesita lacks or already deleted; Enable on one already enabled, closed or still building; Disable on one guests already do not see; Rebuild on one already rebuilding. The places that can take it run, and the question first says how many others cannot. When none can, nothing runs and no question is asked. The rule is `refusal` in `pipeline.ts`.
+
+**Before a run.** Every action but Fast Update asks first, in the bar, naming the count and whether it is paid. Delete above 10 places also asks for the number typed. One run takes 250 places at most: with more in the box, each run takes the next 250 that the same action has not taken, and the bar says how many are left. The guard is `mayRun` in `run-places.ts`, pinned by `pipeline.test.ts`.
 
 **How a run behaves.**
 
 - One run at a time: the whole card is locked until it ends.
 - Every write except Create first looks the places up again in one call, by exact Google Place ID.
 - One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it.
-- Each place then says what happened in its own row and its state is read again; The bar sums the run up and offers **Copy failed IDs**.
+- Each place then says what happened in its own row and its state is read again; the bar sums the run up and offers **Copy failed IDs**.
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
 - Settings › Places › Creation links to `/manage-multiple`; `?find=` is no longer read.
 
