@@ -1,6 +1,6 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Eight sections over seven jsonb columns on the public.app_config singleton
+// Seven sections over six jsonb columns on the public.app_config singleton
 // (money_config holds two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -45,11 +45,6 @@ import {
   readMoneySection,
   writeMoneySection,
 } from "./config-section-money.ts";
-import { pushSwitchesFrom } from "../notifications/policy.ts";
-import {
-  readNotificationsSection,
-  writeNotificationsSection,
-} from "./config-section-notifications.ts";
 import {
   readReservationsSection,
   writeReservationsSection,
@@ -94,16 +89,6 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: asIs,
     read: readReservationsSection,
     write: writeReservationsSection,
-  },
-  // Which events send a push (MESITA-5697): one switch per event type. Read
-  // names each event and its default; write merges per switch, refuses an
-  // unknown event type or a value that is not true or false, and requires
-  // `expectedUpdatedAt`.
-  notifications: {
-    column: "notifications_config",
-    normalize: pushSwitchesFrom,
-    read: readNotificationsSection,
-    write: writeNotificationsSection,
   },
   // Five keys of money_config (MESITA-5556): the buying pause, the pay
   // window, the express wallets and the two Pay Bill grace seconds. Write

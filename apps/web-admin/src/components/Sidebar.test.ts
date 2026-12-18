@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_NAV, ANALYSIS_NAV, DATABASE_NAV, OBJECTS_NAV, REVISIONS_NAV, SETTINGS_NAV } from "./Sidebar";
+import { ACTIVITY_NAV, ANALYSIS_NAV, OBJECTS_NAV, REVISIONS_NAV, SETTINGS_NAV } from "./Sidebar";
 
 const APP = join(__dirname, "..", "app", "(app)");
 
@@ -13,7 +13,6 @@ const RAILS = {
   Revisions: REVISIONS_NAV,
   Activity: ACTIVITY_NAV,
   Analysis: ANALYSIS_NAV,
-  Database: DATABASE_NAV,
 };
 
 describe.each(Object.entries(RAILS))("%s rail", (_name, rail) => {

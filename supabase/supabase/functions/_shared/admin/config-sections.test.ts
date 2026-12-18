@@ -39,20 +39,6 @@ const stampAfter = (n: number) => new Date(Date.parse(STAMP) + n * 1000).toISOSt
 
 type Row = Record<string, unknown>;
 
-/** The push switches with nothing stored (Genesis L3, MESITA-5697). */
-const PUSH_DEFAULTS = {
-  voucher_principal_credited: true,
-  bonus_credited: true,
-  bill_payment_completed: true,
-  reservation_made: true,
-  reservation_finished: true,
-  reservation_needs_answer: true,
-  bid_team: true,
-  bid_guest: true,
-  commerce_ended: true,
-  guest_payouts: true,
-};
-
 function seedRow(): Row {
   return {
     discovery_config: null,
@@ -220,19 +206,6 @@ const CASES: Record<string, SectionCase> = {
       expectedUpdatedAt: STAMP,
     },
     refuse: { status: 400, contains: "testCall must be an object" },
-  },
-
-  notifications: {
-    // One switch turned off. Only the saved switch is stored; the others
-    // keep reading their defaults.
-    valid: { config: { bonus_credited: false }, expectedUpdatedAt: STAMP },
-    assertSaved: (saved, row) => {
-      assertEquals(saved.config, { ...PUSH_DEFAULTS, bonus_credited: false });
-      assertEquals(row.notifications_config, { bonus_credited: false });
-    },
-    // Refused, never dropped: a switch for an event nothing sends.
-    invalid: { config: { place_liked: true }, expectedUpdatedAt: STAMP },
-    refuse: { status: 400, contains: 'unknown event type "place_liked"' },
   },
 
   money: {
@@ -529,103 +502,6 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
   assertEquals(bad.status, 400);
 });
 
-// ── MESITA-5697: the push switches ──────────────────────────────────────────
-
-Deno.test("notifications: with nothing stored the read answers the defaults and names every event", async () => {
-  for (const stored of [null, {}]) {
-    const row = seedRow();
-    row.notifications_config = stored;
-    const res = await readConfigSection(fakeAdmin(row), "notifications");
-    assertEquals(res.status, 200);
-    const read = await body(res);
-    assertEquals(read.config, PUSH_DEFAULTS);
-    assertEquals(read.updatedAt, STAMP);
-    const known = read.known as Array<{ name: string; label: string; default: boolean }>;
-    assertEquals(Object.fromEntries(known.map((k) => [k.name, k.default])), PUSH_DEFAULTS);
-    assert(known.every((k) => k.label.length > 0), "an event has no label");
-  }
-});
-
-Deno.test("notifications: one switch saved off is read back off and leaves the others; a later save keeps it", async () => {
-  const row = seedRow();
-  row.notifications_config = { bid_team: true, retired_event: true };
-  const admin = fakeAdmin(row);
-  const first = await writeConfigSection(
-    { admin, userId: USER, body: { config: { reservation_made: false }, expectedUpdatedAt: STAMP } },
-    "notifications",
-  );
-  assertEquals(first.status, 200);
-  const firstBody = await body(first);
-  assertEquals(firstBody.config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: true });
-  assertEquals(row.notifications_config, { reservation_made: false, bid_team: true });
-  assertEquals(row.updated_by, USER);
-  const read = await body(await readConfigSection(admin, "notifications"));
-  assertEquals(read.config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: true });
-  // A second save of another switch does not turn the first back on.
-  const second = await writeConfigSection(
-    { admin, userId: USER, body: { config: { bid_team: false }, expectedUpdatedAt: firstBody.updatedAt } },
-    "notifications",
-  );
-  assertEquals(second.status, 200);
-  assertEquals((await body(second)).config, { ...PUSH_DEFAULTS, reservation_made: false, bid_team: false });
-  assertEquals(row.notifications_config, { reservation_made: false, bid_team: false });
-});
-
-Deno.test("notifications: a save with no stamp or a stale stamp gets 409 config_conflict and writes nothing", async () => {
-  const row = seedRow();
-  row.notifications_config = { bid_team: true };
-  const admin = fakeAdmin(row);
-  const before = structuredClone(row);
-  for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }, { expectedUpdatedAt: "2026-09-08T00:00:00.000Z" }]) {
-    const res = await writeConfigSection(
-      { admin, userId: USER, body: { config: { bid_team: false }, ...stamp } },
-      "notifications",
-    );
-    assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
-    const refused = await body(res);
-    assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
-    assertEquals(row, before, `a save with ${JSON.stringify(stamp)} still wrote`);
-  }
-  // Two pages load the same stamp: the first save lands, the second is refused.
-  const first = await writeConfigSection(
-    { admin, userId: USER, body: { config: { bid_team: false }, expectedUpdatedAt: STAMP } },
-    "notifications",
-  );
-  assertEquals(first.status, 200);
-  const afterFirst = structuredClone(row);
-  const second = await writeConfigSection(
-    { admin, userId: USER, body: { config: { bonus_credited: false }, expectedUpdatedAt: STAMP } },
-    "notifications",
-  );
-  assertEquals(second.status, 409);
-  assertEquals(row, afterFirst);
-});
-
-Deno.test("notifications: an unknown event type, a non-boolean and a non-object are 400 and write nothing", async () => {
-  const row = seedRow();
-  const admin = fakeAdmin(row);
-  const before = structuredClone(row);
-  const bad: Array<[unknown, string]> = [
-    [{ place_liked: true }, 'unknown event type "place_liked"'],
-    // One good switch beside an unknown one: nothing lands.
-    [{ bid_team: true, likes: false }, 'unknown event type "likes"'],
-    [{ toString: true }, 'unknown event type "toString"'],
-    [{ bid_team: "yes" }, "bid_team must be true or false"],
-    [{ bonus_credited: null }, "bonus_credited must be true or false"],
-    [["bid_team"], "config must be an object"],
-    [null, "config must be an object"],
-  ];
-  for (const [config, message] of bad) {
-    const res = await writeConfigSection(
-      { admin, userId: USER, body: { config, expectedUpdatedAt: STAMP } },
-      "notifications",
-    );
-    assertEquals(res.status, 400, JSON.stringify(config));
-    assertStringIncludes(String((await body(res)).error), message);
-    assertEquals(row, before, `${JSON.stringify(config)} still wrote`);
-  }
-});
-
 // ── MESITA-5631: a discovery save with no stamp is refused, never written
 // blind; a stamp that is not a timestamp is 400 on every section that takes one
 
@@ -656,7 +532,6 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
 /** A save each section takes when its stamp is the row's: every section, since
  *  none writes without one (MESITA-5979). The enricher's knobs are flat. */
 const STAMPED_SAVES: Record<string, Row> = {
-  notifications: { config: { bid_team: true } },
   discovery: { config: { params: { mix: { adEvery: 9 } } } },
   money: { config: { buying_paused: true } },
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
