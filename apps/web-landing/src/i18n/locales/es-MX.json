@@ -243,7 +243,7 @@
     },
     "create": {
       "title": "Pon un lugar en Mesita.",
-      "steps": { "name": "Busca cualquier restaurante, café o bar.", "build": "Nuestra IA arma su página en minutos.", "find": "La gente cerca lo encuentra y va a comer." },
+      "steps": { "name": "Elige cualquier restaurante, café o bar.", "build": "Nuestra IA arma su página en minutos.", "find": "La gente cerca lo encuentra y va a comer." },
       "placeholder": "Restaurante, café o bar",
       "go": "Agregar",
       "results": {

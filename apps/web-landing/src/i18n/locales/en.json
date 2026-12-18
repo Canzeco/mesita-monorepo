@@ -243,7 +243,7 @@
     },
     "create": {
       "title": "Put a place on Mesita.",
-      "steps": { "name": "Search any restaurant, café or bar.", "build": "Our AI builds its full page in minutes.", "find": "Diners nearby find it and walk in." },
+      "steps": { "name": "Pick any restaurant, café or bar.", "build": "Our AI builds its full page in minutes.", "find": "Diners nearby find it and walk in." },
       "placeholder": "Restaurant, café or bar",
       "go": "Add",
       "results": {
@@ -255,7 +255,7 @@
       "choice": {
         "once": "one payment, no subscription",
         "createGets": {
-          "built": "Live on Mesita in about 2 minutes, built by AI from the web",
+          "built": "On Mesita in about 2 minutes, built by AI from the web",
           "facts": "A full page: photos, hours, reviews and prices",
           "map": "Guests nearby find it when they choose where to eat",
           "claim": "The owner can claim it for free in Mesita Business"
