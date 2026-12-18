@@ -12,7 +12,7 @@ import { guestAppLink } from "@/lib/app-return";
 //   /sign              307 to /consumer-app: Sign in is the download page (MESITA-6435)
 //   any other guest root (pay, wallet, me, reserve, reservation,
 //   reservations, saved, …)
-//                      the Consumer App page in the frame, with the same path in the
+//                      the For Consumers page in the frame, with the same path in the
 //                      app (mesita://…) for a phone that has it
 //   anything else      this site's 404
 //

@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
-import { AppWindow, CirclePlus, Compass, Gift, Smartphone } from "lucide-react";
+import { CirclePlus, Compass, Gift, Smartphone, Store } from "lucide-react";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
-// THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · Consumer App ·
-// Business Portal (Pato, MESITA-7264), with Referrals after Add while it is open (MESITA-7215). The
+// THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · For Consumers ·
+// For Businesses (Pato, MESITA-7384), with Referrals after Add while it is open (MESITA-7215). The
 // wide side bar draws the same list (shell/SideBar).
-// Consumer App opens /consumer-app, the page with Get the app's QR; the web
+// For Consumers opens /consumer-app, the page with Get the app's QR; the web
 // never signs anyone in.
 
 type NavItem = {
@@ -28,8 +28,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ? [{ href: routeHref("referrals"), Icon: Gift, labelKey: "guest.nav.referrals", tab: "referrals" } as const]
     : []),
   // Consumers and Businesses (MESITA-6984): the two apps' pages. A phone,
-  // because guests use the phone app; a webpage, because places use Mesita on
-  // the web (MESITA-7249).
+  // because guests use the phone app; a shop for the places (MESITA-7384).
   { href: routeHref("consumerApp"), Icon: Smartphone, labelKey: "guest.nav.consumerApp", tab: "consumerApp" },
-  { href: routeHref("businessPortal"), Icon: AppWindow, labelKey: "guest.nav.businessApp", tab: "businessPortal" },
+  { href: routeHref("businessPortal"), Icon: Store, labelKey: "guest.nav.businessApp", tab: "businessPortal" },
 ];

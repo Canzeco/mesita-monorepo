@@ -6,8 +6,8 @@
       "discover": "Discover",
       "referrals": "Referrals",
       "create": "Add",
-      "consumerApp": "Consumer App",
-      "businessApp": "Business Portal"
+      "consumerApp": "For Consumers",
+      "businessApp": "For Businesses"
     },
     "getApp": {
       "close": "Close",
@@ -201,14 +201,14 @@
       "forConsumers": "Mesita for Consumers",
       "forBusinesses": "Mesita for Businesses",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
-      "openPortal": "Go to Business Portal",
+      "openPortal": "Open Mesita for Businesses",
       "soonLine": "For iPhone and Android.",
       "listing": {
         "consumerFor": "For iPhone and Android.",
         "businessFor": "For iPhone, Android and the web.",
         "consumerHeader": "Download the app for iPhone and Android.",
         "businessHeader": "Download the app, or use it on the web.",
-        "businessWeb": "On the web, from any computer or phone.",
+        "businessWeb": "From any computer or phone.",
         "find": { "title": "Global Discovery", "line": "Every restaurant, café and bar near you, with photos and reviews." },
         "book": { "title": "Reservations Agent", "line": "Skip the phone call. Our AI phones the place and books your table." },
         "save": { "title": "Prepaid Discounts", "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend." },
