@@ -19,7 +19,7 @@
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
 // withdrawCreditLine, markDecisionsSeen for the read stamp (MESITA-5737) and
 // acceptCreditLineRow for the owner's acceptance (MESITA-6751, an RPC) and
-// includeCreditLineRow for the line the Credit Account brings (MESITA-7239, an
+// includeCreditLineRow for the line the Commerce agreement brings (MESITA-7239, an
 // RPC).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -72,14 +72,14 @@ export type CreditLineErrorCode =
 /** The sentence of commerce_account_terminated, for the owner and for staff. */
 export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated";
 /** The sentence of needs_guarantor, for the owner and for staff (MESITA-7125). */
-export const NEEDS_GUARANTOR = "The guarantor has not signed the Credit Account yet";
+export const NEEDS_GUARANTOR = "The guarantor has not signed the Commerce agreement yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
-  // MESITA-7239: the Credit Account brings its own US$10,000; asking for more
+  // MESITA-7239: the Commerce agreement brings its own US$10,000; asking for more
   // waits behind the flag credit_requests.
   requests_closed: { status: 409, retryable: false },
   stripe_not_charging: { status: 409, retryable: false },
-  // MESITA-5577: the Credit Account is not signed at the current terms version.
+  // MESITA-5577: the Commerce agreement is not signed at the current terms version.
   needs_contract: { status: 409, retryable: false },
   amount_not_in_catalog: { status: 400, retryable: false },
   // MESITA-5686: the size below this one was never approved for the place;
@@ -111,7 +111,7 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   bad_amount: { status: 400, retryable: false },
   // MESITA-7123: the line's (or the place's) Commerce account is terminated.
   commerce_account_terminated: { status: 409, retryable: false },
-  // MESITA-7125: the Credit Account's text asks for a guarantor and none has
+  // MESITA-7125: the Commerce agreement's text asks for a guarantor and none has
   // signed it beside the owner. No stored text asks for one today.
   needs_guarantor: { status: 409, retryable: false },
   bad_request: { status: 400, retryable: false },
@@ -266,7 +266,7 @@ export async function markDecisionsSeen(
 }
 
 // ── The owner accepts (MESITA-6751, Pato in MESITA-6702) ────────────────
-// The Credit Account is the one signature. After Mesita approves a request,
+// The Commerce agreement is the one signature. After Mesita approves a request,
 // the owner accepts the amount with one recorded click; the day's ECB rate,
 // the local amount and the terms version are fixed on the row at that click,
 // and only then is the line live (place_credit_line_accept, under the row
@@ -322,7 +322,7 @@ export async function acceptCreditLineRow(admin: SupabaseClient, w: AcceptWrite)
   return { ok: false, code, ...(typeof r.status === "string" ? { status: r.status } : {}) };
 }
 
-// ── The line the Credit Account brings (MESITA-7239, Pato 2026-12-17) ────
+// ── The line the Commerce agreement brings (MESITA-7239, Pato 2026-12-17) ────
 // One signature, US$10,000 of credit for the place at the ECB rate of that
 // day, live at once: no request, no approval, no second click. One per
 // Commerce account and mode (place_credit_line_include; the index

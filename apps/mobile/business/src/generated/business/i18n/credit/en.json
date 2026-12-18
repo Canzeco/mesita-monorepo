@@ -26,7 +26,7 @@
   "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
   "fxError": "Exchange rate unavailable, try again later",
   "block": {
-    "needs_contract": "Sign the Credit Account first: a request needs your signature on its current terms.",
+    "needs_contract": "Sign the Commerce agreement first: a request needs your signature on its current terms.",
     "stripe_not_charging": "Connect Stripe first: a request needs Stripe taking payments.",
     "not_owner": "Only the owner can request a credit line.",
     "currency_unsupported": "Credit lines aren't available in your currency yet.",
@@ -86,7 +86,7 @@
     "title": "Accept your credit line",
     "body": "Mesita approved {{usd}}. At today's rate, {{rate}} {{currency}} per USD (ECB, {{date}}), that is {{amount}}, fixed for the life of the line. It is live as soon as you accept.",
     "bodyUsd": "Mesita approved {{amount}}. It is live as soon as you accept.",
-    "record": "Your click is recorded as your acceptance of this amount, under the Credit Account you signed and the credit line terms ({{version}}).",
+    "record": "Your click is recorded as your acceptance of this amount, under the Commerce agreement you signed and the credit line terms ({{version}}).",
     "unread": "Today's exchange rate didn't load. Reload the page to see the amount.",
     "button": "Accept {{amount}}",
     "busy": "Accepting…",

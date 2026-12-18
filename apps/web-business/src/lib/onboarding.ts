@@ -1,5 +1,5 @@
 // A place's onboarding (MESITA-5597, Genesis A1): a place sells credits only
-// after a signed Credit Account, Stripe Connect and an approved credit line,
+// after a signed Commerce agreement, Stripe Connect and an approved credit line,
 // in that order (MESITA-7260). The twin of supabase/functions/_shared/business/
 // onboarding-state.ts as Business reads it (business-place-get,
 // `onboarding`). Display only: every lock here is the server's answer, and
@@ -90,7 +90,7 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
 /** Whether the place is onboarded, so Payments shows its management view
  *  rather than the three onboarding steps (MESITA-5683, MESITA-6353, Genesis
  *  A1 point 33): not until the first credit line is approved (which needs a
- *  Stripe account that charges and the signed Credit Account first).
+ *  Stripe account that charges and the signed Commerce agreement first).
  *  ONE-WAY (MESITA-5865): a place that has ever held an approved line stays
  *  onboarded; a line ended since, or a Stripe account that stopped charging,
  *  shows on the management view (the request button, the Connect Stripe

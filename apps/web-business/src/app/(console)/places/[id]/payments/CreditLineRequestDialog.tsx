@@ -1,7 +1,7 @@
 "use client";
 
 // Request a credit line (MESITA-5409): a dialog in the same shell as the
-// Credit Account dialog. Sending signs the request at the
+// Commerce agreement dialog. Sending signs the request at the
 // rate shown, frozen when sent; Mesita approves or rejects it.
 //
 // MESITA-5646: the request carries the questionnaire. The dialog draws the
@@ -29,8 +29,8 @@
 // send share the foot's width. Its sentences read from the console catalogs.
 //
 // MESITA-6736: on Payments setup this one dialog opens the Credits account.
-// With `account` (the Credit Account is not signed yet) it also shows the
-// Credit Account to read, and "Sign and send" signs it first, then sends the
+// With `account` (the Commerce agreement is not signed yet) it also shows the
+// Commerce agreement to read, and "Sign and send" signs it first, then sends the
 // request: one signature for the owner, the server's order kept
 // (needs_contract). A refusal of either reads in the box.
 
@@ -159,7 +159,7 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
   );
 }
 
-/** The unsigned Credit Account, signed by "Sign and send" before the request. */
+/** The unsigned Commerce agreement, signed by "Sign and send" before the request. */
 type SignFirst = {
   /** The agreement's text; null when it could not be read (then no sending). */
   text: string | null;
@@ -191,7 +191,7 @@ export function CreditLineRequestDialog({
   const [signError, setSignError] = useState<string | null>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
   const sending = flow.busy === "send" || signing;
-  // The only block "Sign and send" itself clears: the unsigned Credit Account.
+  // The only block "Sign and send" itself clears: the unsigned Commerce agreement.
   const canRequest = catalog.can_request || (!!account && catalog.blocked_by === "needs_contract");
 
   async function signAndSend() {

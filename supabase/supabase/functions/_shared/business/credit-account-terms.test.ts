@@ -1,4 +1,4 @@
-// The Credit Account text is stored and versioned (MESITA-5709). Legal path:
+// The Commerce agreement text is stored and versioned (MESITA-5709). Legal path:
 // the text an owner is shown and the sha256 stored with the signature come
 // from the newest row of credit_account_terms, never from a constant. The
 // constant stays only as the seed's source; this pins seed = constant byte

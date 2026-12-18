@@ -1,7 +1,7 @@
 // The owner accepts an approved credit line (business-credit-line-accept,
 // MESITA-6751; Pato in MESITA-6702).
 //
-// The Credit Account is the one signature. A request carries none; once
+// The Commerce agreement is the one signature. A request carries none; once
 // Mesita approves it, the owner accepts the amount with one recorded click,
 // and only then are the rate, the local amount and the terms fixed and the
 // line live. The line is stated in US dollars and fixed in the place's
@@ -13,13 +13,13 @@
 // The order is fixed: owner, the line (this place's, this mode), a replay (a
 // line already accepted answers itself, before anything else is read), the
 // line's state (only an approved line waiting for the owner), the currency,
-// Stripe, the Credit Account, the terms version the owner was shown, and the
+// Stripe, the Commerce agreement, the terms version the owner was shown, and the
 // rate last: the box names the rate date it showed, and a different day's
 // rate is rate_changed with the new amount so the owner reads it before the
 // click. Pure over its deps, so every guard is tested without a database
 // (credit-line-accept.test.ts). The write is place_credit_line_accept, under
 // the row lock, which re-checks the state, the currency and Stripe, and refuses
-// needs_guarantor when the Credit Account asks for one who has not signed
+// needs_guarantor when the Commerce agreement asks for one who has not signed
 // (MESITA-7125).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -88,8 +88,8 @@ export async function acceptCreditLine(deps: AcceptDeps, req: CreditLineAccept):
   if (charging === null) throw new Error("Couldn't read the place's Stripe account");
   if (!charging) return fail("stripe_not_charging", "Connect Stripe first");
   const signed = await deps.contractSigned();
-  if (signed === null) throw new Error("Couldn't read the place's Credit Account");
-  if (!signed) return fail("needs_contract", "Sign the Credit Account first");
+  if (signed === null) throw new Error("Couldn't read the place's Commerce agreement");
+  if (!signed) return fail("needs_contract", "Sign the Commerce agreement first");
   if (req.terms_version !== deps.termsVersion) {
     return fail("terms_changed", "The credit line terms changed. Reload the page to read them and accept again", {
       terms_version: deps.termsVersion,

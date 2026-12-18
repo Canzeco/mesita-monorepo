@@ -1,5 +1,5 @@
 // A place's onboarding state (MESITA-5549, Genesis A1): a place sells credits
-// only after a signed Credit Account, Stripe Connect and an approved credit
+// only after a signed Commerce agreement, Stripe Connect and an approved credit
 // line, in that order (MESITA-7260). The three steps, and whether a line was ever approved,
 // are read from the rows that already say them; nothing is stored, so the
 // state can never drift from the data:

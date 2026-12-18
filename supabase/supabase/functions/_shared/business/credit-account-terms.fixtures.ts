@@ -1,4 +1,4 @@
-// Test fixtures for the stored Credit Account text (MESITA-5709). Tests that
+// Test fixtures for the stored Commerce agreement text (MESITA-5709). Tests that
 // read the terms import these from here, never from a .test.ts file: Deno
 // runs a test file's Deno.test calls again in every file that imports it
 // (MESITA-5904).

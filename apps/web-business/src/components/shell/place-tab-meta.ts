@@ -57,7 +57,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   premier: { label: "Premier", icon: MegaphoneIcon },
   // Commerce (Pato, MESITA-7111: "Rename to Commerce"; its address and code
   // keep the name payments). Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
-  // page called Payments"): Stripe, the Credit Account and its lines, and the
+  // page called Payments"): Stripe, the Commerce agreement and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
   payments: { label: "Commerce", icon: CurrencyDollarIcon },
   general: { label: "General", icon: GearIcon },

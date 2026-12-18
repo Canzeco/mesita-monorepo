@@ -123,7 +123,7 @@ export function PaymentsPanel({
   useModalKeys(offBox, askingOff !== null, () => setAskingOff(null));
   // Step 1: the Stripe Account takes cards in the server's mode.
   const takesCards = stripeTakesCards(initial);
-  // Step 2: the Credit Account signed at the current terms version. Both
+  // Step 2: the Commerce agreement signed at the current terms version. Both
   // modules active: only then can a voucher switch on.
   const modulesOn = takesCards && contract.signed;
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);

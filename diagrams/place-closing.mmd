@@ -3,7 +3,7 @@ title: "Place: how it closes"
 ---
 flowchart TD
   accTitle: Place: how it closes
-  accDescr: Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only if it never signed a Credit Account. Closing pays no debt: a terminated Commerce account is still owed, and paid, apart.
+  accDescr: Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only if it never signed a Commerce agreement. Closing pays no debt: a terminated Commerce account is still owed, and paid, apart.
 
   GO["Google says closed"] -->|"the place is disabled at once"| Q["Places to check"]
   GU["A guest taps Report as closed"] -->|"nothing else changes"| Q
@@ -11,7 +11,7 @@ flowchart TD
   Q --> ST{"Mesita staff check"}
   ST -->|"still open"| K["Still open: reports answered"]
   ST -->|"closed for good"| CL["Close place"]
-  CL --> OWES{"Did it ever sign a Credit Account?"}
+  CL --> OWES{"Did it ever sign a Commerce agreement?"}
   OWES -->|"yes"| SC["Stays closed and hidden, never deleted"]
   SC -.->|"if its Commerce account was also terminated"| DEBT["It still owes that debt, and can still pay it, also in collection"]
   OWES -->|"no"| DE["Delete, if wanted"]

@@ -13,7 +13,7 @@ Everything else that explains (hints, empty states, errors, confirmations, legal
 
 ## The other keys of glossary.json
 
-- **`productNouns`**: how each product noun is spelled, capitals included (Credits, Voucher, Buy Credits, Pay Bill, Credit Account, Credit line, Ticket, Premier, Referral). Admin's Brand page prints this list.
+- **`productNouns`**: how each product noun is spelled, capitals included (Credits, Voucher, Buy Credits, Pay Bill, Commerce agreement, Credit line, Ticket, Premier, Referral). Admin's Brand page prints this list.
 - **`actionNames`**: the display name of each action colour in `assets/brand/brand.json` (`buy-credits` is Buy Credits, `pay-bill` Pay Bill, `reserve` Reserve, `business` Mesita Business). Admin's Brand page reads it.
 - **`failureLines`**: a note, not checked. A Business page's load-failure line names the page by its English name in every language ("Credit no cargó."), even where the same word in a sentence is translated.
 - **`exceptions`**: the excused lines (below).

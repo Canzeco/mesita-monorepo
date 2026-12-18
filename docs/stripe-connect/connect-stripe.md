@@ -56,7 +56,7 @@ Until then nobody at the place opens the former owner's dashboard or setup (409 
 
 The same step runs when Mesita opens another [Commerce account](../credit-lines/commerce-accounts.md) for the place: the Stripe account waits until the owner keeps it or connects another.
 
-In the database, `stripe_charges_enabled` is what Stripe last said and `charges_enabled` is that AND `owner_confirmed`. Triggers keep both from the owner's seat, so every door that reads `charges_enabled` obeys the rule. Credit has a second lock, the new owner's signature ([Sign the Credit Account](../credit-lines/sign-the-credit-account.md)).
+In the database, `stripe_charges_enabled` is what Stripe last said and `charges_enabled` is that AND `owner_confirmed`. Triggers keep both from the owner's seat, so every door that reads `charges_enabled` obeys the rule. Credit has a second lock, the new owner's signature ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-agreement.md)).
 
 ## Ready
 

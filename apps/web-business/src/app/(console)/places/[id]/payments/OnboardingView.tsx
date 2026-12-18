@@ -23,7 +23,7 @@
 // back to the tab and once a minute while it is in view; when a line is live
 // it calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
-// A FOURTH STEP (MESITA-7125), only while the Credit Account's text asks for a
+// A FOURTH STEP (MESITA-7125), only while the Commerce agreement's text asks for a
 // guarantor (none does today): "Your guarantor signs", between Stripe
 // and Commerce. It opens when the owner has signed, beside Mesita's
 // the credit opens once both have signed.

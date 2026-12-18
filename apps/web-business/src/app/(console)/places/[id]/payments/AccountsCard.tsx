@@ -3,7 +3,7 @@
 // Commerce › Account › Accounts (MESITA-6713, board V5; was the Credit disclosure,
 // MESITA-6275/6298): one box, its rows in Pato's order (2026-12-11: "stripe
 // account, credit account, credit line, in that order"): the Stripe row
-// (passed in: ./SetupPanel owns its button), the Credit Account (Agreement row),
+// (passed in: ./SetupPanel owns its button), the Commerce agreement (Agreement row),
 // the Credit line row (the eight cases of `creditLineCase`) while it has
 // something to press, and the lines table. The request and signing dialogs live here. On Commerce › Account
 // (MESITA-7230). Anchors:
@@ -52,7 +52,7 @@ export function AccountsCard({
   const { can_edit: canEdit } = initial;
   const [contract, setContract] = useState<LoyaltyCardsContract>(initial.contract ?? { signed: false, signed_at: null, terms_version: null });
   const [error, setError] = useState<string | null>(null);
-  // MESITA-7125: null while the Credit Account's text asks for no guarantor.
+  // MESITA-7125: null while the Commerce agreement's text asks for no guarantor.
   const [guarantor, setGuarantor] = useState(initial.guarantor);
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   // MESITA-5604: "View agreement" opens the text as it was signed.

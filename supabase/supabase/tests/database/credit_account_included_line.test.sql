@@ -1,4 +1,4 @@
--- MESITA-7239 — the Credit Account comes with US$10,000 of credit.
+-- MESITA-7239 — the Commerce agreement comes with US$10,000 of credit.
 --
 -- What a failure here would cost: a place selling credit its owner never
 -- signed for, two US$10,000 lines from one account (a double click, a second

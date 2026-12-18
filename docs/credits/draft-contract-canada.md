@@ -1,6 +1,6 @@
 # Draft contract: Canada
 
-**Version 0.3. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [United States](draft-contract-united-states.md); [version rule](../credit-lines/sign-the-credit-account.md#the-full-contract-comes-later-not-built).
+**Version 0.3. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [United States](draft-contract-united-states.md); [version rule](../credit-lines/sign-the-commerce-agreement.md#the-full-contract-comes-later-not-built).
 
 ## Mesita Commerce Account Agreement: Canada
 

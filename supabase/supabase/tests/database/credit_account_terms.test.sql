@@ -1,4 +1,4 @@
--- MESITA-5709 — The Credit Account text is stored and versioned. The seed is
+-- MESITA-5709 — The Commerce agreement text is stored and versioned. The seed is
 -- the text places signed, byte for byte; a stored version is never updated,
 -- deleted or truncated; a new text is a new row, and the newest row is the
 -- current version; the table is Edge Functions only.

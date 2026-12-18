@@ -1,4 +1,4 @@
-// Signing the Credit Account. MESITA-7260: the signature comes before Stripe,
+// Signing the Commerce agreement. MESITA-7260: the signature comes before Stripe,
 // so the door never reads it; the US$10,000 line opens once Stripe charges,
 // accepted by whoever signed. Money and legal gate, so pinned at the door.
 // MESITA-5709: the version and sha256 stored are the newest stored text's.

@@ -1,7 +1,7 @@
 // Supabase Edge Function — business-credit-line-accept
 //
 // MESITA-6751 (Pato, MESITA-6702): Business › Payments "Accept" on a credit
-// line Mesita approved. The Credit Account is the one signature; this is the
+// line Mesita approved. The Commerce agreement is the one signature; this is the
 // recorded acceptance of the amount. The ECB rate of the day, its date and
 // source, the local amount and the credit line terms version are fixed on
 // the row at this click, with who clicked, when, the IP and the user agent
@@ -10,7 +10,7 @@
 // Idempotent: a line already accepted answers itself.
 //
 // Owner (or Mesita staff) only. The place's Stripe account must still charge
-// in this server's mode and its Credit Account must be signed at the current
+// in this server's mode and its Commerce agreement must be signed at the current
 // version (_shared/business/onboarding-state.ts, fresh).
 //
 // Body: { place_id, line_id, fx_date: "YYYY-MM-DD" (the rate date the box
