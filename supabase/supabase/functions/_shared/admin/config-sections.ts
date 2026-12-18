@@ -45,10 +45,6 @@ import {
   readMoneySection,
   writeMoneySection,
 } from "./config-section-money.ts";
-import {
-  readModelsSection,
-  writeModelsSection,
-} from "./config-section-models.ts";
 import { pushSwitchesFrom } from "../notifications/policy.ts";
 import {
   readNotificationsSection,
@@ -92,14 +88,6 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
   },
 
   // ── Own read AND write ───────────────────────────────────────────────────
-  // No normalizer: the raw blob or null beside updatedAt, rebuilt on write.
-  models: {
-    column: "models_config",
-    normalize: asIs,
-    readError: "models_config_get",
-    read: readModelsSection,
-    write: writeModelsSection,
-  },
   // Read carries the needs-attention feed; write refuses rather than coerces.
   reservations: {
     column: "reservations_config",

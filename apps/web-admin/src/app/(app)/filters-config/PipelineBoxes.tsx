@@ -49,7 +49,6 @@ export const BOX_SLICES = {
   feeds: ["feeds", "mapSize"],
   mapDisplay: ["mapDisplay"],
   social: ["social"],
-  scoreOverlay: ["scoreOverlay"],
   // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
   memoVoice: ["memoVoice"],
   memoSearch: ["memoSearch"],

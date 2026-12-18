@@ -1,8 +1,6 @@
 import { FaqCard, Notice, PageContainer, PageHeader } from "@/components/admin-ui";
-import { getVoucherPrices } from "./actions";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
-import { PreviewOrderCard } from "./PreviewOrderCard";
 import { CheckoutCopyCard } from "./CheckoutCopyCard";
 import { getCheckoutCopy } from "./checkout-copy";
 import { OFFERS_FAQS } from "./faqs";
@@ -25,9 +23,9 @@ import { PricingClient } from "./PricingClient";
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsPage() {
-  const [pricing, res, money, copy] = await Promise.all([getPricing(), getVoucherPrices(), getMoneyConfig(), getCheckoutCopy()]);
-  // Settings only (MESITA-7316): the prices, which voucher a preview shows,
-  // the money rules and the legal lines. Sales, money issues and the funnels
+  const [pricing, money, copy] = await Promise.all([getPricing(), getMoneyConfig(), getCheckoutCopy()]);
+  // Settings only (MESITA-7316): the prices, the money rules and the legal
+  // lines. The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
   // are on Logs › Sales. The anchors (#money, #checkout-copy) are stable.
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
@@ -43,23 +41,6 @@ export default async function PaymentsPage() {
         ) : (
           <Notice>Couldn&apos;t load the prices: {pricing.error}</Notice>
         )}
-      </Group>
-
-      <Group id="offers-sells" title="What every place sells">
-        {/* THE PREVIEW ORDER, editable (MESITA-5134): Home's
-            card, Search, the Wallet and the place screen show one voucher. */}
-        <PreviewOrderCard
-          initial={res.ok ? res.preview_order : null}
-          bonusBps={
-            res.ok && res.cashback_defaults
-              ? {
-                  voucher_1000: res.cashback_defaults.medium_bonus_bps,
-                  voucher_200: res.cashback_defaults.small_bonus_bps,
-                  voucher_5000: res.cashback_defaults.big_bonus_bps,
-                }
-              : {}
-          }
-        />
       </Group>
 
       <Group id="offers-rules" title="Money rules">

@@ -3,7 +3,7 @@ import { StackIcon, MapPinPlusIcon } from "@phosphor-icons/react/dist/ssr";
 // Two sidebar entries, Creation and Updation, over the one Crenup client
 // (CrenupClient's `view`).
 //
-// Creation is Models (a link to /models-config) · Create (the whole pipeline,
+// Creation is Models (the Enricher's web-search preset) · Create (the whole pipeline,
 // MESITA-6926); Updation is Fast Update · Deep Update · Rebuild. What Create and Google Search may admit
 // lives on Discovery › Search bars (DISCOVERY_SEARCH_BARS_HREF).
 // THE ROUTE PREFIX IS FROZEN: /enricher-config, atlas_* columns,

@@ -438,23 +438,11 @@ describe("the Name boxes", () => {
     expect(after.general).toEqual(live.general);
   });
 
-  it("the Score overlay card writes general.showScores and never requireActive (MESITA-4757)", async () => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.scoreOverlay], srv.updatedAt);
-    const after = coerceConfig(srv.stored);
-    expect(after.general.showScores).toBe(!live.general.showScores);
-    expect(after.general.requireActive).toBe(live.general.requireActive);
-    expect(after.map).toEqual(live.map);
-    expect(after.params).toEqual(live.params);
-    expect(after.name).toEqual(live.name);
-  });
-
 });
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "scoreOverlay", "memoVoice", "memoSearch"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "lanes", "feeds", "mapDisplay", "social", "memoVoice", "memoSearch"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");

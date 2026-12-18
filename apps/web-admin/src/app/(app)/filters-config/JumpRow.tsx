@@ -19,7 +19,6 @@ import {
 } from "@/components/admin-ui/classes";
 
 const SECTIONS: readonly (readonly [string, string])[] = [
-  ["s-scores", "Scores"],
   ["s-lanes", "Lanes"],
   ["s-feeds", "Feeds"],
   ["s-map", "Map"],

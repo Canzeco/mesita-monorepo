@@ -7,9 +7,6 @@ import { LANE_KEYS, type DiscoveryConfig, type Recipe, type RecipeRow, type Reci
 /** A card's share of the blob. Each Discovery card names its own in
  *  PipelineBoxes.tsx's BOX_SLICES; no two cards share one. */
 export type DiscoverySlice =
-  // The Score overlay card (MESITA-4757): `general.showScores` alone, never
-  // `requireActive`.
-  | "scoreOverlay"
   // The Map display card (MESITA-4454): the reload timing of `map`, never
   // the floors. The pin counts moved to
   // `mapSize` (MESITA-5267).
@@ -82,7 +79,6 @@ export function laySlices(
     ...live,
     general: {
       ...live.general,
-      ...(keys.has("scoreOverlay") ? { showScores: edited.general.showScores } : null),
     },
     map: {
       ...live.map,

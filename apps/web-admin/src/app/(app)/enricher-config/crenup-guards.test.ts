@@ -140,6 +140,7 @@ describe("savePayload", () => {
       analyzeInstagramImages: 4,
       imageAnalysisPrompt: "analyse",
       imageSortingPrompt: "sort",
+      perplexityPreset: "deep-research",
       discoverWebsiteN: 1,
       discoverInstagramN: 2,
       discoverFacebookN: 3,
@@ -168,6 +169,7 @@ describe("savePayload", () => {
       "discoverWebsiteN", "enrichEveryViews", "gatherGoogleImages",
       "gatherInstagramDepth",
       "imageAnalysisPrompt", "imageSortingPrompt", "imageVisionEnabled",
+      "perplexityPreset",
       "reviewsUpdateEnabled", "reviewsUpdateEveryViews", "reviewsUpdateFirstAfterViews",
       "saveImagesToStorage", "saveTotalImages", "updateEnabled", "updateEveryViews", "updateFirstAfterViews",
     ]);

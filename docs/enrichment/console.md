@@ -10,7 +10,7 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
   - **Images**: the image funnel (how many Google photos and Instagram posts to gather and analyze, vision on or off, mirror to storage on or off, how many to keep, ten at most) and the two editable prompts ([Images](ladder-images.md)).
   - **Models and prompts**: links to the model choices and the read-only prompts.
 - **Settings › Updation** — the view schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M views ([the Updation page](../updation/updation-page.md)).
-- **Admin › Models** (`/models-config`) — the Enricher's web-search preset (`enrichPerplexityPreset`), saved through the same section; the Enricher's OpenAI model is shown but not chosen there ([channels, sources and models](channels-sources-models.md)).
+- **Admin › Settings › Creation › Models**: the Enricher's web-search preset (`enrichPerplexityPreset`), saved with Creation's Save through the same section (MESITA-7319; it sat on its own Models page before). The Enricher's OpenAI model is fixed in code.
 
 The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no console ([triggers and pins](triggers-and-pins.md)).
 

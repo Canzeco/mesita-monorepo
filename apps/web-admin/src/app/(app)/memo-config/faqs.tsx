@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Faq } from "@/components/admin-ui";
-import { MODELS_PARENT } from "../models-config/nav";
+import { CREATION_PARENT } from "../enricher-config/nav";
 import { SECURITY_PARENT } from "../security/nav";
 
 const LINK = "font-semibold underline underline-offset-2";
@@ -35,11 +35,11 @@ export const MEMO_FAQS: readonly Faq[] = [
     q: "Where do I change Memo's AI model?",
     a: (
       <p>
-        On{" "}
-        <Link href={MODELS_PARENT.href} className={LINK}>
-          Models
+        In code. The one model an admin picks, the Enricher&apos;s web search, is on{" "}
+        <Link href={CREATION_PARENT.href} className={LINK}>
+          Creation
         </Link>
-        , with every other AI job.
+        .
       </p>
     ),
   },

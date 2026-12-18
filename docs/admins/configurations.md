@@ -13,7 +13,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 
 ## The pages
 
-- **Models** (`/models-config`): one AI jobs card with one choice: the web-search preset the Enricher uses (saved on `enrichment_config`). The other models are fixed in code and have no row; Memo's model stays stored on `models_config` with no row while Memo chat is off. A change applies from the next run and changes what a run costs.
+- **Models** has no page since MESITA-7319: its one choice, the web-search preset the Enricher uses (`enrichPerplexityPreset` on `enrichment_config`), is the Models card at the top of Creation and saves with Creation's Save. Every other model is fixed in code. `/models-config` forwards to Creation. The `models` config section left the server with the page (a section no page names fails `config-section-callers.test.ts`), so `models_config` has no admin save: Memo's model changes by SQL or a migration.
 - **Atlas** (`/families`): the Mesita Families, the Google categories Mesita allows and does not allow, and the Mesita Tags, with the Limits card (how many families, Presentation characters and tags the Description step keeps on Create and on Enrich, under a hard maximum; saved through the `enricher` section). The family list is what the Description step picks from; each family's meaning is what the model reads. Read through `admin-families-get`. See [Families](../families/README.md) and [Atlas](../atlas/README.md).
 - **Creation** (`/enricher-config/creation`): how a new place is created and built: Create's steps 0–8, the build's settings (links, reviews, images, models and prompts) and its cost per place, and "Create the profile on open · admin app". See [Creation](../creation/README.md).
 - **Updation** (`/enricher-config/uprich`): Fast Update, Deep Update and Rebuild on one page, each with when it runs, what it touches, and a cost estimate per place built from the same rates as the Cost page (`enricher-config/cost-model.ts`). It shows only the prompts the backend ships. See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
@@ -27,11 +27,11 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 
 One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards, then the FAQs.
 
-- **Score overlay**: show each place's score numbers over its photo on the phone's Home. Off by default.
+- The **Score overlay** switch left the page (MESITA-7319). `general.showScores` stays on the stored config, off in production; the guest app still reads it.
 - **Lanes**: one row per lane: Places and Map and City, each Organic and Inorganic, then Buy Credits and Pay Bill. Each row holds its batch size, half distance and score exponents. An Organic lane's Premier exponent is fixed at 0, the Map's lanes take no distance numbers, and only Buy Credits and Pay Bill have a Payments exponent; those two edit just Batch size, Half distance, Distance exponent, Premier exponent and Payments exponent. Nearby's and Popular's lanes are hidden while Home is one list; their stored numbers are kept.
 - **Feeds**: how each feed weaves its two lanes, the gap between ads, the Premier multiplier, Home's Temperature, and the Map's most pins and marks.
 - **Map**: when the Search map reloads.
-- **Search bars**: the guest Search bar (Autocomplete and Text Search, locations, minimum Google and the popularity root) and the Admin & Business search, one Save for both.
+- **Search bars**: the guest Search bar (Autocomplete and Text Search, locations, and minimum Google; the popularity root keeps its stored value and has no field since MESITA-7319) and the Admin & Business search, one Save for both.
 - **Social**: Home › Social's length and how a place's likes are ranked for the Home preview.
 
 Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `PipelineBoxes.tsx`, pinned by `actions.test.ts`; each card is its own file beside it, such as `LanesBox.tsx`), so two cards never overwrite each other. When the stamp moved only because another card saved, and this card's own settings still read as it loaded them, the card saves on the fresh stamp; a save also hands the stored values to the other cards. A stamp that is not an ISO timestamp answers 400. What each number means is in [Discovery](../discovery/README.md).
@@ -41,7 +41,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 **Prices** (`/payments`; the row read Payments until MESITA-7316) is the money settings page for every place: `/payments-config` and `/pricing` redirect here. Three groups:
 
 - **Prices**: the price boxes (below).
-- **What every place sells**: the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
+- The **Prepay preview** order left the page (MESITA-7319). The stored order (`cashback_defaults.preview_order`) still decides which one voucher Home's card, Search, the Wallet and the place screen show; `admin-cashback-defaults-save` still accepts it, with no caller in the console.
 - **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)) and the **Checkout copy** card.
 
 Sales, money issues and the funnels are not here: they are on [Logs › Sales](system-and-activity.md#logs) (MESITA-7316).

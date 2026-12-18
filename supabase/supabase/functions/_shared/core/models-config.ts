@@ -11,8 +11,8 @@
 //   memo       : { model }              OpenAI main (Discovery chat)
 //
 // A stored blob may still carry `supabase`, `ojo`, `enricher.perplexity` and
-// `memo.perplexity`. Nothing reads them, the Models save does not write them
-// (config-section-models.ts), and the next save drops them (MESITA-2144).
+// `memo.perplexity`. Nothing reads them. The blob has no admin save since the
+// `models` config section left (MESITA-7319): it changes by SQL or a migration.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 

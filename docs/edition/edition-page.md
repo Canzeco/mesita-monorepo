@@ -7,7 +7,7 @@ Admin › Settings › **Edition** (`/edition-config`, `apps/web-admin/src/app/(
 Three cards, one Save, then the FAQs. Short labels, no hint under a kind or a limit.
 
 - **Safety checks:** **Check photos** and **Check text**, each on or off. Both start on. Off, that check makes no call and every edit of that kind passes.
-- **Refused kinds:** one switch per moderation category, label only, three to a row. One line says photos are judged only for sexual content, violence and self-harm. Sexual content, Sexual content involving minors, Graphic violence and Self-harm start on. With every kind off the checks refuse nothing and make no call; with both checks off the switches lock.
+- **Refused kinds** has no card since MESITA-7319. The stored `refused_categories`, or the server's four defaults when nothing is stored (sexual content, sexual content involving minors, graphic violence, self-harm; production stores nothing), keep being refused. `admin-config-update` still accepts the key.
 - **Limits:** **Photo size · MB** (1–8; the `place-images` bucket takes 8 MB at most), **Gallery photos** (1–10), **Description · characters** (100–2000), **Tags** (1–20), **Families** (1–7; the database refuses more than 7), **Guest name · characters** (10–60; a longer name is cut) and **Instagram photo wait · minutes** (10–1440, 60 by default; each copy is a paid read). Each range's ceiling is the code's own cap, so a setting only tightens. The Business editor's counters read them through `business-place-get`'s `fieldLimits`. A guest's photo is shrunk by the phone to 512 px and capped by its own bucket at 2 MB, so it has no setting here.
 - **Save.**
 - **FAQs** (`faqs.tsx`).

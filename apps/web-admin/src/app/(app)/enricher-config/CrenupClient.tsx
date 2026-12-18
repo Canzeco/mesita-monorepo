@@ -14,6 +14,7 @@ import {
   NumberField,
   SaveBar,
   SectionCard,
+  SelectField,
   SwitchRow,
 } from "@/components/admin-ui";
 import { chipsFor } from "./crenup-steps";
@@ -34,17 +35,17 @@ import { SectionStrip, type CrenupView } from "./SectionStrip";
 import {
   CREATE_STARTS_PER_IP_HOUR_MAX,
   CREATE_STARTS_PER_IP_HOUR_MIN,
+  ENRICHER_PERPLEXITY_PRESETS,
   changedPayload,
   clampFunnel,
   type CrenupSettings,
 } from "./crenup-guards";
-import { MODELS_PARENT } from "../models-config/nav";
 
 /** The Create box on Multiple Places — where Create actually runs. */
 const CREATE_BOX_HREF = "/manage-multiple#create";
 
 // THE CRENUP PAGES (MESITA-2083: two rail rows, two pages, one client).
-//   Creation    Models (a link to /models-config) · Create, which runs the
+//   Creation    Models (the Enricher's web-search preset) · Create, which runs the
 //               whole pipeline and holds its step settings (MESITA-6926)
 //   Updation    Fast Update · Deep Update · Rebuild (UpdationView.tsx, MESITA-3939)
 // Discovery-shaped. One Save for atlas_* on both. What Create and Google
@@ -149,15 +150,30 @@ export function CrenupClient({
             icon={<Gauge />}
             title="Models"
           >
-            <p className="text-muted-foreground mt-4 text-sm">
-              Which AI model each step uses is set on{" "}
-              <Link
-                href={MODELS_PARENT.href}
-                className="text-foreground font-semibold underline underline-offset-2"
-              >
-                Models ›
-              </Link>
-            </p>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+              <div className="min-w-0">
+                <label htmlFor="enricher-web-search" className="text-sm font-medium">
+                  Enricher web search
+                </label>
+                <p className="text-muted-foreground type-label leading-relaxed">
+                  Finds a place&apos;s links and press while it is enriched. Every other model is fixed in code.
+                </p>
+              </div>
+              <div className="w-full min-w-0 sm:w-80">
+                <SelectField
+                  id="enricher-web-search"
+                  value={settings.perplexityPreset}
+                  disabled={off}
+                  onChange={(v) => patch({ perplexityPreset: v as CrenupSettings["perplexityPreset"] })}
+                >
+                  {ENRICHER_PERPLEXITY_PRESETS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+            </div>
           </SectionCard>
         </div>
 
