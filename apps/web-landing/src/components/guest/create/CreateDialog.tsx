@@ -109,7 +109,7 @@ export function CreateDialog({
             <span className="text-[14px] text-[#5d5d5d]">{t("guest.create.choice.once")}</span>
           </span>
           <ul className="flex flex-col gap-2">
-            {["built", "facts", "map"].map((k) => (
+            {["built", "facts", "map", "claim"].map((k) => (
               <li key={k} className="flex gap-2 text-[15px] leading-[1.4]">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
                 <span>{t(`guest.create.choice.createGets.${k}`)}</span>
