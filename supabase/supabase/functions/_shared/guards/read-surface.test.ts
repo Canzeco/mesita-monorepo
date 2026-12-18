@@ -199,6 +199,9 @@ const CONSUMER_READ_ALLOWLIST = [
   // Manage › Reservations (MESITA-3960): first name and member
   // number for each guest who asked for a table. Read-only, error checked.
   "_shared/admin/reservations-list.ts",
+  // Admin › Tickets (MESITA-7412): the name of each guest on a view, like,
+  // visit, voucher or gift. Read-only, error checked.
+  "_shared/admin/tickets-list.ts",
   "_shared/reservations/reservation-book.ts",
   // takeMove (MESITA-7258): the guest's own cap override, error checked.
   "_shared/reservations/reservation-cap.ts",

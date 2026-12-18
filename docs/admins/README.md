@@ -34,15 +34,16 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Activations and People](credit-lines-and-people.md)
 - Commerce (`/credit-lines`; the row read Credit Lines until MESITA-7364): approve, reject, end or grant credit lines; switch a place's sales off; close a place. [Activations and People](credit-lines-and-people.md)
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
+- Issues (`/issues`): two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
 
 **Activity**
 
-- Logs (`/logs`): reservations needing attention, Google IDs to look at, the recent feed, the Enrichment workflow's raw lines. [System and Activity](system-and-activity.md)
-- Tickets (`/tickets`): two tabs. Sales: voucher sales, the Pay Bill offer, money issues, places added per week, the add and upgrade funnels. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
-- Reservations (`/manage-reservations`): every reservation ticket, newest first, with its call log. [Places](places.md)
+- Tickets (`/tickets`): what happened at every place, in seven tabs: Views, Likes, Visits, Vouchers, Gifts, Reservations, Payouts. [System and Activity](system-and-activity.md#tickets)
+- Logs (`/logs`) left the menu for the moment (Pato, 2026-12-18, MESITA-7412). The page is still at its address.
 
 **Analysis**
 
+- Sales (`/sales`): voucher sales by week, the Pay Bill offer, places added per week, the add and upgrade funnels. [System and Activity](system-and-activity.md#sales)
 - Cost (`/cost`): what one place costs Mesita in vendor calls, and what a reservation call costs. [System and Activity](system-and-activity.md)
 - Ping (`/billing-test`): checks every paid vendor's key and balance, and Apify usage. [System and Activity](system-and-activity.md)
 

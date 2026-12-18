@@ -46,7 +46,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 A card refund from the place's Stripe dashboard, a lost dispute or a charge that lands late still writes to the ended account's ledger. Each such line runs `commerce_account_debt_sync(account)`, the one rule:
 
 - **While the debt is unpaid** (`payment_due`, `in_collection`), the refunds and the debt follow what the guests hold: a refund to a guest's card lowers that guest's row and the debt, a late charge raises both, and a debt that reaches zero settles the account.
-- **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Tickets › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
+- **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Issues ([Money issues](../disputes-and-refunds/money-issues.md)).
 
 The refunds always sum to the debt. If the payment is later refunded or disputed the account is unpaid again and the first rule applies, except to a refund on its way or paid, which keeps its amount. One whose payout failed or came back was not sent.
 

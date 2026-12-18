@@ -36,7 +36,7 @@ Every guest is told in the app only: Mesita calls no guest ([Calls to guests](..
 
 ## Notices to the place
 
-Every place notice (cancel, release, offer taken, change declined) rings open or closed, counts against the place's daily call cap (past it, it waits six hours), checks first that the place is still listed, and gets one retry five minutes later. A voicemail on the last try counts as delivered; a silent pickup or a phone menu does not. One never delivered is listed on Admin › Logs › Needs attention under a headline that says who was never told. A notice about a table four hours gone is skipped.
+Every place notice (cancel, release, offer taken, change declined) rings open or closed, counts against the place's daily call cap (past it, it waits six hours), checks first that the place is still listed, and gets one retry five minutes later. A voicemail on the last try counts as delivered; a silent pickup or a phone menu does not. One never delivered is listed on Admin › Issues › Needs attention under a headline that says who was never told. A notice about a table four hours gone is skipped.
 
 ## When the post-call report is late, twice or never
 

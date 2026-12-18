@@ -16,11 +16,11 @@ Each kind of call is a **leg** of the ticket with its own state and log: the boo
 | **6 · Place cancels** | The place cancelled on a3's line. The guest gets a notification; nobody calls them | At once | The app shows it |
 | **Move a table** | The guest reschedules a confirmed table: a1 asks the place to move it (`modification`) | As step 1 | The old time is released (step 5) |
 
-Needs attention is a card on Admin › Logs listing notices and booking runs that failed. Admin › Settings › Reservations holds the kill switch **Stop outbound reservation calls**, which holds every outbound call while a3 keeps answering, and a test mode that dials a test line instead of the place ([Reservations](../reservations/README.md)).
+Needs attention is a card on Admin › Issues listing notices and booking runs that failed. Admin › Settings › Reservations holds the kill switch **Stop outbound reservation calls**, which holds every outbound call while a3 keeps answering, and a test mode that dials a test line instead of the place ([Reservations](../reservations/README.md)).
 
 ## The statuses
 
-A reservation has one status from the ticket catalog ([Tickets](../tickets/README.md)), worked out on every read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Activity › Reservations show the catalog's word and colour.
+A reservation has one status from the ticket catalog ([Tickets](../tickets/README.md)), worked out on every read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Tickets › Reservations show the catalog's word and colour.
 
 - **Pending**: asked for, and no call on the line.
 - **Calling**: a pending ticket whose booking call is running (`attempts_state = running`). It starts when the engine claims the ticket, a few seconds before the dial, and ends when the call's result is read. A call ElevenLabs never reports reads Calling until the 30-minute give-up; a run that died before dialling, until the 10-minute reaper.

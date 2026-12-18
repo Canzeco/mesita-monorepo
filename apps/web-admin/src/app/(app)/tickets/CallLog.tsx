@@ -1,5 +1,5 @@
 import { Collapsible, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
-import type { AdminReservationCallEntry, AdminReservationCallLeg } from "./actions";
+import type { AdminReservationCallEntry, AdminReservationCallLeg } from "./reservations-actions";
 
 // One reservation's calls (MESITA-5562): a row per call on each of its two
 // legs, oldest first, then each leg's own last line. A leg's line is never

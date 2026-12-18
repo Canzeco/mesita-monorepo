@@ -766,6 +766,11 @@ verify_jwt = true
 [functions.admin-voucher-sales-get]
 verify_jwt = true
 
+# MESITA-7412: Admin › Tickets: views, likes, visits, vouchers, gifts and
+# payouts of every place.
+[functions.admin-tickets-list]
+verify_jwt = true
+
 # MESITA-5409: Admin › Manage › Credit lines (replaces Credits Limit): the
 # list and badge, approve · reject · end, and Grant credit line;
 # super_admins on the caller.

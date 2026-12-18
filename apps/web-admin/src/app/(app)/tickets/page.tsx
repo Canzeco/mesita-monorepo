@@ -1,88 +1,55 @@
-import { FaqCard, ConfigPageLayout, Notice, PageTabs } from "@/components/admin-ui";
-import { getBillOfferStats, getVoucherSales, getVoucherTicket } from "../payments/actions";
-import { getPricing } from "../payments/pricing-actions";
-import { getPayouts } from "../payouts/actions";
-import { PayoutsClient } from "../payouts/PayoutsClient";
-import { AddsPerWeekCard } from "./AddsPerWeekCard";
-import { BillOfferStatsCard } from "./BillOfferStatsCard";
-import { getPricingFunnel } from "./funnel";
-import { FunnelCard } from "./FunnelCard";
-import { listMoneyIssues } from "./money-issues-actions";
-import { MoneyIssuesCard } from "./MoneyIssuesCard";
-import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
-import { VoucherSalesCard } from "./VoucherSalesCard";
+import { FaqCard, ConfigPageLayout, PageTabs } from "@/components/admin-ui";
+import { listTickets } from "./actions";
+import { listReservations } from "./reservations-actions";
+import { ReservationsTable } from "./ReservationsTable";
+import { TICKET_TABS, type TicketList } from "./tickets-model";
+import { TicketsTable } from "./TicketsTable";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 export const dynamic = "force-dynamic";
-// Refunds pays several rows in one press, several calls to Stripe each.
-export const maxDuration = 300;
 
-// TICKETS (MESITA-7364, Pato, 2026-12-18): the money that moved, in two tabs
-// that were tabs of Logs for a day (MESITA-7316). Sales is voucher sales,
-// money issues, the Pay Bill offer, adds and the funnels; Refunds pays the
-// guests of a place whose Commerce account ended. Each tab reads only its own
-// data. `/money-issues`, `/payouts/refunds` and the old `/logs?tab=` links
-// redirect here (next.config.ts).
-const TABS = [
-  { href: "/tickets", label: "Sales" },
-  { href: "/tickets?tab=refunds", label: "Refunds" },
-] as const;
+// TICKETS (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the
+// business activity but of all the places"): Business › Activity's lists, for
+// every place at once, plus the reservations Mesita made. Each pill is a link
+// and reads only its own list. What needs a person is on Revisions › Issues,
+// the weekly numbers on Analysis › Sales.
+const TABS = TICKET_TABS.map((t, i) => ({ href: i === 0 ? "/tickets" : `/tickets?tab=${t.key}`, label: t.label }));
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string; ticket?: string }> }) {
-  const { tab, ticket } = await searchParams;
-  const refunds = tab === "refunds";
+export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string; guest?: string | string[] }> }) {
+  const { tab, guest } = await searchParams;
+  const at = Math.max(0, TICKET_TABS.findIndex((t) => t.key === tab));
+  const { key, label } = TICKET_TABS[at];
   return (
     <ConfigPageLayout
       title="Tickets"
-      description="What guests paid, what went wrong with it, and what was paid back."
-      subnav={<PageTabs label="Tickets" tabs={TABS} current={TABS[refunds ? 1 : 0].href} />}
+      description="What happened at every place, newest first."
+      subnav={<PageTabs label="Tickets" tabs={TABS} current={TABS[at].href} />}
     >
-      {refunds ? <RefundsTab /> : <SalesTab ticketParam={ticket} />}
+      {key === "reservations" ? <ReservationsTab guest={guest} /> : <ListTab list={key} title={label} />}
       <FaqCard folded items={PAGE_FAQS.tickets} />
     </ConfigPageLayout>
   );
 }
 
-async function SalesTab({ ticketParam }: { ticketParam?: string }) {
-  // MESITA-5603: `?ticket=` opens one voucher purchase's ticket in the sales card.
-  const ticketId = typeof ticketParam === "string" && UUID.test(ticketParam) ? ticketParam : null;
-  const [sales, stats, issues, pricing, funnel, ticket] = await Promise.all([
-    getVoucherSales(),
-    getBillOfferStats(),
-    listMoneyIssues(),
-    getPricing(),
-    getPricingFunnel(),
-    ticketId ? getVoucherTicket(ticketId) : null,
-  ]);
-  return (
-    <div className="flex flex-col gap-6">
-      {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
-      {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
-      {sales.ok ? (
-        <VoucherSalesCard capped={sales.capped} weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
-      ) : (
-        <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
-      )}
-      <BillOfferStatsCard stats={stats} />
-      {/* The nightly check, stuck purchases and payments, with Retry settle
-          and Mark resolved. `/money-issues` lands on its anchor. */}
-      <MoneyIssuesCard initial={issues.ok ? issues : null} loadError={issues.ok ? null : issues.error} />
-      {pricing.ok ? <AddsPerWeekCard funnel={pricing.pricing.add_funnel ?? null} /> : null}
-      <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
-    </div>
-  );
+async function ListTab({ list, title }: { list: TicketList; title: string }) {
+  const r = await listTickets(list);
+  return <TicketsTable key={list} list={list} title={title} initial={r.ok ? r : null} loadError={r.ok ? null : r.error} />;
 }
 
-/** Refunds (MESITA-7133): pays the guests of a restaurant whose Commerce
- *  account ended, from what that restaurant paid Mesita. */
-async function RefundsTab() {
-  const res = await getPayouts("refunds");
+/** `?guest=<id>` keeps one guest's tickets: the link Consumers prints (MESITA-7325). */
+async function ReservationsTab({ guest: raw }: { guest?: string | string[] }) {
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  const guest = one && UUID.test(one) ? one : null;
+  const res = await listReservations(guest);
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-muted-foreground text-sm">Credit locked when a restaurant&apos;s Commerce account ended, paid to each guest&apos;s bank account.</p>
-      <PayoutsClient page="refunds" initial={res.ok ? res.data : null} loadError={res.ok ? null : res.error} />
-    </div>
+    <ReservationsTable
+      key={guest ?? "all"}
+      guest={guest}
+      reservations={res.ok ? res.reservations : []}
+      capped={res.ok ? res.capped : false}
+      loadError={res.ok ? null : res.error}
+    />
   );
 }

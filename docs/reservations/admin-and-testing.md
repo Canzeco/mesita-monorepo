@@ -1,10 +1,10 @@
 # Admin and testing
 
-How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Activity › Reservations**, a read-only record of every ticket and its calls, and **Admin › Settings › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Logs › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
+How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Tickets › Reservations**, a read-only record of every ticket and its calls, and **Admin › Settings › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Issues › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
 
-## Admin › Activity › Reservations
+## Admin › Tickets › Reservations
 
-`/manage-reservations` (`apps/web-admin/src/app/(app)/manage-reservations/`, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, at most 500 rows (`ROW_CAP`; the page says when more exist). Columns: when (the place's wall clock), place (opens it in the Business app), the name the table is under with the guest's member number and notes, party, status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden), reference, and when it was asked.
+`/tickets?tab=reservations` (`ReservationsTable.tsx` in `apps/web-admin/src/app/(app)/tickets/`; `/manage-reservations` forwards, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, at most 500 rows (`ROW_CAP`; the page says when more exist). Columns: when (the place's wall clock), place (opens it in the Business app), the name the table is under with the guest's member number and notes, party, status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden), reference, and when it was asked.
 
 Under each ticket a fold lists its calls by kind: booking and notice. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
 

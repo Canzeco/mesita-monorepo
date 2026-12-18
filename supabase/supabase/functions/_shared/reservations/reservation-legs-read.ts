@@ -115,7 +115,7 @@ export async function callTicketIds(
 /** A call a human must act on, with its own note. */
 export type FailedCall = { reservation_id: string; kind: string; note: string | null };
 
-/** The calls a human must act on (Admin › Logs' Needs attention): a failed
+/** The calls a human must act on (Admin › Issues' Needs attention): a failed
  *  notice, or a booking run that errored. */
 export async function failedCalls(admin: SupabaseClient): Promise<FailedCall[]> {
   const { data, error } = await admin

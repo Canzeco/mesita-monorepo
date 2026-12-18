@@ -29,7 +29,7 @@ import { failedCalls, withAttentionNotes } from "../reservations/reservation-leg
 import { BOOKING_HORIZON_MONTHS, MAX_PARTY_SIZE } from "../reservations/reservation-bounds.ts";
 import { LAST_TABLE_MINUTES, NO_RESERVATIONS_BEFORE_MINUTE } from "../reservations/reservation-hours.ts";
 
-/** The most reservations Logs › Needs attention lists; the answer carries it
+/** The most reservations Issues › Needs attention lists; the answer carries it
  *  as `needs_attention_cap` so the console prints it (MESITA-6015). */
 const NEEDS_ATTENTION_CAP = 30;
 

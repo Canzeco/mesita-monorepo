@@ -11,7 +11,7 @@ import type { VoucherSize } from "../payments/package-rules";
 // ever disputed, newest first by `voucherDisputes`' own sort; a lost one and
 // then a Big one break a tie on age. Written by connect-events.ts's charge.dispute.created /
 // charge.dispute.closed handler onto wallet_purchases.dispute_status; read
-// straight back here, same card shape as Logs' NeedsAttentionCard — the
+// straight back here, same card shape as NeedsAttentionCard beside it — the
 // one alert style this console has left after Pato killed the Alerts rail
 // (MESITA-2745). Hidden when there is nothing to show.
 //

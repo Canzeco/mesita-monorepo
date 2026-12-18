@@ -9,7 +9,7 @@ The engine (`internal-reservation-call-place`) places a call through ElevenLabs'
 - **The post-call webhook.** ElevenLabs posts a finished call, or one that never connected, to `webhook-elevenlabs-post-call`, signed ([The post-call webhook](post-call-webhook.md)).
 - **The minute cron.** `cron-reservations-retry` reads each placed call once per sweep, from the first sweep after it is placed, and gives up 30 minutes after the claim.
 
-The write is a compare-and-swap on the run token, the leg's status and the conversation id, so a second delivery, or the webhook racing the cron, changes nothing. Only the verdict a1 reported on the call confirms or declines a table; ElevenLabs' own guess at success never does. Every result closes the call's row in its leg's log (shown under each ticket on Admin › Activity › Reservations, [Reservations](../reservations/README.md)) and releases the ticket's claim.
+The write is a compare-and-swap on the run token, the leg's status and the conversation id, so a second delivery, or the webhook racing the cron, changes nothing. Only the verdict a1 reported on the call confirms or declines a table; ElevenLabs' own guess at success never does. Every result closes the call's row in its leg's log (shown under each ticket on Admin › Tickets › Reservations, [Reservations](../reservations/README.md)) and releases the ticket's claim.
 
 ## A person or a machine
 

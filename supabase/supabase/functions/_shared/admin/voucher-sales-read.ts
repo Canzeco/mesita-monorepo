@@ -38,7 +38,7 @@ function sideReadFailed(where: string, err: unknown): void {
 
 /** A side read (MESITA-5652): a failure is logged and the names read so far
  *  are returned; a place without one shows its id. */
-async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]): Promise<Map<string, string>> {
+export async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   try {
     for (const chunk of chunked([...new Set(placeIds)], SIDE_CHUNK)) {
@@ -57,7 +57,7 @@ async function readPlaceNames(admin: SupabaseClient, placeIds: readonly string[]
  *  A purchase with no bonus entry is not in the map. A side read
  *  (MESITA-5652): a failure is logged and the times read so far are returned,
  *  so a dispute row falls back to the status it has without the bonus time. */
-async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly string[]): Promise<Map<string, string>> {
+export async function readBonusTimes(admin: SupabaseClient, purchaseIds: readonly string[]): Promise<Map<string, string>> {
   const times = new Map<string, string>();
   try {
     for (const chunk of chunked([...new Set(purchaseIds)], SIDE_CHUNK)) {

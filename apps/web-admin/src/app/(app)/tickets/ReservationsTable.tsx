@@ -20,10 +20,11 @@ import {
 } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatCountOf, humanizeCode } from "@/lib/format";
-import { listReservations, type AdminReservation } from "./actions";
+import { listReservations, type AdminReservation } from "./reservations-actions";
 import { CallLog, callLogZone } from "./CallLog";
+import { RESERVATIONS_TAB } from "./nav";
 
-// Activity › Reservations (MESITA-3960): one read-only table of every
+// Tickets › Reservations (MESITA-3960): one read-only table of every
 // reservation ticket, newest first, 500 loaded at a time, with a search and
 // a status filter over what is loaded (MESITA-7325). When and Asked are the place's wall clock
 // (every slot is booked in the place's own zone, docs/reservations/place-side.md);
@@ -267,7 +268,7 @@ export function ReservationsTable({
     >
       {guest ? (
         <p className="mt-3 text-sm">
-          <a href="/manage-reservations" className="underline underline-offset-4">
+          <a href={RESERVATIONS_TAB} className="underline underline-offset-4">
             Show every guest
           </a>
         </p>

@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-activity-summary-get (MESITA-2745)
 //
-// Activity › Logs' Recent activity: guest opens of Google-only places and
+// Logs' Recent activity (/logs): guest opens of Google-only places and
 // operator verbs, merged newest first. The counters it also answered left
 // with Activity › Analytics (MESITA-3848). Super-admin only. Read-only.
 //

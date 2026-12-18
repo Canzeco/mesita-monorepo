@@ -4,7 +4,7 @@ Money issues is the one Admin card where staff fix money that went wrong: purcha
 
 ## The card
 
-Admin › Tickets › Sales › Money issues (`/tickets#money-issues`, `MoneyIssuesCard.tsx`; read by `admin-money-issues-list`). It lists purchases and payments under review, stuck, or failed with a PaymentIntent, plus the findings of the nightly check and of fee reads. The page's admin side is also in [Admins](../admins/configurations.md).
+Admin › Issues › Money issues (`/issues#money-issues`, `MoneyIssuesCard.tsx`; read by `admin-money-issues-list`). It lists purchases and payments under review, stuck, or failed with a PaymentIntent, plus the findings of the nightly check and of fee reads. The page's admin side is also in [System and activity](../admins/system-and-activity.md#issues).
 
 **The findings.** Each finding carries the Stripe mode of its subject (`wallet_reconcile_findings.livemode`, filled on insert by the trigger function `internal.wallet_reconcile_findings_livemode` from the purchase or payment). The page lists the findings of its own mode and those with no mode (a guest's balance, a Stripe event), with no age limit, up to the 1,000 newest. A fee finding that happens again after an admin resolved it takes a new id through `wallet_note_finding()`, so it lists again; the old resolution and its note stay. A nightly finding keeps its id.
 

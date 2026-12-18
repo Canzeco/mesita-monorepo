@@ -69,18 +69,24 @@ export const PAGE_FAQS = {
     qa("How is a report closed?", "Look into it, then resolve it with a note. The note stays with the report."),
   ],
   logs: [
-    qa("What is on this page?", "First what needs a person, then the feed of what happened."),
-    qa("How far back does it go?", "The raw lines cover the last day. Older money and reservation history is on Tickets and Reservations."),
+    qa("What is on this page?", "The raw feed of what happened. It is off the menu for now."),
+    qa("How far back does it go?", "The raw lines cover the last day. Older history is on Tickets."),
   ],
   tickets: [
-    qa("What is a ticket?", "The record of one payment: a voucher bought, a bill paid, a place added."),
-    qa("What are Money issues?", "Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."),
-    qa("Where are refunds?", "On the Refunds tab."),
+    qa("What is on this page?", "What happened at every place, one list at a time: views, likes, visits, vouchers, gifts, reservations and payouts. A place's own lists are on Activity in Mesita Business."),
+    qa("What is a visit?", "A bill a guest paid through Mesita, or one that ended unpaid. A guest who only walked in is not here."),
+    qa("Which reservations are here?", "Only the ones made through Mesita, with the calls the agent made. A table booked by phone or in another system is not visible to us."),
+    qa("Where do I fix a stuck payment or pay a refund?", "On Revisions › Issues."),
+    qa("Where do payouts come from?", "Stripe, read live: the money it sends to each place's bank."),
   ],
-  reservations: [
-    qa("What is on this page?", "Every reservation ticket, newest first, with the calls the agent made for it. It is read-only."),
-    qa("Are test reservations shown?", "Yes, flagged as tests. They never count against a guest's monthly limit."),
-    qa("Where do I change how the agent calls?", "On Settings › Reservations."),
+  issues: [
+    qa("What arrives here?", "What only a person can put right: payments that got stuck, disputes, reservations whose call died, and places with a broken Google ID."),
+    qa("What are Money issues?", "Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."),
+    qa("What is the Refunds tab?", "Credit locked when a restaurant's Commerce account ended, paid to each guest's bank account."),
+  ],
+  sales: [
+    qa("What does this page show?", "Vouchers sold each week, the Pay Bill offer, places added per week, and where people stop on the way to adding or upgrading a place."),
+    qa("Where is every single voucher?", "On Tickets › Vouchers. Open one there to see its ticket here, with Stripe's fee and Mesita's net."),
   ],
   cost: [
     qa("What does this page show?", "What a place costs to build and keep fresh, and what a reservation call costs."),
