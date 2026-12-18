@@ -6,6 +6,7 @@ import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
 
 import { Box } from "./box";
+import { usePlaceProfileT } from "../../i18n";
 
 // ── Popular times (MESITA-2135) ─────────────────────────────────────────
 //
@@ -34,6 +35,7 @@ function todayShort(tz: string): string {
 }
 
 export function PopularTimesBox({ place }: { place: PlaceDetail }) {
+  const t = usePlaceProfileT();
   const days = place.popular_times.filter((d) => d.day && d.range);
   const today = todayShort(place.timezone);
   const initial =
@@ -48,8 +50,8 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
   const bars = featured.bars.filter((v) => Number.isFinite(v));
 
   return (
-    <Box title="Popular times" right="From Google">
-      <div className="flex gap-1" role="tablist" aria-label="Day">
+    <Box title={t("wordPopularTimes")} right={t("wordFromGoogle")}>
+      <div className="flex gap-1" role="tablist" aria-label={t("wordDay")}>
         {days.map((d) => {
           const active = d.day === featured.day;
           return (
@@ -80,7 +82,7 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
         className="flex flex-col gap-3"
       >
         <p className="text-xs leading-snug">
-          <span className="text-muted-foreground">Busiest </span>
+          <span className="text-muted-foreground">{t("wordBusiest")}{" "}</span>
           <span className="text-foreground font-semibold">{featured.range}</span>
         </p>
         {bars.length > 0 && (

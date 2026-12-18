@@ -79,7 +79,7 @@ export function PrepaySection({
           voucher that can't be bought keeps its row, grey, with its word and
           a lock (B2). The screen sends one line of one; the server's basket
           is untouched. */}
-      <section className="shrink-0" aria-label="Offers" data-promos="all">
+      <section className="shrink-0" aria-label={t("wordOffers")} data-promos="all">
         {/* THE PLACE'S CREDIT, ONE THIN LINE (Pato, 2026-12-04, Genesis B4,
             MESITA-5599): "MX$4,000 of MX$6,000 credits available", the
             server's amounts, above the rows. No line when the read carries
@@ -119,14 +119,14 @@ export function PrepaySection({
             const later = words ? words.later : t("cardLater", { amount: UNREAD, wait: UNREAD });
             const pct = words?.pct ?? UNREAD;
             const note = shut ? why : !blocked && rules.length ? rules.join(" · ") : "";
-            const label = [p.short, `Pay ${pay}`, now, later, soldOut ? "Sold out" : shut ? why : `${pct} ${t("cardBonus")}`].filter(Boolean).join(", ");
+            const label = [t(p.short), t("payOnly", { pay }), now, later, soldOut ? t("wordSoldOut") : shut ? why : `${pct} ${t("cardBonus")}`].filter(Boolean).join(", ");
             const tone = shut ? "bg-foreground/10 text-muted-foreground" : soldOut ? GREEN_FADED : OFFERS_PAGE_TONE[p.key];
             const card = (
               <>
                 <span className="flex min-w-0 flex-1 flex-col text-base leading-[22px] tabular-nums">
-                  <span className="mb-1 text-xs leading-4 font-bold tracking-[0.08em] uppercase">{p.short}</span>
+                  <span className="mb-1 text-xs leading-4 font-bold tracking-[0.08em] uppercase">{t(p.short)}</span>
                   <span data-voucher-pay>
-                    Pay <b className="font-bold">{pay}</b>
+                    {t("pay")} <b className="font-bold">{pay}</b>
                   </span>
                   <span className="font-bold" data-voucher-now>
                     {now}
@@ -152,7 +152,7 @@ export function PrepaySection({
                 >
                   {soldOut ? (
                     <span className="px-1 text-center text-[13px] leading-4 font-semibold" data-voucher-stock="sold_out">
-                      Sold out
+                      {t("wordSoldOut")}
                     </span>
                   ) : shut ? (
                     <Lock className="text-muted-foreground h-6 w-6" strokeWidth={2.5} data-voucher-locked />
@@ -239,7 +239,7 @@ export function PrepaySection({
                 disabled={!co.canChange || locked}
                 onClick={co.nextCard}
                 className="text-muted-foreground flex min-h-9 items-center justify-center gap-1.5 self-center px-2 text-sm disabled:cursor-default"
-                aria-label={co.canChange ? `Paying with ${co.payCard.label} ending ${co.payCard.last4}. Change card` : `Paying with ${co.payCard.label} ending ${co.payCard.last4}`}
+                aria-label={co.canChange ? t("wordPayingWithEndingChangeCard", { label: co.payCard.label, last4: co.payCard.last4 }) : t("wordPayingWithEnding", { label: co.payCard.label, last4: co.payCard.last4 })}
                 data-pay-card-line
               >
                 <CreditCard className="h-4 w-4 shrink-0" aria-hidden />

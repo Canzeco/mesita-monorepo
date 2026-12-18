@@ -1,150 +1,16 @@
 "use client";
 
-import { usePlaceProfileLocale, type PlaceProfileLocale } from "@mesita/place-profile";
+import { useT } from "@/i18n/useT";
+import en from "@/i18n/locales/en.json";
 
-// THE PLACE SCREENS' OWN WORDS on the web (MESITA-6437), in the three
-// languages the place screen speaks. The language is the one the shell hands
-// PlaceProfileI18nProvider, so the host's words and the package's never
-// disagree. The sentences are the old guest web's (its place.* keys).
+// THE PLACE SCREENS' OWN WORDS on the web (MESITA-6437): the catalogs'
+// `place.page` group (MESITA-7427), so an admin can change them.
 
-const EN = {
-  upgrade: "Upgrade to Premier",
-  upgradeSub: "Show this place more on Mesita",
-  upgradeLead: "Show this place more on Mesita.",
-  upgradeAnyone: "Anyone can buy this for it. No account needed.",
-  upgradePlan: "Mesita Premier",
-  upgradePerk: "Shows up higher, with a Premier tag on Home and the Map",
-  upgradeForYear: "for one year",
-  upgradeNow: "This place has Premier until {date}.",
-  upgradeAfter: "One more year, after the current one.",
-  upgradeAlreadyTitle: "This place is already upgraded",
-  upgradeAlready: "It shows up higher, with a Premier tag on Home and the Map.",
-  upgradeMore: "Buy one more year",
-  upgradePay: "Continue · {price}",
-  upgradeStripe: "You pay on Stripe's own page and get the receipt by email.",
-  upgradeTerms: "One year. Charged once by Stripe, in US dollars. Nothing renews. Starts after any days already running.",
-  upgradeNoRefund: "Payments to Mesita for a place are final and not refunded.",
-  upgradeLoadFailed: "Plans can't be shown right now",
-  upgradeStartFailed: "Couldn't open checkout. Try again.",
-  upgradeBusy: "A payment for this place is already open. Try again in a few minutes.",
-  upgradeSlow: "Too many tries. Try again in an hour.",
-  upgradeCap: "One more year is already queued.",
-  upgradeClosed: "Not for sale here now.",
-  upgradePaidTitle: "Paid. Thank you",
-  upgradeGranted: "{place} has Premier until {date}.",
-  upgradeAdding: "Payment received. Premier is being added to {place}.",
-  upgradeExpired: "Checkout expired, nothing was charged.",
-  upgradeRefunded: "The payment was refunded.",
-  upgradeRefundNeeded: "Paid, but Premier couldn't be added. We will refund you.",
-  upgradeBackToPlace: "Back to {place}",
-  claim: "Claim this business",
-  claimSub: "Is this place yours? Manage it, or report who has it",
-  cancel: "Cancel",
-  moreOptions: "more options",
-  back: "Back",
-  contact: "Contact",
-  contactWhatsappSub: "Chat on WhatsApp",
-  contactInstagramSub: "Send a direct message",
-  contactWebsiteSub: "Visit website",
-  contactNone: "No contact details yet.",
-  menu: "Menu",
-  menuUnavailable: "This menu isn't available.",
-  menuPricesDiffer: "Prices may differ at the place.",
-  menuPreviewFailed: "Couldn't preview this {kind}",
-  menuOpenInTab: "Open it in a new tab to view the full menu.",
-  menuOpen: "Open menu",
-  menuOpenFull: "Open full",
-  mapsTitle: "Open Google Maps?",
-  mapsLeaveTo: "You'll leave Mesita to get directions to {place}.",
-  mapsLeave: "You'll leave Mesita to get directions.",
-  mapsOpen: "Open Google Maps",
-  notNow: "Not now",
-  linkCopied: "Link copied",
-  shareTitle: "Share {place}",
-  shareLine: "Anyone with the link sees this place on Mesita.",
-  copyLink: "Copy",
-  shareFailed: "Couldn't share this place",
-  gone: "That place isn't on Mesita anymore",
-  errorTitle: "This place couldn't be loaded",
-  errorLine: "Check your connection and try again.",
-  tryAgain: "Try again",
-} as const;
-
-export type PlaceCopyKey = keyof typeof EN;
-
-const CATALOGS: Record<PlaceProfileLocale, Record<PlaceCopyKey, string>> = {
-  en: EN,
-  "es-MX": {
-    upgrade: "Upgrade a Premier",
-    upgradeSub: "Muestra más este lugar en Mesita",
-    upgradeLead: "Muestra más este lugar en Mesita.",
-    upgradeAnyone: "Cualquiera puede comprarlo para este lugar. No necesitas cuenta.",
-    upgradePlan: "Mesita Premier",
-    upgradePerk: "Aparece más arriba, con la etiqueta Premier en Home y el Mapa",
-    upgradeForYear: "por un año",
-    upgradeNow: "Este lugar tiene Premier hasta el {date}.",
-    upgradeAfter: "Un año más, después del actual.",
-    upgradeAlreadyTitle: "Este lugar ya tiene Upgrade",
-    upgradeAlready: "Aparece más arriba, con la etiqueta Premier en Home y el Mapa.",
-    upgradeMore: "Comprar un año más",
-    upgradePay: "Continuar · {price}",
-    upgradeStripe: "Pagas en la página de Stripe y recibes el recibo por correo.",
-    upgradeTerms: "Un año. Un solo cargo con Stripe, en dólares estadounidenses. Nada se renueva. Empieza después de los días que ya corren.",
-    upgradeNoRefund: "Los pagos a Mesita por un lugar son finales y no se reembolsan.",
-    upgradeLoadFailed: "No podemos mostrar los planes ahora",
-    upgradeStartFailed: "No pudimos abrir el pago. Intenta de nuevo.",
-    upgradeBusy: "Ya hay un pago abierto para este lugar. Intenta de nuevo en unos minutos.",
-    upgradeSlow: "Demasiados intentos. Intenta de nuevo en una hora.",
-    upgradeCap: "Ya hay un año más en cola.",
-    upgradeClosed: "No está a la venta aquí por ahora.",
-    upgradePaidTitle: "Pagado. Gracias",
-    upgradeGranted: "{place} tiene Premier hasta el {date}.",
-    upgradeAdding: "Pago recibido. Estamos agregando Premier a {place}.",
-    upgradeExpired: "El pago expiró, no se cobró nada.",
-    upgradeRefunded: "El pago fue reembolsado.",
-    upgradeRefundNeeded: "Pagado, pero no pudimos agregar Premier. Te lo reembolsaremos.",
-    upgradeBackToPlace: "Volver a {place}",
-    claim: "Reclama este negocio",
-    claimSub: "¿Este lugar es tuyo? Adminístralo, o reporta a quien lo tiene",
-    cancel: "Cancelar",
-    moreOptions: "más opciones",
-    back: "Atrás",
-    contact: "Contacto",
-    contactWhatsappSub: "Escribe por WhatsApp",
-    contactInstagramSub: "Envía un mensaje directo",
-    contactWebsiteSub: "Visita el sitio web",
-    contactNone: "Aún no hay datos de contacto.",
-    menu: "Menú",
-    menuUnavailable: "Este menú no está disponible.",
-    menuPricesDiffer: "Los precios pueden variar en el lugar.",
-    menuPreviewFailed: "No pudimos mostrar la vista previa de este {kind}",
-    menuOpenInTab: "Ábrelo en una pestaña nueva para ver el menú completo.",
-    menuOpen: "Abrir menú",
-    menuOpenFull: "Abrir completo",
-    mapsTitle: "¿Abrir Google Maps?",
-    mapsLeaveTo: "Saldrás de Mesita para ver cómo llegar a {place}.",
-    mapsLeave: "Saldrás de Mesita para ver cómo llegar.",
-    mapsOpen: "Abrir Google Maps",
-    notNow: "Ahora no",
-    linkCopied: "Enlace copiado",
-    shareTitle: "Comparte {place}",
-    shareLine: "Quien tenga el enlace ve este lugar en Mesita.",
-    copyLink: "Copiar",
-    shareFailed: "No pudimos compartir este lugar",
-    gone: "Ese lugar ya no está en Mesita",
-    errorTitle: "No pudimos cargar este lugar",
-    errorLine: "Revisa tu conexión e inténtalo de nuevo.",
-    tryAgain: "Reintentar",
-  },
-};
-
+export type PlaceCopyKey = keyof typeof en.place.page;
 export type PlaceCopy = (key: PlaceCopyKey, values?: Readonly<Record<string, string>>) => string;
 
-/** The place screens' words in the shell's language. */
+/** The place screens' words in the visitor's language. */
 export function usePlaceCopy(): PlaceCopy {
-  const locale = usePlaceProfileLocale();
-  return (key, values) => {
-    const words = CATALOGS[locale]?.[key] ?? EN[key];
-    return values ? words.replace(/\{(\w+)\}/g, (slot, name: string) => values[name] ?? slot) : words;
-  };
+  const t = useT();
+  return (key, values) => t(`place.page.${key}`, values);
 }

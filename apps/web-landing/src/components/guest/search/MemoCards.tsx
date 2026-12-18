@@ -72,7 +72,7 @@ export function BigPlace({ place, onOpen }: { place: MemoPlace; onOpen: (href: s
               className={cn(button, "bg-[var(--action-reserve)] text-[var(--action-reserve-foreground)] hover:opacity-90")}
             >
               <CalendarCheck className="size-[18px]" strokeWidth={2.25} aria-hidden />
-              Reserve
+              {t("common.label.reserve")}
             </button>
           ) : null}
         </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 // THE FLOATING CARD (MESITA-4433, MESITA-6436): the sheet the frame's app
 // modals, Bid Credits' Coming soon and Add's pre-checkout open in, over the
@@ -37,6 +38,7 @@ export function LocalDialog({
   /** 760px across on a desktop (the Create page's two cards). */
   wide?: boolean;
 }) {
+  const t = useT();
   const panel = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -92,7 +94,7 @@ export function LocalDialog({
     >
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("common.label.close")}
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"

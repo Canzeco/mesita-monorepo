@@ -10,6 +10,7 @@ import {
   CHANNEL_WHATSAPP,
 } from "../lib/channel-icons";
 
+
 // `logo` is a real brand mark bundled in lib/channel-icons (simple-icons SVG,
 // brand colour baked in) so the Channels chips read as the actual apps.
 // Channels without an available brand SVG (Website generic) keep their
@@ -25,7 +26,7 @@ import {
 // tints and MESITA-3333's solid brand fills under white are gone. Google
 // keeps its four-colour G as the file paints it (`logoAsIs`).
 export const CHANNEL_DEFS = [
-  { key: "website_url", label: "Website", Icon: Globe, mark: "text-sky-600" },
+  { key: "website_url", label: "Website", word: "wordWebsite" as const, Icon: Globe, mark: "text-sky-600" },
   {
     key: "whatsapp_url",
     label: "WhatsApp",

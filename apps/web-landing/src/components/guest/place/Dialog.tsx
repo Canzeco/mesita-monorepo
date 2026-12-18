@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useT } from "@/i18n/useT";
 
 // A SMALL MODAL CARD for the place screens (MESITA-6437): the dots menu and
 // the Maps ask. A backdrop, Escape and a tap outside close it. Not a sheet,
@@ -17,6 +18,7 @@ export function PlaceDialog({
   ariaLabel: string;
   children: ReactNode;
 }) {
+  const t = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -30,7 +32,7 @@ export function PlaceDialog({
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("common.label.close")}
         tabIndex={-1}
         className="absolute inset-0 bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
         onClick={onClose}

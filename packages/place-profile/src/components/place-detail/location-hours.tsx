@@ -54,6 +54,7 @@ export function LocationBox({
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
 }) {
+  const t = usePlaceProfileT();
   const hasGeo =
     typeof place.lat === "number" &&
     Number.isFinite(place.lat) &&
@@ -76,7 +77,7 @@ export function LocationBox({
     : null;
   return (
     <Box
-      title="Location"
+      title={t("wordLocation")}
       right={
         place.distance_km != null && place.distance_km > 0
           ? formatDistanceKm(place.distance_km)
@@ -91,13 +92,13 @@ export function LocationBox({
           coordinates, no map. */}
       {embedUrl ? (
         <div className={cn("border-border relative h-36 overflow-hidden rounded-lg border", PLACE_MAP_WAIT_CLASS)}>
-          <MapEmbed key={embedUrl} src={embedUrl} title={`Map of ${place.name}`} />
+          <MapEmbed key={embedUrl} src={embedUrl} title={t("wordMapOf", { name: place.name })} />
           <OutboundLink
             url={mapsUrl}
             onOpenLink={onOpenLink}
             className="absolute inset-0"
           >
-            <span className="sr-only">Open {place.name} in Google Maps</span>
+            <span className="sr-only">{t("wordOpenInMaps", { place: place.name })}</span>
           </OutboundLink>
         </div>
       ) : null}
@@ -125,7 +126,7 @@ export function LocationBox({
             aria-hidden
             className="h-4 w-auto shrink-0"
           />
-          Ask Uber
+          {t("wordAskUber")}
         </OutboundLink>
       </div>
     </Box>
@@ -231,7 +232,7 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
         : t(live.open_now ? "stateOpen" : "stateClosed");
 
   return (
-    <Box title="Hours">
+    <Box title={t("wordHours")}>
       {/* IN THE GREY PANEL (Pato, MESITA-3440: "hours must go inside a gray
           box too ... what we did with presentation"): the AboutBox panel. */}
       <ul className="divide-border bg-muted divide-y rounded-lg px-4 py-3" data-hours-week>
@@ -244,7 +245,7 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
           <li className={HOURS_ROW_CLASS} data-hours-today>
             <span className="text-muted-foreground flex shrink-0 items-center gap-1.5">
               <Clock className="h-4 w-4 shrink-0" aria-hidden />
-              Now
+              {t("wordNow")}
             </span>
             <span
               className={cn(

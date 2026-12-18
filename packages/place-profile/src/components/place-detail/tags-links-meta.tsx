@@ -19,6 +19,7 @@ import {
 } from "../../lib/ui";
 import { Box } from "./box";
 import { ChannelChips, type ChannelChip } from "./place-link-chips";
+import { usePlaceProfileT } from "../../i18n";
 
 // ── 9. About lives in ../AboutBox (client). ─────────────────────────────
 
@@ -43,11 +44,12 @@ import { ChannelChips, type ChannelChip } from "./place-link-chips";
 // families and no tags, no box (MESITA-2700). Families had their own box above
 // Tags from MESITA-2924 until then; admin and Business keep the word.
 export function TagsBox({ place }: { place: PlaceDetail }) {
+  const t = usePlaceProfileT();
   const familyLabels = new Set(place.families.map((f) => f.label.trim().toLowerCase()));
   const tags = place.tags.filter((t) => !familyLabels.has(t.label.trim().toLowerCase()));
   if (place.families.length === 0 && tags.length === 0) return null;
   return (
-    <Box title="Tags">
+    <Box title={t("wordTags")}>
       <div className="flex flex-wrap gap-2" data-place-tags>
         {place.families.map((f) => (
           <span key={`family-${f.key}`} className={PLACE_OUTLINE_CHIP_CLASS} data-place-family={f.key}>
@@ -81,14 +83,15 @@ export function TagsBox({ place }: { place: PlaceDetail }) {
 // A profile open is a VIEW, never a visit: "visit" is reserved for a guest
 // physically at the place.
 export function StatsBox({ place }: { place: PlaceDetail }) {
+  const t = usePlaceProfileT();
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: "Mesita Views", n: stats.viewed, Icon: Eye },
-    { key: "saved", label: "Mesita Likes", n: stats.saved, Icon: Heart },
+    { key: "viewed", label: t("wordMesitaViews"), n: stats.viewed, Icon: Eye },
+    { key: "saved", label: t("wordMesitaLikes"), n: stats.saved, Icon: Heart },
   ];
   return (
-    <Box title="Stats">
+    <Box title={t("wordStats")}>
       <div className="grid grid-cols-2 gap-2">
         {cells.map(({ key, label, n, Icon }) => (
           <div key={key} className="bg-muted flex flex-col gap-1 rounded-lg p-3">
@@ -120,24 +123,25 @@ function scoreNumber(n: number | null | undefined, digits = 2): string {
 }
 
 export function ScoreBox({ place }: { place: PlaceDetail }) {
+  const t = usePlaceProfileT();
   const score = place.score;
   if (!score) return null;
   const rows: Array<{ key: string; label: string; value: string; strong?: boolean }> = [
     // ONE NEARNESS ROW (Pato, MESITA-3341: "what the fuck with proximity and
     // distance, use just one score"): Proximity alone; the km sits in the
     // header chips, and `score.distance_km` stays on the type for them.
-    { key: "proximity", label: "Proximity", value: scoreNumber(score.proximity) },
+    { key: "proximity", label: t("wordProximity"), value: scoreNumber(score.proximity) },
     { key: "popularity", label: "Google", value: scoreNumber(score.popularity) },
-    { key: "premier", label: "Premier", value: `×${scoreNumber(score.premier, 0)}` },
+    { key: "premier", label: t("wordPremier"), value: `×${scoreNumber(score.premier, 0)}` },
     ...(score.timing !== undefined
       ? [
-          { key: "timing", label: "Timing", value: `×${scoreNumber(score.timing)}` },
+          { key: "timing", label: t("wordTiming"), value: `×${scoreNumber(score.timing)}` },
         ]
       : []),
-    { key: "final", label: "Final", value: scoreNumber(score.final), strong: true },
+    { key: "final", label: t("wordFinal"), value: scoreNumber(score.final), strong: true },
   ];
   return (
-    <Box title="Score">
+    <Box title={t("wordScore")}>
       <ul className="divide-border divide-y" data-place-score>
         {rows.map((r) => (
           <li key={r.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 text-sm">
@@ -204,6 +208,7 @@ export function LinksBox({
   place: PlaceDetail;
   onOpenLink?: PlaceActions["onOpenLink"];
 }) {
+  const t = usePlaceProfileT();
   // Flatten every link source into a single chip set — no subgroups.
   // Phone leads since calling is the most direct contact action; the
   // rest follow channel / reservation / review order.
@@ -211,7 +216,7 @@ export function LinksBox({
   if (place.phone) {
     chips.push({
       key: "phone",
-      label: "Phone",
+      label: t("wordPhone"),
       Icon: Phone,
       url: `tel:${place.phone.replace(/\s+/g, "")}`,
       mark: PHONE_MARK,
@@ -222,7 +227,7 @@ export function LinksBox({
     if (url && isHttps(url))
       chips.push({
         key: def.key,
-        label: def.label,
+        label: "word" in def ? t(def.word) : def.label,
         Icon: def.Icon,
         ...linkChipLogo(def),
         url,
@@ -259,7 +264,7 @@ export function LinksBox({
   // grid with 2 columns"): every link is a full-width cell of one height,
   // never a wrapping pill cluster that leaves a ragged last row.
   return (
-    <Box title="Links">
+    <Box title={t("wordLinks")}>
       <ChannelChips chips={chips} onOpenLink={onOpenLink} />
     </Box>
   );

@@ -200,7 +200,11 @@
       "businessLine": "Liquidity that comes with future customers.",
       "forConsumers": "Mesita for Consumers",
       "forBusinesses": "Mesita for Businesses",
-      "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
+      "platform": {
+        "iphone": "iPhone",
+        "android": "Android",
+        "web": "Web"
+      },
       "openPortal": "Open Mesita for Businesses",
       "soonLine": "For iPhone and Android.",
       "listing": {
@@ -209,12 +213,30 @@
         "consumerHeader": "Download the app for iPhone and Android.",
         "businessHeader": "Download the app, or use it on the web.",
         "businessWeb": "From any computer or phone.",
-        "find": { "title": "Global Discovery", "line": "Every restaurant, café and bar near you, with photos and reviews." },
-        "book": { "title": "Reservations Agent", "line": "Skip the phone call. Our AI phones the place and books your table." },
-        "save": { "title": "Prepaid Discounts", "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend." },
-        "gift": { "title": "Gift Credits", "line": "Send a friend part of your credit at a place. One link, and it is theirs." },
-        "discovery": { "title": "Place Discovery", "line": "Guests nearby find your place when they choose where to eat. Claiming it is free." },
-        "prepaid": { "title": "Prepaid Sales", "line": "Regulars pay you today for meals they eat later. No bank, no loan." }
+        "find": {
+          "title": "Global Discovery",
+          "line": "Every restaurant, café and bar near you, with photos and reviews."
+        },
+        "book": {
+          "title": "Reservations Agent",
+          "line": "Skip the phone call. Our AI phones the place and books your table."
+        },
+        "save": {
+          "title": "Prepaid Discounts",
+          "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend."
+        },
+        "gift": {
+          "title": "Gift Credits",
+          "line": "Send a friend part of your credit at a place. One link, and it is theirs."
+        },
+        "discovery": {
+          "title": "Place Discovery",
+          "line": "Guests nearby find your place when they choose where to eat. Claiming it is free."
+        },
+        "prepaid": {
+          "title": "Prepaid Sales",
+          "line": "Regulars pay you today for meals they eat later. No bank, no loan."
+        }
       },
       "businessIphone": "Mesita Business for iPhone",
       "businessAndroid": "Mesita Business for Android"
@@ -248,7 +270,11 @@
     },
     "create": {
       "title": "Put a place on Mesita.",
-      "steps": { "name": "Pick any restaurant, café or bar.", "build": "Our AI builds its full page in minutes.", "find": "Diners nearby find it and walk in." },
+      "steps": {
+        "name": "Pick any restaurant, café or bar.",
+        "build": "Our AI builds its full page in minutes.",
+        "find": "Diners nearby find it and walk in."
+      },
       "placeholder": "Restaurant, café or bar",
       "go": "Add",
       "results": {
@@ -304,6 +330,92 @@
         "saved": "<who>{{who}}</who> liked this place",
         "viewed": "<who>{{who}}</who> viewed this place"
       }
+    },
+    "page": {
+      "upgrade": "Upgrade to Premier",
+      "upgradeSub": "Show this place more on Mesita",
+      "upgradeLead": "Show this place more on Mesita.",
+      "upgradeAnyone": "Anyone can buy this for it. No account needed.",
+      "upgradePlan": "Mesita Premier",
+      "upgradePerk": "Shows up higher, with a Premier tag on Home and the Map",
+      "upgradeForYear": "for one year",
+      "upgradeNow": "This place has Premier until {{date}}.",
+      "upgradeAfter": "One more year, after the current one.",
+      "upgradeAlreadyTitle": "This place is already upgraded",
+      "upgradeAlready": "It shows up higher, with a Premier tag on Home and the Map.",
+      "upgradeMore": "Buy one more year",
+      "upgradePay": "Continue · {{price}}",
+      "upgradeStripe": "You pay on Stripe's own page and get the receipt by email.",
+      "upgradeTerms": "One year. Charged once by Stripe, in US dollars. Nothing renews. Starts after any days already running.",
+      "upgradeNoRefund": "Payments to Mesita for a place are final and not refunded.",
+      "upgradeLoadFailed": "Plans can't be shown right now",
+      "upgradeStartFailed": "Couldn't open checkout. Try again.",
+      "upgradeBusy": "A payment for this place is already open. Try again in a few minutes.",
+      "upgradeSlow": "Too many tries. Try again in an hour.",
+      "upgradeCap": "One more year is already queued.",
+      "upgradeClosed": "Not for sale here now.",
+      "upgradePaidTitle": "Paid. Thank you",
+      "upgradeGranted": "{{place}} has Premier until {{date}}.",
+      "upgradeAdding": "Payment received. Premier is being added to {{place}}.",
+      "upgradeExpired": "Checkout expired, nothing was charged.",
+      "upgradeRefunded": "The payment was refunded.",
+      "upgradeRefundNeeded": "Paid, but Premier couldn't be added. We will refund you.",
+      "upgradeBackToPlace": "Back to {{place}}",
+      "claim": "Claim this business",
+      "claimSub": "Is this place yours? Manage it, or report who has it",
+      "cancel": "Cancel",
+      "moreOptions": "more options",
+      "back": "Back",
+      "contact": "Contact",
+      "contactWhatsappSub": "Chat on WhatsApp",
+      "contactInstagramSub": "Send a direct message",
+      "contactWebsiteSub": "Visit website",
+      "contactNone": "No contact details yet.",
+      "menu": "Menu",
+      "menuUnavailable": "This menu isn't available.",
+      "menuPricesDiffer": "Prices may differ at the place.",
+      "menuPreviewFailed": "Couldn't preview this {{kind}}",
+      "menuOpenInTab": "Open it in a new tab to view the full menu.",
+      "menuOpen": "Open menu",
+      "menuOpenFull": "Open full",
+      "mapsTitle": "Open Google Maps?",
+      "mapsLeaveTo": "You'll leave Mesita to get directions to {{place}}.",
+      "mapsLeave": "You'll leave Mesita to get directions.",
+      "mapsOpen": "Open Google Maps",
+      "notNow": "Not now",
+      "linkCopied": "Link copied",
+      "shareTitle": "Share {{place}}",
+      "shareLine": "Anyone with the link sees this place on Mesita.",
+      "copyLink": "Copy",
+      "shareFailed": "Couldn't share this place",
+      "gone": "That place isn't on Mesita anymore",
+      "errorTitle": "This place couldn't be loaded",
+      "errorLine": "Check your connection and try again.",
+      "tryAgain": "Try again",
+      "pages_one": "1 page",
+      "pages_other": "{{count}} pages",
+      "preview": "reference preview",
+      "openExternally": "Open externally",
+      "loadingMenu": "Loading menu",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "call": "Call",
+      "website": "Website"
+    }
+  },
+  "common": {
+    "label": {
+      "openTomorrow": "Open tomorrow",
+      "until": "until {{when}}",
+      "opens": "opens {{when}}",
+      "open": "Open",
+      "closed": "Closed",
+      "close": "Close",
+      "woman": "Woman",
+      "man": "Man",
+      "guest": "Guest",
+      "reserve": "Reserve",
+      "giftCard": "Gift Card"
     }
   }
 }

@@ -1,4 +1,7 @@
+"use client";
+
 import { useId } from "react";
+import { usePlaceProfileT } from "../i18n";
 
 // THE ONE NO-PHOTO FACE (Pato, MESITA-2620: "use same icon for me and
 // consumer for anonymous as instagram anonymous"). Me's identity card, the
@@ -23,6 +26,7 @@ const FIGURE = "#ffffff";
 const RING = "#c7c7c7";
 
 export function DefaultAvatar({ className }: { className?: string }) {
+  const t = usePlaceProfileT();
   // useId's separators aren't safe inside a url(#…) reference, hence the strip.
   const clipId = `avatar-field-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
@@ -30,7 +34,7 @@ export function DefaultAvatar({ className }: { className?: string }) {
       viewBox="0 0 100 100"
       className={className}
       role="img"
-      aria-label="No profile photo"
+      aria-label={t("wordNoProfilePhoto")}
       data-default-avatar
     >
       <defs>

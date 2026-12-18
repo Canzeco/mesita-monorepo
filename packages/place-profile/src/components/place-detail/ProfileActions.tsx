@@ -20,7 +20,7 @@ import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
-import { usePlaceProfileT } from "../../i18n";
+import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
@@ -186,6 +186,7 @@ export function ProfileActions({
   actions?: PlaceActions;
   className?: string;
 }) {
+  const t = usePlaceProfileT();
   const hasWhatsApp = Boolean(place.channels.whatsapp_url);
   const saved = actions?.saved === true;
   const onSave = actions?.onSave;
@@ -206,7 +207,7 @@ export function ProfileActions({
           // SAVE, NOT LIKE (Pato, MESITA-2668: "use word save instead of
           // liked but keep the heart"), as on the Home tile and the Search
           // card.
-          label={saved ? "Liked" : "Like"}
+          label={saved ? t("wordLiked") : t("wordLike")}
           live={Boolean(onSave)}
           onClick={onSave}
           pressed={saved}
@@ -226,17 +227,17 @@ export function ProfileActions({
           // paper plane each lived a night. Imported as MapIcon so it never
           // shadows the global Map.
           Icon={MapIcon}
-          label="Maps"
+          label={t("wordMaps")}
           live={Boolean(onOpenLink)}
           onClick={onOpenLink ? () => onOpenLink(directionsUrl) : undefined}
-          ariaLabel="Directions in Google Maps"
+          ariaLabel={t("wordDirections")}
           dataDirectionsUrl={directionsUrl}
         />
         <ActionTile
-          label="Contact"
+          label={t("wordContact")}
           live={Boolean(onContact)}
           onClick={onContact}
-          ariaLabel="Contact"
+          ariaLabel={t("wordContact")}
           dialog
         >
           {hasWhatsApp ? (
@@ -253,12 +254,12 @@ export function ProfileActions({
         </ActionTile>
         <ActionTile
           Icon={Share2}
-          label="Share"
+          label={t("wordShare")}
           live={Boolean(onShare)}
           onClick={onShare}
-          ariaLabel="Share"
+          ariaLabel={t("wordShare")}
         />
-        <ActionTile Icon={Store} label="Claim" live={Boolean(onClaim)} onClick={onClaim} ariaLabel="Claim" dialog />
+        <ActionTile Icon={Store} label={t("wordClaim")} live={Boolean(onClaim)} onClick={onClaim} ariaLabel={t("wordClaim")} dialog />
       </div>
     </div>
   );
@@ -285,7 +286,9 @@ export function MesitaActions({
   place: PlaceDetail;
   actions?: PlaceActions;
 }) {
-  const row = mesitaRowState(place, actions?.vouchersLoading === true);
+  const t = usePlaceProfileT();
+  const locale = usePlaceProfileLocale();
+  const row = mesitaRowState(place, actions?.vouchersLoading === true, locale);
   const onReserve = actions?.onReserve;
   const onOpenRewards = actions?.onOpenRewards;
   const reservation = actions?.reservation ?? null;
@@ -309,13 +312,13 @@ export function MesitaActions({
       {showReserve ? (
         <MoneyButton
           Icon={reservation ? (reservation.confirmed ? Check : CalendarCheck) : CalendarCheck}
-          word={reservation ? `${reservation.confirmed ? "Booked" : "Booking"} ${reservation.time}`.trim() : "Reserve"}
+          word={reservation ? `${reservation.confirmed ? t("wordBooked") : t("wordBooking")} ${reservation.time}`.trim() : t("wordReserve")}
           tone={RESERVE_BUTTON}
           onClick={onReserve ?? reservation?.onOpen}
           ariaLabel={
             reservation
-              ? `Your table here: ${reservation.confirmed ? "Booked" : "Booking"}, ${reservation.weekday} ${reservation.date}${reservation.time ? `, ${reservation.time}` : ""}. Opens Reserve.`
-              : "Reserve a table"
+              ? t("wordYourTable", { state: reservation.confirmed ? t("wordBooked") : t("wordBooking"), when: `${reservation.weekday} ${reservation.date}${reservation.time ? `, ${reservation.time}` : ""}` })
+              : t("wordReserveATable")
           }
           mark={!reservation && needsApp(actions, "reserve")}
           data="reserve"
@@ -324,10 +327,10 @@ export function MesitaActions({
       {showBuy ? (
         <MoneyButton
           Icon={Tag}
-          word="Buy Credits"
+          word={t("wordBuyCredits")}
           tone={BUY_BUTTON}
           onClick={onBuy}
-          ariaLabel={row.offers.loading ? "Buy Credits, loading" : offersLabel(place.name, row.offers.slides)}
+          ariaLabel={row.offers.loading ? t("wordBuyLoading") : offersLabel(place.name, row.offers.slides, locale)}
           mark={needsApp(actions, "offers")}
           data="buy"
         />
@@ -335,10 +338,10 @@ export function MesitaActions({
       {showBid ? (
         <MoneyButton
           Icon={HandCoins}
-          word="Bid Credits"
+          word={t("wordBidCredits")}
           tone={BID_BUTTON}
           onClick={onBid}
-          ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
+          ariaLabel={t("wordBidSpoken")}
           mark={needsApp(actions, "bid")}
           data="bid"
         />
@@ -426,7 +429,7 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
     <button
       type="button"
       {...(onOpen ? { onClick: onOpen } : inertButtonProps(false))}
-      aria-label={`${here}.${bonus ? ` ${bonus}.` : ""} Opens Credits.`}
+      aria-label={t("wordOpensCredits", { here: bonus ? `${here}. ${bonus}` : here })}
       data-profile-actions="credits"
       className={cn(PROFILE_TILE_BOX_CLASS, CREDITS_ROW, mark && "relative")}
     >

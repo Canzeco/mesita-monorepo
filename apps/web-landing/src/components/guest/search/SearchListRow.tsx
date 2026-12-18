@@ -100,6 +100,7 @@ export function SearchListRow({
   selected: boolean;
   onSelect: (place: Place) => void;
 }) {
+  const t = useT();
   const target = placeHref(place.slug || place.id);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
@@ -149,9 +150,9 @@ export function SearchListRow({
               {open ? (
                 <>
                   <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
-                    {open.open ? "Open" : "Closed"}
+                    {t(open.open ? "common.label.open" : "common.label.closed")}
                   </span>
-                  {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
+                  {open.tail ? `${open.open ? " " : " · "}${toAmPm(t(`common.label.${open.tail.key}`, { when: open.tail.when }))}` : null}
                 </>
               ) : null}
               {open && price ? " · " : null}
