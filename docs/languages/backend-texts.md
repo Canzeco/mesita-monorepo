@@ -31,6 +31,8 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 **The Business Console** (MESITA-7424; `apps/web-business/src/i18n/server-texts.ts`) does the same as the guest web with `business-texts-get`: its own words, the place screen's in the preview, and the sentences its server writes. The sign-in page stays static and is built again at most once a minute, so a change there shows a minute later, at the second load.
 
+**The phone** (the guest app, MESITA-7423; `apps/mobile/shared/src/lib/i18n/served-texts.ts`) keeps the last answer on the device. At launch it shows that copy, with or without a connection, then asks with the version it holds, and again when it comes back to the front after five minutes. A newer answer is drawn at once and kept. A call that fails changes nothing. The first build that can do this is the first one made after MESITA-7423; older installs keep the words they were built with. Mesita Business on the phone is deprecated and reads only its own.
+
 ## The page
 
 Translation has two pages, **Consumers** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:

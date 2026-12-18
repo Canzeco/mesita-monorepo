@@ -80,8 +80,9 @@ export type CallOptions = {
   /** A mutation may have happened when its answer is lost. */
   mutation?: boolean;
   signal?: AbortSignal;
-  /** Skip the anonymous gate: only Create a place, which sells with no
-   *  account (MESITA-6761, the web's invokeAddEF, MESITA-6612). */
+  /** Skip the anonymous gate: Create a place, which sells with no account
+   *  (MESITA-6761, the web's invokeAddEF, MESITA-6612), and the app's own
+   *  texts (MESITA-7423). */
   noAccount?: boolean;
   /** An answer a model writes (Memo): waits as long as a mutation does. */
   slow?: boolean;
