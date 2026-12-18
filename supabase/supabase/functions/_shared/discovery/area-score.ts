@@ -2,21 +2,15 @@
 // MESITA-2327, MESITA-2909; one pool, MESITA-2379; points only, MESITA-2500,
 // MESITA-2603).
 //
-// DISCOVERY RANKING v2 (MESITA-4454): one formula on every screen, the
-// numbers from a recipe row (`params.recipes`, discovery-recipes.ts):
+// ONE FORMULA ON EVERY LIST (MESITA-4454, MESITA-7432), the numbers from the
+// feed's row (`params.feeds`, discovery-feed-params.ts):
 //
-//   final = Proximity × Popularity × premierFactor ^ PremierExp
-//   Popularity = ((1 − w) × stars × reviews + w × growth) ^ GoogleExp
-//   w = 0 with no usable review history             (pipeline-signals-score.ts)
+//   final = Proximity × Timing × Google × Foursquare   (× Premier in a slot)
 //
-// The Map's rows have no Proximity (distance is a SCREEN there, MESITA-2909:
-// the Radius gate decides who is in, the score orders them); with no
-// location Proximity abstains at 1. premierFactor is the plan, 1 · 2 · 3
-// (`places.boost_tier`), and an Organic row's PremierExp is 0, so a plan
-// never moves the organic list; the Inorganic (ad) lane ranks every place
-// (MESITA-5150), a plan winning by its factor ^ PremierExp, with its own row (area-pipeline.ts merges the two). The product is never
-// clamped or normalized (MESITA-2710). A place with 0 reviews or no stars
-// scores 0 and ranks last.
+// With no location, or Distance 0, Proximity abstains at 1. The product is
+// never clamped or normalized (MESITA-2710). A place with 0 reviews or no
+// stars scores 0 while Google is on, and ranks last. Commerce is read in SQL
+// and on the money lists, not here: see `final`.
 //
 // Gates are binary eligibility (0 or 1) and stay separate from the score, so
 // diagnostics can say WHY a place is out (a gate) apart from why it is low.
@@ -52,8 +46,7 @@ export type AreaContext = {
   location: AreaLocation;
   /** Requested families; empty = no Family gate (every family passes). */
   families: readonly string[];
-  /** The recipe row the score reads (MESITA-4454, `recipeFor`). A null
-   *  `halfKm` is no Proximity: the Map's rows. */
+  /** The feed's numbers (`feedRecipe`). A null `halfKm` is no Proximity. */
   recipe: Recipe;
   /** Tie-break after the score: distance then id (the default: Catalog,
    *  Chat), or id alone (the Map, MESITA-4454). */
@@ -61,8 +54,7 @@ export type AreaContext = {
   /** Review-growth terms from `discovery_growth_bases`, keyed by place id.
    *  Absent: every place scores on its established base. */
   growth?: ReadonlyMap<string, GrowthTerm>;
-  /** Premier's rank multiplier, `params.mix.premierMultiplier` (MESITA-6694);
-   *  absent = the default 2. */
+  /** The feed's Premier number; absent = the default 2. */
   premierMultiplier?: number;
 };
 
@@ -138,10 +130,9 @@ function factor(x: number): number {
   return Number.isFinite(x) ? Math.max(0, x) : 0;
 }
 
-/** The Premier factor a candidate's score is multiplied by (MESITA-2925):
- *  a Premier place's tier at the operator's Premier
- *  multiplier (MESITA-6694, `premierFactorOf`; default 2, old Max days
- *  max(3, it)); 1 for every other place and for a Google stub. */
+/** What a Premier slot multiplies this candidate's score by: the feed's
+ *  Premier number for a Premier place, 1 for every other place and for a
+ *  Google stub. */
 export function premierFactor(
   c: Pick<AreaCandidate, "source" | "premierTier">,
   multiplier?: number,
@@ -162,6 +153,7 @@ function popularityOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
 
 /** Google popularity before the Foursquare boost, or null (n/a). */
 function googleOrNull(c: AreaCandidate, ctx: AreaContext): number | null {
+  if (ctx.recipe.googleExp === 0) return 1;
   const ok = (v: unknown) => typeof v === "number" && Number.isFinite(v);
   if (!ok(c.rating) || !ok(c.reviewCount)) return null;
   return googlePopularity(
@@ -192,23 +184,20 @@ export type AreaDiagnostics = {
   google: number | null;
   foursquare: { raw: number | null; boost: number };
   source: AreaSource;
-  /** premierFactor, the raw plan value (DX-e): 2 or 3 for a Premier place,
+  /** premierFactor (DX-e): the feed's Premier number for a Premier place,
    *  1 for every other. The wire key predates Premier and is kept so the
    *  score tags read on. */
   selectedFactor: number;
-  /** premierFactor ^ PremierExp, the scored value (DX-e): 1 on every
-   *  Organic row (MESITA-4454). */
+  /** The scored value: premierFactor in a Premier slot, 1 elsewhere. */
   premierBoost: number;
   /** max(0.01, Rush now)^Timing exponent (MESITA-5250): 1 when the exponent is 0. */
   timing: number;
   /** Timing's x, Rush now (MESITA-5421); null when the
    *  place has no hours (MESITA-5253, the score tags). */
   timingX: number | null;
-  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. No Offers
-   *  factor: the offer-points count is read only in SQL (`catalog_rank_lanes`),
-   *  which orders Home; this score orders the Map and Chat's Area lane, and
-   *  is the card's diagnostic on Home. Do not multiply `offers` in without
-   *  loading `offerPoints` (it is 0 for no points). */
+  /** Proximity (1 when n/a) × Popularity × premierBoost × timing. Commerce
+   *  is left out: SQL reads the points and orders Home, City and the Map;
+   *  this score orders Chat's read and is a card's diagnostic elsewhere. */
   final: number;
   formula: "point" | "none";
 };

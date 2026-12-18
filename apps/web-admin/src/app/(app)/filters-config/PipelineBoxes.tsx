@@ -3,13 +3,10 @@
 // Discovery: ONE page (MESITA-2327). Numbers first (MESITA-4694, Pato:
 // "make it cleaner … simpler"): every card shows its numbers, one short line
 // of help per field, a status line and Save; anything longer is a question in
-// the page's FAQs (MESITA-7414). Six cards, in render order (page.tsx):
+// the page's FAQs (MESITA-7414). Four cards, in render order (page.tsx):
 //
-//   Score overlay       Home's score numbers on the photos → `general.showScores`
-//   Lanes               the lane rows, each with its batch → `params.recipes`
-//   Feeds               how lanes weave, the ads gap, Home's Temperature →
-//                       `params.mix`; its Map section's pins and dots → two `map` keys
-//   Map                 reload timing → two `map` keys
+//   Feeds               one row of ten numbers per list → `params.feeds` (MESITA-7432)
+//   Map                 pins, marks and reload timing → four `map` keys
 //   Search bars         the guest bar and the Business bar, one Save
 //   Social              Home › Social's length and order → `social`
 //   (How ranking works is the FAQs' first questions, MESITA-5280.)
@@ -21,12 +18,11 @@
 // scope also reads the config once for every card, shows the page's one
 // "Config last saved" line, and asks before an in-app link leaves unsaved
 // edits (MESITA-6000).
-// Labels follow Pato's names: Half distance, Distance exponent, Stars
-// exponent, Google exponent, Premier exponent, Temperature; never "root".
+// Labels follow Pato's table: Half distance, Distance, Timing, Google,
+// Foursquare, Commerce, Premier, Premier every, Temperature, Batch.
 //
 // This file is what every card shares: the save scope, the editor, Save, the
-// small layout pieces and the lane names. Each card is its own file
-// (MESITA-7020): ScoreOverlayBox, LanesBox, FeedsBox,
+// small layout pieces. Each card is its own file (MESITA-7020): FeedsBox,
 // MapDisplayBox, SearchbarsBox, SocialDiscoveryBox.
 
 import { createContext, useContext, useEffect, useId, useState } from "react";
@@ -35,7 +31,7 @@ import { SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor, type ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { formatShortDate } from "@/lib/format";
 import { getDiscoveryConfig, updateDiscoveryConfig } from "./actions";
-import { type DiscoveryConfig, type DiscoverySlice, laySlices, type RecipeRow } from "./catalog";
+import { type DiscoveryConfig, type DiscoverySlice, laySlices } from "./catalog";
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -43,11 +39,8 @@ export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.strin
  *  actions.test.ts proves exactly these sets cannot reach each other. */
 export const BOX_SLICES = {
   searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameAdmin"],
-  lanes: ["lanes"],
-  // Feeds saves its Map section's pins and marks too (MESITA-5276; in Lanes'
-  // Size column under MESITA-5267).
-  feeds: ["feeds", "mapSize"],
-  mapDisplay: ["mapDisplay"],
+  feeds: ["feeds"],
+  map: ["map"],
   social: ["social"],
   // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
   memoVoice: ["memoVoice"],
@@ -64,8 +57,7 @@ export const BOX_SLICES = {
 // (MESITA-6000: a per-card copy went stale as soon as another card saved).
 //
 // A card's save also hands the stored blob to every other card (MESITA-6015):
-// each lays its own slices over it, so Feeds shows the batch sizes Lanes just
-// saved, never the ones the page opened with.
+// each lays its own slices over it, so no card holds another's old numbers.
 
 type Saved = (from: symbol, config: DiscoveryConfig) => void;
 
@@ -283,48 +275,4 @@ export function Group({ title, children }: { title: string; children: React.Reac
 
 export const Meta = ({ children }: { children: React.ReactNode }) => (
   <p className="text-muted-foreground type-meta">{children}</p>
-);
-
-// ── The recipe arithmetic (M1, MESITA-4454) ───────────────────────────────
-// Mirrors proximityFromDistance in _shared/discovery/pipeline-signals.ts; the helper lines under each row are computed
-// from that row's own numbers.
-
-/** Proximity at d km: 1 ÷ (1 + (d ÷ Half distance)^Distance exponent). */
-export function proximityAt(d: number, halfKm: number, exp: number): number {
-  return 1 / (1 + Math.pow(d / halfKm, exp));
-}
-
-export const fmtProx = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toPrecision(1));
-
-/** The Lanes table (MESITA-5202, Pato 2026-11-29: "Nearby Organic, Nearby
- *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
- *  Inorganic, Paypage Inorganic"): an Organic and an Inorganic lane per
- *  feed, then the Pay page's one list (Prepay and Pay Bill, MESITA-5172).
- *  Names only: the stored keys keep `Premier` (a renamed key resets live
- *  config). The first column is the lane. */
-export const EVERY_LANE_ROW: readonly { row: RecipeRow; name: string; group: string }[] = [
-  // HOME'S ONE LIST (Pato, 2026-12-14, MESITA-6958): Places, for a point.
-  { row: "places", name: "Places Organic", group: "Organic" },
-  { row: "placesPremier", name: "Places Inorganic", group: "Inorganic" },
-  { row: "nearby", name: "Nearby Organic", group: "Organic" },
-  { row: "nearbyPremier", name: "Nearby Inorganic", group: "Inorganic" },
-  { row: "popular", name: "Popular Organic", group: "Organic" },
-  { row: "popularPremier", name: "Popular Inorganic", group: "Inorganic" },
-  // MAP AND CITY (Pato, 2026-12-14, MESITA-6912): the same two lanes rank a
-  // picked city's circle on Home, the Map and Search. Labels only: the keys
-  // stay `map` and `mapPremier`.
-  { row: "map", name: "Map and City Organic", group: "Organic" },
-  { row: "mapPremier", name: "Map and City Inorganic", group: "Inorganic" },
-  // Two pages, two lanes (Pato, 2026-11-30, MESITA-5312: "Buy Credits and
-  // Pay Bill pages. two different pages there. not one"). `pay` keeps its key.
-  { row: "credits", name: "Buy Credits Inorganic", group: "Inorganic" },
-  { row: "pay", name: "Pay Bill Inorganic", group: "Inorganic" },
-];
-
-/** A lane's display name, for Feeds' rows and legend. */
-export const laneName = (row: string) => EVERY_LANE_ROW.find((l) => l.row === row)?.name ?? row;
-
-/** A value the server forces: plain muted text, never an input (C1, L-1). */
-export const Fixed = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-muted-foreground">{children}</span>
 );

@@ -11,6 +11,8 @@ import { availabilityOf, type PoolRow } from "./area-pool-shape.ts";
 import { mesitaPoolQuery } from "./area-read.ts";
 import { rankMesitaPlaces } from "./area-chat.ts";
 import { DISCOVERY_DEFAULTS, type DiscoveryConfig } from "./discovery-config.ts";
+import type { FeedParams } from "./discovery-feed-params.ts";
+import type { FeedKey } from "./discovery-feeds.ts";
 import { nearbyBbox } from "../core/geo.ts";
 
 const CENTER = { lat: 25.67, lng: -100.3 };
@@ -38,6 +40,12 @@ function deps(over: DepsOver = {}) {
 
 const ids = (places: Array<Record<string, unknown>>) =>
   places.map((p) => p.id);
+
+/** The config with one feed's numbers changed (MESITA-7432). */
+function withRow<C extends Pick<DiscoveryConfig, "params">>(cfg: C, feed: FeedKey, over: Partial<FeedParams>): C {
+  const feeds = cfg.params.feeds;
+  return { ...cfg, params: { ...cfg.params, feeds: { ...feeds, [feed]: { ...feeds[feed], ...over } } } };
+}
 
 // ── Chat's Mesita read (every ready place since MESITA-2925) ────────────
 
@@ -72,7 +80,7 @@ Deno.test("chat: every ready row inside the radius, a stale Selected mark ignore
   assertEquals(new Set(ids(out)), new Set(["ok", "unmarked", "created"]));
 });
 
-Deno.test("chat: a plan never moves Chat — it ranks with the Family Organic row (MESITA-4454)", () => {
+Deno.test("chat: a plan never moves Chat — it ranks with the Proximity row, no slot (MESITA-4454)", () => {
   const out = rankMesitaPlaces([
     mrow("plain", { google_review_count: 400 }),
     mrow("premier", { google_review_count: 120, boost_tier: 2 }),
@@ -93,7 +101,7 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
     mrow("near-twin", { lat: CENTER.lat + 0.001 }),
   ], selOpts);
   assertEquals(ids(out), ["near-twin", "far-twin"]);
-  // Places Organic is half at 3 km on exponent 2 (MESITA-6958), so a famous
+  // Proximity is half at 3 km on exponent 2 (MESITA-6958), so a famous
   // place a kilometre away outranks a quiet one at the guest.
   const loved = rankMesitaPlaces([
     mrow("quiet", { google_stars_overall: 4.9, google_review_count: 5 }),
@@ -106,20 +114,14 @@ Deno.test("chat: the Catalog score ranks; the nearer twin first", () => {
   assertEquals(ids(loved), ["loved", "quiet"]);
 });
 
-Deno.test("chat: Chat ranks by the Places lane's half distance (MESITA-2909, MESITA-6958)", () => {
+Deno.test("chat: Chat ranks by the Proximity row's half distance (MESITA-2909, MESITA-6958)", () => {
   const rows = [
     mrow("near-quiet", { lat: CENTER.lat + 0.001, google_stars_overall: 4.0, google_review_count: 100 }),
     mrow("far-loved", { lat: CENTER.lat + 0.05, google_stars_overall: 4.9, google_review_count: 4000 }),
   ];
   const h = (halfKm: number) => ({
     ...selOpts,
-    params: {
-      ...selOpts.params,
-      recipes: {
-        ...selOpts.params.recipes,
-        places: { ...selOpts.params.recipes.places, halfKm },
-      },
-    },
+    params: withRow(DISCOVERY_DEFAULTS, "proximity", { halfKm }).params,
   });
   assertEquals(ids(rankMesitaPlaces(rows, h(0.5)))[0], "near-quiet");
   assertEquals(ids(rankMesitaPlaces(rows, h(50)))[0], "far-loved");
@@ -237,7 +239,7 @@ Deno.test("Area never embeds: no Area file calls an embedding or a vector signal
 
 // ── The pool: Mesita Popularity and Mesita Proximity ────────────────────
 
-Deno.test("the Map: Popularity alone orders the circle; id breaks ties (MESITA-2909, MESITA-4454)", async () => {
+Deno.test("the Map: at Distance 0 Popularity alone orders the circle, id breaks ties; above 0 the nearer place wins (MESITA-2909, MESITA-7432)", async () => {
   const out = await selectAreaPool(deps({
     mesitaRows: [
       mrow("near-quiet", { lat: 25.6701, google_stars_overall: 3.0, google_review_count: 110 }),
@@ -251,6 +253,11 @@ Deno.test("the Map: Popularity alone orders the circle; id breaks ties (MESITA-2
     mesitaRows: [mrow("far", { lat: 25.6705 }), mrow("near", { lat: 25.6702 })],
   }).d);
   assertEquals(ids(tie.places), ["far", "near"]);
+  const { d } = deps({ mesitaRows: [mrow("far", { lat: 25.9 }), mrow("near", { lat: 25.6702 })] });
+  d.cfg = withRow(d.cfg, "map", { distance: 2 });
+  const byDistance = await selectAreaPool(d);
+  assertEquals(ids(byDistance.places), ["near", "far"]);
+  assertEquals(byDistance.places[0].area.halfKm, 3);
 });
 
 Deno.test("pool: the Family gate drops a row outside the requested families", async () => {
@@ -259,21 +266,21 @@ Deno.test("pool: the Family gate drops a row outside the requested families", as
   assertEquals(ids((await selectAreaPool(deps({ families: [], mesitaRows: rows }).d)).places), ["a-dinner"]);
 });
 
-Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan, an ad id scores with the Inorganic row (MESITA-2909, MESITA-4454)", async () => {
+Deno.test("the Catalog: every place, no radius; a regular place ignores the plan, a slot's place scores × Premier (MESITA-2909, MESITA-7432)", async () => {
   const paid = mrow("paid", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 200, boost_tier: 2 });
   const plain = mrow("plain", { lat: 25.6702, google_stars_overall: 4.9, google_review_count: 9000 });
   // 330 km away: kept, only lowered.
   const far = mrow("far", { lat: 28.6, google_stars_overall: 4.9, google_review_count: 9000 });
   const run = (adIds: string[]) =>
     selectAreaPool(
-      deps({ surface: "catalog", radiusKm: null, mode: "popular", adIds, mesitaRows: [paid, plain, far] }).d,
+      deps({ surface: "catalog", radiusKm: null, adIds, mesitaRows: [paid, plain, far] }).d,
     );
   const out = await run([]);
   const byId = Object.fromEntries(out.places.map((p) => [p.id, p]));
   assertEquals(ids(out.places), ["plain", "paid", "far"]);
   assertEquals(byId["far"].area.gates.radius, null);
-  // The raw plan value rides along; the Organic row scores it × 1.
-  assertEquals(byId["paid"].area.selectedFactor, 3);
+  // The raw plan value rides along; a regular place scores it × 1.
+  assertEquals(byId["paid"].area.selectedFactor, 2);
   assertEquals(byId["paid"].area.premierBoost, 1);
   assertEquals("ad" in byId["paid"], false);
   for (const p of out.places) {
@@ -282,50 +289,42 @@ Deno.test("the Catalog: every place, no radius; the Organic row ignores the plan
     const want = (a.signals.proximity ?? 0) * (a.signals.popularity ?? 0) * a.premierBoost * a.timing;
     assertEquals(Math.abs(a.final - want) < 1e-9, true);
   }
-  // A fill's ad id is scored with the Places Inorganic row (Max 3 ^ 2) and wears `ad`.
+  // A fill's slot id scores × Premier (2) and wears `ad`.
   const ad = Object.fromEntries((await run(["paid"])).places.map((p) => [p.id, p]));
   assertEquals(ad["paid"].ad, true);
-  assertEquals(ad["paid"].area.premierBoost, 9);
+  assertEquals(ad["paid"].area.premierBoost, 2);
   assertEquals("ad" in ad["plain"], false);
 });
 
-Deno.test("a place with no plan in an ad slot scores with the Inorganic row and wears no Ad (MESITA-5150)", async () => {
+Deno.test("a place with no plan never wears Ad, whatever lane it came with (MESITA-5150)", async () => {
   const plain = mrow("plain", { lat: 25.6702, google_stars_overall: 4.9, google_review_count: 9000 });
   const paid = mrow("paid", { lat: 25.6702, google_stars_overall: 4.0, google_review_count: 200, boost_tier: 1 });
   const out = await selectAreaPool(
     deps({
       surface: "catalog",
       radiusKm: null,
-      mode: "popular",
       adIds: ["paid"],
-      laneOf: { plain: "popularPremier", paid: "popularPremier" },
+      laneOf: { plain: "proximityPremier", paid: "proximityPremier" },
       mesitaRows: [plain, paid],
     }).d,
   );
   const byId = Object.fromEntries(out.places.map((p) => [p.id, p]));
   assertEquals("ad" in byId["plain"], false);
-  assertEquals(byId["plain"].lane, "popularPremier");
+  assertEquals(byId["plain"].lane, "proximityPremier");
   assertEquals(byId["plain"].area.premierBoost, 1);
   assertEquals(byId["paid"].ad, true);
-  assertEquals(byId["paid"].area.premierBoost, 4);
+  assertEquals(byId["paid"].area.premierBoost, 2);
 });
 
-Deno.test("the Map's Inorganic lane takes every place; only Pro and Max wear Ad (MESITA-5150)", async () => {
-  // No Premier place at all: before MESITA-5150 the inorganic slots stayed empty.
+Deno.test("the Map keeps every place with no Premier place to show; only Premier wears Ad (MESITA-5150)", async () => {
   const rows = ["a", "b", "c", "d"].map((id, i) =>
     mrow(id, { lat: 25.6702 + i * 0.001, google_stars_overall: 4.5, google_review_count: 100 * (4 - i) })
   );
-  // Small batches so the Inorganic lane gets slots (MESITA-5151 weaves by batch).
-  const small = (d: ReturnType<typeof deps>["d"]) => {
-    const r = d.cfg.params.recipes;
-    d.cfg = { ...d.cfg, params: { ...d.cfg.params, recipes: { ...r, map: { ...r.map, batch: 1 }, mapPremier: { ...r.mapPremier, batch: 1 } } } };
-    return d;
-  };
-  const out = await selectAreaPool(small(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d));
+  const out = await selectAreaPool(deps({ surface: "map", radiusKm: 50, mesitaRows: rows }).d);
   assertEquals(out.places.length, 4);
   assertEquals(out.places.some((p) => p.ad === true), false);
   const withPaid = await selectAreaPool(
-    small(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.5, google_review_count: 50, boost_tier: 1 })] }).d),
+    deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.5, google_review_count: 400, boost_tier: 1 })] }).d,
   );
   assertEquals(withPaid.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
 });
@@ -469,9 +468,8 @@ Deno.test("the Map keeps its top map.placesShown; the Catalog keeps all (MESITA-
   const rows = Array.from({ length: 80 }, (_, i) => mrow(`m${String(i).padStart(2, "0")}`, { google_review_count: 10 + i }));
   const run = async (surface: "map" | "catalog", map: Partial<DiscoveryConfig["map"]> = {}) => {
     const { d } = deps({ mesitaRows: rows, surface, radiusKm: surface === "map" ? 50 : null });
-    // Cadence 0: the Organic lane alone, so the cut is plain to read (the
-    // weave is pinned below, MESITA-5151).
-    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map }, params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery: 0 } } };
+    // No Premier slots, so the cut is plain to read (they are pinned below).
+    d.cfg = withRow({ ...d.cfg, map: { ...d.cfg.map, ...map } }, "map", { premierEvery: 0 });
     return await selectAreaPool(d);
   };
   const top5 = await run("map", { placesShown: 5 });
@@ -488,9 +486,8 @@ Deno.test("the Map's dots are ranks placesShown+1..dotsShown, bare coordinates; 
   const rows = Array.from({ length: 80 }, (_, i) => mrow(`m${String(i).padStart(2, "0")}`, { google_review_count: 10 + i }));
   const run = async (surface: "map" | "catalog", map: Partial<DiscoveryConfig["map"]>) => {
     const { d } = deps({ mesitaRows: rows, surface, radiusKm: surface === "map" ? 50 : null });
-    // Cadence 0: the Organic lane alone, so the cut is plain to read (the
-    // weave is pinned below, MESITA-5151).
-    d.cfg = { ...d.cfg, map: { ...d.cfg.map, ...map }, params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery: 0 } } };
+    // No Premier slots, so the cut is plain to read (they are pinned below).
+    d.cfg = withRow({ ...d.cfg, map: { ...d.cfg.map, ...map } }, "map", { premierEvery: 0 });
     return await selectAreaPool(d);
   };
   const out = await run("map", { placesShown: 5, dotsShown: 12 });
@@ -506,18 +503,14 @@ Deno.test("the Map's dots are ranks placesShown+1..dotsShown, bare coordinates; 
 });
 
 Deno.test("a Premier place past the pins is a red dot: the dot carries premier (MESITA-3992)", async () => {
-  // No reviews: Popularity 0, so ×2 still ranks it last, past the pins.
+  // No reviews: Popularity 0, so × Premier still ranks it last, past the pins.
   const rows = [
     ...Array.from({ length: 6 }, (_, i) => mrow(`m${i}`, { google_review_count: 50 + i })),
     mrow("paid", { google_review_count: 0, google_stars_overall: 0, boost_tier: 1 }),
   ];
   const { d } = deps({ mesitaRows: rows, surface: "map", radiusKm: 50 });
   // No ad slots, so the paid place ranks by its own score (MESITA-4454).
-  d.cfg = {
-    ...d.cfg,
-    map: { ...d.cfg.map, placesShown: 2, dotsShown: 100 },
-    params: { ...d.cfg.params, mix: { ...d.cfg.params.mix, adEvery: 0 } },
-  };
+  d.cfg = withRow({ ...d.cfg, map: { ...d.cfg.map, placesShown: 2, dotsShown: 100 } }, "map", { premierEvery: 0 });
   const out = await selectAreaPool(d);
   const paid = out.dots.find((x) => x.id === "paid");
   assert(paid, "the paid place is a dot");
@@ -525,97 +518,41 @@ Deno.test("a Premier place past the pins is a red dot: the dot carries premier (
   assertEquals(out.dots.filter((x) => x.premier).map((x) => x.id), ["paid"]);
 });
 
-// ── MESITA-4454: the Map's two lanes ──────────────────────────────────────
+// ── The Map's Premier slots (MESITA-7432) ─────────────────────────────────
 
-Deno.test("the Map weaves its lanes by batch: the organic batch first, then one ad after every adEvery organic pins, at most the inorganic batch; adEvery 0 = none (MESITA-5151)", async () => {
-  // Eight plain places, best first by reviews; two Premier places that the
-  // Organic row (PremierExp 0) ranks last and the Inorganic row (Premier
-  // exponent 2: Max 9, Pro 4) ranks first.
+Deno.test("the Map: one Premier slot after every premierEvery regular pins; 0 and Premier ×1 are none (MESITA-7432)", async () => {
+  // Eight plain places, best first by reviews, and two Premier places, one
+  // strong enough ×2 to win the first slot and one that never wins.
   const plain = Array.from({ length: 8 }, (_, i) => mrow(`p${i}`, { google_review_count: 1000 - i * 50 }));
-  const paid5 = mrow("x5", { google_review_count: 20, boost_tier: 2 });
-  const paid2 = mrow("x2", { google_review_count: 30, boost_tier: 1 });
-  const run = async (adEvery: number, placesShown = 6, organicBatch = 2, inorganicBatch = 1) => {
-    const { d } = deps({ mesitaRows: [...plain, paid5, paid2], surface: "map", radiusKm: 50 });
-    const r = d.cfg.params.recipes;
-    d.cfg = {
-      ...d.cfg,
-      map: { ...d.cfg.map, placesShown, dotsShown: 0 },
-      params: {
-        ...d.cfg.params,
-        mix: { ...d.cfg.params.mix, adEvery },
-        recipes: {
-          ...r,
-          map: { ...r.map, batch: organicBatch },
-          mapPremier: { ...r.mapPremier, batch: inorganicBatch },
-        },
-      },
-    };
+  const strong = mrow("x1", { google_review_count: 600, boost_tier: 1 });
+  const weak = mrow("x2", { google_review_count: 1, boost_tier: 1 });
+  const run = async (row: Partial<FeedParams>) => {
+    const { d } = deps({ mesitaRows: [...plain, strong, weak], surface: "map", radiusKm: 50 });
+    d.cfg = withRow({ ...d.cfg, map: { ...d.cfg.map, placesShown: 10, dotsShown: 0 } }, "map", row);
     return await selectAreaPool(d);
   };
-  // Weave 1: p0 p1 claimed, one ad (x5); weave 2: p2 p3, one ad (x2).
-  const one = await run(1);
-  assertEquals(ids(one.places), ["p0", "x5", "p1", "p2", "x2", "p3"]);
-  assertEquals(one.places.filter((p) => p.ad).map((p) => p.id), ["x5", "x2"]);
+  const one = await run({ premierEvery: 1 });
+  // The slot after p0 is x1's; the next slots go to regular places until x2 is all that is left.
+  assertEquals(ids(one.places), ["p0", "x1", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "x2"]);
+  assertEquals(one.places.filter((p) => p.ad).map((p) => p.id), ["x1", "x2"]);
   assertEquals(one.summary.ads, 2);
-  // Weave 3's ad slot holds p6, a place with no plan: placed, never marked.
-  const all = await run(1, 10);
-  assertEquals(ids(all.places), ["p0", "x5", "p1", "p2", "x2", "p3", "p4", "p6", "p5", "p7"]);
-  assertEquals(all.places.filter((p) => p.ad).map((p) => p.id), ["x5", "x2"]);
-  // A cadence above the organic batch leaves no ad slot at all.
-  const wide = await run(3, 10);
-  assertEquals(wide.places.some((p) => p.ad), false);
-  assertEquals(ids(wide.places).slice(0, 4), ["p0", "p1", "p2", "p3"]);
-  const none = await run(0, 10);
+  const three = await run({ premierEvery: 3 });
+  assertEquals(ids(three.places).slice(0, 4), ["p0", "p1", "p2", "x1"]);
+  const none = await run({ premierEvery: 0 });
   assertEquals(none.places.some((p) => p.ad), false);
-  assertEquals(ids(none.places).slice(-2), ["x2", "x5"]);
+  assertEquals(none.places.length, 10);
+  assertEquals(ids((await run({ premier: 1 })).places), ids(none.places));
 });
 
-Deno.test("the Map's woven order: a paid organic winner is placed without Ad; dots continue the weave (MESITA-5151)", async () => {
-  // A Pro place with the most reviews: first in the organic lane and first
-  // in the inorganic lane. The organic batch claims it, so it wears no Ad.
+Deno.test("the Map: a Premier place that earned a regular pin is not marked; the dots go on where the pins stop (MESITA-5151)", async () => {
   const top = mrow("pro", { google_review_count: 5000, boost_tier: 1 });
   const plain = Array.from({ length: 6 }, (_, i) => mrow(`p${i}`, { google_review_count: 1000 - i * 50 }));
   const { d } = deps({ mesitaRows: [top, ...plain], surface: "map", radiusKm: 50 });
-  const r = d.cfg.params.recipes;
-  d.cfg = {
-    ...d.cfg,
-    map: { ...d.cfg.map, placesShown: 3, dotsShown: 6 },
-    params: {
-      ...d.cfg.params,
-      mix: { ...d.cfg.params.mix, adEvery: 1 },
-      recipes: { ...r, map: { ...r.map, batch: 2 }, mapPremier: { ...r.mapPremier, batch: 1 } },
-    },
-  };
+  d.cfg = { ...d.cfg, map: { ...d.cfg.map, placesShown: 3, dotsShown: 6 } };
   const out = await selectAreaPool(d);
-  // Weave 1: pro p0 claimed, ad p1; weave 2: p2 p3, ad p4.
-  assertEquals(ids(out.places), ["pro", "p1", "p0"]);
+  assertEquals(ids(out.places), ["pro", "p0", "p1"]);
   assertEquals(out.places.some((p) => p.ad), false);
-  assertEquals(out.dots.map((x) => x.id), ["p2", "p4", "p3"]);
-});
-
-Deno.test("under a family chip the Map is the same feed, Map Organic + Map Inorganic, with no distance (MESITA-5162)", async () => {
-  const rows = Array.from({ length: 12 }, (_, i) => mrow(`f${String(i).padStart(2, "0")}`, { google_review_count: 1000 - i * 10 }));
-  const { d } = deps({ mesitaRows: rows, surface: "map", radiusKm: 50, families: ["dinner"] });
-  const r = d.cfg.params.recipes;
-  d.cfg = {
-    ...d.cfg,
-    map: { ...d.cfg.map, placesShown: 12, dotsShown: 0 },
-    params: {
-      ...d.cfg.params,
-      mix: { ...d.cfg.params.mix, adEvery: 1 },
-      recipes: {
-        ...r,
-        map: { ...r.map, batch: 5 },
-        mapPremier: { ...r.mapPremier, batch: 3 },
-      },
-    },
-  };
-  const out = await selectAreaPool(d);
-  // Weave 1 claims f00–f04 (Popular's batch), then 3 ads (f05 f06 f07,
-  // Premier's next unseen).
-  assertEquals(ids(out.places).slice(0, 8), ["f00", "f05", "f01", "f06", "f02", "f07", "f03", "f04"]);
-  // No Proximity on the Map: the score has no distance factor.
-  assertEquals(out.places.every((p) => p.area.halfKm === null), true);
+  assertEquals(out.dots.map((x) => x.id), ["p2", "p3", "p4"]);
 });
 
 

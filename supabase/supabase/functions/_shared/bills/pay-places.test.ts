@@ -5,6 +5,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { checkoutOk, NEAR_RADIUS_M, OPEN_ALL_BELOW, orderForDoor, pageOf, PAY_PLACES_LIMIT, type PayPlaceInput, payPlaces, readLocation } from "./pay-places.ts";
 import { payBillOffBy, readPayBillClosed } from "./pay-bill-refusals.ts";
+import { DEFAULT_FEEDS } from "../discovery/discovery-feed-params.ts";
 
 const AT = { lat: 25.6866, lng: -100.3161 };
 
@@ -163,7 +164,7 @@ Deno.test("door pay lists every place, the ones with checkout first, across page
     rows.push(row(`p${String(i).padStart(2, "0")}`, { ...north(i / 10), on_mesita: true, checkout_ok: i % 3 !== 0, available_cents: i % 4 === 0 ? 500 : 0 }));
   }
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  const ordered = orderForDoor(all, new Map(), "pay");
+  const ordered = orderForDoor(all, new Map(), "pay", DEFAULT_FEEDS.pay, 1);
   // Read it the way the list does: page after page from next_offset.
   const seen: typeof all = [];
   for (let offset: number | null = 0; offset !== null;) {
@@ -180,7 +181,7 @@ Deno.test("door pay lists every place, the ones with checkout first, across page
   assertEquals(on.slice(0, credit.length), credit);
 });
 
-Deno.test("a door orders by the lane's score after the lead: held credit first (MESITA-6911)", () => {
+Deno.test("a door orders by its row's score after the lead: held credit first (MESITA-6911)", () => {
   const rows = [
     row("a", { ...north(0.1), on_mesita: true, checkout_ok: false }),
     row("b", { ...north(0.2), on_mesita: true, checkout_ok: true, available_cents: 900 }),
@@ -188,10 +189,18 @@ Deno.test("a door orders by the lane's score after the lead: held credit first (
     row("d", { ...north(0.4), on_mesita: true, checkout_ok: true }),
   ];
   const all = payPlaces(rows, { at: AT, outsidePlaceCount: 1, testMode: true });
-  const scores = new Map([["a", 1], ["b", 0.5], ["c", 8], ["d", 8]]);
+  const score = (n: number, premier = false) => ({ regular: n, slot: premier ? n * 10 : n, premier });
+  const scores = new Map([["a", score(1)], ["b", score(0.5)], ["c", score(8)], ["d", score(8)]]);
+  const row_ = DEFAULT_FEEDS.credits;
   // Buy Credits: b holds credit, so it leads whatever its score; then the
   // score, and c before d on the tie because it is nearer.
-  assertEquals(orderForDoor(all, scores, "credits").map((p) => p.place_id), ["b", "c", "d", "a"]);
+  assertEquals(orderForDoor(all, scores, "credits", row_, 1).map((p) => p.place_id), ["b", "c", "d", "a"]);
   // No score at all: held credit, then the list's own order.
-  assertEquals(orderForDoor(all, new Map(), "credits").map((p) => p.place_id), ["b", "a", "c", "d"]);
+  assertEquals(orderForDoor(all, new Map(), "credits", row_, 1).map((p) => p.place_id), ["b", "a", "c", "d"]);
+  // Premier slots and Temperature work here too (MESITA-7432): a Premier
+  // place takes the slot after c, and never jumps the credit lead.
+  const paid = new Map([...scores, ["a", score(1, true)]]);
+  assertEquals(orderForDoor(all, paid, "credits", { ...row_, premier: 10, premierEvery: 1 }, 1).map((p) => p.place_id), ["b", "c", "a", "d"]);
+  const orders = new Set(Array.from({ length: 12 }, (_, s) => orderForDoor(all, scores, "credits", { ...row_, temperature: 5 }, s).map((p) => p.place_id).join("")));
+  assertEquals([...orders].every((o) => o.startsWith("b")) && orders.size > 1, true);
 });

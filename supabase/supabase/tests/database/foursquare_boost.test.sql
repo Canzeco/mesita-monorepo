@@ -18,11 +18,11 @@ select ok(
   '0.95 is about 1.36x and factor 0 is 1x for every raw score');
 
 select ok(
-  abs(public.discovery_foursquare_boost(0.5, 1, 0) - 2) < 1e-9
-  and abs(public.discovery_foursquare_boost(1, 1, 0) - 2) < 1e-9
+  abs(public.discovery_foursquare_boost(0.5, 1, 0) - 1) < 1e-9
+  and abs(public.discovery_foursquare_boost(1, 1, 0) - 1) < 1e-9
   and abs(public.discovery_foursquare_boost(null, 1, 0) - 1) < 1e-9
   and abs(public.discovery_foursquare_boost(0, 1, 0) - 1) < 1e-9,
-  'exponent 0 is 2x for any present score, and 1x when the score is missing or zero');
+  'exponent 0 is off: 1x for every score (MESITA-7432)');
 
 select * from finish();
 rollback;

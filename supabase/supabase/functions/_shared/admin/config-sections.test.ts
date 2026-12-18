@@ -21,6 +21,7 @@
 // able to lose, and neither had a test that ran the handler before.
 
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { DEFAULT_FEEDS } from "../discovery/discovery-feed-params.ts";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   CONFIG_SECTION_KEYS,
@@ -131,30 +132,30 @@ type SectionCase = {
 
 const CASES: Record<string, SectionCase> = {
   discovery: {
-    // A Save of the ad cadence and the Map's pins. The stamp the
+    // A Save of a feed's numbers and the Map's pins. The stamp the
     // page loaded rides along: discovery refuses a save without it
     // (MESITA-5631).
     valid: {
       config: {
-        params: { mix: { adEvery: 5 } },
+        params: { feeds: { pay: { premierEvery: 5 } } },
         map: { placesShown: 30 },
       },
       expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved) => {
       const c = saved.config as Row;
-      assertEquals(((c.params as Row).mix as Row).adEvery, 5);
+      assertEquals((((c.params as Row).feeds as Row).pay as Row).premierEvery, 5);
       assertEquals((c.map as Row).placesShown, 30);
       assert(c.map && typeof c.map === "object", "map missing");
     },
-    // Coerced, not stored as sent: an ad cadence over the top lands
+    // Coerced, not stored as sent: a Premier every over the top lands
     // clamped, and a top-level retired key (the linear `balance`) are
     // dropped. An untyped key under `params` (the weights table
     // `params.modes`, MESITA-2687) waits for its migration (H-2, MESITA-4454).
     invalid: {
       config: {
         params: {
-          mix: { adEvery: 99 },
+          feeds: { pay: { premierEvery: 99 } },
           modes: { nearby: { proximity: 2 } },
         },
         balance: { proximity: 2 },
@@ -164,7 +165,7 @@ const CASES: Record<string, SectionCase> = {
     refuse: {
       clamped: (saved) => {
         const c = saved.config as Row;
-        assertEquals(((c.params as Row).mix as Row).adEvery, 10);
+        assertEquals((((c.params as Row).feeds as Row).pay as Row).premierEvery, 10);
         assertEquals("modes" in (c.params as Row), true);
         assertEquals("balance" in c, false);
       },
@@ -405,17 +406,16 @@ Deno.test("every section declares an app_config column and a normalizer", () => 
 // ── MESITA-4454: the Discovery write keeps what it did not send, and a stale
 // page cannot overwrite a newer save ─────────────────────────────────────────
 
-Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and retired keys (H-2)", async () => {
+Deno.test("discovery: an old-shape save keeps params.feeds, the old rows and retired keys (H-2)", async () => {
   const row = seedRow();
   row.discovery_config = {
     params: {
-      recipes: { nearby: { halfKm: 0.3, distanceExp: 4, googleExp: 0.33, premierExp: 0 } },
-      mix: { adEvery: 3 },
+      feeds: { proximity: { halfKm: 0.3 } },
+      recipes: { nearby: { halfKm: 4 } },
     },
     map: { popularityRoot: 0.4, placesShown: 40 },
   };
-  // What a console from before the recipes sends: the old params, no
-  // recipes, no mix.
+  // What a console from before the feed table sends: the old params, no feeds.
   const res = await writeConfigSection(
     {
       admin: fakeAdmin(row),
@@ -430,21 +430,19 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
   assertEquals(res.status, 200);
   const stored = row.discovery_config as Row;
   const params = stored.params as Row;
-  assertEquals((params.recipes as Row).nearby, {
-    halfKm: 0.3, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10,
-  });
-  assertEquals((params.mix as Row).adEvery, 3);
+  assertEquals((params.feeds as Row).proximity, { ...DEFAULT_FEEDS.proximity, halfKm: 0.3 });
+  assertEquals(params.recipes, { nearby: { halfKm: 4 } });
   assertEquals((stored.map as Row).popularityRoot, 0.4);
   assertEquals((stored.map as Row).placesShown, 30);
   // And the answer carries what landed.
   const saved = (await body(res)).config as Row;
-  assertEquals(((saved.params as Row).mix as Row).adEvery, 3);
+  assertEquals((((saved.params as Row).feeds as Row).proximity as Row).halfKm, 0.3);
 });
 
 Deno.test("discovery: saving one card never drops another's keys, in either order", async () => {
   const row = seedRow();
   const admin = fakeAdmin(row);
-  const mixing = { config: { params: { mix: { adEvery: 2, temperature: { nearby: 0.1, popular: 0.4 } } }, map: { minRating: 4 } } };
+  const mixing = { config: { params: { feeds: { pay: { premierEvery: 2 } } }, map: { minRating: 4 } } };
   const mapCard = { config: { map: { placesShown: 33, dotsShown: 120, reloadIdleSec: 2 } } };
   for (const order of [[mixing, mapCard], [mapCard, mixing]]) {
     row.discovery_config = null;
@@ -457,7 +455,7 @@ Deno.test("discovery: saving one card never drops another's keys, in either orde
       assertEquals(res.status, 200);
     }
     const c = row.discovery_config as Row;
-    assertEquals(((c.params as Row).mix as Row).adEvery, 2);
+    assertEquals((((c.params as Row).feeds as Row).pay as Row).premierEvery, 2);
     assertEquals((c.map as Row).minRating, 4);
     assertEquals((c.map as Row).placesShown, 33);
     assertEquals((c.map as Row).dotsShown, 120);
@@ -470,7 +468,7 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
   // Two pages load the same updatedAt.
   const loaded = String(row.updated_at);
   const first = await writeConfigSection(
-    { admin, userId: USER, body: { config: { params: { mix: { adEvery: 2 } } }, expectedUpdatedAt: loaded } },
+    { admin, userId: USER, body: { config: { params: { feeds: { pay: { premierEvery: 2 } } } }, expectedUpdatedAt: loaded } },
     "discovery",
   );
   assertEquals(first.status, 200);
@@ -478,20 +476,20 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
   assert(firstBody.updatedAt !== loaded, "the save did not move updatedAt");
   // The second page still holds the old stamp: refused, nothing written.
   const second = await writeConfigSection(
-    { admin, userId: USER, body: { config: { params: { mix: { adEvery: 5 } } }, expectedUpdatedAt: loaded } },
+    { admin, userId: USER, body: { config: { params: { feeds: { pay: { premierEvery: 5 } } } }, expectedUpdatedAt: loaded } },
     "discovery",
   );
   assertEquals(second.status, 409);
   const refused = await body(second);
   assertEquals([refused.ok, refused.code], [false, "config_conflict"]);
-  assertEquals((((row.discovery_config as Row).params as Row).mix as Row).adEvery, 2);
+  assertEquals(((((row.discovery_config as Row).params as Row).feeds as Row).pay as Row).premierEvery, 2);
   // With the fresh stamp it lands.
   const third = await writeConfigSection(
-    { admin, userId: USER, body: { config: { params: { mix: { adEvery: 5 } } }, expectedUpdatedAt: firstBody.updatedAt } },
+    { admin, userId: USER, body: { config: { params: { feeds: { pay: { premierEvery: 5 } } } }, expectedUpdatedAt: firstBody.updatedAt } },
     "discovery",
   );
   assertEquals(third.status, 200);
-  assertEquals((((row.discovery_config as Row).params as Row).mix as Row).adEvery, 5);
+  assertEquals(((((row.discovery_config as Row).params as Row).feeds as Row).pay as Row).premierEvery, 5);
   // A non-string precondition is refused before any write.
   const bad = await writeConfigSection(
     { admin, userId: USER, body: { config: {}, expectedUpdatedAt: 12 } },
@@ -505,12 +503,12 @@ Deno.test("discovery: expectedUpdatedAt makes the write conditional; a stale pag
 
 Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict and writes nothing", async () => {
   const row = seedRow();
-  row.discovery_config = { params: { mix: { adEvery: 3 } } };
+  row.discovery_config = { params: { feeds: { pay: { premierEvery: 3 } } } };
   const admin = fakeAdmin(row);
   const before = structuredClone(row);
   for (const stamp of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: "" }]) {
     const res = await writeConfigSection(
-      { admin, userId: USER, body: { config: { params: { mix: { adEvery: 9 } } }, ...stamp } },
+      { admin, userId: USER, body: { config: { params: { feeds: { pay: { premierEvery: 9 } } } }, ...stamp } },
       "discovery",
     );
     assertEquals(res.status, 409, `a save with ${JSON.stringify(stamp)} was not refused`);
@@ -520,17 +518,17 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
   }
   // The same save with the stamp the page loaded lands.
   const ok = await writeConfigSection(
-    { admin, userId: USER, body: { config: { params: { mix: { adEvery: 9 } } }, expectedUpdatedAt: STAMP } },
+    { admin, userId: USER, body: { config: { params: { feeds: { pay: { premierEvery: 9 } } } }, expectedUpdatedAt: STAMP } },
     "discovery",
   );
   assertEquals(ok.status, 200);
-  assertEquals((((row.discovery_config as Row).params as Row).mix as Row).adEvery, 9);
+  assertEquals(((((row.discovery_config as Row).params as Row).feeds as Row).pay as Row).premierEvery, 9);
 });
 
 /** A save each section takes when its stamp is the row's: every section, since
  *  none writes without one (MESITA-5979). The enricher's knobs are flat. */
 const STAMPED_SAVES: Record<string, Row> = {
-  discovery: { config: { params: { mix: { adEvery: 9 } } } },
+  discovery: { config: { params: { feeds: { pay: { premierEvery: 9 } } } } },
   money: { config: { buying_paused: true } },
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
   edition: { config: { check_photos: false } },

@@ -269,10 +269,10 @@ const CATALOG: AreaContext = {
 };
 const TIERS: Array<{ label: string; over: Partial<AreaCandidate>; s: number }> = [
   { label: "Pro", over: { source: "mesita", premierTier: 1 }, s: 2 },
-  { label: "Max", over: { source: "mesita", premierTier: 2 }, s: 3 },
+  { label: "old Max", over: { source: "mesita", premierTier: 2 }, s: 2 },
 ];
 
-Deno.test("an Inorganic row (PremierExp 1) keeps the full Premier factor at any distance, on every surface (MESITA-3015)", () => {
+Deno.test("a Premier slot keeps the full Premier factor at any distance, on every surface (MESITA-3015)", () => {
   const map: AreaContext = {
     ...CATALOG,
     location: { kind: "point", anchor: ANCHOR, radiusKm: 50 },
@@ -292,7 +292,7 @@ Deno.test("an Inorganic row (PremierExp 1) keeps the full Premier factor at any 
   }
   // No coordinates keeps the factor too; Proximity (0) is what zeroes it.
   const noPoint = areaScore(cand({ premierTier: 2, lat: null, lng: null }), CATALOG);
-  assertEquals(noPoint.selectedFactor, 3);
+  assertEquals(noPoint.selectedFactor, 2);
   assertEquals(noPoint.final, 0);
 });
 

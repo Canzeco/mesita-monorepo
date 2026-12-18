@@ -11,7 +11,6 @@ import {
   foursquareBoost,
   googlePopularity,
   offersMultiplier,
-  paymentLaneScore,
   commercePoints,
   premierBoost,
   recipeScore,
@@ -139,31 +138,16 @@ Deno.test("Commerce = (1 + points) ^ exponent: exponent 0 is 1, and a place that
   }
 });
 
-Deno.test("the payment lanes score Premier × Commerce × Proximity, nothing else (MESITA-6911)", () => {
-  const lane = { halfKm: 0.5, distanceExp: 5, premierExp: 2, offersExp: 10 };
-  const at = (points: number, premierFactor: number, distanceKm: number | null, r = lane) =>
-    paymentLaneScore({ points, premierFactor, distanceKm }, true, r);
-  // At the guest, no plan, nothing sold: 1 × 1 × 1.
-  assertEquals(at(0, 1, 0), 1);
-  // At Half distance Proximity is one half.
-  assertAlmostEquals(at(0, 1, 0.5), 0.5, 1e-12);
-  // Each part multiplies: Premier 2^2, Commerce (1 + 3)^10.
-  assertEquals(at(0, 2, 0), 4);
-  assertEquals(at(3, 1, 0), 1048576);
-  assertAlmostEquals(at(3, 2, 0.5), 4 * 1048576 * 0.5, 1e-6);
-  // A higher Commerce exponent lifts the place that sells more: at 1 the
-  // seller 2 km away loses to the near place that sells nothing, at 10 it wins.
-  const weak = { ...lane, offersExp: 1 };
-  assertEquals(at(3, 1, 2, weak) < at(0, 1, 0.1, weak), true);
-  assertEquals(at(3, 1, 2) > at(0, 1, 0.1), true);
-  // Premier lifts, and the same points and plan order by distance.
-  assertEquals(at(1, 2, 1) > at(1, 1, 1), true);
-  assertEquals(at(1, 1, 0.2) > at(1, 1, 0.3), true);
-  // Exponents at 0 leave Proximity alone.
-  assertAlmostEquals(at(3, 2, 0.5, { ...lane, premierExp: 0, offersExp: 0 }), 0.5, 1e-12);
-  // No coordinates from an anchor: Proximity 0. No anchor: Proximity abstains.
-  assertEquals(at(3, 2, null), 0);
-  assertEquals(paymentLaneScore({ points: 1, premierFactor: 1, distanceKm: null }, false, lane), 1024);
+Deno.test("0 turns a factor off for every place: no reviews, no Foursquare score, no coordinates (MESITA-7432)", () => {
+  const off = { halfKm: null, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 0, premierExp: 0, offersExp: 0, timingExp: 0 };
+  for (const place of [{ rating: 4.8, reviewCount: 900, foursquarePopularity: 0.97 }, { rating: null, reviewCount: null }]) {
+    assertEquals(recipeScore(place, 2, true, 2, off).final, 1);
+    assertEquals(recipeScore(place, null, true, 2, off).final, 1);
+  }
+  // The money rows: Commerce × Proximity, and a place with no reviews still scores.
+  const pay = { ...off, halfKm: 0.5, distanceExp: 5, offersExp: 10 };
+  assertEquals(recipeScore({ rating: null, reviewCount: null, offerPoints: 3 }, 0, true, 1, pay).final, 1048576);
+  assertAlmostEquals(recipeScore({ rating: null, reviewCount: null, offerPoints: 0 }, 0.5, true, 1, pay).final, 0.5, 1e-12);
 });
 
 Deno.test("growth blend keeps GoogleExp once, and cold start is the linear-stars formula", () => {
@@ -237,8 +221,9 @@ Deno.test("foursquare boost: null and 0 are 1×, 0.95 is about 1.36×, 1 is 2×"
   assertEquals(foursquareBoost(0, 20), 1);
   assertAlmostEquals(foursquareBoost(0.95, 20), 1 + Math.pow(0.95, 20), 1e-12);
   assertEquals(foursquareBoost(1, 20), 2);
-  assertEquals(foursquareBoost(0.5, 0), 2);
-  assertEquals(foursquareBoost(1, 0), 2);
+  // Exponent 0 is off (MESITA-7432).
+  assertEquals(foursquareBoost(0.5, 0), 1);
+  assertEquals(foursquareBoost(1, 0), 1);
   assertEquals(foursquareBoost(null, 0), 1);
   assertEquals(foursquareBoost(0, 0), 1);
   const google = googlePopularity({ rating: 4, reviewCount: 100 }, 0.5);

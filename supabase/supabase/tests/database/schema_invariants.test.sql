@@ -1560,8 +1560,10 @@ select ok(
       -- `params.proximity` back with `halfKm` alone (MESITA-2972), so
       -- `params` holds Proximity and Popularity only.
       -- MESITA-4153 added `shuffle` (its `variety` left with MESITA-4463); MESITA-4454 added the recipe rows
-      -- (`recipes`) and the merge and shuffle settings (`mix`).
-      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'proximity' - 'shuffle' - 'recipes' - 'mix') = '{}'::jsonb
+      -- (`recipes`) and the merge and shuffle settings (`mix`); MESITA-7432
+      -- replaced both with the feed table (`feeds`), and they stay unread
+      -- until a migration deletes them.
+      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'proximity' - 'shuffle' - 'recipes' - 'mix' - 'feeds') = '{}'::jsonb
       and not (coalesce(discovery_config -> 'map', '{}'::jsonb)
              ?| array['supers', 'reloadMinKm', 'reloadMinSec', 'pinCount',
                       'googleFill', 'googlePlaces', 'mapGooglePlaces', 'mesitaPlaces',

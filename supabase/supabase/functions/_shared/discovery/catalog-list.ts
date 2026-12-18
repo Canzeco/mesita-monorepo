@@ -8,7 +8,7 @@ import { stripInternal } from "./place-pool-shape.ts";
 import type { PlaceProfileRow } from "./place-pool-shape.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import { CATALOG_PAGE_SIZE_MAX } from "./discovery-map-config.ts";
-import { isPremierRow, type RecipeRow } from "./discovery-recipes.ts";
+import { FEED_LANES, type FeedLane } from "./discovery-feed-params.ts";
 import { loadDiscoveryConfigWithMeta } from "./discovery-config.ts";
 import { areaPoolLogFields, resolveAreaLocation } from "./area-pipeline.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
@@ -62,32 +62,16 @@ export type CatalogBody = {
   laneOf?: unknown;
 };
 
-/** The rows a Home card can be woven from (MESITA-5162; four since
- *  MESITA-5176, eight since Home's one list and the city lanes). */
-const FEED_ROWS: readonly RecipeRow[] = [
-  // Home's one list (MESITA-6958).
-  "places",
-  "placesPremier",
-  "nearby",
-  "popular",
-  "nearbyPremier",
-  "popularPremier",
-  // A picked city's list is woven from the Map and City lanes (MESITA-6912).
-  "map",
-  "mapPremier",
-];
-
-/** A fill's `laneOf`: absent is none; an object of uuid → a feed lane,
- *  else null. A lane name from before MESITA-5176 (an order a guest held
- *  across the deploy) is skipped, so that card scores with the mode's row. */
-function readLaneOf(v: unknown): Record<string, RecipeRow> | null {
+/** A fill's `laneOf`: absent is none; an object of uuid → a lane, else null.
+ *  A lane name from an older build (an order a guest held across a deploy) is
+ *  skipped, so that card scores with its feed's row. */
+function readLaneOf(v: unknown): Record<string, FeedLane> | null {
   if (v === undefined || v === null) return {};
   if (typeof v !== "object" || Array.isArray(v)) return null;
-  const out: Record<string, RecipeRow> = {};
-  for (const [id, row] of Object.entries(v as Record<string, unknown>)) {
-    if (!isUuid(id) || typeof row !== "string") return null;
-    if (!(FEED_ROWS as readonly string[]).includes(row)) continue;
-    out[id] = row as RecipeRow;
+  const out: Record<string, FeedLane> = {};
+  for (const [id, lane] of Object.entries(v as Record<string, unknown>)) {
+    if (!isUuid(id) || typeof lane !== "string") return null;
+    if ((FEED_LANES as readonly string[]).includes(lane)) out[id] = lane as FeedLane;
   }
   return out;
 }
@@ -162,10 +146,9 @@ export async function listCatalog(
 ): Promise<Response> {
   const { admin } = ctx;
   const { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId, cityRadiusKm } = input;
-  // A city scores with the Map and City lanes and no point: no card carries
-  // a distance from the city's centre (MESITA-6912).
+  // A city reads the City row and scores its cards with no point: none
+  // carries a distance from the city's centre (MESITA-6912).
   const city = rankMode === "city";
-  const scoreMode = city ? "map" as const : rankMode;
   const refuse = catalogRefusal(requestId, mode);
 
   const loaded = await loadDiscoveryConfigWithMeta(admin);
@@ -232,7 +215,7 @@ export async function listCatalog(
         // A later page scores on the same growth terms as page 1.
         growthBases: (args) => admin.rpc("discovery_growth_bases", args),
         ids,
-        mode: scoreMode,
+        feed: city ? "city" : "proximity",
         adIds,
         laneOf,
       });
@@ -285,6 +268,7 @@ export async function listCatalog(
         wire: wirePlaces,
         center,
         radiusKm: cityRadiusKm,
+        seed: seeded.seed,
       })
       : await selectCatalogPool<PoolRow>({
       // The rank itself is SQL (MESITA-3059): every gated place, no row cap.
@@ -298,7 +282,6 @@ export async function listCatalog(
       // pool does not select it (MESITA-2328).
       cardColumns: PLACE_CARD_COLUMNS,
       wire: wirePlaces,
-      mode: rankMode === "city" ? "popular" : rankMode,
       seed: seeded.seed,
       // MESITA-5170: a `seenV: 2` list orders the first-screen pool.
       ...(seenV2 ? { seen: readSeen(body.seen) } : {}),
@@ -313,11 +296,8 @@ export async function listCatalog(
   const page = pool.summary.pageSize ?? pool.places.length;
   // Older builds (no `seenV: 2`): sink ids shown 3+ times on page 1. A
   // `seenV: 2` list already ordered the pool, so nothing is demoted twice.
-  // Ad slots are fixed: the demotion moves only the other ids around them.
-  const fixed = new Set([
-    ...pool.adIds,
-    ...Object.entries(pool.laneOf).filter(([, row]) => isPremierRow(row)).map(([id]) => id),
-  ]);
+  // Premier slots are fixed: the demotion moves only the other ids around them.
+  const fixed = new Set(pool.adIds);
   const order = seenV2 ? pool.order : demoteSeenAround(pool.order, readSeen(body.seen), page, fixed);
   const byId = new Map(pool.places.map((p) => [p.id, p]));
   const shown = [];
@@ -348,7 +328,6 @@ export async function listCatalog(
     organic: pool.lanes.organic,
     premier: pool.lanes.premier,
     adsFirstPage: pool.lanes.adsFirstPage,
-    inorganicTotal: pool.lanes.inorganicTotal,
     byLane: pool.lanes.byLane,
     weaves: pool.weaves.slice(0, 5),
     seed: seeded.seed,

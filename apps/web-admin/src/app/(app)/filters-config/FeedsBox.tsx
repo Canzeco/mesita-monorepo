@@ -1,320 +1,94 @@
 "use client";
 
-import { Shuffle } from "lucide-react";
-import {
-  NumberCell,
-  NumberField,
-  Notice,
-  SectionCard,
-  Table,
-  TBody,
-  Td,
-  Th,
-  THead,
-  Tr,
-} from "@/components/admin-ui";
-import { cn } from "@/components/admin-ui/cn";
+import { ListOrdered } from "lucide-react";
+import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
-import {
-  MAP_DOTS_SHOWN_MAX,
-  MAP_DOTS_SHOWN_MIN,
-  MAP_PLACES_SHOWN_MAX,
-  MAP_PLACES_SHOWN_MIN,
-  MIX_BOUNDS,
-  type DiscoveryConfig,
-  type RankMode,
-  type RecipeRow,
-} from "./catalog";
-import { FEEDS, type FeedKey, LIVE_FEED_KEYS, perWeave, splitBatch } from "./discovery-feeds";
-import {
-  BOX_SLICES,
-  Fixed,
-  Group,
-  laneName,
-  Meta,
-  same,
-  Save,
-  unsaved,
-  useDiscoveryEditor,
-} from "./PipelineBoxes";
+import { FEED_BOUNDS, type DiscoveryConfig, type FeedField, type FeedParams } from "./catalog";
+import { FEED_KEYS, FEEDS, type FeedKey } from "./discovery-feeds";
+import { BOX_SLICES, Meta, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
-// 3 ─ Feeds ────────────────────────────────────────────────────────────────
-//
-// What a guest sees (MESITA-5151, MESITA-5162). One card (MESITA-5172,
-// Pato: "make a better design for this stupid feed"): one line of shared
-// numbers (each lane's places per round, the places between ads), then a row
-// per feed with a strip of its first screen, lane by lane, ads in red. The
-// rows come from the one feed definition the Edge Functions weave from
-// (discovery-feeds.ts, pinned by discovery-surface.contract.test.ts). Pay and
-// Prepay are not feeds: nothing weaves them.
-
-const NO_ADS = "no ads: the gap between ads is bigger than a round's places";
-
-/** The `map` keys Feeds' Map section edits (MESITA-5276). */
-const MAP_SIZE = ["placesShown", "dotsShown"] as const;
-
-/** The Map feed's pins and marks in words, under Feeds' Map section
- *  (MESITA-5276). */
-function mapSizeHint(cfg: DiscoveryConfig): string {
-  const pins = cfg.map.placesShown;
-  const marks = cfg.map.dotsShown;
-  const w = feedWeave(cfg, "map");
-  const per = w === null ? null : pins / w.total;
-  const weaves = per === null ? "" : ` = ${Number.isInteger(per) ? per : per.toFixed(1)} ${per === 1 ? "weave" : "weaves"}`;
-  const dots = marks <= pins ? "no dots" : `then ${marks - pins} dots`;
-  return `The Map feed: ${pins} pins${weaves}, ${dots}.`;
-}
-
-/** Feeds is unsaved only when `params.mix` differs (MESITA-5151); the
- *  batches moved to Lanes (MESITA-5262). */
-const feedsDirty = (a: DiscoveryConfig, b: DiscoveryConfig) =>
-  !same(a.params.mix, b.params.mix) || MAP_SIZE.some((k) => a.map[k] !== b.map[k]);
-
-/** One feed's full weave from a config: organic, inorganic and total. Each
- *  organic lane gives its batch split by the feed's organic lane count. */
-function feedWeave(cfg: DiscoveryConfig, key: FeedKey) {
-  const f = FEEDS[key];
-  const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? Number.NaN;
-  const organic = f.organic.reduce((n, row) => n + splitBatch(batch(row), f.organic.length), 0);
-  if (f.organic.some((row) => !Number.isFinite(batch(row)))) return null;
-  return perWeave(organic, batch(f.inorganic), cfg.params.mix.adEvery);
-}
-
-type Slot = "places" | "nearby" | "popular" | "map" | "ad";
-
-/** The first screen's slots in order (MESITA-5172): the organic lanes'
- *  places interleaved one from each (one lane per feed), one
- *  ad after every `adEvery` organic places, at most Premier's round — the
- *  shape `weaveLanes` gives the first weave. Which places fill them is the
- *  reload's shuffle; the shape is fixed. */
-function firstScreenSlots(cfg: DiscoveryConfig, key: FeedKey): Slot[] {
-  const f = FEEDS[key];
-  const batch = (row: string) => cfg.params.recipes[row as RecipeRow]?.batch ?? 0;
-  const counts = f.organic.map((row) => splitBatch(batch(row), f.organic.length));
-  const organic: Slot[] = [];
-  for (let i = 0; counts.some((n) => i < n); i++) {
-    f.organic.forEach((row, li) => {
-      if (i < counts[li]) organic.push(row as Slot);
-    });
-  }
-  const every = Math.floor(cfg.params.mix.adEvery);
-  let ads = Math.max(0, Math.floor(batch(f.inorganic)));
-  const out: Slot[] = [];
-  let since = 0;
-  for (const slot of organic) {
-    out.push(slot);
-    since++;
-    if (every > 0 && since >= every && ads > 0) {
-      out.push("ad");
-      ads--;
-      since = 0;
-    }
-  }
-  return out;
-}
-
-const SLOT_CLASS: Record<Slot, string> = {
-  places: "bg-foreground",
-  nearby: "bg-foreground",
-  popular: "bg-muted-foreground/40",
-  map: "bg-muted-foreground",
-  ad: "bg-destructive",
-};
-
-/** The first screen as squares, lane by lane, ads in red. */
-function FirstScreen({ slots }: { slots: Slot[] }) {
-  const n = (s: Slot) => slots.filter((x) => x === s).length;
-  const parts = [
-    n("places") ? `${n("places")} Places` : null,
-    n("nearby") ? `${n("nearby")} Nearby` : null,
-    n("popular") ? `${n("popular")} Popular` : null,
-    n("map") ? `${n("map")} Map` : null,
-    `${n("ad")} ads`,
-  ].filter(Boolean);
-  return (
-    <span role="img" aria-label={`First screen: ${parts.join(", ")}`} className="flex flex-wrap gap-0.5">
-      {slots.map((slot, i) => (
-        <span key={i} className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
-      ))}
-    </span>
-  );
-}
-
-
-/** The feeds whose first screen would hold no ad while ads are on: Premier's
- *  ad slots silently gone (the gap is shared). */
-function feedsWithoutAds(cfg: DiscoveryConfig): string[] {
-  if (cfg.params.mix.adEvery <= 0) return [];
-  return LIVE_FEED_KEYS.filter((k) => feedWeave(cfg, k)?.inorganic === 0).map((k) => FEEDS[k].name);
-}
-
-/** The Temperature a Home feed's row edits: its own mode's, and Nearby's for
- *  Home Places (the one every Home rank reads while Home is one list). */
-const temperatureKey = (k: FeedKey): RankMode | null => (k === "map" ? null : k === "popular" ? "popular" : "nearby");
-
-/** A feed's lanes in plain words: "Nearby Organic + Nearby Inorganic". */
-const lanesOf = (key: FeedKey) => [...FEEDS[key].organic, FEEDS[key].inorganic].map(laneName).join(" + ");
+// Feeds ───────────────────────────────────────────────────────────────────
+// One table (MESITA-7432, Pato: "Build the table"): a row per list a guest
+// sees, the same ten numbers on every row, and every cell acts. It replaced
+// the Lanes and Feeds cards. One Save sends the whole table.
+const COLUMNS: readonly { key: FeedField; label: string }[] = [
+  { key: "halfKm", label: "Half distance (km)" },
+  { key: "distance", label: "Distance" },
+  { key: "timing", label: "Timing" },
+  { key: "google", label: "Google" },
+  { key: "foursquare", label: "Foursquare" },
+  { key: "commerce", label: "Commerce" },
+  { key: "premier", label: "Premier ×" },
+  { key: "premierEvery", label: "Premier every" },
+  { key: "temperature", label: "Temperature" },
+  { key: "batch", label: "Batch" },
+];
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.feeds);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
-  const mix = cfg.params.mix;
-  const patchMix = (p: Partial<DiscoveryConfig["params"]["mix"]>) => {
+  const dirty = !same(cfg.params.feeds, saved.params.feeds);
+  const set = (feed: FeedKey, patch: Partial<FeedParams>) => {
     setOk(false);
-    setCfg((c) => ({ ...c, params: { ...c.params, mix: { ...c.params.mix, ...p } } }));
+    setCfg((c) => ({
+      ...c,
+      params: { ...c.params, feeds: { ...c.params.feeds, [feed]: { ...c.params.feeds[feed], ...patch } } },
+    }));
   };
-  const patchMap = (p: Partial<DiscoveryConfig["map"]>) => {
-    setOk(false);
-    setCfg((c) => ({ ...c, map: { ...c.map, ...p } }));
-  };
-  const dirty = feedsDirty(cfg, saved);
-  const noAds = feedsWithoutAds(cfg);
-  const T = MIX_BOUNDS.temperature;
-  const A = MIX_BOUNDS.adEvery;
-  const P = MIX_BOUNDS.premierMultiplier;
   return (
     <SectionCard
       id="s-feeds"
-      icon={<Shuffle />}
+      icon={<ListOrdered />}
       title="Feeds"
-      subtitle="What a guest sees on Home and the Map, built from its two lanes."
+      subtitle="How each list of places is ordered, one row per list."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-body">
-          <span className="text-muted-foreground">Batch sizes are in Lanes</span>
-          <span aria-hidden className="bg-border hidden h-5 w-px sm:block" />
-          <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <NumberCell
-              ariaLabel={`Places between ads (${A.min}–${A.max}, 0 = no ads)`}
-              value={mix.adEvery}
-              min={A.min}
-              max={A.max}
-              disabled={off}
-              onChange={(adEvery) => patchMix({ adEvery })}
-            />
-            <span>{mix.adEvery === 0 ? "no ads" : mix.adEvery === 1 ? "place between ads" : "places between ads"}</span>
-            <span className="text-muted-foreground type-meta tabular-nums">
-              {A.min}–{A.max}, 0 = no ads
-            </span>
-          </label>
-          <span aria-hidden className="bg-border hidden h-5 w-px sm:block" />
-          {/* MESITA-6694: Premier's rank multiplier, Pato's one number. A
-              Premier place scores × this ^ the lane's Premier exponent in the
-              Inorganic lanes; Organic lanes ignore it. */}
-          <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>Premier multiplier</span>
-            <NumberCell
-              ariaLabel={`Premier multiplier (${P.min}–${P.max}, 1 = no boost)`}
-              value={mix.premierMultiplier}
-              min={P.min}
-              max={P.max}
-              decimals
-              disabled={off}
-              onChange={(premierMultiplier) => patchMix({ premierMultiplier })}
-            />
-            <span className="text-muted-foreground type-meta tabular-nums">
-              ×, {P.min}–{P.max}, 1 = no boost, raised to each lane&apos;s Premier exponent
-            </span>
-          </label>
-        </div>
+      <div className="flex flex-col gap-3">
         <Table>
           <THead>
             <Tr>
-              <Th sticky>Feed</Th>
-              <Th className="align-bottom">First screen</Th>
-              <Th numeric className="align-bottom">Per screen</Th>
-              <Th numeric className="align-bottom whitespace-normal">
-                <span className="block">Temperature</span>
-                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
-                  {T.min}–{T.max}
-                </span>
-              </Th>
+              <Th sticky className="align-bottom">Feed</Th>
+              {COLUMNS.map(({ key, label }) => (
+                <Th key={key} numeric className="align-bottom whitespace-normal">
+                  <span className="block">{label}</span>
+                  <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                    {FEED_BOUNDS[key].min}–{FEED_BOUNDS[key].max}
+                  </span>
+                </Th>
+              ))}
             </Tr>
           </THead>
           <TBody>
-            {LIVE_FEED_KEYS.map((key) => {
-              const f = FEEDS[key];
-              const w = feedWeave(cfg, key);
-              const tKey = temperatureKey(key);
-              return (
-                <Tr key={key}>
-                  <Td sticky className="min-w-36 font-medium">
-                    {f.name}
-                    <span className="text-muted-foreground type-meta block font-normal">
-                      {lanesOf(key)}
-                      {f.distance ? "" : " · no distance"}
-                    </span>
+            {FEED_KEYS.map((feed) => (
+              <Tr key={feed}>
+                <Td sticky className="min-w-36 font-medium">
+                  {FEEDS[feed].name}
+                  <span className="text-muted-foreground type-meta block font-normal">{FEEDS[feed].where}</span>
+                </Td>
+                {COLUMNS.map(({ key, label }) => (
+                  <Td key={key} numeric>
+                    <NumberCell
+                      ariaLabel={`${FEEDS[feed].name}, ${label}`}
+                      value={cfg.params.feeds[feed][key]}
+                      min={FEED_BOUNDS[key].min}
+                      max={FEED_BOUNDS[key].max}
+                      decimals={FEED_BOUNDS[key].decimals > 0}
+                      disabled={off}
+                      onChange={(v) => set(feed, { [key]: v })}
+                      className="ml-auto"
+                    />
                   </Td>
-                  <Td className="min-w-40 sm:min-w-56">
-                    <FirstScreen slots={firstScreenSlots(cfg, key)} />
-                  </Td>
-                  <Td numeric className="type-meta text-muted-foreground whitespace-nowrap">
-                    {w === null ? <Fixed>—</Fixed> : `${w.total} · ${w.inorganic} ads`}
-                  </Td>
-                  <Td numeric>
-                    {tKey ? (
-                      <NumberCell
-                        ariaLabel={`${f.name}, Temperature`}
-                        value={mix.temperature[tKey]}
-                        min={T.min}
-                        max={T.max}
-                        decimals
-                        disabled={off}
-                        onChange={(v) => patchMix({ temperature: { ...mix.temperature, [tKey]: v } })}
-                        className="ml-auto"
-                      />
-                    ) : (
-                      <Fixed>—</Fixed>
-                    )}
-                  </Td>
-                </Tr>
-              );
-            })}
+                ))}
+              </Tr>
+            ))}
           </TBody>
         </Table>
-        <div className="text-muted-foreground type-meta flex flex-wrap items-center gap-x-4 gap-y-1">
-          {([...LIVE_FEED_KEYS.flatMap((k) => FEEDS[k].organic as readonly Slot[]), "ad"] as const).map((slot) => (
-            <span key={slot} className="flex items-center gap-1.5">
-              <span className={cn("size-2.5 rounded-[2px]", SLOT_CLASS[slot])} />
-              {slot === "ad" ? "Ad (Inorganic)" : laneName(slot)}
-            </span>
-          ))}
-        </div>
-        {/* THE MAP (Pato, 2026-11-30, MESITA-5276: "max pins shown and that
-            shit are defined in the feed box, which will have a special section
-            for map"): what the Map feed may show, after its two lanes weave. */}
-        <Group title="Map">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <NumberField
-              label="Most pins shown"
-              value={cfg.map.placesShown}
-              min={MAP_PLACES_SHOWN_MIN}
-              max={MAP_PLACES_SHOWN_MAX}
-              disabled={off}
-              hint="Full pins, each with a card in the carousel."
-              onChange={(placesShown) => patchMap({ placesShown })}
-            />
-            <NumberField
-              label="Most marks shown (pins + dots)"
-              value={cfg.map.dotsShown}
-              min={MAP_DOTS_SHOWN_MIN}
-              max={MAP_DOTS_SHOWN_MAX}
-              disabled={off}
-              hint="Past the pins, the same Map feed continues as small dots with no card."
-              onChange={(dotsShown) => patchMap({ dotsShown })}
-            />
-          </div>
-          <Meta>{mapSizeHint(cfg)}</Meta>
-        </Group>
+        <Meta>
+          0 turns a number off, and Premier × 1 is off too. Half distance counts only when Distance is above 0.
+        </Meta>
       </div>
-      {noAds.length > 0 ? (
-        <Notice tone="warning" className="mt-4">
-          {noAds.join(", ")}: {NO_ADS}.
-        </Notice>
-      ) : null}
       <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );

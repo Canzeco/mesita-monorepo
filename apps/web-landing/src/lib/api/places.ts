@@ -94,9 +94,9 @@ export type Place = {
   /** The Area pipeline's breakdown for this place, computed by the server
    *  (MESITA-2379); only the one-pool Feed wire carries it. */
   area?: AreaDiagnostics;
-  /** True when the place sits in an ad slot (the Inorganic lane,
-   *  MESITA-4454): the only places that wear "Ad". A Premier place in an
-   *  organic slot has no `ad`. consumer-places-list and a Catalog fill send it; Home
+  /** True when the place sits in an ad slot (a Premier slot,
+   *  MESITA-7432): the only places that wear "Ad". A Premier place in a
+   *  regular spot has no `ad`. consumer-places-list and a Catalog fill send it; Home
    *  reads the rank's `adIds` instead (`isAdPlace`). */
   ad?: true;
   /** The Catalog lane that scored this card (MESITA-4517), a recipe row

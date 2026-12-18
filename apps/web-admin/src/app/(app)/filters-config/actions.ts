@@ -28,7 +28,6 @@ import {
   type DiscoveryConfig,
   type DiscoverySlice,
   laySlices,
-  RECIPE_ROWS,
   sameSlices,
   socialConfigError,
 } from "./catalog";
@@ -66,31 +65,12 @@ const CONFLICT = "Config changed, reload";
 /** Shown when the answer lacks a slice just written: an older server build
  *  took the save and dropped it. */
 const OLDER_SERVER = "Saved by an older server, retry";
-/** A Feeds save whose answer blanks a Map batch: the Edge Function is the
- *  build before MESITA-5151 (it lands minutes after the admin). The other
- *  fields were stored. */
-const OLDER_SERVER_LANES = "The three lanes need the new server; retry in a few minutes";
-
-/** Every slice the save wrote is in the server's answer (H-2). Only the
- *  MESITA-4454 slices can be missing: an older build dropped them. */
+/** The save's answer holds what it wrote (H-2). Only the feed table can be
+ *  missing: a build that predates it dropped it. */
 function carriesWrittenSlices(raw: unknown, keys: ReadonlySet<DiscoverySlice>): boolean {
+  if (!keys.has("feeds")) return true;
   const params = isRecord(raw) && isRecord(raw.params) ? raw.params : {};
-  if ((keys.has("lanes") || keys.has("feeds")) && !isRecord(params.recipes)) return false;
-  if (keys.has("feeds") && !isRecord(params.mix)) return false;
-  return true;
-}
-
-/** A Lanes or Feeds save's answer holds every lane: the build before
- *  MESITA-5162 knew only the twelve old rows and dropped Nearby, Popular
- *  and Premier; the build before MESITA-5176 knew one Premier row. Read on the raw answer, before `coerceConfig` fills a
- *  missing row with its default. */
-function keepsEveryLane(raw: unknown): boolean {
-  const params = isRecord(raw) && isRecord(raw.params) ? raw.params : {};
-  const recipes = isRecord(params.recipes) ? params.recipes : {};
-  return RECIPE_ROWS.every((row) => {
-    const r = recipes[row];
-    return isRecord(r) && typeof r.batch === "number" && Number.isFinite(r.batch);
-  });
+  return isRecord(params.feeds);
 }
 
 /**
@@ -142,8 +122,5 @@ export async function updateDiscoveryConfig(
     return { ok: false, error: r.error };
   }
   if (!carriesWrittenSlices(r.data.config, keys)) return { ok: false, error: OLDER_SERVER };
-  if ((keys.has("lanes") || keys.has("feeds")) && !keepsEveryLane(r.data.config)) {
-    return { ok: false, error: OLDER_SERVER_LANES };
-  }
   return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }

@@ -46,13 +46,13 @@
 //   (checkoutOk). With door "pay"
 //   every place comes back, those places first (MESITA-7257). A search hit
 //   asks consumer-pay-place-name-get for the same flag.
-//   MESITA-5263: batch = the Paypage Inorganic lane's Batch size (Admin ›
-//   Discovery › Lanes): how many places Pay Bill and Buy Credits show at
+//   MESITA-5263: batch = the Pay row's Batch (Admin ›
+//   Discovery › Feeds): how many places Pay Bill and Buy Credits show at
 //   once; the list adds the next batch as the guest scrolls. Every place
 //   still comes back (search reads them all).
 //   MESITA-5312: Body may add { door: "pay" | "credits", offset?: number }.
-//   With a door the answer is ONE page: `batch` = that door's lane (Pay Bill
-//   Inorganic `pay`, Buy Credits Inorganic `credits`), `places` = that many
+//   With a door the answer is ONE page: `batch` = that door's row (`pay`, or
+//   `credits` for Buy and Gift Credits), `places` = that many
 //   from `offset` in the door's order (orderForDoor), `next_offset` = where
 //   the next page starts or null. Offers are read for that page only.
 //   Without a door: the whole list, as before (older phone builds).

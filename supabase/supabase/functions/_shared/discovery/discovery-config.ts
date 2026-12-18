@@ -6,10 +6,8 @@
 // Feeds · Map · Search bars · Social, the console's PipelineBoxes.tsx); each
 // card saves only its own slices.
 //
-//   params     The recipe table (`params.recipes`: eight lane rows, Nearby ·
-//              Nearby Premier · Popular · Popular Premier · Map · Map Premier
-//              · Pay · Credits) and the mix (`params.mix`); see DISCOVERY
-//              RANKING v2 below.
+//   params     The feed table (`params.feeds`, MESITA-7432): one row per feed,
+//              Proximity · Map · City · Credits · Pay.
 //   general    Discovery-wide. requireActive — the post-Google wipe
 //              (discovery-general-gate.ts). No reviews floor: the
 //              Popularity floor is the quality cut (MESITA-2721).
@@ -18,9 +16,7 @@
 //
 // THE MODULES (MESITA-7032): this file holds the whole config's type, the
 // `general`, `deep` and `chat` slices, the tolerant read and the loader. The
-// other slices live beside it: `params` in discovery-recipes.ts (the recipe
-// table, the mix and the signal numbers) and discovery-recipes-normalize.ts
-// (their reads), `map` in discovery-map-config.ts, `name` in
+// other slices live beside it: `params` in discovery-feed-params.ts, `map` in discovery-map-config.ts, `name` in
 // discovery-name-config.ts and `social` in discovery-social-config.ts.
 //
 // RETIRED WITH THE SWIPE DECK (MESITA-2328): `weights`, `weightsByMode`,
@@ -30,8 +26,7 @@
 // save. `swipe` was a persisted key: it is dropped, never renamed. A retired
 // key directly under `params` or `map` is NOT dropped by a save: see UNKNOWN
 // KEYS SURVIVE below; only a migration deletes it. Inside a typed object the
-// normalizer rebuilds (`params.proximity`, `params.recipes` and each row,
-// `params.mix`, `name`, `deep`, `general`, `social`) a retired field is
+// normalizer rebuilds (`params.feeds` and each row, `name`, `deep`, `general`, `social`) a retired field is
 // dropped on the next save.
 //
 // RETIRED WITH LIST-PLACES' LISTED LANES (MESITA-2337): `filters`, the
@@ -75,16 +70,11 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (ten lane rows:
-// Places · Places Premier · Nearby · Nearby Premier · Popular · Popular
-// Premier · Map · Map Premier · Pay · Credits; a stored config without `credits` reads Pay's row for it) and `params.mix` (per-mode Temperature, ad floor,
-// ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
-// migration 20261119060000; a missing key reads its default. The keys they
-// replaced (`params.proximity`, `params.popularity.starsPower`,
-// `params.shuffle`, `params.mix.growthWeightCap`, `map.popularityRoot`) and
-// `map.catalogPageSize` left with MESITA-7153.
-// `params.popularity` and every minimum (`map.minRating`, `minReviews`,
-// `minPopularity`, `name.popularityFloor`) left with MESITA-7415.
+// ONE ROW PER FEED (MESITA-7432): `params.feeds` replaced `params.recipes`
+// (ten lane rows) and `params.mix` (Temperature, ad cadence, the Premier
+// multiplier). Both stay stored, read by nothing here, until a migration
+// deletes them; `params.mix.growthWeightCap`, when set, is still read by the
+// SQL ranks. A missing row or number reads the table in the code.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object
 // is the raw one with the typed keys overlaid, so a key this build does not
@@ -94,8 +84,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord, bool, num } from "../core/config-coerce.ts";
 import { errorMessage } from "../core/errors.ts";
-import { DEFAULT_SIGNAL_PARAMS, type SignalParams } from "./discovery-recipes.ts";
-import { normalizeSignalParams, type OnClamp } from "./discovery-recipes-normalize.ts";
+import { DEFAULT_SIGNAL_PARAMS, normalizeSignalParams, type OnClamp, type SignalParams } from "./discovery-feed-params.ts";
 import { DEFAULT_MAP, type MapConfig, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DEFAULT_NAME, type NameConfig, normalizeNameConfig } from "./discovery-name-config.ts";
 import { DEFAULT_SOCIAL, normalizeSocialConfig, type SocialConfig } from "./discovery-social-config.ts";
@@ -222,9 +211,9 @@ function normalizeGeneralConfig(raw: unknown): GeneralConfig {
  *
  * Under `params` and `map` the raw object is spread first and the typed keys
  * overlaid (H-2, MESITA-4454): a key this build does not know survives a read
- * and a save, so an older build can never erase `params.recipes` or
- * `params.mix`, and a retired key waits for the migration that deletes it.
- * `onClamp` hears every stored value the recipe or mix normalizer had to
+ * and a save, so an older build can never erase `params.feeds`,
+ * and a retired key waits for the migration that deletes it.
+ * `onClamp` hears every stored value the feed normalizer had to
  * replace (DX-f).
  */
 export function normalizeDiscoveryConfig(raw: unknown, onClamp?: OnClamp): DiscoveryConfig {

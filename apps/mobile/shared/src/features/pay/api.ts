@@ -101,8 +101,8 @@ export function readPayBillOn(placeId: string, signal?: AbortSignal): Promise<bo
 }
 
 /** ONE PAGE OF A DOOR'S LIST (MESITA-5323, the web's MESITA-5312): the
- *  server answers its lane's Batch size (Buy Credits Inorganic, Pay Bill
- *  Inorganic; Admin › Discovery › Lanes) from `offset`, in the door's order,
+ *  server answers its row's Batch (Credits or Pay; Admin › Discovery ›
+ *  Feeds) from `offset`, in the door's order,
  *  and where the next page starts (null at the end). `q` (2+ characters)
  *  pages only the places whose name contains it. */
 export function listPayPlacesPage(

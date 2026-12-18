@@ -1,10 +1,10 @@
 // CHAT'S MESITA READ (split from area-pipeline.ts, MESITA-7031): every ready
-// Mesita place around the guest, ranked with the Catalog's Nearby score.
+// Mesita place around the guest, ranked with Home's score.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type AreaLocation, type LatLng, rankArea } from "./area-score.ts";
 import type { DiscoveryConfig } from "./discovery-config.ts";
-import { mixFor, recipeFor, type SignalParams } from "./discovery-recipes.ts";
+import { feedRecipe, type SignalParams } from "./discovery-feed-params.ts";
 import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -24,8 +24,8 @@ type MesitaOpts = {
   growth?: ReadonlyMap<string, GrowthTerm>;
 };
 
-/** Ready Mesita rows ranked by Home Nearby Organic (M-f, MESITA-4454,
- *  MESITA-5030: no Inorganic lane, no ads, no shuffle), inside the radius. */
+/** Ready Mesita rows ranked with Home's row, Proximity (MESITA-7432): no
+ *  Premier slots and no shuffle, inside the radius. */
 export function rankMesitaPlaces<T extends Record<string, unknown>>(
   rows: readonly T[],
   opts: MesitaOpts,
@@ -39,10 +39,8 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
     {
       location,
       families: opts.families ?? [],
-      // Chat ranks with Nearby, the row Family read (MESITA-5181).
-      recipe: recipeFor("nearby", "organic", { params: opts.params }),
+      recipe: feedRecipe("proximity", "regular", { params: opts.params }),
       growth: opts.growth,
-      premierMultiplier: mixFor({ params: opts.params }).premierMultiplier,
     },
   );
   const out = ranked.map(({ item }) => ({

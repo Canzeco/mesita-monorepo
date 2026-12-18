@@ -23,7 +23,7 @@ The facts ride as **their own user message after the thread**, in `<facts>` tags
 | Pipeline | Runs when | What it does |
 |---|---|---|
 | **Name** | a place was named | One Google Text Search for the name near the guest's point, kept only where Mesita holds the place and it is active and open (`nameGooglePlaces`). A Google failure reads as "not found". |
-| **Area** (the Catalog score) | kinds were asked for, or there is a point | Every ready, open Mesita place inside 15 km of the point, in the requested families, ranked with the Nearby Organic lane: Proximity, Popularity and Timing, no Premier boost, no ad slots (`areaMesitaPlaces`, `area-chat.ts`; [Discovery › Lanes and feeds](../discovery/lanes-and-feeds.md)). With no point, Proximity abstains and places rank anywhere. |
+| **Area** (the Catalog score) | kinds were asked for, or there is a point | Every ready, open Mesita place inside 15 km of the point, in the requested families, ranked with the Proximity row's numbers, no Premier slots and no shuffle (`areaMesitaPlaces`, `area-chat.ts`; [Discovery › The feed table](../discovery/lanes-and-feeds.md)). With no point, Proximity abstains and places rank anywhere. |
 | **Deep** | a quality was asked for, or nothing else applies | The meaning search over every place's summary ([The Deep pipeline](deep-pipeline.md)), behind the Family gate when kinds were asked for. |
 
 Their lists merge round-robin in that order, so no pipeline is starved, dedupe by place id, and stop at **Places per search** (`discovery_config.deep.limit`). A named area asks for four times as many and keeps those within 5 km. A pipeline that throws contributes nothing.

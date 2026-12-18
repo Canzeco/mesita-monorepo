@@ -11,17 +11,15 @@
 // reset a live one to its default.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { DEFAULT_MIX, DEFAULT_RECIPES, recipeFor } from "./discovery-recipes.ts";
+import { DEFAULT_FEEDS, normalizeSignalParams } from "./discovery-feed-params.ts";
 import { NO_SCREEN_RADIUS_KM, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DISCOVERY_DEFAULTS, normalizeDiscoveryConfig } from "./discovery-config.ts";
-import { normalizeMix, normalizeRecipes, normalizeSignalParams } from "./discovery-recipes-normalize.ts";
 import {
   DEFAULT_SOCIAL,
   SOCIAL_FEED_BOUNDS,
   SOCIAL_FEED_KEYS,
   socialConfigError,
 } from "./discovery-social-config.ts";
-import { PREMIER_FACTOR } from "../premier/boost.ts";
 
 const CATALOG_SRC = Deno.readTextFileSync(
   new URL(
@@ -114,7 +112,7 @@ Deno.test("the live blob loads: the retired keys drop, every live value stands",
   // The typed params arrive at their defaults because the live blob never
   // stored them; the deck's bags are not typed (the blob keeps them, H-2).
   assertEquals(normalizeSignalParams(LIVE_BLOB_2026_10_18.params), DISCOVERY_DEFAULTS.params);
-  assertEquals(cfg.params.recipes, DEFAULT_RECIPES);
+  assertEquals(cfg.params.feeds, DEFAULT_FEEDS);
 });
 
 Deno.test("an unrelated Save does not resurrect a retired key", () => {
@@ -257,7 +255,7 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
   // (MESITA-2703) too. Popularity's half credit (`halfReviews`) went with
   // MESITA-3083, Proximity's pair, the stars weight and the shuffle with
   // MESITA-7153; the root arrives at its default.
-  assertEquals(cfg, { recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
+  assertEquals(cfg, { feeds: DEFAULT_FEEDS });
 });
 
 // The tentative Social engine's box had no reader (MESITA-2144): its knobs
@@ -389,146 +387,33 @@ Deno.test("a stored `premier` key (the business plan prices) is ignored on read,
   assertEquals(cfg.chat.prompt, "Be Memo.");
 });
 
-// ── Discovery ranking v2 (MESITA-4454): recipes, mix, unknown keys ──────────
+// ── The feed table (MESITA-7432) and unknown keys ────────────────────────────
 
-Deno.test("recipes: the ten lanes by default; organic Premier exponent forced 0; bounds clamp and report (MESITA-5162)", () => {
-  assertEquals(normalizeDiscoveryConfig({}).params.recipes, DEFAULT_RECIPES);
-  assertEquals(normalizeDiscoveryConfig({}).params.mix, DEFAULT_MIX);
-  assertEquals(Object.keys(DEFAULT_RECIPES), ["places", "placesPremier", "nearby", "nearbyPremier", "popular", "popularPremier", "map", "mapPremier", "pay", "credits"]);
-  assertEquals(DEFAULT_RECIPES.map, DEFAULT_RECIPES.popular);
-  assertEquals(DEFAULT_RECIPES.mapPremier, DEFAULT_RECIPES.popularPremier);
-  // Timing (MESITA-5421, Rush now over five periods; MESITA-6218): Nearby 4, Popular and the Map 0.5, Pay off.
-  // Places 2 (MESITA-6958, Pato 2026-12-14).
-  assertEquals(Object.values(DEFAULT_RECIPES).map((r) => r.timingExp), [2, 2, 4, 4, 0.5, 0.5, 0.5, 0.5, 0, 0]);
-  // Home's one list (MESITA-6958): half at 3 km, exponent 2, Timing 2.
-  assertEquals(DEFAULT_RECIPES.places, { halfKm: 3, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 2, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.placesPremier, { halfKm: 3, distanceExp: 2, googleExp: 0.2, starsExp: 2, foursquareExponent: 10, premierExp: 2, offersExp: 0, timingExp: 2, batch: 10 });
-  // A stored config from before the Places pair reads the table for both,
-  // never the Nearby, Popular or legacy `premier` row; those rows are kept as stored.
-  const before = normalizeRecipes({ nearby: { halfKm: 0.5, distanceExp: 5, batch: 5 }, popular: { halfKm: 10 }, premier: { halfKm: 7 } });
-  assertEquals([before.places, before.placesPremier], [DEFAULT_RECIPES.places, DEFAULT_RECIPES.placesPremier]);
-  assertEquals([before.nearby.halfKm, before.nearby.distanceExp, before.nearby.batch, before.popular.halfKm], [0.5, 5, 5, 10]);
-  assertEquals(DEFAULT_RECIPES.nearby, { halfKm: 0.5, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popular, { halfKm: 5, distanceExp: 2, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.nearbyPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 4, batch: 10 });
-  assertEquals(DEFAULT_RECIPES.popularPremier, { halfKm: 5, distanceExp: 4, googleExp: 0.17, starsExp: 2, foursquareExponent: 0.5, premierExp: 2, offersExp: 0, timingExp: 0.5, batch: 10 });
-  // MESITA-6911: the payment lanes' starting values (Pato, 2026-12-14).
-  for (const lane of [DEFAULT_RECIPES.pay, DEFAULT_RECIPES.credits]) {
-    assertEquals([lane.halfKm, lane.distanceExp, lane.premierExp, lane.offersExp], [0.5, 5, 0, 10]);
-  }
-  const clamps: Array<[string, unknown]> = [];
-  const r = normalizeRecipes({
-    popular: { halfKm: 500, distanceExp: -1, googleExp: -0.5, premierExp: 2, offersExp: 2 },
-    popularPremier: { premierExp: 3, googleExp: "0.5" },
-    nearby: { halfKm: null, distanceExp: "x", batch: 999, premierExp: 2 },
-    catalogNearbyOrganic: { halfKm: 3 },
-    pay: { offersExp: 19, premierExp: 0.24, halfKm: 7, distanceExp: 3, googleExp: 0.9, timingExp: 3, batch: 99 },
-  }, (key, raw) => clamps.push([key, raw]));
-  // C1: an organic row never carries a plan, and Home Offers stays 0.
-  assertEquals(r.popular, { halfKm: 100, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 0.5, batch: 10 });
-  assertEquals(r.popularPremier.premierExp, 2);
-  assertEquals(r.popularPremier.googleExp, 0.5);
-  assertEquals(r.popularPremier.offersExp, 0);
-  // A config from before MESITA-5176: its one `premier` row seeds both
-  // Premier lanes, and is never kept itself.
-  const old = normalizeRecipes({ premier: { halfKm: 7, batch: 4 } });
-  assertEquals([old.nearbyPremier.halfKm, old.popularPremier.halfKm], [7, 7]);
-  assertEquals([old.nearbyPremier.batch, old.popularPremier.batch], [4, 4]);
-  assertEquals("premier" in old, false);
-  // Before migration 20261129170000 the Map's lanes read the live Popular
-  // pair (MESITA-5202), so the Map never reorders on deploy.
-  const pre = normalizeRecipes({ popular: { googleExp: 0.9 }, popularPremier: { batch: 3 } });
-  assertEquals([pre.map.googleExp, pre.mapPremier.batch], [0.9, 3]);
-  assertEquals(pre.map.premierExp, 0);
-  const own = normalizeRecipes({ popular: { googleExp: 0.9 }, map: { googleExp: 0.1 } });
-  assertEquals(own.map.googleExp, 0.1);
-  // L-1: a null distance number reads the default and is reported.
-  assertEquals([r.nearby.halfKm, r.nearby.distanceExp], [0.5, 4]);
-  assertEquals(r.nearby.batch, 50); // 1–50: a weave stays within one 100-id fill (MESITA-6179)
-  assertEquals(r.nearby.premierExp, 0);
-  // A retired row is dropped, never read (MESITA-5162).
-  assertEquals("catalogNearbyOrganic" in r, false);
-  // The Foursquare factor is gone (MESITA-6210): an old stored one is dropped.
-  const kept = normalizeRecipes({ nearby: { foursquareFactor: 0.5, foursquareExponent: 20 } });
-  assertEquals("foursquareFactor" in kept.nearby, false);
-  assertEquals(kept.nearby.foursquareExponent, 20);
-  assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0 } }).nearby.foursquareExponent, 0);
-  // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).
-  assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
-  // MESITA-6911: Pay and Credits keep Half distance, Distance exponent,
-  // Premier exponent, Commerce exponent and `batch`; every other stored
-  // number is the table's and is never reported. The Commerce exponent goes
-  // to 10. Credits reads Pay's row until migrated.
-  const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
-  assertEquals(r.pay, { ...DEFAULT_RECIPES.pay, ...money });
-  assertEquals(r.credits, { ...DEFAULT_RECIPES.credits, ...money });
-  assertEquals(normalizeRecipes({ pay: { batch: 20 } }).pay, DEFAULT_RECIPES.pay);
-  // The Map's lanes read the stored Popular pair until migrated, so a bad
-  // Popular value is reported for them too (MESITA-5202).
-  assertEquals(clamps.map(([k]) => k).sort(), [
-    "params.recipes.credits.batch",
-    "params.recipes.credits.offersExp",
-    "params.recipes.map.distanceExp",
-    "params.recipes.map.googleExp",
-    "params.recipes.map.halfKm",
-    "params.recipes.mapPremier.premierExp",
-    "params.recipes.nearby.batch",
-    "params.recipes.nearby.distanceExp",
-    "params.recipes.nearby.halfKm",
-    "params.recipes.pay.batch",
-    "params.recipes.pay.offersExp",
-    "params.recipes.popular.distanceExp",
-    "params.recipes.popular.googleExp",
-    "params.recipes.popular.halfKm",
-    "params.recipes.popularPremier.premierExp",
-  ]);
-  // An absent key is not a clamp.
-  const quiet: string[] = [];
-  normalizeRecipes({}, (k) => quiet.push(k));
-  normalizeMix({}, (k) => quiet.push(k));
-  assertEquals(quiet, []);
-});
-
-Deno.test("recipeFor: every Home rank reads the Places pair while Home is one list, the Map its own two lanes without distance (MESITA-5202, MESITA-6958)", () => {
-  const cfg = normalizeDiscoveryConfig({});
-  const R = cfg.params.recipes;
-  for (const mode of ["nearby", "popular", undefined] as const) {
-    assertEquals(recipeFor(mode, "organic", cfg), R.places);
-    assertEquals(recipeFor(mode, "inorganic", cfg), R.placesPremier);
-  }
-  assertEquals(recipeFor("map", "organic", cfg), { ...R.map, halfKm: null, distanceExp: null });
-  assertEquals(recipeFor("map", "inorganic", cfg), { ...R.mapPremier, halfKm: null, distanceExp: null });
-});
-
-Deno.test("mix: Temperature 0–5 per mode, ad floor 0–1, ad cadence 0–10 whole", () => {
-  const seen: string[] = [];
-  const m = normalizeMix(
-    { temperature: { nearby: 9, family: -1, popular: 0.333 }, adFloor: 2, adEvery: 3.6 },
-    (k) => seen.push(k),
+Deno.test("feeds: a config with no table reads the defaults; a stored number is clamped, rounded and reported", () => {
+  assertEquals(normalizeDiscoveryConfig({}).params.feeds, DEFAULT_FEEDS);
+  // The old rows never seed the table: the live config still stores them.
+  assertEquals(
+    normalizeDiscoveryConfig({ params: { recipes: { pay: { batch: 3 } }, mix: { adEvery: 4 } } }).params.feeds,
+    DEFAULT_FEEDS,
   );
-  // A stored Home Family temperature is not read (MESITA-5181).
-  assertEquals(m, {
-    temperature: { nearby: 5, popular: 0.33 },
-    adEvery: 4,
-    premierMultiplier: 2,
-  });
-  assertEquals(seen.sort(), ["params.mix.temperature.nearby"]);
-  // MESITA-5029: a saved adFloor is dropped, never read.
-  assertEquals("adFloor" in m, false);
-  assertEquals(normalizeMix({ adEvery: 0 }).adEvery, 0);
-  assertEquals(normalizeMix({ adEvery: 99 }).adEvery, 10);
-});
-
-Deno.test("the plan factors default to 1 · 2 · 3; a saved Pro / Max knob is dropped (MESITA-5150, MESITA-6694)", () => {
-  const m = normalizeMix({ proFactor: 7, maxFactor: 9 });
-  assertEquals("proFactor" in m || "maxFactor" in m, false);
-  assertEquals(PREMIER_FACTOR, { 0: 1, 1: 2, 2: 3 });
-  assertEquals(DEFAULT_RECIPES.popularPremier.premierExp, 2);
+  const clamps: string[] = [];
+  const { feeds } = normalizeSignalParams({
+    feeds: {
+      map: { distance: 2, halfKm: 500, premierEvery: 3.6 },
+      pay: { timing: "x", google: 0.333, batch: 0 },
+      nearby: { batch: 7 },
+    },
+  }, (key) => clamps.push(key));
+  assertEquals(feeds.map, { ...DEFAULT_FEEDS.map, distance: 2, halfKm: 100, premierEvery: 4 });
+  assertEquals(feeds.pay, { ...DEFAULT_FEEDS.pay, google: 0.33, batch: 1 });
+  assertEquals(feeds.city, DEFAULT_FEEDS.city);
+  assertEquals("nearby" in feeds, false);
+  assertEquals(clamps.sort(), ["params.feeds.map.halfKm", "params.feeds.pay.batch", "params.feeds.pay.timing"]);
 });
 
 Deno.test("unknown keys under params and map survive a normalize and a round trip (H-2)", () => {
   const raw = {
-    params: { future: { knob: 1 }, recipes: { nearby: { halfKm: 0.3 } }, shuffle: { temperature: 1.5 } },
+    params: { future: { knob: 1 }, feeds: { proximity: { halfKm: 0.3 } }, recipes: { nearby: { halfKm: 4 } }, shuffle: { temperature: 1.5 } },
     map: { futureMap: true, popularityRoot: 0.4 },
     future: { top: 1 },
   };
@@ -542,7 +427,8 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
     // Retired-but-stored keys stay put (deleted only by a migration, F8).
     assertEquals(params.shuffle, { temperature: 1.5 });
     assertEquals(map.popularityRoot, 0.4);
-    assertEquals(cfg.params.recipes.nearby.halfKm, 0.3);
+    assertEquals(params.recipes, { nearby: { halfKm: 4 } });
+    assertEquals(cfg.params.feeds.proximity.halfKm, 0.3);
     // Top-level keys are still rebuilt.
     assertEquals("future" in cfg, false);
   }

@@ -20,7 +20,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/reports` | Reports (Revisions, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
-| `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score |
+| `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
 | `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |

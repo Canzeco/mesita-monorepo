@@ -1,14 +1,13 @@
 // The knobs MESITA-2319 wired: defaults, bounds, and the retired key that
 // must not leak into the new one.
 import { assertEquals } from "jsr:@std/assert@1";
-import { DEFAULT_MIX, DEFAULT_RECIPES } from "./discovery-recipes.ts";
+import { DEFAULT_FEEDS, normalizeSignalParams } from "./discovery-feed-params.ts";
 import { normalizeMapConfig } from "./discovery-map-config.ts";
 import { normalizeDeepConfig, normalizeDiscoveryConfig } from "./discovery-config.ts";
 import { normalizeNameConfig } from "./discovery-name-config.ts";
-import { normalizeSignalParams } from "./discovery-recipes-normalize.ts";
 
-/** The typed params with the v2 keys at their defaults (MESITA-4454). */
-const v2 = <T extends object>(o: T) => ({ ...o, recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
+/** The typed params with the feed table at its defaults (MESITA-7432). */
+const v2 = <T extends object>(o: T) => ({ ...o, feeds: DEFAULT_FEEDS });
 
 Deno.test("the Map's reload throttle defaults to 1.5 s, bounded like the client's 0.5..10 (MESITA-2444)", () => {
   assertEquals(normalizeMapConfig({}).reloadIdleSec, 1.5);
