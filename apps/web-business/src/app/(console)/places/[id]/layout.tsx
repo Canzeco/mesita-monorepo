@@ -40,7 +40,7 @@ export default async function PlaceLayout({
         // yes; it wins over the console layout's answer from the place list
         // (MESITA-5865).
         onboarded={placeOnboarded(manage.onboarding)}
-        // MESITA-5737: a dot on Payments until a decision on a credit line
+        // MESITA-5737: a dot on Payments until a decision on a balance limit
         // request is read.
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}

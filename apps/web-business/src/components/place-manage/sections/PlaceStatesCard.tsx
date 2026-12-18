@@ -51,7 +51,7 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
     listVerifications(place.id).then((r) => {
       if (alive) setClaims(r.ok ? r.data.pending.length : null);
     });
-    getPlacePayments(place.id, language).then((r) => {
+    getPlacePayments(place.id).then((r) => {
       if (alive) setPayments(r.ok ? r.data : null);
     });
     return () => {

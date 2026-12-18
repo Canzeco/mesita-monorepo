@@ -11,7 +11,7 @@ import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { type DebtView, readDebt, startDebtCheckout } from "./commerce-debt.ts";
 import { TERMINATE_OFF, terminateOn } from "./commerce-terminate.ts";
-import type { QuestionnaireLanguage } from "./credit-questionnaire.ts";
+import type { ConsoleLanguage } from "./console-language.ts";
 import { isGuarantorKey } from "./guarantor.ts";
 import { sha256Hex } from "./payments-terms.ts";
 
@@ -83,7 +83,7 @@ export async function startGuarantorDebt(
   admin: SupabaseClient,
   user: { id: string; email?: string | null },
   input: Record<string, unknown>,
-  lang: QuestionnaireLanguage,
+  lang: ConsoleLanguage,
   start: typeof startDebtCheckout = startDebtCheckout,
 ): Promise<Response> {
   const account = await mine(admin, user.id, input);

@@ -24,7 +24,7 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 // TWO PILLS, Account and Payments (MESITA-7260, Pato 2026-12-17: "think of
 // better names and better divisions… keep it clean"), and one page Account
 // links to at its end. Each has its address, drawn here by `view`:
-//   setup      Account: the three steps (./OnboardingView) until the place is
+//   setup      Account: the four steps (./OnboardingView) until the place is
 //              onboarded, then the accounts they opened (./SetupPanel)
 //   manage     Payments: what guests can pay you (./PaymentsPanel); until the place is
 //              onboarded, a padlock and "Activate Commerce first"
@@ -35,7 +35,7 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 // accepts a line. An ended account is one page at every address
 // (./CommerceEnded), with no menu.
 // "Onboarded" is the code's one rule, placeOnboarded: the place has held an
-// approved credit line. One-way (MESITA-5865); an unread step counts as
+// live balance limit. One-way (MESITA-5865); an unread step counts as
 // onboarded, so a failed read never hides the switches.
 // The account drawn here is fresh from Stripe (business-payments-get). The
 // menu's Connect Stripe dot comes from the layout's older read, so when the

@@ -1,7 +1,7 @@
 "use client";
 
 // The decision notice (MESITA-5737, Genesis A1 point 33): Mesita approved or
-// rejected the place's credit line request, and nobody who runs the place has
+// rejected the place's balance limit request, and nobody who runs the place has
 // read it yet (business-place-get's `credit_decision`). At the top of Payments,
 // in either of its views: one sentence with the amount
 // in the one money format and, for a rejection, Mesita's reason.
@@ -21,12 +21,9 @@ import { attempt } from "@/lib/attempt";
 import { money, type CreditDecision } from "@/lib/credit-lines";
 import { markCreditDecisionShown } from "@/lib/shell-place";
 
-/** The amount the owner is told: the line in the place's currency, with the
- *  US$ it was requested at when that is another currency. */
-function amountOf(d: CreditDecision): string {
-  const local = money(d.local_cents, d.currency);
-  return d.usd_cents === null || d.currency === "USD" ? local : `${local} (${money(d.usd_cents, "USD")})`;
-}
+/** The size asked for, the new total in US$; a granted one in the place's
+ *  currency. */
+const amountOf = (d: CreditDecision): string => (d.usd_cents !== null ? money(d.usd_cents, "USD") : money(d.local_cents, d.currency));
 
 export function CreditDecisionNotice({ placeId, decision }: { placeId: string; decision: CreditDecision }) {
   const t = useT();
@@ -41,9 +38,7 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
   }, [placeId, lineId]);
 
   const approved = decision.decision === "approved";
-  // MESITA-6751: an approval's local amount is fixed when the owner accepts
-  // it, so the notice names the US$ size and the step left.
-  const amount = approved && decision.usd_cents !== null ? money(decision.usd_cents, "USD") : amountOf(decision);
+  const amount = amountOf(decision);
   // MESITA-5802: the decision's own status colour, a glyph that says it
   // without colour alone, and the reason wrapping under the sentence.
   const Icon = approved ? CheckCircleIcon : XCircleIcon;
@@ -57,8 +52,8 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
           {approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}
         </p>
         {approved ? (
-          <p className="text-muted-foreground break-words" data-credit-decision-accept>
-            {t("credit.decisionAccept")}
+          <p className="text-muted-foreground break-words" data-credit-decision-live>
+            {t("credit.decisionLive")}
           </p>
         ) : (
           <p className="text-muted-foreground break-words" data-credit-decision-reason>

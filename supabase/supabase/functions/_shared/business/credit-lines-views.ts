@@ -7,9 +7,9 @@ import { rate4 } from "./fx.ts";
 import { CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
-/** pending · to_accept (approved, waiting for the owner, MESITA-6751) ·
- *  live (approved, accepted, not ended) · rejected · withdrawn · ended */
-export type CreditLineState = "pending" | "to_accept" | "live" | "rejected" | "withdrawn" | "ended";
+/** pending · approved (waiting for Stripe, MESITA-7407) · live (approved and
+ *  Stripe ready, not ended) · rejected · withdrawn · ended */
+export type CreditLineState = "pending" | "approved" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
 
 export type CreditLineView = {
@@ -18,7 +18,10 @@ export type CreditLineView = {
   seq: number | null;
   state: CreditLineState;
   kind: CreditLineKind;
+  /** The total asked for; null for a granted or carried-over one. */
   usd_cents: number | null;
+  /** The limit it was asked from; the row's local amount is the difference. */
+  raises_from_usd_cents: number;
   currency: string;
   local_cents: number;
   /** 4 decimals; null for legacy and manual lines. */
@@ -42,7 +45,7 @@ export type CreditLineView = {
 };
 
 export function lineState(row: Pick<CreditLineRow, "status" | "ended_at" | "accepted_at">): CreditLineState {
-  if (row.status === "approved") return row.ended_at ? "ended" : row.accepted_at ? "live" : "to_accept";
+  if (row.status === "approved") return row.ended_at ? "ended" : row.accepted_at ? "live" : "approved";
   return row.status;
 }
 
@@ -71,6 +74,7 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
       state: lineState(r),
       kind: lineKind(r.fx_source),
       usd_cents: r.usd_cents === null ? null : Number(r.usd_cents),
+      raises_from_usd_cents: Number(r.raises_from_usd_cents ?? 0),
       // Stored lower case (MESITA-6213); the screens read ISO upper case.
       currency: r.currency.toUpperCase(),
       local_cents: Number(r.local_cents),

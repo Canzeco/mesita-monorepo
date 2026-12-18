@@ -1,36 +1,29 @@
 "use client";
 
-// Credit › Credit line (MESITA-5409), one row on Payments' Credit card. A place sells credit only up to the sum of its credit lines.
-// The row: one grey line (which of the eight cases in `creditLineCase`) and one
-// button. What is left to sell is the page's credit bar (./CreditBar,
-// MESITA-7239), never said again here; a live line with nothing to press has
-// no row at all (./AccountsCard).
-// `useCreditLines` owns the request and withdraw flow; the page owns the
-// server snapshot (limit, lines, catalog) and refetches it as one.
+// The Balance limit row on Commerce › Account (MESITA-5432, MESITA-7407): one
+// grey line, its status box and one button (`creditLineCase`). What guests hold
+// of it is the bar's (./CreditBar), never said again here. `useCreditLines`
+// owns the request and withdraw flow, for this row and for the onboarding step;
+// the page owns the server snapshot and refetches it as one.
 
 import { useState } from "react";
-import { useLanguage, useT } from "@/i18n/useT";
+import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/api/credit";
-import { acceptQuote, afterSend, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
-import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
+import { requestCreditLine, withdrawCreditLine } from "@/lib/api/credit";
+import { afterSend, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
-import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
 import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "requests_closed", "not_approved", "currency_mismatch", "needs_guarantor"]);
+const KNOWN = new Set(["pending_exists", "approved_waiting", "request_id_conflict", "amount_not_in_catalog", "limit_not_higher", "size_locked", "fx_unavailable", "fx_stale", "not_owner", "needs_contract", "currency_unsupported", "terms_changed", "request_limit"]);
 
 export type UseCreditLines = {
-  /** The page's open time: "recent" is measured against it, never the clock. */
-  openedAt: number;
-  busy: "send" | "withdraw" | "accept" | null;
+  busy: "send" | "withdraw" | null;
   usd: number | null;
   pick: (usdCents: number) => void;
   open: boolean;
@@ -40,28 +33,10 @@ export type UseCreditLines = {
   /** MESITA-5895: when dialogError is REQUEST_LIMIT, the day a slot frees
    *  (the server's retry_at); null otherwise. */
   limitRetryAt: string | null;
-  /** MESITA-5646: the questionnaire as typed so far, by question key. */
-  answers: AnswerDraft;
-  answer: (key: string, value: string | boolean) => void;
-  /** The question the last refusal points at; cleared when it is edited. */
-  badField: string | null;
-  /** MESITA-5849: counts every refusal that points at a question, so a
-   *  second send with the same question blank brings it into view again. */
-  badFieldTick: number;
-  /** MESITA-5849: the terms changed since the place's last signed line. */
-  termsChanged: boolean;
   /** MESITA-5849: counts the terms_changed refusals; each one opens the text. */
   termsRefusedTick: number;
   send: () => Promise<void>;
   withdraw: () => Promise<void>;
-  /** MESITA-6751: the approved line waiting for the owner, or null. */
-  toAccept: CreditLineView | null;
-  /** The accept dialog: open, its error, and the owner's one click. */
-  accepting: boolean;
-  acceptError: string | null;
-  askAccept: () => void;
-  cancelAccept: () => void;
-  accept: () => Promise<void>;
 };
 
 export function useCreditLines({
@@ -79,27 +54,14 @@ export function useCreditLines({
   onPageError: (message: string) => void;
 }): UseCreditLines {
   const t = useT();
-  const { language } = useLanguage();
-  const [openedAt] = useState(() => Date.now());
-  const [busy, setBusy] = useState<"send" | "withdraw" | "accept" | null>(null);
-  const [accepting, setAccepting] = useState(false);
-  const [acceptError, setAcceptError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
   const [usd, setUsd] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [limitRetryAt, setLimitRetryAt] = useState<string | null>(null);
   const [requestId, setRequestId] = useState(newRequestId);
-  // MESITA-5646: null until the dialog first opens; then what the owner
-  // typed, kept through a close so a stray click outside the box loses
-  // nothing. A sent request clears it: the next one opens on the answers
-  // just stored.
-  const [draft, setDraft] = useState<AnswerDraft | null>(null);
-  const [badField, setBadField] = useState<string | null>(null);
-  const [badFieldTick, setBadFieldTick] = useState(0);
   const [termsRefusedTick, setTermsRefusedTick] = useState(0);
-  const termsChanged = termsChangedSinceLastLine(lines, catalog);
   const pendingLine = lines.find((l) => l.state === "pending") ?? null;
-  const toAccept = lines.find((l) => l.state === "to_accept") ?? null;
 
   // A kept request id never meets a different amount (request_id_conflict).
   function pick(usdCents: number) {
@@ -107,23 +69,10 @@ export function useCreditLines({
     setUsd(usdCents);
   }
 
-  // Nor a different answer: the answers are part of the signed request.
-  // MESITA-5849: a functional update, so two answers set in one tick
-  // (autofill) both survive.
-  function answer(key: string, value: string | boolean) {
-    if ((draft ?? {})[key] === value) return;
-    setDraft((d) => ({ ...(d ?? {}), [key]: value }));
-    setRequestId(newRequestId());
-    if (badField === key) {
-      setBadField(null);
-      setDialogError(null);
-    }
-  }
-
+  // One click: the first size open to the place is picked already.
   function openDialog() {
     setDialogError(null);
-    setBadField(null);
-    if (draft === null && catalog?.questionnaire) setDraft(draftFromLast(catalog.questionnaire));
+    setUsd(catalog?.options.find((o) => o.open)?.usd_cents ?? null);
     setOpen(true);
   }
 
@@ -136,35 +85,13 @@ export function useCreditLines({
   async function send() {
     const option = catalog?.options.find((o) => o.usd_cents === usd) ?? null;
     if (!catalog || !option) return;
-    // The questions the server sent, answered; none from an older server.
-    const questions = catalog.questionnaire?.questions ?? [];
-    let questionnaire: Record<string, AnswerValue> | null = null;
-    if (questions.length > 0) {
-      const built = answersFromDraft(questions, draft ?? {}, {
-        blank: (label) => t("credit.answerBlank", { label }),
-        whole: (label) => t("credit.answerWhole", { label }),
-      });
-      if (!built.ok) {
-        setBadField(built.field);
-        setBadFieldTick((n) => n + 1);
-        setDialogError(built.error);
-        return;
-      }
-      questionnaire = built.answers;
-    }
     setBusy("send");
     setDialogError(null);
-    setBadField(null);
-    // MESITA-5849: the version of the text this dialog shows is the one signed.
-    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.fx?.rate_date ?? null, catalog.terms.version, questionnaire, language));
+    // MESITA-5849: the version of the text this dialog shows is the one accepted.
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.terms.version));
     setBusy(null);
-    if (!r.ok && r.code === "bad_questionnaire") {
-      setBadField(refusedField("extra" in r ? r.extra : null, questions));
-      setBadFieldTick((n) => n + 1);
-    }
     const next = afterSend(
       r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null },
-      questions.map((q) => q.key),
       { usdCents: option.usd_cents, t },
     );
     if (next.openTerms) setTermsRefusedTick((n) => n + 1);
@@ -174,7 +101,6 @@ export function useCreditLines({
       setOpen(false);
       setUsd(null);
     }
-    if (r.ok) setDraft(null);
     setLimitRetryAt(next.limitRetryAt ?? null);
     if (next.dialogError) setDialogError(traced(next.dialogError));
     if (next.pageError) onPageError(traced(next.pageError));
@@ -195,74 +121,14 @@ export function useCreditLines({
     if (!now) onPageError(t("credit.savedReload"));
   }
 
-  // MESITA-6751: the owner's one recorded click. A rate of another day
-  // (rate_changed) refetches the page so the dialog shows the new amount,
-  // and waits for a new click: nothing is accepted by itself.
-  async function accept() {
-    const quote = toAccept ? acceptQuote(toAccept, catalog) : null;
-    if (!toAccept || !quote) return;
-    setBusy("accept");
-    setAcceptError(null);
-    const r = await attempt(acceptCreditLine(placeId, toAccept.id, quote.rate_date, quote.terms_version));
-    setBusy(null);
-    if (r.ok) {
-      setAccepting(false);
-      const now = await refetch();
-      if (!now) onPageError(t("credit.savedReload"));
-      return;
-    }
-    if (r.code === "rate_changed" || r.code === "terms_changed" || r.code === null) await refetch();
-    setAcceptError(r.code === "rate_changed" ? t("credit.accept.rateChanged") : !r.code || !KNOWN.has(r.code) ? `${r.error} (line ${toAccept.id.slice(0, 8)})` : r.error);
-  }
-
-  return {
-    toAccept, accepting, acceptError, accept,
-    askAccept: () => {
-      setAcceptError(null);
-      setAccepting(true);
-    },
-    cancelAccept: () => setAccepting(false),
-    openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, limitRetryAt, answers: draft ?? {}, answer,
-    badField, badFieldTick, termsChanged, termsRefusedTick, send, withdraw,
-  };
+  return { busy, usd, pick, open, openDialog, cancel, dialogError, limitRetryAt, termsRefusedTick, send, withdraw };
 }
 
-/** The row's state in one status box (MESITA-5802): a request waiting on
- *  Mesita is Pending (the catalog's amber), a live limit is Live (green), the
- *  last request turned down is Not approved (red), a step still missing is
- *  Not available (grey). Read from the row's case and the lines; it decides
- *  nothing. */
-function rowState(rowCase: CreditLineRowCase, lines: CreditLineView[]): { label: string; color: StatusColor } | null {
-  const pending = lines.some((l) => l.state === "pending");
-  const toAccept = lines.some((l) => l.state === "to_accept");
-  const live = lines.some((l) => l.state === "live");
-  const lastSigned = lines
-    .filter((l) => l.kind === "signed")
-    .sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
-  if (rowCase.case === 2 || rowCase.case === 3 || rowCase.case === 4) return { label: "Not available", color: "grey" };
-  if (toAccept && (rowCase.case === 6 || rowCase.case === 8)) return { label: "Approved", color: "amber" };
-  if (pending && (rowCase.case === 6 || rowCase.case === 8)) return { label: "Pending", color: "amber" };
-  if (rowCase.case === 7 && lastSigned?.state === "rejected") return { label: "Not approved", color: "red" };
-  if (live && (rowCase.case === 5 || rowCase.case === 8)) return { label: "Live", color: "green" };
-  return null;
-}
-
-export function CreditLineRow({
-  rowCase,
-  lines,
-  flow,
-  catalog,
-}: {
-  rowCase: CreditLineRowCase;
-  lines: CreditLineView[];
-  flow: UseCreditLines;
-  /** The catalog the page read: today's rate, for the accept dialog (MESITA-6751). */
-  catalog: CreditLineCatalog | null;
-}) {
+export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; flow: UseCreditLines }) {
   const t = useT();
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
   const [askingWithdraw, setAskingWithdraw] = useState(false);
-  const state = rowState(rowCase, lines);
+  const state = rowCase.state;
   const button =
     rowCase.action === "request" ? (
       <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.openDialog}>
@@ -270,11 +136,7 @@ export function CreditLineRow({
       </button>
     ) : rowCase.action === "request_more" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
-        Request more
-      </button>
-    ) : rowCase.action === "accept" ? (
-      <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.askAccept} data-credit-accept-open>
-        {flow.busy === "accept" ? "Accepting…" : "Accept"}
+        Request a higher limit
       </button>
     ) : rowCase.action === "withdraw" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
@@ -282,12 +144,11 @@ export function CreditLineRow({
       </button>
     ) : null;
   return (
-    <li id="credit-lines" className={ACCOUNT_ROW} data-place-state="credit_lines" data-credit-case={rowCase.case}>
-      <span className={LABEL}>Credit line</span>
+    <li id="credit-lines" className={ACCOUNT_ROW} data-place-state="credit_lines">
+      <span className={LABEL}>Balance limit</span>
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          {/* Case 1 is a failed read: the destructive tone, not grey. */}
-          <p className={cn("break-words", rowCase.case === 1 ? "text-destructive" : "text-muted-foreground")}>
+          <p className="text-muted-foreground break-words">
             {rowCase.line}
             {rowCase.link ? (
               <>
@@ -314,15 +175,6 @@ export function CreditLineRow({
         ) : null}
         {button}
       </div>
-      <AcceptCreditLineDialog
-        line={flow.toAccept}
-        catalog={catalog}
-        open={flow.accepting}
-        busy={flow.busy === "accept"}
-        error={flow.acceptError}
-        onConfirm={() => void flow.accept()}
-        onCancel={flow.cancelAccept}
-      />
       <ConfirmDialog
         open={askingWithdraw}
         danger

@@ -10,7 +10,6 @@ import { syncPendingAccount } from "./payments-other-accounts.ts";
 import { readSettings } from "./payments-settings.ts";
 import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
-import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
@@ -22,10 +21,8 @@ import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { readCameBack } from "./came-back.ts";
-import type { CreditLineRow } from "./credit-lines.ts";
-import { type CreditLineView, lineViews, readLineUse, readPlaceLines } from "./credit-lines-views.ts";
-import { creditQuestions, markCatalogOptions, readCatalog } from "./credit-lines-catalog.ts";
-import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLanguage, storedQuestionnaire } from "./credit-questionnaire.ts";
+import { type CreditLineView, lineState, lineViews, readLineUse, readPlaceLines } from "./credit-lines-views.ts";
+import { markCatalogOptions, readCatalog } from "./credit-lines-catalog.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { commerceEnded } from "./commerce-accounts.ts";
@@ -33,7 +30,7 @@ import { readDebt } from "./commerce-debt.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { ownsPlace } from "./place-access.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
-import { openWaitingLine } from "./loyalty-cards-contract.ts";
+import { putApprovedLimitLive } from "./credit-line-go-live.ts";
 import { readGuarantorState } from "./guarantor.ts";
 import { type LedgerView, readLedger } from "./payments-ledger.ts";
 
@@ -74,56 +71,26 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
   };
 }
 
-/** Why this place cannot send a credit line request now, or null when it
- *  can: the first missing step, in requestCreditLine's own guard order
- *  (owner, Stripe, the Commerce account (MESITA-5577), requests open, currency, one
- *  pending, the rate), so the page names the step the server would refuse on.
- *  `supported` is null when the catalog could not be read. */
+/** Why this place cannot send a balance limit request now, or null when it
+ *  can: the first missing step, in requestCreditLine's own guard order (owner,
+ *  the Commerce account, currency, one request at a time, the rate), so the
+ *  page names the step the server would refuse on. Stripe is not one
+ *  (MESITA-7407). `supported` is null when the sizes could not be read. */
 export function creditLineBlock(i: {
   canEdit: boolean;
-  charging: boolean;
   contractSigned: boolean;
   supported: boolean | null;
   pending: boolean;
-  /** MESITA-6751: an approved line waits for the owner to accept it. */
-  toAccept?: boolean;
-  /** MESITA-7239: the flag credit_requests. */
-  requestsOpen: boolean;
+  /** An approved limit waits for Stripe. */
+  approvedWaiting: boolean;
   fxError: string | null;
 }): string | null {
   if (!i.canEdit) return "not_owner";
-  if (!i.charging) return "stripe_not_charging";
   if (!i.contractSigned) return "needs_contract";
-  if (!i.requestsOpen) return "requests_closed";
   if (i.supported === false) return "currency_unsupported";
   if (i.pending) return "pending_exists";
-  if (i.toAccept) return "accept_pending";
+  if (i.approvedWaiting) return "approved_waiting";
   return i.fxError;
-}
-
-/** MESITA-5598: the credit request questionnaire as the request dialog reads
- *  it: today's questions, the sales ranges in the place's currency
- *  (MESITA-5651), and, for whoever may send a request, the answers of
- *  the place's newest request that carried any (whatever became of it), to
- *  pre-fill the next one. `last_answers` is null when there are none, when
- *  the lines could not be read, or for a reader who cannot send a request:
- *  the answers name the business's tax ID and sales. */
-export function creditQuestionnaireView(
-  rows: readonly CreditLineRow[] | null,
-  canEdit: boolean,
-  currency: string,
-  lang: QuestionnaireLanguage = "en",
-): { questions: readonly Question[]; last_answers: Record<string, AnswerValue> | null } {
-  let last: ReturnType<typeof storedQuestionnaire> = null;
-  let lastAt = "";
-  if (canEdit) {
-    for (const r of rows ?? []) {
-      const q = storedQuestionnaire(r.questionnaire);
-      if (q && q.length > 0 && r.signed_at >= lastAt) [last, lastAt] = [q, r.signed_at];
-    }
-  }
-  const questions = creditQuestions(currency, lang);
-  return { questions, last_answers: last ? prefillAnswers(last, questions) : null };
 }
 
 /** MESITA-5695: the catalog lines with how one sale divides: `fee_cents`
@@ -166,20 +133,18 @@ async function readCommerce(admin: SupabaseClient, placeId: string, userId: stri
 }
 
 /** The Payments page for one place the caller may read. `canEdit` is
- *  canManage(access.role), decided by the door; `lang` is the console's
- *  language, the questionnaire's (MESITA-5955). */
+ *  canManage(access.role), decided by the door. */
 export async function readPaymentsPage(
   ctx: { admin: SupabaseClient; user: AuthedUser; timer: Timer },
   input: {
     placeId: string;
     canEdit: boolean;
-    lang?: QuestionnaireLanguage;
-    /** The second read, after the waiting line opened (MESITA-7260). */
+    /** The second read, after an approved limit went live here. */
     opened?: boolean;
   },
 ): Promise<Response> {
   const { admin, user, timer } = ctx;
-  const { placeId, canEdit, lang = "en" } = input;
+  const { placeId, canEdit } = input;
 
   // Two waves (MESITA-5466), so ~14 reads of ~35 ms plus the Stripe GET
   // never run one after another: everything that needs only the place id
@@ -279,7 +244,6 @@ export async function readPaymentsPage(
     ledger,
     commerce,
     guarantor,
-    requestsOpen,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -346,21 +310,20 @@ export async function readPaymentsPage(
       console.error(`[business-payments-get] guarantor: ${errorMessage(err)}`);
       return null;
     }),
-    // MESITA-7239: off at launch; a failed read is off.
-    flagOn(admin, "credit_requests").catch(() => false),
   ]);
   timer.mark("waveA");
-  // MESITA-7260: signed before Stripe, and Stripe charges now: the US$10,000
-  // line opens here, once, and the page is read again with it. A failure
-  // leaves the page as it is; the next read tries again.
+  // MESITA-7407: Mesita approved the limit before Stripe was ready, and Stripe
+  // is ready now: it goes live here, once, and the page is read again with it.
+  // account.updated does the same; this is its safety net. A failure leaves
+  // the page as it is; the next read tries again.
   const waits = !input.opened && onboarding.stripe_ready === true && onboarding.credit_account_signed === true &&
-    lineRows !== null && !lineRows[0].some((l) => l.status === "approved");
+    lineRows !== null && lineRows[0].some((l) => lineState(l) === "approved");
   if (waits) {
-    const opened = await openWaitingLine(admin, placeId).catch((err) => {
-      console.error(`[business-payments-get] included line: ${errorMessage(err)}`);
+    const live = await putApprovedLimitLive(admin, placeId).catch((err) => {
+      console.error(`[business-payments-get] balance limit: ${errorMessage(err)}`);
       return false;
     });
-    if (opened) return await readPaymentsPage(ctx, { ...input, opened: true });
+    if (live) return await readPaymentsPage(ctx, { ...input, opened: true });
   }
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const placeRow = placeRes.place;
@@ -408,26 +371,21 @@ export async function readPaymentsPage(
     ? { room_cents: Math.max(credit_limit.limit_cents - credit_limit.outstanding_cents, 0), left }
     : null;
   const credit_lines: CreditLineView[] | null = lineRows ? lineViews(lineRows[0], currency, lineRows[1]) : null;
-  const pendingLine = credit_lines?.find((l) => l.state === "pending") ?? null;
   const blocked_by = creditLineBlock({
     canEdit,
-    charging,
     contractSigned: onboarding.credit_account_signed === true,
     supported: catalogBase ? catalogBase.supported : null,
-    pending: pendingLine !== null,
-    requestsOpen,
-    toAccept: credit_lines?.some((l) => l.state === "to_accept") ?? false,
+    pending: credit_lines?.some((l) => l.state === "pending") ?? false,
+    approvedWaiting: credit_lines?.some((l) => l.state === "approved") ?? false,
     fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
   });
-  // MESITA-5686: each size open or closed by the request door's own rule,
-  // over the lines of this livemode read above.
+  // Each size open or closed by the request door's own rule, over the rows of
+  // this livemode read above.
   const credit_line_catalog = catalogBase
     ? {
       ...catalogBase,
-      options: markCatalogOptions(catalogBase.options, lineRows ? lineRows[0] : null),
+      options: markCatalogOptions(catalogBase.options, lineRows ? lineRows[0] : null, catalogBase.fx?.rate ?? null),
       can_request: blocked_by === null,
-      // MESITA-7239: whether asking for more credit exists at all today.
-      requests_open: requestsOpen,
       blocked_by,
       signer: { name: signerName(user.raw?.user_metadata), email: user.email },
     }
@@ -461,7 +419,6 @@ export async function readPaymentsPage(
     credit_limit,
     credit_lines,
     credit_line_catalog,
-    credit_questionnaire: creditQuestionnaireView(lineRows ? lineRows[0] : null, canEdit, currency, lang),
     stock,
     instagram_url,
     timezone,

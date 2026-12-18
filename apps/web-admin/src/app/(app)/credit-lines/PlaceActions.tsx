@@ -1,6 +1,6 @@
 "use client";
 
-// Credit lines › All places, one place's row (MESITA-5724, Pato 2026-12-04,
+// Approvals › All places, one place's row (MESITA-5724, Pato 2026-12-04,
 // Genesis M "Offers override"): Mesita's two switches, Vouchers and Pay Bill,
 // above the owner's own. On = the place may sell; off = Mesita stopped it.
 // Each change goes through admin-place-offers-set (MESITA-5557), one switch a
@@ -390,7 +390,7 @@ export function OpenCommerceAccount({
         title={`Open a new Commerce account for ${placeName}?`}
         body={
           <div className="flex flex-col gap-2 text-sm">
-            <p>{`Commerce account ${last} is settled. The new one starts empty: no signature, no credit line and no debt. The owner confirms Stripe and signs again.`}</p>
+            <p>{`Commerce account ${last} is settled. The new one starts empty: no accepted terms, no balance limit and no debt. The owner confirms Stripe and signs again.`}</p>
             <TextAreaField label="Note (why the place gets a new account)" rows={3} maxLength={500} value={note} onChange={setNote} />
           </div>
         }

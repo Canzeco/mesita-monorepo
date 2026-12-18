@@ -1,24 +1,34 @@
-# Credit lines
+# Balance limit
 
-A credit line is how much prepaid credit Mesita lets a place owe its guests. When a guest buys a voucher, the place takes the money now and owes the guest credit to spend later; Mesita caps that debt so a place cannot sell more credit than it can honour. The cap is the place's **limit**: the sum of its live credit lines. What the place owes right now is its **outstanding**. The room left to sell is **capacity**, the limit minus the outstanding. A place with no live line has a limit of zero and sells nothing.
+A place's **balance limit** is the most prepaid balance its guests can hold there at one moment. When a guest buys a voucher, the place takes the money now and owes the guest that balance to spend later; Mesita caps the debt so a place cannot sell more than it can honour. The limit caps the balance, never the total sold: when a guest spends, the room comes back. What guests hold right now is the place's **outstanding**; the room left to sell is **capacity**, the limit minus the outstanding. A place with no live limit sells nothing.
 
-All of it lives in the place's **Commerce account**: the signature, the lines and the credit guests hold. A place may have several over time and one open at a time, and only the open one counts; a new owner goes on with the same one ([Commerce accounts](commerce-accounts.md)).
+It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, MESITA-7407). The code and the tables keep their older name, *credit line*: `place_credit_lines`, `business-credit-line-*`, this folder and the route `/credit-lines`. "Line" below is one stored row; the limit is the sum of the live ones.
 
-A place reaches its first line in two steps, both on Business › Commerce: its owner signs the **Commerce account**, once per account, and then connects its own Stripe account ([Stripe Connect](../stripe-connect/README.md)). The signature brings **US$10,000 of credit**, live as soon as Stripe takes payments (Pato, 2026-12-17, MESITA-7239): no size to pick, no questionnaire, no approval. Each branch is its own place, so each has its own US$10,000. A future text can also ask for a [guarantor](the-guarantor.md), one person who signs beside the owner; the one in force does not.
+## Four steps
 
-**Asking for more credit is switched off** (the flag `credit_requests`). The request, Mesita's decision and the owner's acceptance are built and wait in [the future folder](../future/credit-requests.md). Today a place gets more only when Mesita grants it by hand on Admin › Credit lines.
+On Business › Commerce, the owner:
 
-Lines are sized in US dollars but held in the place's own currency: the local amount is fixed on the day the owner signs the Commerce account (or accepts a requested line), at that day's ECB rate, and never changes. Lines are revolving: a sale draws on the oldest line with room, and a spend or refund repays the oldest line that is owed. Every line and every purchase belongs to one Stripe mode (test or live), and the two never mix.
+1. **Accepts the terms** of the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Accept the terms](sign-the-commerce-account.md)).
+2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
+3. **Requests a balance limit**, US$1,000 or US$10,000, in one click ([Request a balance limit](request-a-credit-line.md)). Steps 2 and 3 go in either order.
+4. Waits: **Mesita approves** it on Admin › Approvals ([Approvals](staff-decision.md)).
+
+The limit is **live** once Mesita approved it and Stripe takes payments, whichever comes last, with no further click.
+
+## It only grows
+
+While the Commerce account is open, a limit never goes down: not by the owner, not by staff. A place with a live limit can ask for a higher one, up to US$100,000. It ends only with the account, and the next account starts from zero. To slow a place down, Mesita or the owner switches its selling off ([Turning offers on](../offers/turning-offers-on.md)).
+
+Everything lives in the open Commerce account: the acceptance, the limit and the balance guests hold. Each branch is its own place with its own limit. Every line and purchase belongs to one Stripe mode, test or live, and the two never mix.
 
 ## Topics
 
 - [Commerce accounts](commerce-accounts.md)
+- [Accept the terms](sign-the-commerce-account.md)
+- [Request a balance limit](request-a-credit-line.md)
+- [Approvals](staff-decision.md)
+- [Capacity](capacity.md)
+- [The guarantor](the-guarantor.md)
 - [Terminate a Commerce account](terminate-a-commerce-account.md)
 - [Pay the debt of an ended account](pay-the-debt.md)
 - [In collection](collection.md)
-- [Sign the Commerce account](sign-the-commerce-account.md)
-- [The guarantor](the-guarantor.md)
-- [Request a credit line](request-a-credit-line.md)
-- [Staff decide a request](staff-decision.md)
-- [Accept a credit line](accept-a-credit-line.md)
-- [Capacity](capacity.md)

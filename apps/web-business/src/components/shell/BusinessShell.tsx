@@ -89,7 +89,7 @@ function menu(
   place: { name: string | null; photo: string | null; role: ShellPlace["role"] } | null,
   isSuperAdmin: boolean,
   connectStripe: boolean,
-  /** MESITA-5737: the unread credit line decision's words, or null. */
+  /** MESITA-5737: the unread balance limit decision's words, or null. */
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },

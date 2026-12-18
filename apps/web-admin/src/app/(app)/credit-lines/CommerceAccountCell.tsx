@@ -1,6 +1,6 @@
 "use client";
 
-// Credit lines › All places, a place's Commerce account (MESITA-7124): what it
+// Approvals › All places, a place's Commerce account (MESITA-7124): what it
 // is, what it owes once it ended, and staff's Terminate, behind a confirm that
 // reads the amount from the server, needs a note, and cannot be undone. The
 // server refuses amount_changed when the amount moved since it was read.

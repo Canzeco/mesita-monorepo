@@ -7,8 +7,8 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **Docusign for the Commerce account.** The in-app signature is the signature; Docusign waits on the lawyer's text and a developer account ([the planned order](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built)).
 - **A monthly fee charge.** None exists. Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
 - **An admin editor for the Commerce account terms.** A new version is one reviewed insert into `credit_account_terms`.
-- **An admin section for the texts of the credit line decision email.**
-- **Asking for more credit than the Commerce account brings.** Built and switched off ([the plan](../future/credit-requests.md)); Mesita grants more by hand.
+- **An admin section for the texts of the balance limit decision email.**
+- **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
 - **A per-place fee.** The fee is the same at every place: 5% on vouchers and card bills, 10% on bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
@@ -22,7 +22,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **Discount**: gone 2026-11-27.
 - **VIP and split bills**: dropped from the schema 2026-12-02. **The Story reward**: gone.
 - **The fee invoice through Stripe Billing**: off 2026-12-01.
-- **The Credits Limit tiers** and Admin › Credits Limit: replaced by credit lines.
+- **The Credits Limit tiers** and Admin › Credits Limit: replaced by the [balance limit](../credit-lines/README.md).
 - **A code, a name or an account per waiter**: gone 2026-12-02. The scan of the guest's QR is the waiter's key ([Pay bill](../pay-bill/README.md)).
 - **"Is this your guest?"**, the waiter's photo check, and its per-place switch: gone. The page shows the guest's first name and opens on the keypad.
 - **A Stripe Mexico platform** of Mesita's Mexican company: cancelled 2026-12-08. It reopens only if Pato reverses the US-platform model.

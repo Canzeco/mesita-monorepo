@@ -20,7 +20,7 @@ import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { MIN_CHARGE_CENTS, toStripeAmount } from "../wallet/money.ts";
 import { COMMERCE_DEBT_KIND, endCheckout, releaseDebtPayment, syncDebtPayment } from "./commerce-debt-sync.ts";
 import { TERMINATE_OFF, terminateOn } from "./commerce-terminate.ts";
-import type { QuestionnaireLanguage } from "./credit-questionnaire.ts";
+import type { ConsoleLanguage } from "./console-language.ts";
 import { fxStore, usdRate } from "./fx.ts";
 
 const CHECKOUT_TTL_SEC = 31 * 60;
@@ -181,7 +181,7 @@ export async function readAdminDebtPayment(admin: SupabaseClient, accountId: str
 
 // ── The Checkout ───────────────────────────────────────────────────────────
 
-const LINES: Record<QuestionnaireLanguage, { debt: string; fee: string; late: string }> = {
+const LINES: Record<ConsoleLanguage, { debt: string; fee: string; late: string }> = {
   "en": { debt: "Credit owed to your guests", fee: "Card payment fee", late: "Late charge" },
   "es-MX": { debt: "Crédito que debes a tus clientes", fee: "Comisión por pago con tarjeta", late: "Cargo por pago tardío" },
 };
@@ -196,7 +196,7 @@ function debtCheckoutParams(a: {
   email: string | null;
   returnUrl: string;
   nowSec: number;
-  lang: QuestionnaireLanguage;
+  lang: ConsoleLanguage;
 }): Record<string, unknown> {
   const { payment: p } = a;
   const words = LINES[a.lang];
@@ -241,7 +241,7 @@ type Deps = { universe?: Universe | null; now?: () => number; wait?: (ms: number
  *  total_cents, currency }, or a refusal of REFUSALS. */
 export async function startDebtCheckout(
   admin: SupabaseClient,
-  input: { placeId: unknown; accountId: unknown; returnUrl: unknown; lang: QuestionnaireLanguage },
+  input: { placeId: unknown; accountId: unknown; returnUrl: unknown; lang: ConsoleLanguage },
   payer: DebtPayer,
   source: string,
   deps: Deps = {},

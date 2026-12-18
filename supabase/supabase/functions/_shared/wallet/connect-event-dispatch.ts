@@ -4,6 +4,7 @@
 // the event and Stripe retries.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { putApprovedLimitLive } from "../business/credit-line-go-live.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
@@ -274,6 +275,11 @@ export async function dispatch(
           accountId: event.account as string,
           livemode: deps.livemode,
         }).catch((err) => console.error("[connect-events] express_domains_failed", JSON.stringify({ place_id: acct.place_id, error: String(err).slice(0, 200) })));
+        // MESITA-7407: a balance limit Mesita approved before Stripe was ready
+        // goes live now. A failure is logged and never blocks the snapshot:
+        // the Commerce page's read is the safety net.
+        await putApprovedLimitLive(admin, acct.place_id as string, { stripe: deps.stripe })
+          .catch((err) => console.error("[connect-events] balance_limit_failed", JSON.stringify({ place_id: acct.place_id, error: String(err).slice(0, 200) })));
       }
       return { status: 200, body: { ok: true, place_id: acct.place_id, outcome: "account_updated" } };
     }

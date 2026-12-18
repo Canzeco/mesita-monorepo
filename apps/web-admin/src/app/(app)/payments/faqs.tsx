@@ -21,11 +21,11 @@ export const OFFERS_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What limits how much credit a place can sell?",
+    q: "What limits how much prepaid balance a place can sell?",
     a: (
       <p>
-        Its credit lines. The most credit a place may owe its guests at once is the sum of its live credit lines,
-        on Revisions › Activations. A voucher buy that would pass it is refused.
+        Its balance limit: the most prepaid balance its guests may hold at once. Places ask for one and Mesita approves it
+        on Revisions › Approvals. A voucher buy that would pass it is refused.
       </p>
     ),
   },

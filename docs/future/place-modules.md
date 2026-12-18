@@ -45,7 +45,7 @@ A guest still sees one of them: the **Menu** tab of every place describes Smart 
 
 **What it is.** Cash for the place today. It sells Mesita an agreed amount of future credit at a discount. Mesita gives that credit to guests, who spend it over time, so the money brings visits with it.
 
-**What exists.** Credits and credit lines, which already count what a place owes in food ([Credits](../credits/README.md), [Credit lines](../credit-lines/README.md)). Today guests pay for that credit and Mesita never holds the money.
+**What exists.** Credits and the balance limit, which already count what a place owes in food ([Credits](../credits/README.md), [Balance limit](../credit-lines/README.md)). Today guests pay for that credit and Mesita never holds the money.
 
 **A warning already written down.** The MX$10,000 voucher was a small version of this, and Pato took it out. The places that want cash most are the ones likeliest to close ([Why it left](../credits/not-built-and-gone.md#out-of-the-mvp-may-come-back-the-mx10000-50-voucher)). Here Mesita's own money is at risk.
 

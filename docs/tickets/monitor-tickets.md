@@ -15,7 +15,7 @@ Every Visits, Vouchers and Gifts row of `business-place-monitor-list` carries `t
 Every Vouchers row of `business-place-monitor-list` also carries its money breakdown in the payload, read from the purchase row and its bonus entry and never computed from a rate:
 
 - `paid_cents` is what the guest paid. `mesita_share_cents` is the purchase's stored `application_fee_cents` and `place_share_cents` is the rest, so the two add up to the amount paid to the centavo; both are null on a purchase stored before fees were recorded (a stored fee of 0).
-- `credits_now_cents` is the price, spendable at once; `bonus_cents` lands at `bonus_available_at` (null with no bonus); `credit_line_cents` is the face value drawn from the place's credit line, price plus bonus.
+- `credits_now_cents` is the price, spendable at once; `bonus_cents` lands at `bonus_available_at` (null with no bonus); `credit_line_cents` is the face value drawn from the place's balance limit, price plus bonus.
 - `payment_method` is `card`, `apple_pay`, `google_pay`, or `express` until an express purchase settles.
 - The numbers are the purchase's originals: a refund is still read from `refunded_cents` and the status.
 

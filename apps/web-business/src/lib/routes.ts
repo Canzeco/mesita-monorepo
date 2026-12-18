@@ -41,7 +41,7 @@ export const ADD_PLACE = "/add";
 // configure no or yes") holds its one switch, moved from Settings › Actions.
 // General (MESITA-4528) gathers the pages the rail does not list.
 // No Stories (MESITA-4766); /stories redirects to Offers.
-// Onboard is no tab (MESITA-6353): its three steps are Payments' first view until the place is
+// Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
 // (`onboardGateHref`).
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag: off,

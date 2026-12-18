@@ -243,8 +243,8 @@ export function MoneyConfigCard({
             <div>
               <p className="text-sm font-semibold">Exchange rate</p>
               <p className="text-muted-foreground text-sm">
-                Read-only: the newest European Central Bank reference rate on file, under the day it was published. A credit line freezes the rate of the
-                day it is signed. It cannot be edited.
+                Read-only: the newest European Central Bank reference rate on file, under the day it was published. A balance limit is converted at the rate of
+                the day it goes live. It cannot be edited.
               </p>
             </div>
             {fx === null ? (

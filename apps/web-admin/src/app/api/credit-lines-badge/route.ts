@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { efInvoke } from "@/lib/supabase-ef";
 
-// The sidebar's Credit lines badge (MESITA-5409): pending count and the
-// oldest pending request's signing time. Read on every navigation. A failed
+// The sidebar's Approvals badge (MESITA-5409): pending count and the
+// oldest pending request's time. Read on every navigation. A failed
 // read answers 502 with the error (MESITA-6010), so the rail marks the count
 // unknown instead of looking like nothing is waiting.
 export const dynamic = "force-dynamic";

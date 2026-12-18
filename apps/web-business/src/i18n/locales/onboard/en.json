@@ -1,23 +1,18 @@
 {
-  "stripe": {
-    "unknown": "Couldn't check Stripe. Reload the page."
-  },
-  "line": {
-    "unknown": "Couldn't check this step. Reload the page."
-  },
+  "unread": "Couldn't check this step. Reload the page.",
+  "ownerOnly": "Only the owner can accept the terms, connect Stripe or request a limit. You can see where your place stands.",
+  "termsOpen": "Read them and accept.",
+  "termsDone": "Accepted.",
+  "stripeOpen": "Guest payments land in your own Stripe account the moment they pay.",
+  "stripeDone": "Stripe can take payments.",
+  "stripeUnread": "Couldn't check Stripe. Reload the page.",
   "stripeExpired": "The Stripe setup link expired. Open it again.",
   "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
-  "ownerOnly": "Only the owner can connect Stripe or sign. You can see where your place stands.",
-  "v5": {
-    "stripeOpen": "Guest payments land in your own Stripe account the moment they pay.",
-    "stripeDone": "Stripe can take payments.",
-    "creditsOpen": "Read them and accept. They bring US$10,000 of credit for this place to sell.",
-    "creditsReview": "Mesita is reviewing your request. This page updates on its own.",
-    "creditsDone": "Accepted.",
-    "payOn": "Opens once Stripe is ready. Then you choose what guests can pay you.",
-    "readAccount": "Read the terms",
-    "hideAccount": "Hide the terms",
-    "creditsOpenLocal": "Read them and accept. They bring {{usd}} of credit for this place to sell: {{local}} at today's rate.",
-    "creditsAgain": "Your acceptance is saved, but the credit didn't open. Press Read and accept again."
-  }
+  "requestOpen": "US$1,000 or US$10,000: the most prepaid balance your guests can hold here at once. It can grow later.",
+  "requestDone": "{{amount}} requested.",
+  "requestRejected": "Mesita didn't approve the last request. You can send another.",
+  "requestRejectedWhy": "Mesita didn't approve the last request: {{reason}} You can send another.",
+  "approvalLocked": "You start selling once Mesita approves and Stripe is ready.",
+  "approvalReview": "Mesita is reviewing your request. This page updates on its own.",
+  "approvalDone": "{{amount}} approved. You start selling once Stripe is ready."
 }

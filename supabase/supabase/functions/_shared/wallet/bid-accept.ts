@@ -237,7 +237,7 @@ export function acceptRefusal(code: string): Response {
     case "failed":
       return json({ ok: false, code, error: DECLINED_LINE }, 409);
     case "place_cap":
-      return json({ ok: false, code, error: "Your credit line has not enough credit available for this bid." }, 409);
+      return json({ ok: false, code, error: "Your balance limit has no room for this bid right now." }, 409);
     // MESITA-7247: the guest is at their own limit here; the bid stays live.
     case "guest_cap":
       return json({ ok: false, code, error: "This guest can't hold more credit at your place right now." }, 409);

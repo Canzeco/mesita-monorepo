@@ -6,9 +6,9 @@
   "creditWaiting": "Solicitud esperando a Mesita",
   "needStripe": "Primero conecta Stripe",
   "needAgreement": "Primero firma la cuenta de Commerce",
-  "pausedLimit": "La venta de vouchers se detuvo: los clientes tienen {{amount}} de tu crédito. La venta sigue cuando lo gasten.",
-  "pausedLimitLink": "Solicita una línea de crédito",
-  "pausedNoLine": "La venta de vouchers empieza cuando este lugar tenga una línea de crédito activa.",
+  "pausedLimit": "La venta de vouchers se detuvo: los clientes tienen {{amount}}, todo tu límite de saldo. La venta sigue cuando lo gasten.",
+  "pausedLimitLink": "Solicita un límite mayor",
+  "pausedNoLine": "La venta de vouchers empieza cuando este lugar tenga un límite de saldo activo.",
   "pausedNoLineLink": "Ve tu cuenta de Commerce",
   "pausedMesita": "Mesita pausó la venta de vouchers por un momento. El crédito que ya tienen sigue funcionando.",
   "pausedStripe": "La venta de vouchers está en pausa: Stripe no está aceptando cobros. El crédito que ya tienen sigue funcionando.",
@@ -55,6 +55,6 @@
   "explainBid": "El cliente puja un precio por una mesa y lo paga por adelantado, antes de llegar. Lo recibes al momento, después de la comisión de Mesita. La comisión de Stripe por la tarjeta la pagas tú.",
   "explainBidNoFee": "El cliente puja un precio por una mesa y lo paga por adelantado, antes de llegar. Lo recibes completo al momento, menos la comisión de Stripe por la tarjeta. La comisión de Mesita todavía no se cobra.",
   "feeFree": "Gratis",
-  "setupTitle": "Tres pasos y tus pagos se activan.",
+  "setupTitle": "Cuatro pasos para empezar a vender.",
   "lockedBody": "Termina los pasos en Account y elige aquí qué te pueden pagar tus clientes."
 }

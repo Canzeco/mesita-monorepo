@@ -1,6 +1,6 @@
 "use client";
 
-// Credit lines › All places, an ended Commerce account nobody paid
+// Approvals › All places, an ended Commerce account nobody paid
 // (MESITA-7130): send it to an agency or a law firm, take it back, say it
 // could not be recovered (MESITA-7180), write down the notices given by hand,
 // download the case file, and read who did what. Nothing moves by itself, and

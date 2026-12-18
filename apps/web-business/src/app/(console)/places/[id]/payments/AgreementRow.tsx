@@ -141,9 +141,7 @@ export function AgreementRow({
 type AgreementDialogProps = {
   contract: LoyaltyCardsContract;
   currency: string;
-  /** The credit this signature brings (MESITA-7239). */
-  brings?: { usd: string; local: string | null } | null;
-  /** The credit guests hold here, for a new owner (MESITA-7108). */
+  /** The balance guests hold here, for a new owner (MESITA-7108). */
   owes: string | null;
   flow: UseAgreement;
 };
@@ -153,7 +151,7 @@ export function AgreementDialog(props: AgreementDialogProps) {
   return props.flow.agreeing ? <AgreementBox {...props} /> : null;
 }
 
-function AgreementBox({ contract, currency, brings = null, owes, flow }: AgreementDialogProps) {
+function AgreementBox({ contract, currency, owes, flow }: AgreementDialogProps) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -207,14 +205,9 @@ function AgreementBox({ contract, currency, brings = null, owes, flow }: Agreeme
             <LoadFailed inline title={t("credit.agreementLoadFailed")} onRetry={() => window.location.reload()} />
           </div>
         )}
-        {brings ? (
-          <p className="mt-4 font-medium" data-agreement-brings>
-            {brings.local ? t("credit.agreementBrings", { usd: brings.usd, local: brings.local }) : t("credit.agreementBringsUsd", { usd: brings.usd })}
-          </p>
-        ) : null}
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
-        <p className={cn("font-medium", brings ? "mt-1" : "mt-4")} data-agreement-currency>
-          Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
+        <p className={"mt-4 font-medium"} data-agreement-currency>
+          Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
         </p>
         {contract.new_owner && owes ? (
           <p className="mt-1 font-medium" data-agreement-owes>

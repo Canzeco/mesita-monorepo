@@ -66,7 +66,7 @@ The owner pressing Accept again on a row the cron released reads `try_again`, "T
 
 ## Refusals of Accept
 
-All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `guest_cap` ("This guest can't hold more credit at your place right now."; the bid stays live), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
+All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your balance limit has no room for this bid right now."), `guest_cap` ("This guest can't hold more credit at your place right now."; the bid stays live), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `viewer_only` ("Viewers can't accept a bid.") · 503 when payments are not configured.
 
 ## Code
 

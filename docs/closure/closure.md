@@ -8,7 +8,7 @@ A place is **disabled** automatically when Google stops reporting it as operatin
 
 ## Close
 
-Admin › Revisions › Activations shows **Close place** on each open row of All places and of Closures › Places to check, behind a confirm that names what the place owes today, with a required note.
+Admin › Revisions › Approvals shows **Close place** on each open row of All places and of Closures › Places to check, behind a confirm that names what the place owes today, with a required note.
 
 `admin-place-close` calls `admin_close_place` (`_shared/business/place-closure.ts`), which in one transaction:
 
@@ -37,7 +37,7 @@ The rows sum to the total. **Statement** is on every row of All places, with a C
 
 The statement's total: the credit its guests hold there at face value, MX$1 per credit (US$1 for a place that sells in dollars). Purchases still being paid are not part of it.
 
-What the agreement says: the Commerce account's terms make guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
+What the agreement says: the Commerce account's terms make guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the balance limit terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
 
 ## Deleting a closed place
 

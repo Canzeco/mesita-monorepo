@@ -7,20 +7,20 @@ import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { FreeRow, PlainCard } from "../components/settings-card";
-import { SETUP_STEPS, type StepKey, type Three } from "./onboarding";
+import { SETUP_STEPS, type StepKey, type StepStates } from "./onboarding";
 
-/** PAYMENTS' SETUP (MESITA-6782, the web's OnboardingView): a place that
- *  never held an approved credit line sees one card of three steps (four
- *  while the Commerce account's terms ask for a guarantor, MESITA-7125) and
- *  nothing else. The step asking for something now is tinted and carries the
- *  one button; a done step wears an ink tick and says Done. */
-export function SetupSteps({ title, three, current, say, action, guarantor }: { title: string; guarantor: boolean; three: Three; current: StepKey | null; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {
+/** PAYMENTS' SETUP (MESITA-7407, the web's OnboardingView): a place that never
+ *  held a live balance limit sees one card of four steps (five while the terms
+ *  ask for a guarantor, MESITA-7125) and nothing else. A step asking for
+ *  something now is tinted and carries the one button; a done step wears an ink
+ *  tick and says Done. */
+export function SetupSteps({ title, status, say, action, guarantor }: { title: string; guarantor: boolean; status: StepStates; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {
   return (
     <PlainCard title={title}>
       {SETUP_STEPS.filter((s) => guarantor || s.key !== "guarantor").map(({ key, title: name }, i) => {
         const n = i + 1;
-        const done = three[key] === "done";
-        const now = key === current;
+        const done = status[key] === "done";
+        const now = status[key] === "open" || status[key] === "rejected" || status[key] === "review";
         return (
           <FreeRow key={key} style={[styles.step, now && styles.now]}>
             <View style={[styles.circle, done ? styles.circleDone : now ? styles.circleNow : styles.circleLater]}>
@@ -39,7 +39,7 @@ export function SetupSteps({ title, three, current, say, action, guarantor }: { 
               <Text role="small" tone="muted">
                 {say[key]}
               </Text>
-              {!done && (now || key === "guarantor") && action[key] ? <View style={styles.act}>{action[key]}</View> : null}
+              {now && action[key] ? <View style={styles.act}>{action[key]}</View> : null}
             </View>
             {done ? <StatusBox status={{ label: "Done", tone: "green" }} /> : null}
           </FreeRow>

@@ -109,7 +109,7 @@ export type MoneyFxRow =
 type MoneyFxReader = (admin: SupabaseClient) => Promise<MoneyFxRow[]>;
 
 const FX_UNREADABLE = "Exchange rate unavailable, try again later";
-export const FX_NONE_STORED = "No exchange rate stored yet. One is stored when a credit line is previewed or signed.";
+export const FX_NONE_STORED = "No exchange rate stored yet. One is stored when a place opens the balance limit request.";
 
 /** One row per voucher currency other than the dollar itself: the newest
  *  stored rate, read and nothing else. Never fetches, never writes, never

@@ -118,9 +118,9 @@ select throws_ok(
 
 create temp table l2 as select pg_temp.request(now() - interval '1 day') as id;
 select public.admin_decide_credit_line((select id from l2), 'approve', null, '00000000-0000-4000-8000-0000000a6751');
-select public.admin_decide_credit_line((select id from l2), 'end', 'Owner never accepted', '00000000-0000-4000-8000-0000000a6751');
+update public.place_credit_lines set ended_at = now(), end_note = 'Terminated' where id = (select id from l2);
 select is(pg_temp.accept((select id from l2), 18, 1800000) ->> 'code', 'not_approved',
-  'staff ended the approval: the owner can no longer accept it');
+  'an approval that ended never goes live');
 
 -- ━━━ Another place's line is not found ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
