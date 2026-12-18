@@ -68,6 +68,9 @@ export type PlaceHit = {
    *  is silent, which is a third state and not OPERATIONAL. A FLAG, never a
    *  visibility gate — Listed above is the gate. */
   business_state: string | null;
+  /** Closed (docs/closure/closure.md): when staff stamped the place closed;
+   *  null while it is not. Undefined when the payload does not carry it. */
+  closed_at?: string | null;
   /** CRENUP: how far the eight-step queue got, 0-8 — the completeness
    *  meter, not the Enriched yes/no. 0 means it never started — or the place
    *  predates piece reporting and has no events. A Created place reads 1. */
@@ -117,6 +120,7 @@ export function normalizePlaceHit(raw: RawPlaceHit): PlaceHit {
         : 0,
     business_state:
       typeof raw.business_state === "string" ? raw.business_state : null,
+    closed_at: raw.closed_at === undefined ? undefined : typeof raw.closed_at === "string" ? raw.closed_at : null,
     // The eight-step ladder's high-water, 0-8, as the EF counts it. Absent
     // reads 0 (never started), never a guessed rung.
     enrich_crenup: raw.enrich_crenup ?? 0,

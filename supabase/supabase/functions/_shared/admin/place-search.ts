@@ -52,7 +52,7 @@ export async function searchPlaces(
   // OPERATIONAL fact (Active).
   // Keep as a single string literal so supabase-js can type the select.
   const cols =
-    "id, slug, name, google_name, google_place_id, category, category_label, state, address, photos, zone, google_stars_overall, google_review_count, content_state, enriched_at, boost_tier, reservations_enabled, request_count, business_state, business_state_at, updated_at";
+    "id, slug, name, google_name, google_place_id, category, category_label, state, address, photos, zone, google_stars_overall, google_review_count, content_state, enriched_at, boost_tier, reservations_enabled, request_count, business_state, business_state_at, closed_at, updated_at";
   let rows: Record<string, unknown>[] = [];
   // Only ALL mode reports it: a paste's count is the number of rows already
   // returned, and a second query would say nothing.
@@ -188,6 +188,9 @@ export async function searchPlaces(
       // NULL is silence, not "not operational".
       business_state: (v.business_state as string | null) ?? null,
       business_state_at: (v.business_state_at as string | null) ?? null,
+      // Mesita's own Closed stamp (docs/closure/closure.md, MESITA-7325):
+      // when staff closed the place; null while it is not closed.
+      closed_at: (v.closed_at as string | null) ?? null,
       // The Listed fact. No extra read — `state` is already selected.
       listed: isPlaceListed(v.state),
       requested: isPlaceRequested({

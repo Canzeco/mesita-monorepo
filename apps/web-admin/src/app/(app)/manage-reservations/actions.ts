@@ -68,12 +68,16 @@ function catalogStatus(r: ServerReservation): string | null {
   return typeof r.ticket_status === "string" && ticketStatus("reservation", r.ticket_status) ? r.ticket_status : null;
 }
 
-/** Every reservation ticket, newest first (admin-reservations-list,
- *  MESITA-3960). Read-only. */
-export async function listReservations(): Promise<ListReservationsResult> {
+/** Reservation tickets, newest first, 500 a page (admin-reservations-list,
+ *  MESITA-3960). `guest` keeps one guest's tickets; `before` is the last row
+ *  already shown, to read the next older page (MESITA-7325). Read-only. */
+export async function listReservations(
+  guest: string | null = null,
+  before: { created_at: string; id: string } | null = null,
+): Promise<ListReservationsResult> {
   const r = await efInvoke<{ reservations?: ServerReservation[]; capped?: boolean }>(
     "admin-reservations-list",
-    {},
+    { ...(guest ? { consumer_id: guest } : {}), ...(before ? { before } : {}) },
   );
   if (!r.ok) return { ok: false, error: r.error };
   const reservations = (r.data.reservations ?? []).map((row) => ({ ...row, ticket_status: catalogStatus(row) }));

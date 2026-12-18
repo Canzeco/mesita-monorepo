@@ -4,7 +4,7 @@ A place has no single status. It carries a set of independent facts, shown on th
 
 ## Profile States
 
-Six facts, in any combination: **Building, Pulsing, Rebuilding, Built, Premier, Disabled**. Multiple Places adds a seventh, **Deleted**. **Closed** is Mesita's own stamp beside them ([Closure](../closure/README.md)).
+Six facts, in any combination: **Building, Pulsing, Rebuilding, Built, Premier, Disabled**. Multiple Places adds a seventh, **Deleted**. **Closed** is Mesita's own stamp beside them ([Closure](../closure/README.md)). Mesita Search and Single Place print that stamp as a red Closed chip under the place's name (MESITA-7325).
 
 - **Building.** The place's first build is running (`status = 'building'`, MESITA-6926): Create saved it hidden and the build publishes it when it ends ([Create](../creation/create.md)). True is the warning.
 - **Pulsing.** Google says the business is operating (`business_status` = `OPERATIONAL`). Every build and every Fast Update refreshes it. **Pulsing off disables the place:** when Google says `CLOSED_TEMPORARILY` or `CLOSED_PERMANENTLY`, the trigger `pulsing_off_disables_the_place` turns `status` from `active` to `paused`, whoever wrote the closure, and a place inserted already closed starts paused. It is one way: Google saying `OPERATIONAL` again never re-enables the place. Enable is a person's decision.

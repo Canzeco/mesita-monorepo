@@ -47,6 +47,15 @@ const signInLabel = (c: Consumer) => (c.signIn ?? []).map((m) => SIGN_IN[m] ?? m
 const reservationsLabel = (c: Consumer) =>
   c.reservationCap == null ? formatCount(c.reservationsUsed ?? 0) : `${formatCount(c.reservationsUsed ?? 0)} of ${formatCount(c.reservationCap)}`;
 
+/** The guest's tickets on Places › Reservations (MESITA-7325). */
+function ReservationsLink({ c }: { c: Consumer }) {
+  return (
+    <a href={`/manage-reservations?guest=${c.id}`} className="underline underline-offset-4" aria-label={`Reservations of ${c.name}`}>
+      {reservationsLabel(c)}
+    </a>
+  );
+}
+
 const managesLabel = (n: number) => `Manages ${formatCountOf(n, "place", "places")}`;
 
 /** Name, then the Test chip; the name breaks rather than widen the row. */
@@ -86,7 +95,10 @@ function GuestList({ rows }: { rows: Consumer[] }) {
             ) : (
               <p className="text-muted-foreground text-sm">No email, phone or Instagram.</p>
             )}
-            <p className="text-muted-foreground text-sm">{`Signs in with ${signInLabel(c)} · Reservations this month ${reservationsLabel(c)}`}</p>
+            <p className="text-muted-foreground text-sm">
+              {`Signs in with ${signInLabel(c)} · Reservations this month `}
+              <ReservationsLink c={c} />
+            </p>
             {c.managesPlaces > 0 ? <p className="text-foreground text-sm">{managesLabel(c.managesPlaces)}</p> : null}
           </li>
         );
@@ -134,7 +146,9 @@ function GuestTable({ rows }: { rows: Consumer[] }) {
                   )}
                 </Td>
                 <Td className="align-top">{signInLabel(c)}</Td>
-                <Td numeric className="align-top">{reservationsLabel(c)}</Td>
+                <Td numeric className="align-top">
+                  <ReservationsLink c={c} />
+                </Td>
                 <Td numeric className="align-top">
                   {c.managesPlaces > 0 ? formatCount(c.managesPlaces) : "—"}
                 </Td>
