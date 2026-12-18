@@ -56,10 +56,6 @@ export function useCatalog() {
 
   return {
     ...catalog,
-    reload: () => {
-      setCatalog(START);
-      void read(START);
-    },
     retry: () => {
       const from = { ...catalog, loading: true, error: null };
       setCatalog(from);
