@@ -37,7 +37,7 @@ New likes are counted live and loaded only when the guest asks. A thin grey stri
 - **The list never moves by itself.** Tapping the strip, scrolling back to the top or pulling down reads again from the newest page (dropping the pages below it first) and clears the count.
 - The channel is held only while the feed is on screen. When it is not joined, the feed re-reads every 30 seconds while it is on screen (`LIVE_MS`).
 - Loading shows a skeleton. A failed re-read keeps the list on screen; the error state shows only when there is no list.
-- **Empty:** "No activity yet" over "When members like or view a place, it shows up here."
+- **Empty:** "No activity yet" over "When members like or view a place, it shows up here.", in the middle of the page as every empty page (MESITA-7387).
 
 ## Signed out
 

@@ -645,7 +645,6 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
                   <SearchCard
                     place={place}
                     width={card}
-                    selected={place.id === picked.id}
                     saved={savedIds.includes(place.id)}
                     onOpen={() =>
                       place.googleOnly && place.googleId ? openAddPlace({ gid: place.googleId, name: place.name, address: null }) : onOpen(place.id)

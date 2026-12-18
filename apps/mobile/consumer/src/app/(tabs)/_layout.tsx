@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
 import { useGate, useMyProfile } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
-import { useUnseenCount } from "@/features/notifications";
+import { useMeNews } from "@/features/notifications";
 import { useT } from "@/lib/i18n/useT";
 import { CONSUMER_TABS, type ConsumerTabId } from "@/lib/route-map";
 import { report } from "@/lib/report";
@@ -44,7 +44,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) 
   const { member } = useGate();
   const items = ITEMS;
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
-  const unseen = useUnseenCount(member);
+  const unseen = useMeNews(member).total;
   const t = useT();
   const { openHome, lens } = useActiveLocation();
   const focused = state.routes[state.index];

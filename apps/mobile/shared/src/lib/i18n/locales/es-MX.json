@@ -293,8 +293,7 @@
       "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
     "myCredits": "Credits",
-    "emptyTitle": "Aún no tienes créditos",
-    "emptyLine": "Usa Buy Credits en un lugar y aparecen aquí",
+    "emptyLine": "Lo que compres o recibas aparece aquí",
     "anotherPlace": "En otro lugar",
     "addPlace": "Agrega un lugar",
     "addPlaceLine": "Consigue créditos en un lugar nuevo",
@@ -1361,8 +1360,8 @@
       "vouchersAction": "Buscar un lugar",
       "visitsAction": "Pay",
       "giftsAction": "Enviar regalo",
-      "refunds": "Aún no hay Refunds",
-      "refundsLine": "Solo cuando un lugar cierra. Si tienes crédito ahí, tu Refund aparece aquí.",
+      "refunds": "Si un lugar cierra",
+      "refundsLine": "A veces un restaurante quiebra y cierra. Es una pequeña minoría, pero puede pasar mientras tienes créditos ahí.\n\nSi pasa, le pedimos al restaurante que devuelva ese dinero y te lo enviamos a tu banco. Depende de que el restaurante pague, así que no está garantizado. Aquí puedes seguirlo.",
       "bids": "Aún no hay pujas",
       "bidsLine": "Puja por créditos y deja que los lugares compitan por aceptar.",
       "bidsAction": "Enviar una puja",
@@ -1531,14 +1530,7 @@
       "gone": "Este Refund no está aquí.",
       "write": "Escríbenos",
       "arrives": "Llega a tu banco",
-      "card": "Loyalty Card",
-      "road": {
-        "pending": "Un lugar cierra. Tu crédito ahí se bloquea.",
-        "processing": "El restaurante le paga a Mesita lo que tenías.",
-        "sent": "Mesita lo envía a tu banco.",
-        "completed": "El dinero está en tu banco.",
-        "note": "Si el restaurante nunca nos paga, no podemos pagarte."
-      }
+      "card": "Loyalty Card"
     }
   },
   "place": {

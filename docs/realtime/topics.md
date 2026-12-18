@@ -24,7 +24,7 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
 ### `notification`
 
 - **Sent by** the database, so every writer of a `consumer_notifications` row is covered, in TypeScript or SQL, including any added later. The statement-level AFTER INSERT trigger `consumer_notifications_realtime_badge` calls `internal.realtime_announce_notification()` (migration `20270126092500_realtime_notification_badge.sql`), which sends `{ kind: "notification", id: <notification id> }` through `internal.realtime_tell_guest`. Each guest gets one event per statement, carrying one of their new rows' ids; an insert that writes no row (a repeated key) sends nothing. The event names no notification type, amount or text.
-- **Heard by** `useUnseenCount` (`features/notifications/seen.ts`): a burst is one re-read of the notices 300 ms later, shared by every reader of one query client. The bar's bubble counts the notices newer than the newest one Notifications last showed on this device.
+- **Heard by** `useMeNews` (`features/notifications/seen.ts`): a burst is one re-read of the notices 300 ms later, shared by every reader of one query client. The bar's bubble is the sum of the red counts on Me's cells ([Read and unread](../notifications/me-notifications.md#read-and-unread)).
 - **Fallback.** The notices' normal read; nothing is heard with the flag off, signed out or the socket away.
 
 ## The place's topic, `place:<place id>`

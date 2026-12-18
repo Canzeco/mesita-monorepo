@@ -1,6 +1,6 @@
 # Me › Notifications
 
-Me › Notifications is the list of everything Mesita told a person, newest first, on the phone app (`/me/notifications`, `apps/mobile/shared/src/features/notifications/`). Each line is one `consumer_notifications` row: the place's photo and name, a sentence, and how long ago. Tapping a line opens what it is about. A red bubble on the bar counts what this phone has not shown yet. The guest web (mesita.ai) is browse-only and has no notifications ([Guest web](../guest-web/README.md)).
+Me › Notifications is the list of everything Mesita told a person, newest first, on the phone app (`/me/notifications`, `apps/mobile/shared/src/features/notifications/`). Each line is one `consumer_notifications` row: the place's photo and name, a sentence, and how long ago. Tapping a line opens what it is about. A red bubble on the bar adds up the red counts on Me's cells. The guest web (mesita.ai) is browse-only and has no notifications ([Guest web](../guest-web/README.md)).
 
 ## Reading the list
 
@@ -25,11 +25,11 @@ A tapped push opens Me › Notifications, from a running app or a cold start (`u
 
 ## Read and unread
 
-There is no read flag on the server. Each phone keeps one mark per signed-in person: the time of the newest row Notifications last showed (`mesita.notifications-seen-at:<guest id>`, `seen.ts`). The bubble counts rows newer than the mark; with no mark yet, every row counts. Opening Notifications moves the mark forward, never back. The next account on the same phone starts its own mark, and a second phone has its own.
+There is no read flag on the server. Each phone keeps one mark per signed-in person: the time of the newest row Notifications last showed (`mesita.notifications-seen-at:<guest id>`, `seen.ts`). The Notifications cell counts rows newer than the mark; with no mark yet, every row counts. Opening Notifications moves the mark forward, never back. The next account on the same phone starts its own mark, and a second phone has its own.
 
 **The bubble is live.** An `AFTER INSERT` trigger on `consumer_notifications` (`internal.realtime_announce_notification`) tells the person's Realtime channel `{ kind: "notification", id }`, and the app re-reads the list once per burst of events (300 ms). This needs the `realtime` flag on; with it off, or the socket away, the count updates on the next read ([Realtime](../realtime/README.md)).
 
-**News by page** (MESITA-7256). Me's Reservations and Tickets cells count their own unseen rows, by kind (`AREA` in `seen.ts`): `reservation` for Reservations; credits, bids, bills and refunds for Tickets. Each keeps its own mark, which opening that page moves; opening Notifications clears all three.
+**News by page** (MESITA-7256). Me's Reservations and Tickets cells count their own unseen rows, by kind (`AREA` in `seen.ts`): `reservation` for Reservations; credits, bids, bills and refunds for Tickets. Each keeps its own mark, which opening that page moves; opening Notifications clears all three. **The bar's bubble is the sum of the three counts** (`useMeNews`; Pato, 2026-12-18, MESITA-7387), so one reservation notice, shown on Reservations and on Notifications, reads 2.
 
 ## Asking for permission
 
