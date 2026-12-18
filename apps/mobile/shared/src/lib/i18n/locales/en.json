@@ -1554,12 +1554,17 @@
     },
     "report": {
       "thanks": "Thanks for letting us know",
-      "title": "Report as closed",
-      "sub": "Tell us if this place closed for good",
-      "ask": "Is {{place}} closed for good?",
-      "askSub": "We check every report before anything changes.",
-      "send": "Yes, it closed",
-      "failed": "Couldn't send that. Try again."
+      "title": "Report",
+      "sub": "Tell us what's wrong with this place",
+      "ask": "What's wrong?",
+      "closed": "Closed for good",
+      "wrongInfo": "Wrong information",
+      "wrongPhotos": "Wrong photos",
+      "other": "Something else",
+      "note": "Notes (optional)",
+      "noteOther": "Tell us what's wrong",
+      "send": "Send",
+      "checked": "We check every report before anything changes."
     },
     "spoken": {
       "reserve": "Reserve a table",

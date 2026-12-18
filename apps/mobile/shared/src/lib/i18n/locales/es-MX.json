@@ -1565,12 +1565,17 @@
     },
     "report": {
       "thanks": "Gracias por avisarnos",
-      "title": "Reportar como cerrado",
-      "sub": "Avísanos si este lugar cerró para siempre",
-      "ask": "¿{{place}} cerró para siempre?",
-      "askSub": "Revisamos cada reporte antes de cambiar algo.",
-      "send": "Sí, cerró",
-      "failed": "No pudimos enviarlo. Inténtalo de nuevo."
+      "title": "Reportar",
+      "sub": "Cuéntanos qué está mal con este lugar",
+      "ask": "¿Qué está mal?",
+      "closed": "Cerró para siempre",
+      "wrongInfo": "Información incorrecta",
+      "wrongPhotos": "Fotos incorrectas",
+      "other": "Otra cosa",
+      "note": "Notas (opcional)",
+      "noteOther": "Cuéntanos qué está mal",
+      "send": "Enviar",
+      "checked": "Revisamos cada reporte antes de cambiar algo."
     },
     "spoken": {
       "reserve": "Reservar una mesa",

@@ -1,12 +1,13 @@
 # Reports
 
-A **report** is something a person tells Mesita that someone has to answer: a place closed, a place refused credits, a guest behaved badly, or plain feedback. Every report, from a guest or a place, is one row in one table and arrives on one page, **Reports** (`/reports`, People group). Reports are not logs: each one waits until a super admin resolves it with a note. A report changes nothing by itself: it hides no place, blocks no guest and moves no money.
+A **report** is something a person tells Mesita that someone has to answer: a place closed or is wrong on Mesita, a place refused credits, a guest behaved badly, or plain feedback. Every report, from a guest or a place, is one row in one table and arrives on one page, **Reports** (`/reports`, People group). Reports are not logs: each one waits until a super admin resolves it with a note. A report changes nothing by itself: it hides no place, blocks no guest and moves no money.
 
-## The five categories
+## The six categories
 
 | Category | Who sends it | From where | Function |
 |---|---|---|---|
-| `place_closed` | a guest | **Report as closed**, a place's three dots ([Finding out a place closed](../closure/finding-out.md)) | `consumer-place-report` |
+| `place_closed` | a guest | **Report** › Closed for good, a place's three dots ([Finding out a place closed](../closure/finding-out.md)) | `consumer-place-report` |
+| `place_problem` | a guest | **Report** › Wrong information, Wrong photos or Something else, a place's three dots ([The place screen](../mobile-app/place-screen.md)) | `consumer-place-report` |
 | `credits_not_accepted` | a guest | **The place didn't take my credits**, under a closed visit or a paid voucher in Tickets (`/tickets/report`) | `consumer-report-send` |
 | `person_reported` | a guest | Report on a person in Social ([Block and report](../social/block-and-report.md)) | `consumer-person-report` |
 | `guest_reported_by_business` | an owner, editor or Mesita staff | **Report guest**, on one guest's card on Customers in Mesita Business, web and phone ([Monitor](../business-app/monitor.md)) | `business-guest-report` |
@@ -14,7 +15,7 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 
 ## The table
 
-`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (a reported person only); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. A report with no `resolved_at` is **open**; there is no status column. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place.
+`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (what a reported person did, or what is wrong with a place); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. A report with no `resolved_at` is **open**; there is no status column. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place, a place problem always says which, and Something else always carries a note.
 
 - **Sent once while open.** One guest has one open report that a place closed, and one per person and reason. Sending it again answers ok and adds nothing; once resolved, it can be sent again. The other categories store every send.
 - **20 an hour.** One person sends at most 20 reports an hour, every category together: `too_many_reports` (429).
@@ -24,6 +25,8 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 `_shared/reports/reports.ts` is the one writer, except for the SQL `admin_close_place`, which answers a place's open closed reports when staff close it.
 
 ## Sending from a guest
+
+`consumer-place-report` takes `{ place_id, problem, note? }`, where `problem` is `closed`, `wrong_info`, `wrong_photos` or `other`; without one it is `closed`, which app builds before MESITA-7392 send. `other` needs a note (`note_required`). It refuses as below.
 
 `consumer-report-send`, signed-in guests only, answers `{ ok: true }`:
 

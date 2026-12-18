@@ -4,7 +4,7 @@
 // newest first, and how many are open in each category, counted from the rows
 // on every read (admin_reports).
 //
-// Body:     { category?: place_closed | credits_not_accepted | person_reported |
+// Body:     { category?: place_closed | place_problem | credits_not_accepted | person_reported |
 //               guest_reported_by_business | feedback (default all),
 //             status?: open | resolved (default open),
 //             before?: { created_at, id } (the last answer's `next`),

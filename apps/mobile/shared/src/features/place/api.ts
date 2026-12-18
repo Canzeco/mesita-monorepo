@@ -182,10 +182,16 @@ const activitySchema = z
     sex: row.person?.sex ?? null,
   }));
 
-/** A guest says the place closed (MESITA-7097). Staff check it; nothing
- *  changes on its own. A second report is the first. */
-export async function reportPlaceClosed(placeId: string): Promise<void> {
-  await callEdge("consumer-place-report", { place_id: placeId }, z.object({}), { mutation: true });
+/** What a guest can say is wrong with a place (consumer-place-report). */
+export type PlaceProblem = "closed" | "wrong_info" | "wrong_photos" | "other";
+
+/** consumer-place-report's longest note. */
+export const PLACE_REPORT_NOTE_MAX = 1000;
+
+/** A guest reports a place (MESITA-7392): staff check it, and nothing changes
+ *  on its own. A second "closed" while the first waits is the first. */
+export async function reportPlace(placeId: string, problem: PlaceProblem, note: string): Promise<void> {
+  await callEdge("consumer-place-report", { place_id: placeId, problem, ...(note.trim() ? { note: note.trim() } : {}) }, z.object({}), { mutation: true });
 }
 
 /** Who viewed or liked this place, newest first. */
