@@ -19,7 +19,7 @@ Over the map's top float:
 
 - **the photo**, the top half, edge to edge, with nothing on it (a place with no photo shows its family emoji or initials);
 - three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
-- one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo and a number. A number we don't have is a dash beside a grey logo;
+- three equal gray boxes (Pato, MESITA-7410): Google's reviews, Instagram's and Facebook's followers, each a centred logo and number. A number we don't have is a dash beside a grey logo;
 - the two buttons, 40px tall, 8px apart, Discounts naming its bonus ("Discounts +20%").
 
 After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); never on the first load or an error.

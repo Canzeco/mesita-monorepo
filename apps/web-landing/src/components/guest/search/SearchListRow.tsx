@@ -30,10 +30,11 @@ export function searchFactLine(place: Place): string | null {
 // - the name, `kind · area`, then Open or Closed with its hour and the price,
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
-// - Google's reviews, Instagram's and Facebook's followers on one light line
-//   (SocialNumbers). A number we don't have is a dash beside a grey logo;
+// - Google's reviews, Instagram's and Facebook's followers in three equal
+//   gray boxes, each centred (SocialNumbers; Pato, MESITA-7410). A number we
+//   don't have is a dash beside a grey logo;
 // - Reserve · Discounts +X%, 40px (SearchRowButtons `big`).
-// The bottom half needs 168px, so a card of 338px or more fits it all.
+// The bottom half needs 176px, so a card of 354px or more fits it all.
 // All but the buttons is one link that selects the place and opens it; the
 // buttons never do. The selected place's card wears an ink ring.
 
@@ -42,14 +43,19 @@ export const CARD = "@container bg-card flex aspect-square flex-col overflow-hid
 /** The photo, edge to edge: half the card. */
 export const PHOTO_H = "h-[50cqw] shrink-0";
 /** Under the photo: 14px at the sides. */
-export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3.5 py-3";
+export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3.5 pt-3 pb-2";
 /** The buttons, 14px from the card's sides. */
 export const CARD_FOOT = "shrink-0 px-3.5 pb-3";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
-/** Google's reviews, Instagram's and Facebook's followers on one line: the
- *  logo and the number; the word is for screen readers. */
+/** The three numbers' row, on the buttons' 8px gap. */
+export const SOCIAL_ROW = "grid grid-cols-3 gap-2";
+/** One number's box: 36px, light gray, the buttons' corners. */
+export const SOCIAL_BOX = "h-9 min-w-0 rounded-[10px]";
+
+/** Google's reviews, Instagram's and Facebook's followers, a box each: the
+ *  logo and the number, centred; the word is for screen readers. */
 function SocialNumbers({ place }: { place: Place }) {
   const t = useT();
   const followers = (n: number | null | undefined) =>
@@ -70,9 +76,9 @@ function SocialNumbers({ place }: { place: Place }) {
     },
   ];
   return (
-    <span className="flex h-5 items-center justify-between gap-2 text-sm leading-5" data-row-social>
+    <span className={cn(SOCIAL_ROW, "text-sm leading-5")} data-row-social>
       {items.map((item) => (
-        <span key={item.name} className="flex min-w-0 items-center gap-1.5">
+        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1.5 bg-[#f2f2f2]")}>
           <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
           <span className="sr-only">{item.name}</span>
           <span className={item.value === null ? "text-muted-foreground" : "text-foreground font-bold"}>
