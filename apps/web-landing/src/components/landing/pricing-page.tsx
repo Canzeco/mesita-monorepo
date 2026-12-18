@@ -10,21 +10,13 @@ import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 // /pricing (MESITA-6470; one Premier, MESITA-6696): Standard and
 // Premier in en and es-MX, and the rules a buyer must read before
 // paying. Every line says what the code does TODAY (docs/premier/, docs/pricing/):
-//
-//   PREMIER_RENEWS     false while the `premier_subscriptions` flag is off
-//                      (app_config.feature_flags, read 2026-12-09): Premier is
-//                      a one-time year that does not renew. Turn it true in
-//                      the same PR that turns the flag on (C18 / go-live).
-//   UPGRADE_NEEDS_CLAIM false until the claim-gated upgrade lands
-//                      (MESITA-6467): today anyone may pay for any place's
-//                      Premier, claimed or not (MESITA-6931).
+// Premier is a one-time year that never renews by itself, and anyone may pay
+// for any place's Premier, claimed or not (MESITA-6931). The yearly
+// subscription and the claim-gated upgrade are removed (MESITA-7304).
 //
 // Plain-language outcomes only: "shows up higher / highest", never a
 // multiplier or a score (MESITA-6389). Prices are US dollars, placeholders
 // until the currency question is answered (lib/platform-prices.ts).
-
-const PREMIER_RENEWS = false;
-const UPGRADE_NEEDS_CLAIM = false;
 
 /** The Discovery Docs line Premier's ordering rests on (the repo is public). */
 const QUALITY_FLOORS_DOC =
@@ -76,9 +68,7 @@ const EN: Words = {
     },
   ],
   premierTitle: "How Premier works",
-  term: PREMIER_RENEWS
-    ? "Premier is a yearly plan. It renews automatically every year until renewal is turned off."
-    : "Premier is paid one year at a time. It does not renew by itself: when the year ends, Premier stops until someone buys another year.",
+  term: "Premier is paid one year at a time. It does not renew by itself: when the year ends, Premier stops until someone buys another year.",
   noCancel:
     "There is no cancelling or downgrading in the middle of a year: a plan runs to the end of the year it was paid for.",
   floors:
@@ -88,9 +78,7 @@ const EN: Words = {
   addNotOwner: "Adding a place does not make you its owner.",
   payNotControl:
     "Paying never gives control of a place. Only a verified claim does, and claiming is free.",
-  whoPays: UPGRADE_NEEDS_CLAIM
-    ? "To upgrade a place that is already on Mesita, claim it first."
-    : "Anyone can pay for any place's Premier, claimed or not, with no account on mesita.ai.",
+  whoPays: "Anyone can pay for any place's Premier, claimed or not, with no account on mesita.ai.",
   claim: "Claim your place",
   open: "Open Mesita",
   back: "Back to the home page",
@@ -119,9 +107,7 @@ const ES: Words = {
     },
   ],
   premierTitle: "Cómo funciona Premier",
-  term: PREMIER_RENEWS
-    ? "Premier es un plan anual. Se renueva automáticamente cada año hasta que se apaga la renovación."
-    : "Premier se paga un año a la vez. No se renueva solo: cuando termina el año, Premier se detiene hasta que alguien compra otro año.",
+  term: "Premier se paga un año a la vez. No se renueva solo: cuando termina el año, Premier se detiene hasta que alguien compra otro año.",
   noCancel:
     "No se puede cancelar ni bajar de plan a mitad de año: un plan dura hasta el final del año que se pagó.",
   floors:
@@ -131,9 +117,7 @@ const ES: Words = {
   addNotOwner: "Agregar un lugar no te hace su dueño.",
   payNotControl:
     "Pagar nunca da el control de un lugar. Solo un reclamo verificado lo da, y reclamar es gratis.",
-  whoPays: UPGRADE_NEEDS_CLAIM
-    ? "Para mejorar un lugar que ya está en Mesita, primero reclámalo."
-    : "Cualquiera puede pagar el Premier de cualquier lugar, reclamado o no, sin cuenta en mesita.ai.",
+  whoPays: "Cualquiera puede pagar el Premier de cualquier lugar, reclamado o no, sin cuenta en mesita.ai.",
   claim: "Reclama tu lugar",
   open: "Abrir Mesita",
   back: "Volver al inicio",

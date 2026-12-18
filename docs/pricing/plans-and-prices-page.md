@@ -19,10 +19,7 @@ No multiplier or score is named; the outcomes are said in plain words. What Prem
 
 ## What it says
 
-Every rule line describes today's product. The page is anonymous and cannot read a feature flag, so two constants in `pricing-page.tsx` carry the switches:
-
-- **`PREMIER_RENEWS`**, false while the `premier_subscriptions` flag is off: the page says Premier is paid one year at a time and does not renew by itself. True, it says Premier is yearly and renews automatically until renewal is turned off ([Premier subscriptions](../premier/subscriptions.md)). The PR that turns the flag on flips it.
-- **`UPGRADE_NEEDS_CLAIM`**, false until upgrades require a claim: anyone may pay for any place's Premier, claimed or not, with no account on mesita.ai. True, the line says that upgrading a place already on Mesita requires claiming it first.
+Every rule line describes today's product. The page says Premier is paid one year at a time and does not renew by itself, and that anyone may pay for any place's Premier, claimed or not, with no account on mesita.ai. The yearly subscription and the claim-gated upgrade that once had switches here are removed ([Premier subscriptions](../premier/subscriptions.md)).
 
 Always said:
 
