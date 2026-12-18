@@ -243,13 +243,6 @@
   html:has([data-guest-shell]) {
     background-color: #940543;
   }
-  /* From lg the menu is the white top bar (MESITA-7434): a bounce shows
-     white, as the bar does. */
-  @media (min-width: 1024px) {
-    html:has([data-guest-shell]) {
-      background-color: #ffffff;
-    }
-  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
