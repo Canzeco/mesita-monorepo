@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CashRegisterIcon } from "@phosphor-icons/react/dist/ssr";
+import { CurrencyDollarIcon } from "@phosphor-icons/react/dist/ssr";
 import { Chip, ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
 import { formatCountOf } from "@/lib/format";
 import { CREDIT_LINES_PARENT } from "../credit-lines/nav";
@@ -28,7 +28,7 @@ export default async function CommercesPage() {
         <Notice tone="error">Couldn&apos;t load the Commerce accounts: {res.error}. Reload the page to try again.</Notice>
       ) : (
         <SectionCard
-          icon={<CashRegisterIcon aria-hidden />}
+          icon={<CurrencyDollarIcon aria-hidden />}
           title="Commerce accounts"
           subtitle={
             <>
