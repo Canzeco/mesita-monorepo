@@ -263,7 +263,7 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
       "Closed places never show (general.requireActive, on, with no admin control).",
       "A Google row must have a Google type of one of the twenty-five families, the only places Mesita can hold (hotels, shops and schools never show). No minimum stars, reviews or Google score (MESITA-7415).",
     ],
-    callers: ["The guest's Search bar", "Admin Places › Find", "Chat (Mesita)"],
+    callers: ["The guest's Search bar", "Business › Places", "Chat (Mesita)"],
     live: true,
   },
   {

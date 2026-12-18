@@ -200,14 +200,6 @@ export function CreationCards({
                   quiet
                   onCheckedChange={(next) => patch({ createOnOpenConsumer: next })}
                 />
-                <SwitchRow
-                  label="Create the profile on open · admin app"
-                  hint="An admin opens a Google-only row from Places › Find."
-                  checked={settings.createOnOpenAdmin}
-                  pending={off}
-                  quiet
-                  onCheckedChange={(next) => patch({ createOnOpenAdmin: next })}
-                />
                 {/* Paid Add (MESITA-5180): a NEW place costs the guest a
                     Stripe Checkout; opening one already on Mesita is free. */}
                 <SwitchRow

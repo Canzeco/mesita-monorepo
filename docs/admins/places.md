@@ -40,20 +40,12 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 ## Places
 
-**Places** (`/manage-single`, Objects; it read Single Place until MESITA-7409, Pato 2026-12-18) finds one place by Google Place ID or by name, then lets you create, enrich or open it.
+**Places** (`/manage-single`, Objects) is every place Mesita holds, by name, in the Objects table (Pato, 2026-12-18, MESITA-7416): Place · State · Address · Views · Likes. The name opens the place in Mesita Business, on its Admin tab.
 
-**Finding.** A name asks Google only, through Autocomplete and Text Search (`admin-places-suggest`), and shows one table. Mesita's catalogue is never searched by name; it only marks which hits Mesita holds and the name Mesita shows them by. A typed search adds one rank column, Text Search, saying where Google ranked the row (a dash when only Autocomplete found it). If the catalogue read fails, the page says so above the table. How the admin name search behaves is a Discovery setting (Search bars card).
-
-**The row.**
-
-- **State**: one word, the same one Multiple Places reads, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. A place only Google has reads **Not on Mesita**; one Mesita holds whose read failed reads **On Mesita**.
-- **Views** and **Likes**. A Google-only row dashes these. The table lists no other state (Pato, 2026-12-18, MESITA-7372 and MESITA-7411): a place's full states are on its Admin tab in Business (see [Places](../places/README.md)).
-- At the row end: a Mesita row has **Open** and **Rebuild**; a Google-only row has **Create**, and gains Open and Rebuild once Mesita holds it.
-- 50 rows a page, with Previous · "1–50 of N" · Next under the table.
-
-**Rebuild** runs the whole build again, paid, on a place with no owner, and asks first every time (an already built place says so in the confirm). The row then reads Rebuilding until a fresh catalogue read says otherwise.
-
-**Create on open.** A Google-only row's name links to Google Maps, unless Settings › Places › Creation › "Create the profile on open · admin app" is on. Then the name creates the place and opens it (`admin-place-create` with `onOpen: true`, refused 403 `create_on_open_off` when the switch is off). The Create button is never gated.
+- **State** is one word, the same one Multiple Places reads, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. The table lists no other state (MESITA-7372 and MESITA-7411): a place's full states are on its Admin tab (see [Places](../places/README.md)).
+- **Views** and **Likes** count members, each once.
+- **The search** reads the list only: name, address, state and Google Place ID. It never asks Google. The read walks the whole catalogue (`admin-places-search`); if any part fails the page says so and shows none, so a missing place never reads as not on Mesita.
+- **Finding on Google, Create, the updates and Rebuild** are on Multiple Places only. The one-place finder that stood here, with its Create and Rebuild per row and "Create the profile on open · admin app", left with MESITA-7416.
 
 ## Reservations
 

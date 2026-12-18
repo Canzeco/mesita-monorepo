@@ -47,12 +47,6 @@ export function runConfirm(action: CrenupAction, n: number): RunConfirm | null {
   };
 }
 
-/** The same question as one line (Single Place's Rebuild). */
-export function confirmFor(action: CrenupAction, n: number): string | null {
-  const c = runConfirm(action, n);
-  return c && `${c.title} ${c.body}`;
-}
-
 /** Whether a run may start. `answer` is null until the operator presses the
  *  confirm button; past 10 places Delete also needs the exact count typed. */
 export function mayRun(action: CrenupAction, n: number, answer: { typed: string } | null): boolean {

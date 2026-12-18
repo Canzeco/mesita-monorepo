@@ -1,21 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ShieldCheck, Trash2, UserPlus } from "lucide-react";
-import {
-  Button,
-  Chip,
-  ConfirmDialog,
-  EmptyState,
-  Notice,
-  SectionCard,
-  TextField,
-} from "@/components/admin-ui";
+import { ShieldCheckIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { Button, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
+import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { formatShortDate } from "@/lib/format";
 import { grantAdmin, revokeAdmin, type AdminRow } from "./actions";
 
-// Two cards under the page band: adding a person, then the allowlist itself.
-// The page chrome lives in page.tsx.
+const words = (a: AdminRow) => [a.email, a.note];
+
+// Objects › Admins: the allowlist in the one Objects table, then a card that
+// adds a person.
 export function AdminConfigClient({
   initialAdmins,
   self,
@@ -74,15 +69,49 @@ export function AdminConfigClient({
     setAsking(null);
   };
 
-  const onlyOne = admins.length <= 1;
+  // The server refuses both as well: yourself, and the last admin.
+  const locked = (a: AdminRow) => a.email === self || admins.length <= 1;
+
+  const columns: readonly ObjectColumn<AdminRow>[] = [
+    { label: "Admin", cell: (a) => a.email },
+    { label: "Note", wrap: true, cell: (a) => a.note || null },
+    { label: "Added", cell: (a) => formatShortDate(a.created_at) },
+    {
+      label: "Access",
+      cell: (a) => (
+        <Button
+          tone="secondary"
+          size="sm"
+          disabled={locked(a)}
+          title={a.email === self ? "You can't remove yourself" : locked(a) ? "Can't remove the last admin" : undefined}
+          aria-label={a.email === self ? "This is you" : `Remove admin ${a.email}`}
+          onClick={() => {
+            setRemoved(null);
+            setAsking(a.email);
+          }}
+        >
+          {a.email === self ? "You" : "Remove"}
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <>
-      <SectionCard
-        icon={<UserPlus />}
-        title="Add an admin"
-        subtitle="By email. The account doesn't need to exist yet."
-      >
+      <ObjectTable
+        icon={<ShieldCheckIcon aria-hidden />}
+        title="Admins"
+        rows={admins}
+        rowKey={(a) => a.email}
+        columns={columns}
+        words={words}
+        placeholder="Email or note"
+        empty="Nobody is on the list yet."
+        loadError={loadError}
+      />
+
+      {loadError ? null : (
+      <SectionCard icon={<UserPlusIcon aria-hidden />} title="Add an admin" subtitle="By email. The account doesn't need to exist yet.">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField
             className="min-w-0 sm:flex-1"
@@ -104,13 +133,7 @@ export function AdminConfigClient({
             placeholder="Who they are, why they need it"
             maxLength={280}
           />
-          <Button
-            className="w-full sm:w-auto"
-            pending={adding}
-            disabled={email.trim().length === 0}
-            icon={<UserPlus className="h-3.5 w-3.5" />}
-            onClick={add}
-          >
+          <Button className="w-full sm:w-auto" pending={adding} disabled={email.trim().length === 0} onClick={add}>
             Add
           </Button>
         </div>
@@ -124,96 +147,13 @@ export function AdminConfigClient({
             <span className="break-all">{added}</span> is an admin now.
           </Notice>
         ) : null}
-      </SectionCard>
-
-      <SectionCard
-        icon={<ShieldCheck />}
-        title="Who has access"
-        subtitle="Everyone on this list can operate the whole console."
-        right={
-          loadError ? null : (
-            <Chip>
-              <span className="tabular-nums">{admins.length}</span>{" "}
-              {admins.length === 1 ? "admin" : "admins"}
-            </Chip>
-          )
-        }
-      >
-        {loadError ? (
-          <Notice tone="error" className="mt-4">
-            {`Couldn't load the admins: ${loadError}`}
-          </Notice>
-        ) : null}
         {removed ? (
           <Notice tone="success" className="mt-4">
             <span className="break-all">{removed}</span> is no longer an admin.
           </Notice>
         ) : null}
-
-        {admins.length === 0 ? (
-          <EmptyState className="mt-2">
-            {loadError
-              ? "The list didn't load. Reload the page."
-              : "Nobody is on the list yet."}
-          </EmptyState>
-        ) : (
-          <ul className="border-border divide-border mt-5 divide-y rounded-xl border">
-            {admins.map((a) => {
-              const isSelf = !!self && a.email === self;
-              const locked = isSelf || onlyOne;
-              return (
-                <li key={a.email} className="flex items-start gap-3 px-4 py-3">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className="text-foreground min-w-0 text-sm font-medium break-all">
-                        {a.email}
-                      </p>
-                      {isSelf ? <Chip>You</Chip> : null}
-                    </div>
-                    {a.note ? (
-                      <p className="text-muted-foreground text-sm break-words">
-                        {a.note}
-                      </p>
-                    ) : null}
-                    <p className="text-muted-foreground type-meta">
-                      Added {formatShortDate(a.created_at)}
-                    </p>
-                  </div>
-                  <Button
-                    tone="danger-ghost"
-                    size="icon"
-                    className="shrink-0"
-                    disabled={locked}
-                    title={
-                      isSelf
-                        ? "You can't remove yourself"
-                        : onlyOne
-                          ? "Can't remove the last admin"
-                          : "Remove admin"
-                    }
-                    aria-label={`Remove admin ${a.email}`}
-                    onClick={() => {
-                      setRemoved(null);
-                      setAsking(a.email);
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {admins.length === 1 ? (
-          <p className="text-muted-foreground type-meta mt-3">
-            The last admin can&apos;t be removed.
-          </p>
-        ) : self && admins.some((a) => a.email === self) ? (
-          <p className="text-muted-foreground type-meta mt-3">
-            You can&apos;t remove yourself.
-          </p>
-        ) : null}
       </SectionCard>
+      )}
 
       <ConfirmDialog
         open={asking !== null}

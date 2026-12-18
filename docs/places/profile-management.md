@@ -4,7 +4,7 @@ A place profile has one editor: the place's page in Mesita Business (`business.m
 
 ## The place's page in Business
 
-Staff reach it from Admin › **Places** (`/manage-single`): one box finds a place by name or by Google Place ID, and a hit opens the place in Business. A Google Place ID that Mesita does not hold yet offers Create first, then opens the same way.
+Staff reach it from Admin › **Places** (`/manage-single`): every place Mesita holds, with a search, and a name opens the place in Business. A place Mesita does not hold yet is created on Multiple Places.
 
 **Reading.** The page reads the profile only through `business-place-get`, whose shared reader is `_shared/places/place-overview.ts`. It answers the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, the view threshold for auto-enrich and `profile_stats` (how many members viewed and saved the place). It does not read `place_categories`: the Google category line shows the slug in words, so the read never fails on that table.
 

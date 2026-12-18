@@ -1,6 +1,7 @@
 {
   "views": "Guests who viewed your place.",
   "likes": "Guests who liked your place.",
+  "bookings": "Tables guests booked here through Mesita.",
   "visits": "Bills guests paid outside Mesita (cash or card terminal) or in Mesita (card or credits).",
   "vouchers": "Credit guests bought ahead to spend here.",
   "bids": "Bids guests are sending you right now.",

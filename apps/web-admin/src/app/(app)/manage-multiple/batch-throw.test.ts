@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./actions", () => ({}));
 
 import { rowsAfterThrow, type Recheck } from "./batch-throw";
-import { confirmFor } from "./run-places";
+import { runConfirm } from "./run-places";
 
 function place(over: Partial<Recheck> = {}): Recheck {
   return { placeId: "m1", name: "Cafe", listed: true, state: "live", enriching: false, ...over };
@@ -13,8 +13,8 @@ function place(over: Partial<Recheck> = {}): Recheck {
 
 describe("Create confirms before its paid calls", () => {
   it("asks for one place and for many", () => {
-    expect(confirmFor("create", 1)).toBe("Create 1 place? The full paid build runs for each one.");
-    expect(confirmFor("create", 250)).toContain("Create 250 places?");
+    expect(runConfirm("create", 1)).toMatchObject({ title: "Create 1 place?", body: "The full paid build runs for each one." });
+    expect(runConfirm("create", 250)?.title).toBe("Create 250 places?");
   });
 });
 

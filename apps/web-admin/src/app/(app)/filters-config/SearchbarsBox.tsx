@@ -13,8 +13,8 @@ import {
 import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // 5 ─ Searchbars: one card, two bars (MESITA-4463, Pato: "merge all searchbars
-// into one box"). The guest's Search bar and the Admin & Business bar (admin
-// Places › Find, Business › Places) share one Save that writes both
+// into one box"). The guest's Search bar and the Business bar
+// (Business › Places) share one Save that writes both
 // Name slices and nothing else.
 
 export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
@@ -88,7 +88,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
             />
           </div>
         </Group>
-        <Group title="Admin & Business search">
+        <Group title="Business search">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <NumberField
               label="Max Autocomplete rows"

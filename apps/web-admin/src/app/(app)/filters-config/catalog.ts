@@ -146,7 +146,7 @@ export type NameConfig = {
   locations: boolean;
   /** Word's idle seconds before the one search runs (MESITA-2322). */
   idleSec: number;
-  /** Word by Admin: Single Place › Find's caps (MESITA-2322). */
+  /** Business › Places' search caps (MESITA-2322). */
   admin: NameAdminConfig;
 };
 
