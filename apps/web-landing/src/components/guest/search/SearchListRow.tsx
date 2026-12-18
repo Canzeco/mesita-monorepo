@@ -27,8 +27,8 @@ export function searchFactLine(place: Place): string | null {
 // vertical space. do them horizontal. image at the left"; the square of
 // MESITA-7397 is gone). Every card has the same rows, whatever the place
 // knows about itself:
-// - at the left the photo, 120px wide, the card's height, rounded, with
-//   nothing on it;
+// - at the left the photo, 120px wide (180px from lg), the card's height,
+//   rounded, with nothing on it;
 // - the name, `kind · area`, then Open or Closed with its hour and the price,
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
@@ -37,17 +37,18 @@ export function searchFactLine(place: Place): string | null {
 //   don't have is a dash beside a grey logo;
 // - Reserve · Discounts +X%, 40px (SearchRowButtons `big`), their icons left
 //   out so the words fit the right column.
-// About 190px tall: four cards show where one square did. The whole card is
+// About 190px tall, and from lg, where the column is 520px, 216px (Pato,
+// MESITA-7439: "catalog wider and taller"). The whole card is
 // one link (the name's, stretched over it) that selects the place and opens
 // it; the buttons sit above it and never do. The selected place's card wears
 // an ink ring.
 
 /** The card, a row. SearchListPanel's loading card reads these too. */
-export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[#ebebeb] p-3";
-/** The photo, at the left: 120px wide, the card's height. */
-export const PHOTO = "w-[120px] shrink-0 self-stretch rounded-[12px]";
+export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[#ebebeb] p-3 lg:min-h-[216px] lg:gap-4 lg:p-4";
+/** The photo, at the left: 120px wide (180px from lg), the card's height. */
+export const PHOTO = "w-[120px] shrink-0 self-stretch rounded-[12px] lg:w-[180px]";
 /** At the photo's right: the lines, the numbers, the buttons. */
-export const CARD_BODY = "flex min-w-0 flex-1 flex-col gap-2";
+export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2";
 /** The buttons, words only. */
 export const CARD_FOOT = "relative z-10 [&_svg]:hidden";
 /** The name and its two lines. */
@@ -123,7 +124,7 @@ export function SearchListRow({
     >
       <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
         {photo ? (
-          <SizedImage src={photo} size="card" alt="" fill sizes="120px" className="object-cover object-[center_30%]" />
+          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 180px, 120px" className="object-cover object-[center_30%]" />
         ) : (
           <span
             className={cn(

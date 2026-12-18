@@ -12,7 +12,7 @@ import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO, SearchListRow, SOCIAL_BO
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
-// a 400px column at the map's right, light grey. The count first, "48
+// a 400px column (520px from lg, MESITA-7439) at the map's right, light grey. The count first, "48
 // places on the map" in a white box of its own (MESITA-7403): what the view loaded, never a total (the answer is
 // capped by the operator, MESITA-6431). Then the places as cards
 // (SearchListRow), 16px apart; the selected pin's card is ringed; the
