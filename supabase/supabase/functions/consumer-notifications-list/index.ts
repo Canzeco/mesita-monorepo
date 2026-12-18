@@ -6,8 +6,7 @@
 // credit_ready rows wallet_notify_ready_credit_rows writes when Pending credit
 // turns Available (MESITA-3293), and the credit_arrived row wallet_credit_purchase
 // writes once per voucher purchase (MESITA-5757), and the bill_paid row pay_bill_pay
-// writes once per paid bill (MESITA-5809), plus ticket_ended, premier_renewal,
-// premier_renewal_failed, premier_ended and premier_take_over: the kinds are
+// writes once per paid bill (MESITA-5809), plus ticket_ended and the rest: the kinds are
 // CONSUMER_NOTIFICATION_KINDS (_shared/reservations/reservation-notification.ts),
 // which names each one's writer. The EF's name predates the screen.
 //

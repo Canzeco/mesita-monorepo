@@ -42,9 +42,6 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // credit_arrived (MESITA-5757): a voucher purchase credited, written in SQL by
 // wallet_credit_purchase, once per purchase.
 // bill_paid (MESITA-5809): a bill paid, written in SQL by pay_bill_pay, once per bill.
-// premier_renewal · premier_renewal_failed · premier_ended · premier_take_over
-// (MESITA-6471, 6472, 6479): Premier subscription notices; nothing writes them
-// since the subscription schema was dropped (MESITA-7317).
 // credit_locked · commerce_ended (MESITA-7124): a place's Commerce account
 // ended, to each guest with credit there and to its team; commerce_account_terminate.
 // guarantor_debt (MESITA-7130): the same end, to who signed as its guarantor, when it owes.
@@ -58,10 +55,6 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "ticket_ended",
   "credit_arrived",
   "bill_paid",
-  "premier_renewal",
-  "premier_renewal_failed",
-  "premier_ended",
-  "premier_take_over",
   "credit_locked",
   "commerce_ended",
   "guarantor_debt",

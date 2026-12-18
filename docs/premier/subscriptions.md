@@ -6,7 +6,7 @@ Premier was once built to be a yearly Stripe subscription, one per place, behind
 
 The last step dropped it (MESITA-7317): the tables `premier_subscriptions`, `premier_owner_emails` and `premier_renewal_reminders`, the SQL functions `premier_active`, `premier_subscription_sync`, `premier_subscription_mark_duplicate`, `premier_subscription_notice`, `premier_subscription_set_override`, `premier_take_over_notice` and `premier_renewal_remind`, and the trigger that wrote the Upgrade funnel's `upgrade_paid`. `place_premier_recompute` now reads only the one-time years (`premier_manual_tier`). None held a row. The `plan_mode` and `stripe_subscription_id` columns of `place_creation_payments` stay, always `pack` and null.
 
-Stripe's `customer.subscription.*` and `invoice.*` events reaching Mesita's own webhook answer 200 `ignored: unhandled` (a Commerce debt's events are routed first and are unaffected). The Premier notification kinds (`premier_renewal`, `premier_renewal_failed`, `premier_ended`, `premier_take_over`) have no writer; no row of them exists.
+Stripe's `customer.subscription.*` and `invoice.*` events reaching Mesita's own webhook answer 200 `ignored: unhandled` (a Commerce debt's events are routed first and are unaffected). The Premier notification kinds, their push texts and the `premier_renewal_reminder` and `premier_billing` switches are removed from the server, the admin console and the guest app (MESITA-7320); the kinds stay only in `consumer_notifications_kind_check`, with no row.
 
 ## Other invoices keep being collected
 

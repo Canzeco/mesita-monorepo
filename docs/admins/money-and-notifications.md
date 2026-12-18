@@ -53,8 +53,6 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Reservation made (`reservation_made`)
 - Reservation finished: confirmed, declined, expired, cancelled by the place (`reservation_finished`)
 - Reservation needs the guest's answer: counter-offer, change proposed (`reservation_needs_answer`)
-- Premier renews in seven days (`premier_renewal_reminder`)
-- Premier renewal failed or ended (`premier_billing`)
 - Bids: a place's team hears about a bid, when it is new, when its bonus is halfway down its fall, and in its last 5 minutes (`bid_team`; see [Bids](../bids/README.md))
 - Bids: the guest hears how their bid ended, accepted, card declined or expired (`bid_guest`; see [The bid pushes](../bids/team-pushes.md))
 - A place's Commerce account ended: the guests whose credit there is locked, the place's team, and its guarantor when something is owed (`commerce_ended`; see [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md))

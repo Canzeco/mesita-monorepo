@@ -14,7 +14,6 @@ import { ago } from "@/lib/when";
 import { colors, radius, space } from "@/theme";
 
 import { businessWebUrl, openOtherApp } from "@/lib/other-app";
-import { openWebFlow } from "@/lib/open-web-flow";
 import { listNotices, type Notice } from "../api";
 import { AllowPush, usePushPermission } from "../components/allow-push";
 import { noticeSentence } from "../copy";
@@ -41,15 +40,6 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else if ("visitId" in view) router.push({ pathname: "/tickets/visit", params: { id: view.visitId } });
   // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
   else if ("visits" in view) router.push({ pathname: "/tickets", params: { tab: "visits" } });
-  // A failed Premier renewal or its end (MESITA-6472): the place.
-  else if ("profileId" in view) router.push({ pathname: "/place/[id]", params: { id: view.profileId } });
-  // A Premier year renewing in seven days (MESITA-6471): the renewal toggle.
-  else if ("plan" in view) router.push("/me/plan");
-  // A place's Premier (Business): in the Mesita Business app, else its web.
-  else if ("premierPlaceId" in view) {
-    const path = `/business/place/${encodeURIComponent(view.premierPlaceId)}/premier`;
-    void openOtherApp(path, businessWebUrl(path));
-  }
   // A place's Commerce account ended (MESITA-7124): its Commerce page.
   else if ("commercePlaceId" in view) {
     const path = `/business/place/${encodeURIComponent(view.commercePlaceId)}/payments`;
@@ -57,14 +47,11 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   }
   // The place they signed for owes (MESITA-7130): what, and paying it.
   else if ("guarantorAccountId" in view) router.push({ pathname: "/me/guarantor", params: { account: view.guarantorAccountId } });
-  // A guest's Premier ended with no take-over (MESITA-6479): Business ›
-  // Premier on the web, the normal subscription Checkout, in the sheet.
   // A bid that ended, or a won bid's credit (MESITA-6767): the bid's ticket.
   else if ("bidId" in view) router.push({ pathname: "/tickets/bid", params: { id: view.bidId } });
   // Locked credit, and what happened to it since (MESITA-7131).
   else if ("refundId" in view) router.push({ pathname: "/tickets/refund", params: { id: view.refundId } });
   else if ("contact" in view) router.push("/me/contact");
-  else if ("subscribePlaceId" in view) void openWebFlow(`https://business.mesita.ai/places/${encodeURIComponent(view.subscribePlaceId)}/premier`, () => undefined, { delaysMs: [] });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 

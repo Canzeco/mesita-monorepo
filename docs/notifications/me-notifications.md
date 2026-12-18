@@ -20,9 +20,6 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `guarantor_debt` | Me › Guarantor, with the debt of that Commerce account |
 | `bill_paid` | The visit's ticket; without a visit id, Tickets › Visits |
 | `ticket_ended` | Pay's QR code |
-| `premier_renewal` | The renewal toggle: Business › the place's Premier page for an owner, Me › Plan for a payer |
-| `premier_renewal_failed`, `premier_ended` | The place's profile |
-| `premier_take_over` | Business › Premier on business.mesita.ai, in the in-app web sheet, where the subscription checkout starts |
 
 A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Bids on that bid instead (`tappedPushPath`).
 
