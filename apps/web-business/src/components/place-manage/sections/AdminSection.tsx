@@ -20,7 +20,7 @@ import type { AdminView } from "@/lib/routes";
 //   Status   Profile States (Created · Pulsing · Enriched · Premier ·
 //              Disabled; no step ladder) · Place States (Owned · Stripe
 //              Account · Reservations · Credit Account · Pay Bill · Vouchers,
-//              MESITA-3588, docs/atlas/place-states.md) · Special actions
+//              MESITA-3588, docs/places/place-states.md) · Special actions
 //              (Enrich · Fast Update · Deep Update · Enable · Disable,
 //              the five staff writes, MESITA-3159)
 //   Sources  Links Found (yes or no, MESITA-4551, MESITA-4569) · Google ID ·

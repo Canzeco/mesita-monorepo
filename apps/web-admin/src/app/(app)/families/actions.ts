@@ -26,7 +26,7 @@ export async function getFamiliesMap(): Promise<
   };
 }
 
-/** The six Atlas limits as the `enricher` config section takes them (MESITA-4581). */
+/** The six Categories limits as the `enricher` config section takes them (MESITA-4581). */
 export type FieldLimitsPatch = {
   createFamiliesMax?: number;
   enrichFamiliesMax?: number;

@@ -1,4 +1,4 @@
-// The Atlas page payload (MESITA-2891). Pato, 2026-10-27: "Make a list of the
+// The Categories page payload (MESITA-2891). Pato, 2026-10-27: "Make a list of the
 // Google Categories that are enabled on Mesita. And also make a list of all
 // the Google Categories that are NOT enabled on Mesita." · "Kill the Google
 // Categories vs Mesita Families matrix … Remove it. Delete it."

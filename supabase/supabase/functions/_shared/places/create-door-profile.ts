@@ -80,7 +80,7 @@ export async function synthesizeDoorProfile(
   const familyLines = enabled ? familyVocabularyLines(familyVocab) : [];
   const familyHint = familyHintLine(signals.googleTypes, null);
   const tagSlugs = new Set(tagVocab.map((t) => t.slug));
-  // Create's Atlas limits (MESITA-4581): asked for in the prompt, kept below.
+  // Create's Categories limits (MESITA-4581): asked for in the prompt, kept below.
   const limits = stageFieldLimits(limitsCfg, "create");
 
   const placeLines = [

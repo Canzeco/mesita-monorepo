@@ -19,7 +19,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 
 ## Places
 
-- [Atlas](atlas/README.md): the place profile, who edits each field, place states, the data model.
+- [Places](places/README.md): the place profile, who edits each field, place states, the data model.
 - [Families](families/README.md): Google categories, the twenty-five Mesita Families, the vocabularies.
 - [Creation](creation/README.md): how a place enters Mesita.
 - [Enrichment](enrichment/README.md): the ladder that fills a profile, its machine, sources and models.

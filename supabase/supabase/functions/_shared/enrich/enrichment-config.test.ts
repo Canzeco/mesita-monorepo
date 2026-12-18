@@ -130,7 +130,7 @@ Deno.test("a blob saved before first-after keeps its live Update schedule (MESIT
   assertEquals(got.reviewsUpdateFirstAfterViews, 80);
 });
 
-// MESITA-4581: Atlas's field limits. A stored value outside the range clamps
+// MESITA-4581: Categories's limits. A stored value outside the range clamps
 // to it, so a bad save can never ask the Description step for more than the
 // hard ceiling (7 families · 2000 characters · 20 tags).
 Deno.test("field limits: defaults, clamped to the hard ceiling, one stage at a time", () => {

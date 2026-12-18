@@ -5,7 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 // ── Settings ───────────────────────────────────────────────────────────────
 
-/** The owner's on/off switches, in docs/atlas/place-states.md's order (MESITA-3589).
+/** The owner's on/off switches, in docs/places/place-states.md's order (MESITA-3589).
  *  `pay_cards` is Mesita Payments (MESITA-3396; the key is never renamed:
  *  renaming resets live config). `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).

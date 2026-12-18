@@ -9,7 +9,7 @@ Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enriche
   - **Create the profile on open · consumer app** and **· admin app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
   - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Prices.
   - **Guest previews per day** — how many new places one guest may preview on the Add sheet in 24 hours. It counts previews, never adds.
-  - **Allow places outside Atlas's Google categories · every app** — off, Create refuses a place whose main Google category Atlas does not allow; on, it lands on Undefined. This category check is the only gate on a guest's add: there is no minimum Google reviews or stars (MESITA-6901).
+  - **Allow places outside the allowed Google categories · every app** — off, Create refuses a place whose main Google category is not allowed; on, it lands on Undefined. This category check is the only gate on a guest's add: there is no minimum Google reviews or stars (MESITA-6901).
 - **FAQ** — plain-language answers (`faqs.tsx`, `CREATION_FAQS`).
 
 What Create and Google Search may admit (the place types and floors) lives on Discovery › Search bars, not here ([Discovery](../discovery/README.md)).

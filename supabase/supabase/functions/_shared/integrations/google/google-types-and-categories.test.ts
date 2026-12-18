@@ -32,7 +32,7 @@ Deno.test("Mesita tags: vocabulary only; a missing tags key is a failure, [] is 
 });
 
 
-// MESITA-4581: Create keeps fewer tags than Enrich when Atlas says so.
+// MESITA-4581: Create keeps fewer tags than Enrich when Categories says so.
 Deno.test("pickVocabularyTags obeys a stage limit; 0 keeps none", () => {
   const vocab = new Set(["dj", "terraza", "brunch"]);
   assertEquals(pickVocabularyTags(["dj", "terraza", "brunch"], vocab, 2), ["dj", "terraza"]);

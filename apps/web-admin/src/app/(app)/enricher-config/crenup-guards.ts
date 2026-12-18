@@ -32,7 +32,7 @@ export type CrenupSettings = {
   consumerCreatePaid: boolean;
   /** Checkout starts one IP may open per hour (1–100). */
   consumerCreateStartsPerIpHour: number;
-  /** Every app: Create may add a place outside Atlas's Google categories. */
+  /** Every app: Create may add a place outside the allowed Google categories. */
   allowAnyGoogleCategory: boolean;
   /** Fast Update: first after N, then every M views (MESITA-3934). */
   updateFirstAfterViews: number;

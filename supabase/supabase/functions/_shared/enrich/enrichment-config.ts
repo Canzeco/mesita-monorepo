@@ -98,7 +98,7 @@ export type EnrichmentConfig = {
   enrichConsumerCreatesPerDay: number;
   /**
    * Universal, every app: on, Create skips both place-type gates (Discovery's
-   * Mesita place types and Atlas's allowed Google categories); the rating and
+   * Mesita place types and Categories' allowed Google categories); the rating and
    * review floors still apply. Off by default.
    */
   enrichAllowAnyGoogleCategory: boolean;
@@ -122,7 +122,7 @@ export type EnrichmentConfig = {
    * Enrich). Each binds twice: the prompt asks for at most N and the save
    * keeps at most N. The hard ceiling stays ENRICH_FIELD_LIMITS (7 · 2000 ·
    * 20), which the editor and the database enforce. Google Update writes none
-   * of the three, so it has no limit. Set on Atlas.
+   * of the three, so it has no limit. Set on Categories.
    */
   createFamiliesMax: number;
   enrichFamiliesMax: number;
@@ -132,16 +132,16 @@ export type EnrichmentConfig = {
   enrichTagsMax: number;
 };
 
-/** The lowest Presentation limit Atlas accepts: below it a paragraph does not fit. */
+/** The lowest Presentation limit Categories accepts: below it a paragraph does not fit. */
 export const PRESENTATION_LIMIT_MIN = 200;
 
 /** The six field limits as one stage's numbers. */
 export type StageFieldLimits = { families: number; presentation: number; tags: number };
 
-/** One field's limits as Atlas shows them: Create's, Enrich's, the hard ceiling. */
+/** One field's limits as Categories shows them: Create's, Enrich's, the hard ceiling. */
 export type FieldLimitRow = { create: number; enrich: number; min: number; max: number };
 
-/** The three fields' limits for Atlas (MESITA-4581). */
+/** The three fields' limits for Categories (MESITA-4581). */
 export function fieldLimitsView(cfg: EnrichmentConfig): {
   families: FieldLimitRow;
   presentation: FieldLimitRow;

@@ -264,7 +264,7 @@ verify_jwt = false
 verify_jwt = false
 
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
-# Enricher/Atlas and the Reservationist). Members only (MESITA-4246): the
+# Enricher and the Reservationist). Members only (MESITA-4246): the
 # function opens through requireConsumerRequest, which checks the session, a
 # suspension and the Ask turn limit itself (MESITA-6161), so the platform's JWT
 # check stays off and the 401 stays the app's own `sign_in`. Each message is
@@ -698,7 +698,7 @@ verify_jwt = true
 [functions.internal-enricher-sources-sync]
 verify_jwt = false
 
-# Configurations › Atlas. Read-only taxonomy lists.
+# Settings › Places › Categories. Read-only taxonomy lists.
 [functions.admin-families-get]
 verify_jwt = true
 

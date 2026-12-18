@@ -14,7 +14,7 @@
 //                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
 //   PLACE STATES  What the business decides (MESITA-3588,
-//                 docs/atlas/place-states.md): Owned · Stripe Account ·
+//                 docs/places/place-states.md): Owned · Stripe Account ·
 //                 Reservations · Credit Account · Pay Bill · Vouchers
 //                 (never "Mesita Credits": credits are the place's debt).
 //                 Drawn by PlaceStatesCard / place-states.ts.

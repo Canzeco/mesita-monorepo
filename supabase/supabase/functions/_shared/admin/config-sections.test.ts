@@ -192,7 +192,7 @@ const CASES: Record<string, SectionCase> = {
     valid: { gatherGoogleImages: 8, analyzeGoogleImages: 8, expectedUpdatedAt: STAMP },
     assertSaved: (saved, row) => {
       // The success shape spreads the config at the top level; there is no
-      // `config` key and the console reads atlas* straight off the body.
+      // `config` key and the console reads enrich* straight off the body.
       assertEquals(saved.enrichGatherGoogleImages, 8);
       assertEquals((row.enrichment_config as Row).enrichGatherGoogleImages, 8);
     },

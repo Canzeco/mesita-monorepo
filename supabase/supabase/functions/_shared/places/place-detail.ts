@@ -90,7 +90,7 @@ export async function getPlaceDetail(
   const placeId = (data as unknown as { id: string }).id;
 
   // `name` is Google's name, copied from google_name (MESITA-6669).
-  // family_keys (MESITA-679): stored Families, else Atlas / Google.
+  // family_keys (MESITA-679): stored Families, else Categories / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
   const [tags, profileStats, requested, money, reservable, bids] = await Promise.all([

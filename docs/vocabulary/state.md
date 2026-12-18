@@ -1,6 +1,6 @@
 # Place states
 
-A **state** is a value Mesita owns and can change. Operators read a place's states in boxes on its Admin page (Mesita Business's Admin tab, which the admin console's Single Place opens). The rules behind each state are in [Atlas › Place states](../atlas/README.md); these are the words.
+A **state** is a value Mesita owns and can change. Operators read a place's states in boxes on its Admin page (Mesita Business's Admin tab, which the admin console's Single Place opens). The rules behind each state are in [Places › Place states](../places/README.md); these are the words.
 
 - **state** — the house word for a value Mesita owns. "status" is reserved for a payload Mesita did not author (HTTP, Stripe, Google), a ticket's status, and database columns (`places.status`).
 - **Profile States** — what comes from Google or Mesita, six independent rows in this order: **Building · Pulsing · Rebuilding · Built · Premier · Disabled** (`apps/web-business/src/components/place-manage/sections/StateCard.tsx`). The admin console's place tables print the same facts with **Deleted** added after Disabled (`GENERAL_STATE_FACTS`, `apps/web-admin/src/lib/state-vocabulary.ts`), and Premier as a column of its own.

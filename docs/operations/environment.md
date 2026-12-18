@@ -12,7 +12,7 @@ One project, `Mesita` (ref `yjalywfzdelacdzccpgb`), in `us-west-2` (Oregon). It 
 
 - **Deploys.** Supabase's GitHub integration is the one deployer. On every push to `main` it applies new migrations and deploys every function declared in `config.toml`, a few minutes after the merge. The `supabase deploy` workflow (`.github/workflows/supabase-deploy.yml`) does the rest: it proves each push deployed (every declared function ACTIVE, every changed function redeployed after the push, red after 25 minutes otherwise), and it deletes cloud functions whose folder is gone from `main`, three days after the deletion. How a function reaches the cloud is in [Functions](../functions/deploy.md).
 - **Hosted settings.** Auth settings live in the Supabase dashboard; `config.toml [auth]` only configures the local stack, and `supabase config push` is never run against production. Sign-in itself is in [Sign-in](../sign-in/README.md).
-- **Storage.** The product writes two buckets: `place-images` for place photos and `consumer-avatars` for guests' photos. How photos are sized and stored is in [Atlas](../atlas/gallery-and-photos.md).
+- **Storage.** The product writes two buckets: `place-images` for place photos and `consumer-avatars` for guests' photos. How photos are sized and stored is in [Places](../places/gallery-and-photos.md).
 
 ## Vercel
 

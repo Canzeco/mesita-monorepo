@@ -23,7 +23,7 @@ import { PipelineSettings } from "./PipelineSettings";
 import { UpdationView } from "./UpdationView";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
-  updateAtlasConfig,
+  updateEnrichConfig,
   type CrenupPrompt,
   type ModelRow,
 } from "./actions";
@@ -109,7 +109,7 @@ export function CrenupClient({
       setSettings(next);
       const changed = changedPayload(next, savedSettings);
       if (Object.keys(changed).length === 0) return;
-      const r = await updateAtlasConfig(changed, settingsStamp);
+      const r = await updateEnrichConfig(changed, settingsStamp);
       if (r.ok) {
         setSavedSettings(next);
         setSettingsStamp(r.data.updatedAt);
@@ -322,14 +322,14 @@ export function CrenupClient({
                 {/* The Create gate (MESITA-4681; no review minimum since
                     MESITA-6901, Pato 2026-12-14): only the category. */}
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  A guest can add any place whose main Google category Atlas
-                  allows, whatever its Google reviews or stars. There is no
+                  A guest can add any place whose main Google category is
+                  allowed, whatever its Google reviews or stars. There is no
                   limit on how many places a guest adds. Anonymous visitors
                   never add a place.
                 </p>
                 <SwitchRow
-                  label="Allow places outside Atlas's Google categories · every app"
-                  hint="Off: Create refuses a place whose main Google category Atlas does not allow. On: it lands on Undefined. Rating and review floors still apply."
+                  label="Allow places outside the allowed Google categories · every app"
+                  hint="Off: Create refuses a place whose main Google category is not allowed. On: it lands on Undefined. Rating and review floors still apply."
                   checked={settings.allowAnyGoogleCategory}
                   pending={off}
                   onCheckedChange={(next) => patch({ allowAnyGoogleCategory: next })}

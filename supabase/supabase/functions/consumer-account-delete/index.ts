@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-account-delete
 //
 // Authenticated. Closes the caller's own consumer account. Tickets are NEVER
-// wiped here (Atlas §C / MESITA-1250): reservation rows stay, ON DELETE
+// wiped here (Docs › Places / MESITA-1250): reservation rows stay, ON DELETE
 // RESTRICT (MESITA-6169) refuses a delete that would take them. Mesita One is cancelled at Stripe before anything
 // closes (MESITA-5976); a cancel that fails refuses the close. THE blessed door is
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth

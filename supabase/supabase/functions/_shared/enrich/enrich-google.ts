@@ -1,4 +1,4 @@
-// Atlas source — Apify Google Maps: ALL reviews (Places caps at ~5) + place
+// Enrich source — Apify Google Maps: ALL reviews (Places caps at ~5) + place
 // PHOTOS in one run, for the Deep Update (deep-update-batch.ts), Visiting
 // hours (visiting-hours-build.ts) and the Sync (place-sync-run.ts). Reviews capped at
 // ENRICH_FIELD_LIMITS.googleReviews.max for the EF wall-clock (a safety bound,

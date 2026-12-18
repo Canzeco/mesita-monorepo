@@ -36,4 +36,4 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 - A place that ever signed a Credit Account is never deleted, even after its debt is paid: it stays closed and hidden. Closing refunds nobody.
 - Closing the place and ending its Commerce account are two things: a close can be undone and leaves the account open; an end cannot be undone and locks its guests' credit ([Commerce account](commerce-account.md)).
 
-Docs: [Place states](../docs/atlas/place-states.md) · [Creation](../docs/creation/README.md) · [Verifications](../docs/verifications/README.md) · [Stripe Connect](../docs/stripe-connect/README.md) · [Credit lines](../docs/credit-lines/README.md) · [Closure](../docs/closure/README.md)
+Docs: [Place states](../docs/places/place-states.md) · [Creation](../docs/creation/README.md) · [Verifications](../docs/verifications/README.md) · [Stripe Connect](../docs/stripe-connect/README.md) · [Credit lines](../docs/credit-lines/README.md) · [Closure](../docs/closure/README.md)

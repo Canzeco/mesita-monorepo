@@ -1,6 +1,6 @@
 # Profile
 
-Profile (`/places/<id>/profile`) is the place editor: what guests see about the place, edited by its team. The claim's Open the profile lands here. The owner and editors change the place's own fields; Mesita's fields stay Mesita's. Who may edit each field and the profile's data model are [Atlas](../atlas/README.md).
+Profile (`/places/<id>/profile`) is the place editor: what guests see about the place, edited by its team. The claim's Open the profile lands here. The owner and editors change the place's own fields; Mesita's fields stay Mesita's. Who may edit each field and the profile's data model are [Places](../places/README.md).
 
 ## What it shows
 
@@ -28,7 +28,7 @@ Read-only: the **Google address**, the **Google Place ID**, the **Mesita zone** 
 
 The place's one gallery (`photos`), cover first, up to Enrich's gallery cap. The team adds photos, drags one onto another's place or uses earlier/later arrows, makes one the cover and removes. Tapping a photo shows it full size with arrows between photos, its position, where it came from (Google, Instagram, uploaded here, or Google at creation) and "What Enrich saw", the description Enrich wrote for it (`photo_analysis`). Staff also see the two prompts Enrich uses today, the one that describes each photo and the one that orders them (`photo_prompts`, staff-only).
 
-An added photo is shrunk in the browser to a 2048 px JPEG and stored at once by `business-place-photo-upload` (JPG, PNG or WEBP, up to Edition's largest photo, 8 MB at most, after [Edition's safety check](../edition/safety-checks.md), under `place-images/business/<place>/`, with its 160, 640 and 1280 sizes). It reaches guests only with the page's Save; Discard drops it, and uploads nothing shows are swept after a day. A save may hold only photos the gallery already shows or this place uploaded (`photo_not_ours` otherwise). A saved gallery sticks: Enrich and Google updates write around it, and the card says so beside a **Reset** that hands the gallery back to the next Enrich. How the gallery works is [Atlas](../atlas/README.md).
+An added photo is shrunk in the browser to a 2048 px JPEG and stored at once by `business-place-photo-upload` (JPG, PNG or WEBP, up to Edition's largest photo, 8 MB at most, after [Edition's safety check](../edition/safety-checks.md), under `place-images/business/<place>/`, with its 160, 640 and 1280 sizes). It reaches guests only with the page's Save; Discard drops it, and uploads nothing shows are swept after a day. A save may hold only photos the gallery already shows or this place uploaded (`photo_not_ours` otherwise). A saved gallery sticks: Enrich and Google updates write around it, and the card says so beside a **Reset** that hands the gallery back to the next Enrich. How the gallery works is [Places](../places/README.md).
 
 ## Profile picture
 

@@ -67,7 +67,7 @@ select throws_ok(
   $$select (public.admin_repick_family_keys('00000000-0000-4000-8000-000000024238', array['steak','tacos'], array[]::text[], 'run-4238', null, 'repick-families-agent') ->> 'code')$$,
   '22023', null, 'an empty list is refused: the re-pick never hides a place');
 
--- The revert statement Docs › Atlas gives, run as written.
+-- The revert statement Docs › Places gives, run as written.
 update public.places pp
    set family_keys = case when jsonb_typeof(e.detail->'before') = 'array'
                           then array(select jsonb_array_elements_text(e.detail->'before')) end

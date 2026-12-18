@@ -22,7 +22,7 @@ A tag is a fine fact about a place that is not a mood a guest browses by: outdoo
 
 **How a place gets them.** The Description step picks up to the stage's limit from the live catalog, on Create's door and on every Enrich (`pickVocabularyTags`). Twenty is the hard cap (`ENRICH_FIELD_LIMITS.tagsPerPlace`). Google's own atmosphere facts that were true (`place_google.google_tags`) stay stored and feed the tag prompt as evidence.
 
-**Editing.** Tags are editable on Profile › Basics. A saved non-empty list is operator-owned, so every Enrich keeps it until **Reset**; saving an empty list marks nothing, and the next Enrich may refill it ([who writes each field](../atlas/profile-spec.md)).
+**Editing.** Tags are editable on Profile › Basics. A saved non-empty list is operator-owned, so every Enrich keeps it until **Reset**; saving an empty list marks nothing, and the next Enrich may refill it ([who writes each field](../places/profile-spec.md)).
 
 **What a guest sees.** The guest's Tags box on the place screen shows the Mesita tags in catalog order with their English label. A place with no Mesita tags falls back to Google's atmosphere chips (`packages/place-profile/src/lib/google-atmosphere.ts`); a place with neither has no Tags box.
 

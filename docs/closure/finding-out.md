@@ -4,7 +4,7 @@ Mesita hears that a place closed from Google, from its guests, or from its owner
 
 ## Google says so
 
-Every build and every Fast Update reads Google's `business_status`. When it turns `CLOSED_TEMPORARILY` or `CLOSED_PERMANENTLY`, the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`: the place is **disabled**, hidden from guests, selling nothing ([Place states](../atlas/place-states.md)). Its guests' credit stays valid and no money moves. Google is sometimes wrong, and Google saying the place operates again never re-enables it: a person does.
+Every build and every Fast Update reads Google's `business_status`. When it turns `CLOSED_TEMPORARILY` or `CLOSED_PERMANENTLY`, the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`: the place is **disabled**, hidden from guests, selling nothing ([Place states](../places/place-states.md)). Its guests' credit stays valid and no money moves. Google is sometimes wrong, and Google saying the place operates again never re-enables it: a person does.
 
 ## A guest says so
 

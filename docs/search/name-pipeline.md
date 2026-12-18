@@ -5,7 +5,7 @@ How a typed name becomes a list of results. The pipeline asks Google, joins ever
 ## Google's name is canonical
 
 - Mesita never searches its own places by name, and no name is embedded. Google's name finds a place and labels it; `places.name` is Mesita's copy.
-- A Google hit Mesita holds (same `google_place_id`, active and open for business) comes back **as the Mesita place**, with its Mesita id, slug, Premier tier and its own catalog card. A prediction joins a Mesita place by Google Place ID, never by name; an ID the place no longer has still joins it ([its history](../atlas/data-model.md#the-google-id-and-its-history)).
+- A Google hit Mesita holds (same `google_place_id`, active and open for business) comes back **as the Mesita place**, with its Mesita id, slug, Premier tier and its own catalog card. A prediction joins a Mesita place by Google Place ID, never by name; an ID the place no longer has still joins it ([its history](../places/data-model.md#the-google-id-and-its-history)).
 - A Google hit Mesita does not hold comes back as a **Google-only** row (`state: "not_in_mesita"`) with a Google card.
 - A place neither Autocomplete nor Text Search returns is not found.
 

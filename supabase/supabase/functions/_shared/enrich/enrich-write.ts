@@ -12,7 +12,7 @@ import { activeFieldPins, readFieldPins, stripPinnedColumns } from "./enrich-cor
 import { readOperatorFields, stripOperatorFields } from "../places/operator-fields.ts";
 import { reportCrenupSteps, stepFailed } from "./crenup-report.ts";
 import { enrichmentCommit, enrichmentConflicts } from "./commit.ts";
-import { fillAtlasProfile } from "./synthesize-profile.ts";
+import { fillPlaceProfile } from "./synthesize-profile.ts";
 import { withoutFoundFlags } from "../places/profile-patch-found.ts";
 import { galleryFromPatch, patchWithoutGallery } from "./photos.ts";
 import { closedListingPatch, contentStateAfterStop, enrichmentStop } from "./stop.ts";
@@ -103,7 +103,7 @@ export async function writeEnrichment(
   const validated = validateProfilePatch(commit.patch);
   if (!validated.ok) return json({ ok: false, error: validated.error }, 400);
 
-  const filled = await fillAtlasProfile(admin, commit.placeId, validated.patch, {
+  const filled = await fillPlaceProfile(admin, commit.placeId, validated.patch, {
     serpSummary: commit.serpSummary,
   }, {
     google_source_types: versionRow?.google_source_types,

@@ -380,7 +380,7 @@ Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing
   }
   const all = ["docs/README.md", ...DOCS_DOMAINS.map((d) => `docs/${d}/README.md`)];
   assertEquals(docsShapeProblems(all), []);
-  assertEquals(docsShapeProblems(all.filter((p) => p !== "docs/atlas/README.md")).length, 1);
+  assertEquals(docsShapeProblems(all.filter((p) => p !== "docs/places/README.md")).length, 1);
 });
 
 Deno.test("diagrams/ holds the listed lifecycles only, nothing deeper", () => {

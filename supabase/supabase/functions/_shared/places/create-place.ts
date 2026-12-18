@@ -267,7 +267,7 @@ export async function createMinimalPlace(opts: {
   // rating/review/popularity floors. After Google, before persist. One ID, one 422
   // — a batch of creates never aborts as a unit. Config-read failure falls
   // back to discovery defaults rather than failing open.
-  // Creation › "Allow places outside Atlas's Google categories" (MESITA-4681,
+  // Creation › "Allow places outside the allowed Google categories" (MESITA-4681,
   // every app, off by default; a failed read is off): on, both type gates
   // below are skipped and the place lands on `undefined` when none of its
   // Google types is allowed. The floors still apply.
@@ -302,9 +302,9 @@ export async function createMinimalPlace(opts: {
   // the catalog) and the shown category from them (MESITA-2836).
   const googleTypes = googleTypesPrimaryFirst(basicsRes.primaryType, basicsRes.googleTypes);
 
-  // ── Atlas gate (MESITA-2962): the main Google category must be enabled on
+  // ── category gate (MESITA-2962): the main Google category must be enabled on
   // Mesita (catalog_membership.enabled). The Map gate reads the code map;
-  // this reads the switch Atlas lists, so a category switched off there can
+  // this reads the switch Categories lists, so a category switched off there can
   // never be minted. Before persist, like the Map gate.
   const main = anyType
     ? { slug: null, enabled: true }

@@ -5,7 +5,7 @@
 //     PLACES TO MESITA"), except by paying on the guest web (MESITA-6612,
 //     Pato 2026-12-10: add first, claim later): that start asks with
 //     `payingVisitor` and gets the place's gates only;
-//   - its main Google category must be allowed by Atlas, unless Creation's
+//   - its main Google category must be allowed by Categories, unless Creation's
 //     universal switch allows any; no minimum Google reviews or stars
 //     (MESITA-6901, Pato 2026-12-14: the category is the only gate);
 //   - no count: a guest adds any number of places, a day or a month

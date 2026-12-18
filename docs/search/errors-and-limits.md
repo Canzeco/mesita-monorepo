@@ -43,4 +43,4 @@ How limits are configured and logged is [Admins](../admins/README.md).
 
 ## Google's terms
 
-No Google content outlives its request: nothing caches Google results or Details between requests (Google Maps Platform terms). A Mesita place's own copy of Google facts is a different thing, owned by [Atlas](../atlas/README.md).
+No Google content outlives its request: nothing caches Google results or Details between requests (Google Maps Platform terms). A Mesita place's own copy of Google facts is a different thing, owned by [Places](../places/README.md).

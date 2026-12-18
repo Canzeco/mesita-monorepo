@@ -2363,7 +2363,7 @@ Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with bo
   // A branch that rewrote Docs composes the line by itself, read off its diff.
   await add(env, { id: "MESITA-31", slug: "docs" });
   const docsPath = join(platformDirOf(f.main, "claude-code"), "MESITA-31-docs");
-  await commitFile(docsPath, "docs/atlas/facts.md", "d\n", "docs subject");
+  await commitFile(docsPath, "docs/places/facts.md", "d\n", "docs subject");
   await commitFile(
     docsPath,
     "docs/apps/consumer.md",
@@ -2374,7 +2374,7 @@ Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with bo
   const auto = await pr(makeEnv(f, { cwd: docsPath }));
   assertStringIncludes(
     auto.join("\n"),
-    "Docs: docs/apps/consumer.md,docs/atlas/facts.md",
+    "Docs: docs/apps/consumer.md,docs/places/facts.md",
   );
   await assertRejects(
     () => pr(makeEnv(f, { cwd: f.main })),

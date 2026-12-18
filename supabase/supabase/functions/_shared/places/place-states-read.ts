@@ -1,4 +1,4 @@
-// The raw Place States inputs (docs/atlas/place-states.md, MESITA-3586) for MANY places at
+// The raw Place States inputs (docs/places/place-states.md, MESITA-3586) for MANY places at
 // once, for the admin console's tables (MESITA-3595). Business › Admin reads
 // the same facts one place at a time through business-payments-get and
 // -get-team; this reads them for a page of ids in one
@@ -25,7 +25,7 @@ type PaymentsFacts = {
   contract: { signed: boolean };
 };
 
-/** Owned (docs/atlas/place-states.md): an owner seat wins over a pending claim. */
+/** Owned (docs/places/place-states.md): an owner seat wins over a pending claim. */
 export type OwnedState = "owned" | "pending" | "unclaimed";
 
 export type PlaceStatesFacts = {

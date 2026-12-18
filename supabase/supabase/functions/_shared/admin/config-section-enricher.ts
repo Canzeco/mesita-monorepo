@@ -22,7 +22,7 @@
 //   consumerCreatePaid (boolean), consumerCreateStartsPerIpHour (1–100): paid adds (MESITA-5180)
 //   createFamiliesMax / enrichFamiliesMax (1–7), createPresentationMaxChars /
 //     enrichPresentationMaxChars (200–2000), createTagsMax / enrichTagsMax
-//     (0–20): Atlas's field limits (MESITA-4581)
+//     (0–20): Categories's limits (MESITA-4581)
 //
 // READ-MERGE-WRITE of the jsonb, conditional on the `expectedUpdatedAt` the
 // page loaded (flat on the body like the knobs): none or a stale one is 409
@@ -45,7 +45,7 @@ import {
   UPDATE_EVERY_VIEWS_MAX,
   normalizeEnrichmentConfig,
 } from "../enrich/enrichment-config.ts";
-import { funnelLockError, intInRange } from "../enrich/atlas-config-validate.ts";
+import { funnelLockError, intInRange } from "../enrich/enrich-config-validate.ts";
 
 const INSTAGRAM_MAX = 30;
 const SAVE_TOTAL_IMAGES_MAX = ENRICH_FIELD_LIMITS.photos.max;
@@ -88,7 +88,7 @@ type Body = {
   enrichTagsMax?: number;
 };
 
-// Atlas's field limits (MESITA-4581): body key → stored key and range.
+// Categories's limits (MESITA-4581): body key → stored key and range.
 const FIELD_LIMIT_KEYS = [
   ["createFamiliesMax", 1, ENRICH_FIELD_LIMITS.familiesPerPlace.max],
   ["enrichFamiliesMax", 1, ENRICH_FIELD_LIMITS.familiesPerPlace.max],

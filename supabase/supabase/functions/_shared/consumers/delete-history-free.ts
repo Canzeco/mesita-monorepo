@@ -1,6 +1,6 @@
 // MESITA-1250 — the deletion law, encoded above the DB.
 //
-// Atlas §C: a place or consumer with transaction history is NEVER
+// Docs › Places: a place or consumer with transaction history is NEVER
 // hard-deleted. Deletion is a state; references stay valid forever (that is
 // what ON DELETE RESTRICT on the history tables means: reservations, bills,
 // bill closures, loyalty cards, MESITA-6169). Hard-delete exists only here,

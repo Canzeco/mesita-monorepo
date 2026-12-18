@@ -21,7 +21,7 @@ import { type Ledger, readLedger } from "@/lib/payments-ledger";
  *  never renamed, renaming resets live config). Cash and Credits left with
  *  MESITA-3408. Mirrors PAYMENT_KEYS in
  *  supabase/supabase/functions/_shared/business/payments-settings.ts. */
-/** The owner's on/off switches (docs/atlas/place-states.md, MESITA-3589): Loyalty Cards, Pay
+/** The owner's on/off switches (docs/places/place-states.md, MESITA-3589): Loyalty Cards, Pay
  *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
  *  (`prepayments`, MESITA-3597) and its three vouchers; `stripe_payments` and
  *  `bids` are below. */
@@ -63,7 +63,7 @@ export type LoyaltyCardsContract = {
    *  and the page says "by Mesita". */
   signed_by_mesita?: boolean;
 };
-/** The Stripe Account's seven values (docs/atlas/place-states.md). */
+/** The Stripe Account's seven values (docs/places/place-states.md). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
 /** MESITA-7108: another Stripe account being set up beside the current one. */
 type PendingAccount = { state: string; stage: string; requirements_due: number };
@@ -76,7 +76,7 @@ export type PaymentAccount = {
    *  another before cards work again. */
   state: "none" | "onboarding" | "ready" | "restricted" | "confirm";
   pending?: PendingAccount | null;
-  /** docs/atlas/place-states.md's seven values; older servers lack it. */
+  /** docs/places/place-states.md's seven values; older servers lack it. */
   stage?: StripeStage;
   livemode: boolean;
   country: string | null;

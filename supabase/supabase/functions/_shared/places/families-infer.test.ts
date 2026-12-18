@@ -91,7 +91,7 @@ Deno.test("familyHintLine: cuisines pass, Dinner and Family never do", () => {
   assertEquals(familyHintLine([], null), "");
 });
 
-// MESITA-4581: a stage's Atlas limit caps the pick and the prompt.
+// MESITA-4581: a stage's Categories limit caps the pick and the prompt.
 Deno.test("pickFamilies and familiesRule obey a stage limit, never past seven", () => {
   assertEquals(pickFamilies(["coffee", "breakfast", "dinner", "drinks"], FAMILIES, 2), ["coffee", "breakfast"]);
   assertEquals(pickFamilies(["coffee", "breakfast", "dinner", "drinks", "fun", "casino", "night_out", "sweet"], FAMILIES, 99)?.length, 7);
