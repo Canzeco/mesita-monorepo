@@ -21,11 +21,10 @@ import type { FamiliesMap, FieldLimits } from "./highlight";
 const NO_ROW = { create: 0, enrich: 0, min: 0, max: 0 };
 const NO_LIMITS: FieldLimits = { families: NO_ROW, presentation: NO_ROW, tags: NO_ROW };
 
-function Section({ id, title, lede, children }: { id: string; title: string; lede: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    // The anchor clears the pinned jump row.
     <div id={id} className="scroll-mt-16">
-      <CardGroup id={`${id}-h`} title={title} lede={lede}>
+      <CardGroup id={`${id}-h`} title={title}>
         {children}
       </CardGroup>
     </div>
@@ -93,11 +92,7 @@ export function PlacesSettingsClient({
     <>
       {/* pb-24 keeps the last card clear of the pinned Save. */}
       <div className="flex flex-col gap-10 pb-24">
-        <Section
-          id="s-categories"
-          title="Categories"
-          lede="The Mesita Families, the Google categories Mesita allows and the Mesita Tags, and how many of each a place keeps."
-        >
+        <Section id="s-categories" title="Categories">
           {limits ? (
             <FieldLimitsCard editor={limitsEditor} />
           ) : (
@@ -108,7 +103,7 @@ export function PlacesSettingsClient({
           {map ? <FamiliesExplorer map={map} /> : <Notice tone="error">{mapError}</Notice>}
         </Section>
 
-        <Section id="s-creation" title="Creation" lede="How a new place becomes a profile, and who may add one.">
+        <Section id="s-creation" title="Creation">
           {crenup.blocked ? (
             <Notice tone="error">
               The settings did not load, so the values below are defaults and cannot be saved. {crenup.blocked}
@@ -124,7 +119,7 @@ export function PlacesSettingsClient({
           />
         </Section>
 
-        <Section id="s-updation" title="Updation" lede="When a profile refreshes, and what each refresh fetches.">
+        <Section id="s-updation" title="Updation">
           <UpdationView
             settings={crenup.settings}
             patch={crenup.patch}
@@ -134,7 +129,7 @@ export function PlacesSettingsClient({
           />
         </Section>
 
-        <Section id="s-edition" title="Edition" lede="The rules for what a person changes by hand.">
+        <Section id="s-edition" title="Edition">
           <EditionCards editor={editionEditor} />
         </Section>
 

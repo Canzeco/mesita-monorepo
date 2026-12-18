@@ -45,9 +45,12 @@ export function SwitchRow({
   pending,
   disabled,
   switchLabel,
+  quiet,
 }: {
   label: React.ReactNode;
   hint?: React.ReactNode;
+  /** The hint stays closed until the label is clicked (MESITA-7370). */
+  quiet?: boolean;
   /** A KnobState (Enforced / Fallback / Not wired). */
   state?: React.ReactNode;
   checked: boolean;
@@ -60,8 +63,25 @@ export function SwitchRow({
   return (
     <div className="border-border bg-background flex items-center justify-between gap-4 rounded-xl border p-4">
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm font-medium">{label}</span>
-        {hint ? <span className="text-muted-foreground type-meta">{hint}</span> : null}
+        {quiet && hint ? (
+          <details className="group">
+            <summary
+              className={cn(
+                "flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-medium [&::-webkit-details-marker]:hidden",
+                FOCUS_RING_CLASS,
+              )}
+            >
+              {label}
+              <ChevronRight aria-hidden className="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+            </summary>
+            <p className="text-muted-foreground type-meta mt-1">{hint}</p>
+          </details>
+        ) : (
+          <>
+            <span className="text-sm font-medium">{label}</span>
+            {hint ? <span className="text-muted-foreground type-meta">{hint}</span> : null}
+          </>
+        )}
         {state}
       </div>
       <Switch

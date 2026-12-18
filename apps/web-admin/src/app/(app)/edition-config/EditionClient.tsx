@@ -88,6 +88,7 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
           <SwitchRow
             label="Check photos"
             hint="A place's photos and a guest's profile photo."
+            quiet
             checked={cfg.check_photos}
             pending={off}
             onCheckedChange={(check_photos) => patch({ check_photos })}
@@ -95,6 +96,7 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
           <SwitchRow
             label="Check text"
             hint="A place's Presentation and menu names, and a guest's name."
+            quiet
             checked={cfg.check_text}
             pending={off}
             onCheckedChange={(check_text) => patch({ check_text })}

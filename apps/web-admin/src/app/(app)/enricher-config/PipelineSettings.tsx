@@ -27,19 +27,11 @@ const MAX_DISCOVERY_CANDIDATES = 10;
 
 type Patch = (next: Partial<CrenupSettings>) => void;
 
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    // The group label role (docs/design/design-map-web-admin.md type role 3).
-    <p className="text-muted-foreground type-eyebrow mb-2">{children}</p>
-  );
-}
-
 /** The ladder's steps 0–8. Each row is a link target for the step chips. */
 function Steps() {
   const steps = CRENUP_STEP_SPECS.filter((s) => s.flows.includes("create"));
   return (
-    <div className="mt-5">
-      <Label>Steps</Label>
+    <Collapsible summary={`Steps · ${steps.length}`}>
       <ol className="border-border divide-border divide-y overflow-hidden rounded-xl border">
         {steps.map((s) => {
           const settings = STEP_SETTINGS[s.key];
@@ -68,7 +60,7 @@ function Steps() {
           );
         })}
       </ol>
-    </div>
+    </Collapsible>
   );
 }
 
@@ -86,11 +78,11 @@ export function PipelineSettings({
   const promptFor = (key: string) => prompts.find((p) => p.key === key);
 
   return (
-    <div className="border-border mt-5 border-t pt-1">
+    <div>
       <Steps />
 
-      <div className="border-border mt-5 border-t pt-1">
-        <Collapsible id="k-links" summary="Links" defaultOpen>
+      <div>
+        <Collapsible id="k-links" summary="Links">
           <Fields>
             <NumberField
               icon={<Globe className="text-muted-foreground h-4 w-4" />}
@@ -141,11 +133,7 @@ export function PipelineSettings({
           <PromptDisclosure prompt={promptFor("resolver")} preset={settings.perplexityPreset} />
         </Collapsible>
 
-        <p id="k-reviews" className="text-muted-foreground mt-5 scroll-mt-16 text-sm">
-          <span className="font-medium">Reviews</span> · the 100 newest Google reviews, fixed.
-        </p>
-
-        <Collapsible id="k-images" summary="Images" defaultOpen>
+        <Collapsible id="k-images" summary="Images">
           <ImageFunnel settings={settings} pending={off} onPatch={patch} />
           <Collapsible summary="Analysis and sorting prompts">
             <div className="grid gap-4 lg:grid-cols-2">

@@ -14,8 +14,8 @@ import {
   SectionCard,
   SelectField,
   SwitchRow,
+  Collapsible,
 } from "@/components/admin-ui";
-import { chipsFor } from "./crenup-steps";
 import { computeEnrichTickCost, type CostEstimate } from "./cost-model";
 import { PipelineSettings } from "./PipelineSettings";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
@@ -27,7 +27,6 @@ import {
 import {
   Fields,
   FlowEstimate,
-  FlowPanel,
 } from "./blocks";
 import {
   CREATE_STARTS_PER_IP_HOUR_MAX,
@@ -144,9 +143,6 @@ export function CreationCards({
                 <label htmlFor="enricher-web-search" className="text-sm font-medium">
                   Enricher web search
                 </label>
-                <p className="text-muted-foreground type-label leading-relaxed">
-                  Finds a place&apos;s links and press while it is enriched. It is the one model set here; the rest are listed below.
-                </p>
               </div>
               <div className="w-full min-w-0 sm:w-80">
                 <SelectField
@@ -164,7 +160,8 @@ export function CreationCards({
               </div>
             </div>
             {models.length > 0 ? (
-              <dl className="border-border mt-5 grid grid-cols-1 gap-x-6 gap-y-2 border-t pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" data-admin-models>
+              <Collapsible summary={`Fixed models · ${models.length}`}>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" data-admin-models>
                 {models.map((m) => (
                   <div key={m.job} className="contents">
                     <dt className="text-muted-foreground">{m.job}</dt>
@@ -175,6 +172,7 @@ export function CreationCards({
                   </div>
                 ))}
               </dl>
+              </Collapsible>
             ) : null}
           </SectionCard>
         </div>
@@ -183,56 +181,10 @@ export function CreationCards({
           <SectionCard
             icon={<Sparkles />}
             title="Create"
-            subtitle="The whole pipeline, steps 0 to 8. The place stays hidden until its build lands."
-            right={<Chip>Higher cost · Google · Apify · Firecrawl · Perplexity</Chip>}
+            right={<Chip>Higher cost</Chip>}
           >
-            <FlowPanel
-              facts={[
-                {
-                  term: "Starts",
-                  detail: (
-                    <>
-                      A person adds a place.{" "}
-                      <Link
-                        href={DISCOVERY_SEARCH_BARS_HREF}
-                        className="text-foreground underline underline-offset-2"
-                      >
-                        Discovery&apos;s place rules
-                      </Link>{" "}
-                      decide whether the add is allowed: only Mesita&apos;s place types.
-                    </>
-                  ),
-                },
-                {
-                  term: "Stops",
-                  detail: (
-                    <>
-                      Google{" "}
-                      <code className="bg-muted rounded px-1 py-0.5 text-xs">
-                        CLOSED_PERMANENTLY
-                      </code>{" "}
-                      is refused 422 before any row exists.
-                    </>
-                  ),
-                },
-              ]}
-              // The step list is on this page, under Create (MESITA-6926).
-              steps={chipsFor("create")}
-              estimate={
-                <FlowEstimate
-                  caption="The whole pipeline, settings below. One place."
-                  estimate={pipelineCost}
-                />
-              }
-            />
-            <div className="mt-4">
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                Create runs the whole pipeline at once. It writes a quick
-                basic profile first, keeps the place hidden while the full
-                build runs (about one to two minutes), and shows it when the
-                build lands. If the build fails, the basic profile goes live
-                and the next view tries again.
-              </p>
+            <div className="mt-2">
+              <FlowEstimate caption="The whole pipeline, one place." estimate={pipelineCost} />
               <PipelineSettings
                 settings={settings}
                 patch={patch}
@@ -240,19 +192,12 @@ export function CreationCards({
                 prompts={prompts}
               />
               <div className="border-border mt-5 flex flex-col gap-3 border-t pt-5">
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  A Google result in a list is not a profile. Browsing Home or a
-                  Search list never creates one; seeing a card never creates
-                  one. Opening the full profile
-                  does: Mesita looks the place up by its Google Place ID and
-                  creates its Mesita Place if none exists. Each app has its own
-                  switch.
-                </p>
                 <SwitchRow
                   label="Create the profile on open · consumer app"
                   hint="A guest opens a Google-only place from Home, Search, or a place link."
                   checked={settings.createOnOpenConsumer}
                   pending={off}
+                  quiet
                   onCheckedChange={(next) => patch({ createOnOpenConsumer: next })}
                 />
                 <SwitchRow
@@ -260,6 +205,7 @@ export function CreationCards({
                   hint="An admin opens a Google-only row from Single Place › Find."
                   checked={settings.createOnOpenAdmin}
                   pending={off}
+                  quiet
                   onCheckedChange={(next) => patch({ createOnOpenAdmin: next })}
                 />
                 {/* Paid Add (MESITA-5180): a NEW place costs the guest a
@@ -269,6 +215,7 @@ export function CreationCards({
                   hint="Guests pay to add a new place. Opening a place already on Mesita stays free."
                   checked={settings.consumerCreatePaid}
                   pending={off}
+                  quiet
                   onCheckedChange={(next) => patch({ consumerCreatePaid: next })}
                 />
                 <Fields>
@@ -281,13 +228,6 @@ export function CreationCards({
                     onChange={(v) => patch({ consumerCreateStartsPerIpHour: v })}
                     disabled={off}
                   />
-                </Fields>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  The price to add a place is set on{" "}
-                  <a href="/payments" className="underline underline-offset-2">Prices</a>.
-                  Starts per hour caps how many checkouts one IP may open.
-                </p>
-                <Fields>
                   <NumberField
                     icon={<Users className="text-muted-foreground h-4 w-4" />}
                     label="Guest previews per day"
@@ -298,28 +238,44 @@ export function CreationCards({
                     disabled={off}
                   />
                 </Fields>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  How many new places one guest may preview on the Add sheet in
-                  24 hours (each preview is one Google call). It counts previews,
-                  never adds: there is no limit on adds. 1000 while
-                  testing; lower it before launch.
-                </p>
-                {/* The Create gate (MESITA-4681; no review minimum since
-                    MESITA-6901, Pato 2026-12-14): only the category. */}
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  A guest can add any place whose main Google category is
-                  allowed, whatever its Google reviews or stars. There is no
-                  limit on how many places a guest adds. Anonymous visitors
-                  never add a place.
-                </p>
                 <SwitchRow
-                  label="Allow places outside the allowed Google categories · every app"
+                  label="Allow any Google category"
                   hint="Off: Create refuses a place whose main Google category is not allowed. On: it lands on Undefined. Rating and review floors still apply."
                   checked={settings.allowAnyGoogleCategory}
                   pending={off}
+                  quiet
                   onCheckedChange={(next) => patch({ allowAnyGoogleCategory: next })}
                 />
               </div>
+              <Collapsible summary="How adding a place works">
+                <div className="text-muted-foreground flex max-w-3xl flex-col gap-2 text-sm leading-relaxed">
+                  <p>
+                      A person adds a place.{" "}
+                      <Link
+                        href={DISCOVERY_SEARCH_BARS_HREF}
+                        className="text-foreground underline underline-offset-2"
+                      >
+                        Discovery&apos;s place rules
+                      </Link>{" "}
+                      decide whether the add is allowed: only Mesita&apos;s place types.
+                  </p>
+                  <p>
+                    Create writes a quick basic profile first, keeps the place hidden while the full build runs (about
+                    one to two minutes), and shows it when the build lands. If the build fails, the basic profile goes
+                    live and the next view tries again. A place Google marks permanently closed is refused.
+                  </p>
+                  <p>
+                    Browsing a list never creates a profile; opening the full profile does, when that app&apos;s switch
+                    is on. Anonymous visitors never add a place.
+                  </p>
+                  <p>
+                    The price to add a place is set on{" "}
+                    <a href="/payments" className="text-foreground underline underline-offset-2">Prices</a>. Starts per
+                    hour caps how many checkouts one IP may open. Guest previews per day counts previews on the Add
+                    sheet (one Google call each), never adds; lower it before launch.
+                  </p>
+                </div>
+              </Collapsible>
               {/* This page CONFIGURES Create; it does not run it. The door is
                   Multiple Places › Create, same idiom as the Models section's jump. */}
               <p className="text-muted-foreground mt-3 text-sm">
