@@ -1,8 +1,9 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
 import { getEnrichSettings } from "../enricher-config/actions";
 import { getDiscoveryConfig } from "../filters-config/actions";
 import { DEFAULT_NAME_ADMIN } from "../filters-config/catalog";
 import { SinglePlaceClient } from "./SinglePlaceClient";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // Objects › Single Place — the picker. One box finds a place by Google Place
 // ID or by name; a hit opens the place in the Business app (MESITA-3104), which
@@ -40,6 +41,7 @@ export default async function ManageSinglePlacePage() {
       <div className="pb-6 sm:pb-10">
         <SinglePlaceClient createOnOpen={createOnOpen} find={find} />
       </div>
+      <FaqCard folded items={PAGE_FAQS.single} />
     </ConfigPageLayout>
   );
 }

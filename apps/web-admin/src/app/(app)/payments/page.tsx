@@ -2,8 +2,6 @@ import { CardGroup, ConfigPageLayout, FaqCard, Notice } from "@/components/admin
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
 import { MoneyStatusCard } from "./MoneyStatusCard";
-import { CheckoutCopyCard } from "./CheckoutCopyCard";
-import { getCheckoutCopy } from "./checkout-copy";
 import { OFFERS_FAQS } from "./faqs";
 import { getPricing } from "./pricing-actions";
 import { PricingClient } from "./PricingClient";
@@ -22,10 +20,10 @@ import { PricingClient } from "./PricingClient";
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsPage() {
-  const [pricing, money, copy] = await Promise.all([getPricing(), getMoneyConfig(), getCheckoutCopy()]);
-  // Settings only (MESITA-7316): the prices, the money rules and the legal
-  // lines. The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
-  // are on Tickets › Sales. The anchors (#money, #checkout-copy) are stable.
+  const [pricing, money] = await Promise.all([getPricing(), getMoneyConfig()]);
+  // Settings only (MESITA-7316): the prices and the money rules. The legal
+  // lines and the feature flags are on Etcetera (MESITA-7374). The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
+  // are on Tickets › Sales. The anchor (#money) is stable.
   return (
     <ConfigPageLayout
         title="Prices"
@@ -52,15 +50,9 @@ export default async function PaymentsPage() {
           initialFx={money.ok ? money.fx : null}
           loadError={money.ok ? null : money.error}
         />
-        {/* MESITA-7322: what is on, read-only: the fee, gifts, the caps, the
-            feature flags and the Bids interest. */}
+        {/* MESITA-7322: what is on, read-only: the fee, gifts, the caps and
+            the Bids interest. */}
         <MoneyStatusCard status={money.ok ? money.status : null} loadError={money.ok ? null : money.error} />
-        {/* MESITA-5653: the legal lines about refunds and invoices, in English
-            and Spanish: the `checkout_copy` section, edited without a deploy. */}
-        <CheckoutCopyCard
-          initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
-          loadError={copy.ok ? null : copy.error}
-        />
       </CardGroup>
 
       <FaqCard items={OFFERS_FAQS} />

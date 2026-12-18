@@ -50,9 +50,10 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 ## The page
 
-**Settings › Etcetera** is at `/security` (the route and `admin-security-list` keep the old name). It is the last Settings row and holds what has no page of its own (Pato, 2026-12-18, MESITA-7371); the page read Limits until then. Its cards:
+**Settings › Etcetera** is at `/security` (the route and `admin-security-list` keep the old name). It is the last Settings row and holds what has no page of its own (Pato, 2026-12-18, MESITA-7371); the page read Limits until then. Since MESITA-7374 it also holds the read-only **Features** card (every feature flag; see [Money and Notifications](money-and-notifications.md)) and **Checkout copy** (see [Settings](configurations.md)), both moved from Prices. Its own card:
 
-- **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes), an on/off switch that saves at once, and its hits in the last 24 hours and 7 days. A limit with no row reads "Not set up". A 409 shows a warning with Reload; flipping the switch keeps an unsaved number. No rule text is written into the page.
-- **Recent hits**: the last 50, with the limit, the time and the subject (shortened, full value on hover).
+- **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes) and an on/off switch that saves at once. A limit with no row reads "Not set up". A 409 shows a warning with Reload.
+
+The page shows no hits: the per-limit counts and the Recent hits card left on 2026-12-18 (Pato, MESITA-7374: a Settings page holds no logs). `admin-limits-list` still returns them.
 
 The Suspended guests and Closed tickets cards left the page (MESITA-7318): nothing has suspended a guest or recorded a closure since waiter codes went (MESITA-5464), and production held no row in either table on 2026-12-17. `admin-security-list` and `admin-consumer-reinstate` stay on the server with no caller in the console.

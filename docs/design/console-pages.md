@@ -24,8 +24,8 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
 | `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
-| `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
-| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and their hits |
+| `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
+| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits, the feature flags and the checkout copy |
 | `/logs` | Logs (Activity) | `(app)/logs` | page | What needs a person, then the activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Two tabs: sales and money issues, refunds |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |

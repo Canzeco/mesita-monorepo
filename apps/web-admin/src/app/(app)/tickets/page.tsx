@@ -1,4 +1,4 @@
-import { ConfigPageLayout, Notice, PageTabs } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout, Notice, PageTabs } from "@/components/admin-ui";
 import { getBillOfferStats, getVoucherSales, getVoucherTicket } from "../payments/actions";
 import { getPricing } from "../payments/pricing-actions";
 import { getPayouts } from "../payouts/actions";
@@ -11,6 +11,7 @@ import { listMoneyIssues } from "./money-issues-actions";
 import { MoneyIssuesCard } from "./MoneyIssuesCard";
 import { VoucherDisputeAlertCard } from "./VoucherDisputeAlertCard";
 import { VoucherSalesCard } from "./VoucherSalesCard";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 export const dynamic = "force-dynamic";
 // Refunds pays several rows in one press, several calls to Stripe each.
@@ -39,6 +40,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       subnav={<PageTabs label="Tickets" tabs={TABS} current={TABS[refunds ? 1 : 0].href} />}
     >
       {refunds ? <RefundsTab /> : <SalesTab ticketParam={ticket} />}
+      <FaqCard folded items={PAGE_FAQS.tickets} />
     </ConfigPageLayout>
   );
 }

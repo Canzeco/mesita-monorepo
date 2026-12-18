@@ -1,7 +1,7 @@
 import { Wallet, Receipt } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { FaqCard, CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import { getEnrichSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
@@ -16,6 +16,7 @@ import {
   type CostJob,
   type ViewSchedule,
 } from "./prices";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // Analysis › Cost (MESITA-4518). Static published rates; when each variable job
 // runs is Updation's live schedule, read through admin-config-get, so the
@@ -209,6 +210,7 @@ export default async function CostPage() {
           </Suspense>
         </CardGroup>
       </div>
+      <FaqCard folded items={PAGE_FAQS.cost} />
     </ConfigPageLayout>
   );
 }

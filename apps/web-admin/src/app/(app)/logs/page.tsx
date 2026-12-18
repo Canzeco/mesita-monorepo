@@ -1,10 +1,11 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
 import { getActivitySummary } from "@/lib/activity-summary";
 import { getReservationsConfig } from "../reservations-config/actions";
 import { listGoogleIds, listLogs } from "./actions";
 import { GoogleIdsCard } from "./GoogleIdsCard";
 import { LogsClient } from "./LogsClient";
 import { NeedsAttentionCard } from "./NeedsAttentionCard";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function LogsPage() {
       />
       <GoogleIdsCard result={googleIds} />
       <LogsClient initialLogs={initialLogs} initialSummary={initialSummary} />
+      <FaqCard folded items={PAGE_FAQS.logs} />
     </ConfigPageLayout>
   );
 }
