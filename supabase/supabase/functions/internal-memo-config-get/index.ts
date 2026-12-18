@@ -7,7 +7,7 @@
 // Slices of the `app_config` singleton in ONE read:
 //   • greeting     — memo_config.greeting, Memo's opener. Null
 //                    when blank so clients keep their in-code fallback.
-//   • instructions — discovery_config.chat.prompt (Admin › Configurations › Memo). Null when blank, so the caller falls back to the
+//   • instructions — discovery_config.chat.prompt (Admin › Settings › Memo). Null when blank, so the caller falls back to the
 //                    in-code SYSTEM_PROMPT. The leftover
 //                    memo_config.instructions persona is no longer served
 //                    (MESITA-2338): a blank box means Mesita's default.

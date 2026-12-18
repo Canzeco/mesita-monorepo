@@ -4,7 +4,7 @@ import { formatCountOf } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 import { ManagersClient, type Person } from "./ManagersClient";
 
-// People › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
+// Objects › Managers (MESITA-5386). Design pass (MESITA-5692): one block per
 // person, their contact lines under the name and each place they run under
 // that, so a person who runs three places reads once, not three times. Below
 // md the block stacks; from md the person sits left of their places. No

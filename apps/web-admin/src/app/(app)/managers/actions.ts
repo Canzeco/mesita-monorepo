@@ -1,6 +1,6 @@
 "use server";
 
-// People › Managers (MESITA-5386): a thin wrapper over admin-members-list.
+// Objects › Managers (MESITA-5386): a thin wrapper over admin-members-list.
 
 import { efInvoke } from "@/lib/supabase-ef";
 

@@ -16,7 +16,7 @@ No Google category name wears an emoji: Admin's chips, the Atlas table and the p
 
 `public.catalog_membership` holds one row per Google category allowed on Mesita. A CHECK refuses a switched-off row, so the table is exactly the allowed set and no place can store a type outside it. The table survives an admin database reset through its `admin_reset_preserve` row.
 
-Google's full Table A list lives only in code (`GOOGLE_TYPE_SUPER` in `_shared/integrations/google/google-type-super.ts`). Settings › Atlas shows two columns under one search: **Allowed on Mesita**, from the table, and **Not allowed**, which `admin-families-get` computes from the code list (`notAllowedCategories`) and never stores.
+Google's full Table A list lives only in code (`GOOGLE_TYPE_SUPER` in `_shared/integrations/google/google-type-super.ts`). Settings › Places › Categories shows two columns under one search: **Allowed on Mesita**, from the table, and **Not allowed**, which `admin-families-get` computes from the code list (`notAllowedCategories`) and never stores.
 
 **What is allowed.** A Mesita place is a table: somewhere a guest sits, orders and pays a bill, which is what reservations and prepayments need. Allowed are every restaurant cuisine, cafés and bars, and the venues of Fun and Casino (bowling, arcades, karts, golf, paintball, race courses, rinks, water and amusement parks, casinos), kept because they sell early deals. Not allowed are:
 

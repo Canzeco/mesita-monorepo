@@ -44,7 +44,7 @@ The phone must be proved by a code. An account that came in with Google or Apple
 
 `commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**.
 
-Staff see all of it in a line's Details on Admin › Credit Lines ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
+Staff see all of it in a line's Details on Admin › Commerce ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
 
 ## When it is needed again
 

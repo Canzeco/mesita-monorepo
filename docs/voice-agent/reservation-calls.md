@@ -20,7 +20,7 @@ Needs attention is a card on Admin › Logs listing notices and booking runs tha
 
 ## The statuses
 
-A reservation has one status from the ticket catalog ([Tickets](../tickets/README.md)), worked out on every read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Places › Reservations show the catalog's word and colour.
+A reservation has one status from the ticket catalog ([Tickets](../tickets/README.md)), worked out on every read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Activity › Reservations show the catalog's word and colour.
 
 - **Pending**: asked for, and no call on the line.
 - **Calling**: a pending ticket whose booking call is running (`attempts_state = running`). It starts when the engine claims the ticket, a few seconds before the dial, and ends when the call's result is read. A call ElevenLabs never reports reads Calling until the 30-minute give-up; a run that died before dialling, until the 10-minute reaper.

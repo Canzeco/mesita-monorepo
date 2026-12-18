@@ -21,7 +21,7 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     a: (
       <p>
         A guest asks for a table. Mesita&apos;s voice agent (on ElevenLabs) phones the place, asks for it, and
-        the ticket shows the answer. Every ticket is on Places › Reservations.
+        the ticket shows the answer. Every ticket is on Activity › Reservations.
       </p>
     ),
   },
@@ -51,8 +51,8 @@ export const reservationsFaqs = (expireBeforeMinutes: number | null): readonly F
     q: "What does a call cost?",
     a: (
       <p>
-        Call cost shows what one minute costs on ElevenLabs, averaged over the last 30 days, and what an average
-        call comes to.
+        Analysis › Cost shows what one minute costs on ElevenLabs, averaged over the last 30 days, and what an
+        average call comes to.
       </p>
     ),
   },

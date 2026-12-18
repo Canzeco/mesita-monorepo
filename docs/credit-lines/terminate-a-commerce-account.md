@@ -11,7 +11,7 @@ The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
 | Who | Where | Door |
 | --- | --- | --- |
 | The place's owner, never an editor | Business › Commerce › **Terminate**, its own sub-page on the web ([Commerce](../business-app/payments.md#terminate)); a quiet line at the foot of Commerce in the deprecated phone app | `business-commerce-terminate` |
-| Mesita staff (super admins), with a note of up to 500 characters | Admin › Places › Credit Lines › All places, **Terminate** in the Closure column | `admin-commerce-terminate` |
+| Mesita staff (super admins), with a note of up to 500 characters | Admin › Revisions › Commerce › All places, **Terminate** in the Closure column | `admin-commerce-terminate` |
 
 A super admin who is not the place's owner is refused at the owner's door (403 `owner_only`) and uses Admin. Staff's note is kept on the account and is never shown to the owner.
 
@@ -46,7 +46,7 @@ Refusals: `owner_only`, `note_required`, `no_account`, `not_signed` (nothing was
 A card refund from the place's Stripe dashboard, a lost dispute or a charge that lands late still writes to the ended account's ledger. Each such line runs `commerce_account_debt_sync(account)`, the one rule:
 
 - **While the debt is unpaid** (`payment_due`, `in_collection`), the refunds and the debt follow what the guests hold: a refund to a guest's card lowers that guest's row and the debt, a late charge raises both, and a debt that reaches zero settles the account.
-- **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Logs › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
+- **Once the place has paid** (`clearing`, `settled`), nothing changes, and staff get the finding `commerce_late_money` on Admin › Tickets › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
 
 The refunds always sum to the debt. If the payment is later refunded or disputed the account is unpaid again and the first rule applies, except to a refund on its way or paid, which keeps its amount. One whose payout failed or came back was not sent.
 

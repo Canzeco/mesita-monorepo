@@ -4,7 +4,7 @@ import { getDiscoveryConfig } from "../filters-config/actions";
 import { DEFAULT_NAME_ADMIN } from "../filters-config/catalog";
 import { SinglePlaceClient } from "./SinglePlaceClient";
 
-// Places › Single Place — the picker. One box finds a place by Google Place
+// Objects › Single Place — the picker. One box finds a place by Google Place
 // ID or by name; a hit opens the place in the Business app (MESITA-3104), which
 // is the Single Place editor rendered here (MESITA-2086). An ID
 // Mesita does not hold yet gets Create, and then opens the same way. With

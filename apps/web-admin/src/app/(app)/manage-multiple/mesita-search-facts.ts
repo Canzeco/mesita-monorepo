@@ -42,7 +42,7 @@ export function factOn(
   return "unknown";
 }
 
-/** Closed (MESITA-7325): staff stamped the place closed on Credit Lines ›
+/** Closed (MESITA-7325): staff stamped the place closed on Commerce ›
  *  Closures. It is not Disabled (a switch) and not Pulsing off (Google's
  *  word): a closed place stays hidden until staff reopen it. A payload
  *  without the stamp reads "unknown", never "no". */

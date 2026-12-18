@@ -15,7 +15,7 @@ import type { CreatePlaceOutcome } from "./create-place.ts";
 // ── admin-place-create ──────────────────────────────────────────────
 
 /** `onOpen: true` (a Google-only row's name on Single Place › Find) is gated by
- *  Configurations › Creation › "Create the profile on open · admin app". */
+ *  Settings › Places › Creation › "Create the profile on open · admin app". */
 export async function adminCreateOnOpenGate(
   admin: SupabaseClient,
   actorUserId: string,
@@ -44,7 +44,7 @@ export async function adminCreateOnOpenGate(
         {
           ok: false,
           code: "create_on_open_off",
-          error: "Create on open is off for the admin app (Configurations › Creation).",
+          error: "Create on open is off for the admin app (Settings › Places › Creation).",
         },
         403,
       );

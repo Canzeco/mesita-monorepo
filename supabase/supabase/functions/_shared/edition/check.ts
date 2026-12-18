@@ -1,6 +1,6 @@
 // The Edition checks (MESITA-6908): what a person uploads or types by hand is
 // sent to OpenAI's moderation before it is stored or shown, and refused when
-// OpenAI flags a category Admin › Configurations › Edition has switched on.
+// OpenAI flags a category Admin › Settings › Places › Edition has switched on.
 //
 // The doors that call this are the hand edits and nothing else: a place's
 // photo upload and profile save from Business, a guest's profile save, and

@@ -25,7 +25,7 @@
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
-// MESITA-6478, MESITA-6697: when adding is paid (Configurations › Creation),
+// MESITA-6478, MESITA-6697: when adding is paid (Settings › Places › Creation),
 // Add and claim first shows the price (AddTierStep) and pays through Stripe
 // Checkout (business-place-create's start); Checkout comes back here with
 // ?place_create=<row>, the page asks until the place is created and opens

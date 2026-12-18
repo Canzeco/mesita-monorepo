@@ -12,7 +12,8 @@ import { DB_PARENT } from "@/app/(app)/manage-database/nav";
 import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
 import { MANAGE_RESERVATIONS_PARENT } from "@/app/(app)/manage-reservations/nav";
-import { FAMILIES_PARENT } from "@/app/(app)/families/nav";
+import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
+import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
@@ -20,11 +21,6 @@ import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
 import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
-import {
-  CREATION_PARENT,
-  UPRICH_PARENT,
-} from "@/app/(app)/enricher-config/nav";
-import { EDITION_PARENT } from "@/app/(app)/edition-config/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
@@ -47,6 +43,8 @@ type NavItem = {
   href: string;
   label: string;
   Icon: Icon;
+  /** Other routes the row lights on: pages that are its tabs. */
+  also?: readonly string[];
 };
 
 // Labels never repeat their section heading, so no item ends in "Config"
@@ -54,77 +52,62 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The rail (MESITA-7316, Pato, 2026-12-17: fewer sections): Places · People ·
-// Settings · Activity, with Account at the foot (MESITA-3261). Places and
-// People are what staff look up; Settings is every page where something is
-// set; Activity is what happened. Payouts and System left as sections:
-// Refunds is a tab of Logs, Database, Notifications and Limits are settings.
+// The rail (MESITA-7364, Pato, 2026-12-18), with Account at the foot
+// (MESITA-3261): Objects is what staff look up, Settings every page where
+// something is set, Revisions what waits for an answer, Activity what
+// happened, Analysis what it costs and whether the vendors answer, and
+// Database alone, because it is the dangerous one.
+// THE PAGE SET IS CODE-DEFINED: these arrays are the SoT, never mirror them
+// into a doc, a comment or a skill file (MESITA-1225).
 
-// Places — the places Mesita lists, MANY at once, then ONE (MESITA-2084),
-// then every reservation ticket (MESITA-3960; its policy stays on
-// Settings › Reservations), then each place's credit line.
-export const PLACES_NAV: NavItem[] = [
+// Objects: places, MANY at once then ONE (MESITA-2084), then people: guests,
+// everyone who runs a place (MESITA-5386), and who may operate this console.
+// Admins is a plural noun; route and EFs stay `admin-config` / `admin-*`.
+export const OBJECTS_NAV: NavItem[] = [
   MULTIPLE_PLACES_PARENT,
   SINGLE_PLACE_PARENT,
-  MANAGE_RESERVATIONS_PARENT,
-  CREDIT_LINES_PARENT,
-];
-
-// People — every guest, everyone who runs a place on Mesita Business
-// (MESITA-5386), the people waiting to become one (MESITA-5699), what guests
-// and places report (MESITA-7148), and last who may operate this console.
-// Admins is a plural noun: the row lists WHO has access; route and EFs stay
-// `admin-config` / `admin-*`.
-export const PEOPLE_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
-  VERIFICATIONS_PARENT,
-  REPORTS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
 ];
 
-/**
- * Settings (the heading read Configurations until MESITA-7316). THE PAGE SET
- * IS CODE-DEFINED: this array is the SoT, never mirror the list into a doc, a
- * comment or a skill file (MESITA-1225). Anything that needs the set imports
- * it.
- *
- * The order: a place's life (Atlas, Creation, Updation, Edition,
- * and what a build costs), then a guest's night (Discovery, Reservations,
- * Prices, Notifications, Limits), and Database last, because it is the
- * dangerous one. Memo left the rail while its chat is off (MESITA-7306); its
- * page stays at /memo-config.
- */
-export const CONFIGURATIONS_NAV: NavItem[] = [
-  FAMILIES_PARENT,
-  CREATION_PARENT,
-  UPRICH_PARENT,
-  EDITION_PARENT,
-  // Cost: the per-place bill, driven by Updation's schedule (MESITA-4518).
-  COST_PARENT,
+// Settings: Places is one row for four pages (families/nav.ts), then a
+// guest's night. Memo left the rail while its chat is off (MESITA-7306); its
+// page stays at /memo-config. Prices is at /payments.
+export const SETTINGS_NAV: NavItem[] = [
+  PLACE_SETTINGS_PARENT,
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
-  // Prices: every price, the prepay preview and the money rules, at /payments.
   PAYMENTS_PARENT,
-  // Which events send a push (MESITA-5728), then the rate limits (MESITA-6252).
   NOTIFICATIONS_PARENT,
   SECURITY_PARENT,
-  DB_PARENT,
 ];
 
-// Activity — what happened: Logs (the feed, sales and money issues, refunds)
-// and Ping, which probes the paid vendors.
-export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, BILLING_TEST_PARENT];
+// Revisions: people waiting to run a place (MESITA-5699), places asking for
+// a credit line or due to be stopped or closed, and what guests and places
+// report (MESITA-7148). Each carries a badge.
+export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT];
+
+// Activity: the feed, the money that moved, and every reservation ticket
+// (MESITA-3960; its policy stays on Settings › Reservations).
+export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, TICKETS_PARENT, MANAGE_RESERVATIONS_PARENT];
+
+// Analysis: what a place and a call cost, and Ping, which probes the vendors.
+export const ANALYSIS_NAV: NavItem[] = [COST_PARENT, BILLING_TEST_PARENT];
+
+export const DATABASE_NAV: NavItem[] = [{ ...DB_PARENT, label: "Reset" }];
 
 const SIDEBAR_SECTIONS: {
   id: string;
   label: string;
   items: NavItem[];
 }[] = [
-  { id: "places", label: "Places", items: PLACES_NAV },
-  { id: "people", label: "People", items: PEOPLE_NAV },
-  { id: "configurations", label: "Settings", items: CONFIGURATIONS_NAV },
+  { id: "objects", label: "Objects", items: OBJECTS_NAV },
+  { id: "configurations", label: "Settings", items: SETTINGS_NAV },
+  { id: "revisions", label: "Revisions", items: REVISIONS_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
+  { id: "analysis", label: "Analysis", items: ANALYSIS_NAV },
+  { id: "database", label: "Database", items: DATABASE_NAV },
 ];
 
 /** "Mesita Admin" in the frame: Outfit, as Business and the consumer app draw
@@ -260,7 +243,7 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
                 <NavLink
                   key={item.href}
                   {...item}
-                  active={isNavActive(pathname, item.href)}
+                  active={[item.href, ...(item.also ?? [])].some((href) => isNavActive(pathname, href))}
                   onNavigate={onNavigate}
                   badge={
                     item.href === CREDIT_LINES_PARENT.href

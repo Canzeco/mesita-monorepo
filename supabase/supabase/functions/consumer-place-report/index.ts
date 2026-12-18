@@ -1,7 +1,7 @@
 // Supabase Edge Function — consumer-place-report
 //
 // MESITA-7097: a signed-in guest says a place closed (the place screen's
-// three dots). It switches nothing off: Admin › Reports and Credit Lines ›
+// three dots). It switches nothing off: Admin › Reports and Commerce ›
 // Closures list the place for staff to check.
 //
 // Body:     { place_id }

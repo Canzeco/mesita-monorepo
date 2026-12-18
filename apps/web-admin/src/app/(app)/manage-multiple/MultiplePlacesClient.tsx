@@ -2,7 +2,7 @@
 
 // Multiple Places (MESITA-7363): one card. On Mesita, On Google and Paste IDs
 // fill the same list; pick places; one bar holds the writes those places take.
-// What a run costs is on Settings › Creation and Updation.
+// What a run costs is on Settings › Places › Creation and Updation.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";

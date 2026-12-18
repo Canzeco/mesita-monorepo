@@ -1,6 +1,6 @@
 # Monitor and admin tickets
 
-Business › Activity is the place's log of its visits, vouchers and gifts (the Visits, Vouchers and Gifts pages, all read through `business-place-monitor-list`); Admin › Logs › Sales is Mesita's view of voucher sales. Both read tickets in [the catalog](the-catalog.md)'s words, and both open a voucher as a ticket that shows where its money went. This page covers what their Edge Functions answer and how the screens print it.
+Business › Activity is the place's log of its visits, vouchers and gifts (the Visits, Vouchers and Gifts pages, all read through `business-place-monitor-list`); Admin › Tickets › Sales is Mesita's view of voucher sales. Both read tickets in [the catalog](the-catalog.md)'s words, and both open a voucher as a ticket that shows where its money went. This page covers what their Edge Functions answer and how the screens print it.
 
 ## Business › Activity answers the catalog status
 
@@ -31,7 +31,7 @@ Monitor's Payouts and Gifts analytics name the currency of every total. `busines
 
 ## The admin voucher ticket
 
-Admin › Logs › Sales (route `/logs?tab=sales`, `VoucherSalesCard.tsx`) lists the newest 50 voucher purchases under the weekly sales; one opens as a ticket (`?ticket=<id>`, read on the server). `admin-voucher-sales-get` with `purchase_id` answers it: `breakdown` is the owner's Monitor fields from the same `withVoucherBreakdown`, and `admin` holds what only Mesita sees:
+Admin › Tickets › Sales (route `/tickets`, `VoucherSalesCard.tsx`) lists the newest 50 voucher purchases under the weekly sales; one opens as a ticket (`?ticket=<id>`, read on the server). `admin-voucher-sales-get` with `purchase_id` answers it: `breakdown` is the owner's Monitor fields from the same `withVoucherBreakdown`, and `admin` holds what only Mesita sees:
 
 - `stripe_fee_cents`: Stripe's fee lines, tax included, as Stripe reported them, never a rate; stored on `wallet_purchases` by `recordStripeFee` in `_shared/wallet/stripe-fee.ts` when the Connect receiver credits the voucher or when staff first open the ticket; a basket spreads the charge's fee over its rows by price; null reads Not recorded.
 - `stripe_fee_payer`: whose side of the charge reported it. `account` when the charge's balance transaction on the place's account carries a Stripe fee line, so Stripe took it from the place; `application` when it carries none because Mesita pays Stripe on that account, and the fee is read from the platform's side instead, the balance transaction of the charge's ApplicationFee on Mesita's own account.

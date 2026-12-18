@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-call-cost-get
 //
-// Configurations › Reservations › Call cost (MESITA-4043, Pato: "a section
+// Analysis › Cost › Call cost (MESITA-4043, Pato: "a section
 // calculating how much a one minute call of eleven labs reservation costs on
 // average"). Super-admin only, read-only: it reads what ElevenLabs already
 // billed and never places a call. The ElevenLabs key stays here.

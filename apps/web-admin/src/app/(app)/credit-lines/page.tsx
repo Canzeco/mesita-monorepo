@@ -12,7 +12,7 @@ export default async function CreditLinesPage({ searchParams }: { searchParams: 
   const [res, { tab }] = await Promise.all([listCreditLines(), searchParams]);
   return (
     <ConfigPageLayout
-        title="Credit Lines"
+        title="Commerce"
         description="A place's limit is the sum of the credit lines it signed and you approved. Approve is live at once. Lines fill oldest first."
     >
       <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" ? tab : "lines"} />

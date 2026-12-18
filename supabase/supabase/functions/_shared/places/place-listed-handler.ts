@@ -71,7 +71,7 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
 
   // MESITA-7097: a place Mesita closed stays hidden until it is reopened.
   if (listed && (current as { closed_at: string | null }).closed_at) {
-    return json({ ok: false, code: "place_closed", error: "Mesita closed this place. Reopen it first, in Credit Lines." }, 409);
+    return json({ ok: false, code: "place_closed", error: "Mesita closed this place. Reopen it first, in Admin › Commerce." }, 409);
   }
 
   const nextState = listed ? LISTED_STATE : UNLISTED_STATE;

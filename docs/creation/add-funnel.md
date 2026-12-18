@@ -1,6 +1,6 @@
 # The add funnel
 
-Every add of a place leaves raw steps in one table, `funnel_events`: one row per flow per step, written by the Edge Function that ran the step, never by a client. Nothing is counted on write; Admin › Logs › Sales counts the raw rows when it loads (Rules §2: analytics are computed, never stored). The adds alarm reads the same rows ([Premier at add](../premier/at-add.md)).
+Every add of a place leaves raw steps in one table, `funnel_events`: one row per flow per step, written by the Edge Function that ran the step, never by a client. Nothing is counted on write; Admin › Tickets › Sales counts the raw rows when it loads (Rules §2: analytics are computed, never stored). The adds alarm reads the same rows ([Premier at add](../premier/at-add.md)).
 
 ## The table
 
@@ -29,4 +29,4 @@ The free doors take an optional `flow_id` in the body; the phone sends none, so 
 
 ## The counts
 
-`admin-pricing-get` answers `add_funnel`: the last eight weeks (Monday 00:00 UTC, this week first), each with its count of every step and of `place_added` by door, read from the raw rows on every load (paged past PostgREST's 1,000-row answer; `capped` past 50,000 rows). Admin › Logs › Sales shows it as **Places added per week**: Added, Guests, Business, Checkouts, Paid, Abandoned. A failed count answers `add_funnel: null` and the prices still load. Under it, **Add and upgrade funnels** (`admin-pricing-funnel`) counts the same rows by flow: of the flows started in the last 30 days, how many reached each step ([Upgrade through the claim](../premier/upgrade-via-claim.md#in-admin)).
+`admin-pricing-get` answers `add_funnel`: the last eight weeks (Monday 00:00 UTC, this week first), each with its count of every step and of `place_added` by door, read from the raw rows on every load (paged past PostgREST's 1,000-row answer; `capped` past 50,000 rows). Admin › Tickets › Sales shows it as **Places added per week**: Added, Guests, Business, Checkouts, Paid, Abandoned. A failed count answers `add_funnel: null` and the prices still load. Under it, **Add and upgrade funnels** (`admin-pricing-funnel`) counts the same rows by flow: of the flows started in the last 30 days, how many reached each step ([Upgrade through the claim](../premier/upgrade-via-claim.md#in-admin)).

@@ -1,6 +1,6 @@
 # Places: Multiple Places, Single Place and Reservations
 
-The Places group of the rail holds the pages that find and work on places: Multiple Places for many at once, Single Place for one, and Reservations for every reservation ticket. Credit Lines, the fourth row, is in [Credit Lines and People](credit-lines-and-people.md). The console only lists places; opening one takes you to its page in Mesita Business.
+Three rail rows find and work on places: Multiple Places for many at once and Single Place for one, both under Objects, and Reservations for every reservation ticket, under Activity. Commerce is in [Commerce and People](credit-lines-and-people.md).
 
 ## A place opens in the Business app
 
@@ -34,7 +34,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 - One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it.
 - Each place then says what happened in its own row and its state is read again; it stays in view even if it no longer fits the filter. The bar sums the run up and offers **Copy failed IDs**.
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
-- `/manage-multiple?find=google` opens on the Google search; Settings › Creation links there.
+- `/manage-multiple?find=google` opens on the Google search; Settings › Places › Creation links there.
 
 **Re-pick families.** The button in the page's header re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Its progress shows in a card above the list. Families are explained in [Families](../families/README.md).
 
@@ -53,7 +53,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 **Rebuild** runs the whole build again, paid, on a place with no owner, and asks first every time (an already built place says so in the confirm). The row then reads Rebuilding until a fresh catalogue read says otherwise.
 
-**Create on open.** A Google-only row's name links to Google Maps, unless Settings › Creation › "Create the profile on open · admin app" is on. Then the name creates the place and opens it (`admin-place-create` with `onOpen: true`, refused 403 `create_on_open_off` when the switch is off). The Create button is never gated.
+**Create on open.** A Google-only row's name links to Google Maps, unless Settings › Places › Creation › "Create the profile on open · admin app" is on. Then the name creates the place and opens it (`admin-place-create` with `onOpen: true`, refused 403 `create_on_open_off` when the switch is off). The Create button is never gated.
 
 ## Reservations
 

@@ -52,11 +52,11 @@ Every payment is one row of `commerce_debt_payments`. Four things ask Stripe abo
 
 **A dispute** can come months later, after the account settled. The account goes back to Payment due, the only way out of Settled, and the database allows it only when the payment really went back. [Refunds](../tickets/refund.md) already sent to guests stay sent; the others wait again. A dispute won puts the payment back, and it settles once Stripe returns the money. When a bank only asks a question (Stripe's `warning_` states) no money moves, so nothing changes.
 
-**In review**, `review_reason` says why: `amount_mismatch` (another amount, currency or mode), `debt_rose` (the debt grew past it), `not_owed` (the debt was already paid), `part_refunded` (part was sent back). While a payment is in review nobody can pay again, so nobody pays twice. Staff refund it in Stripe's dashboard, and Pay comes back by itself. Each one is also a finding on Admin › Logs › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
+**In review**, `review_reason` says why: `amount_mismatch` (another amount, currency or mode), `debt_rose` (the debt grew past it), `not_owed` (the debt was already paid), `part_refunded` (part was sent back). While a payment is in review nobody can pay again, so nobody pays twice. Staff refund it in Stripe's dashboard, and Pay comes back by itself. Each one is also a finding on Admin › Tickets › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
 
 ## A bank transfer
 
-A place can pay outside Stripe. A super admin who saw the money in Mesita's bank account presses **Record a transfer** on Admin › Places › Credit Lines › All places, and types the amount that arrived, the transfer's reference and a note.
+A place can pay outside Stripe. A super admin who saw the money in Mesita's bank account presses **Record a transfer** on Admin › Revisions › Commerce › All places, and types the amount that arrived, the transfer's reference and a note.
 
 `admin-commerce-debt-transfer` takes `{ place_id, commerce_account_id, amount_cents, reference, note }`. The amount must be exactly the debt plus any late charge; there is no card fee. The account is Settled at once, because a person saw the money. There is no undo. The same reference sent twice is recorded once. An open Checkout is ended first; if it was paid meanwhile, the transfer is refused.
 

@@ -28,7 +28,7 @@
 //
 // Answer: `{ ok, config, updatedAt }`, the saved config normalized. The read
 // adds `memoDefaultVoice`: the voice Memo uses while `chat.prompt` is blank, so
-// Configurations › Memo shows it and keeps no copy (MESITA-7173).
+// Settings › Memo shows it and keeps no copy (MESITA-7173).
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
 import { SYSTEM_PROMPT } from "../discovery/memo-prompt.ts";

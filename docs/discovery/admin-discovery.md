@@ -37,4 +37,4 @@ The admin always says **Inorganic lane**, never "ads lane"; the stored key stays
 
 ## Not here
 
-Family membership is Settings › Atlas ([Families](../families/README.md)); there are no family switches, every guest family is always on. The Create-on-open switches are Settings › Creation ([Creation](../creation/README.md)). Premier prices are Admin › Prices ([Pricing](../pricing/README.md)). The model the Chat Agent uses is Admin › Models. Per-caller limits on Google calls and Ask turns are Admin › Limits ([Admins](../admins/README.md)).
+Family membership is Settings › Places › Categories ([Families](../families/README.md)); there are no family switches, every guest family is always on. The Create-on-open switches are Settings › Places › Creation ([Creation](../creation/README.md)). Premier prices are Admin › Prices ([Pricing](../pricing/README.md)). The model the Chat Agent uses is Admin › Models. Per-caller limits on Google calls and Ask turns are Admin › Limits ([Admins](../admins/README.md)).

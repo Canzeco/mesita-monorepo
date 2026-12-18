@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { JUMP_BAR_CLASS } from "./classes";
 import { cn } from "./cn";
 
 // Page chrome (MESITA-3261, MESITA-3948). Server-safe: no hooks, no handlers.
@@ -44,6 +46,37 @@ export function PageHeader({
       </div>
       {right}
     </header>
+  );
+}
+
+/** A page's tabs, each its own address: the sub-menu row of `ConfigPageLayout`. */
+export function PageTabs({
+  label,
+  tabs,
+  current,
+}: {
+  /** Names the row for a screen reader. */
+  label: string;
+  tabs: readonly { href: string; label: string }[];
+  /** The `href` of the tab on screen. */
+  current: string;
+}) {
+  return (
+    <nav aria-label={label} className={`${JUMP_BAR_CLASS} z-20 flex flex-wrap gap-2`}>
+      {tabs.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={tab.href === current ? "page" : undefined}
+          className={cn(
+            "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold transition",
+            tab.href === current ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

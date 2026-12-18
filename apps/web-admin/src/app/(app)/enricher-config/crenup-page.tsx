@@ -1,7 +1,9 @@
-import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard, PageTabs } from "@/components/admin-ui";
 import { CREATION_FAQS, UPDATION_FAQS } from "./faqs";
 import { getAtlasSettings } from "./actions";
+import { PLACE_SETTINGS_TABS, PLACE_SETTINGS_TITLE } from "../families/nav";
 import { CrenupClient } from "./CrenupClient";
+import { CREATION_PARENT, UPRICH_PARENT } from "./nav";
 import type { CrenupView } from "./SectionStrip";
 import { type CrenupSettings } from "./crenup-guards";
 
@@ -44,9 +46,9 @@ const SETTINGS_FALLBACK: CrenupSettings = {
   enrichEveryViews: 300,
 };
 
-const TITLE: Record<CrenupView, string> = {
-  creation: "Creation",
-  uprich: "Updation",
+const HREF: Record<CrenupView, string> = {
+  creation: CREATION_PARENT.href,
+  uprich: UPRICH_PARENT.href,
 };
 
 // The template's one line under the title (docs/design/design-map-web-admin.md, config pages).
@@ -59,7 +61,11 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
   const settings = await getAtlasSettings();
 
   return (
-    <ConfigPageLayout title={TITLE[view]} description={DESCRIPTION[view]}>
+    <ConfigPageLayout
+      title={PLACE_SETTINGS_TITLE}
+      description={DESCRIPTION[view]}
+      subnav={<PageTabs label="Place settings" tabs={PLACE_SETTINGS_TABS} current={HREF[view]} />}
+    >
     <div>
     <CrenupClient
       view={view}

@@ -1,6 +1,6 @@
 "use client";
 
-// People › Managers' list (MESITA-7323): the search box and the people it
+// Objects › Managers' list (MESITA-7323): the search box and the people it
 // leaves. The list is whole, so the search runs here, as Consumers' does.
 
 import { useMemo, useState } from "react";

@@ -11,7 +11,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 /**
  * Who a1 rings for the place while testing (MESITA-4149, Pato: consultants
  * test on their own phones, "no quiero poner su número en la consola"):
- *   "number"  the test line typed in Admin › Configurations › Reservations
+ *   "number"  the test line typed in Admin › Settings › Reservations
  *   "guest"   the phone of the guest who made the reservation, so each tester
  *             plays the restaurant on their own phone
  * `enabled: false` is production: the place's real number.

@@ -1,5 +1,5 @@
 // A guest says a place closed (MESITA-7097). A report switches nothing off:
-// it lists the place in Admin › Reports and in Credit Lines › Closures, where
+// it lists the place in Admin › Reports and in Commerce › Closures, where
 // staff check, then close the place (admin_close_place answers its reports) or
 // answer "Still open" (resolveStillOpen, _shared/reports/reports.ts).
 

@@ -1,6 +1,6 @@
 "use client";
 
-// Logs › Refunds (MESITA-7133; its own Payouts page until MESITA-7316). Payouts › Referrals left with the program (MESITA-7269).
+// Tickets › Refunds (MESITA-7133; its own Payouts page until MESITA-7316). Payouts › Referrals left with the program (MESITA-7269).
 // What is ready comes first, with Pay on a row and on several; then every
 // other row in the section it stands in. The server says who can be paid, how
 // much and what each row allows; nothing here decides it.

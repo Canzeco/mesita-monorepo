@@ -25,7 +25,7 @@ export default async function PaymentsPage() {
   const [pricing, money, copy] = await Promise.all([getPricing(), getMoneyConfig(), getCheckoutCopy()]);
   // Settings only (MESITA-7316): the prices, the money rules and the legal
   // lines. The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
-  // are on Logs › Sales. The anchors (#money, #checkout-copy) are stable.
+  // are on Tickets › Sales. The anchors (#money, #checkout-copy) are stable.
   return (
     <ConfigPageLayout
         title="Prices"

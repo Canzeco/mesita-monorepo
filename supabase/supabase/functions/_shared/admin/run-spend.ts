@@ -1,4 +1,4 @@
-// What builds really cost (MESITA-7329), for Admin › Settings › Cost: the
+// What builds really cost (MESITA-7329), for Admin › Analysis › Cost: the
 // place_enrichment_runs rows Render closed in the last 30 days, summed. The
 // money is Render's own estimate (render/src/cost.ts): it leaves out Google
 // Places and the write's OpenAI calls. Read-only.

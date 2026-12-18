@@ -1,6 +1,6 @@
 "use server";
 
-// People › Consumers (MESITA-5386): a thin wrapper over admin-consumers-list
+// Objects › Consumers (MESITA-5386): a thin wrapper over admin-consumers-list
 // (every guest, closed accounts included).
 
 import { efInvoke } from "@/lib/supabase-ef";

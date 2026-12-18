@@ -10,7 +10,7 @@
 //   end                                 call 3   15 minutes later
 //                                       end
 //
-// The three numbers are Admin › Configurations › Reservations (`retry`):
+// The three numbers are Admin › Settings › Reservations (`retry`):
 // calls per reservation (3, `maxAttempts`), minutes between tries (15,
 // `betweenMinutes`) and minutes after opening (30, `afterOpeningMinutes`).
 // `maxAttempts` is the closed count; a place called while open gets one call

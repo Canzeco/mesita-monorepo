@@ -1,4 +1,4 @@
-// The models Mesita runs, for Admin › Settings › Creation › Models
+// The models Mesita runs, for Admin › Settings › Places › Creation › Models
 // (MESITA-7327). Read-only: each row is the value the serving code reads, so
 // the page never keeps a copy. The three stored ones (models_config) change
 // by SQL or a migration since the Models page left (MESITA-7319); the rest

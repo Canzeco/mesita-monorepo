@@ -240,7 +240,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
       <>
         <p>
           Every Fast Update saves the place&apos;s review count with the date. Those saved counts are the history
-          above; Fast Update runs on the views set on Settings › Updation.
+          above; Fast Update runs on the views set on Settings › Places › Updation.
         </p>
         <p>
           The score itself is never stored. It is worked out again every time a guest loads a feed, from the
