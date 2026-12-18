@@ -233,6 +233,11 @@
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again."
     },
+    "appBar": {
+      "title": "Mesita",
+      "line": "Reserve, pay and save",
+      "get": "Get the app"
+    },
     "appAsk": {
       "reserveTitle": "Reserve at {{place}} in the app",
       "reserveLine": "Tables at {{place}} are booked in the Mesita app.",
