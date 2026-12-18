@@ -1,14 +1,16 @@
 "use client";
 
-// Multiple Places (MESITA-7363): one card. On Mesita, On Google and Paste IDs
-// fill the same list; pick places; one bar holds the writes those places take.
+// Multiple Places (MESITA-7363): one card, one list, no tabs (MESITA-7371,
+// Pato: "put all in the same page"). The places on Mesita are always listed;
+// a Google search and pasted IDs add their places on top of the same list.
+// Pick places; one bar holds the writes those places take.
 // What a run costs is on Settings › Places › Creation and Updation.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
-  ChoicePill,
+  Collapsible,
   EmptyState,
   FileField,
   Notice,
@@ -27,7 +29,6 @@ import { GoogleForm, type GoogleQuery } from "./GoogleForm";
 import { MAX_GOOGLE_PLACE_IDS, parseGooglePlaceIds } from "./google-place-ids";
 import {
   filterGroups,
-  googleCsv,
   googleRow,
   listCsv,
   mesitaRow,
@@ -41,13 +42,7 @@ import { PlacesTable } from "./PlacesTable";
 import { placesWord, runPlaces, runSummary } from "./run-places";
 import { useCatalog } from "./use-catalog";
 
-export type Source = "mesita" | "google" | "paste";
-
-const SOURCES: { key: Source; label: string }[] = [
-  { key: "mesita", label: "On Mesita" },
-  { key: "google", label: "On Google" },
-  { key: "paste", label: "Paste IDs" },
-];
+type Source = "google" | "paste";
 
 const NONE: ReadonlySet<string> = new Set();
 const PASTE_WAIT_MS = 400;
@@ -76,9 +71,8 @@ function saveCsv(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-export function MultiplePlacesClient({ initialSource }: { initialSource: Source }) {
+export function MultiplePlacesClient({ openGoogle }: { /** `?find=google`: the Google fold starts open. */ openGoogle: boolean }) {
   const catalog = useCatalog();
-  const [source, setSource] = useState<Source>(initialSource);
   const [words, setWords] = useState("");
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -120,22 +114,31 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
     return m;
   }, [catalog.places, fresh]);
 
-  const rows: ListRow[] = useMemo(() => {
-    if (source === "google") return (google?.uniquePlaces ?? []).map((p) => googleRow(p, known.get(p.id) ?? null));
-    if (source === "paste") return pastedIds.map((id) => pastedRow(id, known.get(id) ?? null));
+  /** What Google and the paste brought, first; then every place on Mesita. */
+  const extras: ListRow[] = useMemo(() => {
+    const out = new Map<string, ListRow>();
+    for (const p of google?.uniquePlaces ?? []) out.set(p.id, googleRow(p, known.get(p.id) ?? null));
+    for (const id of pastedIds) if (!out.has(id)) out.set(id, pastedRow(id, known.get(id) ?? null));
+    return [...out.values()];
+  }, [google, pastedIds, known]);
+
+  const mesitaRows: ListRow[] = useMemo(() => {
     const inCatalog = new Set(catalog.places.map((p) => p.id));
+    const brought = new Set(extras.map((r) => r.key));
     return [
       ...catalog.places.map((p) => mesitaRow((p.google_place_id && known.get(p.google_place_id)) || p)),
       // A place a run just created, or one a search found, once the catalogue is in.
       ...(catalog.loading ? [] : [...fresh.values()].filter((p) => !inCatalog.has(p.id)).map(mesitaRow)),
-    ];
-  }, [source, google, pastedIds, known, fresh, catalog.places, catalog.loading]);
+    ].filter((r) => !brought.has(r.key));
+  }, [extras, known, fresh, catalog.places, catalog.loading]);
 
-  const groups = useMemo(() => (source === "mesita" ? filterGroups(rows) : []), [source, rows]);
-  // A place the last run wrote stays in view, whatever its new state is.
+  const rows = useMemo(() => [...extras, ...mesitaRows], [extras, mesitaRows]);
+  const groups = useMemo(() => filterGroups(mesitaRows), [mesitaRows]);
+  // What Google or the paste brought always shows; so does a place the last
+  // run wrote, whatever its new state is.
   const shown = useMemo(
-    () => (source === "mesita" ? rows.filter((r) => results[r.key] || rowMatches(r, filter, words)) : rows),
-    [source, rows, results, filter, words],
+    () => [...extras, ...mesitaRows.filter((r) => results[r.key] || rowMatches(r, filter, words))],
+    [extras, mesitaRows, results, filter, words],
   );
   const view = pageOf(shown, page);
   const pickedRows = useMemo(() => rows.filter((r) => picked.has(r.key)), [rows, picked]);
@@ -145,7 +148,7 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
   const nextPick = (waiting.length > 0 ? waiting : pickable).slice(0, MAX_GOOGLE_PLACE_IDS);
 
   const busy = running !== null;
-  const loading = source === "mesita" ? catalog.loading : source === "google" ? searching : looking;
+  const loading = catalog.loading || searching || looking;
 
   /** The list changed: nothing picked or reported about the old one holds. */
   function newList() {
@@ -262,104 +265,72 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
   const emptyQueries = google?.queries.filter((q) => q.error === null && q.places.length === 0) ?? [];
   const capped = !catalog.loading && catalog.total !== null && catalog.places.length < catalog.total;
 
-  const emptyText =
-    source === "google"
-      ? google
-        ? "No places found."
-        : "Search Google and the places show up here."
-      : source === "paste"
-        ? pasted.trim()
-          ? "No Google Place ID in that text."
-          : "Paste IDs and the places show up here."
-        : rows.length > 0
-          ? "No places match."
-          : "No places on Mesita.";
+  const emptyText = rows.length > 0 ? "No places match." : "No places on Mesita.";
 
   return (
     <section aria-label="Places" className={CARD_CLASS}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Where to look" className="flex flex-wrap gap-2">
-            {SOURCES.map((s) => (
-              <ChoicePill
-                key={s.key}
-                active={source === s.key}
-                disabled={busy}
-                onClick={() => {
-                  if (s.key === source) return;
-                  setSource(s.key);
-                  newList();
-                }}
-              >
-                {s.label}
-              </ChoicePill>
-            ))}
-          </div>
-          {source === "mesita" ? (
-            <>
-              <SearchField
-                aria-label="Find a place"
-                placeholder="Name, city, street or category"
-                value={words}
-                disabled={busy}
-                onChange={(v) => {
-                  setWords(v);
-                  newList();
-                }}
-                className="min-w-0 flex-1 basis-60"
-              />
-              <SelectField
-                aria-label="Filter by state"
-                value={filter}
-                disabled={busy}
-                onChange={(v) => {
-                  setFilter(v);
-                  newList();
-                }}
-                className="w-full sm:w-56"
-              >
-                <option value="">Any state</option>
-                {groups.map((g) => (
-                  <optgroup key={g.label} label={g.label}>
-                    {g.options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label} ({o.count})
-                      </option>
-                    ))}
-                  </optgroup>
+          <SearchField
+            aria-label="Find a place"
+            placeholder="Name, city, street or category"
+            value={words}
+            disabled={busy}
+            onChange={(v) => {
+              setWords(v);
+              newList();
+            }}
+            className="min-w-0 flex-1 basis-60"
+          />
+          <SelectField
+            aria-label="Filter by state"
+            value={filter}
+            disabled={busy}
+            onChange={(v) => {
+              setFilter(v);
+              newList();
+            }}
+            className="w-full sm:w-56"
+          >
+            <option value="">Any state</option>
+            {groups.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label} ({o.count})
+                  </option>
                 ))}
-              </SelectField>
-            </>
-          ) : null}
+              </optgroup>
+            ))}
+          </SelectField>
         </div>
 
-        {/* Hidden, not unmounted: a typed search survives a look at another source. */}
-        <div hidden={source !== "google"}>
-          <GoogleForm busy={busy || searching} searching={searching} onSearch={(q) => void search(q)} />
+        <div className="[&>details]:mt-0">
+          <Collapsible id="k-google" summary="Add from Google" defaultOpen={openGoogle}>
+            <div className="flex flex-col gap-4">
+              <GoogleForm busy={busy || searching} searching={searching} onSearch={(q) => void search(q)} />
+              <TextAreaField
+                label="Or paste Google Place IDs"
+                placeholder="One per line"
+                value={pasted}
+                onChange={paste}
+                disabled={busy}
+                spellCheck={false}
+                rows={3}
+              />
+              <FileField
+                label="Upload CSV or TXT"
+                accept=".csv,.txt,text/csv,text/plain"
+                disabled={busy}
+                onText={(text) => paste(pasted ? `${pasted}\n${text}` : text)}
+              />
+            </div>
+          </Collapsible>
         </div>
 
-        {source === "paste" ? (
-          <div className="flex flex-col gap-3">
-            <TextAreaField
-              label="Google Place IDs"
-              placeholder="One per line"
-              value={pasted}
-              onChange={paste}
-              disabled={busy}
-              spellCheck={false}
-              rows={4}
-            />
-            <FileField
-              label="Upload CSV or TXT"
-              accept=".csv,.txt,text/csv,text/plain"
-              disabled={busy}
-              onText={(text) => paste(pasted ? `${pasted}\n${text}` : text)}
-            />
-          </div>
-        ) : null}
-
-        {findError[source] ? <Notice>{findError[source]}</Notice> : null}
-        {source === "mesita" && catalog.error ? (
+        {findError.google ? <Notice>{findError.google}</Notice> : null}
+        {findError.paste ? <Notice>{findError.paste}</Notice> : null}
+        {catalog.error ? (
           <Notice tone="warning">
             <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1">
@@ -371,7 +342,7 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
             </div>
           </Notice>
         ) : null}
-        {source === "google" && failedQueries.length > 0 ? (
+        {failedQueries.length > 0 ? (
           <Notice>
             {failedQueries.map((q) => (
               <p key={q.query}>
@@ -380,12 +351,12 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
             ))}
           </Notice>
         ) : null}
-        {source === "google" && google?.mesitaLookupError ? (
+        {google?.mesitaLookupError ? (
           <Notice tone="warning">
             Couldn&apos;t check which places are already on Mesita: {google.mesitaLookupError}. Create skips the ones that are.
           </Notice>
         ) : null}
-        {source === "google" && google && (google.filteredOutCount > 0 || emptyQueries.length > 0) ? (
+        {google && (google.filteredOutCount > 0 || emptyQueries.length > 0) ? (
           <p className="text-muted-foreground text-xs">
             {[
               google.filteredOutCount > 0 ? `${google.filteredOutCount} removed by the place rules` : null,
@@ -401,7 +372,7 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
         {shown.length > 0 ? (
           <PlacesTable
             rows={view.rows}
-            lastHead={source === "google" ? "Google rating" : "Has"}
+            lastHead="Has"
             picked={picked}
             results={results}
             locked={busy}
@@ -442,8 +413,8 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
                   : view.pages > 1
                     ? `${view.from} to ${view.to} of ${view.total}`
                     : placesWord(view.total))}
-              {!summary && source === "mesita" && catalog.loading && shown.length > 0 ? ", loading more…" : ""}
-              {!summary && source === "mesita" && capped ? ` (${catalog.total} on Mesita, not all loaded)` : ""}
+              {!summary && catalog.loading && shown.length > 0 ? ", loading more…" : ""}
+              {!summary && capped ? ` (${catalog.total} on Mesita, not all loaded)` : ""}
             </span>
             {view.pages > 1 ? (
               <span className="flex gap-2">
@@ -479,17 +450,13 @@ export function MultiplePlacesClient({ initialSource }: { initialSource: Source 
                   <Button
                     tone="ghost"
                     size="sm"
-                    onClick={() =>
-                      source === "google" && google
-                        ? saveCsv("google-search", googleCsv(google))
-                        : saveCsv("places", listCsv(shown))
-                    }
+                    onClick={() => saveCsv("places", listCsv(shown))}
                   >
                     Download CSV
                   </Button>
                 </>
               ) : null}
-              {source === "mesita" && !catalog.loading ? (
+              {!catalog.loading ? (
                 <Button
                   tone="ghost"
                   size="sm"

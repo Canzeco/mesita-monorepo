@@ -21,30 +21,13 @@ export type Person = {
   places: Manager[];
 };
 
-/** Name and member number, then Email and Phone; long strings break, never widen the row. */
+/** Email, then phone: how to reach them. No name and no member number
+ *  (MESITA-7371, Pato: "don't ask about manager name. who cares"). */
 function PersonCell({ p }: { p: Person }) {
-  const lines = [
-    p.email ? { label: "Email", value: p.email } : null,
-    p.phone ? { label: "Phone", value: p.phone } : null,
-  ].filter((l): l is { label: string; value: string } => l !== null);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="min-w-0">
-        <p className="text-foreground font-semibold break-words">{p.name}</p>
-        {p.code ? <p className="type-label text-muted-foreground mt-0.5">#{p.code}</p> : null}
-      </div>
-      {lines.length > 0 ? (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
-          {lines.map((l) => (
-            <div key={l.label} className="contents">
-              <dt className="text-muted-foreground">{l.label}</dt>
-              <dd className="text-foreground min-w-0 [overflow-wrap:anywhere]">{l.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="text-muted-foreground text-sm">No email or phone.</p>
-      )}
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <p className="text-foreground font-semibold [overflow-wrap:anywhere]">{p.email ?? p.phone ?? "No email or phone"}</p>
+      {p.email && p.phone ? <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">{p.phone}</p> : null}
     </div>
   );
 }
@@ -76,23 +59,18 @@ function PlaceLines({ places }: { places: Manager[] }) {
   );
 }
 
-/** A person matches when their name, member number, email, phone or one of
- *  their places holds the words typed. */
+/** A person matches when their email, phone or one of their places holds the words typed. */
 function matches(p: Person, needle: string): boolean {
-  return [p.name, p.code, p.code?.replace("-", ""), p.email, p.phone, ...p.places.map((m) => m.place)]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
-    .includes(needle);
+  return [p.email, p.phone, ...p.places.map((m) => m.place)].filter(Boolean).join(" ").toLowerCase().includes(needle);
 }
 
 export function ManagersClient({ people }: { people: Person[] }) {
   const [q, setQ] = useState("");
-  const needle = q.trim().replace(/^[@#]/, "").trim().toLowerCase();
+  const needle = q.trim().toLowerCase();
   const shown = useMemo(() => (needle ? people.filter((p) => matches(p, needle)) : people), [people, needle]);
   return (
     <div className="mt-4 flex flex-col gap-4">
-      <SearchField label="Search" value={q} onChange={setQ} placeholder="Name, member number, email, phone or place" />
+      <SearchField label="Search" value={q} onChange={setQ} placeholder="Email, phone or place" />
       {shown.length === 0 ? (
         <EmptyState>{needle ? "No one matches that search." : "No one manages a place yet."}</EmptyState>
       ) : (

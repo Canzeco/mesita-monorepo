@@ -223,7 +223,7 @@ const ONE_WRITER: Record<string, string> = {
   app_config: "_shared/admin/write-config.ts",
   // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
   app_limit_takes: "_shared/core/limits.ts",
-  // MESITA-5736: Admin › Limits changes a limit's number or switches it.
+  // MESITA-5736: Admin › Etcetera changes a limit's number or switches it.
   app_limits: "_shared/admin/limits.ts",
   // MESITA-5855: one row per accepted sign-in text (its status moves by RPC).
   sign_in_sms_deliveries: "_shared/consumers/sign-in-code.ts",

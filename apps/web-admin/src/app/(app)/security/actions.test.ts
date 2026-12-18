@@ -52,7 +52,7 @@ beforeEach(() => {
   mockInvoke.mockReset();
 });
 
-describe("Security › Limits saves", () => {
+describe("Settings › Etcetera saves", () => {
   it("sends the key, the number and the stamp the page read, and the next read answers the new number", async () => {
     const state = server();
     const read = await listLimits();

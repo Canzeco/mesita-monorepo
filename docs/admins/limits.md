@@ -1,6 +1,6 @@
 # Limits
 
-Every rate limit the server enforces lives in one table, `app_limits`, and is set on Settings › Limits (`/security`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
+Every rate limit the server enforces lives in one table, `app_limits`, and is set on Settings › Etcetera (`/security`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
 
 ## How a limit works
 
@@ -21,7 +21,7 @@ Two calls racing for the last slot let exactly one through. A limit that is off,
 
 ## Every limit
 
-The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on Settings › Limits, not here.
+The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on Settings › Etcetera, not here.
 
 - **Voucher purchases per guest** (`voucher_buys_per_guest_day`, 24 hours, by account). `consumer-voucher-buy` takes one slot per purchase (by its request id) before Stripe is asked and gives it back when the tap opened no purchase. Refused: 429 `daily_limit` with `retry_at`; the phone says "You've reached the purchase limit for now. You can buy again at {time}." ("Try again later." with no time), in the guest's language. A take that cannot be asked refuses the buy.
 - **Pay Bill checkouts per guest** (`pay_bill_checkouts_per_guest_hour`, 1 hour, by guest). Taken inside `pay_bill_open` (`service-bill-open`: the waiter's scan or Send again) just before a new bill row; re-opening a running bill takes none, and a failed open gives its slot back. Refused: 429 `checkout_limit`; the waiter reads "This guest can't start another checkout right now. Try again later.", and for 2 minutes the guest's QR screen says they reached the hourly limit (read from the hits by `consumer-pay-code-get`). A per-place hourly cap stays in SQL.
@@ -50,7 +50,7 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 ## The page
 
-**Settings › Limits** is at `/security` (the route and `admin-security-list` keep the old name). Its cards:
+**Settings › Etcetera** is at `/security` (the route and `admin-security-list` keep the old name). It is the last Settings row and holds what has no page of its own (Pato, 2026-12-18, MESITA-7371); the page read Limits until then. Its cards:
 
 - **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes), an on/off switch that saves at once, and its hits in the last 24 hours and 7 days. A limit with no row reads "Not set up". A 409 shows a warning with Reload; flipping the switch keeps an unsaved number. No rule text is written into the page.
 - **Recent hits**: the last 50, with the limit, the time and the subject (shortened, full value on hover).

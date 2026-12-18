@@ -30,7 +30,7 @@
 //
 // Limited per caller (MESITA-5969): every call is a paid Google request, so
 // each one (a search, an anchor, a preview) first takes one slot of the limit
-// google_suggests_per_caller_hour (Admin › Limits), counted by the signed-in
+// google_suggests_per_caller_hour (Admin › Etcetera), counted by the signed-in
 // user's id or else by a keyed hash of the caller's address. Over it: 429
 // `google_over_query_limit` with `retry_at`, Google's own "try later" code,
 // which the bar shows as its plain error line; the hit is logged in

@@ -4,7 +4,7 @@ When someone phones Mesita's number, a3 (Inbound from Place) has to know who the
 
 ## First: the daily cap
 
-Anyone can ring the number, and every call costs ElevenLabs and Twilio minutes. So a3's very first step, `inbound_call_take` (Edge Function `agent-caller-identify` with `expect: "call"`), takes one slot of the limit `inbound_calls_per_caller_day` through `limit_take`. The number is set on Admin › Settings › Limits ([Admins](../admins/README.md)).
+Anyone can ring the number, and every call costs ElevenLabs and Twilio minutes. So a3's very first step, `inbound_call_take` (Edge Function `agent-caller-identify` with `expect: "call"`), takes one slot of the limit `inbound_calls_per_caller_day` through `limit_take`. The number is set on Admin › Settings › Etcetera ([Admins](../admins/README.md)).
 
 - **Whose count.** A keyed hash (`PHONE_HASH_KEY`) of the caller's last 10 digits and their day in Mexico City's zone, never the number in clear (`_shared/reservations/inbound-cap.ts`). The count starts over at midnight. A withheld or unreadable number shares one count, so hiding the number does not lift the cap.
 - **Over the cap** the tool answers 429 `capped` and the workflow's only way on is the `capped` step. a3 has already greeted (Twilio hands the call straight to ElevenLabs, so nothing of Mesita's runs before the greeting), then says «Por hoy ya no puedo atender más llamadas de este número. Por favor llame mañana. Hasta luego.» and hangs up, about ten seconds in all. The refusal is a row in `app_limit_hits`.

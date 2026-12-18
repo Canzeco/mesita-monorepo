@@ -23,7 +23,7 @@
 // phone, code not 4-10 digits) · 409 replayed webhook-id · 403 country not
 // allowed · 429 a limit · 422 / 502 Twilio refused (4xx) / failed.
 // MESITA-5758: every code first takes a slot of sign_in_codes_per_phone_hour
-// for the number it goes to (Admin › Limits); refused, no SMS and a 429
+// for the number it goes to (Admin › Etcetera); refused, no SMS and a 429
 // saying when to try again (_shared/consumers/sign-in-code.ts).
 // MESITA-6174: only allowed countries are texted, within a daily count for
 // everyone (sign_in_codes_per_day); a repeated webhook-id is refused.
