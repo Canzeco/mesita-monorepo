@@ -36,7 +36,8 @@ export function SettingsRow({
   external,
   onPress,
 }: {
-  icon: IconName;
+  /** Left out only where `mark` is given. */
+  icon?: IconName;
   /** A brand mark in the chip instead of `icon` (Share's channel rows,
    *  the deleted web guest app's CHANNEL_MARKS): only the mark carries colour. */
   mark?: ReactNode;
@@ -52,7 +53,7 @@ export function SettingsRow({
   const body = (
     <>
       <View style={[styles.chip, bare && styles.bare]}>
-        {mark ?? <Icon strokeWidth={2.25} name={icon} size={18} />}
+        {mark ?? (icon ? <Icon strokeWidth={2.25} name={icon} size={18} /> : null)}
       </View>
       <View style={styles.copy}>
         <View style={styles.title}>
