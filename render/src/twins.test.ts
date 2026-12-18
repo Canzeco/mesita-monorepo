@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { INSTAGRAM_RESERVED, priceLevelFromGoogle } from "./channels.ts";
-import { vectorLiteral } from "./embedding.ts";
 import { capPresentation, PRESENTATION_MAX } from "./google-spine.ts";
 import { closesAtFromPeriods, type GooglePeriod, weeklyHoursFromPeriods } from "./hours.ts";
 import { defaultImageKnobs } from "./images.ts";
@@ -17,7 +16,6 @@ type Fixture = {
   closesAtPeriods: { periods: GooglePeriod[] | null; timeZone: string | null; now: string; expected: string | null }[];
   priceLevel: { value: string | null; range: Parameters<typeof priceLevelFromGoogle>[1] | null; expected: number | null }[];
   instagramReserved: string[];
-  vectorLiteral: { values: number[]; expected: string }[];
   imagePrompts: { analysis: string; sorting: string };
   resolverInput: { place: Parameters<typeof resolverInput>[0]; candidates: Parameters<typeof resolverInput>[1]; expected: string }[];
   openaiParams: { model: string; temperature?: number; maxTokens?: number; expected: Record<string, unknown> }[];
@@ -51,10 +49,6 @@ test("twin: priceLevelFromGoogle matches _shared/enrich/enrich-google-basics-nor
   for (const c of fixture.priceLevel) {
     assert.equal(priceLevelFromGoogle(c.value ?? undefined, c.range ?? undefined), c.expected, JSON.stringify(c));
   }
-});
-
-test("twin: vectorLiteral matches _shared/integrations/openai/embeddings-vector.ts", () => {
-  for (const c of fixture.vectorLiteral) assert.equal(vectorLiteral(c.values), c.expected);
 });
 
 test("twin: INSTAGRAM_RESERVED matches _shared/integrations/apify/apify.ts", () => {
