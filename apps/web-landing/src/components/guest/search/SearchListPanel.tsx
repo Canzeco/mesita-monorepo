@@ -8,7 +8,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
-import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "./SearchListRow";
+import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow, SOCIAL_BOX, SOCIAL_ROW } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
@@ -83,7 +83,9 @@ export function SearchListPanel({
                     <span className="flex h-5 items-center"><Skeleton className="h-3 w-1/2 rounded" /></span>
                     <span className="flex h-5 items-center"><Skeleton className="h-3 w-2/5 rounded" /></span>
                   </span>
-                  <span className="flex h-5 items-center"><Skeleton className="h-3 w-full rounded" /></span>
+                  <span className={SOCIAL_ROW}>
+                    {[0, 1, 2].map((n) => <Skeleton key={n} className={SOCIAL_BOX} />)}
+                  </span>
                 </span>
                 <SearchRowButtonsSkeleton className={CARD_FOOT} />
               </li>
