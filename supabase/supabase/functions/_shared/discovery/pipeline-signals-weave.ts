@@ -1,94 +1,55 @@
-// Home's order (MESITA-4454, MESITA-4517, MESITA-5170): the weave of a feed's
-// lanes, the keyed shuffle, the cut on a weave boundary and the two rank
+// The order's parts (MESITA-4454, MESITA-5170, MESITA-7432; feed-order.ts puts
+// them together): the weave of Premier slots, the keyed shuffle, the cut on a weave boundary and the two rank
 // modes. Split from pipeline-signals.ts (MESITA-7049).
 
 // ── The weave and the shuffle (MESITA-4454) ─────────────────────────────────
 
-/** One organic lane of a feed (MESITA-4517): its ranked ids and how many
- *  places it gives each weave. `key` names the lane (a recipe row). */
-type WeaveLane = { key: string; ids: readonly string[]; batch: number };
-
 /**
- * THE WEAVE (MESITA-4517, MESITA-4548): a feed is its lanes' batches, round
- * after round. Each round takes the next `batch` unseen ids of every organic
- * lane, in lane order (an earlier lane claims a shared place first), and
- * interleaves them one from each lane. Then ad slots go in: one after every
- * `adEvery` organic places, drawn round-robin from the feed's Inorganic
- * lanes, each giving at most its batch per round. A place appears once.
- * Rounds repeat until no organic lane has an unseen id left. `weaves` holds
- * each round's length: the first is Home's first screen and the shuffle's
- * pool. `laneOf` names the lane every id took.
+ * THE WEAVE (MESITA-7432): regular places best first, and one Premier slot
+ * after every `every` of them. The slot goes to the best unseen place by
+ * score × Premier when that place is Premier; when a regular place wins it,
+ * the slot holds the next regular place, so no page is short. A place appears
+ * once. `every` 0 = no slots. `weaves` cuts the order in pages of `batch`,
+ * slots included; the last one is shorter.
  */
-export function weaveLanes(
-  organic: readonly WeaveLane[],
-  inorganic: WeaveLane | readonly WeaveLane[] | null,
-  adEvery: number,
-): { order: string[]; adIds: string[]; laneOf: Record<string, string>; weaves: number[] } {
-  const every = Number.isFinite(adEvery) ? Math.floor(adEvery) : 0;
-  const ads = inorganic === null ? [] : Array.isArray(inorganic) ? inorganic : [inorganic as WeaveLane];
+export function weaveFeed(
+  regular: readonly string[],
+  slotted: readonly string[],
+  premier: ReadonlySet<string>,
+  every: number,
+  batch: number,
+): { order: string[]; adIds: string[]; weaves: number[] } {
+  const n = Number.isFinite(every) ? Math.floor(every) : 0;
+  const size = Number.isFinite(batch) && batch >= 1 ? Math.floor(batch) : 1;
   const seen = new Set<string>();
   const order: string[] = [];
   const adIds: string[] = [];
-  const laneOf: Record<string, string> = {};
-  const weaves: number[] = [];
-  const at = organic.map(() => 0);
-  const adAt = ads.map(() => 0);
-  let nextAdLane = 0;
-  const batchOf = (n: number) => (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1);
+  let at = 0;
+  let adAt = 0;
+  let sinceSlot = 0;
   for (;;) {
-    // Each lane's next batch, claimed in lane order.
-    const batches = organic.map((lane, li) => {
-      const out: string[] = [];
-      const want = batchOf(lane.batch);
-      while (out.length < want && at[li] < lane.ids.length) {
-        const id = lane.ids[at[li]++];
-        if (seen.has(id)) continue;
-        seen.add(id);
-        laneOf[id] = lane.key;
-        out.push(id);
+    if (n > 0 && sinceSlot >= n) {
+      sinceSlot = 0;
+      while (adAt < slotted.length && seen.has(slotted[adAt])) adAt++;
+      const best = slotted[adAt];
+      if (best !== undefined && premier.has(best)) {
+        seen.add(best);
+        order.push(best);
+        adIds.push(best);
+        continue;
       }
-      return out;
-    });
-    const chunk: string[] = [];
-    for (let i = 0; batches.some((b) => i < b.length); i++) {
-      for (const b of batches) if (i < b.length) chunk.push(b[i]);
+      // A regular place won the slot: it is the next regular place.
+      sinceSlot = -1;
     }
-    if (chunk.length === 0) break;
-    const start = order.length;
-    const quota = ads.map((l) => batchOf(l.batch));
-    // The next unseen Premier id, round-robin over lanes with quota left.
-    const nextAd = (): string | null => {
-      for (let tries = 0; tries < ads.length; tries++) {
-        const li = (nextAdLane + tries) % ads.length;
-        if (quota[li] <= 0) continue;
-        while (adAt[li] < ads[li].ids.length) {
-          const id = ads[li].ids[adAt[li]++];
-          if (seen.has(id)) continue;
-          seen.add(id);
-          laneOf[id] = ads[li].key;
-          quota[li]--;
-          nextAdLane = (li + 1) % ads.length;
-          return id;
-        }
-      }
-      return null;
-    };
-    let sinceAd = 0;
-    for (const id of chunk) {
-      order.push(id);
-      sinceAd++;
-      if (ads.length > 0 && every > 0 && sinceAd >= every) {
-        sinceAd = 0;
-        const ad = nextAd();
-        if (ad !== null) {
-          order.push(ad);
-          adIds.push(ad);
-        }
-      }
-    }
-    weaves.push(order.length - start);
+    while (at < regular.length && seen.has(regular[at])) at++;
+    if (at >= regular.length) break;
+    seen.add(regular[at]);
+    order.push(regular[at]);
+    sinceSlot++;
   }
-  return { order, adIds, laneOf, weaves };
+  const weaves: number[] = [];
+  for (let i = 0; i < order.length; i += size) weaves.push(Math.min(size, order.length - i));
+  return { order, adIds, weaves };
 }
 
 /** A keyed uniform in (0, 1) from (seed, id): FNV-1a over the id, mixed
@@ -136,78 +97,42 @@ export function cutAndShuffle(
   return [...shuffled, ...tail];
 }
 
-/** How many leading weaves form the first-screen pool per feed (MESITA-5170):
- *  Nearby stays near (its own first weave), Popular reaches deeper. */
-export const POOL_WEAVES = { nearby: 1, popular: 3 } as const;
-
-/** Salt for the Premier rotation, so it is not tied to the organic draw. */
+/** Salt for the Premier slots, so their draw is not tied to the regular one. */
 const AD_SALT = 0x9e3779b9;
 
 /**
  * A NEW FEED ON EVERY RELOAD (MESITA-5170, Pato: "after each new RELOAD, a
- * new feed must be generated"). The woven order is cut into its weaves; ad
- * slots (ids in `adSlot`) never move, so the "one ad after every N organic
- * places" spacing holds on every page.
- *
- *  - The POOL (the first `poolWeaves` weaves): its organic ids are split into
- *    places this guest has not been shown, then those in `seen`; each group is
- *    shuffled by the feed's Temperature, keyed by its rank inside the group;
- *    the result fills the pool's organic positions in order. So a reload
- *    brings places new to this guest onto the first screen. The Premier ids
- *    in the pool's ad slots are permuted uniformly (salted seed), so the same
- *    ad does not sit in the same slot on every reload.
- *  - Every weave after the pool: its organic ids are shuffled in place.
- *
- * T ≤ 0: no shuffle and no ad rotation; seen places still go last. Ids and
- * weave lengths are preserved exactly.
+ * new feed must be generated"). Each page is shuffled in place by Temperature:
+ * its regular places among the regular positions, its Premier places among the
+ * Premier slots, so the spacing holds. On the first page the places in `seen`
+ * go last, whatever the Temperature. Temperature 0 = no shuffle.
  */
 export function shuffleWeaves(args: {
   order: readonly string[];
   weaves: readonly number[];
   adSlot: ReadonlySet<string>;
   seen: ReadonlySet<string>;
-  poolWeaves: number;
   temperature: number;
   seed: number;
 }): string[] {
   const { order, adSlot, seen, temperature, seed } = args;
   const out = [...order];
-  const hot = Number.isFinite(temperature) && temperature > 0;
-  // Weave boundaries; a remainder past the listed weaves is its own weave.
-  const bounds: Array<[number, number]> = [];
-  let at = 0;
-  for (const len of args.weaves) {
-    const end = Math.min(order.length, at + Math.max(0, Math.floor(len)));
-    if (end > at) bounds.push([at, end]);
-    at = end;
-  }
-  if (at < order.length) bounds.push([at, order.length]);
-  const fill = (positions: number[], ids: string[]) => positions.forEach((p, i) => (out[p] = ids[i]));
-  const shuffled = (ids: string[]) => (hot ? cutAndShuffle(ids, ids.length, temperature, seed) : ids);
-  const poolCount = Math.max(1, Math.floor(args.poolWeaves));
-  const poolEnd = bounds[Math.min(poolCount, bounds.length) - 1]?.[1] ?? 0;
-  // The pool.
-  const organicPos: number[] = [];
-  const adPos: number[] = [];
-  for (let p = 0; p < poolEnd; p++) (adSlot.has(order[p]) ? adPos : organicPos).push(p);
-  const organic = organicPos.map((p) => order[p]);
-  fill(organicPos, [
-    ...shuffled(organic.filter((id) => !seen.has(id))),
-    ...shuffled(organic.filter((id) => seen.has(id))),
-  ]);
-  if (hot && adPos.length > 1) {
-    const salt = (seed ^ AD_SALT) >>> 0;
-    const ads = adPos
-      .map((p) => order[p])
-      .sort((a, b) => keyedUniform(salt, a) - keyedUniform(salt, b) || (a < b ? -1 : a > b ? 1 : 0));
-    fill(adPos, ads);
-  }
-  // Every weave after the pool.
-  for (const [start, end] of bounds) {
-    if (start < poolEnd) continue;
-    const pos: number[] = [];
-    for (let p = start; p < end; p++) if (!adSlot.has(order[p])) pos.push(p);
-    fill(pos, shuffled(pos.map((p) => order[p])));
+  const salt = (seed ^ AD_SALT) >>> 0;
+  let start = 0;
+  // A remainder past the listed weaves is its own page.
+  for (const len of [...args.weaves, order.length]) {
+    const end = Math.min(order.length, start + Math.max(0, Math.floor(len)));
+    const regular: number[] = [];
+    const slots: number[] = [];
+    for (let p = start; p < end; p++) (adSlot.has(order[p]) ? slots : regular).push(p);
+    const groups = start === 0
+      ? [regular.filter((p) => !seen.has(order[p])), regular.filter((p) => seen.has(order[p]))]
+      : [regular];
+    const ids = groups.flatMap((g) => cutAndShuffle(g.map((p) => order[p]), g.length, temperature, seed));
+    regular.forEach((p, i) => (out[p] = ids[i]));
+    const ads = cutAndShuffle(slots.map((p) => order[p]), slots.length, temperature, salt);
+    slots.forEach((p, i) => (out[p] = ads[i]));
+    start = end;
   }
   return out;
 }
@@ -232,8 +157,8 @@ export function cutAtWeave(
   return { order: order.slice(0, total), weaves: kept };
 }
 
-/** The two questions Home asks (Nearby · Popular, MESITA-5176); a family
- *  narrows either. "family" is gone (MESITA-5181, Pato: "remove older. it
+/** What a phone or the guest web may ask on the wire. Both read the one Home
+ *  feed, `proximity` (MESITA-7432). "family" is gone (MESITA-5181, Pato: "remove older. it
  *  doesn't matter if phone breaks for the moment"): an old build asking it
  *  gets a 400. */
 const RANK_MODES = ["nearby", "popular"] as const;

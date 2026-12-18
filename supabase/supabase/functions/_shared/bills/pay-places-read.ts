@@ -10,18 +10,26 @@ import { guestSell } from "../wallet/vouchers.ts";
 import { type AdminOffKey, type PaymentKey, type PaymentSettings, SELLING_VOUCHER_KEYS, SETTINGS_COLUMNS, settingsFromRow } from "../business/payments-settings.ts";
 import { listRowMoney, NO_LIST_ROW_OFFERS, withVouchersUpTo } from "../business/payments-list-row.ts";
 import { type PayBillOffBy, payBillOffBy } from "./pay-bill-refusals.ts";
-import { checkoutOk, type Coords, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
+import { checkoutOk, type Coords, type DoorScore, matchingName, orderForDoor, PAID_RECENT_HOURS, pageOf, type PayDoor, type PayPlaceInput, payPlaces } from "./pay-places.ts";
 import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";
-import { laneBatch, mixFor, recipeRow } from "../discovery/discovery-recipes.ts";
+import { feedRecipe, feedRow } from "../discovery/discovery-feed-params.ts";
+import { daySeed } from "../discovery/feed-order.ts";
+import { mesitaCandidate } from "../discovery/area-pool-shape.ts";
+import { KNOWN_FAMILY_SLUGS } from "../discovery/area-read.ts";
+import { fetchGrowthTerms } from "../discovery/review-growth.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { commercePoints, paymentLaneScore } from "../discovery/pipeline-signals-score.ts";
+import { commercePoints, recipeScore } from "../discovery/pipeline-signals-score.ts";
 import { premierFactorOf, premierRankOf } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
 
 const PROFILE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng, boost_tier";
+
+/** What Google, Foursquare and Timing score: read only when the door's row has
+ *  one of them on. */
+const SIGNAL_COLUMNS = "id, lng, family_keys, google_stars_overall, google_review_count, foursquare_popularity, hours, timezone, visiting_hours";
 
 type ProfileRow = {
   id: string;
@@ -67,16 +75,12 @@ export async function listPayPlaces(
 
   // The guest's credit per place, and every account that charges in this
   // universe (the card places; few for a long time, so one read).
-  // The Paypage lane's batch (MESITA-5263); a failed read answers the
-  // defaults (loadDiscoveryConfig never throws), so Pay still lists.
-  // MESITA-5312: each page its own lane; no door reads Pay Bill's.
-  // MESITA-6911: the same row scores the door's order, with the Premier
-  // multiplier of the mix; bids earn their point only while the flag is on.
-  const lanePromise = loadDiscoveryConfig(admin).then((cfg) => {
-    const recipe = recipeRow(door ?? "pay", cfg);
-    return { recipe, batch: laneBatch(recipe), premierMultiplier: mixFor(cfg).premierMultiplier };
-  });
-  const batchPromise = lanePromise.then((l) => l.batch);
+  // The door's row of the feed table (MESITA-7432): its numbers and its
+  // batch; no door reads Pay Bill's. A failed read answers the defaults
+  // (loadDiscoveryConfig never throws), so Pay still lists. Bids earn their
+  // point only while the flag is on.
+  const cfgPromise = loadDiscoveryConfig(admin);
+  const batchPromise = cfgPromise.then((cfg) => feedRow(door ?? "pay", cfg).batch);
   const bidsFlagPromise = door ? flagOn(admin, "bids").catch(() => false) : Promise.resolve(false);
   // WAVE 1 (MESITA-5504: these ran one after another): everything that
   // needs only the guest. Every active place (MESITA-4986: All places is
@@ -192,19 +196,38 @@ export async function listPayPlaces(
   });
   // ONE PAGE (MESITA-5312): with a door, only this batch goes on to the
   // offer reads and the answer.
-  const { recipe, batch, premierMultiplier } = await lanePromise;
-  // THE LANE'S SCORE (MESITA-6911): Premier × Commerce × Proximity.
-  const scores = new Map<string, number>();
+  const batch = await batchPromise;
+  let listed = all;
+  let next_offset: number | null = null;
   if (door) {
+    const cfg = await cfgPromise;
+    const row = feedRow(door, cfg);
+    const regular = feedRecipe(door, "regular", cfg);
+    const slot = feedRecipe(door, "premier", cfg);
+    const signals = new Map<string, Record<string, unknown>>();
+    const [signalRes, growth] = await Promise.all([
+      row.google > 0 || row.foursquare > 0 || row.timing > 0
+        ? readIn<Record<string, unknown>>(ids, (some) => readPlaces(admin, SIGNAL_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: Record<string, unknown>[] | null; error: { message: string } | null }>)
+        : null,
+      row.google > 0
+        ? fetchGrowthTerms((args) => admin.rpc("discovery_growth_bases", args), cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS)
+        : undefined,
+    ]);
+    if (signalRes?.error) return fail("signals", signalRes.error);
+    for (const r of signalRes?.rows ?? []) signals.set(String(r.id), r);
+    const scores = new Map<string, DoorScore>();
     for (const p of all) {
-      scores.set(p.place_id, paymentLaneScore({
-        points: points.get(p.place_id) ?? 0,
-        premierFactor: premierFactorOf(premierRankOf(p.marks.tier ?? 0), premierMultiplier),
-        distanceKm: p.distance_m === null ? null : p.distance_m / 1000,
-      }, input.coords !== null, recipe));
+      const rank = premierRankOf(p.marks.tier ?? 0);
+      const candidate = { ...mesitaCandidate(signals.get(p.place_id) ?? {}), offerPoints: points.get(p.place_id) ?? 0 };
+      const km = p.distance_m === null ? null : p.distance_m / 1000;
+      const score = (recipe: typeof regular) =>
+        recipeScore(candidate, km, input.coords !== null, premierFactorOf(rank, row.premier), recipe, { term: growth?.get(p.place_id) }).final;
+      scores.set(p.place_id, { regular: score(regular), slot: score(slot), premier: rank > 0 });
     }
+    // The pages are asked one by one with no seed: the guest's own, for the day.
+    const ordered = orderForDoor(matchingName(all, query), scores, door, row, daySeed(userId));
+    ({ page: listed, next_offset } = pageOf(ordered, offset, batch));
   }
-  const { page: listed, next_offset } = door ? pageOf(orderForDoor(matchingName(all, query), scores, door), offset, batch) : { page: all, next_offset: null };
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.

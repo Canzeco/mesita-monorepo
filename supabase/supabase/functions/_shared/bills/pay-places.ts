@@ -21,13 +21,15 @@
 // `outside_ok`, which older clients still read. Pay Bill's list shows every
 // place, the ones with checkout first (orderForDoor, MESITA-7257).
 //
-// THE SCORE (MESITA-6911): a door's page is ordered by its lane's score,
-// Premier × Payments × Proximity, after the places the guest holds credit at
+// THE SCORE (MESITA-6911, MESITA-7432): a door's page is ordered by its row of
+// the feed table, Credits or Pay, after the places the guest holds credit at
 // (orderForDoor; docs/discovery/lanes-and-feeds.md).
 //
 // The tunables live here, one file for the server side; the client's twins
 // (the 3-decimal rounding, the 12-hour "Paid" line) live in PayPage.
 
+import type { FeedParams } from "../discovery/discovery-feed-params.ts";
+import { orderFeed } from "../discovery/feed-order.ts";
 import type { PayBillOffBy } from "./pay-bill-refusals.ts";
 
 /** Outside places listed past this many: only those within NEAR_RADIUS_M. */
@@ -199,19 +201,38 @@ export function matchingName<T extends { name: string | null }>(list: T[], q: st
   return q ? list.filter((p) => (p.name ?? "").toLowerCase().includes(q)) : list;
 }
 
-/** THE DOOR'S ORDER (MESITA-5207; scored since MESITA-6911). Pay Bill puts the
- *  places that can take a bill before the ones that cannot (MESITA-7257). Then
- *  the lead: the places this guest already holds credit at. Then the lane's
- *  score, highest first (`scores`: Premier × Payments × Proximity,
- *  `paymentLaneScore`; a place with none reads 0). Ties keep the list's own
- *  order (nearest, then by name). Stable. */
-export function orderForDoor(list: PayPlace[], scores: ReadonlyMap<string, number>, door: PayDoor): PayPlace[] {
-  const off = (p: PayPlace) => (door === "pay" && !p.checkout_ok ? 1 : 0);
-  const lead = (p: PayPlace) => (p.available_cents > 0 ? 0 : 1);
-  const score = (p: PayPlace) => scores.get(p.place_id) ?? 0;
-  return list.map((p, i) => ({ p, i }))
-    .sort((a, b) => off(a.p) - off(b.p) || lead(a.p) - lead(b.p) || score(b.p) - score(a.p) || a.i - b.i)
-    .map(({ p }) => p);
+/** A place's two scores on a door: as a regular place, and in a Premier slot. */
+export type DoorScore = { regular: number; slot: number; premier: boolean };
+
+/** THE DOOR'S ORDER (MESITA-5207, MESITA-6911, MESITA-7432). Groups, in
+ *  turn: the places this guest already holds credit at, then the rest; and on
+ *  Pay Bill both before the places that cannot take a bill (MESITA-7257).
+ *  Each group is ordered by the door's row like every other feed
+ *  (`orderFeed`): the score, the Premier slots, the shuffle. A place with no
+ *  score reads 0; ties keep the list's own order (nearest, then by name). */
+export function orderForDoor(
+  list: PayPlace[],
+  scores: ReadonlyMap<string, DoorScore>,
+  door: PayDoor,
+  row: FeedParams,
+  seed: number,
+): PayPlace[] {
+  const groupOf = (p: PayPlace) => (door === "pay" && !p.checkout_ok ? 2 : 0) + (p.available_cents > 0 ? 0 : 1);
+  return [0, 1, 2, 3].flatMap((g) => {
+    const group = list.filter((p) => groupOf(p) === g);
+    const by = (key: "regular" | "slot") =>
+      [...group].sort((a, b) => (scores.get(b.place_id)?.[key] ?? 0) - (scores.get(a.place_id)?.[key] ?? 0)).map((p) => p.place_id);
+    const { order } = orderFeed({
+      feed: door,
+      row,
+      regular: by("regular"),
+      slotted: by("slot"),
+      premier: new Set(group.filter((p) => scores.get(p.place_id)?.premier).map((p) => p.place_id)),
+      seed,
+    });
+    const byId = new Map(group.map((p) => [p.place_id, p]));
+    return order.map((id) => byId.get(id)!);
+  });
 }
 
 /** One page: `batch` places from `offset`, and where the next page starts

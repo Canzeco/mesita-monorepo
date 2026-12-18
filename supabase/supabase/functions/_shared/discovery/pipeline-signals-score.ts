@@ -1,4 +1,4 @@
-// Discovery ranking v2 (MESITA-4454): the recipe bounds, the Recipe row and
+// Discovery's ranking (MESITA-4454, MESITA-7432): the Recipe's numbers and
 // the score that multiplies the signals into one number. Split from
 // pipeline-signals.ts (MESITA-7049), which keeps Proximity, Popularity and
 // Description.
@@ -10,28 +10,22 @@ import {
   type GrowthTerm,
 } from "./review-growth.ts";
 
-// ── Discovery ranking v2 (MESITA-4454): one formula, two lanes, three modes ──
+// ── One formula for every feed (MESITA-4454, MESITA-7432) ────────────────────
 //
-//   Score     = Premier boost × Popularity × Proximity × Commerce × Timing
-//   Popularity = Google popularity × Foursquare boost
-//   Google popularity = (((1 − w) × stars × reviews + w × growthBase) × stars^(StarsExp − 1)) ^ GoogleExp
-//   Foursquare boost = 1 + raw ^ exponent   (missing or 0 raw → 1×; exponent 0 → 2×)
-//   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp)   (Map: none)
-//   Commerce = (1 + commerce points) ^ CommerceExp;  Timing = max(0.01, Rush) ^ TimingExp
-//   premierFactor = 1 with no plan, `params.mix.premierMultiplier` (default 2)
-//   for Premier, at least 3 for an old Max (premierFactorOf, premier/boost.ts);
-//   premierBoost = premierFactor ^ PremierExp
-//   w = 0 with no usable review history, so a cold place is (stars × reviews) ^ GoogleExp
+//   Score     = Proximity × Timing × Google × Foursquare × Commerce
+//   Proximity = 1 ÷ (1 + (distance ÷ half distance) ^ exp)
+//   Timing    = max(0.01, Rush) ^ exp
+//   Google    = (((1 − w) × stars × reviews + w × growthBase) × stars) ^ exp
+//   Foursquare = 1 + raw ^ exp        (missing or 0 raw → 1×)
+//   Commerce  = (1 + commerce points) ^ exp
+//   A Premier slot multiplies by the feed's Premier number (premierExp 1).
+//   w = 0 with no usable review history
 //
-// Every number is a recipe row (`params.recipes`, discovery-recipes.ts); the
-// SQL copy is `catalog_rank_lanes` (pinned by catalog_rank_lanes.test.sql on
-// the same hand values as pipeline-signals.test.ts).
-
-/** The Google Stars exponent (MESITA-6911; was the outer Stars exponent of
- *  MESITA-5510): the power of stars inside Google's base, stars^S × reviews.
- *  2 on every lane (Pato: "squared is enough"); 0 leaves stars out. */
-export const STARS_EXP_MIN = 0;
-export const STARS_EXP_MAX = 5;
+// EXPONENT 0 TURNS A FACTOR OFF: it reads 1 for every place, whatever the
+// place has or lacks. The numbers are the feed's row (`params.feeds`,
+// discovery-feed-params.ts); the SQL copies are `catalog_rank_lanes` and
+// `map_rank_lanes`, pinned by catalog_rank_lanes.test.sql on the same hand
+// values as pipeline-signals.test.ts.
 
 /** THE GOOGLE STARS FACTOR (MESITA-6911): stars act only inside Google.
  *  Google's base is stars × reviews (establishedBase, the growth cohort's
@@ -50,50 +44,14 @@ export function googleStarsFactor(
   return Math.pow(Math.min(5, rating), e - 1);
 }
 
-/** Recipe bounds (DX-a, Names: never "root"). Half distance and Distance
- *  exponent are Proximity's own (above). */
-/** 0 since MESITA-5172 (Pato): Google ignored, every place 1. */
-export const GOOGLE_EXP_MIN = 0;
-export const GOOGLE_EXP_MAX = 1;
-export const PREMIER_EXP_MIN = 0;
-export const PREMIER_EXP_MAX = 2;
-/** Commerce exponent (MESITA-5030; Payments exponent until MESITA-7373; the stored key stays `offersExp`). 0 means
- *  the multiplier is 1. Up to 10 since MESITA-6911 (Pato: "very strong"). */
-export const OFFERS_EXP_MIN = 0;
-export const OFFERS_EXP_MAX = 10;
-/** Timing exponent (MESITA-5250, MESITA-5364, MESITA-5421): Timing = R^exp,
- *  R the place's Rush now (local-time.ts availability: five periods from this
- *  hour, an average hour = 1). 0 = off. Nearby 4 (MESITA-6218), Popular and the Map 0.5. */
-export const TIMING_EXP_MIN = 0;
-export const TIMING_EXP_MAX = 10;
-export const TIMING_EXP_DEFAULT = 0;
 /** R when a place has no hours: closed (Pato, 2026-12-01, MESITA-5318: "if no
  *  google hours, just leave it as always closed"). */
 const TIMING_UNKNOWN_X = 0;
 /** The least R Timing reads, so a place with no hours ranks last by its other
  *  signals instead of scoring 0. Every place with a Rush table reads above it. */
 export const TIMING_FLOOR = 0.01;
-/** Foursquare boost: 1 + raw^exponent (the factor was always 1 and is gone,
- *  MESITA-6210). Exponent 0 is raw^0, so any present score is 2×. */
-export const FOURSQUARE_EXPONENT_MIN = 0;
-export const FOURSQUARE_EXPONENT_MAX = 40;
-const FOURSQUARE_EXPONENT_DEFAULT = 20;
-/** The mix: per-mode Temperature (the shuffle's) and the ad cadence. No ad
- *  floor since MESITA-5029. */
-export const MIX_TEMPERATURE_MIN = 0;
-export const MIX_TEMPERATURE_MAX = 5;
-export const AD_EVERY_MIN = 0;
-export const AD_EVERY_MAX = 10;
-/** Premier's rank multiplier (MESITA-6694): the premierFactor a Premier
- *  place (tier 1) earns, before the lane's Premier exponent. Pato sets it in
- *  Admin › Discovery › Feeds; 2 is the factor Pro had (MESITA-5150), so the
- *  default changes nothing. 1 = Premier ranks like no plan. */
-export const PREMIER_MULTIPLIER_MIN = 1;
-export const PREMIER_MULTIPLIER_MAX = 10;
-export const PREMIER_MULTIPLIER_DEFAULT = 2;
 
-/** One recipe row. `halfKm` and `distanceExp` are null on the Map's rows
- *  (no Proximity there); `premierExp` is 0 on every Organic row. */
+/** One score's numbers (`feedRecipe`). A null `halfKm` is no Proximity. */
 export type Recipe = {
   halfKm: number | null;
   distanceExp: number | null;
@@ -104,16 +62,12 @@ export type Recipe = {
   starsExp?: number;
   /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
+  /** 1 for a Premier slot's pick, else 0. */
   premierExp: number;
-  /** The Commerce exponent: 0 means Commerce is 1. Above 0, (1 + commerce
-   *  points) raised to this. */
+  /** The Commerce exponent: (1 + commerce points) ^ this. */
   offersExp: number;
-  /** Timing exponent (MESITA-5250): score × max(0.01, Rush)^this. 0 = off.
-   *  Absent on an old literal = 0. */
+  /** Timing exponent (MESITA-5250): max(0.01, Rush) ^ this. Absent = 0. */
   timingExp?: number;
-  /** A Catalog lane's batch (MESITA-4517): how many places it gives each
-   *  weave. Null on the Map's rows; absent on a caller's literal = 10. */
-  batch?: number | null;
 };
 
 /**
@@ -128,6 +82,8 @@ export function googlePopularity(
   term?: GrowthTerm,
   starsExp?: number | null,
 ): number {
+  // Off: every place reads 1, one with no reviews included (MESITA-7432).
+  if (googleExp === 0) return 1;
   const mix = blendPopularity(establishedBase(candidate.rating, candidate.reviewCount), term);
   if (!(mix > 0)) return 0;
   // MESITA-6911: ((1 − w) × stars^S × reviews + w × stars^(S−1) × growth).
@@ -139,19 +95,16 @@ export function googlePopularity(
 
 /**
  * 1 + raw^exponent. A missing score or a measured 0 is exactly 1×. Raw is
- * Foursquare's 0–1 popularity; values outside that clip. Exponent 0 is
- * raw^0 = 1, so any present score is 2×. A missing exponent falls back to the
- * default. A negative one is 1×.
+ * Foursquare's 0–1 popularity; values outside that clip. Exponent 0 is off,
+ * 1× (MESITA-7432; it was 2×), and so is a missing or negative one.
  */
 export function foursquareBoost(
   raw: number | null | undefined,
   exponent: number,
 ): number {
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) return 1;
-  const e = Number.isFinite(exponent) ? exponent : FOURSQUARE_EXPONENT_DEFAULT;
-  if (e < 0) return 1;
-  const clipped = Math.min(1, Math.max(0, raw));
-  return 1 + Math.pow(clipped, e);
+  if (!(Number.isFinite(exponent) && exponent > 0)) return 1;
+  return 1 + Math.pow(Math.min(1, raw), exponent);
 }
 
 /** premierFactor ^ PremierExp: 1 whenever the exponent is 0. */
@@ -181,25 +134,6 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
   return Math.pow(1 + p, e);
 }
 
-/** THE PAYMENT LANES' SCORE (MESITA-6911): Premier × Commerce × Proximity,
- *  for Buy Credits Inorganic and Pay Bill Inorganic. Google, Stars,
- *  Foursquare and Timing play no part. `distanceKm` null with an anchor is a
- *  place with no coordinates (Proximity 0); with no anchor Proximity
- *  abstains (1), as in `recipeScore`. */
-export function paymentLaneScore(
-  place: { points: number; premierFactor: number; distanceKm: number | null },
-  hasAnchor: boolean,
-  recipe: Pick<Recipe, "halfKm" | "distanceExp" | "premierExp" | "offersExp">,
-): number {
-  let prox = 1;
-  if (recipe.halfKm !== null && hasAnchor) {
-    prox = place.distanceKm === null
-      ? 0
-      : proximityFromDistance(place.distanceKm, recipe.halfKm, recipe.distanceExp ?? PROXIMITY_EXPONENT_DEFAULT);
-  }
-  return premierBoost(place.premierFactor, recipe.premierExp) * offersMultiplier(place.points, recipe.offersExp ?? 0) * prox;
-}
-
 /** Timing (MESITA-5250, MESITA-5364, MESITA-5421): R^exp, R = Rush now
  *  (local-time.ts availability): 1 for a place that reads like an average
  *  hour, more when it is open now and its busy hours are near, less when they
@@ -213,7 +147,7 @@ export function timingMultiplier(x: number | null | undefined, timingExp: number
 }
 
 /** One place's v2 score and its parts. `proximity` is null when the recipe
- *  has no Proximity (a Map row) or there is no anchor to measure from — it
+ *  has no Proximity (Distance 0) or there is no anchor to measure from — it
  *  then counts as 1 (abstains). */
 type RecipeScore = {
   proximity: number | null;
@@ -227,8 +161,8 @@ type RecipeScore = {
 
 /**
  * THE v2 SCORE (MESITA-4454) for a candidate at `distanceKm` (null = no
- * anchor, or no coordinates when `placed` is false). A Map row (null
- * `halfKm`) has no Proximity. A place with no coordinates, measured from an
+ * anchor, or no coordinates). Distance 0 (or a null `halfKm`) has no
+ * Proximity. A place with no coordinates, measured from an
  * anchor, has Proximity 0.
  */
 export function recipeScore(
@@ -251,13 +185,13 @@ export function recipeScore(
   const google = googlePopularity(candidate, recipe.googleExp, growth?.term, recipe.starsExp);
   const popularity = google * foursquareBoost(
     candidate.foursquarePopularity,
-    recipe.foursquareExponent ?? FOURSQUARE_EXPONENT_DEFAULT,
+    recipe.foursquareExponent,
   );
   const boost = premierBoost(premierFactor, recipe.premierExp);
   const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
   const timing = timingMultiplier(candidate.timingX, recipe.timingExp);
   let prox: number | null = null;
-  if (recipe.halfKm !== null && hasAnchor) {
+  if (recipe.halfKm !== null && recipe.distanceExp !== 0 && hasAnchor) {
     prox = distanceKm === null
       ? 0
       : proximityFromDistance(distanceKm, recipe.halfKm, recipe.distanceExp ?? PROXIMITY_EXPONENT_DEFAULT);

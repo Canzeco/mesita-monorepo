@@ -6,7 +6,7 @@ import { haversineKm } from "../core/geo.ts";
 import { familiesForPlace } from "../places/place-taxonomy.ts";
 import { finiteOrNull } from "../core/input.ts";
 import { availability, placeZone } from "../core/local-time.ts";
-import type { RecipeRow } from "./discovery-recipes.ts";
+import type { FeedLane } from "./discovery-feed-params.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
  *  MESITA-2909. Chat ranks like the Catalog. */
@@ -53,17 +53,15 @@ type AreaPoolDiagnostics = AreaDiagnostics & {
   halfKm: number | null;
 };
 
-/** `ad: true` when a Premier place (tier 1, or 2 for old Max days) sits in
- *  an ad slot (the Inorganic lane, MESITA-4454): the only places that wear
- *  the blue seal (every Premier place reads "Premier", MESITA-6389). A place with no plan can fill an ad slot
- *  too (MESITA-5150) and shows as a plain card. */
+/** `ad: true` when a Premier place sits in a Premier slot (MESITA-7432): the
+ *  only places that wear the blue seal. A slot a regular place won is a plain
+ *  card. */
 export type AreaPoolPlace = Record<string, unknown> & {
   id: string;
   area: AreaPoolDiagnostics;
   ad?: true;
-  /** The recipe row that scored this card (MESITA-4517); the score tag
-   *  names it. */
-  lane?: RecipeRow;
+  /** The feed and slot this card came from; the score tag names it. */
+  lane?: FeedLane;
 };
 
 export type AreaPoolSummary = {

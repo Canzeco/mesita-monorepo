@@ -22,24 +22,14 @@ export const PREMIER_CURRENCY = "usd";
 /** A Checkout lives this long (Stripe's minimum is 30 minutes). */
 export const CHECKOUT_TTL_SEC = 31 * 60;
 
-/** The Premier factor a place's `boost_tier` (0..2) earns in the Area
- *  score at the default multiplier: no level 1, Premier 2, old Max days 3
- *  (Pato, MESITA-5150). Since MESITA-6694 Premier's factor is the operator's
- *  `params.mix.premierMultiplier` (Admin › Discovery › Feeds, default 2):
- *  read it through `premierFactorOf`, never this table. Each lane's Premier
- *  exponent still raises it: exponent 2 reads 1 · 4 · 9. */
-export const PREMIER_FACTOR: Record<0 | 1 | 2, number> = { 0: 1, 1: 2, 2: 3 };
-
-/** The factor a stored tier scores with the operator's Premier multiplier
- *  (MESITA-6694): 1 with no plan, the multiplier for Premier, and for old Max
- *  days (retired, still running out) the larger of 3 and the multiplier, so
- *  Max never ranks below Premier. A missing or unusable multiplier reads the
- *  default. An unknown tier reads 1 (MESITA-3041). */
-export function premierFactorOf(tier: number, multiplier: number = PREMIER_FACTOR[1]): number {
-  const m = Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : PREMIER_FACTOR[1];
-  if (tier === 1) return m;
-  if (tier === 2) return Math.max(PREMIER_FACTOR[2], m);
-  return 1;
+/** What a Premier slot multiplies a place's score by: the feed's Premier
+ *  number (`params.feeds`, Admin › Discovery) for a Premier place, 1 for every
+ *  other. Old Max days (tier 2, still running out) read as Premier
+ *  (MESITA-7432), so ×1 really is off. A missing or unusable number reads 2;
+ *  an unknown tier reads 1 (MESITA-3041). */
+export function premierFactorOf(tier: number, premier = 2): number {
+  if (premierRankOf(tier) === 0) return 1;
+  return Number.isFinite(premier) && premier >= 1 ? premier : 2;
 }
 
 /** A place's stored `boost_tier` as a Premier rank: 1 or 2, else 0 (an

@@ -4,38 +4,20 @@
 //
 //   Map (the Search tab)   (point, screen radius)
 //     `map_rank_lanes` ranks every ready Mesita place in the circle's box in
-//     SQL (MESITA-6206) → gates → the
-//     Map feed's Popular and Premier lanes with no
-//     Proximity (every place in both, MESITA-5150; distance is the screen,
-//     never the score, MESITA-5162), woven by their batches like Home's
-//     (`weaveLanes`, `FEEDS.map`) → the top `map.placesShown` (ad pins
-//     count), then their cards
-//     (MESITA-2950); the places after them up to `map.dotsShown` in all come
-//     back as bare dots (MESITA-3980)
+//     SQL (MESITA-6206) with the Map row → the top `map.placesShown` get their
+//     cards (MESITA-2950); the places after them up to `map.dotsShown` in all
+//     come back as bare dots (MESITA-3980)
 //   Catalog (Home)         (point or nothing, NO radius)
-//     `catalog_rank_lanes` ranks each organic lane with Premier in SQL for
-//     the guest's feed (Home Nearby · Home Popular, MESITA-5181);
-//     `weaveLanes` weaves them, every weave
-//     is shuffled by the mode's Temperature with ad slots fixed, places the
-//     guest has not been shown first (`shuffleWeaves`, MESITA-5170), and only
-//     the first weave's cards are read; the client pages the rest by id. The
-//     server stores no order: a reload is a new seed
+//     `catalog_rank_lanes` ranks every place with the Proximity row; only the
+//     first page's cards are read and the client pages the rest by id. A
+//     picked city is the Map's SQL over the city's circle, with the City row.
+//     The server stores no order: a reload is a new seed
 //
-// DISCOVERY RANKING v2 (MESITA-4454, MESITA-5030): every score is one formula
-// with a recipe row per lane (`recipeFor`, discovery-recipes.ts):
-// Premier × Google × Foursquare × Offers × Proximity.
-// Google popularity is ((1 − w) × stars × reviews + w × growth)^GoogleExp.
-// w is 0 with no usable review history. A missing Foursquare score is 1×.
-//
-// (Pato, MESITA-2909: on the Map distance is a screen, not a sort; the
-// Catalog "literal podemos sacar la lista final de todos los lugares en una
-// corrida", paged, with Proximity's half distance as its knob.) s is the
-// Premier factor, the plan's ×2 · ×3 (area-score.ts). Gates: Family, Radius
-// (the Map) and the operational ones the read applies (active, ready); no
-// reviews floor (MESITA-2721) and no Popularity floor (Name-only since
-// MESITA-3086). The two source switches
-// (Mesita Popularity / Mesita Proximity, 20 + 20, MESITA-2703) and the
-// Distance penalty (MESITA-2720/2776) retired with the split.
+// ONE ROW PER FEED (MESITA-7432): the score's numbers, the Premier slots, the
+// shuffle and the page size are the feed's row of `params.feeds`
+// (discovery-feed-params.ts), and `orderFeed` (feed-order.ts) is the one order.
+// Gates: Family, Radius (the Map) and the operational ones the read applies
+// (active, ready); no minimum of any kind.
 //
 // Nothing here writes a row.
 //
@@ -43,7 +25,7 @@
 // ready Mesita place inside `NO_SCREEN_RADIUS_KM`, ranked with the Catalog score
 // (MESITA-2925).
 //
-// The file holds the Map and the shared pool (`selectAreaPool`, `weaveMap`);
+// The file holds the Map and the shared pool (`selectAreaPool`);
 // its siblings (MESITA-7031): `area-pool-shape.ts` (a row as a candidate, the
 // pool's place and summary), `area-read.ts` (the pool query and the card read),
 // `rank-lanes-sql.ts` (the SQL ranks' arguments), `catalog-pool.ts` (Home's
@@ -60,18 +42,10 @@ import {
   type LatLng,
   rankArea,
 } from "./area-score.ts";
-import { type RankMode, weaveLanes } from "./pipeline-signals-weave.ts";
-import { FEEDS } from "./discovery-feeds.ts";
+import { daySeed, orderFeed } from "./feed-order.ts";
+import type { FeedKey } from "./discovery-feeds.ts";
 import type { DiscoveryConfig } from "./discovery-config.ts";
-import {
-  isPremierRow,
-  LANE_BATCH_MAX,
-  laneBatch,
-  mixFor,
-  recipeFor,
-  recipeRow,
-  type RecipeRow,
-} from "./discovery-recipes.ts";
+import { FEED_BOUNDS, feedRecipe, feedRow, type FeedLane, premierLane } from "./discovery-feed-params.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { finiteOrNull } from "../core/input.ts";
 import {
@@ -83,7 +57,7 @@ import {
   roundedKm,
 } from "./area-pool-shape.ts";
 import { type CatalogRankRpc, CatalogReadError, cardsForIds, KNOWN_FAMILY_SLUGS, type RankedPoolDeps } from "./area-read.ts";
-import { count, ids, laneConfig, premierFactors } from "./rank-lanes-sql.ts";
+import { count, feedConfig, ids } from "./rank-lanes-sql.ts";
 
 // ── Locations ───────────────────────────────────────────────────────────
 
@@ -174,17 +148,13 @@ export type AreaPoolDeps<T extends PoolRow> = {
   /** Which pipeline runs (MESITA-2909). Required, so a new caller has to
    *  choose. */
   surface: AreaSurface;
-  /** The Catalog's mode (MESITA-4454): which recipe rows score. Absent =
-   *  popular. The Map reads its own rows; a picked city's Home list scores
-   *  with them too (`map`, MESITA-6912). */
-  mode?: RankMode | "map";
-  /** A Catalog fill's ad-slot ids (M-c): scored with the mode's Inorganic
-   *  row and marked `ad`. */
+  /** The feed whose row scores the Catalog's cards: `proximity` (absent) or
+   *  `city`. The Map always reads `map`. */
+  feed?: FeedKey;
+  /** A Catalog fill's Premier-slot ids (M-c): scored × Premier, marked `ad`. */
   adIds?: readonly string[];
-  /** A Catalog place's lane (MESITA-4517): id → the recipe row it was
-   *  woven from. A named organic row scores that card; absent = the mode's
-   *  default organic row. Ads still follow `adIds`. */
-  laneOf?: Readonly<Record<string, RecipeRow>>;
+  /** id → the feed and slot it came from; carried on the card as `lane`. */
+  laneOf?: Readonly<Record<string, FeedLane>>;
   /** Review-growth terms for this rank. Absent: established base only. */
   growth?: ReadonlyMap<string, GrowthTerm>;
 };
@@ -229,124 +199,92 @@ type Lane<T> = {
   item: { candidate: AreaCandidate; place: T & { distance_km: number | null } };
   area: ReturnType<typeof rankArea>[number]["area"];
   ad: boolean;
-  /** A Catalog card's named lane (MESITA-4517). */
-  row?: RecipeRow;
+  /** A Catalog card's named lane. */
+  lane?: FeedLane;
 };
 
 /**
  * The Map or Catalog pool: the caller's Mesita read gated, scored and ranked,
- * every place carrying its `area` breakdown. The Map ranks its feed's Organic
- * and Inorganic lanes, weaves them by their batches and `params.mix.adEvery`
- * (`weaveLanes`, MESITA-5151) and keeps the top `map.placesShown`, ad pins
- * included; ties by id. The
- * Catalog (a fill, and tests) scores every place with the mode's Organic row,
- * and `adIds` with its Inorganic row, best first.
+ * every place carrying its `area` breakdown. The Map orders its places as
+ * `selectMapPool` does and keeps the top `map.placesShown`, Premier slots
+ * included; ties by id. The Catalog (a fill, and tests) scores every place
+ * with its feed's row, a Premier slot's place × Premier, best first.
  */
 export function selectAreaPool<T extends PoolRow>(
   deps: AreaPoolDeps<T>,
 ): Promise<{ places: AreaPoolPlace[]; summary: AreaPoolSummary; dots: MapDot[] }> {
   const catalog = deps.surface === "catalog";
-  const mode = catalog ? deps.mode ?? "popular" : "map";
-  // The Map is one feed, Popular + Premier with no Proximity; a family chip
-  // only gates it (MESITA-5162).
-  const organicRecipe = recipeFor(mode, "organic", deps.cfg);
-  const adRecipe = recipeFor(mode, "inorganic", deps.cfg);
-  const ctx = (recipe: AreaContext["recipe"]): AreaContext => ({
+  const feed: FeedKey = catalog ? deps.feed ?? "proximity" : "map";
+  const row = feedRow(feed, deps.cfg);
+  const ctx = (slot: "regular" | "premier"): AreaContext => ({
     location: deps.location,
     families: deps.families,
-    recipe,
+    recipe: feedRecipe(feed, slot, deps.cfg),
     ties: catalog ? "distance" : "id",
     growth: deps.growth,
-    premierMultiplier: mixFor(deps.cfg).premierMultiplier,
+    premierMultiplier: row.premier,
   });
-  const items = deps.mesitaRows.map((row) => ({
-    candidate: mesitaCandidate(row),
-    place: { ...row, distance_km: roundedKm(deps.location, row.lat, row.lng) },
+  const items = deps.mesitaRows.map((r) => ({
+    candidate: mesitaCandidate(r),
+    place: { ...r, distance_km: roundedKm(deps.location, r.lat, r.lng) },
   }));
-  const organic = rankArea(items, (item) => item.candidate, ctx(organicRecipe));
+  const regular = rankArea(items, (item) => item.candidate, ctx("regular"));
   let lanes: Lane<T>[];
   if (catalog) {
     const ads = new Set(deps.adIds ?? []);
-    // An ad card scores with Premier when the rank named it (MESITA-4548,
-    // MESITA-5162), else the mode's inorganic row (Premier too).
-    const adRowOf = (id: string): RecipeRow | null => {
-      const row = deps.laneOf?.[id];
-      return row !== undefined && isPremierRow(row) ? row : null;
-    };
-    const adArea = new Map<string, Lane<T>["area"]>();
-    const adGroups = new Map<RecipeRow | null, typeof items>();
-    // An ad-slot place with no plan (MESITA-5150) is not in `adIds` but its
-    // `laneOf` names Premier: it scores with that row, unmarked.
-    const slot = (id: string) => ads.has(id) || adRowOf(id) !== null;
-    for (const i of items) {
-      if (!slot(i.candidate.id)) continue;
-      const k = adRowOf(i.candidate.id);
-      adGroups.set(k, [...(adGroups.get(k) ?? []), i]);
-    }
-    for (const [row, members] of adGroups) {
-      for (const r of rankArea(members, (item) => item.candidate, ctx(row ? recipeRow(row, deps.cfg) : adRecipe))) {
-        adArea.set(r.item.candidate.id, r.area);
-      }
-    }
-    // A named organic lane scores its own cards (MESITA-4517).
     const laneOf = deps.laneOf ?? {};
-    const laneArea = new Map<string, { area: Lane<T>["area"]; row: RecipeRow }>();
-    const rows = new Set(Object.values(laneOf).filter((row) => !isPremierRow(row)));
-    for (const row of rows) {
-      const members = items.filter((i) => laneOf[i.candidate.id] === row && !slot(i.candidate.id));
-      if (members.length === 0) continue;
-      for (const r of rankArea(members, (item) => item.candidate, ctx(recipeRow(row, deps.cfg)))) {
-        laneArea.set(r.item.candidate.id, { area: r.area, row });
-      }
-    }
-    lanes = organic.map((r) => {
+    const inSlot = (id: string) => ads.has(id) || laneOf[id] === premierLane(feed);
+    const slotted = new Map(
+      rankArea(items.filter((i) => inSlot(i.candidate.id)), (item) => item.candidate, ctx("premier"))
+        .map((r) => [r.item.candidate.id, r.area] as const),
+    );
+    lanes = regular.map((r) => {
       const id = r.item.candidate.id;
-      const a = adArea.get(id);
-      if (a) return { item: r.item, area: a, ad: ads.has(id) && isPaid(r.item.candidate), row: adRowOf(id) ?? undefined };
-      const l = laneArea.get(id);
-      return l ? { item: r.item, area: l.area, ad: false, row: l.row } : { ...r, ad: false };
+      return {
+        item: r.item,
+        area: slotted.get(id) ?? r.area,
+        ad: ads.has(id) && isPaid(r.item.candidate),
+        lane: laneOf[id],
+      };
     });
   } else {
-    // The Map's Premier lane: every place (MESITA-5150), a plan winning by
-    // its factor ^ Premier exponent; the screen is its cut. The two lanes are
-    // woven by their batches like Home's (MESITA-5151): the organic batch is
-    // claimed first, then one inorganic place after every cadence organic
-    // places, at most the inorganic batch per weave.
-    const inorganic = rankArea(items, (item) => item.candidate, ctx(adRecipe));
-    const merged = weaveMap(
-      organic.map((r) => r.item.candidate.id),
-      inorganic.map((r) => r.item.candidate.id),
-      deps.cfg,
-    );
-    const adIds = new Set(merged.adIds);
-    const orgById = new Map(organic.map((r) => [r.item.candidate.id, r] as const));
-    const adById = new Map(inorganic.map((r) => [r.item.candidate.id, r] as const));
+    const slotted = rankArea(items, (item) => item.candidate, ctx("premier"));
+    const areas = new Map(regular.map((r) => [r.item.candidate.id, r] as const));
+    const slotAreas = new Map(slotted.map((r) => [r.item.candidate.id, r] as const));
+    const merged = orderFeed({
+      feed,
+      row,
+      regular: [...areas.keys()],
+      slotted: [...slotAreas.keys()],
+      premier: new Set(items.filter((i) => isPaid(i.candidate)).map((i) => i.candidate.id)),
+      seed: daySeed(feed),
+    });
+    const slots = new Set(merged.adIds);
     lanes = merged.order.flatMap((id) => {
-      const inSlot = adIds.has(id);
-      const r = inSlot ? adById.get(id) : orgById.get(id);
-      return r ? [{ ...r, ad: inSlot && isPaid(r.item.candidate) }] : [];
+      const r = (slots.has(id) ? slotAreas : areas).get(id);
+      return r ? [{ ...r, ad: slots.has(id) }] : [];
     });
   }
   const shown = deps.cfg.map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK;
   const kept = catalog ? lanes : lanes.slice(0, Math.max(0, shown));
-  const places = kept.map(({ item, area, ad, row }) => {
+  const halfKm = feedRecipe(feed, "regular", deps.cfg).halfKm;
+  const places = kept.map(({ item, area, ad, lane }) => {
     const { distanceKm: km, ...diagnostics } = area;
     // The score tag prints it beside Proximity (MESITA-2830).
     const distanceKm = km === null ? null : Math.round(km * 100) / 100;
-    const halfKm = (row ? recipeRow(row, deps.cfg) : ad ? adRecipe : organicRecipe).halfKm;
     return {
       ...item.place,
       ...(ad ? { ad: true } : {}),
-      ...(catalog && row ? { lane: row } : {}),
+      ...(catalog && lane ? { lane } : {}),
       area: { ...diagnostics, distanceKm, halfKm },
     } as AreaPoolPlace;
   });
   const summary: AreaPoolSummary = {
     read: deps.mesitaRows.length,
-    ranked: organic.length,
+    ranked: regular.length,
     returned: places.length,
     surface: deps.surface,
-    halfKm: organicRecipe.halfKm,
+    halfKm,
     placesShown: catalog ? null : shown,
     pageSize: null,
     ads: places.filter((p) => p.ad === true).length,
@@ -357,24 +295,6 @@ export function selectAreaPool<T extends PoolRow>(
     return item ? { lat: item.place.lat, lng: item.place.lng, premier: isPaid(item.candidate) } : null;
   });
   return Promise.resolve({ places, summary, dots });
-}
-
-/** The Map feed's two lanes woven by their batches (MESITA-5151): the
- *  organic batch first, then one inorganic place after every
- *  `params.mix.adEvery` organic places, at most the inorganic batch per
- *  weave. One weave for both callers: `selectAreaPool` (rows ranked here)
- *  and `selectMapPool` (ids ranked by `map_rank_lanes`). */
-export function weaveMap(
-  organicIds: readonly string[],
-  inorganicIds: readonly string[],
-  cfg: Pick<DiscoveryConfig, "params">,
-): ReturnType<typeof weaveLanes> {
-  const feed = FEEDS.map;
-  return weaveLanes(
-    [{ key: feed.organic[0], ids: [...organicIds], batch: laneBatch(recipeFor("map", "organic", cfg)) }],
-    { key: feed.inorganic, ids: [...inorganicIds], batch: laneBatch(recipeFor("map", "inorganic", cfg)) },
-    mixFor(cfg).adEvery,
-  );
 }
 
 /** The log line's view of a pool: per-family counts. */
@@ -400,26 +320,24 @@ type MapPoolSummary = AreaPoolSummary & {
   missing: number;
 };
 
-/** How deep each lane of `map_rank_lanes` answers: past the dots, twice
- *  over plus a batch, because the weave skips one id already placed for at
- *  most every id it places and claims a whole batch at a time. Within this
- *  depth the woven order's first `map.dotsShown` ids are the ones the full
- *  lanes would give. */
+/** How deep `map_rank_lanes` answers each of its two orders: twice past the
+ *  dots, because the order skips at most one id already placed for every id it
+ *  places. Plus one page, so the shuffle's last page is whole. */
 export function mapRankLimit(map: { placesShown?: number; dotsShown?: number }): number {
   const shown = map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK;
   const dots = typeof map.dotsShown === "number" && Number.isFinite(map.dotsShown) ? map.dotsShown : 0;
-  return 2 * Math.max(0, shown, dots) + LANE_BATCH_MAX;
+  return 2 * (Math.max(0, shown, dots) + FEED_BOUNDS.batch.max);
 }
 
-/** `map_rank_lanes`' arguments (MESITA-6206): the cross, the screen radius
- *  and its box (`nearbyBbox`, the same rectangle the card read uses), the
- *  gates, the Map's two recipe rows with no Proximity plus the Premier
- *  factors, and how deep each lane answers. */
+/** `map_rank_lanes`' arguments (MESITA-6206): the centre, the radius and its
+ *  box (`nearbyBbox`, the same rectangle the card read uses), the gates, the
+ *  feed's row, and how deep each order answers. */
 export function mapRankLanesArgs(
   cfg: Pick<DiscoveryConfig, "general" | "map" | "params">,
   center: LatLng,
   radiusKm: number,
   families: readonly string[],
+  feed: "map" | "city" = "map",
 ) {
   const box = nearbyBbox(center.lat, center.lng, radiusKm);
   return {
@@ -433,11 +351,7 @@ export function mapRankLanesArgs(
     p_families: [...families],
     p_known_families: [...KNOWN_FAMILY_SLUGS],
     p_require_active: cfg.general.requireActive === true,
-    p_config: {
-      organic: laneConfig(recipeFor("map", "organic", cfg)),
-      ad: laneConfig(recipeFor("map", "inorganic", cfg)),
-      ...premierFactors(cfg),
-    },
+    p_config: feedConfig(feed, cfg),
     p_limit: mapRankLimit(cfg.map),
   };
 }
@@ -445,8 +359,8 @@ export function mapRankLanesArgs(
 /**
  * The Map pool (MESITA-2950, ranked in SQL by MESITA-6206): one
  * `map_rank_lanes` call ranks every gated place in the screen's box (the
- * Radius gate drops the box's corners) in the Map's two lanes; `weaveMap`
- * weaves them; the top `map.placesShown` (ad pins count) get their cards,
+ * Radius gate drops the box's corners) with the Map row; `orderFeed` puts the
+ * Premier slots in; the top `map.placesShown` (slots count) get their cards,
  * read and scored here for their `area` breakdown; the next ones up to
  * `map.dotsShown` are dots. A failed rank is pass 1, page 0.
  */
@@ -471,7 +385,16 @@ export async function selectMapPool<T extends PoolRow>(
     })(),
   ]);
   const premier = new Set(ids(answer.premier));
-  const woven = weaveMap(ids(answer.ids), ids(answer.inorganic), deps.cfg);
+  const row = feedRow("map", deps.cfg);
+  // The phone sends no seed: the day's, so a pan never reshuffles the pins.
+  const woven = orderFeed({
+    feed: "map",
+    row,
+    regular: ids(answer.ids),
+    slotted: ids(answer.inorganic),
+    premier,
+    seed: daySeed("map"),
+  });
   const adSlots = new Set(woven.adIds);
   const shown = Math.max(0, deps.cfg.map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK);
   const keptIds = woven.order.slice(0, shown);
@@ -493,14 +416,12 @@ export async function selectMapPool<T extends PoolRow>(
     keptIds,
   );
   const byId = new Map(deps.wire(cards.rows).map((r) => [String(r.id), r]));
-  const organicRecipe = recipeFor("map", "organic", deps.cfg);
-  const adRecipe = recipeFor("map", "inorganic", deps.cfg);
   const places: AreaPoolPlace[] = [];
   for (const id of keptIds) {
     const card = byId.get(id);
     if (!card) continue;
     const inSlot = adSlots.has(id);
-    const recipe = inSlot ? adRecipe : organicRecipe;
+    const recipe = feedRecipe("map", inSlot ? "premier" : "regular", deps.cfg);
     const candidate = mesitaCandidate(card);
     const { distanceKm: km, ...diagnostics } = areaScore(candidate, {
       location,
@@ -508,13 +429,13 @@ export async function selectMapPool<T extends PoolRow>(
       recipe,
       ties: "id",
       growth,
-      premierMultiplier: mixFor(deps.cfg).premierMultiplier,
+      premierMultiplier: row.premier,
     });
     const { visiting_hours: _v, ...rest } = card as T & { visiting_hours?: unknown };
     places.push({
       ...(withVisiting ? rest : card),
       distance_km: roundedKm(location, card.lat, card.lng),
-      // Only a Premier place in an ad slot wears the blue seal (MESITA-5150).
+      // Only a Premier place in a Premier slot wears the blue seal.
       ...(inSlot && isPaid(candidate) ? { ad: true } : {}),
       area: { ...diagnostics, distanceKm: km === null ? null : Math.round(km * 100) / 100, halfKm: recipe.halfKm },
     } as AreaPoolPlace);
@@ -527,7 +448,7 @@ export async function selectMapPool<T extends PoolRow>(
       ranked,
       returned: places.length,
       surface: "map",
-      halfKm: organicRecipe.halfKm,
+      halfKm: feedRecipe("map", "regular", deps.cfg).halfKm,
       placesShown: shown,
       pageSize: null,
       ads: places.filter((p) => p.ad === true).length,

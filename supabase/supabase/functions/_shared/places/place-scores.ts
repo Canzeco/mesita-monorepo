@@ -1,27 +1,21 @@
 // The Scores box on Mesita Business → Admin (MESITA-4515; on Profile until
 // MESITA-4556).
 //
-// Home's organic lane (Places Organic while Home is one list, MESITA-6958;
-// Popular Organic when it is split), the place screen's ranking. The numbers are the same
+// Home's row of the feed table, Proximity (MESITA-7432). The numbers are the same
 // functions Discovery uses. This read does not call Foursquare.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { premierFactorOf } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { recipeFor } from "../discovery/discovery-recipes.ts";
-import { HOME_SPLIT } from "../discovery/discovery-feeds.ts";
+import { feedRecipe, feedRow } from "../discovery/discovery-feed-params.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import {
   foursquareBoost,
   googlePopularity,
   googleStarsFactor,
-  premierBoost,
 } from "../discovery/pipeline-signals-score.ts";
 import { establishedBase, fetchGrowthTerms, growthWeight, type GrowthTerm } from "../discovery/review-growth.ts";
 import { readPlaces } from "./place-read.ts";
-
-/** The lane the card scores with: the one a rank with no mode reads (`recipeFor`). */
-const SCORES_LANE = HOME_SPLIT ? "Popular Organic" : "Places Organic";
 
 export type ScoreRow = {
   label: string;
@@ -60,9 +54,8 @@ export function explainPlaceScores(input: {
   /** The Google Stars exponent (MESITA-6911): stars^this inside Google; absent = 1. */
   starsExp?: number;
   foursquareExponent: number;
-  premierExp: number;
-  /** `params.mix.premierMultiplier` (MESITA-6694); absent = the default 2. */
-  premierMultiplier?: number;
+  /** Home's Premier number; absent = 2. */
+  premier?: number;
   history: string;
 }): PlaceScoreCard {
   const established = establishedBase(input.rating, input.reviewCount);
@@ -84,14 +77,13 @@ export function explainPlaceScores(input: {
     input.starsExp,
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);
-  const factor = premierFactorOf(input.tier, input.premierMultiplier);
-  const effective = premierBoost(factor, input.premierExp);
+  const factor = premierFactorOf(input.tier, input.premier);
   const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
   const stars = typeof input.rating === "number" ? num(input.rating) : "—";
   const reviews = typeof input.reviewCount === "number" ? String(Math.round(input.reviewCount)) : "—";
   const raw = input.foursquarePopularity;
   return {
-    context: `${SCORES_LANE} · the place screen's ranking`,
+    context: "Home's ranking",
     headline: "Mesita popularity = Google popularity × Foursquare boost",
     rows: [
       {
@@ -122,10 +114,10 @@ export function explainPlaceScores(input: {
       },
       {
         label: "Premier boost",
-        value: times(effective),
-        detail: effective === 1 && factor !== 1
-          ? `Your plan is ${plan}. ${SCORES_LANE} uses Premier exponent 0, so this lane applies 1×.`
-          : `Your plan is ${plan}. This lane applies ${times(effective)}.`,
+        value: times(factor),
+        detail: factor === 1
+          ? `Your plan is ${plan}.`
+          : `Your plan is ${plan}. Home's Premier slots multiply the score by ${num(factor)}.`,
       },
       {
         label: "Distance",
@@ -166,7 +158,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
   ]);
   const { data, error } = profileRes;
   if (error || !data) return null;
-  const recipe = recipeFor(undefined, "organic", cfg);
+  const recipe = feedRecipe("proximity", "regular", cfg);
   // Wave 2: growth terms need the config, the observations the Google id.
   const googleId = (data as { google_place_id?: string | null }).google_place_id;
   const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
@@ -207,8 +199,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     googleExp: recipe.googleExp,
     starsExp: recipe.starsExp,
     foursquareExponent: recipe.foursquareExponent,
-    premierExp: recipe.premierExp,
-    premierMultiplier: cfg.params.mix?.premierMultiplier,
+    premier: feedRow("proximity", cfg).premier,
     history: historySentence(observations, term),
   });
 }
