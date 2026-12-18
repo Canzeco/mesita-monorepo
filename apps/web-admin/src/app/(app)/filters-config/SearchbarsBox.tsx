@@ -12,7 +12,6 @@ import {
   NAME_POPULARITY_FLOOR_MIN,
   type DiscoveryConfig,
 } from "./catalog";
-import { HowItWorks } from "./PipelineBox";
 import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // 5 ─ Searchbars: one card, two bars (MESITA-4463, Pato: "merge all searchbars
@@ -154,29 +153,6 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
         </Group>
       </div>
       <Save editor={editor} dirty={dirty} />
-      <HowItWorks
-        pipeline="name"
-        summary="How it works"
-        explanation={
-          <p>
-            Google Autocomplete and Text Search answer; Mesita never searches its own places by name. On
-            the guest bar the two answer together, merged with duplicates removed; Google places whose
-            Google score (at exponent {floorExp}) is under Minimum Google sort after the rest and none are
-            removed. Home, the Map and Chat never hide a place for its Google score. The Admin &amp; Business
-            bar is Admin › Places › Find, and Business › Places when an owner claims their place: it
-            keeps Google&apos;s own order (rows found by both sources first, then Text Search rank, then
-            Autocomplete rank), with no Minimum Google and no Locations.{" "}
-            Both bars run the Name pipeline. A Google hit Mesita holds shows as that Mesita place; a place
-            neither source returns is not found. Closed places never show and a row must be one of
-            Mesita&apos;s place types. On the guest bar a Location (a city, a region) shows with a location
-            icon and moves the map; picking a place moves the map there and makes it the first card. The
-            admin bar&apos;s Text Search column is Find&apos;s own call: Mesita&apos;s place types, not
-            Discovery&apos;s active check. With &ldquo;Show results on an empty query&rdquo; on, Find opens on
-            every Mesita place and Business › Places shows its first page, most reviewed first; a Google-only
-            hit is added to Mesita when the owner taps Add and claim.
-          </p>
-        }
-      />
     </SectionCard>
   );
 }

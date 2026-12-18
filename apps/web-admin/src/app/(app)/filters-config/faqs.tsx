@@ -170,8 +170,119 @@ const RANKING_FAQS: readonly Faq[] = [
   },
 ];
 
+/** What the cards' "How it works" folds said (Pato, 2026-12-18, MESITA-7414:
+ *  "send how it works to FAQs"), one question per part, in the cards' order. */
+const CARD_FAQS: readonly Faq[] = [
+  {
+    q: "Lanes: what does the Effect column say?",
+    a: (
+      <p>
+        What the row&apos;s numbers do to a real place: the distance where Proximity is ½, its value at 2 km, what a
+        typical place open now (Rush now 1.3) gets and what one closed for now (0.7) keeps. On Buy Credits and Pay
+        Bill: what a place that offers one thing, and one that offers all four, is multiplied by.
+      </p>
+    ),
+  },
+  {
+    q: "Lanes: how are Buy Credits and Pay Bill ordered?",
+    a: (
+      <p>
+        The places where the guest already holds credit come first. The rest are ordered by Premier × Commerce ×
+        Proximity, so only Half distance and the Distance, Premier and Commerce exponents count. With a high Commerce
+        exponent the list is in effect ordered by how much a place offers, then by distance: at 10, a place that
+        offers all four scores about 10,000,000 against 1 for one that offers nothing.
+      </p>
+    ),
+  },
+  {
+    q: "Feeds: when does a guest see an ad?",
+    a: (
+      <p>
+        An ad slot follows every N places (N = places between ads), up to the Inorganic lane&apos;s Batch size for
+        the round. Guests see &ldquo;Ad&rdquo; only on a Premier place in an ad slot. At 0 there are no ads.
+      </p>
+    ),
+  },
+  {
+    q: "Feeds: what does Temperature do?",
+    a: (
+      <>
+        <p>
+          It shuffles each round of Home on every reload, with the ads fixed in place. 0 keeps the same order; 0.1
+          keeps the ranking among places the guest hasn&apos;t seen; 0.5 mixes the top; 3 or more is close to random.
+          Places the guest has already been shown move down either way. The Map is never shuffled.
+        </p>
+        <p>
+          A new feed is made by a reload and by a move of more than 300 m. On the phone a reload is a pull, a cold
+          start or 30 minutes away.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Map: which places are pins and which are dots?",
+    a: (
+      <p>
+        The Map searches the visible circle, from its centre to the nearest edge; with no screen yet it uses 15 km.
+        The best places, up to Most pins shown, are full pins with a card. The next ones, up to Most marks shown in
+        all, are small dots with no card that say &ldquo;zoom in here&rdquo;.
+      </p>
+    ),
+  },
+  {
+    q: "Map: when does it reload?",
+    a: (
+      <p>
+        When the guest stops moving it, at most once every so many seconds, and only if it has moved at least the set
+        share of the screen since the last reload. A pan or a zoom counts. 0% is any move.
+      </p>
+    ),
+  },
+  {
+    q: "Map: what are place floors?",
+    a: (
+      <p>
+        The least a place needs. A place under any floor is refused by Create, Add a place, Find and Google Search, and
+        the Map leaves it out. A place with no Google rating fails a stars floor. At 0 a floor is off.
+      </p>
+    ),
+  },
+  {
+    q: "Search bars: how does a search by name work?",
+    a: (
+      <>
+        <p>
+          Google answers, by Autocomplete and Text Search; Mesita never searches its own places by name. A result
+          Mesita holds shows as that Mesita place, and a place neither source returns is not found. Closed places
+          never show, and a result must be one of Mesita&apos;s place types.
+        </p>
+        <HowItWorks pipeline="name" summary="Sources, signals and gates" explanation="Search by name, from the model." />
+      </>
+    ),
+  },
+  {
+    q: "Search bars: how do the two bars differ?",
+    a: (
+      <>
+        <p>
+          The <strong>guest bar</strong> merges both sources and removes duplicates. Google places under Minimum
+          Google go after the rest; none is removed. A city or region shows with a location icon and moves the map.
+          Picking a place moves the map there and makes it the first card.
+        </p>
+        <p>
+          The <strong>Admin &amp; Business bar</strong> is Admin › Places, and Business › Places when an owner claims
+          their place. It keeps Google&apos;s own order, with no Minimum Google and no locations. With
+          &ldquo;Show results on an empty query&rdquo; on, it opens on Mesita&apos;s places. A place only Google has is
+          added to Mesita when the owner taps Add and claim.
+        </p>
+      </>
+    ),
+  },
+];
+
 export const DISCOVERY_FAQS: readonly Faq[] = [
   ...RANKING_FAQS,
+  ...CARD_FAQS,
   {
     q: "How is the Google score worked out?",
     a: (

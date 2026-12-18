@@ -1,7 +1,7 @@
-// The closed "How it works" of one Discovery pipeline (MESITA-2327): its
+// The closed "Sources, signals and gates" of one Discovery pipeline (MESITA-2327): its
 // Explanation, Sources, Signals, Gates, Factors, Always-on rules and Scoring,
 // drawn straight from the model (discovery-surface.ts, the runtime's twin).
-// Search bars and the Discovery FAQs (MESITA-5280) show it. Which source feeds
+// The Discovery FAQs (MESITA-5280, MESITA-7414) show it. Which source feeds
 // which signal is DERIVED from the sources' declared fields
 // (`sourcesFeedingSignal`), never typed here; a source whose rows keep their
 // own order feeds none (MESITA-2338). The settings-first box that wrapped it
@@ -40,19 +40,19 @@ function Part({ label, children }: { label: string; children: React.ReactNode })
 
 const sourceLabel = (key: Parameters<typeof sourceByKey>[0]) => sourceByKey(key).label;
 
-/** The closed "How it works" of one pipeline, drawn from the model. */
+/** The closed model of one pipeline, drawn from the model. */
 export function HowItWorks({
   pipeline,
   explanation,
   scoring,
   rules,
-  summary = "How it works",
+  summary,
 }: {
   pipeline: DiscoveryPipelineKey;
   explanation: React.ReactNode;
   scoring?: string;
   rules?: readonly string[];
-  summary?: string;
+  summary: string;
 }) {
   const p = DISCOVERY_PIPELINES.find((x) => x.key === pipeline);
   if (!p) return null;

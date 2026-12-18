@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { Collapsible, NumberField, SectionCard } from "@/components/admin-ui";
+import { NumberField, SectionCard } from "@/components/admin-ui";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import {
   MAP_MIN_POPULARITY_MAX,
@@ -13,7 +13,7 @@ import {
   MIN_RATING_MAX,
   type DiscoveryConfig,
 } from "./catalog";
-import { BOX_SLICES, Group, Meta, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { BOX_SLICES, Group, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // 4 ─ Map display ──────────────────────────────────────────────────────────
 // Reload timing only: the pins and marks are in Feeds › Map (MESITA-5276).
@@ -98,26 +98,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
         </Group>
       </div>
       <Save editor={editor} dirty={dirty} />
-      <Collapsible summary="How it works">
-        <div className="flex flex-col gap-3">
-          <Meta>
-            The Map searches the visible circle (from the cross to the nearest edge of the map); with no
-            screen yet it uses 15 km. The best Most pins shown (Feeds › Map) are full pins with a card in the carousel,
-            inorganic pins included; the places after them, up to Most marks shown in all, are small dots with no card
-            that say &ldquo;zoom in here&rdquo;. At or under Most pins shown there are no dots.
-          </Meta>
-          <Meta>
-            The Search map reloads when the guest stops moving it, at most once every this many seconds
-            counted from the last reload, and only if the camera has moved at least this share of the screen
-            since that reload (a pan or a zoom). 0% is any move. Finger-width pans do not refetch.
-          </Meta>
-          <Meta>
-            Place floors are the least a place needs: a place under any of them is refused by Create, Add a
-            place, Find and Google Search, and the Map leaves it out. A place with no Google rating fails a
-            stars floor. All three are off at 0.
-          </Meta>
-        </div>
-      </Collapsible>
     </SectionCard>
   );
 }
