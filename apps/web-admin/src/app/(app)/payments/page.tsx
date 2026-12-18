@@ -1,4 +1,4 @@
-import { FaqCard, Notice, PageContainer, PageHeader } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
 import { MoneyStatusCard } from "./MoneyStatusCard";
@@ -27,11 +27,10 @@ export default async function PaymentsPage() {
   // lines. The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
   // are on Logs › Sales. The anchors (#money, #checkout-copy) are stable.
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
+    <ConfigPageLayout
         title="Prices"
         description="Every price on Mesita, set by hand, and the same offer at every place: the vouchers and the money rules. A price save is the price everywhere at the next read; a purchase already started keeps its own."
-      />
+    >
       {/* PRICES (MESITA-6354): Small and Big, the price to add a place,
           Premier. Read-only cards left (MESITA-7271). */}
       <Group id="payments-prices" title="Prices">
@@ -65,7 +64,7 @@ export default async function PaymentsPage() {
       </Group>
 
       <FaqCard items={OFFERS_FAQS} />
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }
 
@@ -76,7 +75,7 @@ function Group({ id, title, children }: { id: string; title: string; children: R
       <h2 id={id} className="text-muted-foreground type-label font-semibold">
         {title}
       </h2>
-      <div className="flex flex-col gap-6 sm:gap-8">{children}</div>
+      <div className="flex flex-col gap-6">{children}</div>
     </section>
   );
 }

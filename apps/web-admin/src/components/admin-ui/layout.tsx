@@ -7,6 +7,9 @@ import { cn } from "./cn";
 export const PAGE_BAND_CLASS =
   "border-border bg-card -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8";
 
+/** The one column of cards and its one gap. Exported for the loading screen. */
+export const PAGE_BODY_CLASS = "flex min-w-0 flex-col gap-6";
+
 /** Every authenticated admin surface. Full width of the pane. */
 export function PageContainer({
   children,
@@ -44,21 +47,33 @@ export function PageHeader({
   );
 }
 
-/** Template (a): a config page — container, header, then the cards. */
+/**
+ * The one page (MESITA-7352). Every admin page is this and nothing else: the
+ * band (title, one line, at most one thing on the right), an optional sub-menu
+ * row directly under it, then one full-width column of cards at one gap.
+ * A page never sets its own container, band, width limit or card gap.
+ */
 export function ConfigPageLayout({
   title,
   description,
+  right,
+  subnav,
   children,
 }: {
   title: string;
   description?: string;
+  /** At most one thing: a count, a state chip or the page's one action. */
+  right?: React.ReactNode;
+  /** The page's sections or tabs, as one row of pills (a `JUMP_BAR_CLASS` nav). */
+  subnav?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} />
-      {/* The body sets its own gap: its first child can be a zero-height sticky strip (Crenup). */}
-      <div className="mt-6 sm:mt-8">{children}</div>
+      <PageHeader title={title} description={description} right={right} />
+      {subnav}
+      {/* The bar carries its own mb-4, so the cards start 24px under either. */}
+      <div className={cn(PAGE_BODY_CLASS, subnav ? "mt-2" : "mt-6 sm:mt-8")}>{children}</div>
     </PageContainer>
   );
 }

@@ -18,10 +18,10 @@ export default async function AccountPage() {
       title="Account"
       description="Signed-in operator for this admin console."
     >
-      {/* One card at reading width: label over value on a phone, label beside
+      {/* One card: label over value on a phone, label beside
           value from sm, the long values wrap instead of pushing the page
           sideways, and Sign out sits apart under a hairline. */}
-      <SectionCard icon={<UserRound />} title="Session" className="max-w-2xl">
+      <SectionCard icon={<UserRound />} title="Session">
         <dl className="divide-border mt-4 divide-y text-sm">
           <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
             <dt className="text-muted-foreground type-eyebrow">Email</dt>

@@ -168,7 +168,7 @@ export default async function CostPage() {
       title="Cost"
       description="US dollars per place, after Google’s free cap. These are the published rates for the next call, not this month’s invoice."
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         {error ? (
           <Notice tone="warning">
             Couldn&apos;t read Updation&apos;s schedule ({error}). The cadences and counts below are the defaults, not
@@ -177,7 +177,7 @@ export default async function CostPage() {
         ) : null}
         {spend ? <SpendCard spend={spend} /> : null}
         {SECTIONS.map((section) => (
-          <section key={section.id} className="flex flex-col gap-4">
+          <section key={section.id} className="flex flex-col gap-6">
             <div>
               <h2 className="text-muted-foreground type-eyebrow">{section.title}</h2>
               <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{section.lede}</p>

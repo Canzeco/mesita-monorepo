@@ -14,7 +14,7 @@ export default async function FamiliesPage() {
       description="The Mesita Families, the Google categories Mesita allows, and the Mesita Tags. A place's families are inferred by the Description step, within the Limits below, or set by hand in the Business app. Places are not listed."
     >
       {map.ok ? (
-        <div className="flex flex-col gap-6 sm:gap-8">
+        <div className="flex flex-col gap-6">
           {map.limits ? (
             <FieldLimitsCard limits={map.limits} updatedAt={map.updatedAt} />
           ) : (

@@ -1,5 +1,5 @@
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
-import { Notice, PageContainer, PageHeader, SectionCard } from "@/components/admin-ui";
+import { ConfigPageLayout, Notice, SectionCard } from "@/components/admin-ui";
 import { formatCountOf } from "@/lib/format";
 import { listManagers, type Manager } from "./actions";
 import { ManagersClient, type Person } from "./ManagersClient";
@@ -40,11 +40,10 @@ export default async function ManagersPage() {
   // A row is one person on one place; two people on one place is one place.
   const placeCount = res.ok ? new Set(res.managers.map((m) => m.placeId)).size : 0;
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
+    <ConfigPageLayout
         title="Managers"
         description="Everyone who runs a place on Mesita Business, with each place they run."
-      />
+    >
       {!res.ok ? (
         <Notice tone="error">Couldn&apos;t load the managers: {res.error}. Reload the page to try again.</Notice>
       ) : (
@@ -56,6 +55,6 @@ export default async function ManagersPage() {
           <ManagersClient people={people} />
         </SectionCard>
       )}
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }

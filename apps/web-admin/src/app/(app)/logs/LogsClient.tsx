@@ -129,7 +129,7 @@ export function LogsClient({
   const shown = useMemo(() => filterLines(lines, query), [lines, query]);
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
+    <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
         <span className="text-muted-foreground type-meta">Updates every minute.</span>
         <Button

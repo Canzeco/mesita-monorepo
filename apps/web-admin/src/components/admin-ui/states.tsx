@@ -1,6 +1,6 @@
 import { cn } from "./cn";
 import { CARD_CLASS } from "./classes";
-import { PAGE_BAND_CLASS, PageContainer } from "./layout";
+import { PAGE_BAND_CLASS, PAGE_BODY_CLASS, PageContainer } from "./layout";
 import { Skeleton as Bone } from "./ui/skeleton";
 
 /** Content loading: bones, never a spinner (MESITA-4378). A status region
@@ -62,14 +62,16 @@ export function Skeleton({
  */
 export function PageSkeleton({ variant = "cards" }: { variant?: "cards" | "table" }) {
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
+    <PageContainer>
       <div aria-hidden className={PAGE_BAND_CLASS}>
         <div className="flex flex-col gap-1.5">
           <Bone className="h-8 w-40" />
           <Bone className="h-4 w-72 max-w-full" />
         </div>
       </div>
-      <Skeleton variant={variant} />
+      <div className={`${PAGE_BODY_CLASS} mt-6 sm:mt-8`}>
+        <Skeleton variant={variant} />
+      </div>
     </PageContainer>
   );
 }

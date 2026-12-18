@@ -138,7 +138,7 @@ export function CrenupClient({
       <SectionStrip view={view} />
 
       {/* pb-24 keeps the last module clear of the sticky SaveBar. */}
-      <div className="flex flex-col gap-4 pb-24">
+      <div className="flex flex-col gap-6 pb-24">
         {/* The error state says why at the top, not only in the SaveBar's
             one line at the bottom: the values below are the defaults. */}
         {blocked ? (

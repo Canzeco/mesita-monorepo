@@ -60,6 +60,7 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
 
   return (
     <ConfigPageLayout title={TITLE[view]} description={DESCRIPTION[view]}>
+    <div>
     <CrenupClient
       view={view}
       initialSettings={
@@ -107,9 +108,8 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
       prompts={settings.ok ? (settings.data.crenupPromptsMeta ?? []) : []}
       models={settings.ok ? (settings.data.modelsMeta ?? []) : []}
     />
-    <div className="mt-6">
-      <FaqCard items={view === "creation" ? CREATION_FAQS : UPDATION_FAQS} />
     </div>
+    <FaqCard items={view === "creation" ? CREATION_FAQS : UPDATION_FAQS} />
     </ConfigPageLayout>
   );
 }

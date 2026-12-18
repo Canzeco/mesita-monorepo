@@ -30,8 +30,8 @@ export default async function DiscoveryPage() {
     <ConfigPageLayout
       title="Discovery"
       description="How Mesita finds and ranks places. Each section saves on its own."
+      subnav={<JumpRow />}
     >
-      <JumpRow />
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">
           <ConfigLastSaved />

@@ -42,7 +42,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
   const tagGroups = useMemo(() => groupTags(map.tags, tagQuery), [map.tags, tagQuery]);
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
+    <div className="flex flex-col gap-6">
       <FamiliesList families={map.families} />
       <SectionCard
         title="Google categories"

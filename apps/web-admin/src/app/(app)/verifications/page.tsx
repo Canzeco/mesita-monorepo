@@ -1,15 +1,5 @@
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
-import {
-  buttonClass,
-  Chip,
-  EmptyState,
-  FOCUS_RING_CLASS,
-  Notice,
-  PageContainer,
-  PageHeader,
-  SectionCard,
-  TOUCH_TARGET_CLASS,
-} from "@/components/admin-ui";
+import { ConfigPageLayout, buttonClass, Chip, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatAbsoluteUtc, formatCount, formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
@@ -113,11 +103,10 @@ export default async function VerificationsPage() {
   const res = await listVerifications();
   const n = res.ok ? res.pending.length : 0;
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
+    <ConfigPageLayout
         title="Verifications"
         description="Everyone waiting to be confirmed as the person who runs a place, oldest first. Write to them on WhatsApp, then open the place to approve or reject with a note."
-      />
+    >
       {!res.ok ? (
         // Try again is a plain link, a full fresh read, as Partners' button
         // and Business' LoadFailed offer it (MESITA-5943).
@@ -167,6 +156,6 @@ export default async function VerificationsPage() {
           </div>
         </SectionCard>
       ) : null}
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }
