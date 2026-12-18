@@ -70,7 +70,7 @@ const EN = {
   takenBack: "Taken back by Mesita",
   notRecovered: "Mesita could not recover the money. It is still owed",
   ownerSigned: "The owner's signature",
-  contractNone: "No signature of the Commerce account is on record for this account.",
+  contractNone: "No signature of the Commerce account is on record.",
   signedOn: "Signed on",
   signedAs: "Signed as",
   email: "Email",
