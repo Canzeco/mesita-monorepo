@@ -370,17 +370,13 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
-# MESITA-6473: Me › Plan lists the Premier subscriptions the guest pays
-# (its renewal toggle is consumer-premier-renewal, below).
+# MESITA-6473, MESITA-7304: constant answers for phone builds that still
+# read Me › Plan's Premier list or press its toggle; no Premier is a
+# subscription.
 [functions.consumer-premier-subscriptions-list]
 verify_jwt = true
 
-# MESITA-6468: a Premier subscription's renewal on or off (the payer before a
-# claim, the owner after) and the owner's take-over from the period end.
 [functions.consumer-premier-renewal]
-verify_jwt = true
-
-[functions.business-premier-renewal]
 verify_jwt = true
 
 # MESITA-5180: adding a new place costs Admin › Pricing's price (US$20 by
@@ -603,12 +599,6 @@ verify_jwt = true
 
 # Kill switch: select cron.unschedule('sync-premier');
 [functions.cron-premier-sync]
-verify_jwt = true
-
-# MESITA-6471: the seven-day Premier renewal reminder, daily at 16:00 UTC
-# (behind the premier_subscriptions flag).
-# Kill switch: select cron.unschedule('remind-premier-renewals');
-[functions.cron-premier-renewal-reminders]
 verify_jwt = true
 
 # MESITA-5180: paid place adds, every 5 minutes (open → paid/expired, paid →
@@ -1021,12 +1011,6 @@ verify_jwt = true
 [functions.business-premier-get]
 verify_jwt = true
 
-# MESITA-6473: Business › Premier's "Manage card and invoices" (Stripe's
-# Customer Portal for the caller's own customer). Its renewal toggle is
-# business-premier-renewal (MESITA-6468).
-[functions.business-premier-portal-start]
-verify_jwt = true
-
 # MESITA-5733: the owner buys, upgrades or renews Premier from the Business Console (genesis_premier_plans).
 [functions.business-premier-start]
 verify_jwt = true
@@ -1216,11 +1200,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-limit-set]
-verify_jwt = true
-
-# MESITA-6465: Admin › Pricing › Premier subscriptions: list, resync from
-# Stripe, release a stuck reservation, set a tier override; each audited.
-[functions.admin-premier-ops]
 verify_jwt = true
 
 # MESITA-6474: Admin › Pricing › Add and upgrade funnels: both funnels by flow

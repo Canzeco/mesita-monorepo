@@ -32,7 +32,7 @@ Admin › Payments › **Add and upgrade funnels** reads this funnel and the add
 
 - **By flow, 30 days.** Of the flows whose first step (`add_started`, `upgrade_started`) is in the last 30 days, how many reached each step, and that as a share of those started. A flow started earlier is left out, its later steps too. Paged by id past PostgREST's 1,000 rows; past 50,000 the counts are a floor (`capped`).
 - **Waiting at the claim.** Those upgrade flows with `claim_started` and no `claim_verified`, longest waiting first (at most 100 listed, all counted): the place (opening in the Business app), when the claim started and how long it has waited.
-- **Failed webhook events.** `stripe_platform_events` rows with an `error_code` received in the same 30 days, newest first (at most 100 listed, all counted), with their ids from `error_detail`. A row whose detail names a `row_id` offers **Resync row**, the fix line ([Operator actions](operator-actions.md)), audited like every `admin-premier-ops` action.
+- **Failed webhook events.** `stripe_platform_events` rows with an `error_code` received in the same 30 days, newest first (at most 100 listed, all counted), with their ids from `error_detail`. Read-only: the Resync row button left with `admin-premier-ops` (MESITA-7309, MESITA-7310).
 
 Each of the two halves fails alone: a failed read answers `null` and the card says so while the other half still shows. With the `premier_subscriptions` flag off, the upgrade rows and the error-coded events are simply few or none.
 

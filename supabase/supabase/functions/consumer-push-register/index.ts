@@ -15,8 +15,7 @@
 // never pushed are offered to it, behind their switches, after the answer
 // (MESITA-5621, MESITA-5723: _shared/notifications/push.ts): reservation
 // rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts), paid
-// bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and Premier renewal
-// reminders (MESITA-6471: _shared/premier/renewal-reminder.ts), failed
+// bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and Premier failed
 // renewals and their end (MESITA-6472) and the owner's take-over offer
 // (MESITA-6479: _shared/premier/subscription-notices.ts) and ended bids
 // (_shared/wallet/bid-guest-push.ts). A Business install gets no catch-up.
@@ -35,7 +34,6 @@ import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 import { bidEndedCatchUp } from "../_shared/wallet/bid-guest-push.ts";
 import { commerceEndedCatchUp, creditLockedCatchUp, guarantorDebtCatchUp } from "../_shared/business/commerce-notices.ts";
 import { refundCatchUps } from "../_shared/refunds/refund-notices.ts";
-import { premierRenewalCatchUp } from "../_shared/premier/renewal-reminder.ts";
 import { premierEndedCatchUp, premierRenewalFailedCatchUp, premierTakeOverCatchUp } from "../_shared/premier/subscription-notices.ts";
 
 function text(value: unknown, max: number): string {
@@ -71,7 +69,6 @@ serveJson("consumer-push-register", async (req) => {
     creditArrivedCatchUp,
     bonusReadyCatchUp,
     billPaidCatchUp,
-    premierRenewalCatchUp,
     premierRenewalFailedCatchUp,
     premierEndedCatchUp,
     premierTakeOverCatchUp,

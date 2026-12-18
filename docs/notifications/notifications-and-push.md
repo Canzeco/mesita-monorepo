@@ -49,5 +49,5 @@ A place's team hears about bids through `sendToMembers`, not `sendPush` ([What M
 - `_shared/notifications/push.ts`: the sender, the claim, Expo, the catch-up loop, team sends.
 - `_shared/notifications/push-text.ts`: every push sentence in `en` and `es-MX` (`PUSH_LOCALES`).
 - `_shared/notifications/policy.ts`: the switches.
-- Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/premier/renewal-reminder.ts`, `_shared/premier/subscription-notices.ts`, `_shared/wallet/bid-team-push.ts`.
+- Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/premier/subscription-notices.ts`, `_shared/wallet/bid-team-push.ts`.
 - Tables: `consumer_notifications`, `consumer_push_tokens`, `consumer_push_sends`.

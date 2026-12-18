@@ -44,7 +44,7 @@ Until step 3 the subscription's own events (`invoice.paid`, `customer.subscripti
 
 - **Two payers for one Google place.** Both may pay. The second's create finds the place; its subscription is **cancelled first** (`DELETE subscriptions/<id>`, key `place-create-sub-cancel-<row>`), then the whole payment is refunded (`already_exists`), and the guest is opened on the existing place. A cancel that fails for a moment refunds nothing that pass; the cron tries both again. A Stripe refusal (already cancelled, gone) counts as done.
 - **Any full refund of a subscription row** (the create failed) cancels the same way first, so a refunded add never renews.
-- **Each cancel resumes the customer's other collection** ([why](renewal-control.md#other-invoices-keep-being-collected)). A failure is logged `collection_resume_failed` and never holds the refund.
+- **Each cancel resumes the customer's other collection** ([why](subscriptions.md#other-invoices-keep-being-collected)). A failure is logged `collection_resume_failed` and never holds the refund.
 - **A refund or dispute made in Stripe** of the add's charge: `charge.refunded` and `charge.dispute.created` find the add's row by PaymentIntent and stamp it, then run the Premier rule (`premierChargeRefunded`, `premierDisputeCreated`). A refund of only the place's part keeps Premier; a refund reaching the Premier line, or any dispute, ends it now. The Premier answer rides as `premier` in the event's answer.
 
 ## The Business door
