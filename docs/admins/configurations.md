@@ -32,7 +32,7 @@ One page, no subpages: a pinned jump row, the page's one "Config last saved" lin
 - **Feeds**: how each feed weaves its two lanes, the gap between ads, the Premier multiplier, Home's Temperature, and the Map's most pins and marks.
 - **Map**: when the Search map reloads.
 - **Search bars**: the guest Search bar (Autocomplete and Text Search, and locations) and the Business search, one Save for both.
-- **Social**: Home › Social's length and how a place's likes are ranked for the Home preview.
+- **Social**: Home › Social's length and order.
 
 Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `PipelineBoxes.tsx`, pinned by `actions.test.ts`; each card is its own file beside it, such as `LanesBox.tsx`), so two cards never overwrite each other. When the stamp moved only because another card saved, and this card's own settings still read as it loaded them, the card saves on the fresh stamp; a save also hands the stored values to the other cards. A stamp that is not an ISO timestamp answers 400. What each number means is in [Discovery](../discovery/README.md).
 
