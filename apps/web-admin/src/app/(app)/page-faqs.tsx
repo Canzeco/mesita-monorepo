@@ -19,7 +19,7 @@ export const PAGE_FAQS = {
     qa("What is this page for?", "Finding one place and opening it. The place opens in Mesita Business, on its Admin tab."),
     qa("What does a search look at?", "A name asks Google only. Mesita marks which results it already holds. A Google Place ID opens the place, or offers to create it."),
     qa("What do Create and Rebuild do?", "Create builds a place Mesita does not have. Rebuild runs the whole build again on one it has; it costs money, so it asks first."),
-    qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows the one state it is in and what it has."),
+    qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows only the one state it is in."),
   ],
   commerces: [
     qa("What is a Commerce account?", "What lets a place sell credit on Mesita: its signed agreement, its credit lines, and the credit guests hold there. The place itself is never replaced; its Commerce account can be."),

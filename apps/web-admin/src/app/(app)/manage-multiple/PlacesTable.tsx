@@ -1,14 +1,15 @@
 "use client";
 
-// The places in Actions: the place, its one state, and what it has (or
-// Google's rating). After a run the last column says what happened instead.
+// The places in Actions: the place and its one state. A last column shows only
+// when a row has something for it: Google's rating, or what a run did.
+// What a place has (Owned, Reservations…) left with MESITA-7411.
 // No checkboxes since MESITA-7378: the IDs box above decides what is here.
 
 import { businessPlaceHref } from "@/lib/business-url";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { Chip, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { BatchRow } from "./batch-throw";
-import { hasLine, placeWord, STATE_TONE, type ListRow } from "./list-rows";
+import { placeWord, STATE_TONE, type ListRow } from "./list-rows";
 import { StateIcon } from "./StateIcon";
 
 function LastCell({ row, result }: { row: ListRow; result: BatchRow | undefined }) {
@@ -24,25 +25,25 @@ function LastCell({ row, result }: { row: ListRow; result: BatchRow | undefined 
       </span>
     );
   }
-  return <>{row.rating ?? (row.hit ? hasLine(row.hit) : "—")}</>;
+  return <>{row.rating}</>;
 }
 
 export function PlacesTable({
   rows,
-  lastHead,
   results,
 }: {
   rows: readonly ListRow[];
-  lastHead: string;
   results: Readonly<Record<string, BatchRow>>;
 }) {
+  const ran = rows.some((r) => results[r.key]);
+  const last = ran || rows.some((r) => r.rating !== null);
   return (
     <Table className="table-fixed">
       <THead>
         <Tr>
           <Th className="pl-6">Place</Th>
           <Th className="w-32">State</Th>
-          <Th className="hidden w-2/5 pr-6 md:table-cell">{lastHead}</Th>
+          {last ? <Th className="hidden w-2/5 pr-6 md:table-cell">{ran ? "Result" : "Google rating"}</Th> : null}
         </Tr>
       </THead>
       <TBody>
@@ -66,16 +67,20 @@ export function PlacesTable({
                 )}
                 {row.address ? <span className="text-muted-foreground block truncate text-xs">{row.address}</span> : null}
                 {/* Below md the last column folds in here. */}
-                <span className="text-muted-foreground mt-1 block text-xs md:hidden">
-                  <LastCell row={row} result={result} />
-                </span>
+                {result || row.rating !== null ? (
+                  <span className="text-muted-foreground mt-1 block text-xs md:hidden">
+                    <LastCell row={row} result={result} />
+                  </span>
+                ) : null}
               </Td>
               <Td>
                 <Chip tone={STATE_TONE[word]}>{word}</Chip>
               </Td>
-              <Td className="text-muted-foreground hidden pr-6 md:table-cell">
-                <LastCell row={row} result={result} />
-              </Td>
+              {last ? (
+                <Td className="text-muted-foreground hidden pr-6 md:table-cell">
+                  <LastCell row={row} result={result} />
+                </Td>
+              ) : null}
             </Tr>
           );
         })}

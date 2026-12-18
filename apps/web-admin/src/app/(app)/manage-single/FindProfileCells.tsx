@@ -2,10 +2,11 @@
 
 // Single Place › Find › a row's state cells (MESITA-7372, Pato: "only display
 // shit that makes sense, not all fucking states"): the one state the place is
-// in and what it has, the same two Multiple Places prints, then Views · Likes.
+// in, as Multiple Places prints it, then Views · Likes. What a place has left
+// with MESITA-7411.
 
 import { Chip, Td } from "@/components/admin-ui";
-import { hasLine, placeWord, STATE_TONE } from "@/app/(app)/manage-multiple/list-rows";
+import { placeWord, STATE_TONE } from "@/app/(app)/manage-multiple/list-rows";
 import type { FindRow } from "./find-results";
 import { GROUP_EDGE } from "./find-table-classes";
 
@@ -19,7 +20,6 @@ export function ProfileCells({ row, enrichingNow }: { row: FindRow; enrichingNow
       <Td className="whitespace-nowrap">
         <Chip tone={STATE_TONE[word]}>{word}</Chip>
       </Td>
-      <Td className="text-muted-foreground max-w-xs min-w-48">{hit ? hasLine(hit) : <Miss label="Has" unread={row.held} />}</Td>
       {QUICK_STATS.map((q, i) => (
         <Td key={q.key} numeric className={`whitespace-nowrap ${i === 0 ? GROUP_EDGE : ""}`}>
           {hit && hit[q.key] != null ? (

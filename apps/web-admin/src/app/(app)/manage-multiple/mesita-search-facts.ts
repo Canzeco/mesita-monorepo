@@ -50,6 +50,3 @@ export function isClosed(hit: Pick<PlaceHit, "closed_at">): boolean | "unknown" 
   if (hit.closed_at === undefined) return "unknown";
   return hit.closed_at !== null;
 }
-
-// The Stripe filter (MESITA-3395) became a filter over every state of Core
-// §10, Stripe's seven values among them: place-state-cells.ts (MESITA-3595).

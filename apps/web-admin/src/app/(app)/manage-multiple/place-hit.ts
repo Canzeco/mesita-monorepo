@@ -5,7 +5,6 @@
 
 import { enrichmentView } from "@/lib/place-enriched";
 import { type ReviewFoundFlags, reviewFoundFlags } from "@/lib/review-found";
-import type { PlaceStatesFacts } from "./place-state-cells";
 
 /** One Crenup function's state, as the EF's shared fold ships it (the same
  *  shape web-business's EnrichFunctionState had before MESITA-2089 deleted
@@ -50,17 +49,6 @@ export type PlaceHit = {
   enriched: boolean;
   /** When the last Enrich run completed; null for a Created place. */
   enriched_at: string | null;
-  /** Premier: the paid tier, 0 · 1 · 2 = Off · Premier · Max (Max only for
-   *  old Max days). Null when the payload does not
-   *  carry it. */
-  boost_tier?: number | null;
-  /** Reservations (docs/places/place-states.md): the guest Reserve CTA's switch; null = not
-   *  read. */
-  reservations_enabled?: boolean | null;
-  /** The raw Place States facts (MESITA-3595), per group; null = not read.
-   *  Chips come from placeStateChips (place-state-cells.ts), the same
-   *  calculation as Business › Admin. */
-  place_states?: PlaceStatesFacts | null;
   /** Unique members who viewed / liked (saved) it. Null = not read. */
   viewed?: number | null;
   saved?: number | null;
@@ -104,11 +92,6 @@ export function normalizePlaceHit(raw: RawPlaceHit): PlaceHit {
     content_state: contentState,
     ...enrichmentView({ ...raw, content_state: contentState }),
     enriched_at: typeof raw.enriched_at === "string" ? raw.enriched_at : null,
-    boost_tier: typeof raw.boost_tier === "number" ? raw.boost_tier : null,
-    // A missing field (an EF older than this client) reads "?", never "no".
-    reservations_enabled:
-      typeof raw.reservations_enabled === "boolean" ? raw.reservations_enabled : null,
-    place_states: raw.place_states && typeof raw.place_states === "object" ? raw.place_states : null,
     viewed: typeof raw.viewed === "number" ? raw.viewed : null,
     saved: typeof raw.saved === "number" ? raw.saved : null,
     google_place_id: raw.google_place_id ?? null,
