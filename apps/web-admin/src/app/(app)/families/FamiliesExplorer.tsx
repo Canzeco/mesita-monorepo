@@ -1,5 +1,6 @@
 "use client";
 
+import { Tags, Shapes, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Chip, EmptyState, SearchField, SectionCard } from "@/components/admin-ui";
 import type { FamiliesMap, FamilyRow, GoogleCategoryRow, TagRow } from "./highlight";
@@ -45,6 +46,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
     <div className="flex flex-col gap-6">
       <FamiliesList families={map.families} />
       <SectionCard
+        icon={<ListChecks />}
         title="Google categories"
         right={<Count n={map.enabledCategories.length + map.notAllowedCategories.length} />}
         subtitle={
@@ -92,6 +94,7 @@ function Count({ n }: { n: number }) {
 function FamiliesList({ families }: { families: FamilyRow[] }) {
   return (
     <SectionCard
+      icon={<Shapes />}
       title="Mesita Families"
       right={<Count n={families.length} />}
       subtitle="What the Description step picks from, carefully, within the Limits above. Each family's meaning is what the model reads."
@@ -175,6 +178,7 @@ function TagsList({
 }) {
   return (
     <SectionCard
+      icon={<Tags />}
       title="Mesita Tags"
       right={<Count n={count} />}
       subtitle="The full catalog. Nothing here is selected or saved."

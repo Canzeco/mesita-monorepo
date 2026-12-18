@@ -1,5 +1,6 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import Link from "next/link";
 import { PhoneOff } from "lucide-react";
 import { SectionCard, SwitchRow } from "@/components/admin-ui";
@@ -50,7 +51,7 @@ export function StopCard({
       title="Calls"
       subtitle="Every call ends after 30 seconds of silence, or at its longest."
     >
-      <div className="mt-5">
+      <div>
         <SwitchRow
           label="Stop outbound reservation calls"
           hint={
@@ -84,7 +85,7 @@ export function StopCard({
         />
       </div>
       <div
-        className="border-border bg-background mt-3 flex min-w-0 flex-col gap-1 rounded-xl border p-4"
+        className={`${INSET_CLASS} mt-3 flex min-w-0 flex-col gap-1`}
         data-inbound-cap
       >
         <span className="text-sm font-medium">Calls to Mesita&rsquo;s line</span>

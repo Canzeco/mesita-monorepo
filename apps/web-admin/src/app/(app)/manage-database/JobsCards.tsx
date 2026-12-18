@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Clock, CreditCard } from "lucide-react";
-import { Button, Notice, SectionCard } from "@/components/admin-ui";
+import { CardGroup, Button, Notice, SectionCard } from "@/components/admin-ui";
 import { buildVisitingHours, registerPayDomains } from "./actions";
 
 // Database › Jobs (MESITA-7329): two one-off jobs that needed a terminal.
@@ -56,7 +56,7 @@ function PayDomainsCard() {
       title="Apple Pay and Google Pay domains"
       subtitle="Registers mesita.ai on every place account that can charge, in the payments mode now set. Run it again when payments go live."
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <Button tone="secondary" pending={busy} onClick={run} className="w-full sm:w-auto sm:self-start">
           Register domains
         </Button>
@@ -95,7 +95,7 @@ function VisitingHoursCard() {
       title="Visiting hours"
       subtitle="Builds Visiting hours for 20 ready places that have none. Each is one Google Maps run on Apify, about US$0.006."
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <Button tone="secondary" pending={busy} onClick={run} className="w-full sm:w-auto sm:self-start">
           Build 20
         </Button>
@@ -107,14 +107,9 @@ function VisitingHoursCard() {
 
 export function JobsCards() {
   return (
-    <section aria-labelledby="db-jobs" className="flex flex-col gap-3">
-      <h2 id="db-jobs" className="type-eyebrow text-muted-foreground">
-        Jobs
-      </h2>
-      <div className="grid gap-4 md:grid-cols-2">
-        <PayDomainsCard />
-        <VisitingHoursCard />
-      </div>
-    </section>
+    <CardGroup id="db-jobs" title="Jobs" columns={2}>
+      <PayDomainsCard />
+      <VisitingHoursCard />
+    </CardGroup>
   );
 }

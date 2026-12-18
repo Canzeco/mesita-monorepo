@@ -83,7 +83,7 @@ export function AdminConfigClient({
         title="Add an admin"
         subtitle="By email. The account doesn't need to exist yet."
       >
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField
             className="min-w-0 sm:flex-1"
             label="Email"

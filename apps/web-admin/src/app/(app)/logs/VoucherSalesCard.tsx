@@ -1,3 +1,4 @@
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import Link from "next/link";
 import { ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
@@ -113,7 +114,7 @@ function netNote(t: VoucherTicket): string | undefined {
 function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
   const c = ticket.currency;
   return (
-    <div className="border-border bg-card mt-6 rounded-xl border p-4" id="voucher-ticket" data-admin-voucher-ticket={ticket.id}>
+    <div className={`${INSET_CLASS} mt-6`} id="voucher-ticket" data-admin-voucher-ticket={ticket.id}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{ticket.size ? SIZE_NAME[ticket.size] : "Voucher"}</span>
         <StatusChip type="voucher" status={ticket.ticket_status} />

@@ -152,7 +152,7 @@ function VoucherBox({
       title={`${name} voucher`}
       subtitle={`The same at every place; a place only switches it on or off. The guest pays the price and gets the price plus the bonus.`}
     >
-      <Table className="mt-4">
+      <Table>
         <THead>
           <Tr>
             <Th>Currency</Th>
@@ -301,7 +301,7 @@ function PriceBox({
 
   return (
     <SectionCard icon={icon} title={title} subtitle={subtitle}>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <TextField
           aria-label={`${title}, US$`}
           inputMode="decimal"

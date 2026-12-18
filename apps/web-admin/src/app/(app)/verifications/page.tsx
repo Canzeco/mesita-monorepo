@@ -128,7 +128,7 @@ export default async function VerificationsPage() {
               : formatCountOf(n, "request", "requests")
           }
         >
-          <div className="mt-4">
+          <div>
             {n === 0 ? (
               <EmptyState>No one is waiting to be verified.</EmptyState>
             ) : (
@@ -143,7 +143,7 @@ export default async function VerificationsPage() {
       )}
       {res.ok ? (
         <SectionCard icon={<SealCheckIcon aria-hidden />} title="Decided" subtitle="The newest 50 requests already approved or rejected.">
-          <div className="mt-4">
+          <div>
             {res.decided.length === 0 ? (
               <EmptyState>No request has been decided yet.</EmptyState>
             ) : (

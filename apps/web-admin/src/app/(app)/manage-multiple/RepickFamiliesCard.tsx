@@ -6,6 +6,7 @@
 // retries a failed batch once, and can resume after a reload. Writes go
 // through the RPC that keeps an undo row per place.
 
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, ConfirmDialog, Notice, SectionCard } from "@/components/admin-ui";
 import { repickFamilies, type RepickReply, type RepickRow } from "./actions";
@@ -251,10 +252,11 @@ export function RepickFamiliesCard() {
 
   return (
     <SectionCard
+      icon={<RefreshCw />}
       title="Re-pick families"
       subtitle="Runs the careful family prompt on every place, five at a time. Lists a person edited are never touched; each change keeps an undo row."
     >
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button onClick={dryRun} pending={busy && !progress} disabled={busy}>
           Re-pick families
         </Button>

@@ -1,3 +1,4 @@
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { Fingerprint } from "lucide-react";
 import { Notice, SectionCard } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
@@ -31,7 +32,7 @@ export function GoogleIdsCard({ result }: { result: GoogleIdsResult }) {
       {!result.ok ? <Notice className="mt-4">{result.error}</Notice> : (
         <ul className="mt-4 flex flex-col gap-2">
           {result.places.map((row) => (
-            <li key={row.place_id} className="border-border bg-card flex min-w-0 flex-col gap-1.5 rounded-xl border p-3 sm:p-4">
+            <li key={row.place_id} className={`${INSET_CLASS} flex min-w-0 flex-col gap-1.5`}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <a href={businessPlaceHref(row.place_id, "admin")} target="_blank" rel="noreferrer" className="text-sm font-semibold underline-offset-2 hover:underline">
                   {row.name}

@@ -154,7 +154,7 @@ export function CrenupClient({
             icon={<Gauge />}
             title="Models"
           >
-            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
               <div className="min-w-0">
                 <label htmlFor="enricher-web-search" className="text-sm font-medium">
                   Enricher web search

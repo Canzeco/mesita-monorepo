@@ -186,7 +186,7 @@ export function ReportsClient({ initial }: { initial: ({ ok: true } & ReportsPag
         title={category ? LABEL[category] : "All reports"}
         subtitle={status === "open" ? "Waiting for an answer. A report alone changes nothing." : "What was answered, by whom and how."}
       >
-        <div className="mt-4 flex flex-col gap-4" aria-busy={busy}>
+        <div className="flex flex-col gap-4" aria-busy={busy}>
           {loadError ? (
             <Notice>
               <span className="flex flex-col items-start gap-3">

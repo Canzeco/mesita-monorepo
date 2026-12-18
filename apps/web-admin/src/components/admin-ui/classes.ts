@@ -23,6 +23,9 @@ const CARD_SURFACE_CLASS = "border-border bg-card rounded-2xl border";
 /** A card's box: the surface, 16px in (24px from sm). */
 export const CARD_CLASS = `${CARD_SURFACE_CLASS} p-4 sm:p-6`;
 
+/** A box inside a card: hairline, rounded-xl, 16px in, no fill of its own. */
+export const INSET_CLASS = "border-border rounded-xl border p-4";
+
 /** Popovers, map overlays and the confirm dialog: the only floating shadow. */
 export const OVERLAY_SURFACE_CLASS = "bg-card border-border rounded-2xl border shadow-elev";
 

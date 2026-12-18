@@ -32,7 +32,7 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
     // the full card width rather than the ~295px left inside it. -mx-4 is
     // exactly the card's phone padding (p-4): a wider bleed poked past the
     // card's own border.
-    <div className="border-border bg-card -mx-4 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-2xl sm:border">
+    <div className="border-border bg-card -mx-4 mt-6 overflow-hidden border-y sm:mx-0 sm:rounded-xl sm:border">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1500px] border-separate border-spacing-0 text-sm">
           <thead>

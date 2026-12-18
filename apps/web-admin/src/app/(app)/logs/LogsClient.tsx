@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Workflow, History, RefreshCw } from "lucide-react";
 import {
   Button,
   Chip,
@@ -144,6 +144,7 @@ export function LogsClient({
       </div>
 
       <SectionCard
+        icon={<History />}
         title="Recent activity"
         right={
           summary ? (
@@ -162,6 +163,7 @@ export function LogsClient({
       </SectionCard>
 
       <SectionCard
+        icon={<Workflow />}
         title="Enrichment workflow"
         subtitle="Raw lines from the last day, for deep debugging."
       >

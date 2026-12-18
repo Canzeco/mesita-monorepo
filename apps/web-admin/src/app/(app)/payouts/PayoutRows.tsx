@@ -2,6 +2,7 @@
 // a table from sm, grouped under each ended Commerce account, and the card
 // that tells what the last press of Pay came to.
 
+import { Receipt } from "lucide-react";
 import { Fragment } from "react";
 import { Button, Chip, Checkbox, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { formatShortDate, money } from "@/lib/format";
@@ -155,6 +156,7 @@ export function LastPress({ outcomes, onClose }: { outcomes: RowOutcome[]; onClo
   const not = outcomes.length - sent;
   return (
     <SectionCard
+      icon={<Receipt />}
       title="Your last payment"
       subtitle={[sent ? `${sent} sent` : null, not ? `${not} not confirmed or not sent` : null].filter(Boolean).join(" · ")}
       right={
@@ -163,7 +165,7 @@ export function LastPress({ outcomes, onClose }: { outcomes: RowOutcome[]; onClo
         </Button>
       }
     >
-      <ul className="mt-3 flex flex-col" aria-live="polite">
+      <ul className="flex flex-col" aria-live="polite">
         {outcomes.map((o) => (
           <li key={o.row.key} className="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2.5 text-sm first:border-t-0">
             <span className="min-w-0">

@@ -3,6 +3,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { Button as Button } from "./button";
 import { Chip } from "./chip";
+import { cn } from "./cn";
 
 // Config logic — `@/components/admin-ui/config`. The chrome lives in the kit
 // (`@/components/admin-ui`); this file keeps only what is config-specific:
@@ -41,13 +42,17 @@ export function KnobState({ kind, reason }: { kind: KnobEnforcement; reason: str
   );
 }
 
+/** The card's footer: a hairline, Save on the left, Saved beside it. */
 export function SaveRow({
+  bare = false,
   pending,
   dirty,
   ok,
   onClick,
   loadError,
 }: {
+  /** One save under several cards (Reservations): no hairline, the page's gap spaces it. */
+  bare?: boolean;
   pending: boolean;
   dirty: boolean;
   ok: boolean;
@@ -56,7 +61,7 @@ export function SaveRow({
   loadError?: string | null;
 }) {
   return (
-    <div className="mt-5 flex items-center gap-3">
+    <div className={cn("flex flex-wrap items-center gap-3", !bare && "border-border mt-5 border-t pt-5")}>
       <Button pending={pending} disabled={!dirty || !!loadError} onClick={onClick}>
         {pending ? "Saving…" : "Save"}
       </Button>
