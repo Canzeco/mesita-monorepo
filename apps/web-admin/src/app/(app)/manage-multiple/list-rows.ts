@@ -1,12 +1,12 @@
-// Multiple Places' one list (MESITA-7363). On Mesita, On Google and Paste IDs
-// all make the same row: a place, the one state it is in, and what it has.
+// The rows of Multiple Places › Actions. A place Google found, one on Mesita
+// and a pasted ID all make the same row: a place, its one state, what it has.
 
 import type { ChipTone } from "@/components/admin-ui";
-import type { PlaceLite, SearchResponse } from "@/lib/places-types";
+import type { PlaceLite } from "@/lib/places-types";
 import { PLACE_STATE_ROWS } from "@mesita/place-profile/lib/place-states";
 import type { PlaceHit } from "./actions";
 import { factOn, isClosed } from "./mesita-search-facts";
-import { placeStateChips, STATE_FILTER_COLUMNS } from "./place-state-cells";
+import { placeStateChips } from "./place-state-cells";
 import { csvCell } from "@/app/(app)/credit-lines/PlaceActions";
 
 export type ListRow = {
@@ -106,60 +106,6 @@ export function hasLine(hit: PlaceHit): string {
   return line ? line[0].toUpperCase() + line.slice(1) : "—";
 }
 
-// The filter: the one state, then every other fact with the values the loaded
-// places hold. The state words already cover these five.
-const IN_STATE_WORD = new Set(["building", "enriching", "disabled", "deleted", "closed"]);
-const FACTS = STATE_FILTER_COLUMNS.filter((c) => !IN_STATE_WORD.has(c.key));
-const WORD_ORDER: PlaceWord[] = ["Live", "Building", "Rebuilding", "Disabled", "Closed", "Deleted"];
-
-export type FilterOption = { value: string; label: string; count: number };
-export type FilterGroup = { label: string; options: FilterOption[] };
-
-export function filterGroups(rows: readonly ListRow[]): FilterGroup[] {
-  const states = WORD_ORDER.map((word) => ({
-    value: `state|${word}`,
-    label: word,
-    count: rows.filter((r) => placeWord(r) === word).length,
-  })).filter((o) => o.count > 0);
-  const facts = (group: "Profile" | "Place") =>
-    FACTS.filter((c) => c.group === group).flatMap((c) => {
-      const counts = new Map<string, number>();
-      for (const { hit } of rows) if (hit) counts.set(c.valueOf(hit), (counts.get(c.valueOf(hit)) ?? 0) + 1);
-      return [...counts]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([v, count]) => ({ value: `${c.key}|${v}`, label: `${c.label}: ${v}`, count }));
-    });
-  return [
-    { label: "State", options: states },
-    { label: "Profile", options: facts("Profile") },
-    { label: "Has", options: facts("Place") },
-  ].filter((g) => g.options.length > 0);
-}
-
-/** Does a row pass the picked filter ("" = any) and the words typed? */
-export function rowMatches(row: ListRow, filter: string, words: string): boolean {
-  if (filter) {
-    const cut = filter.indexOf("|");
-    const key = filter.slice(0, cut);
-    const value = filter.slice(cut + 1);
-    if (key === "state") {
-      if (placeWord(row) !== value) return false;
-    } else {
-      const column = FACTS.find((c) => c.key === key);
-      if (!column || !row.hit || column.valueOf(row.hit) !== value) return false;
-    }
-  }
-  const needle = words.trim().toLowerCase();
-  return (
-    !needle ||
-    [row.name, row.hit?.google_name, row.address, row.hit?.category]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase()
-      .includes(needle)
-  );
-}
-
 const csv = (lines: (string | null | undefined)[][]) =>
   lines.map((cells) => cells.map((c) => csvCell(c ?? "")).join(",")).join("\n");
 
@@ -167,25 +113,5 @@ export function listCsv(rows: readonly ListRow[]): string {
   return csv([
     ["place_id", "name", "address", "state", "has"],
     ...rows.map((r) => [r.googleId, r.name, r.address, placeWord(r), r.hit ? hasLine(r.hit) : ""]),
-  ]);
-}
-
-/** Google results keep one line per search and place, duplicates included. */
-export function googleCsv(result: SearchResponse): string {
-  return csv([
-    ["query", "place_id", "name", "address", "rating", "reviews", "in_mesita", "created_at", "updated_at"],
-    ...result.queries.flatMap((q) =>
-      q.places.map((p) => [
-        q.query,
-        p.id,
-        p.displayName,
-        p.formattedAddress,
-        p.rating === null ? "" : String(p.rating),
-        p.userRatingCount === null ? "" : String(p.userRatingCount),
-        p.existsInMesita ? "yes" : "no",
-        p.createdAt,
-        p.updatedAt,
-      ]),
-    ),
   ]);
 }

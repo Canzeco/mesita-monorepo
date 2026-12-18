@@ -38,7 +38,7 @@
 // map, which fills the rest; pins are dots, as on the phone; the city picker is the
 // only thing on the map, at its top left.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { Place } from "@/lib/api/places";
@@ -216,7 +216,32 @@ export function SearchClient({
   // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
   // keeps it open after blur.
   const [barFocused, setBarFocused] = useState(false);
-  const searchMode = barFocused || querying;
+  // A PRESS OUTSIDE PUTS THE RESULTS AWAY (MESITA-7379, Pato 2026-12-18: "if
+  // i click outside results of searchbar, hide results again"): the words stay
+  // in the field; focusing it or typing brings the panel back.
+  const [resultsAway, setResultsAway] = useState(false);
+  const resultsOpen = querying && !resultsAway;
+  const searchMode = barFocused || resultsOpen;
+  const searchHeaderRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!resultsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      const header = searchHeaderRef.current;
+      if (
+        target?.closest?.("[data-search-bar-row], [data-search-over-map]") &&
+        header?.contains(target)
+      ) {
+        return;
+      }
+      // Add's dialog and its portals sit outside the header: theirs too.
+      if (target?.closest?.("[role='dialog']")) return;
+      setResultsAway(true);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [resultsOpen]);
 
   // A tap picked the card, so centre it even when the pager still names it.
   const centerOnSelect = useRef(false);
@@ -505,6 +530,7 @@ export function SearchClient({
           className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
         >
           <div
+            ref={searchHeaderRef}
             className="contents"
             data-search-left
           >
@@ -520,8 +546,14 @@ export function SearchClient({
                   query={query}
                   inputRef={barInputRef}
                   showClear={query.length > 0}
-                  onQueryChange={setQuery}
-                  onFocus={() => setBarFocused(true)}
+                  onQueryChange={(q) => {
+                    setResultsAway(false);
+                    setQuery(q);
+                  }}
+                  onFocus={() => {
+                    setResultsAway(false);
+                    setBarFocused(true);
+                  }}
                   onBlur={() => setBarFocused(false)}
                   onClear={() => setQuery("")}
                   placeholder={
@@ -534,7 +566,7 @@ export function SearchClient({
                 />
               }
             >
-              {querying && (
+              {resultsOpen && (
                 <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
                   <SearchResultsPanel
                     matches={matches}
