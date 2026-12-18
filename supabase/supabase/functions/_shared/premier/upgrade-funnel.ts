@@ -15,8 +15,8 @@
 //                     no flow writes nothing
 //   checkout_started  a Premier door opened a subscription Checkout with the
 //                     flow in its body
-//   upgrade_paid      the reservation turned active (a trigger on
-//                     premier_subscriptions, whichever runner moved it)
+//   upgrade_paid      written by nothing since the subscription reservation
+//                     that wrote it was dropped (MESITA-7317)
 //
 // A flow is accepted only when it was minted for the same signed-in user on
 // the same place (upgrade_flow_check: not_yours · unknown_flow · wrong_place

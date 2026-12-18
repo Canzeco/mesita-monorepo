@@ -15,8 +15,7 @@
 // or became the owner's own is skipped, at the list price the code-less
 // screen showed (a screen showing the discount sends the code itself, and a
 // sent code's refusal stops the start). A guest sponsoring an unowned
-// place never gets it. Yearly subscriptions (premier_subscriptions) take no
-// partner code at all, saved or typed.
+// place never gets it.
 //
 // The reads (business-premier-get, consumer-premier-refill-get) answer it for
 // the owner with its check now: { code, status, discount_percent? }.

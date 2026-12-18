@@ -1,14 +1,14 @@
 -- MESITA-6467 — the claim-gated upgrade's funnel: a flow minted for one user
 -- on one place is the only flow its later steps land on (another user's or
 -- another place's is refused, nothing written); claim_verified needs the
--- owner seat and an open claim; one row per flow per step; the reservation's
--- move to active writes upgrade_paid once. Service-role only.
+-- owner seat and an open claim; one row per flow per step. The subscription
+-- reservation that wrote upgrade_paid is gone (MESITA-7317). Service-role only.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(15);
 
 select ok(
   not has_function_privilege('authenticated', 'public.upgrade_flow_check(uuid, uuid, uuid)', 'EXECUTE')
@@ -103,26 +103,10 @@ select is(
   'checkout_started lands on the same flow'
 );
 
--- The reservation carries the flow; its move to active writes upgrade_paid.
-insert into public.premier_subscriptions (id, place_id, payer_id, tier, status, flow_id, funnel_flow_id, expires_at, livemode)
-values ('64670000-0000-4000-8000-0000000c0001', '64670000-0000-4000-8000-0000000b0001', '64670000-0000-4000-8000-00000000a001',
-        1, 'pending_checkout', gen_random_uuid(), '64670000-0000-4000-8000-0000000f0001', now() + interval '30 minutes', false);
-update public.premier_subscriptions set status = 'active', current_period_end = now() + interval '1 year'
- where id = '64670000-0000-4000-8000-0000000c0001';
-update public.premier_subscriptions set status = 'past_due' where id = '64670000-0000-4000-8000-0000000c0001';
-update public.premier_subscriptions set status = 'active' where id = '64670000-0000-4000-8000-0000000c0001';
-
-select is(
-  (select count(*)::int from public.funnel_events
-    where funnel = 'upgrade' and flow_id = '64670000-0000-4000-8000-0000000f0001' and step = 'upgrade_paid'),
-  1,
-  'the move from the reservation to active writes upgrade_paid once; a renewal back from past_due does not'
-);
-
 select is(
   (select array_agg(step order by id) from public.funnel_events
     where funnel = 'upgrade' and flow_id = '64670000-0000-4000-8000-0000000f0001'),
-  array['upgrade_started', 'claim_started', 'claim_verified', 'checkout_started', 'upgrade_paid'],
+  array['upgrade_started', 'claim_started', 'claim_verified', 'checkout_started'],
   'one row per step, in order, on one flow'
 );
 

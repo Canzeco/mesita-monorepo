@@ -1,17 +1,12 @@
 # Premier subscriptions
 
-Premier was once built to be a yearly Stripe subscription, one per place, behind the `premier_subscriptions` flag. It never sold: production kept the flag off and the table holds no row. Premier is sold only as [one-time years](purchases.md), and the subscription path is removed in steps under MESITA-7304. **No code reads or writes a subscription any more.** The doors, the renewal toggles, the reminder, the views, the Customer Portal and the operator tools went first (MESITA-7310, MESITA-7311), then the add's subscription mode (MESITA-7312), the claim-gated Upgrade and the flag itself (MESITA-7313), and last the webhook handlers, the sync net, the failure and take-over notices and the account close's renewal stop (MESITA-7314).
+Premier was once built to be a yearly Stripe subscription, one per place, behind the `premier_subscriptions` flag. It never sold: production kept the flag off and no subscription row was ever written. Premier is sold only as [one-time years](purchases.md), and the subscription path was removed in steps under MESITA-7304. The doors, the renewal toggles, the reminder, the views, the Customer Portal and the operator tools went first (MESITA-7310, MESITA-7311), then the add's subscription mode (MESITA-7312), the claim-gated Upgrade and the flag itself (MESITA-7313), and last the webhook handlers, the sync net, the failure and take-over notices and the account close's renewal stop (MESITA-7314, MESITA-7315), then the schema (MESITA-7317).
 
-## What is still in the database
+## The schema is gone
 
-Until the schema drop (the last step of MESITA-7304), the database keeps the subscription schema, unused:
+The last step dropped it (MESITA-7317): the tables `premier_subscriptions`, `premier_owner_emails` and `premier_renewal_reminders`, the SQL functions `premier_active`, `premier_subscription_sync`, `premier_subscription_mark_duplicate`, `premier_subscription_notice`, `premier_subscription_set_override`, `premier_take_over_notice` and `premier_renewal_remind`, and the trigger that wrote the Upgrade funnel's `upgrade_paid`. `place_premier_recompute` now reads only the one-time years (`premier_manual_tier`). None held a row. The `plan_mode` and `stripe_subscription_id` columns of `place_creation_payments` stay, always `pack` and null.
 
-- `public.premier_subscriptions`, EF-only (RLS on, no policy), and its readers `premier_active(place_id)` and the subscription leg of `place_premier_recompute`. With no row, a place's level comes only from its one-time years (`place_manual_premier`).
-- The SQL writers `premier_subscription_sync`, `premier_subscription_mark_duplicate`, `premier_subscription_notice` and `premier_take_over_notice`, which no Edge Function calls.
-- `premier_owner_emails`, the outbox the failure notice filled; nothing writes or drains it.
-- `delete-history-free.ts` still lists `premier_subscriptions` in `HISTORY` (and `premier_owner_emails` in `PERSONAL`), so a close counts and clears them. A closed guest's Stripe customer is no longer kept for a running subscription: the close deletes it at once (MESITA-7315).
-
-Stripe's `customer.subscription.*` and `invoice.*` events reaching Mesita's own webhook answer 200 `ignored: unhandled` (a Commerce debt's events are routed first and are unaffected).
+Stripe's `customer.subscription.*` and `invoice.*` events reaching Mesita's own webhook answer 200 `ignored: unhandled` (a Commerce debt's events are routed first and are unaffected). The Premier notification kinds (`premier_renewal`, `premier_renewal_failed`, `premier_ended`, `premier_take_over`) have no writer; no row of them exists.
 
 ## Other invoices keep being collected
 

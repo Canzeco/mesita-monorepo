@@ -44,7 +44,7 @@ None to a guest (Pato, 2026-12-17, MESITA-7235). A reservation's news comes as t
 
 - **Live:** a team invite. When the owner adds a member, the invited Google address gets one email with a link to `business.mesita.ai/join/<invite id>`, in a language picked from the place's currency, one per invite or Resend (`_shared/business/invite-email.ts`, [Invites](../managers/invites.md)).
 - **Live:** after an admin approves or rejects a credit line, the owner gets one email at the address on the request (`_shared/admin/credit-line-notify.ts`), in a language picked from the line's currency, one per decision ([Credit lines](../credit-lines/README.md)).
-- **Retired:** `premier_owner_emails` was the outbox for a failed Premier renewal on a place the payer does not own. Nothing writes or drains it since MESITA-7314; the table leaves with the subscription schema (MESITA-7304).
+- **Retired:** `premier_owner_emails` was the outbox for a failed Premier renewal on a place the payer does not own. It was dropped with the subscription schema (MESITA-7317).
 - Stripe sends its own receipts and renewal emails to its customer, the payer.
 
 ## Text messages

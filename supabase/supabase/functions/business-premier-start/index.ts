@@ -35,8 +35,8 @@
 // discount_cents. Flag off: a sent code is refused with partner_codes_off.
 // A discounted amount under Stripe's minimum: { ok: false, code: "below_minimum" }.
 //
-// MESITA-6462's subscription start behind `premier_subscriptions` is gone
-// (MESITA-7311): this door sells only the one-time year.
+// MESITA-6462's subscription start is gone (MESITA-7311, schema MESITA-7317):
+// this door sells only the one-time year.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

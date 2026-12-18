@@ -38,8 +38,8 @@
 //
 // Stripe stays in test mode until Pato flips STRIPE_MODE and STRIPE_ALLOW_LIVE.
 //
-// MESITA-6462's subscription start behind `premier_subscriptions` is gone
-// (MESITA-7311): this door sells only the one-time year.
+// MESITA-6462's subscription start is gone (MESITA-7311, schema MESITA-7317):
+// this door sells only the one-time year.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
