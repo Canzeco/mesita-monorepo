@@ -82,8 +82,8 @@ const LANE_COLUMNS: readonly { key: LaneKey; label: string }[] = [
   { key: "starsExp", label: "Google Stars exponent" },
   { key: "foursquareExponent", label: "Foursquare exponent" },
   { key: "premierExp", label: "Premier exponent" },
-  // Shown as Payments; the stored key stays `offersExp` (renaming it resets live config).
-  { key: "offersExp", label: "Payments exponent" },
+  // Shown as Commerce (Payments until MESITA-7373); the stored key stays `offersExp` (renaming it resets live config).
+  { key: "offersExp", label: "Commerce exponent" },
 ];
 
 /** A lane only the Map reads: its distance numbers are never scored. */
@@ -95,11 +95,11 @@ const onMapOnly = (row: RecipeRow) =>
 function recipeEffect(row: RecipeRow, recipe: Recipe): string {
   const h = recipe.halfKm;
   const e = recipe.distanceExp;
-  // MESITA-6911: Payments = (1 + points) ^ exponent, points 0 to 3 (Small,
-  // Big, Bids); a place that sells nothing is × 1.
+  // MESITA-7373: Commerce = (1 + points) ^ exponent, points 0 to 4 (Pay
+  // Bill, Small, Big, Bids); a place that offers nothing is × 1.
   if (isPaymentRow(row)) {
-    const sells = (points: number) => fmtTimes(Math.pow(1 + points, recipe.offersExp));
-    return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))} · sells 1 ×${sells(1)} · sells 3 ×${sells(3)}`;
+    const offers = (points: number) => fmtTimes(Math.pow(1 + points, recipe.offersExp));
+    return `½ at ${h} km · 2 km ${fmtProx(proximityAt(2, h, e))} · offers 1 ×${offers(1)} · offers 4 ×${offers(4)}`;
   }
   // MESITA-5421: measured on the live places, a typical place open now reads
   // Rush now about 1.3 (five periods, MESITA-6217) and one closed for now about 0.7.
@@ -131,7 +131,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     if (isOrganicRow(row) && key === "premierExp") return <Fixed>0</Fixed>;
     if (onMapOnly(row) && (key === "halfKm" || key === "distanceExp")) return <Fixed>—</Fixed>;
     if (!offersOpen(row) && key === "offersExp") return <Fixed>0</Fixed>;
-    // MESITA-6911: Buy Credits and Pay Bill score Premier × Payments ×
+    // MESITA-6911: Buy Credits and Pay Bill score Premier × Commerce ×
     // Proximity; every other number is the table's, so none is shown.
     if (isPaymentRow(row) && !paymentLaneReads(key)) return <Fixed>—</Fixed>;
     return (
@@ -158,13 +158,13 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
     >
       <div className="flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Score = Premier × Google × Foursquare × Payments × Timing × Proximity
+          Score = Premier × Google × Foursquare × Commerce × Timing × Proximity
         </code>
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Google = ((1 − w) × stars ^ Google Stars exponent × reviews + w × growth) ^ Google exponent
         </code>
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
-          Buy Credits and Pay Bill: Score = Premier × Payments × Proximity
+          Buy Credits and Pay Bill: Score = Premier × Commerce × Proximity
         </code>
         <Table>
           <THead>
@@ -209,12 +209,12 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
         <Meta>
           A lane is one ranked list: the numbers below decide each place&apos;s score in it. How lanes
           are woven into what a guest sees is the Feeds box. Buy Credits and Pay Bill list the places
-          where the guest already holds credit first, then order the rest by Premier × Payments ×
-          Proximity: they read Half distance, Distance exponent, Premier exponent and Payments
+          where the guest already holds credit first, then order the rest by Premier × Commerce ×
+          Proximity: they read Half distance, Distance exponent, Premier exponent and Commerce
           exponent, and nothing else. They start at ½ at 0.5 km, Distance exponent 5, Premier exponent 0 (no
-          effect) and Payments exponent 10. At 10 a place that sells all three scores about 1,000,000 against 1
-          for one that sells nothing (one thing: about 1,000), so these lists are in effect ordered by how much a
-          place sells first, then by distance. Half distance{" "}
+          effect) and Commerce exponent 10. At 10 a place that offers all four scores about 10,000,000 against 1
+          for one that offers nothing (one thing: about 1,000), so these lists are in effect ordered by how much a
+          place offers first, then by distance. Half distance{" "}
           {RECIPE_BOUNDS.halfKm.min}–{RECIPE_BOUNDS.halfKm.max} km and Distance exponent{" "}
           {RECIPE_BOUNDS.distanceExp.min}–{RECIPE_BOUNDS.distanceExp.max} are left out on the Map: the
           visible circle decides who is on it, never the order. Google exponent{" "}
@@ -226,9 +226,9 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           score ^ this), so at most 2×; a place with no Foursquare score gets 1×.
           Premier exponent {RECIPE_BOUNDS.premierExp.min}–{RECIPE_BOUNDS.premierExp.max}: the plan (no plan 1,
           Premier the Premier multiplier in Feeds, default 2, old Max days at least 3) to this power, so at the
-          defaults 2 reads 1 · 4 · 9. Organic lanes stay at 0. Payments exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}:
-          Payments = (1 + payment points) ^ this. A place earns one point for each thing it sells: the Small
-          voucher, the Big voucher, Bids; so 0 to 3, and a place that sells nothing is × 1. Home and Map stay
+          defaults 2 reads 1 · 4 · 9. Organic lanes stay at 0. Commerce exponent {RECIPE_BOUNDS.offersExp.min}–{RECIPE_BOUNDS.offersExp.max}:
+          Commerce = (1 + commerce points) ^ this. A place earns one point for each thing it offers: Pay Bill, the
+          Small voucher, the Big voucher, Bids; so 0 to 4, and a place that offers nothing is × 1. Home and Map stay
           at 0; Buy Credits and Pay Bill edit it. Timing exponent{" "}
           {RECIPE_BOUNDS.timingExp.min}–{RECIPE_BOUNDS.timingExp.max}: Timing = Rush now ^ this. Rush now is
           the average of five periods, read from this hour on the place&apos;s own clock:
@@ -236,7 +236,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
           all on its open hours, spread by its Visiting hours (evenly with no table), and an average hour reads 1. No
           hours reads as closed. 0 is off. Effect: where Proximity is ½, its value at 2 km, what a typical place open
           now (Rush now 1.3) gets and what one closed for now (0.7) keeps. Rush now 1 is × 1. On Buy Credits and
-          Pay Bill: what a place that sells one thing, and one that sells all three, is multiplied by.
+          Pay Bill: what a place that offers one thing, and one that offers all four, is multiplied by.
         </Meta>
         </div>
       </Collapsible>

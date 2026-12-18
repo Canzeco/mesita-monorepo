@@ -28,7 +28,7 @@ At 3 km and exponent 2 a place keeps 90% of its score at 1 km, 50% at 3 km, 20% 
 
 The numbers live in Admin on 2026-12-14, when the bar was Nearby · Popular · Social. They took long to find; keep them.
 
-| Lane (stored key) | Batch | Half km | Distance exp | Timing | Google | Stars | Foursquare | Premier | Payments |
+| Lane (stored key) | Batch | Half km | Distance exp | Timing | Google | Stars | Foursquare | Premier | Commerce |
 |---|---|---|---|---|---|---|---|---|---|
 | Nearby Organic (`nearby`) | 5 | 0.5 | 5 | 4 | 0.33 | 2 | 20 | 0 | 0 |
 | Nearby Inorganic (`nearbyPremier`) | 5 | 0.5 | 5 | 4 | 0.2 | 2 | 10 | 2 | 0 |

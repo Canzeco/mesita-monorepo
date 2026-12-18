@@ -35,7 +35,7 @@ Until a place sells, the numbers are a guess: Admin › Prices shows what sells 
 
 ## Off sale and retired keys
 
-- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Prices has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's payment points) never counts it.
+- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Prices has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's commerce points) never counts it.
 - **Welcome** (`voucher_welcome`) is off sale. Its key stays only so Welcome purchases already in `wallet_purchases` still read; the table holds at most one per guest per place, whatever [Commerce account](../credit-lines/commerce-accounts.md) the place is on. No app shows it, a buy answers 409 `not_available`, and it is no switch (400 `unknown_switch`); every answer that carries a place's settings names it false.
 - Both are in `OFF_SALE_VOUCHERS` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): no list shows them, no preview picks them, and the buy door refuses them whatever a stored switch says.
 - **Story and VIP** are retired keys (`RETIRED_VOUCHERS` in `voucher-basket.ts`): a buy naming one answers 409 `voucher_retired`.

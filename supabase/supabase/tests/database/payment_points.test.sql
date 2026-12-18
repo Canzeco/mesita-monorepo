@@ -1,6 +1,7 @@
--- MESITA-6911 — payment points are 0 to 3 (the Small voucher on sale, the Big
--- voucher on sale, Bids on), and Payments = (1 + points) ^ Payments exponent
--- in catalog_rank_lanes and map_rank_lanes.
+-- MESITA-7373 (MESITA-6911 before it) — commerce points are 0 to 4 (Pay Bill
+-- on, the Small voucher on sale, the Big voucher on sale, Bids on), and
+-- Commerce = (1 + points) ^ Commerce exponent in catalog_rank_lanes and
+-- map_rank_lanes. The last block gives place 4 Pay Bill.
 --
 -- Four fixture places on one line north of the point, the same in everything
 -- but distance and what they sell: 1 sells nothing (at the point), 2 the
@@ -12,9 +13,10 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(18);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f6911');
+insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000f6911');
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000691101', 'mesita-6911-1', 'active', 'ready', 'MXN', 'Points 1'),
   ('00000000-0000-4000-8000-000000691102', 'mesita-6911-2', 'active', 'ready', 'MXN', 'Points 2'),
@@ -56,7 +58,7 @@ returns text language sql as $$
    where (e #>> '{}') like '00000000-0000-4000-8000-0000006911%'
 $$;
 
--- Home's rank from the point, both lanes with the Payments exponent p_exp.
+-- Home's rank from the point, both lanes with the Commerce exponent p_exp.
 create or replace function pg_temp.lanes(p_exp double precision)
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
@@ -70,39 +72,43 @@ $$;
 
 -- ━━━ The count ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select has_function('public', 'place_payment_points', array['boolean', 'boolean', 'boolean'],
-  'place_payment_points takes (p_small, p_big, p_bids)');
+select has_function('public', 'place_commerce_points', array['boolean', 'boolean', 'boolean', 'boolean'],
+  'place_commerce_points takes (p_pay_bill, p_small, p_big, p_bids)');
+select hasnt_function('public', 'place_payment_points', 'place_payment_points, the count of three, is gone');
 
 select ok(
-  has_function_privilege('service_role', 'public.place_payment_points(boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.place_payment_points(boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_payment_points(boolean, boolean, boolean)', 'execute'),
+  has_function_privilege('service_role', 'public.place_commerce_points(boolean, boolean, boolean, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.place_commerce_points(boolean, boolean, boolean, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_commerce_points(boolean, boolean, boolean, boolean)', 'execute'),
   'service role only');
 
 select is(
   array[
-    public.place_payment_points(false, false, false),
-    public.place_payment_points(true, false, false),
-    public.place_payment_points(true, true, false),
-    public.place_payment_points(true, true, true),
-    public.place_payment_points(false, false, true),
-    public.place_payment_points(null, null, null)],
-  array[0, 1, 2, 3, 1, 0],
-  'one point each for Small, Big and Bids: 0, 1, 2, 3; a null is not sold');
+    public.place_commerce_points(false, false, false, false),
+    public.place_commerce_points(true, false, false, false),
+    public.place_commerce_points(false, true, false, false),
+    public.place_commerce_points(false, true, true, false),
+    public.place_commerce_points(false, true, true, true),
+    public.place_commerce_points(true, true, true, true),
+    public.place_commerce_points(null, null, null, null)],
+  array[0, 1, 1, 2, 3, 4, 0],
+  'one point each for Pay Bill, Small, Big and Bids: 0 to 4; a null is not offered');
 
 select ok(
-  (select bool_and(position('place_payment_points' in p.prosrc) > 0
+  (select bool_and(position('place_commerce_points' in p.prosrc) > 0
+                   and position('place_payment_points' in p.prosrc) = 0
+                   and position('ps.admin_pay_off' in p.prosrc) > 0
                    and position('place_vouchers_on' in p.prosrc) = 0
                    and position('power(1 + x.offer_points' in p.prosrc) > 0)
           and count(*) = 2
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in ('catalog_rank_lanes', 'map_rank_lanes')),
-  'both ranks count payment points and score (1 + points) ^ exponent');
+  'both ranks count commerce points, Pay Bill among them, and score (1 + points) ^ exponent');
 
 -- ━━━ Home and the Map send 0: nothing moves ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.digits(pg_temp.lanes(0) -> 'ids') || ':' || pg_temp.digits(pg_temp.lanes(0) -> 'inorganic'), '1234:1234',
-  'Payments exponent 0: distance alone orders both lanes, whatever a place sells');
+  'Commerce exponent 0: distance alone orders both lanes, whatever a place sells');
 
 -- ━━━ The exponent lifts the place that sells more ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -150,6 +156,43 @@ select is(
     p_limit => 1000) -> 'ids'),
   '4321',
   'map_rank_lanes: no Proximity, so the points alone order the four');
+
+-- ━━━ Pay Bill earns a point ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- Bids off again, so 3 and 4 tie on 2 points and the nearer, 3, leads.
+update public.app_config set feature_flags = feature_flags || '{"bids": false}'::jsonb where id = 1;
+
+-- Place 4's open Commerce account takes a live credit line its owner accepts.
+create or replace function pg_temp.line(p_place uuid) returns jsonb language plpgsql as $$
+declare
+  v_line uuid;
+begin
+  insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
+                                         fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
+                                         terms_version, text_sha256, status, signed_at)
+  values (p_place, true, gen_random_uuid(), 100000, 'mxn', 18, current_date, 'ecb', 1000000, 200, 1000, 500,
+          'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
+          'pending', now() - interval '1 day')
+  returning id into v_line;
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000f6911');
+  return public.place_credit_line_accept(v_line, p_place, true, 18, current_date, 'ecb', 1000000,
+                                         'credit-2026-12-2', '00000000-0000-4000-8000-0000000f6911', null, null, null);
+end
+$$;
+select is(pg_temp.line('00000000-0000-4000-8000-000000691104') ->> 'ok', 'true',
+  'place 4''s owner accepts a live credit line: its Commerce account is active');
+
+select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '4321',
+  'Pay Bill on at place 4 is a third point: it leads place 3, which has two');
+
+update public.place_settings set admin_pay_off = true where place_id = '00000000-0000-4000-8000-000000691104';
+select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '3421',
+  'Mesita switched place 4''s Pay Bill off: no point');
+update public.place_settings set admin_pay_off = false where place_id = '00000000-0000-4000-8000-000000691104';
+
+update public.place_settings set cash_payments = false where place_id = '00000000-0000-4000-8000-000000691104';
+select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '3421',
+  'the owner switched place 4''s Pay Bill off: no point');
 
 select * from finish();
 rollback;

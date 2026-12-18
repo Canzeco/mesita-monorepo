@@ -102,11 +102,11 @@ export const isOrganicRow = (row: RecipeRow) => row === "places" || row === "nea
  *  MESITA-5202). Their keys still say Premier; the admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "placesPremier" || row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
-/** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
+/** Home and Map keep the Commerce exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 
 /** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
- *  Pay Bill Inorganic (`pay`). Their lists rank by Premier × Payments ×
+ *  Pay Bill Inorganic (`pay`). Their lists rank by Premier × Commerce ×
  *  Proximity (`paymentLaneScore`, _shared/discovery/pipeline-signals-score.ts) after
  *  the places the guest holds credit at, so they read exactly
  *  PAYMENT_ROW_FIELDS; every other number on their rows is the recipe table's

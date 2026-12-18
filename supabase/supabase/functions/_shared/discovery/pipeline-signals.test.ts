@@ -17,7 +17,7 @@ import {
   googlePopularity,
   offersMultiplier,
   paymentLaneScore,
-  paymentPoints,
+  commercePoints,
   premierBoost,
   recipeScore,
   timingMultiplier,
@@ -193,20 +193,21 @@ Deno.test("v2 score: Proximity × (stars × reviews)^GoogleExp × premierFactor^
   assertEquals(recipeScore({ rating: 4, reviewCount: 100 }, null, true, 1, ORG).final, 0);
 });
 
-Deno.test("payment points are 0 to 3: one each for Small, Big and Bids (MESITA-6911)", () => {
-  assertEquals(paymentPoints({ small: false, big: false, bids: false }), 0);
-  assertEquals(paymentPoints({ small: true, big: false, bids: false }), 1);
-  assertEquals(paymentPoints({ small: true, big: true, bids: false }), 2);
-  assertEquals(paymentPoints({ small: true, big: true, bids: true }), 3);
-  assertEquals(paymentPoints({ small: false, big: false, bids: true }), 1);
+Deno.test("commerce points are 0 to 4: one each for Pay Bill, Small, Big and Bids (MESITA-7373)", () => {
+  const none = { payBill: false, small: false, big: false, bids: false };
+  assertEquals(commercePoints(none), 0);
+  for (const key of ["payBill", "small", "big", "bids"] as const) assertEquals(commercePoints({ ...none, [key]: true }), 1);
+  assertEquals(commercePoints({ ...none, payBill: true, small: true }), 2);
+  assertEquals(commercePoints({ payBill: true, small: true, big: true, bids: true }), 4);
 });
 
-Deno.test("Payments = (1 + points) ^ exponent: exponent 0 is 1, and a place that sells nothing still scores", () => {
+Deno.test("Commerce = (1 + points) ^ exponent: exponent 0 is 1, and a place that offers nothing still scores", () => {
   assertEquals(offersMultiplier(0, 0), 1);
   assertEquals(offersMultiplier(3, 0), 1);
   assertEquals(offersMultiplier(0, 1), 1);
   assertEquals(offersMultiplier(3, 1), 4);
   assertEquals(offersMultiplier(3, 10), 1048576);
+  assertEquals(offersMultiplier(4, 10), 9765625);
   assertAlmostEquals(offersMultiplier(3, 0.5), 2, 1e-9);
   const row = { ...ORG, halfKm: null, distanceExp: null, offersExp: 1 };
   assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 20);
@@ -220,7 +221,7 @@ Deno.test("Payments = (1 + points) ^ exponent: exponent 0 is 1, and a place that
   }
 });
 
-Deno.test("the payment lanes score Premier × Payments × Proximity, nothing else (MESITA-6911)", () => {
+Deno.test("the payment lanes score Premier × Commerce × Proximity, nothing else (MESITA-6911)", () => {
   const lane = { halfKm: 0.5, distanceExp: 5, premierExp: 2, offersExp: 10 };
   const at = (points: number, premierFactor: number, distanceKm: number | null, r = lane) =>
     paymentLaneScore({ points, premierFactor, distanceKm }, true, r);
@@ -228,11 +229,11 @@ Deno.test("the payment lanes score Premier × Payments × Proximity, nothing els
   assertEquals(at(0, 1, 0), 1);
   // At Half distance Proximity is one half.
   assertAlmostEquals(at(0, 1, 0.5), 0.5, 1e-12);
-  // Each part multiplies: Premier 2^2, Payments (1 + 3)^10.
+  // Each part multiplies: Premier 2^2, Commerce (1 + 3)^10.
   assertEquals(at(0, 2, 0), 4);
   assertEquals(at(3, 1, 0), 1048576);
   assertAlmostEquals(at(3, 2, 0.5), 4 * 1048576 * 0.5, 1e-6);
-  // A higher Payments exponent lifts the place that sells more: at 1 the
+  // A higher Commerce exponent lifts the place that sells more: at 1 the
   // seller 2 km away loses to the near place that sells nothing, at 10 it wins.
   const weak = { ...lane, offersExp: 1 };
   assertEquals(at(3, 1, 2, weak) < at(0, 1, 0.1, weak), true);

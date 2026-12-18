@@ -56,7 +56,7 @@ export type SignalParams = {
 };
 
 /** Ten lane rows: Home's one list (below), the seven lanes of MESITA-5202 plus `credits` (Buy
- *  Credits; `pay` is Pay Bill), both money rows scored by Premier × Payments ×
+ *  Credits; `pay` is Pay Bill), both money rows scored by Premier × Commerce ×
  *  Proximity since MESITA-6911 (Pato 2026-11-29: "Nearby Organic, Nearby
  *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
  *  Inorganic, Paypage Inorganic"). `nearby`, `popular` and `map` are the
@@ -99,10 +99,10 @@ export const isOrganicRow = (row: RecipeRow) => row === "places" || row === "nea
  *  admin calls them Inorganic. */
 export const isPremierRow = (row: string) =>
   row === "placesPremier" || row === "nearbyPremier" || row === "popularPremier" || row === "mapPremier";
-/** Home and Map keep the Payments exponent at 0. The two payment lanes edit it. */
+/** Home and Map keep the Commerce exponent at 0. The two payment lanes edit it. */
 export const offersOpen = (row: RecipeRow) => row === "pay" || row === "credits";
 /** MESITA-6911: the two payment lanes, Buy Credits Inorganic (`credits`) and
- *  Pay Bill Inorganic (`pay`). They rank by Premier × Payments × Proximity
+ *  Pay Bill Inorganic (`pay`). They rank by Premier × Commerce × Proximity
  *  (`paymentLaneScore`), so they read exactly PAYMENT_ROW_FIELDS; every other
  *  number on their rows reads the recipe table whatever is stored. Mirrors
  *  `isPaymentRow` in the admin's catalog.ts. */
@@ -113,9 +113,9 @@ export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offer
  *  Nearby is short (half at 500 m, exponent 4), Popular long (half at 5 km,
  *  exponent 2), Premier long and steep with the plan factor squared
  *  (1 · 4 · 9) and Google and Foursquare softened. The two payment lanes
- *  read only Half distance, Distance exponent, Premier exponent and Payments
+ *  read only Half distance, Distance exponent, Premier exponent and Commerce
  *  exponent (MESITA-6911). Starting values 0.5 · 5 · 0 · 10: Premier exponent 0,
- *  so only distance and Payments act at the start (Pato, 2026-12-14). */
+ *  so only distance and Commerce act at the start (Pato, 2026-12-14). */
 export const DEFAULT_RECIPES: Recipes = {
   // Home's one list (MESITA-6958, Pato 2026-12-14): half at 3 km on a gentle
   // slope, so a clearly better place a short drive away can still lead.

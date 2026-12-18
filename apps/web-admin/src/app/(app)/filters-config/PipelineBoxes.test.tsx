@@ -25,7 +25,7 @@ describe("Buy Credits and Pay Bill edit exactly the four numbers their score rea
   it("shows a box for each of the four on both rows, none for the rest, and no Not wired", () => {
     const html = render(<LanesBox {...seed} />);
     for (const lane of ["Buy Credits Inorganic", "Pay Bill Inorganic"]) {
-      for (const knob of ["Batch size", "Half distance (km)", "Distance exponent", "Premier exponent", "Payments exponent"]) {
+      for (const knob of ["Batch size", "Half distance (km)", "Distance exponent", "Premier exponent", "Commerce exponent"]) {
         expect(html).toContain(`aria-label="${lane}, ${knob} (`);
       }
       for (const knob of ["Timing exponent", "Google exponent", "Google Stars exponent", "Foursquare exponent"]) {

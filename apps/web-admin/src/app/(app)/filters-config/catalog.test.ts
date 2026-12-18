@@ -257,7 +257,7 @@ describe("recipes and mix (MESITA-4454), the twin of normalizeRecipes and normal
     // A fraction is kept, never rounded to a whole number (MESITA-5132).
     expect(coerceRecipes({}).popularPremier.foursquareExponent).toBe(0.5);
     // MESITA-6911: Buy Credits and Pay Bill keep Half distance, Distance
-    // exponent, Premier exponent, Payments exponent and `batch`; the rest is the table's.
+    // exponent, Premier exponent, Commerce exponent and `batch`; the rest is the table's.
     const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
     expect(r.pay).toEqual({ ...DEFAULT_RECIPES.pay, ...money });
     expect(r.credits).toEqual({ ...DEFAULT_RECIPES.credits, ...money });
