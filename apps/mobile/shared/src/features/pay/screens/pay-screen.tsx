@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   // Centred on the circle's foot, under the gavel (Pato, MESITA-7391).
-  tag: { position: "absolute", bottom: -10, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
+  tag: { position: "absolute", bottom: -12, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
   pair: { flexDirection: "row", gap: space.sm },
   creditTile: { flex: 1, minWidth: 0 },
   halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
