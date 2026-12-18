@@ -52,8 +52,8 @@ const BUILD_WAIT_MS = 5 * 60_000;
  *  find any place on Mesita or Google Maps (Claim, or Add and claim, opens
  *  the claim) over Your places. /business/places and /business/add both
  *  draw it; Checkout comes back to /business/add.
- *  MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
- *  first shows Standard / Pro / Max and pays in Stripe Checkout (the system
+ *  MESITA-6478: with adding paid, Add and claim first shows the plans and
+ *  pays in Stripe Checkout (the system
  *  sheet); back here, it asks until the place is created and opens its claim.
  *  Choosing a tier grants no control of the place. */
 export function AddScreen() {

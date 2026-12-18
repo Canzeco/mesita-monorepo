@@ -65,7 +65,7 @@ export async function createPlace(googlePlaceId: string): Promise<{ placeId: str
 }
 
 // ── Add and claim's tier step (MESITA-6478, web-business getAddTiers /
-// startPaidAdd / getPaidAdd). Behind premier_subscriptions; every amount is
+// startPaidAdd / getPaidAdd). Every amount is
 // the server's.
 
 export type AddTiers = { totalCents: number; noRefund: { en: string; es: string } | null; flowId: string | null };
