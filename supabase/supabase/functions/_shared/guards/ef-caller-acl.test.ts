@@ -260,6 +260,8 @@ const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
   // its own two anonymous doors.
   "consumer-premier-anonymous-get",
   "consumer-premier-anonymous-start",
+  // MESITA-7422: the web's own words, read on its server.
+  "consumer-texts-get",
 ]);
 
 function gateSet(source: string, name: string): Set<string> {

@@ -8,6 +8,7 @@ import { giftView } from "@/lib/gift-view";
 import { requestLanguage } from "@/lib/request-language";
 import { safeDecode } from "@/lib/safe-decode";
 import { say } from "@/i18n/say";
+import { guestTexts } from "@/i18n/server-texts";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // /g/<token>, A FRIEND'S GIFT LINK (MESITA-6439): the address the phone
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
   const token = safeDecode((await params).token);
   const gift = await preview(token);
   const robots = { index: false, follow: false };
-  const lang = await requestLanguage();
+  const [lang] = await Promise.all([requestLanguage(), guestTexts()]);
   if (gift.kind !== "open" && gift.kind !== "claimed") return { title: say("guest.title.gift", undefined, lang), robots };
   const view = giftView(gift);
   const claimed = gift.kind === "claimed";
