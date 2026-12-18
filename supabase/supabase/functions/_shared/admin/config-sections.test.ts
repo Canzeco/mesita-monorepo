@@ -202,28 +202,6 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "gatherGoogleImages must be an integer 1-10" },
   },
 
-  models: {
-    // An older console still sends the dead `supabase` / `ojo` / `stories` keys
-    // (MESITA-2144, MESITA-4766): the save lands, and they are not written back.
-    valid: {
-      config: { memo: { model: "gpt-4o" }, supabase: { model: "gpt-4o" }, ojo: { model: "gpt-4o" }, stories: { model: "gpt-4o" } },
-      expectedUpdatedAt: STAMP,
-    },
-    assertSaved: (saved, row) => {
-      assertEquals(((saved.config as Row).memo as Row).model, "gpt-4o");
-      // The new stamp, which the page's next save sends back (MESITA-5979).
-      assertEquals(saved.updatedAt, stampAfter(1));
-      const stored = row.models_config as Row;
-      assertEquals(stored.v, 1);
-      // MESITA-4766: the story check's model went with Stories; a sent
-      // `stories` key is not written back either.
-      assertEquals(Object.keys(stored).sort(), ["embeddings", "enricher", "memo", "v"]);
-      assertEquals(stored.enricher, { model: "gpt-6-luna" });
-    },
-    invalid: { config: "not an object", expectedUpdatedAt: STAMP },
-    refuse: { status: 400, contains: "config must be an object" },
-  },
-
   reservations: {
     // A deployed console may still post the retired priority / disabled /
     // attempts (MESITA-2144) and respectAdminOverride (MESITA-2424) keys: the
@@ -686,7 +664,6 @@ const STAMPED_SAVES: Record<string, Row> = {
   checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
   edition: { config: { check_photos: false } },
   enricher: { gatherGoogleImages: 8, analyzeGoogleImages: 8 },
-  models: { config: { memo: { model: "gpt-4o" } } },
   reservations: { config: { testCall: { enabled: false } } },
 };
 

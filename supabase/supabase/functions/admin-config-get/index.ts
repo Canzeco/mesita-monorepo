@@ -9,7 +9,7 @@
 //                        because this IS the Crenup page's load.
 //   { section: "<key>" } one section of public.app_config —
 //                        { ok, config, updatedAt }, per
-//                        _shared/admin/config-sections.ts (discovery, enricher, models,
+//                        _shared/admin/config-sections.ts (discovery, enricher,
 //                        reservations, notifications, money, checkout_copy, edition; another key
 //                        is 400).
 //

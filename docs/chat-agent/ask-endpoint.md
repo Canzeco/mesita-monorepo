@@ -41,7 +41,7 @@
 
 ## The model
 
-The chat model is `models_config.memo.model`, stored only (the Models page left the console, MESITA-7319); a blank value reads the code default (`DEFAULT_MODELS_CONFIG` in `_shared/core/models-config.ts`). The request embedding uses the embeddings model from the same page. The secret is `OPENAI_KEY`, read only inside Supabase. With no key the answer is the "line dropped" sentence.
+The chat model is `models_config.memo.model`, stored only (the Models page and its config section left, MESITA-7319; it changes by SQL or a migration); a blank value reads the code default (`DEFAULT_MODELS_CONFIG` in `_shared/core/models-config.ts`). The request embedding uses the embeddings model from the same page. The secret is `OPENAI_KEY`, read only inside Supabase. With no key the answer is the "line dropped" sentence.
 
 ## The voice
 

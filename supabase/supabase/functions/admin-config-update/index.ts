@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-config-update
 //
 // THE admin config write: the sections registered in
-// _shared/admin/config-sections.ts (discovery, enricher, models, reservations,
+// _shared/admin/config-sections.ts (discovery, enricher, reservations,
 // notifications, money, checkout_copy, edition), one door (MESITA-1724):
 //
 //   POST { section: "<key>", expectedUpdatedAt, … }
@@ -15,7 +15,7 @@
 // This file is a dispatcher and nothing else: CORS, method, env, auth,
 // super-admin, look the section up in _shared/admin/config-sections.ts, delegate.
 // Per-section validation lives in that section's module — the enricher's
-// image-funnel lock, the models rebuild, the stale-save 409 — never here.
+// image-funnel lock, the stale-save 409 — never here.
 //
 // Auth: caller's JWT email must be in public.super_admins.
 
