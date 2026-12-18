@@ -22,6 +22,6 @@ Verified means Mesita's Instagram DM proved the account (`consumer_instagram.ins
 
 ## What never shows
 
-- **Follower counts**, on a face, a row or a card. The only reader of a follower count is the backend ranking of the likes preview ([The likes preview on Home](likes-preview-on-home.md)), and Mesita never reads a count from Instagram, so only counts already on a profile exist.
+- **Follower counts**, on a face, a row or a card. Nothing in Social reads one (MESITA-7428), and Mesita never reads a count from Instagram, so only counts already on a profile exist.
 - **A masked handle.** The server can still mask a handle to "per\*\*\*" (`handleLocked`) for a viewer it cannot read; the phone app drops a masked handle instead of drawing it.
 - **The Instagram photo, unless the guest said yes.** Copying the profile photo is a separate permission, off by default ([Instagram on the account](../consumers/instagram.md)).

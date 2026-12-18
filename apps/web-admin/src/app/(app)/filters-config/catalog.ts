@@ -25,9 +25,7 @@ import {
   SOCIAL_FEED_BOUNDS,
   SOCIAL_LATEST_EVENTS_MAX,
   SOCIAL_LATEST_EVENTS_MIN,
-  SOCIAL_LIKES_BOUNDS,
   type SocialConfig,
-  type SocialLikesKey,
 } from "./catalog-social";
 
 /** Home's two modes (MESITA-5176): Nearby and Popular; Family is gone
@@ -496,16 +494,12 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
 
 function coerceSocial(raw: unknown): SocialConfig {
   const s = asRecord(raw);
-  const likes = (k: SocialLikesKey) => bounds(s[k], DEFAULT_SOCIAL[k], { ...SOCIAL_LIKES_BOUNDS[k], decimals: 0 });
   return {
     latestEvents: bounds(s.latestEvents, DEFAULT_SOCIAL.latestEvents, {
       min: SOCIAL_LATEST_EVENTS_MIN,
       max: SOCIAL_LATEST_EVENTS_MAX,
       decimals: 0,
     }),
-    halfLifeHours: likes("halfLifeHours"),
-    followerCap: likes("followerCap"),
-    unknownFollowers: likes("unknownFollowers"),
     feedHalfKm: bounds(s.feedHalfKm, DEFAULT_SOCIAL.feedHalfKm, SOCIAL_FEED_BOUNDS.feedHalfKm),
     feedDistanceExp: bounds(s.feedDistanceExp, DEFAULT_SOCIAL.feedDistanceExp, SOCIAL_FEED_BOUNDS.feedDistanceExp),
     feedHalfLifeHours: bounds(s.feedHalfLifeHours, DEFAULT_SOCIAL.feedHalfLifeHours, SOCIAL_FEED_BOUNDS.feedHalfLifeHours),

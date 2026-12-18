@@ -35,7 +35,7 @@ export type Area = {
 };
 
 /** Home's likes preview (MESITA-5226; named since MESITA-5687, the phone's
- *  MESITA-5717): the server's top three likers in its order, the stored
+ *  MESITA-5717): the server's three newest likers in its order, the stored
  *  total, and the first name of the first face. A face is the photo, else its
  *  initials. `sex` and `age` still ride the wire; the bar does not draw them.
  *  No id, no other name. */

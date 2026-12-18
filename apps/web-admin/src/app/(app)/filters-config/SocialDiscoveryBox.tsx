@@ -8,21 +8,18 @@ import {
   SOCIAL_FEED_LABELS,
   SOCIAL_LATEST_EVENTS_MAX,
   SOCIAL_LATEST_EVENTS_MIN,
-  SOCIAL_LIKES_BOUNDS,
-  SOCIAL_LIKES_LABELS,
   type DiscoveryConfig,
   type SocialConfig,
   type SocialFeedKey,
-  type SocialLikesKey,
 } from "./catalog";
 import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // Social ───────────────────────────────────────────────────────────────
 // One row, one column a number (MESITA-7417, Pato: "ponlos en un row, con
-// columnas"): the Social feed's length and ranking first, then the ranking of
-// a place's likes on Home. What each number does is in the FAQs. One Save
-// sends `social` whole; the server merges it and refuses a number outside its
-// bounds.
+// columnas"): the Social feed's length and ranking. A place's card names its
+// three newest likes, with no number (MESITA-7428). What each number does
+// is in the FAQs. One Save sends `social` whole; the server merges it and
+// refuses a number outside its bounds.
 type Column = { key: keyof SocialConfig; label: string; min: number; max: number; decimals: boolean };
 
 const feed = (key: SocialFeedKey): Column => ({
@@ -31,12 +28,6 @@ const feed = (key: SocialFeedKey): Column => ({
   min: SOCIAL_FEED_BOUNDS[key].min,
   max: SOCIAL_FEED_BOUNDS[key].max,
   decimals: SOCIAL_FEED_BOUNDS[key].decimals > 0,
-});
-const likes = (key: SocialLikesKey): Column => ({
-  key,
-  label: SOCIAL_LIKES_LABELS[key],
-  ...SOCIAL_LIKES_BOUNDS[key],
-  decimals: false,
 });
 
 const COLUMNS: readonly Column[] = [
@@ -50,9 +41,6 @@ const COLUMNS: readonly Column[] = [
   feed("feedHalfKm"),
   feed("feedDistanceExp"),
   feed("feedHalfLifeHours"),
-  likes("halfLifeHours"),
-  likes("followerCap"),
-  likes("unknownFollowers"),
 ];
 
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
@@ -69,7 +57,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="The Social feed on Home, and whose likes show on a place."
+      subtitle="How many events the Social feed on Home holds, and their order."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >

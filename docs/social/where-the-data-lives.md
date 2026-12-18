@@ -17,7 +17,7 @@ Social's data is a handful of Postgres tables that only Edge Functions can read 
 
 ## The likes preview
 
-**`place_like_preview`** holds one row per place: its top three shown likers in order (`consumer_ids`), when each liked (`liked_ats`), and when the row was computed. The score is `0.5^(age_hours / H) × log10(1 + min(followers, F_max))`, with `H`, `F_max` and the unknown-followers stand-in read from `app_config.discovery_config.social`; the SQL repeats the code's defaults and bounds. A trigger on `place_activity` recomputes a place's row when a like there changes. `internal.place_like_preview_refresh_stale` recomputes requested rows older than 15 minutes, skipping a row another session is refreshing instead of waiting.
+**`place_like_preview`** holds one row per place: its three newest shown likers in order (`consumer_ids`), when each liked (`liked_ats`), and when the row was computed. They are the newest three. A trigger on `place_activity` recomputes a place's row when a like there changes. `internal.place_like_preview_refresh_stale` recomputes requested rows older than 15 minutes, skipping a row another session is refreshing instead of waiting.
 
 **`place_recent_likers(p_place_ids, p_limit, p_viewer)`** is the read: for up to 100 places, refresh stale rows, then return at most three faces per place with photo, sex, birth year and initials, the lead's first name on the first row only, and the total from `place_like_counts`. It applies `place_like_shown` again on every read, and with `p_viewer` it drops members blocked either way. `_shared/social/place-likers.ts` turns that into the wire shape `likes: { total, faces: [{ avatarUrl, sex, age, initials }], lead: { name } | null }`. No id, no last name and no follower count leave the server. What the card draws is [The likes preview on Home](likes-preview-on-home.md).
 
@@ -30,7 +30,7 @@ See [Block and report](block-and-report.md).
 
 ## Instagram facts Social reads
 
-From `consumer_instagram`: `instagram_handle`; `instagram_verified_at`, the time the handle was saved (a handle is never stored without it); `instagram_proved_at`, the DM proof; `instagram_handle_shown`; and the optional `instagram_followers_count`, stored only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`) and cleared when the handle changes. Nothing reads Instagram, so a new handle has no count; the likes ranking reads null as the unknown stand-in. From `consumers`: `first_name`, `last_name` (initials only), `avatar_url`, `sex`, `birth_year`, `social_private`, `is_test_guest`, `deleted_at`. Ownership of these columns is in [Consumers](../consumers/README.md).
+From `consumer_instagram`: `instagram_handle`; `instagram_verified_at`, the time the handle was saved (a handle is never stored without it); `instagram_proved_at`, the DM proof; `instagram_handle_shown`; and the optional `instagram_followers_count`, stored only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`) and cleared when the handle changes. Nothing reads Instagram, so a new handle has no count, and nothing in Social reads the counts already stored. From `consumers`: `first_name`, `last_name` (initials only), `avatar_url`, `sex`, `birth_year`, `social_private`, `is_test_guest`, `deleted_at`. Ownership of these columns is in [Consumers](../consumers/README.md).
 
 ## The SQL readers
 

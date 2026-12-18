@@ -641,10 +641,10 @@ Deno.test("the door itself refuses a stamp that is not a timestamp before any wr
   assertEquals(row, before);
 });
 
-// ── MESITA-5588: the likes ranking parameters are saved or refused, and the
-// Social box's latestEvents save and theirs never erase each other ──────────
+// ── The Social feed's ranking numbers are saved or refused, and a save of one
+// key never erases another ──
 
-Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 and writes nothing, latestEvents is untouched", async () => {
+Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and writes nothing, latestEvents is untouched", async () => {
   const row = seedRow();
   row.discovery_config = { social: { latestEvents: 30 } };
   const admin = fakeAdmin(row);
@@ -654,26 +654,23 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
       "discovery",
     );
 
-  const ok = await save({ halfLifeHours: 24, followerCap: 5000, unknownFollowers: 50 });
+  const ok = await save({ feedHalfKm: 5, feedDistanceExp: 2, feedHalfLifeHours: 12 });
   assertEquals(ok.status, 200);
   const landed = {
     latestEvents: 30,
-    halfLifeHours: 24,
-    followerCap: 5000,
-    unknownFollowers: 50,
-    feedHalfKm: 10,
-    feedDistanceExp: 3,
-    feedHalfLifeHours: 24,
+    feedHalfKm: 5,
+    feedDistanceExp: 2,
+    feedHalfLifeHours: 12,
   };
   assertEquals((row.discovery_config as Row).social, landed);
   assertEquals(((await body(ok)).config as Row).social, landed);
 
   for (
     const [bad, key] of [
-      [{ halfLifeHours: 0 }, "halfLifeHours"],
-      [{ followerCap: 10_000_001 }, "followerCap"],
-      [{ unknownFollowers: -1 }, "unknownFollowers"],
-      [{ halfLifeHours: 12, followerCap: "lots" }, "followerCap"],
+      [{ feedHalfLifeHours: 0 }, "feedHalfLifeHours"],
+      [{ feedHalfKm: 101 }, "feedHalfKm"],
+      [{ feedDistanceExp: -1 }, "feedDistanceExp"],
+      [{ feedHalfLifeHours: 12, feedHalfKm: "lots" }, "feedHalfKm"],
     ] as Array<[Row, string]>
   ) {
     const res = await save(bad);
@@ -682,7 +679,7 @@ Deno.test("discovery: valid likes parameters land, an out-of-range one is 400 an
     assertEquals((row.discovery_config as Row).social, landed);
   }
 
-  // The Social box as it is today sends latestEvents alone: the three stay.
+  // A save that sends latestEvents alone: the three stay.
   const box = await save({ latestEvents: 80 });
   assertEquals(box.status, 200);
   assertEquals((row.discovery_config as Row).social, { ...landed, latestEvents: 80 });

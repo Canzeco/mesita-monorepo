@@ -2,12 +2,10 @@
 // Genesis J2-J4: "Ana and 7,012 others like this").
 //
 // One read per catalog page (place_recent_likers, service_role): per place its
-// stored top three likers (place_like_preview), ranked in SQL by
-// 0.5^(age_hours / H) x log10(1 + min(followers, F_max)) with the parameters
-// of discovery_config.social, and the stored total (place_like_counts). Only
+// three newest shown likes (place_like_preview, MESITA-7428) and the stored total (place_like_counts). Only
 // members who are not private and not deleted come back. Each face is the
 // photo when there is one, else initials, with age and sex for the face's
-// drawing; `lead` is the first name of the highest score. No id, and no name
+// drawing; `lead` is the first name of the newest. No id, and no name
 // but the lead's. A failed read is logged and the page ships with
 // `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
 
@@ -23,7 +21,7 @@ type LikeFace = {
   initials: string | null;
 };
 
-/** `lead` names the first face (the highest score); null when that member
+/** `lead` names the first face (the newest like); null when that member
  *  gave no first name. A client that ignores `lead` and `initials` draws
  *  what it drew before them. */
 export type PlaceLikes = { total: number; faces: LikeFace[]; lead: { name: string } | null };
@@ -41,7 +39,7 @@ type LikerRow = {
 
 const text = (v: unknown): string | null => typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 
-/** The rows grouped by place, in the SQL's order (highest score first). */
+/** The rows grouped by place, in the SQL's order (newest first). */
 export function likesByPlace(rows: LikerRow[], now: Date = new Date()): Map<string, PlaceLikes> {
   const out = new Map<string, PlaceLikes>();
   for (const r of rows) {
