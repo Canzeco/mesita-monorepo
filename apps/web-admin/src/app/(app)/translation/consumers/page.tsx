@@ -10,7 +10,7 @@ export const maxDuration = 300;
 export default async function TranslationConsumersPage() {
   const res = await listTexts("consumers");
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.translation} title="Consumers" description="What the guest app and the guest web say, in each language.">
+    <ConfigPageLayout faqs={PAGE_FAQS.translation} title="Consumer" description="What the guest app and the guest web say, in each language.">
       <TranslationClient audience="consumers" initial={res} />
     </ConfigPageLayout>
   );
