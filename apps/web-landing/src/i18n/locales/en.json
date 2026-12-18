@@ -3,25 +3,15 @@
     "nav": {
       "label": "Menu",
       "home": "Home",
-      "search": "Search",
-      "app": "App",
-      "getApp": "Get App",
-      "addPlace": "Add",
       "discover": "Discover",
-      "addAPlace": "Add a place",
-      "business": "Business",
       "referrals": "Referrals",
       "create": "Add",
-      "consumer": "Consumer",
       "consumerApp": "Consumer App",
       "businessApp": "Business Portal"
     },
     "getApp": {
-      "title": "Get the Mesita apps",
       "close": "Close",
-      "button": "Get the app",
       "qr": "QR code to mesita.ai/consumer-app",
-      "both": "Two apps: one to go out, one to run your place.",
       "scan": "Scan with your phone."
     },
     "guarantor": {
@@ -224,27 +214,6 @@
         "discovery": { "title": "Place Discovery", "line": "Guests nearby find your place when they choose where to eat. Claiming it is free." },
         "prepaid": { "title": "Prepaid Sales", "line": "Regulars pay you today for meals they eat later. No bank, no loan." }
       },
-      "more": {
-        "eyebrow": "In the app",
-        "title": "Everything for a night out, in one app.",
-        "find": {
-          "title": "Global Discovery",
-          "body": "Every restaurant, café and bar near you, with photos, hours and prices."
-        },
-        "book": {
-          "title": "Reservations Agent",
-          "body": "Pick a day, a time and how many. Mesita's agent calls the place and books it for you."
-        },
-        "save": {
-          "title": "Discount Credits",
-          "body": "Buy credit ahead at a place you like and get extra on top to spend there. It never expires."
-        },
-        "gift": {
-          "title": "Gift Credits",
-          "body": "Send a friend credit at any place as a link. It pays for their meal."
-        },
-        "getLine": "Find, book, save and gift from your phone."
-      },
       "businessIphone": "Mesita Business for iPhone",
       "businessAndroid": "Mesita Business for Android"
     },
@@ -308,11 +277,6 @@
       "reviews": "reviews",
       "followers": "followers",
       "discounts": "Discounts"
-    },
-    "likes": {
-      "one": "{{name}} likes this",
-      "others_one": "{{name}} and {{others}} other like this",
-      "others_other": "{{name}} and {{others}} others like this"
     },
     "banner": {
       "refTitle": "Earn 50%",
