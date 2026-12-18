@@ -49,13 +49,7 @@ export type PlaceProfileCatalogKey =
   | "offOffers"
   | "prepayPaused"
   | "createFailedTitle"
-  | "smartMenuSoon"
-  | "smartMenuOrder"
-  | "smartMenuOrderLine"
-  | "smartMenuSee"
-  | "smartMenuSeeLine"
-  | "smartMenuAsk"
-  | "smartMenuAskLine"
+  | "smartMenu"
   | "creditsHowTitle"
   | "creditsHowLead"
   | "prepayHowTitle"
@@ -199,13 +193,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     offOffers: "This place has no offers right now.",
     prepayPaused: "Prepay is paused for a moment. Try again soon.",
     createFailedTitle: "Couldn't create this profile",
-    smartMenuSoon: "Coming soon",
-    smartMenuOrder: "Order and pay",
-    smartMenuOrderLine: "From your phone, at your table or for takeaway.",
-    smartMenuSee: "See every dish",
-    smartMenuSeeLine: "Photos and videos before you choose.",
-    smartMenuAsk: "Ask AI",
-    smartMenuAskLine: "About ingredients, calories and more.",
+    smartMenu: "Order, pay and ask AI about every dish. Coming soon.",
     creditsHowTitle: "How credits work",
     creditsHowLead: "Prepay at this place and get a bonus to spend on your visits here.",
     prepayHowTitle: "How Prepay works",
@@ -338,13 +326,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     offOffers: "Este lugar no tiene ofertas por ahora.",
     prepayPaused: "Prepay está en pausa por un momento. Inténtalo de nuevo pronto.",
     createFailedTitle: "No se pudo crear este perfil",
-    smartMenuSoon: "Muy pronto",
-    smartMenuOrder: "Ordena y paga",
-    smartMenuOrderLine: "Desde tu teléfono, en tu mesa o para llevar.",
-    smartMenuSee: "Mira cada platillo",
-    smartMenuSeeLine: "Fotos y videos antes de elegir.",
-    smartMenuAsk: "Pregúntale a la IA",
-    smartMenuAskLine: "Por ingredientes, calorías y más.",
+    smartMenu: "Ordena, paga y pregúntale a la IA por cada platillo. Muy pronto.",
     creditsHowTitle: "Cómo funcionan los créditos",
     creditsHowLead: "Haz Prepay en este lugar y recibe un bono para gastar en tus visitas aquí.",
     prepayHowTitle: "Cómo funciona Prepay",
