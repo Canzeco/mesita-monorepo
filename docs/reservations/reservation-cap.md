@@ -28,7 +28,7 @@ A cancel lands only on a live table (pending or confirmed) whose time has not pa
 
 A pending ticket with an open counter-offer stays cancellable until the offer's deadline (`guestCancelUntilOf` in `_shared/reservations/reservation-guest-cancel.ts`), the same instant the list turns it Expired, so the button and the voice doors close together.
 
-A refused cancel's 409 also carries `say`, the Spanish line an agent speaks (`REFUSED_SAY`): the agents never read the error text aloud and never say the table was cancelled. Any other refusal (403 for a caller whose number does not match the place, 404 for an unknown code, 500 for an error) carries no `say`; a3's `place_cancel_refused` step then speaks its own neutral line (`elevenlabs/agents/a3.json`), never implying the table was cancelled.
+A refused cancel's 409 also carries `say`, the Spanish line an agent speaks (`REFUSED_SAY`): the agents never read the error text aloud and never say the table was cancelled. Any other refusal (403 for a caller whose number does not match the place, 404 for an unknown code, 500 for an error) carries no `say`; a3's `place_cancel_refused` step then speaks its own neutral line (`CANCEL_REFUSED_PLACE` in `_shared/reservations/reservationist/closing.ts`), never implying the table was cancelled.
 
 How the cancel is written and when the place is told: [The paths, end to end](paths-end-to-end.md).
 
