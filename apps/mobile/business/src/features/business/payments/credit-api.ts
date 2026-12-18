@@ -9,7 +9,7 @@ import { readCreditLines, type AnswerValue, type CreditLineView } from "./credit
 // lib/api/credit.ts requestCreditLine, acceptCreditLine, withdrawCreditLine,
 // markCreditDecisionSeen).
 
-/** The Credit Account; `signed` only at the current terms version. */
+/** The Commerce agreement; `signed` only at the current terms version. */
 export type LoyaltyCardsContract = {
   signed: boolean;
   outdated?: boolean;

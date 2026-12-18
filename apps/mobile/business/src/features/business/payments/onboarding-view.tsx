@@ -11,7 +11,7 @@ import { SETUP_STEPS, type StepKey, type Three } from "./onboarding";
 
 /** PAYMENTS' SETUP (MESITA-6782, the web's OnboardingView): a place that
  *  never held an approved credit line sees one card of three steps (four
- *  while the Credit Account's text asks for a guarantor, MESITA-7125) and
+ *  while the Commerce agreement's text asks for a guarantor, MESITA-7125) and
  *  nothing else. The step asking for something now is tinted and carries the
  *  one button; a done step wears an ink tick and says Done. */
 export function SetupSteps({ title, three, current, say, action, guarantor }: { title: string; guarantor: boolean; three: Three; current: StepKey | null; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {

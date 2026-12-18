@@ -1,6 +1,6 @@
-# Sign the Credit Account
+# Sign the Commerce agreement
 
-The Credit Account is the credits agreement between a place and Mesita. Each owner signs it once per [Commerce account](commerce-accounts.md), before connecting Stripe. It says that the credit guests buy at the place is the place's debt, that the account comes with US$10,000 of credit for that place, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
+The Commerce agreement is the credits agreement between a place and Mesita. Each owner signs it once per [Commerce account](commerce-accounts.md), before connecting Stripe. It says that the credit guests buy at the place is the place's debt, that the account comes with US$10,000 of credit for that place, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -52,7 +52,7 @@ A new owner is not a new Commerce account. The credit lines, and the credit gues
 
 While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the lines and switches stay as they were.
 
-The Credit Account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
+The Commerce agreement row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
 
 ## The guarantor
 

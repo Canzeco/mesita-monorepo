@@ -57,7 +57,7 @@ export function RequestSheet({
   currency: string;
   lines: CreditLineView[];
   /** Setup's step 2 (MESITA-6736): while `needed`, "Sign and send" signs the
-   *  Credit Account first, then sends the request. */
+   *  Commerce agreement first, then sends the request. */
   account?: { needed: boolean; text: string | null; sign: () => Promise<string | null> };
   refetch: () => Promise<boolean>;
   onPageError: (message: string) => void;
@@ -76,7 +76,7 @@ export function RequestSheet({
   const [showTerms, setShowTerms] = useState(termsChanged);
   const [showAccount, setShowAccount] = useState(false);
   const signs = account?.needed === true;
-  // The only block "Sign and send" itself clears: the unsigned Credit Account.
+  // The only block "Sign and send" itself clears: the unsigned Commerce agreement.
   const canRequest = catalog.can_request || (account !== undefined && catalog.blocked_by === "needs_contract");
   const option = catalog.options.find((o) => o.usd_cents === usd) ?? null;
   const optionOpen = option !== null && sizeOpen(option);

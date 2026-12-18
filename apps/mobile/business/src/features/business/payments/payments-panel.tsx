@@ -504,7 +504,7 @@ export function Panel({
         ))}
       </PlainCard>
 
-      {/* ACCOUNTS (the web's AccountsCard): Stripe account, Credit Account,
+      {/* ACCOUNTS (the web's AccountsCard): Stripe account, Commerce agreement,
           Credit line, in that order. */}
       <View onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         <PlainCard title={t("offers.accountsTitle")}>

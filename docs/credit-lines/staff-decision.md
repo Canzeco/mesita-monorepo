@@ -1,6 +1,6 @@
 # Staff decide a request
 
-A place's first line needs nobody's decision: it comes with the Credit Account ([what the signature brings](sign-the-credit-account.md#what-the-signature-brings)). On Admin › Credit lines staff see every line, can **end** one (a note the owner reads; new sales above the lower limit stop, credit already sold stays honoured) and can **grant** a line of any amount by hand. Deciding requests is built and idle while `credit_requests` is off, because no place can send one ([the plan](../future/credit-requests.md)); when it is on, approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)), and rejecting needs a reason the owner reads, in the console and by email.
+A place's first line needs nobody's decision: it comes with the Commerce agreement ([what the signature brings](sign-the-commerce-agreement.md#what-the-signature-brings)). On Admin › Credit lines staff see every line, can **end** one (a note the owner reads; new sales above the lower limit stop, credit already sold stays honoured) and can **grant** a line of any amount by hand. Deciding requests is built and idle while `credit_requests` is off, because no place can send one ([the plan](../future/credit-requests.md)); when it is on, approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)), and rejecting needs a reason the owner reads, in the console and by email.
 
 ## The page
 
@@ -22,22 +22,22 @@ The page's **All places** tab is where staff close and reopen a place ([Closure]
 
 `admin-credit-line-grant` writes an approved line of any amount in the place's own currency: `fx_source manual`, no US-dollar size, no rate, note required. A granted line is Mesita's own and is accepted when it is granted (the insert trigger `place_credit_lines_born_accepted`), so it is live at once. It copies the fee terms of the place's newest signed line and never moves the place's fee. It is the manual path for anything the catalog does not cover.
 
-Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `needs_guarantor` (the Credit Account asks for a guarantor who has not signed), `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
+Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `needs_guarantor` (the Commerce agreement asks for a guarantor who has not signed), `commerce_account_terminated` (the line's Commerce account, or the place's last one for a grant, is not open), `note_required`, `bad_amount`, `not_found`.
 
 ## How staff decide a request
 
-For when requests are on. The sizes below were written before the Credit Account came with US$10,000.
+For when requests are on. The sizes below were written before the Commerce agreement came with US$10,000.
 
 By hand, a few minutes a request, from what the page already shows. The limit itself is the protection.
 
-- **US$1,000.** Approve when Stripe charges, the Credit Account is signed, the requester runs the place (a live `place_members` row) and the place is Pulsing (Google reports it operating).
+- **US$1,000.** Approve when Stripe charges, the Commerce agreement is signed, the requester runs the place (a live `place_members` row) and the place is Pulsing (Google reports it operating).
 - **US$10,000.** Approve on the first line's record, never on answers alone: guests bought credit there and spent it, no chargebacks, no complaint of credit refused at the table, and at least a month or two on that line. Then one question to the owner by WhatsApp: what the bigger line is for. Needing cash now is a warning sign, because a short-of-cash place selling big vouchers is the likeliest to close owing its guests.
 - **US$100,000.** The same as US$10,000, on the US$10,000 line's record: months of guests buying and spending there with nothing refused at the table, and a call with the owner about what the line is for.
 - **Reject or wait** for a new place asking for US$10,000 at once, near-zero sales on the first line, or an owner who does not answer.
 
 Not used: financial statements, credit-bureau checks, deposits.
 
-A personal guarantee is part of the plan, not of the decision: once the Credit Account text asks for a [guarantor](the-guarantor.md), no line is approved or granted until that person signs, and staff judge the request as above. The text in force asks for none.
+A personal guarantee is part of the plan, not of the decision: once the Commerce agreement text asks for a [guarantor](the-guarantor.md), no line is approved or granted until that person signs, and staff judge the request as above. The text in force asks for none.
 
 ## The notice in the console
 

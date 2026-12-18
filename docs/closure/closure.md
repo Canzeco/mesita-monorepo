@@ -37,14 +37,14 @@ The rows sum to the total. **Statement** is on every row of All places, with a C
 
 The statement's total: the credit its guests hold there at face value, MX$1 per credit (US$1 for a place that sells in dollars). Purchases still being paid are not part of it.
 
-What the agreement says: the Credit Account makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
+What the agreement says: the Commerce agreement makes guests' credit the place's debt ("Credit guests buy here is owed by your place"; "Credit already sold stays owed and honoured"), and so do the credit line terms. Neither names closing. What a closing place must do about it is a question for [the lawyer](../credits/for-the-lawyer.md); closing collects nothing and pays nobody back. A closed place whose Commerce account was also terminated still owes that debt, can still [pay it](../credit-lines/pay-the-debt.md), and can be sent [to collection](../credit-lines/collection.md).
 
 ## Deleting a closed place
 
 Delete archives a place for good ([Place states](../places/place-states.md)). `place_archive` refuses it twice over:
 
 - 409 `credit_owed` while guests hold live credit in any of its Commerce accounts, or a terminated account is not settled. Test-mode credit never blocks a delete.
-- 409 `credit_account_signed` for a place that ever signed a Credit Account, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Credit Account, so it is never deleted. Close it instead: it is hidden and sells nothing."
+- 409 `credit_account_signed` for a place that ever signed a Commerce agreement, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Commerce agreement, so it is never deleted. Close it instead: it is hidden and sells nothing."
 
 Such a place stays closed and hidden.
 
@@ -52,4 +52,4 @@ Such a place stays closed and hidden.
 
 1. **Check** that it closed for good ([Finding out](finding-out.md)).
 2. **Close** it, with a note.
-3. **Delete** it, only if it never signed a Credit Account and should leave the records staff search. Otherwise it stays on Closures › Closed places.
+3. **Delete** it, only if it never signed a Commerce agreement and should leave the records staff search. Otherwise it stays on Closures › Closed places.

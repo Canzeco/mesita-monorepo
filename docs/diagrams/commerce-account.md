@@ -1,6 +1,6 @@
 # Commerce account
 
-A place is the big box: its profile, its reviews, its reservations. Its **Commerce account** is a smaller box inside it, the part that sells: the Stripe connection, the signed Credit Account, the credit lines, and the credit guests hold, which the place owes them. A place may have several over the years and only one open at a time. Nothing moves from one to the next.
+A place is the big box: its profile, its reviews, its reservations. Its **Commerce account** is a smaller box inside it, the part that sells: the Stripe connection, the signed Commerce agreement, the credit lines, and the credit guests hold, which the place owes them. A place may have several over the years and only one open at a time. Nothing moves from one to the next.
 
 **Diagram:** [commerce-account.mmd](commerce-account.mmd). From connecting Stripe to selling, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off.
 
@@ -22,7 +22,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 - **In collection** is a decision of Mesita staff, with the name of the agency or law firm and a note; no number of days does it. The owner and the guarantor can still pay. A payment that goes back leaves the account at Payment due. When the money cannot be recovered staff mark it: the account stays In collection, the debt is still owed, and the guests are told Mesita could not recover it and does not pay it.
 - **Each guest's [Refund](refund.md)** is a ticket on their phone. Mesita pays it only while the account is Settled, when staff press Pay in Admin.
 - While the debt is unpaid it follows the guests' credit: a card refund or a lost dispute lowers it, and at zero the account is Settled.
-- **The guarantor** is built and waits for the approved text: one person who signs the same Credit Account and answers with the company. Until that text is published no account needs one. Once its owner signs that text, no credit line is approved and no credit is sold until the guarantor signs. Another account, or a new owner, needs the signature again.
+- **The guarantor** is built and waits for the approved text: one person who signs the same Commerce agreement and answers with the company. Until that text is published no account needs one. Once its owner signs that text, no credit line is approved and no credit is sold until the guarantor signs. Another account, or a new owner, needs the signature again.
 - Setting up, Active and Paused are read from Stripe, the signature and the credit lines, and never stored.
 - While it is Setting up the place has no Pay Bill: it is not on the guest's list and no bill opens there ([Visit](visit.md)). Paused keeps it.
 - An account that owes nothing when it ends is Settled at once.

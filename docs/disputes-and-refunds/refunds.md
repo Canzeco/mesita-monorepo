@@ -22,4 +22,4 @@ The guest's voucher or bid ticket reads **Refunded**, with what went back to the
 
 ## Who pays
 
-The money comes off the place's Stripe balance, since the charge was made on its account; the Credit Account says refunds and card disputes are carried by the place. Stripe's own fee is not returned, and neither is Mesita's: Stripe returns an application fee only when the platform asks, and Mesita does not ([Mesita's fee](../pricing/mesitas-fee.md)).
+The money comes off the place's Stripe balance, since the charge was made on its account; the Commerce agreement says refunds and card disputes are carried by the place. Stripe's own fee is not returned, and neither is Mesita's: Stripe returns an application fee only when the platform asks, and Mesita does not ([Mesita's fee](../pricing/mesitas-fee.md)).

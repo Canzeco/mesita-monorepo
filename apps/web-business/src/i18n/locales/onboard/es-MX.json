@@ -15,8 +15,8 @@
     "creditsReview": "Mesita está revisando tu solicitud. Esta página se actualiza sola.",
     "creditsDone": "Aceptados.",
     "payOn": "Se abre cuando Stripe esté listo. Luego eliges qué te pueden pagar tus clientes.",
-    "readAccount": "Leer la Credit Account",
-    "hideAccount": "Ocultar la Credit Account",
+    "readAccount": "Leer el acuerdo de Commerce",
+    "hideAccount": "Ocultar el acuerdo de Commerce",
     "creditsOpenLocal": "Léelos y acepta. Incluyen {{usd}} de crédito para vender en este lugar: {{local}} al tipo de cambio de hoy.",
     "creditsAgain": "Tu aceptación quedó guardada, pero el crédito no se abrió. Presiona Read and accept otra vez."
   }

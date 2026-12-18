@@ -76,7 +76,7 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
 
 /** Why this place cannot send a credit line request now, or null when it
  *  can: the first missing step, in requestCreditLine's own guard order
- *  (owner, Stripe, the Credit Account (MESITA-5577), requests open, currency, one
+ *  (owner, Stripe, the Commerce agreement (MESITA-5577), requests open, currency, one
  *  pending, the rate), so the page names the step the server would refuse on.
  *  `supported` is null when the catalog could not be read. */
 export function creditLineBlock(i: {
@@ -226,7 +226,7 @@ export async function readPaymentsPage(
     timer.mark("waveB");
     return { outstanding, catalogBase };
   });
-  // MESITA-5633: the page's Stripe and Credit Account steps come from the one
+  // MESITA-5633: the page's Stripe and Commerce agreement steps come from the one
   // onboarding reader, over the account and the agreement read here (no second
   // query), so blocked_by and the two doors' refusals are one rule.
   // MESITA-5709: the text shown and the version the signature is read

@@ -2,7 +2,7 @@
 
 // Accept a credit line (MESITA-6751, Pato in MESITA-6702). Mesita approved
 // the request; the owner accepts the amount with one recorded click under
-// the Credit Account they already signed. The amount is fixed in the place's
+// the Commerce agreement they already signed. The amount is fixed in the place's
 // currency at that day's ECB rate, so the dialog shows the size at the rate
 // the page read; the server answers rate_changed when the day moved, and the
 // page reads the new amount before another click.

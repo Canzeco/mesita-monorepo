@@ -17,7 +17,7 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | `stripe_connect_events`, `stripe_platform_events` | Each Stripe event seen once, from the places' accounts and from Mesita's own. |
 | `place_payment_accounts` | The place's Stripe Connect account as last synced. |
 | `place_settings` | The place's switches (vouchers, Pay Bill, cards, bids) and Mesita's override above them. |
-| `place_credit_lines`, `credit_terms`, `credit_account_terms`, `loyalty_cards_contracts`, `fx_daily_rates` | Credit lines, their terms, the Credit Account texts and signatures, and the daily exchange rates the lines use ([Credit lines](../credit-lines/README.md)). |
+| `place_credit_lines`, `credit_terms`, `credit_account_terms`, `loyalty_cards_contracts`, `fx_daily_rates` | Credit lines, their terms, the Commerce agreement texts and signatures, and the daily exchange rates the lines use ([Credit lines](../credit-lines/README.md)). |
 | `cashback_defaults` | The one package row: voucher prices and bonuses ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)). |
 | `bid_config`, `wallet_bids`, `wallet_bid_places` | Bids ([Bids](../bids/README.md)). |
 

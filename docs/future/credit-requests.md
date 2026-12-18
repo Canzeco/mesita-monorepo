@@ -1,10 +1,10 @@
 # Credit requests
 
-**A place asks Mesita for more credit than the US$10,000 its Credit Account brings.** Built, switched off.
+**A place asks Mesita for more credit than the US$10,000 its Commerce agreement brings.** Built, switched off.
 
 ## What it is
 
-Every place that signs the Credit Account gets one credit line of US$10,000 ([what the signature brings](../credit-lines/sign-the-credit-account.md#what-the-signature-brings)). That is the most credit its guests may hold there at once. A place that fills it stops selling vouchers until guests spend. A credit request is how it would ask for a bigger limit.
+Every place that signs the Commerce agreement gets one credit line of US$10,000 ([what the signature brings](../credit-lines/sign-the-commerce-agreement.md#what-the-signature-brings)). That is the most credit its guests may hold there at once. A place that fills it stops selling vouchers until guests spend. A credit request is how it would ask for a bigger limit.
 
 ## How it works for each person
 

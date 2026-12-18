@@ -1,8 +1,8 @@
 # Request a credit line
 
-> **Switched off** (MESITA-7239, the flag `credit_requests`). The Credit Account brings a place's credit ([Sign the Credit Account](sign-the-credit-account.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../future/credit-requests.md)).
+> **Switched off** (MESITA-7239, the flag `credit_requests`). The Commerce agreement brings a place's credit ([Sign the Commerce agreement](sign-the-commerce-agreement.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../future/credit-requests.md)).
 
-A place asks Mesita for a credit line from Business › Commerce: it picks a size, answers a short questionnaire about the business, reads the terms and presses **Send request**. A request carries no signature: the Credit Account is the place's one signature ([Sign the Credit Account](sign-the-credit-account.md)); it is signed first. The request is stored as a `pending` line that Mesita staff then approve or reject ([Staff decide a request](staff-decision.md)); an approved line is live only once the owner accepts it ([Accept a credit line](accept-a-credit-line.md)). This file is the place's side of the request: who may ask, what they may ask for, what it stores, and every refusal.
+A place asks Mesita for a credit line from Business › Commerce: it picks a size, answers a short questionnaire about the business, reads the terms and presses **Send request**. A request carries no signature: the Commerce agreement is the place's one signature ([Sign the Commerce agreement](sign-the-commerce-agreement.md)); it is signed first. The request is stored as a `pending` line that Mesita staff then approve or reject ([Staff decide a request](staff-decision.md)); an approved line is live only once the owner accepts it ([Accept a credit line](accept-a-credit-line.md)). This file is the place's side of the request: who may ask, what they may ask for, what it stores, and every refusal.
 
 ## The line
 
@@ -13,14 +13,14 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog sizes, er
 ## Who and when
 
 - The owner, or Mesita staff, from the Credit line row on Commerce › Account, once the place is onboarded.
-- Stripe must charge (`stripe_not_charging`) and the Credit Account must be signed at the current version (`needs_contract`, [Sign the Credit Account](sign-the-credit-account.md)). A missing [guarantor](the-guarantor.md) does not stop a request; it stops the approval. Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
+- Stripe must charge (`stripe_not_charging`) and the Commerce agreement must be signed at the current version (`needs_contract`, [Sign the Commerce agreement](sign-the-commerce-agreement.md)). A missing [guarantor](the-guarantor.md) does not stop a request; it stops the approval. Both come from the one onboarding state (`onboarding-state.ts`), read fresh.
 - One request at a time per Commerce account per Stripe mode: a pending request (`pending_exists`), or an approved line the owner has not accepted yet (`accept_pending`). A pending request changes only by **Withdraw** (`business-credit-line-withdraw`, behind a confirm) and a new request.
 
 ## Sizes, in order
 
 - The catalog is US$1,000, US$10,000 and US$100,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Prices shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000, US$10,000 or US$100,000").
 - A place asks for US$1,000 first, in each [Commerce account](commerce-accounts.md): a new account starts the ladder again. US$10,000 opens once the account holds a US$1,000 line from the catalog that Mesita approved and the owner accepted, and US$100,000 once it holds such a US$10,000 one. An approved line the owner never accepted opens nothing. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
-- The US$10,000 line that came with the Credit Account counts as holding US$10,000.
+- The US$10,000 line that came with the Commerce agreement counts as holding US$10,000.
 - An ended line of the same account still counts as held, on purpose: a place that once held a size has shown it can carry it. A carried-over (`legacy`) or granted (`manual`) line opens nothing. Several lines of one size are allowed. Lines of another size signed earlier stay as they are.
 - The catalog marks each option open or closed for the place, with a `closed_code`: `needs_smaller` (the size below must be approved first) or `lines_unread` (the place's lines could not be read; only the first size stays open). The console writes the sentence in the owner's language from the code; the server's English `closed_reason` is for the wire only.
 
@@ -58,7 +58,7 @@ It also stores the preview it was sent at: `fx_rate`, `fx_date`, `fx_source` (`e
 | --- | --- | --- |
 | `stripe_not_charging` | 409 | Stripe does not charge in this mode yet |
 | `requests_closed` | 409 | Requests are switched off (`credit_requests`) |
-| `needs_contract` | 409 | Credit Account not signed at the current version, in the open Commerce account |
+| `needs_contract` | 409 | Commerce agreement not signed at the current version, in the open Commerce account |
 | `amount_not_in_catalog` | 400 | Not a catalog size |
 | `size_locked` | 409 | The size below is not approved yet (`needs_usd_cents`) |
 | `pending_exists` | 409 | A request is already pending |
