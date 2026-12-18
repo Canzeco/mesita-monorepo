@@ -12,7 +12,7 @@ import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
-// a 480px column at the map's right, light grey. A count line first, "48
+// a 340px column at the map's right, light grey. A count line first, "48
 // places on the map": what the view loaded, never a total (the answer is
 // capped by the operator, MESITA-6431). Then the places as cards
 // (SearchListRow), 16px apart; the selected pin's card is ringed; the
@@ -79,13 +79,13 @@ export function SearchListPanel({
                 <Skeleton className={cn("rounded-none", PHOTO_H)} />
                 <span className={CARD_BODY}>
                   <span className={CARD_LINES}>
-                    <span className="flex h-6 items-center"><Skeleton className="h-5 w-3/5 rounded" /></span>
-                    <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-1/2 rounded" /></span>
-                    <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-2/5 rounded" /></span>
+                    <span className="flex h-5 items-center"><Skeleton className="h-4 w-3/5 rounded" /></span>
+                    <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-1/2 rounded" /></span>
+                    <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-2/5 rounded" /></span>
                   </span>
-                  <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-full rounded" /></span>
+                  <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-full rounded" /></span>
                 </span>
-                <SearchRowButtonsSkeleton big className={CARD_FOOT} />
+                <SearchRowButtonsSkeleton className={CARD_FOOT} />
               </li>
             ))}
           </ul>

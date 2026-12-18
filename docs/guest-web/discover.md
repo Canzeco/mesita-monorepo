@@ -8,19 +8,19 @@ Discover is the guest web's one browsing screen, at `/discover`: a Google map of
 
 ## From `md`: map and places column
 
-The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, on grey `#dcdcdc`, a hairline at its left).
+The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (340px wide, on grey `#dcdcdc`, a hairline at its left).
 
 Over the map's top float:
 
 - **The search field**, white, 48px tall, reading "Search places in {city}", and at its right, while Memo chat is open, the black **Memo** button ([Memo on the web](memo.md); hidden today, MESITA-7217).
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a dark round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card has the same rows and the same height. Top to bottom:
+**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). Every card is a square, half photo and half details (Pato, MESITA-7397), with the same rows. Top to bottom:
 
-- **one big photo**, 196px tall, edge to edge across the card, with nothing on it (a place with no photo shows its family emoji or initials);
+- **the photo**, the top half, edge to edge, with nothing on it (a place with no photo shows its family emoji or initials);
 - three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
-- one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo, a number and its word (a narrow column shows the logo and the number only). A number we don't have is a dash beside a grey logo;
-- under a thin line across the card, the two buttons, 44px tall, 12px apart, Discounts naming its bonus ("Discounts +20%").
+- one light line of numbers: Google's reviews, Instagram's followers and Facebook's followers, each a logo and a number. A number we don't have is a dash beside a grey logo;
+- the two buttons, 36px tall, 8px apart, Discounts naming its bonus ("Discounts +20%").
 
 After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); never on the first load or an error.
 
