@@ -1,71 +1,66 @@
 "use client";
 
 import { Users } from "lucide-react";
-import { NumberField, SectionCard } from "@/components/admin-ui";
+import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import {
+  SOCIAL_FEED_BOUNDS,
+  SOCIAL_FEED_LABELS,
   SOCIAL_LATEST_EVENTS_MAX,
   SOCIAL_LATEST_EVENTS_MIN,
   SOCIAL_LIKES_BOUNDS,
   SOCIAL_LIKES_LABELS,
-  type SocialLikesKey,
-  SOCIAL_FEED_BOUNDS,
-  SOCIAL_FEED_KEYS,
-  SOCIAL_FEED_LABELS,
+  type DiscoveryConfig,
   type SocialConfig,
   type SocialFeedKey,
-  type DiscoveryConfig,
+  type SocialLikesKey,
 } from "./catalog";
-import { Formula } from "./Formula";
-import {
-  BOX_SLICES,
-  fmtProx,
-  Group,
-  Meta,
-  proximityAt,
-  same,
-  Save,
-  unsaved,
-  useDiscoveryEditor,
-} from "./PipelineBoxes";
+import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // Social ───────────────────────────────────────────────────────────────
-// Home › Social's length (MESITA-4572) and how a place's likers are ranked
-// for the Home preview (MESITA-5588; edited here, MESITA-5693, Pato:
-// the box states how likes are ranked and lets him change the parameters).
-// One Save sends `social` whole; the server merges it and refuses a likes
-// parameter outside its bounds.
-const LIKES_HINTS: Record<SocialLikesKey, string> = {
-  halfLifeHours: "H: a like this many hours old counts half as much as a new one.",
-  followerCap: "F max: followers above this count no further. Applied in the backend only, never shown to guests.",
-  unknownFollowers: "The follower count used for a liker whose followers were never read.",
-};
-const LIKES_FIELDS = ["halfLifeHours", "followerCap", "unknownFollowers"] as const satisfies readonly SocialLikesKey[];
+// One row, one column a number (MESITA-7417, Pato: "ponlos en un row, con
+// columnas"): the Social feed's length and ranking first, then the ranking of
+// a place's likes on Home. What each number does is in the FAQs. One Save
+// sends `social` whole; the server merges it and refuses a number outside its
+// bounds.
+type Column = { key: keyof SocialConfig; label: string; min: number; max: number; decimals: boolean };
 
-// Feed ranking (MESITA-6938, Pato: "half distance de 10 y distance exponent
-// de 3 sin límite de radio"). Its numbers live in `social` beside the likes
-// ranking, so this card saves them: the Lanes card saves only the lanes'
-// recipes.
-const FEED_HINTS: Record<SocialFeedKey, string> = {
-  feedHalfKm: "Proximity is ½ this far from the guest's point. No radius: farther events only sink.",
-  feedDistanceExp: "How fast Proximity falls past the half distance; 0 leaves distance out.",
-  feedHalfLifeHours: "An event this many hours old counts half as much as a new one.",
-};
+const feed = (key: SocialFeedKey): Column => ({
+  key,
+  label: SOCIAL_FEED_LABELS[key],
+  min: SOCIAL_FEED_BOUNDS[key].min,
+  max: SOCIAL_FEED_BOUNDS[key].max,
+  decimals: SOCIAL_FEED_BOUNDS[key].decimals > 0,
+});
+const likes = (key: SocialLikesKey): Column => ({
+  key,
+  label: SOCIAL_LIKES_LABELS[key],
+  ...SOCIAL_LIKES_BOUNDS[key],
+  decimals: false,
+});
 
-/** What the feed's numbers do, from the card as edited. */
-function socialFeedEffect(social: SocialConfig): string {
-  const h = social.feedHalfKm;
-  const far = 3 * h;
-  const day = Math.pow(0.5, 24 / social.feedHalfLifeHours);
-  return `½ at ${h} km · ${Number(far.toFixed(2))} km ×${fmtProx(proximityAt(far, h, social.feedDistanceExp))} · a day old ×${fmtProx(day)}`;
-}
+const COLUMNS: readonly Column[] = [
+  {
+    key: "latestEvents",
+    label: "Latest events shown",
+    min: SOCIAL_LATEST_EVENTS_MIN,
+    max: SOCIAL_LATEST_EVENTS_MAX,
+    decimals: false,
+  },
+  feed("feedHalfKm"),
+  feed("feedDistanceExp"),
+  feed("feedHalfLifeHours"),
+  likes("halfLifeHours"),
+  likes("followerCap"),
+  likes("unknownFollowers"),
+];
 
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.social);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
   const off = pending || loadBlocked;
   const dirty = !same(cfg.social, saved.social);
-  const set = (patch: Partial<DiscoveryConfig["social"]>) => {
+  const set = (patch: Partial<SocialConfig>) => {
     setOk(false);
     setCfg((c) => ({ ...c, social: { ...c.social, ...patch } }));
   };
@@ -74,73 +69,42 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="Home › Social's length and order, and how a place's likes are ranked for the Home preview."
+      subtitle="The Social feed on Home, and whose likes show on a place."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <NumberField
-          label="Latest events shown"
-          value={cfg.social.latestEvents}
-          min={SOCIAL_LATEST_EVENTS_MIN}
-          max={SOCIAL_LATEST_EVENTS_MAX}
-          disabled={off}
-          hint="How many of the newest events the Social feed shows, then it ends."
-          onChange={(latestEvents) => set({ latestEvents })}
-        />
-      </div>
-      <div className="mt-6">
-        <Group title="Feed ranking">
-          <Meta>
-            The feed holds the newest events (Latest events shown) and orders them. A point: no radius,
-            Score = Recency × Proximity. A city: the city&apos;s circle, newest first. No location: newest first.
-          </Meta>
-          <Formula>
-            Social: Score = (1/2)^(age hours / half-life) × 1 ÷ (1 + (distance ÷ half distance)^exponent)
-          </Formula>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {SOCIAL_FEED_KEYS.map((k) => (
-              <NumberField
-                key={k}
-                label={SOCIAL_FEED_LABELS[k]}
-                value={cfg.social[k]}
-                min={SOCIAL_FEED_BOUNDS[k].min}
-                max={SOCIAL_FEED_BOUNDS[k].max}
-                decimals={SOCIAL_FEED_BOUNDS[k].decimals > 0}
-                disabled={off}
-                hint={FEED_HINTS[k]}
-                onChange={(v) => set({ [k]: v })}
-              />
+      <Table>
+        <THead>
+          <Tr>
+            {COLUMNS.map(({ key, label, min, max }) => (
+              <Th key={key} numeric className="align-bottom whitespace-normal">
+                <span className="block">{label}</span>
+                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  {min}–{max.toLocaleString("en-US")}
+                </span>
+              </Th>
             ))}
-          </div>
-          <Meta>Effect: {socialFeedEffect(cfg.social)}</Meta>
-        </Group>
-      </div>
-      <div className="mt-6">
-        <Group title="Likes ranking">
-          <Meta>
-            The Home preview names a place&apos;s top three likes. A newer like ranks higher, and so does a
-            like from someone with more followers, up to the cap:
-          </Meta>
-          <Formula>
-            score = (1/2)^(age hours / H) × log10(1 + min(followers, F max))
-          </Formula>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {LIKES_FIELDS.map((k) => (
-              <NumberField
-                key={k}
-                label={SOCIAL_LIKES_LABELS[k]}
-                value={cfg.social[k]}
-                min={SOCIAL_LIKES_BOUNDS[k].min}
-                max={SOCIAL_LIKES_BOUNDS[k].max}
-                disabled={off}
-                hint={LIKES_HINTS[k]}
-                onChange={(v) => set({ [k]: v })}
-              />
+          </Tr>
+        </THead>
+        <TBody>
+          <Tr>
+            {COLUMNS.map(({ key, label, min, max, decimals }) => (
+              <Td key={key} numeric>
+                <NumberCell
+                  ariaLabel={label}
+                  value={cfg.social[key]}
+                  min={min}
+                  max={max}
+                  decimals={decimals}
+                  disabled={off}
+                  onChange={(v) => set({ [key]: v })}
+                  className="ml-auto"
+                />
+              </Td>
             ))}
-          </div>
-        </Group>
-      </div>
+          </Tr>
+        </TBody>
+      </Table>
       <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );

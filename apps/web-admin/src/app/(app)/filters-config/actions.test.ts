@@ -464,8 +464,8 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
   });
 
   it.each([
-    [{ halfLifeHours: 0 }, "Half-life (hours) must be a whole number from 1 to 8760"],
-    [{ halfLifeHours: 24.5 }, "Half-life (hours) must be a whole number from 1 to 8760"],
+    [{ halfLifeHours: 0 }, "Like half-life (h) must be a whole number from 1 to 8760"],
+    [{ halfLifeHours: 24.5 }, "Like half-life (h) must be a whole number from 1 to 8760"],
     [{ followerCap: 10_000_001 }, "Follower cap must be a whole number from 1 to 10000000"],
     [{ unknownFollowers: -1 }, "Followers when unknown must be a whole number from 0 to 100000"],
   ])("an out-of-range %o is refused before the save, with the range", async (patch, message) => {
