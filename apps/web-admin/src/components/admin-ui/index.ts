@@ -9,6 +9,7 @@ export {
   TextField,
   SearchField,
   TextAreaField,
+  TextAreaCell,
   SelectField,
   NumberField,
   NumberCell,

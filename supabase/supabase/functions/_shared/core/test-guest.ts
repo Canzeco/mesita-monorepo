@@ -121,6 +121,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   // MESITA-6904: the guest web's Premier with no sign-in reads no session either.
   "consumer-premier-anonymous-start": "open",
   "consumer-premier-anonymous-get": "open",
+  // MESITA-7421: the app's own words; it reads no session.
+  "consumer-texts-get": "open",
   "consumer-places-suggest": "open",
   "consumer-gift-take-back": "credit",
   "consumer-activity-track": "uncounted",

@@ -11,6 +11,7 @@ Each app picks its language its own way. Apps with an account remember a choice 
 ## The system in one look
 
 - **Stored**: one catalog per app per language, keyed like English (i18next JSON in the apps, a typed map in `packages/place-profile`, `PUSH_TEXT` on the server). [Where the words live](catalogs.md)
+- **Served and edited**: the backend holds a copy of every app's catalogs, staff edit any text in Admin › Translation, and two open functions give an app its texts. [Texts from the backend](backend-texts.md)
 - **Picked**: a saved choice or the device, mapped by base language, behind two flags. [How each app picks its language](choosing-the-language.md)
 - **Added and shared**: English first, Spanish in the same commit; `deno task sync-shared` copies the console's and the place screen's words to the phone. [Managing translations](managing-translations.md)
 - **Held**: `deno task check-glossary`, `sync-shared:check`, `token-parity --strict` and each app's catalog tests. [Managing translations](managing-translations.md)
@@ -19,6 +20,7 @@ Each app picks its language its own way. Apps with an account remember a choice 
 
 - [How each app picks its language](choosing-the-language.md)
 - [Where the words live](catalogs.md)
+- [Texts from the backend: Admin › Translation](backend-texts.md)
 - [Managing translations: adding, syncing, checking](managing-translations.md)
 - [The glossary: words that stay English](glossary.md)
 - [The server's language: refusals, pushes, legal lines](server-language.md)

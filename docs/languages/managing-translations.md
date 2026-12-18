@@ -19,7 +19,7 @@ This page is the working half of the translation system: how a sentence, a names
 2. Add the key to English and to every other language of that catalog, in the same commit.
 3. Read it with the app's reader: `useT()`, `getServerT()`, `say()`, `catalogMap()`, `usePlaceProfileT()` or `placeProfileWord()`. Never as a literal.
 4. Keep any glossary word in English in every translation, and every slot English has.
-5. If the catalog is place-profile's or the console's, run `deno task sync-shared` so the phone gets the same words, and commit the copy.
+5. Run `deno task sync-shared` and commit the copies: the backend's, and the phone's when the catalog is place-profile's or the console's.
 6. Run `deno task check-glossary` and the app's tests.
 
 **A refusal code** a client should translate: add `refusal.<code>` (waiter page) or a row in the code-to-key map (`catalogMap` in the phone's `features/*/api.ts`) beside the catalog key. Until then the client shows the server's English sentence.
@@ -39,6 +39,7 @@ The repo has no shared JavaScript workspace: every app is its own install root. 
 | `apps/web-business/src/i18n/locales/**` | `apps/mobile/business/src/generated/business/i18n/**` | the phone's Business side, through `useBusinessT` |
 | `packages/place-profile/src/i18n/catalog.ts` | `apps/mobile/shared/src/generated/shared/i18n/catalog.ts` | the phone's place screen, through `usePlaceT` |
 | `packages/place-profile/src/lib/ticket-catalog.ts` | `_shared/tickets/catalog.ts` and the phone's copy | every ticket status label |
+| the phone's, guest web's, console's and place screen's catalogs, and the glossary | `_shared/texts/catalogs.ts` | the backend ([Texts from the backend](backend-texts.md)) |
 | `packages/place-profile/src/lib/money.ts` | `_shared/core/money-label.ts` and the phone's copy | the one money format, in every sentence |
 
 The guest web and the Business Console import `@mesita/place-profile` directly, so they need no copy. The phone's own guest catalogs and the guest web's catalogs are separate files that cover the same screens; nothing copies between them, and where they overlap a reviewer keeps the two in step by eye. The one automatic comparison is the place screen: `deno task token-parity --strict` fails when a phone `place.*` sentence and the place catalog disagree.

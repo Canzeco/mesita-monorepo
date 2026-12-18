@@ -10,7 +10,9 @@ name: shared
 # ticket status catalog travels the other way: its source is in
 # packages/place-profile and its copy is _shared/tickets/catalog.ts
 # (MESITA-5538). The phone's Business side carries copies of the Business
-# console's catalogs (apps/web-business/src/i18n/locales, MESITA-6338). This fails a PR whose copy drifted from its source, so every
+# console's catalogs (apps/web-business/src/i18n/locales, MESITA-6338). The
+# backend carries every app's catalogs and the glossary as
+# _shared/texts/catalogs.ts (MESITA-7421). This fails a PR whose copy drifted from its source, so every
 # source and every copy is in both path lists below (MESITA-5573).
 on:
   push:
@@ -25,7 +27,13 @@ on:
       - "apps/mobile/shared/src/generated/**"
       - "apps/mobile/business/src/generated/**"
       - "apps/web-business/src/i18n/locales/**"
+      - "apps/mobile/shared/src/lib/i18n/locales/**"
+      - "apps/web-landing/src/i18n/locales/**"
+      - "assets/i18n/glossary.json"
+      - "supabase/supabase/functions/_shared/texts/catalogs.ts"
+      - "supabase/supabase/functions/_shared/notifications/push-text.ts"
       - "scripts/sync-shared.ts"
+      - "scripts/check-glossary.ts"
       - "scripts/vocabulary-ratchet.ts"
       - "deno.json"
       - ".github/workflows/shared.yml"
@@ -62,7 +70,13 @@ jobs:
               - 'apps/mobile/shared/src/generated/**'
               - 'apps/mobile/business/src/generated/**'
               - 'apps/web-business/src/i18n/locales/**'
+              - 'apps/mobile/shared/src/lib/i18n/locales/**'
+              - 'apps/web-landing/src/i18n/locales/**'
+              - 'assets/i18n/glossary.json'
+              - 'supabase/supabase/functions/_shared/texts/catalogs.ts'
+              - 'supabase/supabase/functions/_shared/notifications/push-text.ts'
               - 'scripts/sync-shared.ts'
+              - 'scripts/check-glossary.ts'
               - 'scripts/vocabulary-ratchet.ts'
               - 'deno.json'
               - '.github/workflows/shared.yml'
