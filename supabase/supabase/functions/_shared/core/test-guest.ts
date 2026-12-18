@@ -113,10 +113,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-premier-refill-start": "buy",
   // MESITA-6467: says what an Upgrade press leads to; buys nothing.
   "consumer-premier-upgrade-start": "open",
-  // MESITA-6473: the test guest pays no Premier, so it has nothing to list.
-  "consumer-premier-subscriptions-list": "open",
-  // MESITA-6468: renewal on/off and the owner's take-over Checkout.
-  "consumer-premier-renewal": "buy",
   "consumer-place-create-start": "buy",
   // MESITA-6612: the guest web's add with no sign-in reads no session, so no
   // guest (test or not) is ever known there.
