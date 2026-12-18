@@ -19,6 +19,7 @@ import { PlaceStateHeads } from "@/app/(app)/manage-multiple/PlaceStateCells";
 import { PLACE_STATE_ROWS } from "@mesita/place-profile/lib/place-states";
 import { GENERAL_STATE_FACTS } from "@/lib/state-vocabulary";
 import {
+  Chip,
   EmptyState,
   Table,
   TBody,
@@ -37,6 +38,7 @@ import { ActionCell, type RowNote } from "./FindActionCell";
 import { Pager } from "./FindPager";
 import { ProfileCells, QUICK_STATS } from "./FindProfileCells";
 import { HeldCell, NameCell, PhoneSources, SourceCell } from "./FindRowCells";
+import { isClosed } from "@/app/(app)/manage-multiple/mesita-search-facts";
 import {
   FIND_TABLE_FRAME,
   GROUP_EDGE,
@@ -210,6 +212,12 @@ export function FindResults({
                     onOpen={onOpen}
                     onOpenGoogle={onOpenGoogle}
                   />
+                  {/* Mesita's own Closed stamp (MESITA-7325), as on Mesita Search. */}
+                  {row.placeHit && isClosed(row.placeHit) === true ? (
+                    <Chip tone="danger" className="mt-1 font-normal">
+                      Closed
+                    </Chip>
+                  ) : null}
                   {row.address ? (
                     <span className="text-muted-foreground block truncate type-label font-normal">
                       {row.address}

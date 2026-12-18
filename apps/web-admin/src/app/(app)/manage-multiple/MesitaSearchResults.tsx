@@ -9,7 +9,8 @@ import {
   premierTierChip,
   STATE_FACT_FALSE_TONE,
 } from "@/lib/state-vocabulary";
-import { factOn, type Row } from "./mesita-search-facts";
+import { Chip } from "@/components/admin-ui";
+import { factOn, isClosed, type Row } from "./mesita-search-facts";
 import { StatePill } from "./PlaceFacts";
 import { PlaceStateCells, PlaceStateHeads, PlaceStatePill } from "./PlaceStateCells";
 
@@ -67,6 +68,13 @@ export function MesitaSearchResults({ rows }: { rows: Row[] }) {
                     >
                       {hit.name || hit.google_name}
                     </PlaceDoor>
+                    {/* Mesita's own stamp (docs/closure/closure.md), so a closed
+                        place never reads as merely Disabled (MESITA-7325). */}
+                    {isClosed(hit) === true ? (
+                      <Chip tone="danger" className="mt-1">
+                        Closed
+                      </Chip>
+                    ) : null}
                   </td>
                   {GENERAL_STATE_FACTS.map((f) => (
                     <Fragment key={f.key}>

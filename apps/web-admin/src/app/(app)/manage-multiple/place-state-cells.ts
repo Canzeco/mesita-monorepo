@@ -22,7 +22,7 @@ import {
 } from "@mesita/place-profile/lib/place-states";
 import type { PlaceHit } from "./actions";
 import { GENERAL_STATE_FACTS, premierTierChip } from "@/lib/state-vocabulary";
-import { factOn, type Row } from "./mesita-search-facts";
+import { factOn, isClosed, type Row } from "./mesita-search-facts";
 
 /** What admin-places-search ships as `place_states` (see
  *  _shared/places/place-states-read.ts). */
@@ -76,6 +76,12 @@ const PROFILE_COLUMNS: StateFilterColumn[] = [
     valueOf: (hit: PlaceHit) => yesNo(factOn(hit, f.key)),
   })),
   { key: "premier", group: "Profile", label: "Premier", valueOf: (hit) => premierTierChip(hit.boost_tier) },
+  {
+    key: "closed",
+    group: "Profile",
+    label: "Closed",
+    valueOf: (hit) => yesNo(isClosed(hit)),
+  },
   { key: "disabled", group: "Profile", label: "Disabled", valueOf: (hit) => yesNo(factOn(hit, "disabled")) },
   { key: "deleted", group: "Profile", label: "Deleted", valueOf: (hit) => yesNo(factOn(hit, "deleted")) },
 ];
