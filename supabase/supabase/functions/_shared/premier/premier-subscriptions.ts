@@ -1,7 +1,7 @@
 // THE ONE WRITER of public.premier_subscriptions (MESITA-6461 reserved it,
 // MESITA-6462 writes it first). Every module that changes a row goes through
-// here: the checkout doors (subscription-start.ts) today, the webhook
-// handlers (C8) and admin-premier-ops (C10) next. Reads are free.
+// here: the checkout doors (subscription-start.ts) and the webhook
+// handlers. Reads are free. The whole path is dark and leaving (MESITA-7304).
 //
 // What the doors write, all of it reservations:
 //   insert   a pending_checkout row before any Stripe call; the partial
@@ -26,19 +26,6 @@
 //             unknown or pending_scheduled), only while it names that session
 //   renewal   cancel_at_period_end on, after Stripe took it (a payer closing
 //             the account)
-//
-// What the renewal control writes (MESITA-6468, renewal-control.ts):
-//   renewal   sync above, from Stripe's answer to cancel_at_period_end
-//   take-over a pending_scheduled row (the owner's take-over Checkout; its
-//             own one-per-place index, not counted as active), its session,
-//             and expire above for one that ended
-//
-// What admin-premier-ops writes (MESITA-6465), an operator's hand:
-//   release   expire above, after Stripe says the Checkout was not paid
-//   resync    sync above, from the subscription read back from Stripe
-//   override  premier_subscription_set_override: the tier a live row grants
-//             until a date, the level recomputed and the audit row written
-//             in one transaction
 //
 // The stores are interfaces so the tests run on in-memory twins.
 
@@ -359,22 +346,16 @@ export function subscriptionStore(admin: SupabaseClient): SubscriptionStore {
   };
 }
 
-// ── The renewal control (MESITA-6468) ──────────────────────────────────────
+// ── A place's rows (MESITA-6468) ──────────────────────────────────────
 
-/** The statuses the renewal control reads for a place: the paid row and an
- *  owner's take-over (pending or scheduled). */
+/** The statuses read for a place: the paid row and an owner's take-over
+ *  (pending or scheduled). */
 const CONTROL_STATUSES: readonly SubscriptionStatus[] = ["active", "past_due", "scheduled", "pending_scheduled"];
 
-/** What renewal-control.ts reads and writes. */
-export type RenewalStore = Pick<SubscriptionEventStore, "sync" | "expire"> & {
+/** What subscription-checkout.ts reads of a place's rows. */
+type RenewalStore = Pick<SubscriptionEventStore, "sync" | "expire"> & {
   /** The place's rows in CONTROL_STATUSES. Throws. */
   placeRows(placeId: string): Promise<SubscriptionRow[]>;
-  /** A pending_scheduled row, or `conflict` when the place already has one
-   *  (premier_subscriptions_one_pending_scheduled). Throws on anything else. */
-  insertTakeOver(r: Omit<NewReservation, "funnelFlowId">): Promise<{ ok: true; row: SubscriptionRow } | { ok: false; conflict: true }>;
-  /** The Checkout's id onto a row still pending_scheduled; false when it
-   *  moved on or is gone. */
-  setTakeOverSession(id: string, sessionId: string): Promise<boolean>;
 };
 
 /** The renewal store on the database. */
@@ -392,104 +373,6 @@ export function renewalStore(admin: SupabaseClient): RenewalStore {
         .in("status", CONTROL_STATUSES as string[]);
       if (error) throw new Error(`premier_subscriptions read: ${error.message}`);
       return (data ?? []) as SubscriptionRow[];
-    },
-
-    async insertTakeOver(r) {
-      const { data, error } = await admin
-        .from("premier_subscriptions")
-        .insert({
-          place_id: r.placeId,
-          payer_id: r.payerId,
-          tier: r.tier,
-          status: "pending_scheduled",
-          flow_id: r.flowId,
-          expires_at: r.expiresAt,
-          livemode: r.livemode,
-        })
-        .select(SUBSCRIPTION_COLUMNS)
-        .single();
-      if (error) {
-        if (error.code === "23505") return { ok: false, conflict: true };
-        throw new Error(`premier_subscriptions take-over insert: ${error.message}`);
-      }
-      return { ok: true, row: data as SubscriptionRow };
-    },
-
-    async setTakeOverSession(id, sessionId) {
-      const { data, error } = await admin
-        .from("premier_subscriptions")
-        .update({ stripe_checkout_session_id: sessionId })
-        .eq("id", id)
-        .eq("status", "pending_scheduled")
-        .select("id");
-      if (error) throw new Error(`premier_subscriptions take-over session: ${error.message}`);
-      return (data ?? []).length > 0;
-    },
-  };
-}
-
-// ── admin-premier-ops (MESITA-6465) ────────────────────────────────────────
-
-/** One row as Admin › Pricing's Premier subscriptions card shows it. */
-type AdminSubscriptionRow = SubscriptionRow & {
-  starts_at: string | null;
-  updated_at: string;
-  stripe_refund_id: string | null;
-  tier_override: 1 | 2 | null;
-  tier_override_until: string | null;
-  place_name: string | null;
-  place_tier: number | null;
-};
-
-const ADMIN_COLUMNS = `${SUBSCRIPTION_COLUMNS}, starts_at, updated_at, stripe_refund_id, tier_override, tier_override_until, places(name, premier_tier)`;
-
-/** premier_subscription_set_override's answer. */
-type OverrideResult = {
-  outcome: "set" | "cleared" | "unknown_row" | "not_live" | "bad_until";
-  row_id?: string;
-  place_id?: string;
-  status?: string;
-  before?: Record<string, unknown>;
-  after?: Record<string, unknown>;
-  place_tier?: number;
-};
-
-/** What admin-premier-ops reads and writes, on top of the event store. */
-export type AdminOpsStore = SubscriptionEventStore & {
-  /** The place's rows (newest first), or the newest rows of every place. */
-  list(placeId: string | null, limit: number): Promise<AdminSubscriptionRow[]>;
-  /** Sets (tier 1 | 2) or clears (null) a live row's override; writes the
-   *  audit row in the same transaction. */
-  setOverride(rowId: string, tier: 1 | 2 | null, until: string | null, actor: string, note: string | null): Promise<OverrideResult>;
-};
-
-/** The admin store on the database. */
-export function adminOpsStore(admin: SupabaseClient): AdminOpsStore {
-  return {
-    ...subscriptionEventStore(admin),
-
-    async list(placeId, limit) {
-      let q = admin.from("premier_subscriptions").select(ADMIN_COLUMNS);
-      if (placeId) q = q.eq("place_id", placeId);
-      const { data, error } = await q.order("updated_at", { ascending: false }).limit(limit);
-      if (error) throw new Error(`premier_subscriptions list: ${error.message}`);
-      return ((data ?? []) as Record<string, unknown>[]).map((r) => {
-        const place = (r.places ?? null) as { name?: string | null; premier_tier?: number | null } | null;
-        const { places: _places, ...rest } = r;
-        return { ...rest, place_name: place?.name ?? null, place_tier: place?.premier_tier ?? null } as AdminSubscriptionRow;
-      });
-    },
-
-    async setOverride(rowId, tier, until, actor, note) {
-      const { data, error } = await admin.rpc("premier_subscription_set_override", {
-        p_row_id: rowId,
-        p_tier: tier,
-        p_until: until,
-        p_actor: actor,
-        p_note: note,
-      });
-      if (error) throw new Error(`premier_subscription_set_override: ${error.message}`);
-      return data as OverrideResult;
     },
   };
 }

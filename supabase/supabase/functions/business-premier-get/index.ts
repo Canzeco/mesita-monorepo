@@ -29,14 +29,8 @@
 //                       code?, notice?,        (code "owner_only" for an editor)
 //                       with_code_cents? }],   (partner_codes on: the price with a valid code)
 //             no_refund: { en, es },
-//             purchase?: { status, line, tier, ends_at } | null,
-//             -- premier_subscriptions on (MESITA-6473), whatever genesis_premier_plans says:
-//             subscriptions: true,
-//             subscription: { id, tier, status: active|past_due, renews, period_end,
-//               price_cents, currency, payer: you|guest, can_toggle, can_turn_on,
-//               upgrade: available|past_due|null } | null }
-// Renewal: business-premier-renewal (MESITA-6468); card and invoices:
-// business-premier-portal-start. Premier (tier 1) is the one plan sold; Max is
+//             purchase?: { status, line, tier, ends_at } | null }
+// Premier (tier 1) is the one plan sold; Max is
 // retired (MESITA-6696, MESITA-6818), so packs quote tier 1 only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

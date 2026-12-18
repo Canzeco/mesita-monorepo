@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-With `premier_subscriptions` on, Premier is a yearly Stripe subscription, one per place, on Mesita's own Stripe account, instead of one-time years. Only the place's verified owner may start one; the person whose card pays is the **payer**, and paying never grants control of the place. Stripe owns the period; Mesita mirrors each subscription in one row of `premier_subscriptions` and derives the place's level from it. **Behind the flag, off in production**: off, the doors sell [one-time years](purchases.md), no row is written, and every place's level comes from those years. Built and dark: the table and its reader, the doors, the webhook handlers and their [sync net](sync-net.md), the [claim-gated upgrade](upgrade-via-claim.md), [renewal control](renewal-control.md), the [take-over](take-over.md), the [reminder](renewal-reminder.md), the [failure notices](failed-renewal.md), the [views](subscription-views.md) and the [operator tools](operator-actions.md).
+With `premier_subscriptions` on, Premier is a yearly Stripe subscription, one per place, on Mesita's own Stripe account, instead of one-time years. Only the place's verified owner may start one; the person whose card pays is the **payer**, and paying never grants control of the place. Stripe owns the period; Mesita mirrors each subscription in one row of `premier_subscriptions` and derives the place's level from it. **Behind the flag, off in production**: off, the doors sell [one-time years](purchases.md), no row is written, and every place's level comes from those years. Built and dark: the table and its reader, the doors, the webhook handlers and their [sync net](sync-net.md), the [claim-gated upgrade](upgrade-via-claim.md), what is left of the [take-over](take-over.md) and the [failure notices](failed-renewal.md). The renewal toggles, the reminder, the views, the Customer Portal and the operator tools are deleted (MESITA-7310); the rest goes with MESITA-7304.
 
 ## The design
 
@@ -26,7 +26,7 @@ With `premier_subscriptions` on, Premier is a yearly Stripe subscription, one pe
 | `cancel_at_period_end` | renewal off |
 | `livemode` | the Stripe mode of the row's session and subscription |
 | `stripe_refund_id` | the refund of a duplicate payment |
-| `tier_override`, `tier_override_until` | an operator's tier for a live row, until the date ([Operator actions](operator-actions.md)); both set or both null |
+| `tier_override`, `tier_override_until` | an operator's tier for a live row, until the date (its admin door is deleted, MESITA-7310); both set or both null |
 
 Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily crons. The only writer is `_shared/premier/premier-subscriptions.ts` (a ONE WRITER guard in `write-surface.test.ts`): the doors, the webhook handlers, the crons and `admin-premier-ops` all write through it.
 
@@ -47,7 +47,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 ## The doors
 
-`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app) both run `startRefill`. With the flag on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-start.ts`; the reservation it settles is `subscription-reservation.ts`, Pro to Max `subscription-upgrade.ts`, the shared terms, answers and Checkout shape `subscription-checkout.ts`): no 365-day packs, no renew or upgrade kinds, no referral codes. `business-premier-get` shows the subscription instead ([Subscription views](subscription-views.md)); `consumer-premier-refill-get` still quotes the packs. One start runs in this order, and nothing is written before the checks pass:
+`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app) both run `startRefill`. With the flag on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-start.ts`; the reservation it settles is `subscription-reservation.ts`, Pro to Max `subscription-upgrade.ts`, the shared terms, answers and Checkout shape `subscription-checkout.ts`): no 365-day packs, no renew or upgrade kinds, no referral codes. `business-premier-get` no longer reads it (MESITA-7310); `consumer-premier-refill-get` still quotes the packs. One start runs in this order, and nothing is written before the checks pass:
 
 1. **The body** `{place_id, tier, return_url, price_key?, flow_id?}`. A `price_key` other than `default` is 400 `price_key_not_default`; a referral code is refused `partner_codes_off`.
 2. **The place**: `not_found`, `archived`, `unlisted`.
@@ -77,7 +77,7 @@ Pinned by `tests/database/premier_tier_subscriptions.test.sql` and `premier_tier
 
 ## Error codes
 
-In the repo's EF error-body shape. `resync` ([Operator actions](operator-actions.md)) is the fix line of every webhook error code ([Subscription events](subscription-events.md#the-webhook-contract)).
+In the repo's EF error-body shape.
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time year still runs; subscribe from its end.
@@ -92,3 +92,7 @@ In the repo's EF error-body shape. `resync` ([Operator actions](operator-actions
 - <a id="not_configured"></a>`not_configured` 503: the Stripe secret key is missing; carries `env_var`, never a value. The one-time packs answer `stripe_unavailable` instead.
 
 The test-mode harness (fixture place and payer, `stripe trigger` and `stripe events resend`, the read SQL) is in [The Stripe catalog](../pricing/stripe-catalog.md#the-test-harness).
+
+## Other invoices keep being collected
+
+Stripe's cancel (`DELETE subscriptions/{id}`) stops automatic collection of **every** finalized invoice of the customer, not just that subscription's. One user is one Stripe customer across places, so cancelling Premier on place A would stop the retries of place B's failing renewal. So every Premier cancel (a refund, a dispute, a duplicate, an add-a-place refund, an account close) is followed by `resumeOtherCollection` (`_shared/premier/keep-collection.ts`): each open invoice of that customer whose subscription is another one still `active`, `past_due` or `trialing`, with `auto_advance` off, gets `auto_advance=true`; nothing else. A failure is logged `collection_resume_failed` and never undoes the cancel; the webhook answers 5xx and Stripe redelivers. Nothing in Mesita turns `auto_advance` off on purpose.
