@@ -22,9 +22,6 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
-/** A catalog key (MESITA-5833). */
-const ADD_LINE = "me.instagram.addLine";
-
 /** The web's Me › Instagram (MESITA-5296): the handle, Verified or Not
  *  verified, and Verify (one DM). No VIP, no follower question. Verify shows
  *  only while the server answers channel "dm"; off (Genesis, MESITA-5750)
@@ -150,7 +147,7 @@ export function InstagramScreen() {
     return (
       <FormScroll style={styles.page} contentContainerStyle={styles.content}>
         <Hero title={current ? `@${current}` : t("me.onboarding.instagramTitle")}>
-          {current ? null : <Text role="small" tone="muted" style={styles.center}>{t(ADD_LINE)}</Text>}
+          {current ? null : <Text role="small" tone="muted" style={styles.center}>{t("me.instagram.why")}</Text>}
         </Hero>
         <SettingsGroup>
           <View style={styles.stack}>
@@ -207,7 +204,7 @@ export function InstagramScreen() {
           <Icon name="instagram" size={34} strokeWidth={2} color={colors.onInk} />
           <View style={styles.tag}>
             <InstagramMark verified={proved} />
-            <Text role="button">{proved ? "Verified" : "Not verified yet"}</Text>
+            <Text role="button">{t(proved ? "me.instagram.markVerified" : "me.instagram.markNotVerified")}</Text>
           </View>
         </View>
         <View style={styles.hueWords}>
@@ -219,6 +216,11 @@ export function InstagramScreen() {
         <Row icon="pencil" label="Change handle" onPress={() => setEditing(true)} />
         {photo ? <PhotoRow handle={photo.instagramHandle ?? ""} state={photo.instagramPhotoState} /> : null}
         <Row icon="trash-2" label="Remove Instagram" danger busy={removing} onPress={remove} />
+      </View>
+      {/* Why Mesita asks for it (Pato, MESITA-7402). */}
+      <View style={styles.why}>
+        <Text role="label" accessibilityRole="header">{t("me.instagram.whyTitle")}</Text>
+        <Text role="small" tone="muted">{t("me.instagram.why")}</Text>
       </View>
       {!proved && channel.data?.channel === "off" ? (
         <View style={styles.note}>
@@ -356,6 +358,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden" },
   row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rowWords: { flex: 1, minWidth: 0 },
+  why: { gap: space.xs, paddingHorizontal: space.xs },
   note: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: space.xs },
   noteWords: { flex: 1, minWidth: 0 },
   code: { minHeight: 48, flexDirection: "row", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },

@@ -888,7 +888,8 @@
       "usePhoto": "Use photo",
       "cancel": "Cancel",
       "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
-      "addLine": "Add your Instagram username. It shows in Social only if you choose Public + Instagram.",
+      "whyTitle": "Why Instagram?",
+      "why": "So people on Social know who you are. If your profile is Public, they see your handle and can open your Instagram. If it's Private, they don't.",
       "ask": {
         "0": "We copy the public profile picture of @{{handle}} and make it your Mesita photo.",
         "1": "It replaces the photo you have now. You can change it any time in Me › Profile.",
@@ -917,7 +918,7 @@
       "saveFailed": "Couldn't save. Try again.",
       "usernameLabel": "Instagram username",
       "verified": "@{{handle}} is verified",
-      "verifyOff": "Verification is coming soon. Your handle is saved and shows on your public profile.",
+      "verifyOff": "Verification is coming soon.",
       "waiting": "Waiting for your message…",
       "wrongAccount": "That message came from a different account. Send the code from @{{handle}}, or edit your handle.",
       "markVerified": "Owner confirmed",

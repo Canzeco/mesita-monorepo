@@ -894,7 +894,8 @@
       "usePhoto": "Usar foto",
       "cancel": "Cancelar",
       "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
-      "addLine": "Agrega tu usuario de Instagram. Solo aparece en Social si eliges Public + Instagram.",
+      "whyTitle": "¿Por qué Instagram?",
+      "why": "Para que la gente en Social sepa quién eres. Si tu perfil es Público, ven tu usuario y pueden abrir tu Instagram. Si es Privado, no.",
       "ask": {
         "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto de Mesita.",
         "1": "Reemplaza la foto que tienes ahora. Puedes cambiarla cuando quieras en Me › Profile.",
@@ -923,7 +924,7 @@
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "usernameLabel": "Usuario de Instagram",
       "verified": "@{{handle}} está verificado",
-      "verifyOff": "La verificación llega pronto. Tu usuario quedó guardado y se ve en tu perfil público.",
+      "verifyOff": "La verificación llega pronto.",
       "waiting": "Esperando tu mensaje…",
       "wrongAccount": "Ese mensaje vino de otra cuenta. Envía el código desde @{{handle}} o edita tu usuario.",
       "markVerified": "Dueño confirmado",
