@@ -14,7 +14,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 2. **Mesita Search** is one button, **Select all**, with the count. It adds every place on Mesita to the Actions box. The catalogue loads through `admin-places-search`, 2,000 places per batch, up to 50 batches; if a batch fails the card keeps what it has and offers Retry from where it stopped. A place with no Google Place ID cannot be selected, since every write goes by that ID, and the card says how many those are.
 3. **Actions** holds the box of Google Place IDs, one per line, typed, pasted or from a CSV or TXT file. Under it, the places behind those IDs, 50 a page, then the bar. A typed ID is looked up before its row shows, so a place Mesita holds is never created twice. An ID Mesita lacks that no Google search found shows as the bare ID: asking Google for its name is a paid call.
 
-**Each row** reads **one** state, the strongest first: Deleted, Closed ([Closing a place](../closure/closure.md)), Building, Disabled, Rebuilding, Live, or Not on Mesita. The last column says what the place has (Premier and the Place States that are on), or Google's rating for a place Google found. A name opens the place in Mesita Business. **Download CSV** takes every row; **Clear** empties the box.
+**Each row** reads **one** state, the strongest first: Deleted, Closed ([Closing a place](../closure/closure.md)), Building, Disabled, Rebuilding, Live, or Not on Mesita. It does not list what a place has (Owned, Reservations, Pay Bill and the rest): Pato found that list too much (2026-12-18, MESITA-7411), and it is on the place's Admin tab in Business. A last column appears only when a row has something for it: Google's rating for a place Google found, or, after a run, what happened. A name opens the place in Mesita Business. **Download CSV** takes every row; **Clear** empties the box.
 
 **The bar** always shows the seven actions, in this order and in one color (Pato, 2026-12-18, MESITA-7408):
 
@@ -47,7 +47,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 **The row.**
 
 - **State**: one word, the same one Multiple Places reads, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. A place only Google has reads **Not on Mesita**; one Mesita holds whose read failed reads **On Mesita**.
-- **Has**: one line with what the place has, as on Multiple Places: Premier, then each place state that is on (Owned, Stripe Account, Reservations, Commerce, Pay Bill, Vouchers; see [Places](../places/README.md)). Then Views and Likes. A Google-only row dashes these. The six yes/no profile states and the six place-state columns left the table (Pato, 2026-12-18, MESITA-7372); a place's full states are on its Admin tab in Business.
+- **Views** and **Likes**. A Google-only row dashes these. The table lists no other state (Pato, 2026-12-18, MESITA-7372 and MESITA-7411): a place's full states are on its Admin tab in Business (see [Places](../places/README.md)).
 - At the row end: a Mesita row has **Open** and **Rebuild**; a Google-only row has **Create**, and gains Open and Rebuild once Mesita holds it.
 - 50 rows a page, with Previous · "1–50 of N" · Next under the table.
 

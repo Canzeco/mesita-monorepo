@@ -1,9 +1,9 @@
 "use client";
 
 // Single Place › Find › the one results table. A row per place: the place,
-// the one state it is in (Not on Mesita when only Google has it), what it
-// has, Views · Likes, then, on a word, Google Text Search's rank. The same
-// State and Has Multiple Places prints (MESITA-7372); the six yes/no Profile
+// the one state it is in (Not on Mesita when only Google has it),
+// Views · Likes, then, on a word, Google Text Search's rank. The same State
+// Multiple Places prints (MESITA-7372); the six yes/no Profile
 // States and the six Place States columns left. 50 rows a page.
 // Reviews stay off this table. The action sits at the row end.
 // Drawn once both have settled, so no row ever moves under the cursor.
@@ -103,8 +103,8 @@ export function FindResults({
   const shown = rows.slice(first, first + FIND_PAGE_ROWS);
   const failed = new Set(result.failed);
   const ranks = variant === "search";
-  // Place, State, Has, the action.
-  const colSpan = 4 + QUICK_STATS.length + (ranks ? WORD_RANK_COLUMNS.length : 0);
+  // Place, State, the action.
+  const colSpan = 3 + QUICK_STATS.length + (ranks ? WORD_RANK_COLUMNS.length : 0);
 
   if (rows.length === 0) {
     const allFailed = ranks && WORD_RANK_COLUMNS.every((s) => failed.has(s.key));
@@ -137,8 +137,8 @@ export function FindResults({
         <Table>
           <caption className="sr-only">
             {ranks
-              ? `Places matching “${query}”, with their states, and where Google Text Search ranked them`
-              : "Every place on Mesita, with its states"}
+              ? `Places matching “${query}”, with their state, and where Google Text Search ranked them`
+              : "Every place on Mesita, with its state"}
           </caption>
           <THead>
             <Tr>
@@ -146,7 +146,6 @@ export function FindResults({
                 Place
               </Th>
               <Th scope="col">State</Th>
-              <Th scope="col">Has</Th>
               {QUICK_STATS.map((q, i) => (
                 <Th key={q.key} scope="col" numeric className={i === 0 ? GROUP_EDGE : undefined}>
                   {q.label}

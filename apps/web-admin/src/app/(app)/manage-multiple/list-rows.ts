@@ -1,12 +1,10 @@
 // The rows of Multiple Places › Actions. A place Google found, one on Mesita
-// and a pasted ID all make the same row: a place, its one state, what it has.
+// and a pasted ID all make the same row: a place and its one state.
 
 import type { ChipTone } from "@/components/admin-ui";
 import type { PlaceLite } from "@/lib/places-types";
-import { PLACE_STATE_ROWS } from "@mesita/place-profile/lib/place-states";
 import type { PlaceHit } from "./actions";
 import { factOn, isClosed } from "./mesita-search-facts";
-import { placeStateChips } from "./place-state-cells";
 import { csvCell } from "@/app/(app)/credit-lines/PlaceActions";
 
 export type ListRow = {
@@ -94,24 +92,12 @@ export function placeWord(row: Pick<ListRow, "onMesita" | "hit">): PlaceWord {
   return "Live";
 }
 
-/** What a place on Mesita has, as one line: Premier, then the Place States
- *  that are on. A group whose read failed says so, never a silent no. */
-export function hasLine(hit: PlaceHit): string {
-  const chips = placeStateChips(hit);
-  const on: string[] = PLACE_STATE_ROWS.filter((r) => chips[r.key].on).map((r) => r.label);
-  if ((hit.boost_tier ?? 0) > 0) on.unshift("Premier");
-  const unread = PLACE_STATE_ROWS.some((r) => chips[r.key].chip === "?");
-  if (unread) on.push("the rest could not be read");
-  const line = on.join(", ");
-  return line ? line[0].toUpperCase() + line.slice(1) : "—";
-}
-
 const csv = (lines: (string | null | undefined)[][]) =>
   lines.map((cells) => cells.map((c) => csvCell(c ?? "")).join(",")).join("\n");
 
 export function listCsv(rows: readonly ListRow[]): string {
   return csv([
-    ["place_id", "name", "address", "state", "has"],
-    ...rows.map((r) => [r.googleId, r.name, r.address, placeWord(r), r.hit ? hasLine(r.hit) : ""]),
+    ["place_id", "name", "address", "state"],
+    ...rows.map((r) => [r.googleId, r.name, r.address, placeWord(r)]),
   ]);
 }

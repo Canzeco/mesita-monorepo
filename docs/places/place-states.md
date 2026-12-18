@@ -1,6 +1,6 @@
 # The state of a place
 
-A place has no single status. It carries a set of independent facts, shown on the place's Admin tab and in the admin lists, in two groups: **Profile States** (what Google or Mesita says about the profile) and **Place States** (what the business has decided). Underneath sit three columns on `places`: `status` (active, paused, archived, building), `business_status` (Google's word) and `content_status`, the pipeline's flag, which code and JSON call `content_state`. The words are one list so both consoles say the same thing: `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts` for Profile States, `packages/place-profile/src/lib/place-states.ts` for Place States.
+A place has no single status. It carries a set of independent facts, shown on the place's Admin tab, in two groups: **Profile States** (what Google or Mesita says about the profile) and **Place States** (what the business has decided). Underneath sit three columns on `places`: `status` (active, paused, archived, building), `business_status` (Google's word) and `content_status`, the pipeline's flag, which code and JSON call `content_state`. The words are one list so both consoles say the same thing: `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts` for Profile States, `packages/place-profile/src/lib/place-states.ts` for Place States.
 
 ## Profile States
 

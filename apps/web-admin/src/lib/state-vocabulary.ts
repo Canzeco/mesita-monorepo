@@ -2,7 +2,7 @@
 //
 //   PROFILE STATES (6)  One box (docs/places/place-states.md, MESITA-3586):
 //                 Building · Pulsing (Google active) · Rebuilding · Built ·
-//                 Disabled · Deleted (GENERAL_STATE_FACTS), then Premier.
+//                 Disabled · Deleted (GENERAL_STATE_FACTS).
 //   PLACE STATES  What the business decides (docs/places/place-states.md): Owned ·
 //                 Stripe Account · Reservations · Commerce · Pay Bill ·
 //                 Vouchers. Words and calculation are
@@ -10,9 +10,7 @@
 //                 Business › Admin (MESITA-3595).
 //   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Liked — unique
 //                 members from place_activity. No request count.
-//                 Premier is a tier, not a bool — the paid
-//                 `places.boost_tier`; see `premierTierChip`.
-//                 The rest are bools (`true` / `false`). Disabled is the
+//                 All are bools (`true` / `false`). Disabled is the
 //                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
@@ -41,8 +39,7 @@
 // Enricher step) is ignored on read, never folded.
 
 /** The yes/no Profile States (docs/places/place-states.md, MESITA-3586), in the order the
- *  tables print them; Premier, a tier, prints after Built
- *  (premierTierChip). web-business's vocabulary lists the same, less Deleted.
+ *  consoles print them. web-business's vocabulary lists the same, less Deleted.
  *  Stripe left this list for Place States (MESITA-3595), where it has
  *  docs/places/place-states.md's values (@mesita/place-profile's place-states.ts), so
  *  it is not a yes/no here.
@@ -61,17 +58,6 @@ export const GENERAL_STATE_FACTS = [
   { key: "disabled", label: "Disabled" },
   { key: "deleted", label: "Deleted" },
 ] as const;
-
-/** Premier tier chip: Premier is a tier, not a yes/no — `places.boost_tier`
- *  0 · 1 · 2 reads Off · Premier · Max, the words Mesita Business's chip
- *  reads (MESITA-7009; Max only for old Max days; never a multiplier,
- *  MESITA-6389). */
-const BOOST_TIER_LABELS = ["Off", "Premier", "Max"] as const;
-
-export function premierTierChip(tier: number | null | undefined): string {
-  if (tier == null) return "?";
-  return BOOST_TIER_LABELS[tier] ?? "?";
-}
 
 type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 

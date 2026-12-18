@@ -331,7 +331,7 @@ export function MultiplePlacesClient() {
 
         <div className="border-border -mx-6 mt-4 border-t">
           {rows.length > 0 ? (
-            <PlacesTable rows={view.rows} lastHead="Has" results={results} />
+            <PlacesTable rows={view.rows} results={results} />
           ) : looking ? (
             <div className="px-6 pt-4">
               <Spinner label="Looking these places up" />
