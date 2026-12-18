@@ -28,7 +28,7 @@ const CHROME: Record<ConsumerTabId, TabItem> = {
 for (const tab of CONSUMER_TABS) {
   if (!CHROME[tab]) {
     throw new Error(
-      `tab-bar: the web added "${tab}" to ConsumerTab (routes/map.ts) with no mobile chrome for it — add it to CHROME in app/(tabs)/_layout.tsx.`,
+      `tab-bar: "${tab}" is in CONSUMER_TABS (lib/route-map.ts) with no chrome for it — add it to CHROME in app/(tabs)/_layout.tsx.`,
     );
   }
 }
