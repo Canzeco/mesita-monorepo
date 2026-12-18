@@ -10,8 +10,6 @@
 // Pesos: the page shows what a place in Mexico sells, always as "MX$1,000",
 // never a bare "$".
 
-import { VOUCHER_FEE_BPS } from "@/lib/platform-prices";
-
 type VoucherSize = "small" | "big";
 
 /** What the guest pays and the bonus on top, per size. */
@@ -54,18 +52,6 @@ export const CONNECT_COUNTRIES = ["MX", "US", "CA"] as const;
 /** "MX$1,000" (en, es-MX): whole pesos. */
 export function mxn(cents: number, locale = "en-US"): string {
   return `MX$${Math.floor(cents / 100).toLocaleString(locale)}`;
-}
-
-/** What the guest holds after buying: the price plus the bonus. */
-export function voucherCreditCents(size: VoucherSize): number {
-  const v = VOUCHERS[size];
-  return v.price_cents + Math.floor((v.price_cents * v.bonus_bps) / 10_000);
-}
-
-/** What the place receives when the guest buys: the price less Mesita's fee. */
-export function voucherPlaceCents(size: VoucherSize): number {
-  const price = VOUCHERS[size].price_cents;
-  return price - Math.floor((price * VOUCHER_FEE_BPS) / 10_000);
 }
 
 /** "100%": basis points as a whole percent. */

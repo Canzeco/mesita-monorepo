@@ -59,30 +59,3 @@ export function referralEarnCents(key: PlatformPriceKey): number {
   const paid = (PLATFORM_PRICE_CENTS[key] * (100 - REFERRAL_DISCOUNT_PERCENT)) / 100;
   return Math.round((paid * REFERRAL_EARN_PERCENT) / 100);
 }
-
-// MESITA'S FEE ON A VOUCHER, A CARD BILL AND A BID (MESITA-6614, MESITA-6725).
-// TWINS of MESITA_FEE_BPS_VOUCHER (5%), MESITA_FEE_BPS_BILL (5%) and
-// MESITA_FEE_BPS_BID (10%) in
-// supabase/supabase/functions/_shared/wallet/money.ts (changing any is a PR
-// there, never a knob). Every fee is billed monthly to the place's card. The
-// Business page says the fees and what the place keeps from these numbers;
-// `platform-prices.test.ts` fails when the two files disagree.
-export const VOUCHER_FEE_BPS = 500;
-export const BILL_FEE_BPS = 500;
-export const BID_FEE_BPS = 1000;
-
-/** "10%": Mesita's fee on each bid it brings. */
-export function bidFeePct(): string {
-  return `${BID_FEE_BPS / 100}%`;
-}
-
-/** "5%": Mesita's fee on each voucher sold. */
-export function voucherFeePct(): string {
-  return `${VOUCHER_FEE_BPS / 100}%`;
-}
-
-/** "95%": what the place keeps of each voucher a guest buys, before
- *  Stripe's card fee. */
-export function voucherKeepPct(): string {
-  return `${(10_000 - VOUCHER_FEE_BPS) / 100}%`;
-}

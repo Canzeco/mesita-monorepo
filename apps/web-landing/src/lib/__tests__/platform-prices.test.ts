@@ -3,16 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  BID_FEE_BPS,
-  BILL_FEE_BPS,
-  bidFeePct,
   PLATFORM_PRICE_CENTS,
   REFERRAL_EARN_PERCENT,
   referralEarnCents,
   usd,
-  VOUCHER_FEE_BPS,
-  voucherFeePct,
-  voucherKeepPct,
   usdMonthly,
 } from "@/lib/platform-prices";
 
@@ -32,11 +26,6 @@ function seedCents(src: string, key: string): number {
   if (!m) throw new Error(`${key} not found in PLATFORM_PRICE_SEED`);
   return Number(m[1].replace(/_/g, ""));
 }
-
-const MONEY_FILE = join(
-  __dirname,
-  "../../../../../supabase/supabase/functions/_shared/wallet/money.ts",
-);
 
 describe("the landing's prices", () => {
   const src = readFileSync(SEED_FILE, "utf8");
@@ -69,22 +58,4 @@ describe("the landing's prices", () => {
     expect(usdMonthly("premier_pro_cents", "es-MX")).toBe("US$16.67");
   });
 
-  // The Business page says the fee a place pays and the share it keeps
-  // (MESITA-6614): the server's fee, or an owner reads one cut and is
-  // charged another.
-  it("the voucher fee equals the server's", () => {
-    const money = readFileSync(MONEY_FILE, "utf8");
-    const m = money.match(/MESITA_FEE_BPS_VOUCHER\s*=\s*([0-9_]+)/);
-    expect(m).not.toBeNull();
-    expect(VOUCHER_FEE_BPS).toBe(Number(m![1].replace(/_/g, "")));
-    const bill = money.match(/MESITA_FEE_BPS_BILL\s*=\s*([0-9_]+)/);
-    expect(bill).not.toBeNull();
-    expect(BILL_FEE_BPS).toBe(Number(bill![1].replace(/_/g, "")));
-    const bid = money.match(/MESITA_FEE_BPS_BID\s*=\s*([0-9_]+)/);
-    expect(bid).not.toBeNull();
-    expect(BID_FEE_BPS).toBe(Number(bid![1].replace(/_/g, "")));
-    expect(voucherFeePct()).toBe("5%");
-    expect(voucherKeepPct()).toBe("95%");
-    expect(bidFeePct()).toBe("10%");
-  });
 });

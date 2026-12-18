@@ -31,7 +31,7 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 The page names no bids, no fees and no plan prices, so no flag switches any of it.
 
-**The numbers.** On the landing's pricing page, Premier's price and the fees (5% on vouchers, 10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`, twins of the server's rates. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+**The numbers.** On the landing's pricing page, Premier's price comes from `src/lib/platform-prices.ts`, a twin of the server's seed; no page prints Mesita's fee. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
 
 ## `/pricing`, `/terms`, `/privacy`
 
