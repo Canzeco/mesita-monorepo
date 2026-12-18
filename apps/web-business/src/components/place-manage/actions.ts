@@ -7,8 +7,8 @@ import { type CreditDecision, readCreditDecision } from "@/lib/credit-lines";
 // ════════════════════════════════════════════════════════════════════════
 // The profile editor's two server actions (MESITA-3103). The editor moved
 // here from web-admin's Single Place; it reads and saves through the
-// Business app's own doors: business-place-get and business-web-update-
-// place. Both ask the server who the caller is to the place (a live owner
+// Business app's own doors: business-place-get and business-place-update.
+// Both ask the server who the caller is to the place (a live owner
 // row, or a super-admin) before anything else: the EF name is the ACL, and
 // the place gate is place-access.
 // ════════════════════════════════════════════════════════════════════════
