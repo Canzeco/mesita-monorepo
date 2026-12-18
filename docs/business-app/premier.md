@@ -20,7 +20,7 @@ The page has three modes, set by flags.
 
 **Plans for a year** (`genesis_premier_plans` on). Each plan is a year bought in one Stripe Checkout payment on Mesita's own account, with no renewal by itself. The read offers each pack with its kind and amount, and the Premier card carries the matching button: **Buy Premier** or **Renew Premier** (one more year, bought again by hand; nothing renews by itself). A plan the server refuses for a reason the owner can act on shows one grey line (cap reached, payment already open, payments unavailable). A button calls `business-premier-start` with this page as `return_url` and goes to Checkout; a refusal shows in a red box. Back from Checkout (`?refill=`), the purchase's line shows ("Waiting for payment", "Added: …") and the page reads again every 2.5 s for up to a minute until the purchase settles, then drops `?refill=`.
 
-**Subscriptions** (`premier_subscriptions` on; dark, since Premier is sold one-time). Premier becomes a yearly Stripe subscription and packs stop selling. The page has no subscription card, toggle, Portal or Subscribe button any more (MESITA-7305), and the renewal and Portal doors are deleted (MESITA-7310); the rest of the path leaves with MESITA-7304. The rules are in [Premier](../premier/README.md).
+**Subscriptions** are gone: Premier is sold one-time. The page has no subscription card, toggle, Portal or Subscribe button (MESITA-7305), the renewal and Portal doors are deleted (MESITA-7310), and the `premier_subscriptions` flag is deleted (MESITA-7313); the rest of the path leaves with MESITA-7304. The rules are in [Premier](../premier/README.md).
 
 ## Referral codes
 

@@ -7,8 +7,7 @@ A referral code takes **20% off** what a place pays Mesita to be created and for
 - **Creating a place earns too.** The commission is 50% of the whole charge. A code on the place alone earns 50% of the place's discounted price. A plan refunded because it could not start leaves 50% of the place's part.
 
 - **Every door takes a code.** The phone app, the Business Console's Add and claim, and mesita.ai with no sign-in. The 20% comes off the whole payment.
-- **With `premier_subscriptions` on, only adding a place takes a code.** An upgrade, a renewal or any later subscription for a place that already exists refuses a code with `partner_codes_off` ([Premier at add](../premier/at-add.md)).
-- **With `premier_subscriptions` off (today), a Premier year bought later takes a code too**, from the phone's Upgrade page or the Business Console's Premier page, as long as it is the place's first Premier purchase.
+- **A Premier year bought later takes a code too**, from the phone's Upgrade page or the Business Console's Premier page, as long as it is the place's first Premier purchase.
 - **What never takes a code.** Voucher sales and Pay Bill. That money is the place's own, charged on the place's Stripe account, so Mesita has nothing to discount.
 - **Each purchase stands alone.** The referrer earns on the charge the code discounted, never on a later year. No code, no commission.
 

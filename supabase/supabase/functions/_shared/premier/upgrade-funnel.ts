@@ -1,5 +1,7 @@
-// The claim-gated upgrade (MESITA-6467, pricing plan step 4): who may start
-// an upgrade, and its funnel in funnel_events (funnel `upgrade`).
+// The upgrade's funnel in funnel_events (funnel `upgrade`, MESITA-6467). Its
+// claim gate left with the subscription path (MESITA-7313): anyone upgrades
+// any place (MESITA-6931), so the claim steps come only from a flow a
+// client still carries into a claim.
 //
 //   upgrade_started   consumer-premier-upgrade-start minted the flow for one
 //                     signed-in user on one place
@@ -23,50 +25,11 @@
 // (funnel_events' unique key).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
-import { isLiveManager, type ManagerRow } from "../business/place-access.ts";
 import { isUuid } from "../places/place-id.ts";
 
 const UPGRADE_STEPS = ["upgrade_started", "claim_started", "claim_verified", "checkout_started", "upgrade_paid"] as const;
 type UpgradeStep = (typeof UPGRADE_STEPS)[number];
-
-/** What an Upgrade press leads to: tier selection, the claim first, or
- *  nothing to buy (someone else runs the place). */
-type UpgradeNext = "tier" | "claim" | "managed";
-
-type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
-
-/** Pure. The caller's live owner seat → tier. `claimGated` off (the
- *  premier_subscriptions flag; the one-time year is sold) → tier for anyone,
- *  on any place (MESITA-6931). On: another live owner → managed (an editor of
- *  that owner's place included: only the owner changes the tier); nobody
- *  owns it → the claim. */
-export function upgradeNext(seats: readonly Seat[], userId: string, claimGated: boolean, nowMs: number = Date.now()): UpgradeNext {
-  const owners = seats.filter((s) => s.role === "owner" && isLiveManager(s, nowMs));
-  if (owners.some((s) => s.consumer_id === userId)) return "tier";
-  // The one-time year (premier_subscriptions off) is sold to anyone, for any
-  // place, claimed or not (MESITA-6931).
-  if (!claimGated) return "tier";
-  if (owners.length > 0) return "managed";
-  return "claim";
-}
-
-export function placeManagedByOwner(): Response {
-  return json({
-    ok: false,
-    code: "place_managed_by_owner",
-    error: "This place is managed by its owner. Only the owner can change its plan.",
-  }, 403);
-}
-
-export function claimRequired(): Response {
-  return json({
-    ok: false,
-    code: "claim_required",
-    error: "Claim this place first: only its verified owner can change its plan.",
-  }, 403);
-}
 
 /** A flow_id a client sent: a uuid, else null. Pure. */
 export function parseUpgradeFlow(raw: unknown): string | null {

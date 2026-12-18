@@ -20,15 +20,12 @@ No multiplier reaches a reader: no screen, landing page or Stripe line names one
 
 ## The two flags
 
-Two keys of `app_config.feature_flags` decide what a door sells. The add-a-place checkout sells no Premier ([Premier at add](at-add.md)). In production `genesis_premier_plans` is on and `premier_subscriptions` is off (read 2026-12-17).
+One key of `app_config.feature_flags` decides what a door sells: `genesis_premier_plans`, on in production (read 2026-12-17). The add-a-place checkout sells no Premier ([Premier at add](at-add.md)). `premier_subscriptions` is no longer a flag: the subscription path it gated is being removed (MESITA-7304) and no door sells a subscription.
 
-| Flags | What the doors sell |
+| Flag | What the doors sell |
 |---|---|
-| both off | a one-time year of Premier at the full price; Business › Premier is read-only ([One-time purchases](purchases.md)) |
+| off | a one-time year of Premier at the full price; Business › Premier is read-only ([One-time purchases](purchases.md)) |
 | `genesis_premier_plans` on | the same years, plus queued renewals and the owner's purchase in the Business app |
-| `premier_subscriptions` on | a yearly Stripe subscription per place instead of the years; built and dark, it contradicts the one-time rule of 2026-12-11, is never turned on, and its removal is part of MESITA-6696 ([Premier subscriptions](subscriptions.md)) |
-
-With `premier_subscriptions` on, the pricing page must also say Premier renews: `PREMIER_RENEWS` in `pricing-page.tsx` is false today.
 
 ## Plans and prices
 
