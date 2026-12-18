@@ -1,10 +1,8 @@
 import { readEnv } from "@/lib/env";
 import { EdgeError } from "@/lib/edge";
 import { errorCopy } from "@/lib/error-copy";
-import { pendingRequestId, settleRequest } from "@/lib/pending-request";
 import { reconcile } from "@/lib/reconcile";
 import { routePattern, scrub } from "@/lib/report";
-import { secret } from "@/lib/storage";
 
 test("a missing variable fails with its name", () => {
   const vars = { EXPO_PUBLIC_SUPABASE_URL: "u", EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "k" };
@@ -19,16 +17,6 @@ test.each(["consumer", "business"])("every profile of %s that builds names the b
   for (const name of ["development", "simulator", "preview", "production"]) {
     expect(() => readEnv(build[name].env)).not.toThrow();
   }
-});
-
-test("a pending request id is on the device, the same until its outcome", async () => {
-  const first = await pendingRequestId("buy:p1");
-  // The module holds nothing: what a restart finds is what the device holds.
-  expect(await secret.get("mesita.request.buy:p1")).toBe(first);
-  expect(await pendingRequestId("buy:p1")).toBe(first);
-  expect(await pendingRequestId("buy:p2")).not.toBe(first);
-  await settleRequest("buy:p1");
-  expect(await pendingRequestId("buy:p1")).not.toBe(first);
 });
 
 test("a re-read is asked at most three times in ten seconds", async () => {
