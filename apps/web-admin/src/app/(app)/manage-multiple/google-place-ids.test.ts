@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  badPlaceIdEntries,
   parseGooglePlaceIds,
   splitSearchBarInput,
 } from "./google-place-ids";
@@ -64,5 +65,21 @@ describe("splitSearchBarInput", () => {
       placeIds: ["ChIJ1234567890abcdef"],
       queries: ["tacos"],
     });
+  });
+});
+
+describe("badPlaceIdEntries", () => {
+  const A = "ChIJ1234567890abcdef";
+  const B = "ChIJzzzzzzzzzzzzzzzz";
+
+  it("names the bad entry and leaves the good ones to run", () => {
+    const text = `${A}\nChIJshort\n${B}`;
+    expect(badPlaceIdEntries(text)).toEqual(["ChIJshort"]);
+    expect(parseGooglePlaceIds(text)).toEqual([A, B]);
+    expect(badPlaceIdEntries(`${A}, nope, ${B}`)).toEqual(["nope"]);
+  });
+
+  it("does not call a CSV's header, names or addresses bad", () => {
+    expect(badPlaceIdEntries(`place_id,name,address,state\n${A},Café Roma,Calle 5,Live`)).toEqual([]);
   });
 });
