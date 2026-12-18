@@ -61,17 +61,17 @@ The restaurant sets each action's limit.
 
 The money half of this idea is live. The card itself is not.
 
-- **Credits at one place**, with a ledger: [Credits](../docs/credits/README.md).
-- **Two vouchers at every place**, Small (MX$200, +10%) and Big (MX$2,000, +20%): [Vouchers](../docs/vouchers/README.md). The prices are Mesita's, the same everywhere; a place only switches each one on or off.
-- **Paying a bill with credits first** and the rest by card or cash: [Pay bill](../docs/pay-bill/README.md).
+- **Credits at one place**, with a ledger: [Credits](../credits/README.md).
+- **Two vouchers at every place**, Small (MX$200, +10%) and Big (MX$2,000, +20%): [Vouchers](../vouchers/README.md). The prices are Mesita's, the same everywhere; a place only switches each one on or off.
+- **Paying a bill with credits first** and the rest by card or cash: [Pay bill](../pay-bill/README.md).
 - **The guest's page for one place in the app.** Pay opens it: a pink card with the balance and the next bonus, and the place's tickets. Its code is called `loyalty-card-screen.tsx`, in `apps/mobile/shared/src/features/wallet/screens/`. That name is old. It is the credits page inside the Mesita app, not this card.
 
-The old "Loyalty Cards" of November 2026 was something else again: the switch for money back on each bill. It is gone, and the word is banned on screens in favour of Credits ([Banned words](../docs/vocabulary/banned.md)).
+The old "Loyalty Cards" of November 2026 was something else again: the switch for money back on each bill. It is gone, and the word is banned on screens in favour of Credits ([Banned words](../vocabulary/banned.md)).
 
 ## What is missing
 
 - The address `card.mesita.ai` and the branded page.
-- Sign-in by WhatsApp code. Today a guest signs in with Apple, Google or a text message ([Sign-in](../docs/sign-in/README.md)), and the guest website has no sign-in at all.
+- Sign-in by WhatsApp code. Today a guest signs in with Apple, Google or a text message ([Sign-in](../sign-in/README.md)), and the guest website has no sign-in at all.
 - Buying credits and paying a bill on the web. Both are in the phone app only.
 - Passes for Apple Wallet and Google Wallet, and the updates they need.
 - Counting visits for a reward, and the actions with their limits.
@@ -100,10 +100,10 @@ When places already sell vouchers and ask for something to hand to their own gue
 - **A balance belongs to one person.** If the guest later downloads Mesita, the card's credits must already be there. That means the same account, matched by phone number.
 - **What counts as a visit?** A paid bill is the only proof Mesita has today.
 - **How many visits, and how many credits?** Does the restaurant choose, or does Mesita fix it as it does with vouchers? The example of $1,000 for $1,200 is not one of today's two vouchers.
-- **Who pays for rewards earned by actions?** The plan says credits at the place, so the place does. They then count against its [credit line](../docs/credit-lines/README.md), like every credit.
+- **Who pays for rewards earned by actions?** The plan says credits at the place, so the place does. They then count against its [credit line](../credit-lines/README.md), like every credit.
 - **Does a place need a Commerce account** to hand out cards that only reward visits?
 - **What brand material** does the page need, and who uploads it?
 
 ## Where the detail lives
 
-[Credits](../docs/credits/README.md) · [Vouchers](../docs/vouchers/README.md) · [Pay bill](../docs/pay-bill/README.md) · [Mesita Stories](mesita-stories.md).
+[Credits](../credits/README.md) · [Vouchers](../vouchers/README.md) · [Pay bill](../pay-bill/README.md) · [Mesita Stories](mesita-stories.md).

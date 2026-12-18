@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   MapPin,
   Phone,
+  Store as Shop,
   Tag,
 } from "lucide-react";
 import Image from "next/image";
@@ -46,8 +47,9 @@ import { APP_URL, AppQr } from "./AppQr";
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
 // always business.mesita.ai. While the Business App is later (MESITA-7225)
-// /business-portal offers only the web, in its one button, "Go to Business
-// Portal" (Pato: "don't mention business.mesita.ai", MESITA-7297).
+// /business-portal offers only the web, in its one button, "Open Mesita
+// for Businesses" (never "portal" or "web", MESITA-7384; Pato: "don't
+// mention business.mesita.ai", MESITA-7297).
 
 /** The title, all white (MESITA-6862); the catalogs may still star words,
  *  which drop here. */
@@ -154,6 +156,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const consumer = kind === "consumer";
   // Both stores and the web, or the web alone (lib/business-app-open.ts).
   const stores = consumer || BUSINESS_APP_OPEN;
+  const WebIcon = stores ? Globe : Shop;
   const iphone = t("guest.apps.platform.iphone");
   const android = t("guest.apps.platform.android");
   return (
@@ -250,7 +253,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           ) : null}
           {consumer ? null : (
             <a href={BUSINESS_URL} className={`${BUTTON} md:col-span-2`}>
-              <Globe aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
+              <WebIcon aria-hidden className="size-[18px] shrink-0 md:size-5" strokeWidth={2.2} />
               <span className="truncate">{stores ? t("guest.apps.platform.web") : t("guest.apps.openPortal")}</span>
               {OUT}
             </a>

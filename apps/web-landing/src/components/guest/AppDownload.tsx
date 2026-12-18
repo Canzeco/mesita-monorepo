@@ -4,7 +4,7 @@ import { useT } from "@/i18n/useT";
 import { Accent, AppListing } from "./AppListing";
 import { PhotoPage } from "./PhotoPage";
 
-// /app, THE CONSUMERS PAGE: the menus' Consumer App and the one address the
+// /app, THE CONSUMERS PAGE: the menus' For Consumers and the one address the
 // QR points at, drawn by AppListing (MESITA-6889). The photo page under a
 // link's hand-off or a Referrals code stays here.
 

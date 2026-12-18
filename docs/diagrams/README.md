@@ -1,6 +1,6 @@
 # Diagrams
 
-How each thing in Mesita starts, moves and ends. Each diagram is its own Mermaid file (`.mmd`): text anyone can edit, with its title and description inside, drawn by GitHub when opened (or paste it in mermaid.live). The `.md` page beside it holds the rules a diagram cannot show. The full explanation is in [Docs](../docs/README.md), linked from each file; where the two disagree, the code is the fact and both are fixed. A change to the code behind a lifecycle updates its diagram in the same pull request: CI (`.github/workflows/closes.yml`) knows which code moves which diagram and stops the merge otherwise.
+How each thing in Mesita starts, moves and ends. Each diagram is its own Mermaid file (`.mmd`): text anyone can edit, with its title and description inside, drawn by GitHub when opened (or paste it in mermaid.live). The `.md` page beside it holds the rules a diagram cannot show. The full explanation is in [Docs](../README.md), linked from each file; where the two disagree, the code is the fact and both are fixed. A change to the code behind a lifecycle updates its diagram in the same pull request: CI (`.github/workflows/closes.yml`) knows which code moves which diagram and stops the merge otherwise.
 
 | Page | Diagram files | What it follows |
 | --- | --- | --- |

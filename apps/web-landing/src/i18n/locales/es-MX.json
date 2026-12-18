@@ -6,8 +6,8 @@
       "discover": "Descubre",
       "referrals": "Referrals",
       "create": "Agregar",
-      "consumerApp": "App de usuarios",
-      "businessApp": "Portal de negocios"
+      "consumerApp": "Para usuarios",
+      "businessApp": "Para negocios"
     },
     "getApp": {
       "close": "Cerrar",
@@ -201,14 +201,14 @@
       "forConsumers": "Mesita para Usuarios",
       "forBusinesses": "Mesita para Negocios",
       "platform": { "iphone": "iPhone", "android": "Android", "web": "Web" },
-      "openPortal": "Ir al Portal de negocios",
+      "openPortal": "Abrir Mesita para Negocios",
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "consumerFor": "Para iPhone y Android.",
         "businessFor": "Para iPhone, Android y la web.",
         "consumerHeader": "Descarga la app para iPhone y Android.",
         "businessHeader": "Descarga la app, o úsala en la web.",
-        "businessWeb": "En la web, desde cualquier computadora o teléfono.",
+        "businessWeb": "Desde cualquier computadora o teléfono.",
         "find": { "title": "Global Discovery", "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas." },
         "book": { "title": "Reservations Agent", "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa." },
         "save": { "title": "Prepaid Discounts", "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo." },
@@ -223,7 +223,7 @@
       "title": "Agrega un lugar a Mesita",
       "close": "Cerrar",
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
-      "pay": "Continuar · {{price}}",
+      "pay": "Ponlo en Mesita · {{price}}",
       "payNoPrice": "Continuar",
       "backTitle": "Pagado. Agregando {{name}}",
       "backLine": "Una IA está armando su perfil con lo que hay en la web. Su página se abre aquí cuando esté lista.",
@@ -242,8 +242,8 @@
       "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
     "create": {
-      "title": "Agrega un lugar.",
-      "steps": { "name": "Escribe el nombre del lugar.", "build": "Nuestra IA arma su perfil completo.", "find": "Todos en Mesita pueden encontrarlo." },
+      "title": "Pon un lugar en Mesita.",
+      "steps": { "name": "Elige cualquier restaurante, café o bar.", "build": "Nuestra IA arma su página en minutos.", "find": "La gente cerca lo encuentra y va a comer." },
       "placeholder": "Restaurante, café o bar",
       "go": "Agregar",
       "results": {
@@ -253,11 +253,12 @@
         "add": "Agregar"
       },
       "choice": {
-        "once": "una sola vez",
+        "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "Una IA arma su perfil con información de la web",
-          "facts": "Fotos, horario, reseñas y precios",
-          "map": "Visible para todos los usuarios de Mesita"
+          "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
+          "facts": "Una página completa: fotos, horario, reseñas y precios",
+          "map": "La gente cerca lo encuentra cuando elige dónde comer",
+          "claim": "El dueño puede reclamarlo gratis en Mesita Business"
         }
       },
       "code": {

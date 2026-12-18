@@ -25,7 +25,7 @@ Every amount and every sum comes from the server; the phone adds nothing up.
 
 ## The Referral ticket
 
-A ticket like every other (`/tickets/referral?id=<commission>`): the [progress bar](../tickets/ticket-steps.md), the card with what the referrer earns, the facts and what happened. It is created when a place's checkout with the guest's code is paid, and it is the commission's own row: nothing new is stored, and it is listed in Redeemed, not in Tickets. The drawing is [diagrams/referral-ticket.mmd](../../diagrams/referral-ticket.mmd).
+A ticket like every other (`/tickets/referral?id=<commission>`): the [progress bar](../tickets/ticket-steps.md), the card with what the referrer earns, the facts and what happened. It is created when a place's checkout with the guest's code is paid, and it is the commission's own row: nothing new is stored, and it is listed in Redeemed, not in Tickets. The drawing is [diagrams/referral-ticket.mmd](../diagrams/referral-ticket.mmd).
 
 | The commission ([states](commission.md#where-a-commission-stands)) | The bar stands on | What it says |
 | --- | --- | --- |

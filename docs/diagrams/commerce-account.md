@@ -30,4 +30,4 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 - Another account opens only when the last one is Settled, Google says the place is operating, the place is not closed, and a person at Mesita opens it with a note.
 - A new owner is not a new account: they confirm Stripe and sign the same one ([Place](place.md)).
 
-Docs: [The guarantor](../docs/credit-lines/the-guarantor.md) · [Commerce accounts](../docs/credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../docs/credit-lines/terminate-a-commerce-account.md) · [Pay the debt](../docs/credit-lines/pay-the-debt.md) · [In collection](../docs/credit-lines/collection.md) · [Credit lines](../docs/credit-lines/README.md) · [Stripe Connect](../docs/stripe-connect/README.md)
+Docs: [The guarantor](../credit-lines/the-guarantor.md) · [Commerce accounts](../credit-lines/commerce-accounts.md) · [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md) · [Pay the debt](../credit-lines/pay-the-debt.md) · [In collection](../credit-lines/collection.md) · [Credit lines](../credit-lines/README.md) · [Stripe Connect](../stripe-connect/README.md)

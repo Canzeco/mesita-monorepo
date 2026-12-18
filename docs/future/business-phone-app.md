@@ -44,7 +44,7 @@ Never needed it. They scan the guest's QR with any phone and the payment page op
 - **Its Expo project and its App Store record.** Its first builds went to TestFlight on 2026-12-16.
 - **It no longer follows the website.** Until 2026-12-17 every change to the website was made in the app too. That rule ended, so the two drift apart a little more with each change.
 
-How it was built is in [Business app on the phone](../docs/mobile-app/business-app-later.md), [The Business side](../docs/mobile-app/business-side.md) and [Two apps](../docs/mobile-app/two-apps.md).
+How it was built is in [Business app on the phone](../mobile-app/business-app-later.md), [The Business side](../mobile-app/business-side.md) and [Two apps](../mobile-app/two-apps.md).
 
 ## What is missing
 
@@ -82,9 +82,9 @@ Step 2 grows with time. After many months it may be cheaper to build a small app
 ## Open questions
 
 - Would a whole mirror be rebuilt, or only a small app for quick answers?
-- Would it sell Premier? Then Apple and Google's rules and commissions apply ([What the stores let the phone app sell](../docs/mobile-app/store-rules.md)).
+- Would it sell Premier? Then Apple and Google's rules and commissions apply ([What the stores let the phone app sell](../mobile-app/store-rules.md)).
 - If it never comes back, when is the code deleted? It costs a little on every change to the shared parts.
 
 ## Where the detail lives
 
-[A mirror of the website, deprecated](../docs/mobile-app/business-app-later.md) · [Two apps](../docs/mobile-app/two-apps.md) · [Mesita Business](../docs/business-app/README.md), the website.
+[A mirror of the website, deprecated](../mobile-app/business-app-later.md) · [Two apps](../mobile-app/two-apps.md) · [Mesita Business](../business-app/README.md), the website.

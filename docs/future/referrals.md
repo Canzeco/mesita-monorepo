@@ -58,7 +58,7 @@ Everything above, hidden by two switches:
 
 In the code it is called **partner**: the tables `partners`, `partner_codes`, `partner_commissions` and `place_partner_codes`, and the functions `consumer-partner-*`, `business-partner-code-check` and `admin-partner*`. People read Referrals, because "partners" sounds like co-owners in Mexico.
 
-The mechanics, one topic a page, are in [Referrals](../docs/referrals/README.md). The drawing is [Diagrams › Referral](../diagrams/referral.md).
+The mechanics, one topic a page, are in [Referrals](../referrals/README.md). The drawing is [Diagrams › Referral](../diagrams/referral.md).
 
 ## What is missing
 
@@ -98,4 +98,4 @@ Turning it on without payouts is possible too. The app then says "Kept for you" 
 
 ## Where the detail lives
 
-[Referrals](../docs/referrals/README.md) · [The commission](../docs/referrals/commission.md) · [Open questions](../docs/referrals/open-questions.md) · [Paying people in their bank](../docs/disputes-and-refunds/paying-people.md).
+[Referrals](../referrals/README.md) · [The commission](../referrals/commission.md) · [Open questions](../referrals/open-questions.md) · [Paying people in their bank](../disputes-and-refunds/paying-people.md).

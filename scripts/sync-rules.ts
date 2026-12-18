@@ -181,7 +181,7 @@ export function missingBootMessage(): string {
 export const RULES_BUDGETS: Record<string, number> = {
   "rules/README.md": 1982,
   "rules/lifecycle.md": 2371,
-  // Raised from 886 (MESITA-7227): the Future family, future/, is a new row and a new law line.
+  // Raised from 886 (MESITA-7227): the Future family, docs/future/, is a new row and a new law line.
   "rules/markdowns.md": 1027,
 };
 
@@ -276,20 +276,20 @@ export function overDocBudgetMessage(path: string, words: number): string {
   return `${path}: ${words}/${docBudgetFor(path)} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
 }
 
-// ── Diagrams: one lifecycle per file, in diagrams/ (MESITA-7098) ────────────
-// Pato's list (2026-12-15), beside docs/ and never inside it. A new lifecycle is
+// ── Diagrams: one lifecycle per file, in docs/diagrams/ (MESITA-7098) ───────
+// Pato's list (2026-12-15); inside docs/ since 2026-12-18 (Pato), not a domain. A new lifecycle is
 // a visible row here; each file owes the Docs' ceiling.
 export const DIAGRAMS = ["README", "bid", "commerce-account", "memo", "place", "referral", "refund", "reservation", "visit", "voucher"];
 
-/** `diagrams/<name>.md` for a listed name, nothing deeper. */
+/** `docs/diagrams/<name>.md` for a listed name, nothing deeper. */
 export function isDiagramFile(path: string): boolean {
-  const m = path.match(/^diagrams\/([A-Za-z-]+)\.md$/);
+  const m = path.match(/^docs\/diagrams\/([A-Za-z-]+)\.md$/);
   return m !== null && DIAGRAMS.includes(m[1]);
 }
 
-// ── Future: one system per file, in future/ (MESITA-7227) ───────────────────
+// ── Future: one system per file, in docs/future/ (MESITA-7227) ──────────────
 // The systems Mesita may build or bring back, none offered today (Pato,
-// 2026-12-17). A new one is a visible row here; one that ships, or is dropped,
+// 2026-12-17); inside docs/ since 2026-12-18 (Pato), not a domain. A new one is a visible row here; one that ships, or is dropped,
 // loses its row and its file. Each file owes the Docs' ceiling.
 export const FUTURE = [
   "README",
@@ -311,9 +311,9 @@ export const FUTURE = [
   "referrals",
 ];
 
-/** `future/<name>.md` for a listed name, nothing deeper. */
+/** `docs/future/<name>.md` for a listed name, nothing deeper. */
 export function isFutureFile(path: string): boolean {
-  const m = path.match(/^future\/([A-Za-z-]+)\.md$/);
+  const m = path.match(/^docs\/future\/([A-Za-z-]+)\.md$/);
   return m !== null && FUTURE.includes(m[1]);
 }
 
@@ -760,7 +760,7 @@ async function main(): Promise<void> {
         console.error(
           `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted (rules/markdowns.md). ` +
             `Knowledge → docs/<domain>/<topic>.md, a listed domain, lower-case kebab name, one level deep; ` +
-            `a system not offered today → future/<name>.md, a listed name; ` +
+            `a system not offered today → docs/future/<name>.md, a listed name; ` +
             `task context → Linear; code notes → code comments; ` +
             `package rules → that package's CLAUDE.md; law → rules/ (Rules §0).`,
         );

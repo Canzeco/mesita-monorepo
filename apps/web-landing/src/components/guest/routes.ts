@@ -13,8 +13,8 @@
 //                            /home/* are 308s to it)
 //   Add          add         /add (Add a place)
 //   Referrals    referrals   /referrals (what a code earns; the app makes it)
-//   Consumer App consumerApp /consumer-app (the phone app; the web never signs in)
-//   Business Portal businessPortal /business-portal (Mesita Business)
+//   For Consumers consumerApp /consumer-app (the phone app; the web never signs in)
+//   For Businesses businessPortal /business-portal (Mesita Business)
 //
 // A place keeps its own permanent address, /place/<slug>: the phone's Share
 // sends it and the app links claim it. It lights Discover.
@@ -56,9 +56,9 @@ const ROUTE_MAP = {
   add: row("/add", "add", "tab", null),
   // Referrals (MESITA-7099): a page of its own; Add's pill links here.
   referrals: row("/referrals", "referrals", "tab", null),
-  // The Consumer App page: the phone app (the web never signs anyone in).
+  // The For Consumers page: the phone app (the web never signs anyone in).
   consumerApp: row("/consumer-app", "consumerApp", "tab", null),
-  // The Business Portal page, Mesita Business (MESITA-6886).
+  // The For Businesses page, Mesita Business (MESITA-6886).
   businessPortal: row("/business-portal", "businessPortal", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 

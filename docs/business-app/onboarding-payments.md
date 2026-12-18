@@ -35,7 +35,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 9. The US$10,000 is live
 
-The terms bring the place's credit line once Stripe is ready: the Commerce page opens it on its first read after that ([What the signature brings](../credit-lines/sign-the-commerce-agreement.md#what-the-signature-brings)). Commerce swaps to Payments with no reload (on `/payments/setup` itself, to the accounts), and the [credit bar](payments.md#the-credit-bar) heads both. Nobody at Mesita decides anything. Asking for more credit is switched off ([the plan](../../future/credit-requests.md)).
+The terms bring the place's credit line once Stripe is ready: the Commerce page opens it on its first read after that ([What the signature brings](../credit-lines/sign-the-commerce-agreement.md#what-the-signature-brings)). Commerce swaps to Payments with no reload (on `/payments/setup` itself, to the accounts), and the [credit bar](payments.md#the-credit-bar) heads both. Nobody at Mesita decides anything. Asking for more credit is switched off ([the plan](../future/credit-requests.md)).
 
 ## 10. Turn the vouchers on
 

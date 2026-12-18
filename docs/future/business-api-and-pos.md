@@ -24,7 +24,7 @@ The guest's own connector is another system: [MCP connector](mcp-connector.md). 
 
 ### The waiter
 
-With a POS connected, the waiter would stop typing the bill twice. Today they scan the guest's QR and type the bill and the tip on their phone ([Pay bill](../docs/pay-bill/README.md)). Connected, the amount comes from the POS, and the payment goes back to it, so the check closes on both sides.
+With a POS connected, the waiter would stop typing the bill twice. Today they scan the guest's QR and type the bill and the tip on their phone ([Pay bill](../pay-bill/README.md)). Connected, the amount comes from the POS, and the payment goes back to it, so the check closes on both sides.
 
 ### The guest
 
@@ -33,8 +33,8 @@ Sees the same bill as now, with fewer typing mistakes. If the POS shares the ite
 ## What exists today
 
 - **No public API, no keys, no MCP server and no POS connection.**
-- **The doors inside.** Mesita Business works through the `business-*` functions. Each checks who is asking and their role at that place ([Functions](../docs/functions/README.md)). They accept a signed-in person only, never a program.
-- **Roles.** Owner, editor and viewer, per place ([Managers](../docs/managers/README.md)). A key could carry one of them.
+- **The doors inside.** Mesita Business works through the `business-*` functions. Each checks who is asking and their role at that place ([Functions](../functions/README.md)). They accept a signed-in person only, never a program.
+- **Roles.** Owner, editor and viewer, per place ([Managers](../managers/README.md)). A key could carry one of them.
 - **A bill on Mesita.** One record from open to paid, which is what a POS would be joined to.
 
 ## What is missing
@@ -81,4 +81,4 @@ A strong AI model may well write the code quickly. The decisions above are what 
 
 ## Where the detail lives
 
-[Functions](../docs/functions/README.md) · [Managers](../docs/managers/README.md) · [Pay bill](../docs/pay-bill/README.md) · [Mesita Business](../docs/business-app/README.md).
+[Functions](../functions/README.md) · [Managers](../managers/README.md) · [Pay bill](../pay-bill/README.md) · [Mesita Business](../business-app/README.md).

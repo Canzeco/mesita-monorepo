@@ -383,18 +383,18 @@ Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing
   assertEquals(docsShapeProblems(all.filter((p) => p !== "docs/places/README.md")).length, 1);
 });
 
-Deno.test("diagrams/ holds the listed lifecycles only, nothing deeper", () => {
-  assert(isDiagramFile("diagrams/place.md"));
-  assertEquals(findStrayMarkdown(["diagrams/place.md"], ALLOWED), []);
-  for (const bad of ["diagrams/notes.md", "diagrams/sub/place.md", "docs/diagrams/place.md", "apps/mobile/diagrams/place.md"]) {
+Deno.test("docs/diagrams/ holds the listed lifecycles only, nothing deeper", () => {
+  assert(isDiagramFile("docs/diagrams/place.md"));
+  assertEquals(findStrayMarkdown(["docs/diagrams/place.md"], ALLOWED), []);
+  for (const bad of ["docs/diagrams/notes.md", "docs/diagrams/sub/place.md", "diagrams/place.md", "apps/mobile/diagrams/place.md"]) {
     assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
   }
 });
 
-Deno.test("future/ holds the listed systems only, nothing deeper", () => {
-  assert(isFutureFile("future/bids.md"));
-  assertEquals(findStrayMarkdown(["future/bids.md"], ALLOWED), []);
-  for (const bad of ["future/notes.md", "future/sub/bids.md", "docs/future/bids.md", "apps/mobile/future/bids.md"]) {
+Deno.test("docs/future/ holds the listed systems only, nothing deeper", () => {
+  assert(isFutureFile("docs/future/bids.md"));
+  assertEquals(findStrayMarkdown(["docs/future/bids.md"], ALLOWED), []);
+  for (const bad of ["docs/future/notes.md", "docs/future/sub/bids.md", "future/bids.md", "apps/mobile/future/bids.md"]) {
     assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
   }
 });
@@ -409,8 +409,10 @@ Deno.test("the shipped Docs tree has every index and every file under the ceilin
   };
   await walk("docs");
   assertEquals(docsShapeProblems(tracked), []);
-  for (const path of tracked) {
-    assert(isDocsFile(path), `${path} is not docs/<domain>/<topic>.md`);
+  // docs/diagrams/ and docs/future/ live inside docs/ but are their own families, not domains;
+  // a diagram's drawings are .mmd beside its page.
+  for (const path of tracked.filter((f) => !/^docs\/diagrams\/[a-z-]+\.mmd$/.test(f))) {
+    assert(isDocsFile(path) || isDiagramFile(path) || isFutureFile(path), `${path} is not docs/<domain>/<topic>.md`);
     const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
     assert(words <= docBudgetFor(path), `${path}: ${words}/${docBudgetFor(path)} words`);
   }

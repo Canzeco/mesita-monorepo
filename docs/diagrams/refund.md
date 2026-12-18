@@ -22,4 +22,4 @@ When a place's Commerce account ends, the credit its guests hold there locks. Th
 - While bank payouts are closed nobody is asked for a bank account: the ticket reads Processing and says Mesita keeps the money.
 - The locked credit is never spendable, in any state, nor under the place's next account.
 
-Docs: [The Refund ticket](../docs/tickets/refund.md) · [Commerce account](commerce-account.md) · [Payouts in Admin](../docs/admins/payouts.md) · [Paying people in their bank](../docs/disputes-and-refunds/paying-people.md)
+Docs: [The Refund ticket](../tickets/refund.md) · [Commerce account](commerce-account.md) · [Payouts in Admin](../admins/payouts.md) · [Paying people in their bank](../disputes-and-refunds/paying-people.md)

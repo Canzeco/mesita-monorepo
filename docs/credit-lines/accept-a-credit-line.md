@@ -1,6 +1,6 @@
 # Accept a credit line
 
-> **Switched off** (MESITA-7239, the flag `credit_requests`). The Commerce agreement brings a place's credit ([Sign the Commerce agreement](sign-the-commerce-agreement.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../../future/credit-requests.md)).
+> **Switched off** (MESITA-7239, the flag `credit_requests`). The Commerce agreement brings a place's credit ([Sign the Commerce agreement](sign-the-commerce-agreement.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../future/credit-requests.md)).
 
 After Mesita approves a request ([Staff decide a request](staff-decision.md)), the owner accepts the amount with one recorded click on Business › Commerce, on the web or the phone. Only then are the rate, the local amount and the terms fixed and the line live. The Commerce agreement is the place's one signature ([Sign the Commerce agreement](sign-the-commerce-agreement.md)); accepting a line is not a second signature but a recorded acceptance of its amount under it. Whether that click is legally enough is the lawyer's question; the click ships meanwhile.
 

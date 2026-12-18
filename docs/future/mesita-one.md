@@ -39,13 +39,13 @@ Everything needed to sell it, hidden:
 - **The screens.** Me › Plan, and the offer inside Reserve.
 - **The switch.** `MESITA_ONE_ON` in `apps/mobile/shared/src/features/reservations/reserve-plan.ts`. While it is off, Me shows no Plan, Reserve never offers it, and `/me/plan` only lists the Premier a guest pays for places. The website does not mention it.
 
-The mechanics are in [Plan: Free or Mesita One](../docs/consumers/plan.md).
+The mechanics are in [Plan: Free or Mesita One](../consumers/plan.md).
 
 ## What is missing
 
 - **A limit of its own.** Today both plans have the same number of reservation requests a month, 10, set on Admin › Settings › Etcetera (`monthlyReservationCap()`). Sold now, Mesita One would give nothing.
 - **The two later perks.** Bids is built and off. The connector is an idea.
-- **A check of the store rules.** The plan is paid on Stripe's page, outside the app. Apple and Google have rules for a plan sold inside an app ([What the stores let the phone app sell](../docs/mobile-app/store-rules.md)).
+- **A check of the store rules.** The plan is paid on Stripe's page, outside the app. Apple and Google have rules for a plan sold inside an app ([What the stores let the phone app sell](../mobile-app/store-rules.md)).
 
 ## Why it waits
 
@@ -61,7 +61,7 @@ When Admin shows that guests reach the monthly limit and come back to try again.
 2. Check the store rules for how it may be sold in the app.
 3. Decide which later perks are shown with a Soon mark, if any.
 4. Set `MESITA_ONE_ON` to true, and ship a new build of the app.
-5. Add it to the website and to [Pricing](../docs/pricing/README.md).
+5. Add it to the website and to [Pricing](../pricing/README.md).
 6. Buy it once with a real card, renew it, and cancel it.
 
 ## Open questions
@@ -73,4 +73,4 @@ When Admin shows that guests reach the monthly limit and come back to try again.
 
 ## Where the detail lives
 
-[Plan: Free or Mesita One](../docs/consumers/plan.md) · [The reservation cap](../docs/reservations/reservation-cap.md) · [Bids](bids.md) · [MCP connector](mcp-connector.md).
+[Plan: Free or Mesita One](../consumers/plan.md) · [The reservation cap](../reservations/reservation-cap.md) · [Bids](bids.md) · [MCP connector](mcp-connector.md).

@@ -45,7 +45,7 @@ The guest web and the Business Console import `@mesita/place-profile` directly, 
 
 ## Adding a language
 
-A third language touches every place that lists the two codes. None of it is automatic. Portuguese was one and can come back from git ([Future › Portuguese](../../future/portuguese.md)).
+A third language touches every place that lists the two codes. None of it is automatic. Portuguese was one and can come back from git ([Future › Portuguese](../future/portuguese.md)).
 
 
 - **Catalogs**: a new file beside each `en.json` in the phone, the guest web, the waiter page and each console namespace; a new map in `PLACE_PROFILE_CATALOGS` and its `PlaceProfileLocale` type; a new block in `PUSH_TEXT`.

@@ -2,7 +2,7 @@
 
 **State: designed, not built.** No guest can see an event anywhere in Mesita.
 
-The design has its own folder: **[Docs › Events](../docs/events/README.md)**. It stays there because it also explains which things already called "events" are not this. This file is the summary, so the list of future systems is complete.
+The design has its own folder: **[Docs › Events](../events/README.md)**. It stays there because it also explains which things already called "events" are not this. This file is the summary, so the list of future systems is complete.
 
 ## What it is
 
@@ -33,11 +33,11 @@ Nothing a guest can see: no table, no function, no page. Two small traces are in
 - Discovery lists a source called Mesita Social Search, described as "Events that places host". It is marked not live, and nothing reads it.
 - Night clubs, live music venues and karaoke bars are already on Mesita as **places**. That says what the place is, not what is on tonight.
 
-The whole account is in [What exists today](../docs/events/what-exists-today.md).
+The whole account is in [What exists today](../events/what-exists-today.md).
 
 ## What is decided
 
-The commitments are in [Design commitments](../docs/events/design-commitments.md). In short:
+The commitments are in [Design commitments](../events/design-commitments.md). In short:
 
 - One place has many events, and they are stored under the place.
 - A reservation gets an optional `event_id`. There is no new kind of ticket.
@@ -81,4 +81,4 @@ When guests in one city ask what is on tonight, and someone can keep that city's
 
 ## Where the detail lives
 
-[Events](../docs/events/README.md) · [Design commitments](../docs/events/design-commitments.md) · [Reservations](../docs/reservations/README.md).
+[Events](../events/README.md) · [Design commitments](../events/design-commitments.md) · [Reservations](../reservations/README.md).

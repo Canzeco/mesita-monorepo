@@ -13,10 +13,10 @@ name: closes
 # as "Expected" forever. The body is read through env, never interpolated into the script.
 #
 # THE DIAGRAMS (Pato, 2026-12-15, MESITA-7120; Rules lifecycle.md, Build): each lifecycle drawn in
-# diagrams/ names the code that moves it, in the MAP of the last step. A PR that changes that code,
+# docs/diagrams/ names the code that moves it, in the MAP of the last step. A PR that changes that code,
 # or a migration that touches its tables, changes that lifecycle's diagram in the same PR, or
 # carries `Diagrams: none — <why>` (at least four words) when no state, arrow or rule drawn there
-# moved. A new lifecycle in diagrams/ gets its row in MAP; closes.test.ts holds that.
+# moved. A new lifecycle in docs/diagrams/ gets its row in MAP; closes.test.ts holds that.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -83,7 +83,7 @@ jobs:
         run: |
           BODY=$(printf '%s' "$BODY" | tr -d '\r')
           FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
-          # One row a lifecycle: its diagrams/ name, the code paths that move it (under
+          # One row a lifecycle: its docs/diagrams/ name, the code paths that move it (under
           # supabase/supabase/functions/), the tables or functions a migration names.
           MAP='
           place _shared/places/(place-state|place-archive|closed-reports|place-create-)|_shared/business/(place-closure|place-verification|verification-decide|credit-line|connect-onboarding|onboarding-state|payment-switch|payments-stripe-state)|(admin|business|consumer)-place-(create|close|reopen|delete|archive)|business-verification-|(admin|business)-credit-line-|business-payment-(set|onboarding|account)|business-loyalty-cards-contract- place_credit_lines|place_verification_requests|place_payment_accounts|place_archive|loyalty_cards_contracts
@@ -101,7 +101,7 @@ jobs:
             [ -n "$NAME" ] || continue
             HIT=$(printf '%s\n' "$FILES" | grep -E "^supabase/supabase/functions/($CODE)|^sql:.*($SQL)" | head -1 || true)
             [ -n "$HIT" ] || continue
-            if printf '%s\n' "$FILES" | grep -Eq "^diagrams/$NAME(-[a-z-]+)?\.(md|mmd)$"; then
+            if printf '%s\n' "$FILES" | grep -Eq "^docs/diagrams/$NAME(-[a-z-]+)?\.(md|mmd)$"; then
               echo "ok: $NAME changed with its diagram"
             else
               STALE="$STALE $NAME (${HIT:0:120});"
@@ -117,5 +117,5 @@ jobs:
             echo "ok:$STALE $LINE"
             exit 0
           fi
-          echo "::error::DIAGRAM NOT UPDATED:$STALE this PR changes code behind a lifecycle drawn in diagrams/ and not its diagram — redraw diagrams/<name>.mmd or .md in this PR when a state, an arrow or a rule moved, or add 'Diagrams: none — <why>' (at least four words) when none did; deno task land --diagrams none:<why> writes it (Rules lifecycle.md, Build, MESITA-7120)"
+          echo "::error::DIAGRAM NOT UPDATED:$STALE this PR changes code behind a lifecycle drawn in docs/diagrams/ and not its diagram — redraw docs/diagrams/<name>.mmd or .md in this PR when a state, an arrow or a rule moved, or add 'Diagrams: none — <why>' (at least four words) when none did; deno task land --diagrams none:<why> writes it (Rules lifecycle.md, Build, MESITA-7120)"
           exit 1

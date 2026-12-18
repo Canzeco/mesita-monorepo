@@ -1,6 +1,6 @@
 # Request a credit line
 
-> **Switched off** (MESITA-7239, the flag `credit_requests`). The Commerce agreement brings a place's credit ([Sign the Commerce agreement](sign-the-commerce-agreement.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../../future/credit-requests.md)).
+> **Switched off** (MESITA-7239, the flag `credit_requests`). The Commerce agreement brings a place's credit ([Sign the Commerce agreement](sign-the-commerce-agreement.md#what-the-signature-brings)), so no place can send a request: the door answers 409 `requests_closed` and no screen offers one. What follows is built and works as written when the flag is on ([the plan](../future/credit-requests.md)).
 
 A place asks Mesita for a credit line from Business › Commerce: it picks a size, answers a short questionnaire about the business, reads the terms and presses **Send request**. A request carries no signature: the Commerce agreement is the place's one signature ([Sign the Commerce agreement](sign-the-commerce-agreement.md)); it is signed first. The request is stored as a `pending` line that Mesita staff then approve or reject ([Staff decide a request](staff-decision.md)); an approved line is live only once the owner accepts it ([Accept a credit line](accept-a-credit-line.md)). This file is the place's side of the request: who may ask, what they may ask for, what it stores, and every refusal.
 
