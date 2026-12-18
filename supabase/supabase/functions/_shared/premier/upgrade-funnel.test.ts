@@ -1,23 +1,16 @@
-// MESITA-6467 — the claim-gated upgrade (money path, MVP test rule): an
-// Upgrade press on someone else's place is 403 place_managed_by_owner with no
-// flow; an unclaimed one goes to the claim while the subscription sale is on;
+// MESITA-6467 — the upgrade funnel (money path, MVP test rule): an Upgrade
+// press always answers tier with a flow (the claim gate left, MESITA-7313);
 // a claim EF writes claim_started only for a flow it was given and only when
 // the claim actually started; claim_verified only after `verified`.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { json } from "../core/http.ts";
-import type { ManagerRow } from "../business/place-access.ts";
-import { afterClaimStart, afterClaimVerified, type UpgradeFunnel, upgradeNext } from "./upgrade-funnel.ts";
+import { afterClaimStart, afterClaimVerified, type UpgradeFunnel } from "./upgrade-funnel.ts";
 import { startUpgrade } from "./upgrade-start.ts";
 
 const PLACE = "00000000-0000-4000-8000-000000006467";
 const ME = "00000000-0000-4000-8000-00000000b001";
-const THEM = "00000000-0000-4000-8000-00000000b002";
 const FLOW = "00000000-0000-4000-8000-00000000f467";
-const NOW = Date.parse("2026-12-09T12:00:00Z");
-
-const seat = (consumer_id: string, role: "owner" | "editor", revoked_at: string | null = null): ManagerRow =>
-  ({ id: crypto.randomUUID(), place_id: PLACE, consumer_id, method: "phone_code", role, verified_at: null, expires_at: "infinity", revoked_at }) as unknown as ManagerRow;
 
 function recorder() {
   const calls: Array<{ kind: string; flowId?: string; userId: string; step?: string; placeId: string }> = [];
@@ -39,51 +32,23 @@ function recorder() {
   return { funnel, calls };
 }
 
-Deno.test("upgradeNext: my place → tier; someone else's (editor included) → managed; nobody's → claim, or tier while the sale is not claim-gated", () => {
-  assertEquals(upgradeNext([seat(ME, "owner")], ME, true, NOW), "tier");
-  assertEquals(upgradeNext([seat(THEM, "owner")], ME, true, NOW), "managed");
-  assertEquals(upgradeNext([seat(THEM, "owner"), seat(ME, "editor")], ME, true, NOW), "managed");
-  assertEquals(upgradeNext([], ME, true, NOW), "claim");
-  assertEquals(upgradeNext([seat(THEM, "owner", "2026-12-01T00:00:00Z")], ME, true, NOW), "claim");
-  assertEquals(upgradeNext([], ME, false, NOW), "tier");
-  // MESITA-6931: the one-time sale is anyone's, on any place.
-  assertEquals(upgradeNext([seat(THEM, "owner")], ME, false, NOW), "tier");
-  assertEquals(upgradeNext([seat(THEM, "owner"), seat(ME, "editor")], ME, false, NOW), "tier");
-});
-
-async function press(seats: ManagerRow[], claimGated = true, place = { result: "ok" as const, level: 0, name: "Taqueria" }) {
+async function press(place = { result: "ok" as const, level: 0, name: "Taqueria" }) {
   const r = recorder();
   const res = await startUpgrade({
     place: () => Promise.resolve(place as never),
-    seats: () => Promise.resolve(seats),
-    claimGated: () => Promise.resolve(claimGated),
     funnel: r.funnel,
-    now: () => NOW,
   }, ME, PLACE);
   return { status: res.status, body: await res.json() as Record<string, unknown>, calls: r.calls };
 }
 
-Deno.test("Upgrade on a place claimed by someone else: 403 place_managed_by_owner, no flow minted", async () => {
-  const r = await press([seat(THEM, "owner")]);
-  assertEquals(r.status, 403);
-  assertEquals(r.body.code, "place_managed_by_owner");
-  assertEquals(r.calls, []);
-});
-
-Deno.test("Upgrade on an unclaimed place starts the claim with a flow minted for the caller", async () => {
-  const r = await press([]);
-  assertEquals(r.status, 200);
-  assertEquals(r.body, { ok: true, next: "claim", flow_id: FLOW });
+Deno.test("MESITA-7313: Upgrade goes straight to the tier with a flow minted for the caller, on any place", async () => {
+  const r = await press();
+  assertEquals(r.body, { ok: true, next: "tier", flow_id: FLOW });
   assertEquals(r.calls, [{ kind: "mint", userId: ME, placeId: PLACE }]);
 });
 
-Deno.test("Upgrade on my own place goes straight to the tier", async () => {
-  const r = await press([seat(ME, "owner")]);
-  assertEquals(r.body, { ok: true, next: "tier", flow_id: FLOW });
-});
-
 Deno.test("a place that is not on Mesita answers its refusal and mints nothing", async () => {
-  const r = await press([], true, { result: "refused", code: "not_found", level: 0, name: null } as never);
+  const r = await press({ result: "refused", code: "not_found", level: 0, name: null } as never);
   assertEquals(r.body.code, "not_found");
   assertEquals(r.calls, []);
 });

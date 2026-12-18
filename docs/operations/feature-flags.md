@@ -28,10 +28,9 @@ On in production: the three a migration in the repo leaves on. Every other flag 
 | `credit_requests` | off (every Credit Account brings US$10,000; a request for more is parked, [Future › Credit requests](../../future/credit-requests.md)) | An owner asks Mesita for a credit line beside the one the Credit Account brings: Commerce's request button and `business-credit-line-request`. A request already sent still moves as before. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
 | `global_payouts` | off | Payouts to people: a guest adds a bank account on Stripe's form and Mesita staff send them money ([Paying people in their bank](../disputes-and-refunds/paying-people.md)). Needs Stripe's approval and the setup listed there first. |
-| `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
 
-Not a flag: `genesis_onboard`. Commerce shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Commerce](../business-app/onboarding-payments.md)).
+Not a flag: `genesis_onboard`, and `premier_subscriptions` (deleted with the Premier subscription path, MESITA-7313). Commerce shows the onboarding steps always; production may still store the key, and a stored key that is not a flag is ignored ([Onboarding: Commerce](../business-app/onboarding-payments.md)).
 
 The exact readers of each flag are the `reader` text in `flags.ts`; that file is the authority when this table and it disagree.

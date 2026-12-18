@@ -36,13 +36,6 @@ export const FLAGS = {
     reader:
       "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the level, the Upgrade days, the ad counts and the read-only catalog, with nothing to buy (MESITA-5733); consumer-place-create-get and consumer-place-create-start: the flag does not gate the add, which always sells Add place and Add place with Premier (MESITA-6697)",
   },
-  // Pricing plan step 2 (MESITA-6462): Premier as a yearly Stripe
-  // subscription. Never on; leaving with the rest of the path (MESITA-7304).
-  premier_subscriptions: {
-    about: "Premier as a yearly Stripe subscription: dark, never on, and being removed (MESITA-7304).",
-    reader:
-      "consumer-premier-upgrade-start (_shared/premier/upgrade-start.ts claimGated): on, an Upgrade press goes through the place's claim first (MESITA-6467); off, straight to the tier. The other readers are deleted with the subscription path (MESITA-7310, MESITA-7311, MESITA-7312, MESITA-7304): the purchase doors sell only one-time years whatever it says",
-  },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
     about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",
