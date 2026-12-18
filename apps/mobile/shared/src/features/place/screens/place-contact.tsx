@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { PageLoading } from "@/components/page-loading";
-import { InstagramChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
+import { contactTiles } from "@/components/channel-marks";
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
@@ -68,11 +68,11 @@ function telLink(phone: string): string | null {
   return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }
 
-/** One contact row. `mark` is the service's own coloured mark (Share's rows). */
+/** One contact row. `mark` is the service's own icon in its own colours
+ *  (MESITA-7404). */
 type ContactRow = {
   key: string;
-  icon: "phone" | "globe" | "message" | "instagram" | "facebook" | "calendar" | "navigation" | "compass";
-  mark?: ReactNode;
+  mark: ReactNode;
   label: string;
   sub: string | null;
   url: string | null;
@@ -96,14 +96,14 @@ export function PlaceContact({ id }: { id: string }) {
   const uberEats = place.reservations.uber_eats_url;
   const mapsUrl = place.reviews_maps.google_maps_url;
   const candidates: (ContactRow | null)[] = [
-    channels.whatsapp_url ? { key: "wa", icon: "message", mark: <WhatsAppChannelMark />, label: "WhatsApp", sub: t("place.contact.whatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) } : null,
-    place.phone ? { key: "phone", icon: "phone", label: "Call", sub: place.phone, url: telLink(place.phone) } : null,
-    channels.instagram_url ? { key: "ig", icon: "instagram", mark: <InstagramChannelMark />, label: "Instagram", sub: t("place.contact.instagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) } : null,
-    channels.website_url ? { key: "web", icon: "globe", label: "Website", sub: hostOf(channels.website_url), url: safeLink(channels.website_url) } : null,
-    channels.facebook_url ? { key: "fb", icon: "facebook", label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) } : null,
-    openTable ? { key: "ot", icon: "calendar", label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) } : null,
-    uberEats ? { key: "eats", icon: "navigation", label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) } : null,
-    mapsUrl ? { key: "maps", icon: "compass", label: "Google Maps", sub: null, url: safeLink(mapsUrl, ["google.com", "google.com.mx", "goo.gl"]) } : null,
+    channels.whatsapp_url ? { key: "wa", mark: contactTiles.whatsapp, label: "WhatsApp", sub: t("place.contact.whatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) } : null,
+    place.phone ? { key: "phone", mark: contactTiles.call, label: "Call", sub: place.phone, url: telLink(place.phone) } : null,
+    channels.instagram_url ? { key: "ig", mark: contactTiles.instagram, label: "Instagram", sub: t("place.contact.instagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) } : null,
+    channels.website_url ? { key: "web", mark: contactTiles.website, label: "Website", sub: hostOf(channels.website_url), url: safeLink(channels.website_url) } : null,
+    channels.facebook_url ? { key: "fb", mark: contactTiles.facebook, label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) } : null,
+    openTable ? { key: "ot", mark: contactTiles.openTable, label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) } : null,
+    uberEats ? { key: "eats", mark: contactTiles.uberEats, label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) } : null,
+    mapsUrl ? { key: "maps", mark: contactTiles.maps, label: "Google Maps", sub: null, url: safeLink(mapsUrl, ["google.com", "google.com.mx", "goo.gl"]) } : null,
   ];
   const rows = candidates.flatMap((row) => (row?.url ? [{ ...row, url: row.url }] : []));
   return (
@@ -111,7 +111,7 @@ export function PlaceContact({ id }: { id: string }) {
       {rows.length ? (
         <SettingsGroup>
           {rows.map((row) => (
-            <SettingsRow key={row.key} icon={row.icon} mark={row.mark} label={row.label} sub={row.sub ?? undefined} onPress={() => openLink(row.url)} />
+            <SettingsRow key={row.key} mark={row.mark} bare label={row.label} sub={row.sub ?? undefined} onPress={() => openLink(row.url)} />
           ))}
         </SettingsGroup>
       ) : (

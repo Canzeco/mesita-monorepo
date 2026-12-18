@@ -37,7 +37,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 - A grey fill stands in for the web's grayscale filter.
 - The phone's place read never sends `distance_km`; the distance comes from the guest's point.
 - `ten-minute-clock.ts` is mirrored by hand, not generated, because `sync-shared` refuses modules that import React.
-- Contact keeps Facebook, OpenTable, Uber Eats and Google Maps after the web's four rows.
+- Contact keeps Facebook, OpenTable, Uber Eats and Google Maps after the web's four rows. Every row wears its service's own icon in its own colors, a 36px tile with a white mark (Pato, 2026-12-18, MESITA-7404): WhatsApp and Call green, Instagram's gradient, Website and Facebook blue, OpenTable red, Uber Eats green, and Google Maps' pin on white (`contactTiles` in `channel-marks.tsx`).
 - The Offers bar has no saved-card line and no paying state: the phone's Pay opens the buy screen, where payment happens.
 - A Maps destination with no point and no address is the place's name alone.
 

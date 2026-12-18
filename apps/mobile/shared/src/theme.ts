@@ -373,6 +373,11 @@ export const colors = {
    *  (the "google" icon's tones) (MESITA-5111). */
   instagramMark: "#c13584",
   facebookMark: "#1877f2",
+  /** The Contact page's tiles (MESITA-7404): a phone call's green, the
+   *  website's blue, and the fifth colour of Google Maps' pin. */
+  callTile: "#34c759",
+  websiteTile: "#0a84ff",
+  mapsPinBlue: "#1a73e8",
 
   /** THE WEB PLACE SCREEN'S OWN MARKS (MESITA-6346, packages/place-profile):
    *  Tailwind v4's steps as the web draws them. Instagram's stat tile is the
