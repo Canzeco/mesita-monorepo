@@ -35,7 +35,7 @@ Each ledger entry names the line or lines it moved in `wallet_entry_lines`: a po
 
 ## No line, no sales
 
-A place with no live line has a limit of 0 and sells nothing: the guest reads "No offers". A place whose lines have all ended while guests still hold credit is the same: their credit stays valid, but nothing new is sold.
+A place with no live line has a limit of 0 and sells nothing: the guest reads "Not available" on Buy Credits. A place whose lines have all ended while guests still hold credit is the same: their credit stays valid, but nothing new is sold.
 
 ## Modes and currency
 
