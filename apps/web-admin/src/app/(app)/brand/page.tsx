@@ -1,8 +1,9 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
 import { ActionColoursSection, GradientsSection, MesitaPinkSection, StatusColoursSection } from "./BrandColourSections";
 import { BetaTagSection, LockupsSection, MarkAndWordmarkSection } from "./BrandLogoSections";
 import { TypeScaleSection, TypographySection } from "./BrandTypeSections";
 import { LogoMisuseSection, RulesSection, VoiceSection } from "./BrandUsageSections";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 // The live brand reference, and the guidelines page every design-pass session
 // reads first. Everything here renders from the SAME tokens and components the
@@ -36,6 +37,7 @@ export default function BrandPage() {
       <RulesSection />
       <LogoMisuseSection />
       <VoiceSection />
+      <FaqCard folded items={PAGE_FAQS.brand} />
     </ConfigPageLayout>
   );
 }

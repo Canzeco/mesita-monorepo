@@ -2,10 +2,9 @@
 
 import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { useState } from "react";
-import { AlertTriangle, Store, UserX } from "lucide-react";
-import { CardGroup, Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
+import { AlertTriangle } from "lucide-react";
+import { Button, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
 import { continueStoragePurge, resetDatabase, type PurgeStatus } from "./actions";
-import { JobsCards } from "./JobsCards";
 
 // Manage Database — database-wide operator actions. The page chrome
 // (container + header) lives in page.tsx; this renders the cards. Today: reset the
@@ -20,62 +19,11 @@ const CONFIRM_PHRASE = "RESET";
 // catalog, and it means a bucket that somehow refills can't spin forever.
 const MAX_PURGE_PASSES = 60;
 
-// The page's hierarchy: the one live action (Reset, the danger card) leads;
-// the two actions that are not built yet sit under their own label below it,
-// side by side from md, so they never read as part of the reset.
+// One card: Reset. The Jobs cards and the disabled "Coming later" cards left
+// (MESITA-7374, Pato, 2026-12-18: "jobs and coming later must go in Linear
+// todos, not in the admin console").
 export function ManageDatabaseClient({ purge }: { purge: PurgeStatus | null }) {
-  return (
-    <>
-      <ResetCard purge={purge} />
-      <JobsCards />
-      <CardGroup id="db-coming-later" title="Coming later" columns={2}>
-        <SoonCard
-          icon={UserX}
-          title="Delete consumer"
-          line="Remove one guest and everything that is theirs, without resetting the rest."
-        />
-        <SoonCard
-          icon={Store}
-          title="Delete place"
-          line="Remove one place and everything that hangs off it, without resetting the rest."
-        />
-      </CardGroup>
-    </>
-  );
-}
-
-// Delete consumer and Delete place are Soon on purpose, and stay Soon until
-// the far future (Pato, 2026-11-14: put them as soon, no Linear issue). Each
-// one is a cascade across most of the schema: a consumer owns visits, saves,
-// views, reservations, credits, payments and a Stripe customer; a place owns
-// its profile, photos and menus in storage, ownership, Premier, Stripe Connect
-// account, charges, vouchers and every guest row that points at it. Doing that
-// right means a new EF per verb, a money-safe RPC (no partial deletes: money
-// rows are append-only), pgTAP for every table it touches, storage purges like
-// Reset's, ef-caller-acl and dropped-table guards, and CI pipeline work to
-// test it on a live-shaped database. Far too much for what the buttons buy
-// today; Reset database above covers the operator's need. The buttons render,
-// disabled, so the page says what is coming. Wire nothing to them. They wear
-// the secondary tone and say their verb: on this page only the live reset is
-// red, so a disabled button never reads as a destructive one that works.
-function SoonCard({
-  icon: Icon,
-  title,
-  line,
-}: {
-  icon: typeof UserX;
-  title: string;
-  line: string;
-}) {
-  return (
-    <SectionCard icon={<Icon />} title={title} subtitle={line} right={<Chip>Soon</Chip>}>
-      <div>
-        <Button tone="secondary" disabled className="w-full sm:w-auto">
-          Delete
-        </Button>
-      </div>
-    </SectionCard>
-  );
+  return <ResetCard purge={purge} />;
 }
 
 // One inner well of the reset card: a group label over a short list.

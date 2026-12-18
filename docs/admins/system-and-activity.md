@@ -4,7 +4,7 @@ Database is the last row of Objects; Activity is where operators watch what happ
 
 ## Database
 
-**Database** (`/manage-database`, the rail's Objects › Database) resets the whole environment. It is destructive and has no undo. Under the reset sit two **Jobs** (MESITA-7329) that needed a terminal before, each one press and safe to press again: **Apple Pay and Google Pay domains** registers mesita.ai on every place account that can charge, in the payments mode now set (`admin-pm-domains-register`; the page keeps calling until every account is done, and it is run again when payments go live), and **Visiting hours** builds them for 20 ready places that have none (`admin-visiting-hours-build`; one Google Maps run on Apify each, about US$0.006, else a model estimate) and says how many places still have none.
+**Database** (`/manage-database`, the rail's Objects › Database) resets the whole environment. It is destructive and has no undo. It is the page's one card. The two one-off jobs have no button since MESITA-7374 (Pato, 2026-12-18: jobs and what is not built are Linear todos, not console cards): `admin-pm-domains-register` (registers mesita.ai for Apple Pay and Google Pay on every place account that can charge; run again when payments go live) and `admin-visiting-hours-build` (builds Visiting hours for places that have none) are still deployed and run from a terminal.
 
 **What a reset does.** `admin-database-reset` empties every operational table in `public`, deletes every auth user who is not a super admin, and deletes every stored file. What survives is data: the rows of `public.admin_reset_preserve`, read at run time by the SQL function `admin_reset_database`. They include the super admins and their accounts, the `app_config` settings row, the place vocabularies, the price and credit-term tables (`platform_prices`, `platform_stripe_prices`, `cashback_defaults` and their kin), `app_limits`, the stored exchange rates and the reset history. To keep a new table through a reset, add a row there; never edit the function. The page shows what is deleted and what is kept side by side.
 
@@ -17,7 +17,7 @@ Database is the last row of Objects; Activity is where operators watch what happ
 
 **Files in slices.** The database wipe is one statement; deleting files goes through the Storage API in slices, to a time budget. When a slice ends with files left, the card offers **Finish clearing files** instead of another reset (`{ confirm: "RESET", storageOnly: true }`). A files-only purge runs only after a finished wipe: it is refused while live money, a live Stripe row, or any row in a table that owns files or money remains. On load the page asks `admin-database-reset` with `{ status: true }` (read-only, no phrase) whether files are left, so a reload after a stalled purge still offers Finish clearing files. Every wipe and purge is logged with its actor in `admin_reset_history`. A wipe also lists the test-mode Stripe ids it left behind.
 
-Delete consumer and Delete place appear under "Coming later", disabled.
+Deleting one guest or one place is not built; the disabled cards left with MESITA-7374.
 
 ## Logs
 

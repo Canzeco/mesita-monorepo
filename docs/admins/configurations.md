@@ -9,7 +9,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 - A save sends only what changed, with the time the page loaded the settings (`expectedUpdatedAt`). If anyone saved since, or the stamp is missing, the server answers 409 `config_conflict`, writes nothing, and the page says to reload.
 - A control the server obeys is marked **Enforced**; one that saves but no code reads yet is marked **Not wired**.
 - A configuration page shows settings only, never a log, feed or event list. Those live on Activity › Logs. No exception (Pato, 2026-12-14, MESITA-6947).
-- Every page ends in an **FAQs** card (kit `FaqCard`, questions in each route's `faqs.tsx`), every question closed. Answers explain how a setting works and never restate its value.
+- Every page ends in an **FAQs** card (kit `FaqCard`, questions in each route's `faqs.tsx`), every question closed. Answers explain how a setting works and never restate its value. Every other console page ends in the same row, folded (MESITA-7374); questions in `(app)/page-faqs.tsx`.
 
 ## The pages
 
@@ -42,11 +42,11 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 - **Prices**: the price boxes (below).
 - The **Prepay preview** order left the page (MESITA-7319). The stored order (`cashback_defaults.preview_order`) still decides which one voucher Home's card, Search, the Wallet and the place screen show Changing it takes SQL: its save door left with the card (MESITA-7334).
-- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), the read-only **Switches** card (the fee, gifts, the purchase caps, the Bids interest and every feature flag, MESITA-7322) and the **Checkout copy** card.
+- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), and the read-only **Switches** card (the fee, gifts, the purchase caps, the Bids interest, MESITA-7322).
 
 Sales, money issues and the funnels are not here: they are on [Tickets › Sales](system-and-activity.md#logs) (MESITA-7316).
 
-**Checkout copy** (`CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`) edits the `checkout_copy` section: the legal lines about refunds and invoices shown at checkout, each in English and Spanish. Each box shows its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
+**Checkout copy** is on Settings › Etcetera since MESITA-7374 (`payments/CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`). It edits the `checkout_copy` section: the legal lines about refunds and invoices shown at checkout, each in English and Spanish. Each box shows its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
 
 ## Prices
 

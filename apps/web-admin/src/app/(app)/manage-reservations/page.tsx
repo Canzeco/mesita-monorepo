@@ -1,6 +1,7 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
 import { listReservations } from "./actions";
 import { ReservationsTable } from "./ReservationsTable";
+import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function ManageReservationsPage({ searchParams }: { searchP
         capped={res.ok ? res.capped : false}
         loadError={res.ok ? null : res.error}
       />
+      <FaqCard folded items={PAGE_FAQS.reservations} />
     </ConfigPageLayout>
   );
 }
