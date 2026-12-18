@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { listReports } from "./actions";
 import { ReportsClient } from "./ReportsClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
@@ -11,9 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage() {
   const res = await listReports(null, "open");
   return (
-    <ConfigPageLayout title="Reports" description="What guests and places tell Mesita, newest first. Look into each one, then resolve it with a note.">
+    <ConfigPageLayout faqs={PAGE_FAQS.reports} title="Reports" description="What guests and places tell Mesita, newest first. Look into each one, then resolve it with a note.">
       <ReportsClient initial={res} />
-      <FaqCard folded items={PAGE_FAQS.reports} />
     </ConfigPageLayout>
   );
 }

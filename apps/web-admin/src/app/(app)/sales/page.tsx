@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout, Notice } from "@/components/admin-ui";
+import { ConfigPageLayout, Notice } from "@/components/admin-ui";
 import { getBillOfferStats, getVoucherSales, getVoucherTicket } from "../payments/actions";
 import { getPricing } from "../payments/pricing-actions";
 import { AddsPerWeekCard } from "./AddsPerWeekCard";
@@ -27,7 +27,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     ticketId ? getVoucherTicket(ticketId) : null,
   ]);
   return (
-    <ConfigPageLayout title="Sales" description="What sold each week, and how places get added.">
+    <ConfigPageLayout faqs={PAGE_FAQS.sales} title="Sales" description="What sold each week, and how places get added.">
       {sales.ok ? (
         <VoucherSalesCard capped={sales.capped} weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
       ) : (
@@ -36,7 +36,6 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       <BillOfferStatsCard stats={stats} />
       {pricing.ok ? <AddsPerWeekCard funnel={pricing.pricing.add_funnel ?? null} /> : null}
       <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
-      <FaqCard folded items={PAGE_FAQS.sales} />
     </ConfigPageLayout>
   );
 }

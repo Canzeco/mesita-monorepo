@@ -1,4 +1,4 @@
-import { CardGroup, ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
+import { CardGroup, ConfigPageLayout, Notice } from "@/components/admin-ui";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
 import { MoneyStatusCard } from "./MoneyStatusCard";
@@ -26,6 +26,7 @@ export default async function PaymentsPage() {
   // are on Analysis › Sales. The anchor (#money) is stable.
   return (
     <ConfigPageLayout
+        faqs={OFFERS_FAQS}
         title="Prices"
         description="Every price on Mesita, set by hand, and the same offer at every place: the vouchers and the money rules. A price save is the price everywhere at the next read; a purchase already started keeps its own."
     >
@@ -54,8 +55,6 @@ export default async function PaymentsPage() {
             the Bids interest. */}
         <MoneyStatusCard status={money.ok ? money.status : null} loadError={money.ok ? null : money.error} />
       </CardGroup>
-
-      <FaqCard items={OFFERS_FAQS} />
     </ConfigPageLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 import { listTexts } from "../actions";
 import { TranslationClient } from "../TranslationClient";
@@ -10,9 +10,8 @@ export const maxDuration = 300;
 export default async function TranslationBusinessPage() {
   const res = await listTexts("business");
   return (
-    <ConfigPageLayout title="Business" description="What the Business app says, in each language.">
+    <ConfigPageLayout faqs={PAGE_FAQS.translation} title="Business" description="What the Business app says, in each language.">
       <TranslationClient audience="business" initial={res} />
-      <FaqCard folded items={PAGE_FAQS.translation} />
     </ConfigPageLayout>
   );
 }

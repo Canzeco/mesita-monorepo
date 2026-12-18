@@ -3,6 +3,7 @@ import { listLimits } from "../security/actions";
 import { getReservationsConfig } from "./actions";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
 import { DEFAULT_CONFIG } from "./catalog";
+import { RESERVATIONS_FAQS } from "./faqs";
 import { RulesCard } from "./RulesCard";
 
 // Reservations — Calls (the stop switch and the longest call), Testing and Retries.
@@ -21,10 +22,9 @@ export default async function ReservationsConfigPage() {
   return (
     <ConfigPageLayout
       title="Reservations"
+      faqs={RESERVATIONS_FAQS}
       description="Mesita's voice agent books tables by phone. Keep it on the test number until a real run."
     >
-      {/* The client renders the FAQs last: its Give up
-          sentence reads the config as saved (MESITA-5641). */}
       <ReservationsConfigClient
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
         initialUpdatedAt={res.ok ? res.updatedAt : null}

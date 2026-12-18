@@ -9,7 +9,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 - A save sends only what changed, with the time the page loaded the settings (`expectedUpdatedAt`). If anyone saved since, or the stamp is missing, the server answers 409 `config_conflict`, writes nothing, and the page says to reload.
 - A control the server obeys is marked **Enforced**; one that saves but no code reads yet is marked **Not wired**.
 - A configuration page shows settings only, never a log, feed or event list. Those live on Activity › Tickets and `/logs`. No exception (Pato, 2026-12-14, MESITA-6947).
-- Every page ends in an **FAQs** card (kit `FaqCard`, questions in each route's `faqs.tsx`), every question closed. Answers explain how a setting works and never restate its value. Every other console page ends in the same row (MESITA-7374; `(app)/page-faqs.tsx`).
+- Every page's **FAQs** are its footer (Pato, 2026-12-18, MESITA-7431): a white band, the header's twin, closed until clicked, then every question closed. Questions live in each route's `faqs.tsx`. Answers explain how a setting works and never restate its value. Every other console page has the same footer (MESITA-7374; `(app)/page-faqs.tsx`).
 
 ## The pages
 
@@ -25,7 +25,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 
 ## Discovery
 
-One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards, then the FAQs.
+One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards.
 
 - The **Score overlay** switch left the page (MESITA-7319). `general.showScores` stays on the stored config, off in production; the guest app still reads it.
 - **Lanes**: one row per lane: Places and Map and City, each Organic and Inorganic, then Buy Credits and Pay Bill. Each row holds its batch size, half distance and score exponents. An Organic lane's Premier exponent is fixed at 0, the Map's lanes take no distance numbers, and only Buy Credits and Pay Bill have a Commerce exponent (it read Payments exponent until MESITA-7373); those two edit just Batch size, Half distance, Distance exponent, Premier exponent and Payments exponent. Nearby's and Popular's lanes are hidden while Home is one list; their stored numbers are kept.

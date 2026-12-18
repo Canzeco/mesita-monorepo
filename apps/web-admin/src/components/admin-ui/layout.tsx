@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { JUMP_BAR_CLASS } from "./classes";
 import { cn } from "./cn";
+import { PageFooter, type Faq } from "./faq";
 
 // Page chrome (MESITA-3261, MESITA-3948). Server-safe: no hooks, no handlers.
 // The band's negative margins undo exactly the padding the column sets.
@@ -12,7 +13,8 @@ export const PAGE_BAND_CLASS =
 /** The one column of cards and its one gap. Exported for the loading screen. */
 export const PAGE_BODY_CLASS = "flex min-w-0 flex-col gap-6";
 
-/** Every authenticated admin surface. Full width of the pane. */
+/** Every authenticated admin surface. Full width of the pane, and at least its
+ *  height, so the footer sits at the foot of a short page. */
 export function PageContainer({
   children,
   className,
@@ -22,7 +24,7 @@ export function PageContainer({
   className?: string;
 }) {
   return (
-    <div className={cn("w-full px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:px-8", className)}>
+    <div className={cn("flex min-h-full w-full flex-col px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:px-8", className)}>
       {children}
     </div>
   );
@@ -83,14 +85,16 @@ export function PageTabs({
 /**
  * The one page (MESITA-7352). Every admin page is this and nothing else: the
  * band (title, one line, at most one thing on the right), an optional sub-menu
- * row directly under it, then one full-width column of cards at one gap.
- * A page never sets its own container, band, width limit or card gap.
+ * row directly under it, one full-width column of cards at one gap, then the
+ * footer with the page's FAQs.
+ * A page never sets its own container, band, footer, width limit or card gap.
  */
 export function ConfigPageLayout({
   title,
   description,
   right,
   subnav,
+  faqs,
   children,
 }: {
   title: string;
@@ -99,6 +103,8 @@ export function ConfigPageLayout({
   right?: React.ReactNode;
   /** The page's sections or tabs, as one row of pills (a `JUMP_BAR_CLASS` nav). */
   subnav?: React.ReactNode;
+  /** The footer's questions. Required: every page explains itself (MESITA-7374). */
+  faqs: readonly Faq[];
   children: React.ReactNode;
 }) {
   return (
@@ -106,7 +112,8 @@ export function ConfigPageLayout({
       <PageHeader title={title} description={description} right={right} />
       {subnav}
       {/* The bar carries its own mb-4, so the cards start 24px under either. */}
-      <div className={cn(PAGE_BODY_CLASS, subnav ? "mt-2" : "mt-6 sm:mt-8")}>{children}</div>
+      <div className={cn(PAGE_BODY_CLASS, subnav ? "mt-2" : "mt-6 sm:mt-8", "pb-10 sm:pb-14")}>{children}</div>
+      <PageFooter faqs={faqs} />
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getActivitySummary } from "@/lib/activity-summary";
 import { listLogs } from "./actions";
 import { LogsClient } from "./LogsClient";
@@ -12,9 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function LogsPage() {
   const [initialLogs, initialSummary] = await Promise.all([listLogs(), getActivitySummary()]);
   return (
-    <ConfigPageLayout title="Logs" description="The raw feed of what happened.">
+    <ConfigPageLayout faqs={PAGE_FAQS.logs} title="Logs" description="The raw feed of what happened.">
       <LogsClient initialLogs={initialLogs} initialSummary={initialSummary} />
-      <FaqCard folded items={PAGE_FAQS.logs} />
     </ConfigPageLayout>
   );
 }
