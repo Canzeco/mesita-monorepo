@@ -41,7 +41,7 @@ It fails when:
 
 - **To add a term**: add it to `terms`, run `deno task check-glossary`, and set every translation it names back to the English word.
 - **To excuse one line**: add `{file, key, term, reason}` to `exceptions`. Use it only where the English word is not the product term. The current exceptions are of four kinds:
-  - a verb, not a status: the pushes `reservation.confirmed` and `reservation.place_cancelled` ("Confirmed your table.", "Cancelled your table."), and phone keys such as `pay.guest.confirmedByStaff`, `tickets.entry.giftOut` and `bookings.event.calling`;
+  - a verb, not a status: the pushes `reservation.confirmed` and `reservation.place_cancelled` ("Confirmed your table.", "Cancelled your table."), and phone keys such as `tickets.entry.giftOut` and `bookings.event.calling`;
   - another thing with the same English word: the saved address kind `home.location.kind.home` (the guest's house, not the Home screen);
   - the everyday word at the start of a sentence: the phone's and the guest web's search placeholders and labels ("Search places…" reads "Buscar lugares…"), several `pay.*` lines that begin with "Pay";
   - "Credits" or "Pay" inside a longer explanation in place-profile's FAQ and rules text.

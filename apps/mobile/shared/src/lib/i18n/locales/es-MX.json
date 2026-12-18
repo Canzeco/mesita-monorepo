@@ -58,14 +58,9 @@
       "too_many_open_any": "Tienes demasiados links esperando aquí. Recupera uno primero."
     },
     "guest": {
-      "paidWaiter": "Pagado al mesero",
-      "confirmedByStaff": "Confirmado por el personal",
       "notConfirmed": "El mesero no confirmó tu pago. Si ya pagaste, muéstrale esta pantalla al personal.",
       "nothingPaid": "No se pagó nada",
-      "slow": "Esto está tardando más de lo normal. Puedes irte; tu recibo aparecerá en Tickets.",
-      "ready": "disponible",
-      "readyIn": "disponible en {{time}}",
-      "readySoon": "disponible pronto"
+      "slow": "Esto está tardando más de lo normal. Puedes irte; tu recibo aparecerá en Tickets."
     },
     "send": {
       "backInBalance": "{{amount}} volvió a tu saldo.",
@@ -168,9 +163,7 @@
       "openFailed": "No pudimos abrir este link",
       "taken": "Ya está en tu Wallet en {{place}}. Úsalo ahí con Pay.",
       "open": "{{amount}} de crédito en {{place}}. Entra para tomarlo.",
-      "openNoPlace": "{{amount}} de crédito. Entra para tomarlo.",
       "claimed": "Reclamado: {{amount}} de crédito en {{place}}. Alguien ya lo tomó.",
-      "claimedNoPlace": "Reclamado: {{amount}} de crédito. Alguien ya lo tomó.",
       "openCard": "Abrir Credits"
     },
     "pick": {
@@ -189,8 +182,7 @@
       "notSold": "No se vende aquí",
       "tip": "Primero compra créditos y recibe un bono.",
       "tipWord": "Consejo:",
-      "nearYou": "Cerca de ti",
-      "credits": "{{amount}} en créditos"
+      "nearYou": "Cerca de ti"
     },
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
@@ -227,7 +219,6 @@
     },
     "card": {
       "removeLink": "Quitar de Wallet",
-      "nothingYet": "Aún no hay nada aquí.",
       "label": "Credits, {{place}}, {{amount}} disponibles",
       "pendingPlus": "+{{amount}} pendiente",
       "gone": "Tu crédito aquí sigue siendo tuyo; pide ayuda al soporte de Mesita para usarlo.",
@@ -254,18 +245,6 @@
       "youHave": "Tienes {{amount}} aquí",
       "landsAt": "{{amount}} llega a las {{time}}",
       "landsSoon": "{{amount}} llega pronto"
-    },
-    "receipt": {
-      "seen": "Visto · {{time}}",
-      "paid": "Pagado · {{time}}",
-      "refunded": "Refunded {{amount}}",
-      "status": {
-        "open": "Esperando el pago",
-        "expired": "Expired",
-        "failed": "El pago no se completó",
-        "review": "Estamos revisando este pago.",
-        "notPaid": "Sin pagar"
-      }
     },
     "openBill": {
       "review": "Cuenta por revisar",

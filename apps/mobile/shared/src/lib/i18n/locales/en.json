@@ -58,14 +58,9 @@
       "too_many_open_any": "You have too many links waiting here. Take one back first."
     },
     "guest": {
-      "paidWaiter": "Paid to the waiter",
-      "confirmedByStaff": "Confirmed by staff",
       "notConfirmed": "The waiter didn't confirm your payment. If you already paid, show this screen to the staff.",
       "nothingPaid": "Nothing was paid",
-      "slow": "This is taking longer than usual. You can go; your receipt will appear in Tickets.",
-      "ready": "ready",
-      "readyIn": "ready in {{time}}",
-      "readySoon": "ready soon"
+      "slow": "This is taking longer than usual. You can go; your receipt will appear in Tickets."
     },
     "send": {
       "backInBalance": "{{amount}} is back in your balance.",
@@ -168,9 +163,7 @@
       "openFailed": "Couldn't open this link",
       "taken": "It's in your Wallet at {{place}} now. Spend it there with Pay.",
       "open": "{{amount}} of credit at {{place}}. Sign in to take it.",
-      "openNoPlace": "{{amount}} of credit. Sign in to take it.",
       "claimed": "Claimed: {{amount}} of credit at {{place}}. Someone already took it.",
-      "claimedNoPlace": "Claimed: {{amount}} of credit. Someone already took it.",
       "openCard": "Open Credits"
     },
     "pick": {
@@ -189,8 +182,7 @@
       "notSold": "Not sold here",
       "tip": "Buy credits first and get a bonus.",
       "tipWord": "Tip:",
-      "nearYou": "Near you",
-      "credits": "{{amount}} credits"
+      "nearYou": "Near you"
     },
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
@@ -227,7 +219,6 @@
     },
     "card": {
       "removeLink": "Remove from Wallet",
-      "nothingYet": "Nothing here yet.",
       "label": "Credits, {{place}}, {{amount}} available",
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
@@ -254,18 +245,6 @@
       "youHave": "You have {{amount}} here",
       "landsAt": "{{amount}} lands at {{time}}",
       "landsSoon": "{{amount}} lands soon"
-    },
-    "receipt": {
-      "seen": "Seen · {{time}}",
-      "paid": "Paid · {{time}}",
-      "refunded": "Refunded {{amount}}",
-      "status": {
-        "open": "Waiting for payment",
-        "expired": "Expired",
-        "failed": "Payment didn't go through",
-        "review": "We're checking this payment.",
-        "notPaid": "Not paid"
-      }
     },
     "openBill": {
       "review": "Bill to review",
