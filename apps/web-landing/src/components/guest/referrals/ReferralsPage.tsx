@@ -30,7 +30,7 @@ export function ReferralsPage() {
   const t = useT();
   return (
     <div
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-dvh md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-[calc(100dvh-4rem)] md:justify-center"
       data-guest-referrals
     >
       <Image

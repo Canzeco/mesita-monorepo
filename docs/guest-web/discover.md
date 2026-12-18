@@ -8,7 +8,7 @@ Discover is the guest web's one browsing screen, at `/discover`: a Google map of
 
 ## From `md`: map and places column
 
-The map fills the space between the left edge (from `lg` the side bar) and a **places column** at the right (400px wide, on grey `#dcdcdc`, a hairline at its left).
+The map fills the space between the left edge and a **places column** at the right (400px wide, on grey `#dcdcdc`, a hairline at its left).
 
 Over the map's top float:
 

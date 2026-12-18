@@ -11,7 +11,7 @@ export const HEADER_BAND_HEIGHT = "h-14";
  *  app's title bar is never wine (Pato, MESITA-7155; wine under MESITA-6921). */
 export const GUEST_THEME_COLOR = "#ffffff";
 
-/** FROM lg THE MENU IS AT THE SIDE (shell/SideBar), so a page that fills the
- *  window (Discover) is the window's whole height; below it the page leaves
- *  the bottom bar its room (MESITA-7103). */
-export const WIDE_PAGE_H = "lg:h-dvh";
+/** FROM lg THE MENU IS A 64px BAR AT THE TOP (shell/TopBar, MESITA-7434), so a
+ *  page that fills the window (Discover) is the window's height less the bar;
+ *  below it the page leaves the bottom bar its room (MESITA-7103). */
+export const WIDE_PAGE_H = "lg:h-[calc(100dvh-4rem)]";

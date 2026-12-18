@@ -14,7 +14,7 @@ import { barShowsOn } from "./routes";
 // THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6826): Discover · Add ·
 // Referrals · For Consumers · For Businesses (nav-items.ts). The web is browse-only and counts no
 // tap. Below lg (MESITA-7103, Pato 2026-12-15: "if the
-// screen is narrow, bottom menu"); from lg it is the side bar (shell/SideBar).
+// screen is narrow, bottom menu"); from lg it is the top bar (shell/TopBar).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();
