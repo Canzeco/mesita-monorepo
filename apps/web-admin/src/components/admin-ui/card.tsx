@@ -15,13 +15,12 @@ export function SectionCard({
   right,
   tone = "default",
   readOnly = false,
-  inset = false,
   className,
   children,
 }: {
   /** Scroll/focus target. */
   id?: string;
-  /** One glyph (a step number on Multiple Places); the card paints it muted (destructive on a danger card). */
+  /** One glyph; the card paints it muted (destructive on a danger card). */
   icon: React.ReactNode;
   title: string;
   subtitle?: React.ReactNode;
@@ -31,16 +30,13 @@ export function SectionCard({
   tone?: "default" | "danger";
   /** Values this console shows and cannot change: the card wears a Read-only tag. */
   readOnly?: boolean;
-  /** A titled box inside another card (Multiple Places' search results): smaller corner, padding and title. */
-  inset?: boolean;
   /** Layout only (margin, width, grid placement). */
   className?: string;
   children?: React.ReactNode;
 }) {
   const danger = tone === "danger";
-  const Title = inset ? "h3" : "h2";
   return (
-    <Card id={id} danger={danger} inset={inset} className={className}>
+    <Card id={id} danger={danger} className={className}>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className={cn("flex items-center gap-2", danger && "text-destructive")}>
@@ -53,7 +49,7 @@ export function SectionCard({
             >
               {icon}
             </span>
-            <Title className={cn("font-display leading-snug font-semibold", inset ? "text-base" : "text-lg")}>{title}</Title>
+            <h2 className="font-display text-lg leading-snug font-semibold">{title}</h2>
           </div>
           {subtitle ? (
             <p className="text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed">{subtitle}</p>
@@ -67,7 +63,7 @@ export function SectionCard({
           </div>
         ) : null}
       </div>
-      <div className={cn(inset ? "mt-4" : "mt-5", "empty:hidden [&>:first-child]:mt-0")}>{children}</div>
+      <div className={"mt-5 empty:hidden [&>:first-child]:mt-0"}>{children}</div>
     </Card>
   );
 }

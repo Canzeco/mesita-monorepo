@@ -8,30 +8,35 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 ## Multiple Places
 
-**Multiple Places** (`/manage-multiple`) is where places are found, created and refreshed in bulk. It is five numbered boxes under a sticky jump row, then a Re-pick families card. Two boxes read; three write over **one shared box of Google Place IDs**.
+**Multiple Places** (`/manage-multiple`) is where places are found, created and refreshed in bulk. It is one card: pick where to look, pick places in the list, and press what to do with them in the bar at its foot (MESITA-7363).
 
-1. **Google Search** asks Google for places by text query (a list of queries, with a chosen number of results each) through the app's `/api/bulk-search` route and `admin-places-discover`, and can send the IDs it found to Mesita Create.
-2. **Mesita Search** has one **All places** button. It loads the whole Mesita catalogue through `admin-places-search`, 2,000 places per batch, up to 50 batches; past that the summary says "(capped)". While loading it shows "Loading… N places"; if a batch fails it keeps what it has ("Loaded N; stopped: …") and offers Retry from where it stopped. The table shows 50 rows a page. A **state filter** narrows it: pick any state column (Building, Built, Premier, Owned and the rest) and a value. For **Stripe** the values are All · No account · Onboarding · Charging, each with its count, plus "?" for rows whose account could not be read. No account means no `place_payment_accounts` row in the server's Stripe mode; Onboarding means a row that cannot charge yet; Charging means `charges_enabled`. It is the same rule as the guest Pay mark (`stripeStateByPlace` and `chargesEnabledByPlace` agree), as of the account's last refresh. The filter narrows what Use these N IDs sends; a new load resets it to All. A **Find** box narrows the loaded table by name, city, street or category, together with the state filter, and the state filter has a **Closed** column (MESITA-7325). A place staff stamped closed ([Closing a place](../closure/closure.md)) shows a red **Closed** chip under its name, here and on Single Place; `admin-places-search` ships `closed_at` for it.
+**Where to look.** Three choices fill the same list:
 
-   **Use these N IDs** sends the shown rows that have a Google ID to Mesita Edit, 250 at a time (the shared box's cap), then **Send next 250**. After an Edit or Delete run, the box offers "States changed. Reload".
-3. **Mesita Create** creates a Mesita place for each Google Place ID through `admin-place-create`. Create runs the whole pipeline: Google's facts and a quick profile, then the full build on Render (research, links, reviews, photos and the description), paid to Google, Apify, Firecrawl, Perplexity and OpenAI. The place is **building** and hidden from guests until that build lands. Creation's rules are in [Creation](../creation/README.md).
-4. **Mesita Edit** has two groups of buttons:
-   - **Refresh**: **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Rebuild** (the whole build again, paid, only for places with no owner; `admin-place-enrich`). See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
-   - **Visibility**: **Enable** and **Disable** (`admin-place-listed-set`), which show or hide places from guests.
-5. **Mesita Delete** archives places (`admin-place-delete` sets `places.status` to `archived` through `place_archive`). The console has no undo.
+1. **On Mesita** (the page opens here) loads the whole catalogue through `admin-places-search`, 2,000 places per batch, up to 50 batches. If a batch fails it keeps what it has and offers Retry from where it stopped. A find box narrows the list by name, city, street or category, and one filter by state or by any other fact (Pulsing, Built, Premier, Owned, Stripe Account and the rest), each value with its count. For **Stripe Account** the values are No account (no `place_payment_accounts` row in the server's Stripe mode), Onboarding (a row that cannot charge yet) and Charging (`charges_enabled`), as of the account's last refresh; `?` is a fact that could not be read.
+2. **On Google** runs one search per line, with a number of results each and an optional country, through the app's `/api/bulk-search` route and `admin-places-discover`. Google Place IDs may be typed there too. Discovery's place rules apply, and the page says how many results they removed, which searches found nothing and which failed.
+3. **Paste IDs** takes Google Place IDs, typed or from a CSV or TXT file, and shows which ones Mesita holds. An ID Mesita lacks shows as the bare ID: asking Google for its name is a paid call.
 
-**Before a run.** Create, Deep Update and Rebuild always confirm first, naming the count and that the calls are paid. Enable and Disable confirm above 10 places. Delete always confirms ("No Undo in this console") and, above 10 places, asks you to type the number. The guard is `confirmRun` in `WriteBox.tsx`, pinned by `pipeline.test.ts`.
+**The list** shows 50 places a page. Each reads **one** state, the strongest first: Deleted, Closed ([Closing a place](../closure/closure.md)), Building, Disabled, Rebuilding, Live, or Not on Mesita. The last column says what the place has (Premier and the Place States that are on), or Google's rating on a Google search. A name opens the place in Mesita Business. A place with no Google Place ID cannot be picked, since every write goes by that ID. **Copy IDs** and **Download CSV** take the whole list.
+
+**The bar** offers what the picked places can take:
+
+- **Create**, for places not on Mesita (`admin-place-create`). It runs the whole paid pipeline: Google's facts and a quick profile, then the full build on Render. The place is **building** and hidden from guests until that build lands. Rules: [Creation](../creation/README.md).
+- **Fast Update** (Google's facts, free; `admin-place-google-update`, never the photos), **Deep Update** (reviews and followers, a paid scrape; `admin-place-reviews-update`) and **Rebuild** (the whole build again, paid, only for places with no owner; `admin-place-enrich`), for places on Mesita. See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
+- **Enable** and **Disable** (`admin-place-listed-set`), which show or hide them from guests.
+- **Delete** (`admin-place-delete` sets `places.status` to `archived` through `place_archive`). The console has no undo.
+
+**Before a run.** Every action but Fast Update asks first, in the bar, naming the count and whether it is paid. Delete above 10 places also asks for the number typed. One run takes 250 places at most; **Pick first 250**, then **Pick next 250**, walks a longer list. The guard is `mayRun` in `run-places.ts`, pinned by `pipeline.test.ts`.
 
 **How a run behaves.**
 
-- Only one run at a time, across all boxes.
-- The shared box shows where its IDs came from ("N IDs from Mesita Search · filter: …") until you edit it.
-- Every write box except Create first resolves the whole list to Mesita places in one lookup, by exact Google Place ID.
-- One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it. Rows fill in when the run returns, each with a state glyph.
+- One run at a time: the whole card is locked until it ends.
+- Every write except Create first looks the picked places up again in one call, by exact Google Place ID.
+- One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it.
+- Each place then says what happened in its own row and its state is read again; it stays in view even if it no longer fits the filter. The bar sums the run up and offers **Copy failed IDs**.
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
-- Old links with `#enrich`, `#enable` or `#google-update` land on Mesita Edit; `#premier` lands on Mesita Search.
+- `/manage-multiple?find=google` opens on the Google search; Settings › Creation links there.
 
-**Re-pick families.** The card at the foot re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Families are explained in [Families](../families/README.md).
+**Re-pick families.** The button in the page's header re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Its progress shows in a card above the list. Families are explained in [Families](../families/README.md).
 
 ## Single Place
 

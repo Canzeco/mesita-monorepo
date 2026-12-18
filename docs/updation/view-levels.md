@@ -37,4 +37,4 @@ Create runs the first build itself ([Create](../creation/create.md)), so no Upda
 
 The create's answer says whether the build is running (`enrichment.building`, and `place.state` `building`). The page allows the Updates' N from 0 to 1,000 and every M from 0 to 1,000.
 
-Every level also runs from Multiple Places › Mesita Edit and from a place's Special actions card, whatever its count ([Edit](edit.md)). Admin Rebuild never consults the count.
+Every level also runs from Multiple Places and from a place's Special actions card, whatever its count ([Edit](edit.md)). Admin Rebuild never consults the count.

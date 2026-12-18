@@ -38,7 +38,7 @@ Each app pins Node and pnpm in its `package.json` (`engines.node`, `packageManag
 Set per Vercel project:
 
 - **All four:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-- **Landing and admin:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
+- **Landing:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
 - **Admin and business:** `NEXT_PUBLIC_SITE_URL`.
 - **Admin:** `NEXT_PUBLIC_BUSINESS_URL`, optional, for its links into Business (`lib/business-url.ts`; falls back to the production Business URL).
 - **Landing only:**

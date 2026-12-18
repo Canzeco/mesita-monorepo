@@ -2,7 +2,7 @@ export const MAX_QUERIES = 200;
 export const MAX_RESULTS = 50;
 
 /** The most catalogue batches one All places run asks for (2,000 places
- *  each). Mesita Search's browser loop and listAllPlaces both stop here; a
+ *  each). Multiple Places' browser loop and listAllPlaces both stop here; a
  *  run that does reads "N of total (capped)", never complete. */
 export const MAX_CATALOG_BATCHES = 50;
 

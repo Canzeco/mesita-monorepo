@@ -4,7 +4,7 @@ The Description step infers families only on Create and Enrich, so a better fami
 
 ## Re-pick
 
-**Where.** The Re-pick families card on Admin › Multiple Places (`RepickFamiliesCard.tsx`), which runs a dry run first, then batches of places. The Edge Function is `admin-families-repick`; the logic is `_shared/places/families-repick.ts`.
+**Where.** The Re-pick families button on Admin › Multiple Places (`RepickFamilies.tsx`), which runs a dry run first, then batches of places. The Edge Function is `admin-families-repick`; the logic is `_shared/places/families-repick.ts`.
 
 **Who may call it.**
 

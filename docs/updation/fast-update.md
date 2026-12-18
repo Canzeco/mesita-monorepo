@@ -4,7 +4,7 @@ Fast Update (code and older screens: Update, Google Update) re-reads one place's
 
 ## Who runs it
 
-- **Admin, many places:** Multiple Places › Mesita Edit › Fast Update → `admin-place-google-update`.
+- **Admin, many places:** Multiple Places › Fast Update → `admin-place-google-update`.
 - **Admin, one place:** the place's staff-only Special actions card (web-business `SpecialActionsCard.tsx` on the place page's Admin tab, which admin Single Place opens; the phone's Business admin) → `business-place-google-update`.
 - **Views:** a new guest view landing on the level's schedule runs it in the background after the `viewed` answer (`consumer-activity-track`, [view levels](view-levels.md)).
 - **At create**, when its First after N views is 0. Then it does not call Google again: the Details read that made the place already is an observation, so it stamps `source_sync.lastGoogleUpdateAt` (`lastGoogleUpdateVia: create`) and writes the review snapshot from it. Only a failed stamp falls back to a real Fast Update.

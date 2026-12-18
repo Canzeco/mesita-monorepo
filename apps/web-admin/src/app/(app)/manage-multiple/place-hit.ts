@@ -34,7 +34,7 @@ export type PlaceHit = {
   //    projected) in admin-places-search, except Enriching which is
   //    content_state generating (MESITA-453 whole-pipeline). Disabled is
   //    `!listed`: the operator's off switch.
-  /** Google Place ID spine — used to match a Mesita Search paste. */
+  /** Google Place ID spine — what every Multiple Places write goes by. */
   google_place_id: string | null;
   /** google_place_id present — the identity spine every run starts from. */
   seeded: boolean;

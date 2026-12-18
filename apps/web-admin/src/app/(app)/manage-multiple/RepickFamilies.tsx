@@ -7,9 +7,13 @@
 // through the RPC that keeps an undo row per place.
 
 import { RefreshCw } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, ConfirmDialog, Notice, SectionCard } from "@/components/admin-ui";
 import { repickFamilies, type RepickReply, type RepickRow } from "./actions";
+
+/** Where the run's card shows: an empty box the layout puts above the list. */
+export const REPICK_SLOT_ID = "repick-families";
 
 const RESUME_KEY = "mesita.repickFamilies.resume";
 
@@ -125,7 +129,8 @@ function familyDeltas(rows: RepickRow[]): [string, number, number][] {
     .sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]) || a[0].localeCompare(b[0]));
 }
 
-export function RepickFamiliesCard() {
+/** The band's button, and the card a run (or one left half done) reports in. */
+export function RepickFamilies() {
   const resume = useSyncExternalStore(subscribe, snapshotResume, () => null);
   const [dry, setDry] = useState<RepickReply | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -250,66 +255,75 @@ export function RepickFamiliesCard() {
   const deltas = familyDeltas(rows);
   const toProcess = dry?.counts.to_process ?? 0;
 
+  const canResume = resume !== null && !busy;
+  const card =
+    canResume || error !== null || progress !== null || rows.length > 0 ? (
+      <SectionCard
+        icon={<RefreshCw />}
+        title="Re-pick families"
+        subtitle="Lists a person edited are never touched; each change keeps an undo row."
+      >
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {canResume ? (
+            <Button tone="secondary" onClick={() => run(resume, resume.total)}>
+              Resume run ({resume.done} done)
+            </Button>
+          ) : null}
+          {failed.length > 0 && !busy ? (
+            <Button tone="secondary" onClick={retryFailed}>
+              Retry {failed.length} failed
+            </Button>
+          ) : null}
+        </div>
+
+        {error ? <Notice className="mt-3">{error}</Notice> : null}
+
+        {progress ? (
+          <p className="text-muted-foreground mt-3 text-sm tabular-nums">
+            {progress.done} of {progress.total} places
+          </p>
+        ) : null}
+
+        {Object.keys(counts).length > 0 ? (
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {Object.entries(counts).sort().map(([k, n]) => (
+              <li key={k} className="flex justify-between py-1.5">
+                <span>{label(k)}</span>
+                <span className="tabular-nums">{n}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {deltas.length > 0 ? (
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {deltas.map(([f, b, a]) => (
+              <li key={f} className="flex justify-between py-1.5">
+                <span>{f}</span>
+                <span className="tabular-nums">{b} → {a}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {rows.some((r) => r.reason === "category_disabled") ? (
+          <ul className="text-muted-foreground mt-3 text-sm">
+            {rows.filter((r) => r.reason === "category_disabled").map((r) => (
+              <li key={r.place_id}>{r.name} — {r.main_category ?? "no category"}</li>
+            ))}
+          </ul>
+        ) : null}
+      </SectionCard>
+    ) : null;
+  // Only a browser has a card to show, so the slot is always there by then.
+  const slot = card ? document.getElementById(REPICK_SLOT_ID) : null;
+
   return (
-    <SectionCard
-      icon={<RefreshCw />}
-      title="Re-pick families"
-      subtitle="Runs the careful family prompt on every place, five at a time. Lists a person edited are never touched; each change keeps an undo row."
-    >
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={dryRun} pending={busy && !progress} disabled={busy}>
-          Re-pick families
-        </Button>
-        {resume && !busy ? (
-          <Button tone="secondary" onClick={() => run(resume, resume.total)}>
-            Resume run ({resume.done} done)
-          </Button>
-        ) : null}
-        {failed.length > 0 && !busy ? (
-          <Button tone="secondary" onClick={retryFailed}>
-            Retry {failed.length} failed
-          </Button>
-        ) : null}
-      </div>
-
-      {error ? <Notice className="mt-3">{error}</Notice> : null}
-
-      {progress ? (
-        <p className="text-muted-foreground mt-3 text-sm tabular-nums">
-          {progress.done} of {progress.total} places
-        </p>
-      ) : null}
-
-      {Object.keys(counts).length > 0 ? (
-        <ul className="mt-3 divide-y divide-border text-sm">
-          {Object.entries(counts).sort().map(([k, n]) => (
-            <li key={k} className="flex justify-between py-1.5">
-              <span>{label(k)}</span>
-              <span className="tabular-nums">{n}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {deltas.length > 0 ? (
-        <ul className="mt-3 divide-y divide-border text-sm">
-          {deltas.map(([f, b, a]) => (
-            <li key={f} className="flex justify-between py-1.5">
-              <span>{f}</span>
-              <span className="tabular-nums">{b} → {a}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {rows.some((r) => r.reason === "category_disabled") ? (
-        <ul className="text-muted-foreground mt-3 text-sm">
-          {rows.filter((r) => r.reason === "category_disabled").map((r) => (
-            <li key={r.place_id}>{r.name} — {r.main_category ?? "no category"}</li>
-          ))}
-        </ul>
-      ) : null}
-
+    <>
+      <Button tone="secondary" onClick={dryRun} pending={busy} disabled={busy}>
+        Re-pick families
+      </Button>
+      {card && slot ? createPortal(card, slot) : null}
       <ConfirmDialog
         open={confirming}
         busy={busy}
@@ -335,6 +349,6 @@ export function RepickFamiliesCard() {
         }}
         onCancel={() => setConfirming(false)}
       />
-    </SectionCard>
+    </>
   );
 }

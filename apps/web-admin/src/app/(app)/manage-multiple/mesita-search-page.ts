@@ -1,4 +1,4 @@
-// One page of Mesita Search's table (MESITA-3942). The catalog is loaded in
+// One page of Multiple Places' list (MESITA-3942). The catalog is loaded in
 // full; the table shows it 50 rows at a time so 2,000 places never render
 // at once.
 
