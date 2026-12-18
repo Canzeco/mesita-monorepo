@@ -13,7 +13,7 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 - **Big** is the default pick on the Offers page and the voucher a place card previews. A charge holding a Big asks the bank for 3-D Secure (`threeDSecureFor` in `_shared/wallet/voucher-card-gates.ts`). A guest who wants more buys again.
 - **The keys keep older amounts in their names** (a renamed key resets live configuration). Every surface reads the size and price from the catalog, never the number in a key's name (`VOUCHER_SIZES` in `_shared/wallet/money.ts`).
 - **No fixed bonus sits above the bid floor** (20%, [Bids](../bids/README.md)): buying at once never pays more than waiting on a bid.
-- **The place's credit line caps the total.** Each voucher draws its face value on the place's lines; when the cheapest no longer fits, the place reads "Sold out" ([Credit lines › Capacity](../credit-lines/capacity.md)).
+- **The place's balance limit caps the total.** Each voucher draws its face value on it; when the cheapest no longer fits, the place reads "Sold out" ([Balance limit › Capacity](../credit-lines/capacity.md)).
 - **Currencies.** Vouchers sell in MXN, USD and CAD only (`VOUCHER_CURRENCY_LIST`), each place in its own currency. A place in another currency sells none.
 
 ## Where the numbers live

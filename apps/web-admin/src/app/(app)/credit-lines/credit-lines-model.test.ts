@@ -6,36 +6,22 @@ vi.mock("./actions", () => ({
   listCreditLines: vi.fn(),
 }));
 
-import { answersOf, decisionLog, earlierLines, logText, noteRefusal } from "./credit-lines-model";
+import { approveBlock, asks, decisionLog, earlierLines, logText, noteRefusal } from "./credit-lines-model";
+import type { AdminCreditLine } from "./actions";
 
-// The row reads what the request stored (MESITA-5648). A line sent without a
-// questionnaire stores null, and a stored value of another shape must not
-// crash the page Pato decides from.
-describe("answersOf", () => {
-  it("reads null, a non-array and an empty list as no answers", () => {
-    expect(answersOf(null, "MXN")).toBeNull();
-    expect(answersOf(undefined, "MXN")).toBeNull();
-    expect(answersOf({ legal_name: "X" }, "MXN")).toBeNull();
-    expect(answersOf([], "MXN")).toBeNull();
-    expect(answersOf([null, "x", { key: "k" }], "MXN")).toBeNull();
+// Money (MESITA-7407): a request names the new total, and Stripe never blocks an
+// approval (the limit waits for it), while a changed currency does.
+describe("what Pato approves", () => {
+  it("reads the new total and the limit it grows from", () => {
+    const l = { usd_cents: 1_000_000, raises_from_usd_cents: 100_000, local_cents: 16_200_000, currency: "MXN" };
+    expect(asks(l)).toBe("US$1,000 → US$10,000");
+    expect(asks({ ...l, raises_from_usd_cents: 0 })).toBe("US$10,000");
+    expect(asks({ ...l, usd_cents: null })).toBe("MX$162,000");
   });
-
-  it("reads each answer under the label it was asked with", () => {
-    expect(answersOf([
-      { key: "legal_name", label: "Legal name of the business", value: "Tacos SA", display: "Tacos SA" },
-      { key: "monthly_sales", label: "Average monthly sales", value: "100k_500k", display: "MX$100,000 to MX$500,000" },
-      { key: "issues_invoices", label: "Does the business issue invoices (CFDI)?", value: true, display: "Yes" },
-    ], "MXN")).toEqual([
-      { key: "legal_name", label: "Legal name of the business", answer: "Tacos SA" },
-      { key: "monthly_sales", label: "Average monthly sales", answer: "MX$100,000 to MX$500,000" },
-      { key: "issues_invoices", label: "Does the business issue invoices (CFDI)?", answer: "Yes" },
-    ]);
-  });
-
-  it("shows the average bill with the line's currency", () => {
-    const bill = { key: "average_bill", label: "Average bill per table", value: 1350, display: "1350" };
-    expect(answersOf([bill], "MXN")?.[0].answer).toBe("MX$1,350");
-    expect(answersOf([bill], "usd")?.[0].answer).toBe("US$1,350");
+  it("lets an approval through before Stripe, never in another currency", () => {
+    const l = { currency: "MXN", place_currency: "MXN", stripe_charging: false } as AdminCreditLine;
+    expect(approveBlock(l)).toBeNull();
+    expect(approveBlock({ ...l, place_currency: "USD" })).toMatch(/currency/);
   });
 });
 
@@ -53,11 +39,6 @@ describe("noteRefusal", () => {
 
   it("asks nothing of an approve", () => {
     expect(noteRefusal("approve", "")).toBeNull();
-  });
-
-  it("keeps End as it was: a note, in its own words", () => {
-    expect(noteRefusal("end", " ")).toBe("Write a note saying why the line ends.");
-    expect(noteRefusal("end", "Paid off.")).toBeNull();
   });
 });
 

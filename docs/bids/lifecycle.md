@@ -97,7 +97,7 @@ The steps of an Accept and the 2-minute limit: [Accepting a bid and the charge](
 | The card is refused at Accept | Failed, closed for every place | "A place accepted, but your card was declined. Nothing was charged." + push + **Send it again** with the card list open | "The guest's card was declined. This bid is closed." |
 | The place's own Stripe refuses | Back to Live for every place | Nothing changes | "Finish connecting Stripe before accepting bids." |
 | Mesita aborts before confirming | Back to Live | Nothing changes | "This Accept didn't go through and nothing was charged. The bid is still open: try again." |
-| The credit room cannot hold price + bonus | Accept refused; still Live | Nothing changes | "Your credit line has not enough credit available for this bid." |
+| The credit room cannot hold price + bonus | Accept refused; still Live | Nothing changes | "Your balance limit has no room for this bid right now." |
 | The place is closed, vouchers off or card payments off | Accept refused; still Live | Nothing changes | "This place can't accept bids right now." |
 | The bank answers "processing" | Stays `accepting`; the webhook, settle cron and minute cron finish it | Live + "A place is accepting your bid…" | "The guest's payment is still going through." |
 | The server dies mid-Accept | The settle cron frees it 2 to 7 minutes later, back to Live | Live + "A place is accepting your bid…", then Live | Pressing again: "This Accept didn't go through…" |

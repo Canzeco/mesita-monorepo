@@ -1,10 +1,10 @@
 # Money
 
-The money words. In one sentence: a guest prepays a place and holds **credits** there; the place owes those credits as meals, within a **limit** set by its **credit lines**; the guest spends them on a **bill** at the table. The ledger and its rules are in [Credits](../credits/README.md); each way to get or spend credit has its own folder, linked below.
+The money words. In one sentence: a guest prepays a place and holds **credits** there; the place owes those credits as meals, within its **balance limit**; the guest spends them on a **bill** at the table. The ledger and its rules are in [Credits](../credits/README.md); each way to get or spend credit has its own folder, linked below.
 
 ## What the guest holds
 
-- **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "credit line" is the place's.
+- **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "balance limit" is the place's.
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
 - **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab the section reads **Credits**.
 - **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after a voucher is paid, 1 hour after a bid is, and reads Pending until then.
@@ -25,10 +25,10 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 
 ## The place's side
 
-- **Commerce** — the module and its page in Mesita Business (was Payments until 2026-12-15; the address and the code still say `payments`): the place's own Stripe Connect account, the Commerce account and its credit lines, and the offers. The place is the merchant of record. [Stripe Connect](../stripe-connect/README.md).
-- **Onboard** — the steps Commerce shows until the place can sell: Stripe, then the Commerce account, which brings its first credit line. It has no page of its own (`/onboard` leads to Commerce).
-- **Commerce account** — what lets a place sell credit: an owner signs its terms, the credits agreement with Mesita, once, before connecting Stripe. It brings US\$10,000 of credit for that place, and holds the credit lines and the credit guests hold. A place has one open at a time and keeps the ended ones. Code keeps `loyalty_cards_contracts` and `business-loyalty-cards-contract-sign`. [Commerce accounts](../credit-lines/commerce-accounts.md).
-- **credit line** — the most credit (face value) a place may owe its guests through that line. The first one, US\$10,000, comes with the Commerce account, fixed in pesos the day it is signed. Asking for more is switched off. States **Pending · Live · Rejected · Withdrawn · Ended**. **Grant credit line** is Mesita's manual path.
+- **Commerce** — the module and its page in Mesita Business (was Payments until 2026-12-15; the address and the code still say `payments`): the place's own Stripe Connect account, the Commerce account and its balance limit, and the offers. The place is the merchant of record. [Stripe Connect](../stripe-connect/README.md).
+- **Onboard** — the steps Commerce shows until the place can sell: accept the terms, connect Stripe, request a balance limit, Mesita approves. It has no page of its own (`/onboard` leads to Commerce).
+- **Commerce account** — what lets a place sell credit: an owner signs its terms, the credits agreement with Mesita, once, before connecting Stripe. It holds the balance limit and the credit guests hold. A place has one open at a time and keeps the ended ones. Code keeps `loyalty_cards_contracts` and `business-loyalty-cards-contract-sign`. [Commerce accounts](../credit-lines/commerce-accounts.md).
+- **balance limit** — the most prepaid balance (face value) a place's guests can hold there at one moment; it frees up as they spend. The owner requests US\$1,000 or US\$10,000, later up to US\$100,000, and Mesita approves it on Admin › **Approvals**. It only grows while the Commerce account is open. States **Waiting · Approved · Live · Rejected · Withdrawn · Ended**. Never "credit", "credit line" or "prepayment limit" to a place; code keeps `credit_line`. [Balance limit](../credit-lines/README.md).
 - **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; the **limit** is the sum of its live lines; available is limit minus outstanding. Credit sold draws on the oldest line first; credit spent repays the oldest line first.
 - **Activity** — Mesita Business's record of the place (code and function names say monitor) ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
 - **Mesita's fee** — 5% of a voucher's price and of a card bill's card part; 10% of what the guest pays on an accepted bid; all charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).

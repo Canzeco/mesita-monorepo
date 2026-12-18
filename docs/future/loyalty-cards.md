@@ -100,7 +100,7 @@ When places already sell vouchers and ask for something to hand to their own gue
 - **A balance belongs to one person.** If the guest later downloads Mesita, the card's credits must already be there. That means the same account, matched by phone number.
 - **What counts as a visit?** A paid bill is the only proof Mesita has today.
 - **How many visits, and how many credits?** Does the restaurant choose, or does Mesita fix it as it does with vouchers? The example of $1,000 for $1,200 is not one of today's two vouchers.
-- **Who pays for rewards earned by actions?** The plan says credits at the place, so the place does. They then count against its [credit line](../credit-lines/README.md), like every credit.
+- **Who pays for rewards earned by actions?** The plan says credits at the place, so the place does. They then count against its [balance limit](../credit-lines/README.md), like every credit.
 - **Does a place need a Commerce account** to hand out cards that only reward visits?
 - **What brand material** does the page need, and who uploads it?
 

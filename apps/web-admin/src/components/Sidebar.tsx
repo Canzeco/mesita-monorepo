@@ -30,7 +30,7 @@ import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
 type SidebarProps = {
   onNavigate?: () => void;
-  /** Credit lines' pending badge. AppShell reads it once per navigation
+  /** Approvals' pending badge. AppShell reads it once per navigation
    *  (useRailBadges) and hands the same value to both rail copies, so
    *  the always-mounted drawer does not double the request (MESITA-6013). */
   creditBadge?: string | null;
@@ -87,7 +87,7 @@ export const SETTINGS_NAV: NavItem[] = [
 export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_BUSINESS];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
-// a credit line or due to be stopped or closed, what guests and places report
+// a balance limit or due to be stopped or closed, what guests and places report
 // (MESITA-7148), each with a badge, then what got stuck (MESITA-7412).
 export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT, ISSUES_PARENT];
 

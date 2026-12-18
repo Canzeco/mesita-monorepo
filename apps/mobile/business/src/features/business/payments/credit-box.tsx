@@ -11,7 +11,6 @@ import { markDecisionSeen, signContract, withdrawLine, type LoyaltyCardsContract
 import { creditLineCase, fullDay, headline, money, type CreditLineCatalog, type CreditLineView } from "./credit";
 import { Bar, LinesTable } from "./credit-lines";
 import { AccountRow } from "./account-row";
-import type { StepStatus } from "./onboarding";
 import { attempt } from "./rules";
 import { Pill } from "../components/pill";
 
@@ -85,7 +84,7 @@ export function CreditBox({
   const rowCase = creditLineCase({ limit, lines, catalog, currency, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
   // business.mesita.ai's own page, where the request is sent.
-  const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/commerce/account`);
+  const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup`);
 
   async function agree() {
     setSigning(true);

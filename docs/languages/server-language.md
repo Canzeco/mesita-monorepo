@@ -49,7 +49,6 @@ A read never refuses on this copy: a missing, empty or malformed line reads its 
 
 Each of these keeps its own words beside its code, in both languages unless noted, and picks the language its own way:
 
-- **The credit request questionnaire** (`_shared/business/credit-questionnaire.ts`): the questions, hints and refusals an owner reads when asking for a credit line. The console sends its language in the request body as `lang`; `questionnaireLanguage` reads it (`es-*` is `es-MX`, else English). Answers are stored in English and matched by key, so a stored request replays in any language. See [Credit lines](../credit-lines/request-a-credit-line.md).
 - **The credit-line decision email** (`CREDIT_LINE_EMAIL_TEXTS` in `_shared/admin/credit-line-notify.ts`) and **the team invite** (`_shared/business/invite-email.ts`): neither stores a language, so each follows the place's currency: MXN reads `es-MX`, anything else English.
 - **The debt Checkout's lines** (`_shared/business/commerce-debt.ts`): the names of the debt, the card fee and the late charge on Stripe's page, in the `lang` the console sends.
 - **The claim call** (`_shared/business/place-call-code.ts`): the code is spoken in Spanish (`es-MX`, voice Polly.Mia) to a Mexican number (+52) and in English otherwise.

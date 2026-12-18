@@ -6,7 +6,7 @@
 // stale on this page, while another admin's save does (409, reload).
 // Only what can change has a box (MESITA-7271): Small and Big, which sell
 // (Medium is off sale and follows them on the server), the price to add a
-// place and Premier. Mesita's fee and the credit line sizes are fixed in code.
+// place and Premier. Mesita's fee and the balance limit sizes are fixed in code.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";

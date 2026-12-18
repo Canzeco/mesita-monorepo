@@ -1,11 +1,11 @@
-// Credit lines › a line's details (split from CreditLinesClient.tsx,
-// MESITA-7024): the risk signals, then the earlier lines (a request) or the
-// decisions (a decided line), then the questionnaire answers. Read only.
+// Approvals › a request's details (MESITA-7024): the risk signals, then the
+// limits the place got before (a request) or the decisions (a decided one).
+// Read only.
 
 import { Chip, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import type { AdminCreditLine } from "./actions";
-import { ageDays, answersOf, decisionLog, earlierLines, logText, pct } from "./credit-lines-model";
+import { ageDays, decisionLog, earlierLines, logText, pct } from "./credit-lines-model";
 
 
 const group = (title: string, children: React.ReactNode) => (
@@ -14,27 +14,6 @@ const group = (title: string, children: React.ReactNode) => (
     {children}
   </div>
 );
-
-// Read only: nothing here edits an answer, and the table refuses an edit
-// anyway (trigger place_credit_lines_guard).
-const answers = (l: AdminCreditLine) => {
-  const list = answersOf(l.questionnaire, l.currency);
-  return group(
-    "Questionnaire answers",
-    list ? (
-      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-        {list.map((a) => (
-          <div key={a.key} className="min-w-0">
-            <dt className="text-muted-foreground">{a.label}</dt>
-            <dd className="break-words">{a.answer}</dd>
-          </div>
-        ))}
-      </dl>
-    ) : (
-      <p className="text-muted-foreground mt-1">No answers</p>
-    ),
-  );
-};
 
 const decisions = (l: AdminCreditLine) => {
   const log = decisionLog(l);
@@ -52,19 +31,19 @@ const decisions = (l: AdminCreditLine) => {
   );
 };
 
-// What Pato decides a new request with: each line the place already had,
-// and what it holds now (place_credit_line_chain, per live line), then
-// what no live line holds (MESITA-5906): the Used column plus that row is
-// the place's outstanding. A granted or carried-over line has no US$ size.
+// What Pato decides a new request with: each limit the place already got and
+// what it holds now (place_credit_line_chain, per live row), then what no live
+// row holds (MESITA-5906): the Used column plus that row is the place's
+// outstanding. A granted or carried-over one has no US$ size.
 const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   const list = earlierLines(lines, l);
   const size = (x: AdminCreditLine) => (x.usd_cents === null ? "—" : money(x.usd_cents, "USD"));
   const unlined = l.unlined_cents ?? 0;
-  const unlinedText = "Held by no live line (an ended line's balance)";
+  const unlinedText = "Held by no live limit (an ended account's balance)";
   const state = (x: AdminCreditLine) =>
     x.ended_at ? <Chip>{`Ended ${formatShortDate(x.ended_at)}`}</Chip> : <Chip tone="success">Live</Chip>;
   return group(
-    "Earlier lines",
+    "Limits before this one",
     list.length === 0 ? (
       <p className="text-muted-foreground mt-1">First request</p>
     ) : (
@@ -92,7 +71,7 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
             <THead>
               <Tr>
                 <Th numeric>Size</Th>
-                <Th numeric>Local limit</Th>
+                <Th numeric>Added</Th>
                 <Th>Approved on</Th>
                 <Th numeric>Used</Th>
                 <Th numeric>Remaining</Th>
@@ -126,16 +105,14 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   );
 };
 
-// The risk signals, then the earlier lines (a request) or the decisions (a
-// decided line), then the answers.
 export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   const signals: [string, string][] = [
     ["Account age", ageDays(l.place_created_at)],
     ["Voucher sales, 30 days", money(l.sales_30d_cents, l.place_currency)],
     ["Refunds · disputes, 90 days", `${l.refunds_90d} · ${l.disputes_90d}`],
-    ["Fee disclosed", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} at signing`],
+    ["Fee range shown", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} on the request`],
     ["Terms", l.terms_version],
-    ["Signed by", l.signed_by_email ?? "—"],
+    ["Requested by", l.signed_by_email ?? "—"],,
   ];
   return (
     <>
@@ -150,7 +127,6 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
       </dl>
       {guarantors(l)}
       {l.status === "pending" ? earlier(l, lines) : decisions(l)}
-      {answers(l)}
     </>
   );
 };

@@ -3,20 +3,19 @@ import { listCreditLines } from "./actions";
 import { CreditLinesClient } from "./CreditLinesClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
-// PLACES › CREDIT LINES (MESITA-5409, Pato 2026-12-01). A place's limit is
-// the sum of the credit lines it signed and Mesita approved. Pending first,
-// then live and History; "All places" lists every place with a Stripe
-// account and its limit (it replaces Offers › Credits Limit).
+// REVISIONS › APPROVALS (MESITA-5409, MESITA-7407). Requests first: what owners
+// ask for, then what is live, then History. "All places" lists every place with
+// a Stripe account and its limit.
 export const dynamic = "force-dynamic";
 
 export default async function CreditLinesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [res, { tab }] = await Promise.all([listCreditLines(), searchParams]);
   return (
     <ConfigPageLayout
-        title="Activations"
-        description="An owner signs, connects Stripe, then asks to activate. Each request arrives here. Approve it and the place can sell credit, up to the sum of its credit lines."
+        title="Approvals"
+        description="Places ask here for the most prepaid balance their guests can hold at once. Approve a request and it goes live as soon as the place's Stripe account takes payments."
     >
-      <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" ? tab : "lines"} />
+      <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" ? tab : "requests"} />
       <FaqCard folded items={PAGE_FAQS.commerce} />
     </ConfigPageLayout>
   );

@@ -22,7 +22,7 @@ export const PAGE_FAQS = {
     qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows only the one state it is in."),
   ],
   commerces: [
-    qa("What is a Commerce account?", "What lets a place sell credit on Mesita: its signed agreement, its credit lines, and the credit guests hold there. The place itself is never replaced; its Commerce account can be."),
+    qa("What is a Commerce account?", "What lets a place sell prepaid balance on Mesita: its accepted terms, its balance limit, and the prepaid balance guests hold there. The place itself is never replaced; its Commerce account can be."),
     qa("How many can a place have?", "One open at a time. When one ends it stays here as history, and the place may open another."),
     qa("Can I change one here?", "No. This page only lists them. Approving, ending or opening one happens under Revisions."),
   ],
@@ -67,9 +67,10 @@ export const PAGE_FAQS = {
     qa("What if the place already has an owner?", "Approving makes the new person an editor, not a second owner."),
   ],
   commerce: [
-    qa("What is a credit line?", "The most credit a place may owe its guests through that line. A place's limit is the sum of its live lines."),
-    qa("When does a line go live?", "Once you approve it and the owner accepts it. Its amount is fixed in the place's currency that day."),
-    qa("What does ending a line do?", "The limit drops at once. Credit guests already hold stays theirs."),
+    qa("What is a balance limit?", "The most prepaid balance a place's guests can hold at one moment. It frees up as they spend it."),
+    qa("When does a limit go live?", "When you approved it and the place's Stripe account takes payments, whichever is last. The amount is converted to the place's currency at that day's rate."),
+    qa("Can a limit go down?", "No. It only grows while the Commerce account is open. To slow a place down, switch its sales off under All places."),
+    qa("What happens when I reject a request?", "The place reads your reason and can ask again. The limit it already has stays."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
   ],
   reports: [

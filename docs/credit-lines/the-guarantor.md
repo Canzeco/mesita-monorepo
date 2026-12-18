@@ -10,10 +10,9 @@ The requirement travels with the text. Each row of `credit_account_terms` has `r
 
 While the guarantor has not signed, the database refuses, whoever asks:
 
-- the US$10,000 line the owner's signature brings: the signature is saved and the line waits; once the guarantor has signed, the owner presses **Read and accept** again and it opens;
-- approving a request or granting a line (Admin), and accepting an approved one (the owner): `needs_guarantor`, 409;
-- any line going live (trigger `place_credit_lines_need_guarantor`);
-- selling new credit, if the place already had live lines: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-commerce-account.md#a-new-owner)). Credit guests already hold works.
+- approving a balance limit or granting one (Admin): `needs_guarantor`, 409. The owner can still ask;
+- any limit going live (trigger `place_credit_lines_need_guarantor`);
+- selling new credit, if the place already had a live limit: vouchers and bids pause, as they do for a new owner ([A new owner](sign-the-commerce-account.md#a-new-owner)). Credit guests already hold works.
 
 ## The owner's side
 
@@ -44,7 +43,7 @@ The phone must be proved by a code. An account that came in with Google or Apple
 
 `commerce_guarantors`, one row per owner's signature (`contract_id`), holds the guarantor's Mesita account, legal name, verified phone, email if given, the version and SHA-256 of the text, the time, the IP address and the device. Nothing signed can be changed or deleted. Only Edge Functions read it. **No ID number and no ID photo is asked for or stored**.
 
-Staff see all of it in a line's Details on Admin › Activations ([Staff decide a request](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
+Staff see all of it in a request's Details on Admin › Approvals ([Approvals](staff-decision.md)). `internal.commerce_guarantors_evidence` is the same list. The [case file](collection.md#the-case-file) of an ended account carries the signature that stood when it ended.
 
 ## When it is needed again
 

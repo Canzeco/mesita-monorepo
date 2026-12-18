@@ -1,6 +1,6 @@
 "use client";
 
-// Credit lines › All places (split from CreditLinesClient.tsx, MESITA-7024):
+// Approvals › All places (split from CreditLinesClient.tsx, MESITA-7024):
 // every place with a Stripe account and its limit, Mesita's two switches per
 // place (PlaceActions.tsx), Close place, its Commerce account's end
 // (CommerceAccountCell.tsx), its collection (CollectionPanel.tsx) and the
@@ -78,7 +78,7 @@ export function AllPlacesTab({
   );
 
   return (
-    <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold (what it owes Mesita if it closes), Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured), Close place and its statement.">
+    <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its balance limit, the balance its guests hold (what it owes Mesita if it closes), Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; balance already sold stays honoured), Close place and its statement.">
       <div>
         {places.length === 0 ? (
           <EmptyState>No place has a Stripe account in this mode.</EmptyState>

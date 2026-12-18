@@ -129,7 +129,7 @@ export async function usdRate(
   const today = isoDate(now);
   if (quote === "USD") return { ok: true, quote, rate: "1.00000000", rate_date: today, source: "identity" };
   if (!fxSupported(quote)) {
-    return { ok: false, code: "currency_unsupported", status: 409, error: `Credit lines aren't available in ${quote} yet` };
+    return { ok: false, code: "currency_unsupported", status: 409, error: `Balance limits aren't available in ${quote} yet` };
   }
 
   let stored: FxRow | null;

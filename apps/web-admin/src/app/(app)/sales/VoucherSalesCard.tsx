@@ -136,7 +136,7 @@ function TicketPanel({ ticket }: { ticket: VoucherTicket }) {
           value={ticket.bonus_cents > 0 ? moneyLabel(ticket.bonus_cents, c) : "None"}
           note={ticket.bonus_available_at ? `Released ${formatDateTime(ticket.bonus_available_at)}` : undefined}
         />
-        <Line name="credit_line" label="Credit line drawn" value={moneyLabel(ticket.credit_line_cents, c)} />
+        <Line name="credit_line" label="Balance limit used" value={moneyLabel(ticket.credit_line_cents, c)} />
         <Line name="payment_method" label="Payment method" value={METHOD_NAME[ticket.payment_method] ?? ticket.payment_method} />
         {ticket.refunded_cents > 0 ? <Line name="refunded" label="Refunded" value={moneyLabel(ticket.refunded_cents, c)} /> : null}
       </dl>

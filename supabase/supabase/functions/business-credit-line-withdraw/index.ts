@@ -27,14 +27,14 @@ serveJson("business-credit-line-withdraw", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
-  if (!canManage(access.role)) return creditLineError("not_owner", "Only the owner can withdraw a credit line request");
+  if (!canManage(access.role)) return creditLineError("not_owner", "Only the owner can withdraw a balance limit request");
 
   const { data, error } = await withdrawCreditLine(admin, lineId, placeId, user.id);
   if (error) return json({ ok: false, error: `place_credit_lines: ${error.message}` }, 500);
   if ((data ?? []).length === 0) {
     const { data: row, error: readError } = await admin.from("place_credit_lines").select("status").eq("id", lineId).eq("place_id", placeId).maybeSingle();
     if (readError) return json({ ok: false, error: `place_credit_lines: ${readError.message}` }, 500);
-    if (!row) return creditLineError("not_found", "No such credit line");
+    if (!row) return creditLineError("not_found", "No such balance limit request");
     return creditLineError("not_pending", "That request is no longer waiting", { status: (row as { status: string }).status });
   }
   console.log("[business-credit-line-withdraw]", JSON.stringify({ place_id: placeId, line_id: lineId, by: user.id }));
