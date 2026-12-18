@@ -32,7 +32,7 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 - One run at a time: the whole card is locked until it ends.
 - Every write except Create first looks the places up again in one call, by exact Google Place ID.
 - One server action per run fires every Edge Function call at once (the browser runs server actions one at a time, so parallel work must live in one action). The actions are `manage-multiple/actions.ts`; the place row they list, `PlaceHit`, and its read are `place-hit.ts` beside it.
-- Each place then says what happened in its own row and its state is read again; the bar sums the run up and offers **Copy failed IDs**.
+- Each place then says how it went in its own row, in one word and why: **Success**, **Failed**, **Skipped**, **Started** (a rebuild, which ends later) or **Unknown** (the answer was lost: check before retrying); its state is read again; the bar sums the run up and offers **Copy failed IDs**.
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
 - Settings › Places › Creation links to `/manage-multiple`; `?find=` is no longer read.
 
