@@ -507,7 +507,7 @@ export function SearchClient({
     // DISCOVER. Below md (MESITA-6686) the map fills the page; the bar and
     // the city button float over its top, the place carousel over its foot.
     // From md (MESITA-6690, the canvas's board A4) the map sits between the
-    // side menu and a 340px places column; the bar and the city chips float
+    // side menu and a 400px places column; the bar and the city chips float
     // over its top. A place opens as the modal (MESITA-6563).
     <div
       className="relative flex min-h-0 flex-1 flex-col"
@@ -635,7 +635,7 @@ export function SearchClient({
         {wide && (
           <aside
             aria-label={t("guest.search.listLabel")}
-            className="border-hairline flex min-h-0 w-[340px] shrink-0 flex-col border-l bg-[#dcdcdc]"
+            className="border-hairline flex min-h-0 w-[400px] shrink-0 flex-col border-l bg-[#dcdcdc]"
             data-search-places-column
           >
             {memoPanel}
