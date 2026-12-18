@@ -78,12 +78,24 @@ type AtlasConfigResponse = {
 /** One model Mesita runs, as admin-config-get reads it (MESITA-7327). */
 export type ModelRow = { job: string; model: string; set: "stored" | "code" };
 
-type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[]; modelsMeta?: ModelRow[] };
+type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[]; modelsMeta?: ModelRow[]; runSpend?: RunSpend | { error: string } };
 
 type GetSettingsResult = ActionResult<{ data: SettingsResponse }>;
 
-export async function getAtlasSettings(): Promise<GetSettingsResult> {
-  const r = await efInvoke<SettingsResponse>("admin-config-get", {});
+/** What the last 30 days of builds cost, as Render recorded it (MESITA-7329). */
+export type RunSpend = {
+  days: number;
+  runs: number;
+  succeeded: number;
+  totalUsd: number;
+  avgSucceededUsd: number | null;
+  byTrigger: { trigger: string; runs: number; totalUsd: number }[];
+  partial: boolean;
+};
+
+/** `withRunSpend` is the Cost page's: the other pages never pay for that read. */
+export async function getAtlasSettings(withRunSpend = false): Promise<GetSettingsResult> {
+  const r = await efInvoke<SettingsResponse>("admin-config-get", withRunSpend ? { runSpend: true } : {});
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };
 }

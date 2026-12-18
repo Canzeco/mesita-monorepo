@@ -141,3 +141,55 @@ export async function getPurgeStatus(): Promise<ActionResult<{ status: PurgeStat
     },
   };
 }
+
+// ─── One-off jobs (MESITA-7329) ───────────────────────────────
+// Two jobs that needed a terminal: each is one call to the admin function
+// that already existed. Both are safe to press again.
+
+type PmDomainsResponse = {
+  livemode?: boolean;
+  accounts?: { apple_pay?: boolean; google_pay?: boolean; error?: string }[];
+  done?: boolean;
+  next_after?: string;
+};
+
+export type PmDomainsSlice = { livemode: boolean; accounts: number; failed: number; done: boolean; nextAfter: string | null };
+
+/** One slice of the Apple Pay and Google Pay domain registration; the page
+ *  sends `nextAfter` back until `done`. */
+export async function registerPayDomains(after: string | null): Promise<ActionResult<{ slice: PmDomainsSlice }>> {
+  const r = await efInvoke<PmDomainsResponse>("admin-pm-domains-register", after ? { after } : {});
+  if (!r.ok) return { ok: false, error: r.error };
+  const accounts = r.data.accounts ?? [];
+  return {
+    ok: true,
+    slice: {
+      livemode: r.data.livemode === true,
+      accounts: accounts.length,
+      failed: accounts.filter((a) => a.error || !a.apple_pay || !a.google_pay).length,
+      done: r.data.done !== false,
+      nextAfter: typeof r.data.next_after === "string" ? r.data.next_after : null,
+    },
+  };
+}
+
+type VisitingHoursResponse = { built?: { google?: number; model?: number }; failed?: number; none?: number; remaining?: number };
+
+export type VisitingHoursBatch = { google: number; model: number; failed: number; none: number; remaining: number };
+
+/** Builds Visiting hours for up to 20 ready places that have none. */
+export async function buildVisitingHours(): Promise<ActionResult<{ batch: VisitingHoursBatch }>> {
+  const r = await efInvoke<VisitingHoursResponse>("admin-visiting-hours-build", { limit: 20 });
+  if (!r.ok) return { ok: false, error: r.error };
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return {
+    ok: true,
+    batch: {
+      google: n(r.data.built?.google),
+      model: n(r.data.built?.model),
+      failed: n(r.data.failed),
+      none: n(r.data.none),
+      remaining: n(r.data.remaining),
+    },
+  };
+}

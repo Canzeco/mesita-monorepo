@@ -50,11 +50,21 @@ const FAST_LINES: CostLine[] = [
   { vendor: "Google", what: "Time Zone", count: 1, usd: 0.005 },
 ];
 
+/** Foursquare Places API, first paid tier: a Pro call (the search) and a
+ *  Premium call (details with popularity). The first 10,000 Pro calls a month
+ *  are free. https://foursquare.com/pricing/ (read 2026-12-17). */
+export const FOURSQUARE_PRO_USD = 0.015;
+export const FOURSQUARE_PREMIUM_USD = 0.01875;
+/** OpenAI text-embedding-3-small, US$0.02 per million tokens: one Semantic
+ *  Summary is a few hundred tokens. */
+const EMBEDDING_USD = 0.00001;
+
 const DEEP_UPDATE_LINES: CostLine[] = [
   { vendor: "Google", what: "Place Details, Enterprise (rating and review count)", count: 1, usd: 0.02 },
   { vendor: "Apify", what: "Google Maps, place + details + 100 reviews", count: 1, usd: 0.056 },
   { vendor: "Apify", what: "Instagram profile", count: 1, usd: 0.0026 },
   { vendor: "Apify", what: "Facebook page", count: 1, usd: FACEBOOK_PAGE_USD },
+  { vendor: "Foursquare", what: "Place details with popularity, Premium", count: 1, usd: FOURSQUARE_PREMIUM_USD },
 ];
 
 const ENRICH_LINES: CostLine[] = [
@@ -70,6 +80,7 @@ const ENRICH_LINES: CostLine[] = [
   { vendor: "Firecrawl", what: "Website scrape", count: 1, usd: FIRECRAWL_SCRAPE_USD },
   { vendor: "Perplexity", what: "Agent, Scout and Resolver, fallback rate", count: 2, usd: 2 * PERPLEXITY_AGENT_USD },
   { vendor: "OpenAI", what: "Vision, ranking, synthesis", count: 1, usd: 0.0036 },
+  { vendor: "OpenAI", what: "Embedding of the Semantic Summary", count: 1, usd: EMBEDDING_USD },
 ];
 
 /** Create runs the whole pipeline (MESITA-6926): the build's lines, plus the
@@ -77,6 +88,8 @@ const ENRICH_LINES: CostLine[] = [
 const CREATE_LINES: CostLine[] = [
   ...ENRICH_LINES,
   { vendor: "OpenAI", what: "Door prompt, gpt-6-luna", count: 1, usd: 0.002 },
+  { vendor: "Foursquare", what: "Place search, Pro", count: 1, usd: FOURSQUARE_PRO_USD },
+  { vendor: "Foursquare", what: "Place details with popularity, Premium", count: 1, usd: FOURSQUARE_PREMIUM_USD },
 ];
 
 export const COST_JOBS: CostJob[] = [
@@ -85,6 +98,7 @@ export const COST_JOBS: CostJob[] = [
     group: "fixed",
     title: "Create",
     when: "Once per new Google place. It runs the whole pipeline: a basic profile first, then the full build.",
+    note: "Foursquare gives the first 10,000 Pro calls a month free, so the search line is US$0 until then.",
     lines: CREATE_LINES,
   },
   {
@@ -100,7 +114,7 @@ export const COST_JOBS: CostJob[] = [
     group: "variable",
     title: "Deep Update",
     when: "Reviews and follower counts. This is not Rebuild.",
-    note: "About US$0.076 when the place has neither Instagram nor Facebook.",
+    note: "About US$0.095 when the place has neither Instagram nor Facebook. Visiting hours ride on the same Google Maps run at no extra charge; a place Google has no histogram for gets one small Enricher-model call instead.",
     lines: DEEP_UPDATE_LINES,
   },
   {

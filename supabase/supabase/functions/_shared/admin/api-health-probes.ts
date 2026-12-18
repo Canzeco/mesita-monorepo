@@ -5,6 +5,7 @@ import { renderWorkspaceName } from "./api-health-render-owners.ts";
 import { inactiveAccountLine, twilioFailureDetail } from "./api-health-twilio-failure.ts";
 import { postCallWebhookProbe } from "./api-health-post-call-webhook.ts";
 import { moneyLabel } from "../core/money-label.ts";
+import { paymentsLivemode, paymentsStripeKey } from "../integrations/stripe/stripe.ts";
 import {
   errorLine,
   firstKey,
@@ -469,6 +470,105 @@ export const PROBES: ProbeSpec[] = [
           return name ? `Key accepted. Workspace: ${name}.` : "Key accepted.";
         },
       };
+    },
+  },
+  // ── MESITA-7329: the four providers Ping did not ask ────────────────────
+  {
+    id: "stripe",
+    label: "Stripe",
+    impact: "Every payment: Buy Credits, Pay Bill, Add a place and Premier. A rejected key means nobody can pay",
+    envKeys: ["STRIPE_SECRET_KEY_LIVE", "STRIPE_SECRET_KEY_TEST"],
+    run: async (keys) => {
+      // The key payments run on now (PAYMENTS_STRIPE_MODE); when live is
+      // asked for and not allowed that is null, and the probe falls back to
+      // whichever key is set so the card still says which universe answered.
+      const key = paymentsStripeKey() ?? firstKey(keys, ["STRIPE_SECRET_KEY_LIVE", "STRIPE_SECRET_KEY_TEST"])!;
+      // GET /v1/balance reads; Stripe does not bill it and it moves nothing.
+      const res = await timedFetch("https://api.stripe.com/v1/balance", {
+        headers: { Authorization: `Bearer ${key}` },
+      });
+      return {
+        res,
+        detail: (b) => {
+          const live = (b as { livemode?: unknown } | null)?.livemode;
+          const mode = live === true ? "live mode" : live === false ? "test mode" : "mode UNVERIFIED";
+          return `Key accepted, ${mode}. Payments are set to ${paymentsLivemode() ? "live" : "test"}.`;
+        },
+        // The key that answered must be the universe payments are set to.
+        verdict: (b) => ((b as { livemode?: unknown } | null)?.livemode === paymentsLivemode() ? null : "degraded"),
+      };
+    },
+  },
+  {
+    id: "foursquare",
+    label: "Foursquare",
+    impact: "The Foursquare score signal and the Foursquare step of Create and Deep Update. Fails soft: the place builds without it",
+    envKeys: ["FOURSQUARE_KEY", "FOURSQUARE_SERVICE_KEY", "FSQ_SERVICE_KEY"],
+    run: async (keys) => {
+      const key = firstKey(keys, ["FOURSQUARE_KEY", "FOURSQUARE_SERVICE_KEY", "FSQ_SERVICE_KEY"])!;
+      // One search for one row: the smallest call that proves the key and
+      // the Places API version the Enricher sends.
+      const res = await timedFetch(
+        "https://places-api.foursquare.com/places/search?query=cafe&ll=25.6515,-100.2895&limit=1&fields=fsq_place_id",
+        { headers: { Authorization: `Bearer ${key}`, "X-Places-Api-Version": "2025-06-17", Accept: "application/json" } },
+      );
+      return {
+        res,
+        detail: (b) => {
+          const rows = (b as { results?: unknown[] } | null)?.results;
+          return Array.isArray(rows) ? `Key accepted. ${rows.length} result(s).` : "Key accepted.";
+        },
+      };
+    },
+  },
+  {
+    id: "email",
+    label: "Email (Resend)",
+    impact: "Receipts, sign-in links for Business and the letters to places. Without it no email leaves",
+    envKeys: ["EMAIL_API_KEY"],
+    run: async (keys) => {
+      const key = firstKey(keys, ["EMAIL_API_KEY"])!;
+      // GET /domains sends nothing. A key that may only send answers 401
+      // `restricted_api_key`: that key is valid, so it reads as accepted.
+      const res = await timedFetch("https://api.resend.com/domains", {
+        headers: { Authorization: `Bearer ${key}` },
+      });
+      let answer = res;
+      if (res.status === 401) {
+        const raw = await res.text();
+        answer = raw.includes("restricted_api_key")
+          ? new Response(JSON.stringify({ restricted: true }), { status: 200 })
+          : new Response(raw, { status: 401 });
+      }
+      const from = (keys.EMAIL_FROM ?? "").trim();
+      return {
+        res: answer,
+        // A key with no sender address sends nothing (sendEmail skips).
+        verdict: () => (from ? null : "degraded"),
+        detail: (b) => {
+          const body = b as { restricted?: boolean; data?: Array<{ name?: string; status?: string }> } | null;
+          const sender = from ? `Sends as ${from}.` : "EMAIL_FROM is not set, so nothing is sent.";
+          if (body?.restricted) return `Sending-only key accepted. ${sender}`;
+          const domains = (body?.data ?? []).map((d) => `${d.name} ${d.status}`).join(", ");
+          return `Key accepted. ${domains ? `Domains: ${domains}. ` : ""}${sender}`;
+        },
+      };
+    },
+  },
+  {
+    id: "expo-push",
+    label: "Expo push",
+    impact: "Every push notification to the phone app. Down means guests are told nothing",
+    // Expo's push service takes no key from Mesita.
+    envKeys: [],
+    run: async () => {
+      // Asking for no receipts sends nothing and proves the service answers.
+      const res = await timedFetch("https://exp.host/--/api/v2/push/getReceipts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ids: [] }),
+      });
+      return { res, detail: () => "The push service answered. It takes no key." };
     },
   },
 ];

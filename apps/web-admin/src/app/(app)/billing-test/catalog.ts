@@ -80,6 +80,26 @@ export const KNOWN_PROBES: ReadonlyArray<{
     impact:
       "Enrichment workflow host. A rejected key means no enrich run can start",
   },
+  {
+    id: "stripe",
+    label: "Stripe",
+    impact: "Every payment: Buy Credits, Pay Bill, Add a place and Premier. A rejected key means nobody can pay",
+  },
+  {
+    id: "foursquare",
+    label: "Foursquare",
+    impact: "The Foursquare score signal and the Foursquare step of Create and Deep Update. Fails soft: the place builds without it",
+  },
+  {
+    id: "email",
+    label: "Email (Resend)",
+    impact: "Receipts, sign-in links for Business and the letters to places. Without it no email leaves",
+  },
+  {
+    id: "expo-push",
+    label: "Expo push",
+    impact: "Every push notification to the phone app. Down means guests are told nothing",
+  },
 ];
 
 function pickString(row: Record<string, unknown>, key: string, fallback: string): string {

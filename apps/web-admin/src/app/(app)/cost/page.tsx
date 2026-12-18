@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ConfigPageLayout, Notice, SectionCard, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
-import { getAtlasSettings } from "../enricher-config/actions";
+import { getAtlasSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
 import { UPRICH_PARENT } from "../enricher-config/nav";
 import {
@@ -49,9 +49,9 @@ function cadence(job: CostJob, s: ViewSchedule): string | null {
 }
 
 /** Updation's schedule from the live config; null when the read fails. */
-async function loadSchedule(): Promise<{ schedule: ViewSchedule; error: string | null }> {
-  const r = await getAtlasSettings();
-  if (!r.ok) return { schedule: DEFAULT_SCHEDULE, error: r.error };
+async function loadSchedule(): Promise<{ schedule: ViewSchedule; error: string | null; spend: RunSpend | null }> {
+  const r = await getAtlasSettings(true);
+  if (!r.ok) return { schedule: DEFAULT_SCHEDULE, error: r.error, spend: null };
   const d = r.data;
   return {
     schedule: {
@@ -64,6 +64,7 @@ async function loadSchedule(): Promise<{ schedule: ViewSchedule; error: string |
       enrichEvery: d.enrichEveryViews ?? DEFAULT_SCHEDULE.enrichEvery,
     },
     error: null,
+    spend: d.runSpend && !("error" in d.runSpend) ? d.runSpend : null,
   };
 }
 
@@ -116,8 +117,50 @@ function JobCard({ job, schedule }: { job: CostJob; schedule: ViewSchedule }) {
   );
 }
 
+/** Updation's and Create's trigger keys in the page's words. */
+const TRIGGER_NAMES: Record<string, string> = {
+  on_create: "Create",
+  on_update: "Update",
+  on_schedule: "Schedule",
+  on_visit: "Views",
+  manual: "Run now",
+};
+
+// What builds really cost (MESITA-7329): Render's recorded estimate per run,
+// beside the published rates below. Hidden when the runs could not be read.
+function SpendCard({ spend }: { spend: RunSpend }) {
+  return (
+    <SectionCard
+      title="What builds really cost"
+      subtitle={`The last ${spend.days} days, as each run recorded it. It leaves out Google and the final OpenAI write, so it reads lower than the rates below.`}
+      right={<Stat label="Average per build" value={spend.avgSucceededUsd === null ? "No builds" : usd(spend.avgSucceededUsd)} />}
+    >
+      {spend.runs === 0 ? (
+        <p className="text-muted-foreground mt-4 text-sm">No run recorded a cost in this window.</p>
+      ) : (
+        <ul className="divide-border border-border mt-4 divide-y border-t text-sm">
+          <li className="flex justify-between gap-3 py-2.5">
+            <span>
+              All runs: {spend.runs}, {spend.succeeded} finished{spend.partial ? " (the newest 10,000)" : ""}
+            </span>
+            <span className="shrink-0 tabular-nums">{usd(spend.totalUsd)}</span>
+          </li>
+          {spend.byTrigger.map((t) => (
+            <li key={t.trigger} className="text-muted-foreground flex justify-between gap-3 py-2.5">
+              <span>
+                {TRIGGER_NAMES[t.trigger] ?? t.trigger}: {t.runs}
+              </span>
+              <span className="shrink-0 tabular-nums">{usd(t.totalUsd)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
+
 export default async function CostPage() {
-  const { schedule, error } = await loadSchedule();
+  const { schedule, error, spend } = await loadSchedule();
   const first300 = first300Viewers(schedule);
   const times = (n: number) => (n === 1 ? "once" : `${n} runs`);
   return (
@@ -132,6 +175,7 @@ export default async function CostPage() {
             what <Link className="font-medium underline" href={UPRICH_PARENT.href}>Updation</Link> has saved.
           </Notice>
         ) : null}
+        {spend ? <SpendCard spend={spend} /> : null}
         {SECTIONS.map((section) => (
           <section key={section.id} className="flex flex-col gap-4">
             <div>
