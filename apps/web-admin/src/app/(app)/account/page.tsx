@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { FaqCard, Button, ConfigPageLayout, SectionCard } from "@/components/admin-ui";
+import { Button, ConfigPageLayout, SectionCard } from "@/components/admin-ui";
 import { authSignOut } from "@/app/auth/actions";
 import { LogOut, UserRound } from "lucide-react";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
@@ -16,6 +16,7 @@ export default async function AccountPage() {
 
   return (
     <ConfigPageLayout
+      faqs={PAGE_FAQS.account}
       title="Account"
       description="Signed-in operator for this admin console."
     >
@@ -40,7 +41,6 @@ export default async function AccountPage() {
           </Button>
         </form>
       </SectionCard>
-      <FaqCard folded items={PAGE_FAQS.account} />
     </ConfigPageLayout>
   );
 }

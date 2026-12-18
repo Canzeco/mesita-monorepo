@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getApifyUsage } from "./actions";
 import { ApifyUsagePanel } from "./ApifyUsagePanel";
 import { BillingTestClient } from "./BillingTestClient";
@@ -16,6 +16,7 @@ export default async function BillingTestPage() {
   const apify = await getApifyUsage(30);
   return (
     <ConfigPageLayout
+      faqs={PAGE_FAQS.ping}
       title="Ping"
       description="One card per paid API, probed on its own: is the key set, does the vendor still accept it, and what is left on the balance."
     >
@@ -23,7 +24,6 @@ export default async function BillingTestPage() {
         <BillingTestClient />
         <ApifyUsagePanel initial={apify} />
       </div>
-      <FaqCard folded items={PAGE_FAQS.ping} />
     </ConfigPageLayout>
   );
 }

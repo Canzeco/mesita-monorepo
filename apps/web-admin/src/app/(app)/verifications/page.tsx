@@ -1,5 +1,5 @@
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
-import { FaqCard, ConfigPageLayout, buttonClass, Chip, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
+import { ConfigPageLayout, buttonClass, Chip, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, TOUCH_TARGET_CLASS } from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatAbsoluteUtc, formatCount, formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
@@ -105,6 +105,7 @@ export default async function VerificationsPage() {
   const n = res.ok ? res.pending.length : 0;
   return (
     <ConfigPageLayout
+        faqs={PAGE_FAQS.verifications}
         title="Verifications"
         description="Everyone waiting to be confirmed as the person who runs a place, oldest first. Write to them on WhatsApp, then open the place to approve or reject with a note."
     >
@@ -157,7 +158,6 @@ export default async function VerificationsPage() {
           </div>
         </SectionCard>
       ) : null}
-      <FaqCard folded items={PAGE_FAQS.verifications} />
     </ConfigPageLayout>
   );
 }

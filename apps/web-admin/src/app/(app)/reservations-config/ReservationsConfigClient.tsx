@@ -2,9 +2,6 @@
 
 // Reservations Config — the Reservationist's operating limits.
 //
-// The FAQs render here, last, so the Give up sentence follows a save without
-// a reload (MESITA-5641).
-//
 // MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
 // clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
 // stuff"). THREE boxes: Calls (the stop switch, MESITA-6303, and
@@ -26,7 +23,7 @@
 // Resuming stopped calls asks too: the parked calls ring within a minute.
 
 import { useMemo, useState } from "react";
-import { ConfirmDialog, FaqCard, Notice } from "@/components/admin-ui";
+import { ConfirmDialog, Notice } from "@/components/admin-ui";
 import { SaveRow } from "@/components/admin-ui/config";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
@@ -36,7 +33,6 @@ import {
   retryInvalid,
   testNumberInvalid,
 } from "./catalog";
-import { reservationsFaqs } from "./faqs";
 import { RetriesCard } from "./RetriesCard";
 import { type InboundCap, StopCard } from "./StopCard";
 import { TestingCard } from "./TestingCard";
@@ -170,12 +166,6 @@ export function ReservationsConfigClient({
         }
       />
       {children}
-      {/* The Give up sentence states the number as saved, not as typed. */}
-      <FaqCard
-        items={reservationsFaqs(
-          loadBlocked ? null : saved.retry.expireBeforeMinutes,
-        )}
-      />
     </div>
   );
 }

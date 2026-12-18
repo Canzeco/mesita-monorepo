@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { REPICK_SLOT_ID, RepickFamilies } from "./RepickFamilies";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
@@ -13,10 +13,9 @@ export default function ManageMultipleLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ConfigPageLayout title="Multiple Places" right={<RepickFamilies />}>
+    <ConfigPageLayout faqs={PAGE_FAQS.multiple} title="Multiple Places" right={<RepickFamilies />}>
       <div id={REPICK_SLOT_ID} className="empty:hidden" />
       {children}
-      <FaqCard folded items={PAGE_FAQS.multiple} />
     </ConfigPageLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout, PageTabs } from "@/components/admin-ui";
+import { ConfigPageLayout, PageTabs } from "@/components/admin-ui";
 import { listTickets } from "./actions";
 import { listReservations } from "./reservations-actions";
 import { ReservationsTable } from "./ReservationsTable";
@@ -23,12 +23,12 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
   const { key, label } = TICKET_TABS[at];
   return (
     <ConfigPageLayout
+      faqs={PAGE_FAQS.tickets}
       title="Tickets"
       description="What happened at every place, newest first."
       subnav={<PageTabs label="Tickets" tabs={TABS} current={TABS[at].href} />}
     >
       {key === "reservations" ? <ReservationsTab guest={guest} /> : <ListTab list={key} title={label} />}
-      <FaqCard folded items={PAGE_FAQS.tickets} />
     </ConfigPageLayout>
   );
 }
