@@ -370,15 +370,6 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
-# MESITA-6473, MESITA-7304: constant answers for phone builds that still
-# read Me › Plan's Premier list or press its toggle; no Premier is a
-# subscription.
-[functions.consumer-premier-subscriptions-list]
-verify_jwt = true
-
-[functions.consumer-premier-renewal]
-verify_jwt = true
-
 # MESITA-5180: adding a new place costs Admin › Pricing's price (US$20 by
 # default, _shared/pricing/platform-prices.ts). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
