@@ -15,6 +15,7 @@ export default function Layout() {
       <Stack.Screen name="offers" options={{ title: "Offers", headerShown: false }} />
       {/* Premier's Upgrade page (MESITA-6289, the web's /place/<id>/upgrade). */}
       <Stack.Screen name="upgrade" options={{ title: "Upgrade" }} />
+      <Stack.Screen name="report" options={{ title: "Report" }} />
     </Stack>
   );
 }

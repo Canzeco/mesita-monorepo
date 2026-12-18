@@ -22,8 +22,7 @@ import { Skeleton } from "../home/Skeleton";
 //   reserve must have icons"): Reserve a calendar check, Discounts the
 //   percent badge (the phone's and the app download page's marks).
 // - ONE STEP (MESITA-6749: "vertical and horizontal must be the same"): the
-//   gap between the two is the card's own padding, 8px on the map card
-//   (ROW_INFO p-2), 12px in the places column.
+//   gap between the two is 8px, the map card's own padding (ROW_INFO p-2).
 
 /** One cell: 36px, an icon and a word, centred, never wrapped. Under 400px
  *  the icon goes, so "Discounts" fits a 375px phone's card (MESITA-6848). */
@@ -52,13 +51,12 @@ function searchRowOffers(place: Place): {
 }
 
 /** The places column's size (MESITA-6711). */
-const BIG = "h-11 gap-2 rounded-[12px] text-[15px]";
+const BIG = "gap-1.5 text-[13px]";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
-const BIG_GAP = "gap-3";
-/** The icon: 14px, 18 in the places column. */
+/** The icon: 14px, 16 in the places column. */
 const ICON = "size-3.5 shrink-0";
-const BIG_ICON = "size-[18px]";
+const BIG_ICON = "size-4";
 
 /** Reserve · Discounts: always in colour, never locked (MESITA-6738, Pato
  *  2026-12-11: "don't block them. display with color, but when clicked, use
@@ -71,7 +69,7 @@ export function SearchRowButtons({
 }: {
   place: Place;
   className?: string;
-  /** The places column's 44px buttons, Discounts naming its bonus (MESITA-6711). */
+  /** The places column's buttons, Discounts naming its bonus (MESITA-6711). */
   big?: boolean;
 }) {
   const t = useT();
@@ -79,7 +77,7 @@ export function SearchRowButtons({
   const discounts = t("home.card.discounts");
   const words = big && creditsPct !== null ? `${discounts} +${creditsPct}%` : discounts;
   return (
-    <div className={cn("grid grid-cols-2", big ? BIG_GAP : GAP, className)} data-row-buttons>
+    <div className={cn("grid grid-cols-2", GAP, className)} data-row-buttons>
       <button
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
@@ -107,15 +105,13 @@ export function SearchRowButtons({
 /** The two buttons while the catalog loads. */
 export function SearchRowButtonsSkeleton({
   className,
-  big = false,
 }: {
   className?: string;
-  big?: boolean;
 }) {
   return (
-    <div className={cn("grid grid-cols-2", big ? BIG_GAP : GAP, className)} aria-hidden>
+    <div className={cn("grid grid-cols-2", GAP, className)} aria-hidden>
       {[0, 1].map((i) => (
-        <Skeleton key={i} className={big ? "h-11 rounded-[12px]" : "h-9 rounded-[10px]"} />
+        <Skeleton key={i} className="h-9 rounded-[10px]" />
       ))}
     </div>
   );

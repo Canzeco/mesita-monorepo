@@ -28,6 +28,7 @@ import { listReports, resolveReport, type Report, type ReportCategory, type Repo
 
 const CATEGORIES: { key: ReportCategory; label: string }[] = [
   { key: "place_closed", label: "Place closed" },
+  { key: "place_problem", label: "Place problem" },
   { key: "credits_not_accepted", label: "Credits not accepted" },
   { key: "guest_reported_by_business", label: "Guest reported by a place" },
   { key: "person_reported", label: "Person reported" },

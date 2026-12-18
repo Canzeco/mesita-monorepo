@@ -7,11 +7,13 @@
 // static (MESITA-5898): the words come from the catalogs in the language
 // PublicI18n reads from this browser, the sign-in error from the URL.
 //
-// The phone app's bar stays on top (Pato 2026-12-11, MESITA-6641). Then one
-// centered column: the mark, "Mesita Business", one line, the error if any,
-// the Google button, "Google accounts only".
+// The phone app's bar stays on top (Pato 2026-12-11, MESITA-6641). Then two
+// panels (Pato 2026-12-18, MESITA-7396: "image at the left, login at the
+// right"): a restaurant's photo with what Mesita brings a place, and the
+// sign-in. Under 1024px the photo is a short band over the sign-in.
 
 import { Suspense } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
@@ -45,21 +47,37 @@ export function SignIn({ display }: { display: string }) {
   return (
     <div className="bg-background text-foreground flex min-h-dvh flex-col">
       <AppBar />
-      <main className="flex flex-1 items-center justify-center px-5 py-12">
-        <div className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
-          <MesitaMark className="h-14 w-14" />
-          <div className="flex flex-col items-center gap-2">
-            <h1 className={`${display} flex items-center text-[32px] leading-none font-bold tracking-[-0.03em]`}>
-              Mesita Business
-              <MesitaBetaTag />
-            </h1>
-            <p className="text-muted-foreground text-base leading-relaxed">{t("signin.line")}</p>
+      <main className="flex flex-1 flex-col lg:grid lg:grid-cols-2">
+        <div className="relative h-[34dvh] min-h-52 overflow-hidden bg-[#1c1410] lg:h-auto">
+          <Image src="/signin.webp" alt="" fill priority sizes="(min-width: 1024px) 90vw, 100vw" className="object-cover object-[68%_20%]" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" aria-hidden />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 text-white sm:p-8 lg:gap-3 lg:p-12 xl:p-16">
+            <p className="max-w-lg text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance lg:text-4xl xl:text-5xl xl:leading-[1.1]">
+              {t("signin.promise")}
+            </p>
+            <p className="max-w-md text-sm leading-relaxed text-balance text-white/85 lg:text-base">{t("signin.promiseLine")}</p>
           </div>
-          <Suspense fallback={null}>
-            <SignInError />
-          </Suspense>
-          <GoogleSignInButton className="bg-foreground text-background h-13 w-full px-7 text-base hover:opacity-90" />
-          <p className="text-muted-foreground text-xs">{t("signin.googleOnly")}</p>
+        </div>
+        <div className="bg-card flex flex-1 flex-col px-5 py-10 sm:px-8 lg:px-12 lg:py-8">
+          <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-start gap-6 sm:justify-center">
+            <MesitaMark className="h-12 w-12" />
+            <div className="flex flex-col gap-2">
+              <h1 className={`${display} flex items-center text-[32px] leading-none font-bold tracking-[-0.03em]`}>
+                Mesita Business
+                <MesitaBetaTag />
+              </h1>
+              <p className="text-muted-foreground text-base leading-relaxed">{t("signin.line")}</p>
+            </div>
+            <Suspense fallback={null}>
+              <SignInError />
+            </Suspense>
+            <GoogleSignInButton className="bg-foreground text-background h-13 w-full px-7 text-base hover:opacity-90" />
+            <p className="text-muted-foreground text-sm">{t("signin.googleOnly")}</p>
+          </div>
+          <nav aria-label="Legal" className="text-muted-foreground mx-auto flex w-full max-w-sm gap-5 pt-8 text-sm">
+            <a href="https://mesita.ai/terms" className="hover:text-foreground inline-flex min-h-11 items-center">Terms</a>
+            <a href="https://mesita.ai/privacy" className="hover:text-foreground inline-flex min-h-11 items-center">Privacy</a>
+          </nav>
         </div>
       </main>
     </div>

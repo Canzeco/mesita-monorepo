@@ -233,6 +233,11 @@
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
       "failed": "No se pudo agregar este lugar. Intenta de nuevo."
     },
+    "appBar": {
+      "title": "Mesita",
+      "line": "Reserva, paga y ahorra",
+      "get": "Descargar la app"
+    },
     "appAsk": {
       "reserveTitle": "Reserva en {{place}} desde la app",
       "reserveLine": "Las mesas de {{place}} se reservan en la app de Mesita.",

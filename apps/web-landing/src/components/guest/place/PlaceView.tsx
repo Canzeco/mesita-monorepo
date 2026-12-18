@@ -7,6 +7,7 @@ import { PlaceProfile, type PlaceDetail } from "@mesita/place-profile";
 import { SocialPlaceList } from "@/components/guest/home/SocialPlaceList";
 
 import { SlideOverTitle, useSlideOverClose } from "../overlay/SlideOverShell";
+import { GetAppBar } from "./GetAppBar";
 import { goBack } from "./nav";
 import { useGuestPlaceActions } from "./place-actions";
 import { usePlaceMoreMenu } from "./PlaceMoreMenu";
@@ -46,6 +47,7 @@ export function PlaceView({
         actions={{ ...actions, onMore: more.onMore, onClaim: more.onMore, renderSocial }}
         hideMore={!more.onMore}
       />
+      <GetAppBar />
       <SlideOverTitle>{place.name}</SlideOverTitle>
       {sheets}
       {more.menu}

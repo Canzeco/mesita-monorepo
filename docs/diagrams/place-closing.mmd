@@ -6,7 +6,7 @@ flowchart TD
   accDescr: Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only if it never signed a Commerce account. Closing pays no debt: a terminated Commerce account is still owed, and paid, apart.
 
   GO["Google says closed"] -->|"the place is disabled at once"| Q["Places to check"]
-  GU["A guest taps Report as closed"] -->|"nothing else changes"| Q
+  GU["A guest reports it Closed for good"] -->|"nothing else changes"| Q
   OW["The owner tells Mesita"] --> ST
   Q --> ST{"Mesita staff check"}
   ST -->|"still open"| K["Still open: reports answered"]

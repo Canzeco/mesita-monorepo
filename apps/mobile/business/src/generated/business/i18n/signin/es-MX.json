@@ -1,4 +1,6 @@
 {
+  "promise": "Más clientes. Ventas prepagadas.",
+  "promiseLine": "Los clientes encuentran tu lugar, reservan mesa y pagan antes de llegar.",
   "line": "Inicia sesión para administrar tu lugar.",
   "errorOauthFailed": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
   "errorGoogleOnly": "Mesita Business inicia sesión con una cuenta de Google. Entra con Google para continuar.",

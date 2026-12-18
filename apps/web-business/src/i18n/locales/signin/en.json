@@ -1,4 +1,6 @@
 {
+  "promise": "More customers. Prepaid sales.",
+  "promiseLine": "Guests find your place, book a table and pay before they arrive.",
   "line": "Sign in to manage your place.",
   "errorOauthFailed": "Google sign-in didn't finish. Try again.",
   "errorGoogleOnly": "Mesita Business signs in with a Google account. Sign in with Google to continue.",

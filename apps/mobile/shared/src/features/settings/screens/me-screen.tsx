@@ -8,6 +8,7 @@ import { CountBubble } from "@/components/count-bubble";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { InstagramMark } from "@/components/instagram-mark";
+import { InstagramWash } from "@/components/instagram-wash";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, type Profile } from "@/features/auth";
@@ -176,10 +177,13 @@ export function MeView({
               accessibilityRole="link"
               accessibilityLabel={handle ? `Instagram: @${handle}` : "Connect Instagram"}
               onPress={nav?.onInstagram}
-              style={({ pressed }) => [styles.heroRow, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.heroRow, !handle && styles.connect, pressed && pressedStyle]}
             >
-              <Icon strokeWidth={2.25} name="instagram" size={18} />
-              <Text role="strong" numberOfLines={1} style={styles.shrink}>
+              {/* Nothing connected: Instagram's own colors ask for it (Pato,
+                  MESITA-7393); a handle goes back to grey. */}
+              {handle ? null : <InstagramWash />}
+              <Icon strokeWidth={2.25} name="instagram" size={18} color={handle ? colors.ink : colors.onInk} />
+              <Text role="strong" tone={handle ? "ink" : "onInk"} numberOfLines={1} style={styles.shrink}>
                 {handle ? `@${handle}` : "Connect Instagram"}
               </Text>
               {/* Verified (✓) or Not verified (grey ?), MESITA-5296/5341. */}
@@ -280,6 +284,8 @@ const styles = StyleSheet.create({
   },
   /** The name and Instagram: one size, full width. */
   heroRow: { alignSelf: "stretch", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
+  /** The wash's purple shows until it is measured. */
+  connect: { backgroundColor: colors.instagramPurple, overflow: "hidden" },
   shrink: { flexShrink: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   /** A third of the row: the glyph over its word, a hairline, no shadow. */

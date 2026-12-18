@@ -8,6 +8,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 export const REPORT_CATEGORIES = [
   "place_closed",
+  "place_problem",
   "credits_not_accepted",
   "person_reported",
   "guest_reported_by_business",

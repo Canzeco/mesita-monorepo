@@ -270,13 +270,14 @@ export function InstagramScreen() {
   );
 }
 
-/** The page's centred top: the Instagram mark in a grey circle (no colour),
- *  the title large, then what sits under it. */
+/** The page's centred top: the Instagram mark in a circle of its own
+ *  gradient (Pato, MESITA-7393), the title large, then what sits under it. */
 function Hero({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View style={styles.hero}>
       <View style={styles.circle}>
-        <Icon name="instagram" size={32} strokeWidth={2} />
+        <InstagramWash />
+        <Icon name="instagram" size={32} strokeWidth={2} color={colors.onInk} />
       </View>
       <Text role="title" numberOfLines={1} style={styles.center}>{title}</Text>
       {children}
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: space.lg, gap: space.lg },
   hero: { alignItems: "center", gap: space.sm, paddingTop: space.md },
-  circle: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
+  circle: { width: 80, height: 80, borderRadius: radius.full, overflow: "hidden", backgroundColor: colors.instagramPurple, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
   stack: { gap: space.md },
   // Instagram's gradient; its purple shows until the wash is measured.
   hue: { backgroundColor: colors.instagramPurple, borderRadius: radius["3xl"], padding: space.xl, gap: 40, overflow: "hidden" },
