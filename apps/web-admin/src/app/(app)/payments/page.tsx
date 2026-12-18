@@ -10,9 +10,7 @@ import { PricingClient } from "./PricingClient";
 
 // ADMIN › OFFERS (Pato, 2026-11-14, MESITA-3918: "create a new page in
 // Admin called Payments, there create a subsection called Vouchers ... like a
-// table for each value"). Every number comes from the server
-// (admin-voucher-prices-get); the cards save through
-// admin-cashback-defaults-save. MESITA-5586 (Pato, 2026-12-04, Genesis B1:
+// table for each value"). MESITA-5586 (Pato, 2026-12-04, Genesis B1:
 // "the four prices are global configuration, editable without a deploy"):
 // the voucher prices are edited here too, a base per currency and a
 // multiplier per voucher. MESITA-6354: prices, bonuses and the fee moved
