@@ -8,7 +8,7 @@ One full-width white card with a hairline, everything centred (Pato's sketch, ME
 
 - **The photo** opens the phone's photo picker and uploads at once ([The account](the-account.md#the-photo)). The picked photo shows immediately; a failed upload puts the old one back. No photo shows the name's initial; a small camera badge sits on it.
 - **The name** (the first name, else the full name, else "Mesita member") opens Me › Profile.
-- **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), or "Connect Instagram"; it opens Me › Instagram.
+- **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), on grey, or a white "Connect Instagram" on Instagram's own gradient (Pato, MESITA-7393); it opens Me › Instagram.
 
 The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
 
