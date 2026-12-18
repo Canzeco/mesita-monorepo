@@ -28,14 +28,13 @@ import { refundRow } from "./place-create-refunds.ts";
 export function markPaid(
   db: PlaceCreateDb,
   row: PlaceCreateRow,
-  paid: { paymentIntent: string | null; charge: string | null; subscription?: string | null },
+  paid: { paymentIntent: string | null; charge: string | null },
 ) {
   return db.move(row.id, { status: "open" }, {
     status: "paid",
     payment_intent_id: paid.paymentIntent,
     stripe_charge_id: paid.charge,
     paid_at: nowIso(),
-    ...(paid.subscription ? { stripe_subscription_id: paid.subscription } : {}),
   });
 }
 

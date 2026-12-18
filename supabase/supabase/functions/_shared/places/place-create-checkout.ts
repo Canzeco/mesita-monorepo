@@ -24,7 +24,6 @@ import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog
 import { partnerCodeForStart } from "../partners/code.ts";
 import { runInBackground } from "../core/background.ts";
 import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
-import { TIER_PRICE_KEY } from "../premier/subscription-checkout.ts";
 import {
   clientIp,
   ipKeyOf,
@@ -95,7 +94,6 @@ type ChargeSetup = {
   prices: Awaited<ReturnType<typeof readPlatformPricesForCharge>>["prices"];
   config: Awaited<ReturnType<typeof loadEnrichmentConfigStrict>>;
   plansOn: boolean;
-  subscriptionsOn: boolean;
   key: string | null;
   stripe: ReturnType<typeof stripeClient> | null;
   livemode: boolean;
@@ -103,7 +101,7 @@ type ChargeSetup = {
 
 /** What every paid start reads before it prices: Admin › Pricing strictly
  *  (MESITA-6375: a failed read or a missing row opens nothing, never the
- *  seed's price), Creation's config, the two plan flags and this mode's
+ *  seed's price), Creation's config, the plan flag and this mode's
  *  Stripe key. The signed and the anonymous start read it the same way, so
  *  both charge the same amount (MESITA-6612). */
 async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unknown>): Promise<ChargeSetup | Response> {
@@ -114,14 +112,12 @@ async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unkn
     console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ ...logFields, error: err instanceof Error ? err.message : String(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
-  const [config, plansOn, subscriptionsOn] = await Promise.all([
+  const [config, plansOn] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     flagOn(admin, "genesis_premier_plans"),
-    // MESITA-6466: on, Premier at add is a yearly subscription.
-    flagOn(admin, "premier_subscriptions"),
   ]);
   const key = boostStripeKey() ?? null;
-  return { prices, config, plansOn, subscriptionsOn, key, stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
+  return { prices, config, plansOn, key, stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }
 
 /** The start's deps that price and charge: one builder for both doors. */
@@ -138,14 +134,12 @@ function setupDeps(admin: SupabaseClient, setup: ChargeSetup, door: AddDoor) {
       priceCents: prices.place_create_cents.default,
       startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
       plansOn: setup.plansOn,
-      subscriptionsOn: setup.subscriptionsOn,
     }),
     prices,
     // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
     // Price; a missing key is 503 not_configured, naming the fix; a missing
     // Price still opens at the saved amount, with a catalog_price_missing line.
     catalog: (placeCents: number) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
-    planCatalog: (tier: 1 | 2, cents: number) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
     stripeKeyVar: key ? undefined : missingStripeKeyVar(),
     nowMs: Date.now(),
   } satisfies Partial<StartDeps>;
