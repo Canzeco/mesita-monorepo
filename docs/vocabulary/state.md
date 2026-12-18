@@ -1,6 +1,6 @@
 # Place states
 
-A **state** is a value Mesita owns and can change. Operators read a place's states in boxes on its Admin page (Mesita Business's Admin tab, which the admin console's Single Place opens). The rules behind each state are in [Places › Place states](../places/README.md); these are the words.
+A **state** is a value Mesita owns and can change. Operators read a place's states in boxes on its Admin page (Mesita Business's Admin tab, which the admin console's Places opens). The rules behind each state are in [Places › Place states](../places/README.md); these are the words.
 
 - **state** — the house word for a value Mesita owns. "status" is reserved for a payload Mesita did not author (HTTP, Stripe, Google), a ticket's status, and database columns (`places.status`).
 - **Profile States** — what comes from Google or Mesita, six independent rows in this order: **Building · Pulsing · Rebuilding · Built · Premier · Disabled** (`apps/web-business/src/components/place-manage/sections/StateCard.tsx`). The admin console's place tables print the same facts with **Deleted** added after Disabled (`GENERAL_STATE_FACTS`, `apps/web-admin/src/lib/state-vocabulary.ts`), and Premier as a column of its own.
@@ -11,7 +11,7 @@ A **state** is a value Mesita owns and can change. Operators read a place's stat
   - **Premier** — the place's paid plan, read-only: **Off · Premier · Max** (Max only for old Max days) ([Discovery](discovery.md)).
   - **Disabled** — the operator's off switch: `places.status` is not `active`, and no guest surface shows the place. **Disable** and **Enable** are buttons in Special actions.
 - **Place States** — what the business decides, read-only, printed by both consoles from one list (`PLACE_STATE_ROWS`, `packages/place-profile/src/lib/place-states.ts`): **Owned** (Unclaimed · Claim pending · Owned) · **Stripe Account** · **Reservations** · **Commerce** (Signed · Not signed; it read Credit Account until MESITA-7372) · **Pay Bill** · **Vouchers**. The row keys keep older names (`loyaltyCardsContract`, `cashPayments`, `mesitaPrepayments`).
-- **The one state** — the admin console's lists (Multiple Places, Single Place) read one word a place, the strongest first: **Deleted · Closed · Building · Disabled · Rebuilding · Live**. **Live** is none of the others: guests can see the place. A place only Google has reads **Not on Mesita** (`placeWord`, `apps/web-admin/src/app/(app)/manage-multiple/list-rows.ts`).
+- **The one state** — the admin console's lists (Multiple Places, Places) read one word a place, the strongest first: **Deleted · Closed · Building · Disabled · Rebuilding · Live**. **Live** is none of the others: guests can see the place. A place only Google has reads **Not on Mesita** (`placeWord`, `apps/web-admin/src/app/(app)/manage-multiple/list-rows.ts`).
 - **Stripe Account states** — **None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted · New owner** ([Stripe Connect](../stripe-connect/README.md)).
 - **Links Found** — one row per source: **Google Found · Instagram Found · Facebook Found**, Foursquare and every other link (`LinksFoundCard.tsx`).
 - **Action States** — **Accepts reservations** (`reservations_enabled`) and the money switches. No build (Create or Rebuild) rewrites them.

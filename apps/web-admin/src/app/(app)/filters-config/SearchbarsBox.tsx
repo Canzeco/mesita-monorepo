@@ -17,7 +17,7 @@ import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./Pi
 
 // 5 ─ Searchbars: one card, two bars (MESITA-4463, Pato: "merge all searchbars
 // into one box"). The guest's Search bar and the Admin & Business bar (admin
-// Single Place › Find, Business › Places) share one Save that writes both
+// Places › Find, Business › Places) share one Save that writes both
 // Name slices and nothing else.
 /** "12×", "1,250×", "≈9.8M×": a ratio, readable at any size. */
 function timesFmt(x: number): string {
@@ -163,7 +163,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
             the guest bar the two answer together, merged with duplicates removed; Google places whose
             Google score (at exponent {floorExp}) is under Minimum Google sort after the rest and none are
             removed. Home, the Map and Chat never hide a place for its Google score. The Admin &amp; Business
-            bar is Admin › Single Place › Find, and Business › Places when an owner claims their place: it
+            bar is Admin › Places › Find, and Business › Places when an owner claims their place: it
             keeps Google&apos;s own order (rows found by both sources first, then Text Search rank, then
             Autocomplete rank), with no Minimum Google and no Locations.{" "}
             Both bars run the Name pipeline. A Google hit Mesita holds shows as that Mesita place; a place

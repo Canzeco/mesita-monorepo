@@ -4,7 +4,7 @@ Five Edge Functions call Create, one per kind of caller. They share one flow, `h
 
 ## Admin: `admin-place-create`
 
-A super-admin creates a place from Multiple Places › Create ([Edit](../updation/edit.md)) or from Single Place › Find, where the button for a place Mesita lacks reads **Create**. Body `{ placeId, onOpen? }`. It does no lookup: a held ID is Create's own 409. `onOpen: true` marks a create caused by opening a Google-only row's name on Single Place › Find; it is gated by **Create the profile on open · admin app** (off: 403 `create_on_open_off`). The explicit Create button sends no flag and is never gated. Every outcome writes a `create` row to `admin_operator_events`. Success is 201. The place it makes has no owner.
+A super-admin creates a place from Multiple Places › Create ([Edit](../updation/edit.md)) or from Places › Find, where the button for a place Mesita lacks reads **Create**. Body `{ placeId, onOpen? }`. It does no lookup: a held ID is Create's own 409. `onOpen: true` marks a create caused by opening a Google-only row's name on Places › Find; it is gated by **Create the profile on open · admin app** (off: 403 `create_on_open_off`). The explicit Create button sends no flag and is never gated. Every outcome writes a `create` row to `admin_operator_events`. Success is 201. The place it makes has no owner.
 
 ## Guest app: `consumer-place-create`
 

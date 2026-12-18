@@ -264,7 +264,7 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
       "A Google row must have a Google type of one of the twenty-five families, the only places Mesita can hold (hotels, shops and schools never show), and clear the old stored Google floors on rating, reviews and the Google score (0 is off; no card edits them).",
       "Guest bar: Google places under the Minimum Google (this card's, MESITA-3086) sort after the rest; none are removed; 0 is off. A pick of one is card ONE like any other. Mesita places and Locations never move; admin is unaffected (MESITA-2724).",
     ],
-    callers: ["The guest's Search bar", "Admin Single Place › Find", "Chat (Mesita)"],
+    callers: ["The guest's Search bar", "Admin Places › Find", "Chat (Mesita)"],
     live: true,
   },
   {

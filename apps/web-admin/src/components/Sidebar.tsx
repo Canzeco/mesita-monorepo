@@ -61,8 +61,8 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 // everyone who runs a place (MESITA-5386), and who may operate this console.
 // Admins is a plural noun; route and EFs stay `admin-config` / `admin-*`.
 export const OBJECTS_NAV: NavItem[] = [
-  MULTIPLE_PLACES_PARENT,
   SINGLE_PLACE_PARENT,
+  MULTIPLE_PLACES_PARENT,
   // The Commerce accounts inside the places (MESITA-7368).
   COMMERCES_PARENT,
   CONSUMERS_PARENT,
