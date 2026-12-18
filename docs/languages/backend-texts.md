@@ -39,10 +39,10 @@ Translation has two pages, **Consumer** (phone, guest web, place screen) and **B
 
 - **Missing**: no Spanish yet.
 - **English changed**: the English is not the one the Spanish was written from. **Keep** confirms the Spanish as it is; Translate writes a new one.
-- **Same as English**: both read the same. Many do on purpose ([The glossary](glossary.md)).
+- **Same as English**: both read the same. Many do on purpose, such as the bottom menu ([The glossary](glossary.md)): a Spanish cell that holds English is as good as any other and is never called missing.
 - **Edited**: an admin changed it.
 
-**Translate** asks the model for one text; on the first three filters one button does the whole list. The model is the Enricher's (`models_config`), told the house style ([The Spanish the product uses](spanish-words.md)), the words that stay English and the slots. A draft sits in its box unsaved until a person reads it and presses Save.
+**Translate** asks the model for one text; on Missing and English changed one button does the whole list (never on Same as English, MESITA-7437). The model is the Enricher's (`models_config`), told the house style ([The Spanish the product uses](spanish-words.md)), the words that stay English and the slots. A draft sits in its box unsaved until a person reads it and presses Save.
 
 ## What a save refuses
 
