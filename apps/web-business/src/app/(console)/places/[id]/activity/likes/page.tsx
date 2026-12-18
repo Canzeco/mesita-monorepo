@@ -6,9 +6,10 @@ import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { ViewsLog } from "../views/ViewsLog";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Likes" };
+export const metadata = { get title() { return word("monitor.label.likes"); } };
 
 // Likes (MESITA-7262, Pato: "divide views and likes"): who liked the place,
 // newest first. Only likes: the count is the table's title, and nothing of

@@ -122,7 +122,7 @@ export function CodeStep({
           </p>
         ) : null}
         <button type="submit" disabled={busy || code.length !== CODE_LENGTH} className={PRIMARY}>
-          {busy ? "Checking…" : "Confirm"}
+          {busy ? t("claim.label.checking") : t("claim.label.confirm")}
         </button>
       </form>
       {test ? null : (
@@ -136,7 +136,7 @@ export function CodeStep({
           }}
           className={cn(QUIET_LINK, "disabled:opacity-50")}
         >
-          {calling ? "Calling…" : wait > 0 ? `Call again in ${wait}s` : "Didn't get it? Call again"}
+          {calling ? t("claim.label.calling") : wait > 0 ? t("claim.label.callAgainInS", { wait }) : t("claim.label.didntGetItCallAgain")}
         </button>
       )}
     </Panel>

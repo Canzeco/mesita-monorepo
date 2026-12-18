@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CaretUpDownIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import type { Switcher } from "./shell-menu";
+import { word } from "@/i18n/word";
 
 /** The place card (MESITA-6555; one card that switches, MESITA-6852): one step lighter than the menu, the current place by a
  *  40px photo, its name and your role, and an up-down caret; the whole card
@@ -10,8 +11,8 @@ export function PlaceCard({ s }: { s: Switcher }) {
   return (
     <Link
       href={s.href}
-      title={s.hasPlace ? `${s.name}: switch place` : "Places"}
-      aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
+      title={s.hasPlace ? word("profile.label.switchPlace", { name: s.name }) : word("common.label.places")}
+      aria-label={s.hasPlace ? word("profile.label.switchPlace2", { name: s.name }) : word("common.label.places")}
       aria-current={s.active ? "page" : undefined}
       className={cn(
         "flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors",
@@ -28,7 +29,7 @@ export function PlaceCard({ s }: { s: Switcher }) {
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-foreground truncate text-[0.9375rem] leading-tight font-semibold">{s.name}</span>
-        <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
+        <span className="text-muted-foreground truncate text-xs">{s.role ?? word("common.label.places")}</span>
       </span>
       <CaretUpDownIcon size={18} className="text-muted-foreground shrink-0" aria-hidden />
     </Link>

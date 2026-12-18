@@ -18,6 +18,7 @@ import type { SplitBar, SplitTone } from "@/lib/monitor";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, type RowAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 /** Which row is open: ?open=<id>, else the ?id= deep link's row until closed. */
 export function useOpenRow(deepLink: string | null = null) {
@@ -169,6 +170,7 @@ export function RowModal({
   id?: string | null;
   onClose: () => void;
 }) {
+  const t = useT();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement | null>(null);
 
@@ -209,7 +211,7 @@ export function RowModal({
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("common.label.close")}
             onClick={onClose}
             className={cn("text-muted-foreground hover:bg-muted hover:text-foreground -mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full", FOCUS_RING_CLASS)}
           >

@@ -8,6 +8,7 @@ import { cancelNote, cancelReason, collectedCents, isSplit, money, payloadNumber
 import { Line } from "./RowModal";
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
+import { word } from "@/i18n/word";
 
 
 /** The waiter's note: their own free text, printed as text (React escapes
@@ -15,7 +16,7 @@ import { EN_T } from "@/i18n/english";
 function Note({ note }: { note: string }) {
   return (
     <div className="pb-1.5 text-sm">
-      <dt className="sr-only">Note</dt>
+      <dt className="sr-only">{word("monitor.label.note")}</dt>
       <dd className="text-muted-foreground break-words whitespace-pre-wrap">{note}</dd>
     </div>
   );
@@ -24,14 +25,14 @@ function Note({ note }: { note: string }) {
 /** `t` is the console's (useT in the modal); a test renders it in English. */
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (payloadNumber(row, k) > 0 ? money(payloadNumber(row, k), row.currency) : "—");
-  const cashbackLine = payloadNumber(row, "cashback_cents") > 0 ? <Line label="Cashback earned" value={part("cashback_cents")} muted /> : null;
+  const cashbackLine = payloadNumber(row, "cashback_cents") > 0 ? <Line label={t("monitor.label.cashbackEarned")} value={part("cashback_cents")} muted /> : null;
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
-        <Line label="Shares" value={String(payloadNumber(row, "shares"))} />
-        <Line label="Tip" value={part("tip_cents")} />
+        <Line label={t("monitor.label.shares")} value={String(payloadNumber(row, "shares"))} />
+        <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
         {cashbackLine}
-        <Line label="Total" value={money(payloadNumber(row, "shares_total_cents"), row.currency)} strong top />
+        <Line label={t("monitor.label.total")} value={money(payloadNumber(row, "shares_total_cents"), row.currency)} strong top />
       </dl>
     );
   }
@@ -41,23 +42,23 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
     const note = cancelNote(row);
     return (
       <dl className="flex flex-col">
-        <Line label="Why" value={why} />
+        <Line label={t("monitor.label.why")} value={why} />
         {note ? <Note note={note} /> : null}
-        <Line label="Bill" value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
-        <Line label="Tip" value={part("tip_cents")} />
-        <Line label="Collected" value="Nothing" strong top />
+        <Line label={t("monitor.label.bill")} value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
+        <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
+        <Line label={t("monitor.label.collected")} value="Nothing" strong top />
       </dl>
     );
   }
   return (
     <dl className="flex flex-col">
-      <Line label="Bill" value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
-      <Line label="Tip" value={part("tip_cents")} />
-      <Line label="Outside Mesita" value={part("outside_cents")} />
-      <Line label="Card in Mesita" value={part("card_cents")} />
-      <Line label="Credit in Mesita" value={part("credit_cents")} />
+      <Line label={t("monitor.label.bill")} value={billed ? money(payloadNumber(row, "bill_cents"), row.currency) : "—"} />
+      <Line label={t("monitor.label.tip")} value={part("tip_cents")} />
+      <Line label={t("monitor.label.outsideMesita")} value={part("outside_cents")} />
+      <Line label={t("monitor.label.cardInMesita")} value={part("card_cents")} />
+      <Line label={t("monitor.label.creditInMesita")} value={part("credit_cents")} />
       {cashbackLine}
-      <Line label="Total" value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
+      <Line label={t("monitor.label.total")} value={billed ? money(collectedCents(row), row.currency) : "—"} strong top />
     </dl>
   );
 }

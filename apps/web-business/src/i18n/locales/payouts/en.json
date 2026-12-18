@@ -9,5 +9,13 @@
   "started": "Started {{date}}",
   "arrivesLower": "arrives {{date}}",
   "arrivedLower": "arrived {{date}}",
-  "incomplete": "Stripe didn't answer for one of this place's Stripe accounts, so its payouts are missing here."
+  "incomplete": "Stripe didn't answer for one of this place's Stripe accounts, so its payouts are missing here.",
+  "label": {
+    "payouts": "Payouts",
+    "started": "Started",
+    "arrives": "Arrives",
+    "loadingPayouts": "Loading payouts",
+    "arrived": "Arrived",
+    "why": "Why"
+  }
 }

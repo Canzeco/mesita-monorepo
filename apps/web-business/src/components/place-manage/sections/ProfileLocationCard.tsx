@@ -18,24 +18,24 @@ function locationAddress(place: AdminPlace): string {
 export function ProfileLocationCard({ place }: { place: AdminPlace }) {
   const t = useT();
   return (
-    <PlainCard title="Location" sub={t("profile.locationSubtitle")}>
+    <PlainCard title={t("profile.label.location")} sub={t("profile.locationSubtitle")}>
       {/* The address and Place ID are Google's; the zone is Mesita's,
           inferred on every Create and Enrich (MESITA-2937). */}
       <ul className="@container divide-hairline border-hairline divide-y border-t">
-        <SettingsRow label="Google address" action={<FromNote />}>
+        <SettingsRow label={t("profile.label.googleAddress")} action={<FromNote />}>
           {locationAddress(place)}
         </SettingsRow>
-        <SettingsRow label="Google Place ID" action={<FromNote />}>
+        <SettingsRow label={t("profile.label.googlePlaceId")} action={<FromNote />}>
           <span className="break-all">{place.google_place_id?.trim() || "—"}</span>
         </SettingsRow>
-        <SettingsRow label="Mesita zone" action={<FromNote whose="Mesita" />}>
+        <SettingsRow label={t("profile.label.mesitaZone")} action={<FromNote whose="Mesita" />}>
           {place.zone?.trim() || "—"}
         </SettingsRow>
       </ul>
       {place.lat != null && place.lng != null ? (
         <iframe
           src={`https://maps.google.com/maps?q=${place.lat},${place.lng}&z=15&output=embed`}
-          title={`Map of ${place.name}`}
+          title={t("profile.label.mapOf", { name: place.name })}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           className="border-hairline block h-80 w-full border-0 border-t"

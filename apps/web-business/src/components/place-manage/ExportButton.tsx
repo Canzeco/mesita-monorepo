@@ -29,10 +29,12 @@ import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
+import { useT } from "@/i18n/useT";
+import { word } from "@/i18n/word";
 
 const MAX = 5000;
 /** Every export's first two columns, in this order (MESITA-6026). */
-const WHO = ["Guest name", "Customer no."];
+const who = () => [word("monitor.label.guestName"), word("monitor.label.customerNo")];
 /** How long the file's blob URL outlives the click: the download must start
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
@@ -53,7 +55,7 @@ export function csv(rows: string[][]): string {
  *  every Monitor kind is a table (MESITA-6038). */
 async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
   const cols = MONITOR_COLUMNS[kind];
-  const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
+  const out: string[][] = [[...who(), ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {
     const r = await listMonitor(placeId, kind, filter, before, true);
@@ -67,7 +69,7 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
 }
 
 async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [[...WHO, ...CUSTOMER_COLUMNS.map((c) => c.label)]];
+  const out: string[][] = [[...who(), ...CUSTOMER_COLUMNS.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
     const r = await listCustomers(placeId, customer, before, true, period);
@@ -80,7 +82,7 @@ async function customerRows(placeId: string, customer: string | null, period: Mo
 
 /** The views log answers no timezone: the page passes the place's. */
 async function viewRows(placeId: string, list: ViewsList, customer: string | null, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [[...WHO, "Date", "Instagram"]];
+  const out: string[][] = [[...who(), word("profile.label.date"), "Instagram"]];
   let before: string | null = null;
   do {
     const r = await listPlaceViewsLog(placeId, list, before ?? undefined, customer, period);
@@ -96,7 +98,7 @@ async function viewRows(placeId: string, list: ViewsList, customer: string | nul
 /** Reservations (MESITA-7413). The name a table is under is no customer, so
  *  Customer no. stays empty. */
 async function bookingRows(placeId: string, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [[...WHO, ...BOOKING_COLUMNS.map((c) => c.label)]];
+  const out: string[][] = [[...who(), ...BOOKING_COLUMNS.map((c) => c.label)]];
   let before: BookingCursor = null;
   do {
     const r = await listBookings(placeId, period, before);
@@ -112,12 +114,12 @@ async function bookingRows(placeId: string, period: MonitorPeriod | null): Promi
  *  Started is ISO-8601 in the place's time, Arrives Stripe's own date, the
  *  amount in its minor unit with its currency, as Stripe holds it. */
 async function payoutRows(placeId: string, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID", COMMERCE_ACCOUNT.label, STRIPE_ACCOUNT.label]];
+  const out: string[][] = [[word("profile.label.bank"), word("profile.label.started"), word("profile.label.arrives"), "Amount (minor unit)", word("profile.label.currency"), word("common.label.status"), word("profile.label.whyItFailed"), word("profile.label.payoutId"), COMMERCE_ACCOUNT.label, STRIPE_ACCOUNT.label]];
   let before: string | null = null;
   do {
     const r = await getPayouts(placeId, before, period);
     if (!r.ok) throw new Error(r.error);
-    if (r.data.state !== "ok") throw new Error(r.data.state === "no_account" ? "No Stripe account" : "Stripe did not answer");
+    if (r.data.state !== "ok") throw new Error(r.data.state === "no_account" ? word("profile.label.noStripeAccount") : word("profile.label.stripeDidNotAnswer"));
     for (const p of r.data.payouts) {
       out.push([
         p.bank ?? "",
@@ -152,6 +154,7 @@ export function ExportButton({
   /** The place's timezone, for a list whose read does not answer one (Views, Likes, Payouts). */
   timezone?: string;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -193,14 +196,14 @@ export function ExportButton({
             a.click();
             window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Export failed");
+            setError(e instanceof Error ? e.message : t("profile.label.exportFailed"));
           } finally {
             setBusy(false);
           }
         }}
       >
         <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
-        {busy ? "Exporting…" : "Export"}
+        {busy ? t("profile.label.exporting") : t("profile.label.export")}
       </button>
     </span>
   );

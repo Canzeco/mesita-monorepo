@@ -1,7 +1,8 @@
 import { CommercePage } from "./CommercePage";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Commerce" };
+export const metadata = { get title() { return word("common.label.commerce"); } };
 
 /** Commerce with no sub-page named: the menu's row, Stripe's way back and
  *  every older link. ./CommercePage picks the one the place needs now. */

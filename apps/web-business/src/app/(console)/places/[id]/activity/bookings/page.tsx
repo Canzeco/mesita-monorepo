@@ -6,9 +6,10 @@ import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { BookingsList } from "./BookingsList";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Reservations" };
+export const metadata = { get title() { return word("general.label.reservations"); } };
 
 // Activity › Reservations (Pato, 2026-12-18, MESITA-7413): the tables guests
 // booked here through Mesita. Read-only; the switch is on General.

@@ -1,8 +1,9 @@
 import { getPremier } from "@/lib/api/premier";
 import { PremierPanel } from "./PremierPanel";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Premier" };
+export const metadata = { get title() { return word("premier.label.premier"); } };
 
 // Premier (MESITA-3103): the level guests see, the ad counts and the Upgrade
 // days, running and queued (PremierPanel). With genesis_premier_plans on

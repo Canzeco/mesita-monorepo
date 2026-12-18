@@ -67,7 +67,7 @@ export function GiftCardFace({
       </div>
       <div className="absolute bottom-4 left-4 flex flex-col items-start text-left" aria-hidden>
         <span className={`text-2xl leading-tight font-semibold tabular-nums${claimed ? " line-through" : ""}`}>{amount}</span>
-        <span className="type-eyebrow text-white/85">Gift Card</span>
+        <span className="type-eyebrow text-white/85">{t("common.label.giftCard")}</span>
       </div>
     </div>
   );

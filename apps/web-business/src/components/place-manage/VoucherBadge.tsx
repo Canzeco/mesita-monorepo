@@ -11,6 +11,7 @@ import { CoinsIcon, CreditCardIcon, MoneyIcon, ReceiptIcon, GiftIcon, TicketIcon
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { voucherName } from "@/lib/ticket-desk";
 import { cn } from "@/lib/utils";
+import { word } from "@/i18n/word";
 
 /** One mark's shape: a 20 px pill, its glyph, then its word. */
 const PILL = "inline-flex h-5 items-center gap-1 rounded-full pr-2 pl-1.5 text-xs font-semibold whitespace-nowrap";
@@ -41,7 +42,7 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
     return (
       <span className={cn(PILL, STATUS_TONE.amber)}>
         <GiftIcon size={12} weight="fill" aria-hidden />
-        Gift
+        {word("monitor.label.gift")}
       </span>
     );
   }
@@ -49,7 +50,7 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
     return (
       <span className={cn(PILL, "bg-muted text-foreground")}>
         <CoinsIcon size={12} weight="fill" aria-hidden />
-        Credit
+        {word("monitor.label.credit")}
       </span>
     );
   }
@@ -57,7 +58,7 @@ export function CreditBadge({ kind, voucher }: { kind: string; voucher: string |
     return (
       <span className={cn(PILL, "bg-muted text-foreground")}>
         <ReceiptIcon size={12} weight="fill" aria-hidden />
-        Visit
+        {word("monitor.label.visit")}
       </span>
     );
   }
@@ -116,7 +117,7 @@ export function CardBadge({ status }: { status: string | null }) {
   return (
     <span className={PILL} style={{ color: "#635BFF", backgroundColor: "rgb(99 91 255 / 0.1)" }}>
       <CreditCardIcon size={12} weight="fill" aria-hidden />
-      {status ?? "Card"}
+      {status ?? word("monitor.label.card")}
     </span>
   );
 }
@@ -126,7 +127,7 @@ export function CashBadge() {
   return (
     <span className={cn(PILL, STATUS_TONE.green)}>
       <MoneyIcon size={12} weight="fill" aria-hidden />
-      Cash
+      {word("monitor.label.cash")}
     </span>
   );
 }

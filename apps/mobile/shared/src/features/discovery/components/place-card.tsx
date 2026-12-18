@@ -11,6 +11,7 @@ import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model"
 import { LikesBar } from "./likes-bar";
 import { ScoreLabel, type Rank } from "./score-label";
 import { useT } from "@/lib/i18n/useT";
+import { placeWord } from "@/lib/i18n/place-catalog";
 
 type Props = {
   place: CatalogPlace;
@@ -118,7 +119,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           <View style={map ? styles.premierMap : styles.premierRow} pointerEvents="none">
             <View style={[styles.premier, map && styles.premierMapPill]}>
               <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
-              <Text style={styles.premierWord}>{i18n.t("place.premierTag")}</Text>
+              <Text style={styles.premierWord}>{placeWord("wordPremier")}</Text>
             </View>
             {map ? null : <View style={styles.flex} />}
           </View>

@@ -71,7 +71,7 @@ export function creditsHelp(locale: string | null | undefined): CreditsHelp {
  *  by name, never Mesita. Printed wherever a guest is about to pay for credit;
  *  a place with no name yet reads "The restaurant". */
 export function creditsOwedBy(locale: string | null | undefined, place: string | null | undefined): string {
-  const name = place?.trim() || (placeProfileLocaleOf(locale) === "es-MX" ? "El restaurante" : "The restaurant");
+  const name = place?.trim() || placeProfileWord(locale, "wordTheRestaurant");
   return placeProfileWord(locale, "creditsOwedBy", { place: name });
 }
 

@@ -1,15 +1,19 @@
+"use client";
+
 import { Star } from "lucide-react";
 import { cn } from "../lib/cn";
+import { usePlaceProfileT } from "../i18n";
 
 // Google's yellow for the earned stars, a pale grey for the rest (Pato,
 // MESITA-2916: "use yellow here ... all gray just feels weird"). Every empty
 // star is filled grey, so a 1★ review still draws five stars, never a gap.
 export function StarRow({ rating }: { rating: number }) {
+  const t = usePlaceProfileT();
   return (
     <div
       className="flex items-center gap-0.5"
       role="img"
-      aria-label={`${rating} out of 5 stars`}
+      aria-label={t("wordOutOf5Stars", { rating })}
     >
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
@@ -35,6 +39,7 @@ export function Quote({
   truncated: boolean;
   onExpand?: () => void;
 }) {
+  const t = usePlaceProfileT();
   return (
     <div className="flex flex-col gap-1">
       <p
@@ -51,7 +56,7 @@ export function Quote({
           onClick={onExpand}
           className="text-foreground min-h-11 self-start text-sm font-semibold hover:underline"
         >
-          Read more
+          {t("wordReadMore")}
         </button>
       )}
     </div>

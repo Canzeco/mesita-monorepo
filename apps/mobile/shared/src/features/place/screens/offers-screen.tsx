@@ -1,5 +1,5 @@
 import { clock } from "@/lib/clock";
-import { usePlaceT } from "@/lib/i18n/place-catalog";
+import { placeWord, usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,17 +27,17 @@ import { HowItWorks } from "./offers-how";
 
 const NAME: Record<VoucherKey, string> = {
   get voucher_welcome() { return i18n.t("place.label.welcomeBonus"); },
-  get voucher_200() { return i18n.t("place.label.smallBonus"); },
+  get voucher_200() { return placeWord("wordSmallBonus"); },
   get voucher_1000() { return i18n.t("place.label.mediumBonus"); },
-  get voucher_5000() { return i18n.t("place.label.bigBonus"); },
+  get voucher_5000() { return placeWord("wordBigBonus"); },
 };
 
 /** The row's name: the size alone (the web's Product.short). */
 const SHORT: Record<VoucherKey, string> = {
   get voucher_welcome() { return i18n.t("place.label.welcome"); },
-  get voucher_200() { return i18n.t("place.label.small"); },
+  get voucher_200() { return placeWord("wordSmall"); },
   get voucher_1000() { return i18n.t("place.label.medium"); },
-  get voucher_5000() { return i18n.t("place.label.big"); },
+  get voucher_5000() { return placeWord("wordBig"); },
 };
 
 /** The row's rule (the web's Product.brief): Welcome's alone; the others say
@@ -53,7 +53,7 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null 
   // MESITA-5744: no credit line has no stock to count, never Sold out.
   if (box?.vouchers_on_sale === false && box?.vouchers_paused === "no_line") return null;
   const s = soldOutAll ? "sold_out" : box?.stock?.[key]?.state;
-  return s === "sold_out" ? i18n.t("place.label.soldOut") : null;
+  return s === "sold_out" ? placeWord("wordSoldOut") : null;
 }
 
 /** "Not read yet": a number before its catalog line arrives. */
@@ -230,7 +230,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           const later = words ? words.later : pt("cardLater", { amount: UNREAD, wait: UNREAD });
           const pct = words?.pct ?? UNREAD;
           const note = shut ? lock : !blocked && RULE[key] ? t(RULE[key]) : "";
-          const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? t("place.label.soldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
+          const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
           const ink = shut ? colors.muted : fill.ink;
           const bg = shut ? colors.inkTenth : out ? colors.prepayFaded : fill.bg;
           return (
@@ -270,7 +270,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 ]}
               >
                 {out ? (
-                  <Text role="voucherBonus" tone="onInk" style={styles.center}>{t("place.label.soldOut")}</Text>
+                  <Text role="voucherBonus" tone="onInk" style={styles.center}>{pt("wordSoldOut")}</Text>
                 ) : shut ? (
                   <Icon name="lock" size={24} strokeWidth={2.5} color={colors.muted} />
                 ) : (

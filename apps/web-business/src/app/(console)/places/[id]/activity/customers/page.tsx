@@ -8,9 +8,10 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
 import { CustomersAnalyticsCard } from "@/components/place-manage/MonitorAnalytics";
 import { LiveRefresh } from "@/lib/realtime/live-page";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Customers" };
+export const metadata = { get title() { return word("common.label.customers"); } };
 
 // Customers (MESITA-4538, Pato: "it counts the people and how much you owe
 // them"): guests with money rows here, what the place owes each, chips to

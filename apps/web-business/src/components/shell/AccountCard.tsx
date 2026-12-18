@@ -20,13 +20,13 @@ import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
 export function AccountCard({ email, children }: { email: string | null; children?: React.ReactNode }) {
   const t = useT();
   return (
-    <SettingsCard title="Your account">
+    <SettingsCard title={t("tabs.label.yourAccount")}>
       <SettingsRow
-        label="Google account"
+        label={t("tabs.label.googleAccount")}
         action={
           <form action={authSignOut}>
             <button type="submit" className={ROW_ACTION_CLASS}>
-              Sign out
+              {t("tabs.label.signOut")}
             </button>
           </form>
         }
@@ -51,11 +51,11 @@ export function SwitchToGuestCard() {
   return (
     <SettingsCard title="Mesita">
       <SettingsRow
-        label="Guest app"
+        label={t("tabs.label.guestApp")}
         action={
           <a href={CONSUMER_URL} className={ROW_ACTION_CLASS}>
             <ArrowsLeftRightIcon size={16} aria-hidden />
-            Open Mesita
+            {t("tabs.label.openMesita")}
           </a>
         }
       >
@@ -88,9 +88,9 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
         <table className="border-hairline w-full table-fixed border-collapse border-t text-sm">
           <thead className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium sm:px-6">Place</th>
-              <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">Role</th>
-              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">Open</th>
+              <th scope="col" className="px-4 py-3 font-medium sm:px-6">{t("common.label.place")}</th>
+              <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">{t("tabs.label.role")}</th>
+              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">{t("common.label.open")}</th>
             </tr>
           </thead>
           <tbody className="divide-hairline border-hairline divide-y border-t">
@@ -113,8 +113,8 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
                     <TagBox>{roleLabel(p.role) ?? ROLE_LABEL.viewer}</TagBox>
                   </td>
                   <td className="px-4 py-3.5 text-right sm:px-6">
-                    <Link href={placeHomeHref(p.place_id, bids)} aria-label={`Open ${name}`} className={ROW_ACTION_CLASS}>
-                      Open
+                    <Link href={placeHomeHref(p.place_id, bids)} aria-label={t("tabs.label.open", { name })} className={ROW_ACTION_CLASS}>
+                      {t("common.label.open")}
                     </Link>
                   </td>
                 </tr>

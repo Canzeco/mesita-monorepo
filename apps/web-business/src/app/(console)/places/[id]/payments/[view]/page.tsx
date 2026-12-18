@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { COMMERCE_VIEWS } from "@/lib/routes";
 import { CommercePage } from "../CommercePage";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Commerce" };
+export const metadata = { get title() { return word("common.label.commerce"); } };
 
 /** One of Commerce's sub-pages: setup, manage or terminate (MESITA-7230). */
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {

@@ -30,15 +30,15 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
   return (
     <RowModal
       face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={40} />}
-      title={`Bid from ${name}`}
+      title={t("bids.label.bidFrom", { name })}
       badge={box ? <StatusBox label={box.label} color={box.color} /> : null}
       sub={when(bid.created_at, BID_TIMEZONE, language)}
       id={bid.id.slice(0, 8)}
       onClose={onClose}
     >
       {note ? <p className="text-muted-foreground mb-3 text-sm">{note}</p> : null}
-      <section aria-label="The deal" className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">The deal</h3>
+      <section aria-label={t("bids.label.theDeal")} className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">{t("bids.label.theDeal")}</h3>
         <div className="flex flex-wrap items-center gap-5">
           <BidPie
             placeCents={bid.place_cents}
@@ -49,15 +49,15 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
             size={120}
           />
           <dl className="min-w-48 flex-1">
-            <Line label="Guest paid" value={bidMoney(bid.amount_cents, cur)} />
-            <Line label="Bonus" value={`${bidMoney(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
+            <Line label={t("bids.label.guestPaid")} value={bidMoney(bid.amount_cents, cur)} />
+            <Line label={t("bids.label.bonus")} value={`${bidMoney(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
             <Line label={t("bids.creditOwe", { name })} value={<span className="text-status-red-foreground font-semibold">{bidMoney(bid.credit_cents, cur)}</span>} />
-            <Line label="You receive" value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.place_cents, cur)}</span>} top />
+            <Line label={t("bids.label.youReceive")} value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.place_cents, cur)}</span>} top />
           </dl>
         </div>
       </section>
-      <section aria-label="What happened" className="border-border mt-3 border-t pt-3">
-        <h3 className="text-sm font-semibold">What happened</h3>
+      <section aria-label={t("bids.label.whatHappened")} className="border-border mt-3 border-t pt-3">
+        <h3 className="text-sm font-semibold">{t("bids.label.whatHappened")}</h3>
         <ol className="mt-1">
           {bid.timeline.map((s) => (
             <li key={s.key} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">

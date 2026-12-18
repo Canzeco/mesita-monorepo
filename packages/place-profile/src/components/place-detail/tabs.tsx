@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "../../lib/cn";
+import { usePlaceProfileT, type PlaceProfileCatalogKey } from "../../i18n";
+
 
 // The KEYS are addresses (and map to places.products); only the LABELS are
 // the words a guest reads. "Menu" (Pato, MESITA-3318, 2026-11-06: "call
@@ -37,14 +39,14 @@ export type PlaceTab = "place" | "reviews" | "products" | "social";
 
 type PlaceTabDef = {
   key: PlaceTab;
-  label: string;
+  label: PlaceProfileCatalogKey;
 };
 
 const CORE_TABS = [
-  { key: "place", label: "Overview" },
-  { key: "reviews", label: "Reviews" },
-  { key: "social", label: "Social" },
-  { key: "products", label: "Menu" },
+  { key: "place", label: "wordOverview" },
+  { key: "reviews", label: "wordReviews" },
+  { key: "social", label: "wordSocial" },
+  { key: "products", label: "wordMenu" },
 ] as const satisfies ReadonlyArray<PlaceTabDef>;
 
 function placeTabs(): readonly PlaceTabDef[] {
@@ -58,6 +60,7 @@ export function PlaceTabBar({
   tab: PlaceTab;
   onChange: (t: PlaceTab) => void;
 }) {
+  const word = usePlaceProfileT();
   const tabs = placeTabs();
   return (
     // Inside PlaceDetailBody's sticky block (PLACE_STICKY_BLOCK_CLASS,
@@ -66,7 +69,7 @@ export function PlaceTabBar({
     // scrolled content can't bleed through. The page wash stays below.
     <nav
       className="bg-card border-border grid grid-cols-4 border-b px-1"
-      aria-label="Place sections"
+      aria-label={word("wordPlaceSections")}
     >
       {tabs.map((t) => {
         const active = t.key === tab;
@@ -92,7 +95,7 @@ export function PlaceTabBar({
                 : "text-muted-foreground hover:text-foreground border-transparent font-semibold",
             )}
           >
-            {t.label}
+            {word(t.label)}
           </button>
         );
       })}

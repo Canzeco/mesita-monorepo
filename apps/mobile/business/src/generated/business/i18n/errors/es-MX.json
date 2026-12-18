@@ -7,5 +7,8 @@
   "photoRefused": "Esta foto no se puede usar. Prueba con otra.",
   "photoCheckUnavailable": "No se pudo revisar esta foto. Inténtalo de nuevo.",
   "textRefused": "Este texto no se puede usar. Cámbialo e inténtalo de nuevo.",
-  "textCheckUnavailable": "No se pudo revisar este texto. Inténtalo de nuevo."
+  "textCheckUnavailable": "No se pudo revisar este texto. Inténtalo de nuevo.",
+  "label": {
+    "unreachable": "Couldn't reach Mesita. Try again."
+  }
 }

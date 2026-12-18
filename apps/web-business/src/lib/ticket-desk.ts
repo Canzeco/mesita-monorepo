@@ -5,19 +5,20 @@
 // and gift word maps). Money formatting stays with the caller.
 
 import { when } from "@/lib/monitor";
+import { word } from "@/i18n/word";
 
 const VOUCHER: Record<string, string> = {
-  voucher_200: "Small Voucher",
-  voucher_1000: "Medium Voucher",
-  voucher_5000: "Big Voucher",
+  get voucher_200() { return word("common.label.smallVoucher"); },
+  get voucher_1000() { return word("common.label.mediumVoucher"); },
+  get voucher_5000() { return word("common.label.bigVoucher"); },
   // Welcome is gone for the MVP (MESITA-6212); old sales still carry its name.
-  voucher_welcome: "Welcome Voucher",
+  get voucher_welcome() { return word("common.label.welcomeVoucher"); },
 };
 
 /** The product name of a voucher code; "Voucher" for one off the list. */
 export function voucherName(code: string | null): string {
-  if (!code) return "Voucher";
-  return VOUCHER[code] ?? "Voucher";
+  if (!code) return word("common.label.voucher");
+  return VOUCHER[code] ?? word("common.label.voucher");
 }
 
 /** The log clock, the place's: Monitor's one clock, the same words Views

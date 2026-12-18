@@ -11,7 +11,7 @@ export default async function PlaceNotFound() {
       <ForgetShellPlace />
       <h1 className="font-display text-2xl font-semibold">{t("errors.notYoursTitle")}</h1>
       <p className="text-muted-foreground text-sm">{t("errors.notYoursBody")}</p>
-      <Link href={PLACES} className="text-sm font-semibold underline underline-offset-4">Find and claim your place</Link>
+      <Link href={PLACES} className="text-sm font-semibold underline underline-offset-4">{t("common.label.findAndClaimYourPlace")}</Link>
     </div>
   );
 }

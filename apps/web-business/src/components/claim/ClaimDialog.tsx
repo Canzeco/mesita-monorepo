@@ -52,7 +52,7 @@ export function ClaimDialog({
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            aria-label="Close"
+            aria-label={t("common.label.close")}
             className="bg-muted/70 hover:bg-muted text-muted-foreground absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-full transition-colors"
           >
             <X className="size-4" aria-hidden />

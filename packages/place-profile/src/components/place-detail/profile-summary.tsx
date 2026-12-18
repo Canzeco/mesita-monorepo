@@ -131,7 +131,7 @@ export function ProfileSummary({
       <div className="flex flex-col gap-3" data-profile-section="facts">
       <ul
         className={PROFILE_FACTS_ROW_CLASS}
-        aria-label="About this place"
+        aria-label={t("wordAboutThisPlace")}
         data-profile-facts
       >
         {/* PREMIER LEADS THE CATEGORY (Pato, 2026-11-26, MESITA-5019):
@@ -160,7 +160,7 @@ export function ProfileSummary({
         {rating != null && (
           <ProfileFact icon={Star} iconClassName="fill-amber-400 text-amber-400" data-profile-rating>
             <span aria-hidden>{rating.toFixed(1)}</span>
-            <span className="sr-only">{rating.toFixed(1)} stars on Google</span>
+            <span className="sr-only">{rating.toFixed(1)}{" "}{t("wordStarsOnGoogle")}</span>
           </ProfileFact>
         )}
         {stateValue && (

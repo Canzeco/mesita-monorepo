@@ -35,12 +35,12 @@ export function PreviewButton() {
           }}
           className={QUIET_PILL_CLASS}
         >
-          <EyeIcon size={18} aria-hidden /> Preview
+          <EyeIcon size={18} aria-hidden />{" "}{t("profile.label.preview")}
         </button>
       </HeaderActions>
       <dialog
         ref={dialog}
-        aria-label="Preview"
+        aria-label={t("profile.label.preview")}
         onClose={() => setOpen(false)}
         onClick={(e) => {
           // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
@@ -56,7 +56,7 @@ export function PreviewButton() {
             <button
               type="button"
               onClick={() => dialog.current?.close()}
-              aria-label="Close preview"
+              aria-label={t("profile.label.closePreview")}
               className={`text-muted-foreground hover:bg-muted hover:text-foreground -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full ${FOCUS_RING_CLASS}`}
             >
               <X className="size-4" aria-hidden />

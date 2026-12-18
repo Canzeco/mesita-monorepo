@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
 
 import { dateLocale } from "@/i18n/date-locale";
+import { word } from "@/i18n/word";
 
 /** `approved` is a limit Mesita approved that waits for Stripe; it is live
  *  once the place's Stripe account takes payments. */
@@ -259,7 +260,7 @@ type CreditLineAction = "none" | "request" | "request_more" | "withdraw";
 
 export type CreditLineRowCase = {
   /** The status box; null when the row is a failed read. */
-  state: { label: "Live" | "Pending" | "Approved" | "Not approved" | "Not available"; color: "green" | "amber" | "red" | "grey" } | null;
+  state: { label: string; color: "green" | "amber" | "red" | "grey" } | null;
   line: string;
   link: { href: string; label: string } | null;
   action: CreditLineAction;
@@ -304,12 +305,12 @@ export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T
 }
 
 const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
-const TERMS_LINK = { href: "#loyalty-cards-agreement", label: "Accept the terms first" };
-const LIVE = { label: "Live", color: "green" } as const;
-const PENDING = { label: "Pending", color: "amber" } as const;
-const APPROVED = { label: "Approved", color: "amber" } as const;
-const REJECTED = { label: "Not approved", color: "red" } as const;
-const OFF = { label: "Not available", color: "grey" } as const;
+const TERMS_LINK = { href: "#loyalty-cards-agreement", get label() { return word("commerce.label.acceptTheTermsFirst"); } };
+const LIVE = { get label() { return word("commerce.label.live"); }, color: "green" } as const;
+const PENDING = { get label() { return word("commerce.label.pending"); }, color: "amber" } as const;
+const APPROVED = { get label() { return word("commerce.label.approved"); }, color: "amber" } as const;
+const REJECTED = { get label() { return word("commerce.label.notApproved"); }, color: "red" } as const;
+const OFF = { get label() { return word("commerce.label.notAvailable"); }, color: "grey" } as const;
 
 export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const t = i.t ?? EN_T;
@@ -335,7 +336,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   if (i.catalog === null) return { ...none, state: live ? LIVE : null, line: after(t("credit.row.optionsFailed")) };
   if (!i.catalog.supported) {
-    return { ...none, state: live ? LIVE : OFF, line: after(t("credit.row.currencyUnsupported", { currency: i.currency.toUpperCase() })), link: { href: SUPPORT, label: "Contact Mesita" } };
+    return { ...none, state: live ? LIVE : OFF, line: after(t("credit.row.currencyUnsupported", { currency: i.currency.toUpperCase() })), link: { href: SUPPORT, label: t("credit.label.contactMesita") } };
   }
   const reason = rejection || null;
   if (!i.agreementSigned) return { ...none, state: live ? LIVE : OFF, line: now ?? "", link: owner ? TERMS_LINK : null, reason };

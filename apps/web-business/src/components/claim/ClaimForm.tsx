@@ -87,16 +87,16 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
         <div className="flex w-full flex-col gap-2">
           {flowId ? (
             <Link href={premierWithFlow(place.id, flowId)} className={PRIMARY}>
-              Choose a plan
+              {t("claim.label.chooseAPlan")}
             </Link>
           ) : null}
           <Link href={placeTabHref(place.id, "profile")} className={flowId ? SECONDARY : PRIMARY}>
-            Open the profile
+            {t("claim.label.openTheProfile")}
           </Link>
           {/* Commerce shows the onboarding steps until the place is
               onboarded (MESITA-6353). */}
           <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
-            Start selling
+            {t("claim.label.startSelling")}
           </Link>
         </div>
       </Panel>
@@ -109,7 +109,7 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
         <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingBody")}</p>
         <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingMeanwhile")}</p>
         <Link href={PLACES} className={SECONDARY}>
-          Back to Places
+          {t("claim.label.backToPlaces")}
         </Link>
       </Panel>
     );
@@ -159,7 +159,7 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
             }}
             className={PRIMARY}
           >
-            Report to Mesita
+            {t("claim.label.reportToMesita")}
           </button>
         </Panel>
       ) : null}
@@ -168,7 +168,7 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
         <Panel icon={Phone} title={t("claim.callTitle")}>
           <p className="text-muted-foreground max-w-xs text-sm">{t("claim.callBody", { phone: place.masked_phone ?? t("claim.listingPhone") })}</p>
           <button type="button" disabled={busy} onClick={() => void call()} className={PRIMARY}>
-            {busy ? "Calling…" : "Call the place"}
+            {busy ? t("claim.label.calling") : t("claim.label.callThePlace")}
           </button>
         </Panel>
       ) : null}
@@ -218,7 +218,7 @@ export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flo
           }}
           className={cn(QUIET_LINK, "mx-auto py-1")}
         >
-          {t("claim.cantAnswer")} <span className="text-foreground font-medium">Ask Mesita to check</span>
+          {t("claim.cantAnswer")} <span className="text-foreground font-medium">{t("claim.label.askMesitaToCheck")}</span>
         </button>
       ) : null}
     </div>

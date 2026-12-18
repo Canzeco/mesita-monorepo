@@ -97,7 +97,7 @@ export function PartnerCodeField({
   return (
     <div className="flex flex-col gap-1.5 sm:max-w-xs">
       <label htmlFor="partner-code" className="text-sm font-medium">
-        Code <span className="text-muted-foreground font-normal">(optional)</span>
+        {t("premier.label.code")}{" "}<span className="text-muted-foreground font-normal">{t("premier.label.optional")}</span>
       </label>
       <div className="flex items-center gap-2">
       <input

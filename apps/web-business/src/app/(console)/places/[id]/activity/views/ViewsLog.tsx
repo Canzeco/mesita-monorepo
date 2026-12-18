@@ -39,6 +39,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { placeTabHref } from "@/lib/routes";
+import { word } from "@/i18n/word";
 
 const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2";
 
@@ -134,7 +135,7 @@ const VIEW_COLUMNS: Column<PlaceViewEvent>[] = [
   { label: "Instagram", text: (e) => instagramText(e) },
   // On a phone row the time joins the grey line under the name, as on every
   // Monitor page (MESITA-6550), not a label-and-value line.
-  { label: "When", phone: "sub", text: (e, tz, lng) => when(e.at, tz, lng) },
+  { get label() { return word("monitor.label.when"); }, phone: "sub", text: (e, tz, lng) => when(e.at, tz, lng) },
 ];
 
 /** One event's modal: what happened, then the guest's totals here. */
@@ -168,8 +169,8 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
       actions={
         customer
           ? [
-              { key: "customer", href: customerHref(placeId, customer), label: "Customer card", icon: UserCircleIcon },
-              { key: "views", href: customerListHref(placeId, "views", customer), label: "All their views", icon: EyeIcon },
+              { key: "customer", href: customerHref(placeId, customer), label: t("monitor.label.customerCard"), icon: UserCircleIcon },
+              { key: "views", href: customerListHref(placeId, "views", customer), label: t("monitor.label.allTheirViews"), icon: EyeIcon },
             ]
           : []
       }
@@ -190,7 +191,7 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
       ) : guest ? (
         <dl className="flex flex-col">
           {CUSTOMER_COLUMNS.map((col) => (
-            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(guest, timezone, language)} />
+            <Line key={col.label} label={col.id === "credit" ? t("monitor.label.creditYouOwe") : col.label} value={col.text(guest, timezone, language)} />
           ))}
         </dl>
       ) : null}
@@ -252,7 +253,7 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
-      <TableHead title={list === "likes" ? "Likes" : "Views"} total={knownTotal(total, events.length, Boolean(next))} />
+      <TableHead title={list === "likes" ? t("monitor.label.likes") : t("common.label.views")} total={knownTotal(total, events.length, Boolean(next))} />
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}

@@ -4,6 +4,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { ErrorNote } from "@/components/ErrorNote";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { usePlaceContext } from "./PlaceContext";
+import { useT } from "@/i18n/useT";
 
 /**
  * The page's ONE save.
@@ -24,6 +25,7 @@ import { usePlaceContext } from "./PlaceContext";
  * knowing it exists.
  */
 export function PlaceSaveBar() {
+  const t = useT();
   const {
     isDirty,
     dirtyLabels,
@@ -52,12 +54,12 @@ export function PlaceSaveBar() {
           {savePending ? (
             <>
               <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />
-              <span className="text-sm font-semibold">Saving…</span>
+              <span className="text-sm font-semibold">{t("profile.label.saving")}</span>
             </>
           ) : saveOk && !isDirty ? (
             <>
               <CheckCircle2 className="text-status-green-foreground h-4 w-4 shrink-0" aria-hidden />
-              <span className="text-sm font-semibold">Saved</span>
+              <span className="text-sm font-semibold">{t("profile.label.saved")}</span>
             </>
           ) : (
             <>
@@ -71,7 +73,7 @@ export function PlaceSaveBar() {
                   list is the title. */}
               <span className="flex min-w-0 items-baseline gap-2" title={dirtyLabels.join(", ")}>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {count} unsaved
+                  {count}{" "}{t("profile.label.unsaved")}
                 </span>
                 {count > 0 ? (
                   <span className="text-muted-foreground min-w-0 truncate text-xs">
@@ -91,7 +93,7 @@ export function PlaceSaveBar() {
             disabled={savePending || !isDirty}
             className={`border-border text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
-            Discard
+            {t("profile.label.discard")}
           </button>
           <button
             type="button"
@@ -100,7 +102,7 @@ export function PlaceSaveBar() {
             className={`bg-action-business text-action-business-foreground inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
             {savePending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            Save changes
+            {t("profile.label.saveChanges")}
           </button>
         </div>
       </div>

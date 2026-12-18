@@ -79,6 +79,8 @@ import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
 import { roleLabel } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
+import { word } from "@/i18n/word";
 
 /** The pages General gathers (MESITA-4528): its row lights on any of them. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings"];
@@ -100,18 +102,18 @@ function menu(
   face: AccountFace | null = null,
 ): { account: Row; switcher: Switcher; add: Row; rows: Row[] } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT, ...(face ? { face } : {}) };
-  const role = roleLabel(place?.role) ?? (isSuperAdmin ? "Mesita staff" : null);
+  const account: Row = { key: "account", label: word("common.label.account"), icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT, ...(face ? { face } : {}) };
+  const role = roleLabel(place?.role) ?? (isSuperAdmin ? word("tabs.label.mesitaStaff") : null);
   const switcher: Switcher = {
     href: PLACES,
     active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/claim/"),
-    name: placeId ? place?.name || "Place" : "Choose a place",
+    name: placeId ? place?.name || word("common.label.place") : word("tabs.label.chooseAPlace"),
     photo: placeId ? (place?.photo ?? null) : null,
     role: placeId ? role : null,
     hasPlace: !!placeId,
   };
   // Add a place (MESITA-6273): its own row under the switcher, never greyed.
-  const add: Row = { key: "add", label: "Add a place", icon: PlusIcon, href: ADD_PLACE, active: pathname === ADD_PLACE };
+  const add: Row = { key: "add", label: word("tabs.label.addAPlace"), icon: PlusIcon, href: ADD_PLACE, active: pathname === ADD_PLACE };
   const tab = (key: PlaceTab): Row => {
     const { label, icon } = PLACE_TAB_META[key];
     const href = placeId ? placeTabHref(placeId, key) : null;
@@ -141,7 +143,7 @@ function menu(
       // else Connect Stripe's dot (MESITA-3384).
       {
         ...tab("payments"),
-        ...(creditDot ? { dot: creditDot } : locked ? { badge: "Activate" } : connectStripe ? { dot: "Connect Stripe" } : {}),
+        ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
       },
       lit("general", UNDER_GENERAL),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
@@ -164,6 +166,7 @@ export function BusinessShell({
   bids?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const flags = useMemo(() => ({ bids }), [bids]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
@@ -199,9 +202,9 @@ export function BusinessShell({
   // The top bar's title: the place, on every one of its pages.
   const title =
     switcher.active || add.active
-      ? "Places"
+      ? t("common.label.places")
       : account.active
-        ? "Account"
+        ? t("common.label.account")
         : placeId && pathname.startsWith(`${PLACES}/`)
           ? switcher.name
           : "Mesita";
@@ -221,7 +224,7 @@ export function BusinessShell({
         id={MENU_ID}
         ref={drawer}
         tabIndex={-1}
-        aria-label="Menu"
+        aria-label={t("tabs.label.menu")}
         // A tap on any link (a row, the word) closes the drawer, even one to
         // the page already open.
         onClick={(e) => {
@@ -238,7 +241,7 @@ export function BusinessShell({
             say Mesita like in the consumer app"): the word "Mesita" in
             Outfit, as the consumer app's header draws it, with the generated
             Beta tag beside it (MESITA-5741). */}
-        <Link href={PLACES} title="Mesita Beta" className="mb-5 flex h-10 shrink-0 items-center px-3">
+        <Link href={PLACES} title={t("tabs.label.mesitaBeta")} className="mb-5 flex h-10 shrink-0 items-center px-3">
           {/* The written word: the brand's wordmark family and tracking
               (--font-wordmark, --type-tracking-wordmark), loaded once by the
               root layout. */}
@@ -247,16 +250,16 @@ export function BusinessShell({
             <MesitaBetaTag />
           </span>
         </Link>
-        <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
+        <nav aria-label={t("tabs.label.business")} className="flex min-h-0 flex-1 flex-col">
           {/* Only the rows scroll, so a short window still reaches every row
               and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
             {/* The place card carries no visible label, as on the phone. */}
-            <div role="group" aria-label="Place">
+            <div role="group" aria-label={t("common.label.place")}>
               <PlaceCard s={switcher} />
             </div>
-            <div role="group" aria-label="Pages" className="mt-5 flex flex-col gap-0.5">
+            <div role="group" aria-label={t("tabs.label.pages")} className="mt-5 flex flex-col gap-0.5">
               {rows.map((r) => <RailRow key={r.key} row={r} />)}
             </div>
           </div>

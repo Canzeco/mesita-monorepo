@@ -73,14 +73,14 @@ export function ProfileBasicsCard({
   const resetControl = (field: OperatorField) =>
     owned.has(field) ? (
       <span className="inline-flex items-center gap-2">
-        <span className="text-muted-foreground type-meta">Enrich keeps it</span>
+        <span className="text-muted-foreground type-meta">{t("profile.label.enrichKeepsIt")}</span>
         <button
           type="button"
           className="text-primary type-meta font-medium underline-offset-4 hover:underline disabled:opacity-50"
           disabled={savePending || resetting !== null}
           onClick={() => void resetField(field)}
         >
-          {resetting === field ? "Resetting…" : "Reset"}
+          {resetting === field ? t("profile.label.resetting") : t("profile.label.reset")}
         </button>
       </span>
     ) : undefined;
@@ -91,11 +91,11 @@ export function ProfileBasicsCard({
   // operator's to edit; an edit sticks through Enrich until its Reset
   // (MESITA-2829, families since MESITA-2893).
   return (
-    <SettingsCard title="Basics" sub={t("profile.aboutSubtitle")}>
-      <SettingsRow label="Google name" action={<FromNote />}>
+    <SettingsCard title={t("profile.label.basics")} sub={t("profile.aboutSubtitle")}>
+      <SettingsRow label={t("profile.label.googleName")} action={<FromNote />}>
         {(place.google_name ?? "").trim() || "—"}
       </SettingsRow>
-      <SettingsRow label="Google price" action={<FromNote />}>
+      <SettingsRow label={t("profile.label.googlePrice")} action={<FromNote />}>
         <PriceDisplay level={place.price_level} currency={place.currency} />
       </SettingsRow>
       <PlaceGoogleCategoriesField />
@@ -105,9 +105,9 @@ export function ProfileBasicsCard({
         onChange={(families) => set("family_keys", families.slice(0, limits.familiesPerPlaceMax))}
         disabled={anyPending}
       />
-      <SettingsRow label="Mesita presentation" className="sm:items-start">
+      <SettingsRow label={t("profile.label.mesitaPresentation")} className="sm:items-start">
         <textarea
-          aria-label="Mesita presentation"
+          aria-label={t("profile.label.mesitaPresentation")}
           value={form.description}
           onChange={(e) => set("description", e.target.value.slice(0, limits.descriptionMax))}
           rows={5}

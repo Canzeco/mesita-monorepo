@@ -74,9 +74,9 @@ export function SignIn({ display }: { display: string }) {
             <GoogleSignInButton className="bg-foreground text-background h-13 w-full px-7 text-base hover:opacity-90" />
             <p className="text-muted-foreground text-sm">{t("signin.googleOnly")}</p>
           </div>
-          <nav aria-label="Legal" className="text-muted-foreground mx-auto flex w-full max-w-sm gap-5 pt-8 text-sm">
-            <a href="https://mesita.ai/terms" className="hover:text-foreground inline-flex min-h-11 items-center">Terms</a>
-            <a href="https://mesita.ai/privacy" className="hover:text-foreground inline-flex min-h-11 items-center">Privacy</a>
+          <nav aria-label={t("signin.label.legal")} className="text-muted-foreground mx-auto flex w-full max-w-sm gap-5 pt-8 text-sm">
+            <a href="https://mesita.ai/terms" className="hover:text-foreground inline-flex min-h-11 items-center">{t("signin.label.terms")}</a>
+            <a href="https://mesita.ai/privacy" className="hover:text-foreground inline-flex min-h-11 items-center">{t("signin.label.privacy")}</a>
           </nav>
         </div>
       </main>

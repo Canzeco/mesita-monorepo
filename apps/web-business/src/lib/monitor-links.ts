@@ -3,14 +3,15 @@
 import { shortId } from "@/lib/monitor-format";
 import { placeTabHref, type PlaceTab } from "@/lib/routes";
 import type { LinkKind, MonitorKind, MonitorLink } from "@/lib/monitor-types";
+import { word } from "@/i18n/word";
 
 // ── Links ───────────────────────────────────────────────────────────────
 
 const LINK_LABEL: Record<LinkKind, string> = {
-  visit: "Visit",
-  payment: "Payment",
-  voucher: "Voucher",
-  credit: "Credit",
+  get visit() { return word("monitor.label.visit"); },
+  get payment() { return word("monitor.label.payment"); },
+  get voucher() { return word("monitor.label.voucher"); },
+  get credit() { return word("monitor.label.credit"); },
 };
 
 export function linkLabel(link: MonitorLink): string {
@@ -37,7 +38,7 @@ export function linkHref(placeId: string, link: MonitorLink): string {
 
 /** "Customer #A1B2C3": the first six of the per-place guest key. */
 export function customerLabel(customer: string): string {
-  return `Customer ${customerCode(customer)}`;
+  return word("monitor.label.customer", { customer: customerCode(customer) });
 }
 
 /** The guest's #code under their name in every Monitor table (MESITA-6549). */

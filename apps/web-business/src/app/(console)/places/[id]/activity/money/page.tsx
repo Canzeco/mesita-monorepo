@@ -1,7 +1,8 @@
 import { MonitorPage, type SearchParams } from "@/components/place-manage/MonitorPage";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Card payments" };
+export const metadata = { get title() { return word("common.label.cardPayments"); } };
 
 // Card payments (MESITA-4538; the URL stays /money, the Commerce page owns
 // /payments): Stripe card charges. Payouts is its own page (MESITA-4679).

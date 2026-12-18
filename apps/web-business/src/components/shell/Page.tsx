@@ -3,6 +3,7 @@
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { word } from "@/i18n/word";
 
 // One header on every page (Pato, MESITA-3232): a band across the whole page,
 // the name and one line. Wine (MESITA-6781); `.business-header` swaps the
@@ -100,11 +101,11 @@ export function LoadFailed({
         {message ? <p className="text-muted-foreground mt-1 text-sm break-words">{message}</p> : null}
         {onRetry ? (
           <button type="button" onClick={onRetry} className={cn(QUIET_PILL_CLASS, "mt-4")}>
-            Try again
+            {word("common.label.tryAgain")}
           </button>
         ) : retryHref ? (
           <a href={retryHref} className={cn(QUIET_PILL_CLASS, "mt-4")}>
-            Try again
+            {word("common.label.tryAgain")}
           </a>
         ) : null}
       </div>

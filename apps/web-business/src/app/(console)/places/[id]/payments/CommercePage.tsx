@@ -86,7 +86,7 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       )}
       {canEnd ? (
         <Link href={commerceHref(id, "terminate")} className="text-muted-foreground hover:text-foreground self-start px-1 text-sm underline underline-offset-4">
-          Terminate account
+          {t("commerce.label.terminateAccount")}
         </Link>
       ) : null}
     </div>

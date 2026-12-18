@@ -4,6 +4,7 @@ import { ChevronLeft, MoreHorizontal } from "lucide-react";
 
 import { inertButtonProps } from "../actions";
 import { PlaceDetailTitle } from "./PlaceDetailTitle";
+import { usePlaceProfileT } from "../i18n";
 
 // THE PLACE SCREEN'S TOP BAR, Instagram's profile bar: a bare chevron, the
 // name in bold sans at its left and the three dots at the right edge. The
@@ -28,6 +29,7 @@ export function PlaceTopBar({
    *  keeps the name where it stands. */
   moreHidden?: boolean;
 }) {
+  const t = usePlaceProfileT();
   return (
     // px-1.5: 6 + (44 − 24) / 2 = 16, the back chevron's glyph box on the
     // column's edge, where the photo under it starts. The stroke itself
@@ -36,7 +38,7 @@ export function PlaceTopBar({
     <header className="bg-card z-20 flex h-14 shrink-0 items-center gap-1 px-1.5">
       <button
         type="button"
-        aria-label="Back"
+        aria-label={t("wordBack")}
         className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
         {...(onBack ? { onClick: onBack } : inertButtonProps(false))}
       >
@@ -48,7 +50,7 @@ export function PlaceTopBar({
       ) : (
         <button
           type="button"
-          aria-label="More options"
+          aria-label={t("wordMoreOptions")}
           aria-haspopup="dialog"
           className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
           {...(onMore ? { onClick: onMore } : inertButtonProps(false))}

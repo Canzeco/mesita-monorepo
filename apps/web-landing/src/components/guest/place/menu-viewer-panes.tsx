@@ -23,6 +23,7 @@ export function ImagePane({
   onLoaded: () => void;
   onError: () => void;
 }) {
+  const t = usePlaceCopy();
   return (
     <div className="scrollbar-thin-dark absolute inset-0 overflow-auto overscroll-contain">
       {/* The image is sized by width (zoom × the pane), never scale(): a
@@ -33,7 +34,7 @@ export function ImagePane({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
-          alt="Menu"
+          alt={t("menu")}
           onLoad={onLoaded}
           onError={onError}
           className={cn(

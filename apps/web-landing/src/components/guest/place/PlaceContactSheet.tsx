@@ -83,12 +83,12 @@ function contactRows(place: PlaceDetail, t: PlaceCopy): (ContactRow & { url: str
     channels.whatsapp_url
       ? { key: "wa", Icon: MessageCircle, mark: CHANNEL_WHATSAPP, label: "WhatsApp", sub: t("contactWhatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) }
       : null,
-    place.phone ? { key: "phone", Icon: Phone, label: "Call", sub: place.phone, url: telLink(place.phone) } : null,
+    place.phone ? { key: "phone", Icon: Phone, label: t("call"), sub: place.phone, url: telLink(place.phone) } : null,
     channels.instagram_url
       ? { key: "ig", Icon: Globe, mark: CHANNEL_INSTAGRAM, label: "Instagram", sub: t("contactInstagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) }
       : null,
     channels.website_url
-      ? { key: "web", Icon: Globe, label: "Website", sub: hostOf(channels.website_url, t), url: safeLink(channels.website_url) }
+      ? { key: "web", Icon: Globe, label: t("website"), sub: hostOf(channels.website_url, t), url: safeLink(channels.website_url) }
       : null,
     channels.facebook_url
       ? { key: "fb", Icon: Globe, mark: CHANNEL_FACEBOOK, label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) }

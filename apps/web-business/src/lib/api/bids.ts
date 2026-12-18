@@ -8,6 +8,7 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import type { RowAccount } from "@/lib/row-account";
+import { word } from "@/i18n/word";
 
 // ── Bids (MESITA-6544) ──────────────────────────────────────────────────
 // Monitor › Bids over business-bid-list and business-bid-accept. Every
@@ -115,7 +116,7 @@ export async function acceptBid(placeId: string, bidId: string): Promise<AcceptA
   const r = await efInvoke<{ status?: string; error?: string; bid?: unknown }>("business-bid-accept", { place_id: placeId, bid_id: bidId });
   if (r.ok) {
     // efInvoke reports every ok answer as 200: the EF's 202 is known by its body.
-    if (r.data.status === "processing") return { outcome: "processing", message: r.data.error ?? "The guest's payment is still going through." };
+    if (r.data.status === "processing") return { outcome: "processing", message: r.data.error ?? word("bids.label.theGuestsPaymentIsStillGoing") };
     return { outcome: "accepted", won: !!r.data.bid };
   }
   if (r.status === 0 || (r.status >= 500 && r.status !== 503)) return { outcome: "unknown" };

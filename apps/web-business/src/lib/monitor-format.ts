@@ -4,6 +4,7 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { dateLocale } from "@/i18n/date-locale";
 import { ENGLISH_DATES } from "@/lib/format";
 import type { CurrencyTotal } from "@/lib/monitor-types";
+import { word } from "@/i18n/word";
 
 // ── Formats ─────────────────────────────────────────────────────────────
 
@@ -90,5 +91,5 @@ export function shortId(id: string): string {
 /** A raw value nobody mapped yet, in sentence case; never blank. */
 export function raw(v: unknown): string {
   const s = String(v ?? "").replace(/_/g, " ").trim();
-  return s ? s[0].toUpperCase() + s.slice(1) : "Unknown";
+  return s ? s[0].toUpperCase() + s.slice(1) : word("monitor.label.unknown");
 }

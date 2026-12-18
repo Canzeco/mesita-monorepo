@@ -62,7 +62,7 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
     : mine
       ? { id: mine.place_id, name: mine.name, photo: mine.photo, role: mine.role }
       : null;
-  const roleLine = roleLabel(selected?.role) ?? (isSuperAdmin ? "Mesita staff" : null);
+  const roleLine = roleLabel(selected?.role) ?? (isSuperAdmin ? t("claim.label.mesitaStaff") : null);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
@@ -81,14 +81,14 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
             href={placeTabHref(selected.id, "profile")}
             className="bg-background text-foreground inline-flex h-12 shrink-0 items-center rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90"
           >
-            Edit profile
+            {t("claim.label.editProfile")}
           </Link>
         </section>
       ) : null}
 
-      <section aria-label="Your places" className="flex flex-col">
+      <section aria-label={t("claim.label.yourPlaces")} className="flex flex-col">
         <div className="border-border flex items-baseline justify-between border-b pb-3">
-          <h2 className="font-sans text-sm font-bold tracking-normal">Your places</h2>
+          <h2 className="font-sans text-sm font-bold tracking-normal">{t("claim.label.yourPlaces")}</h2>
           {places.length > 0 ? <span className="text-muted-foreground text-sm tabular-nums">{places.length}</span> : null}
         </div>
 
@@ -121,20 +121,20 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
                           onClick={() => selectShellPlace({ id: p.place_id, name: p.name, photo: p.photo })}
                           className={SECONDARY}
                         >
-                          Select
+                          {t("claim.label.select")}
                         </button>
                       )}
                       <Link href={placeTabHref(p.place_id, "profile")} className={PRIMARY}>
-                        Open
+                        {t("common.label.open")}
                       </Link>
                     </div>
                   ) : p.state === "pending" ? (
                     <Link href={claimHref(p.place_id)} className={SECONDARY}>
-                      View
+                      {t("claim.label.view")}
                     </Link>
                   ) : (
                     <Link href={claimHref(p.place_id)} className={SECONDARY}>
-                      Claim again
+                      {t("claim.label.claimAgain")}
                     </Link>
                   )}
                 </li>
@@ -147,7 +147,7 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
           <div className="flex flex-col items-start gap-3 py-8">
             <p className="text-muted-foreground max-w-md text-sm">{t("places.subNew")}</p>
             <a href="#find" className={PRIMARY}>
-              Find your place
+              {t("claim.label.findYourPlace")}
             </a>
           </div>
         )}

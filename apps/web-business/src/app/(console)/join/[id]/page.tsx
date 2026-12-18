@@ -7,11 +7,12 @@ import { getJoinInvite } from "@/lib/api/team";
 import { flagOn, getIdentityCached } from "@/lib/identity";
 import { PLACES, placeHomeHref } from "@/lib/routes";
 import { ROLE_LABEL } from "@/lib/roles";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const metadata = { title: "Join a team" };
+export const metadata = { get title() { return word("claim.label.joinATeam"); } };
 
 // The link in a team invite email (MESITA-6944): business.mesita.ai/join/<id>.
 // Signed out, the proxy parks this path and shows the Google sign-in; after

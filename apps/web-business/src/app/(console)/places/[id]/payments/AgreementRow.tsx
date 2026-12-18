@@ -27,15 +27,16 @@ import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/api/p
 import { attempt } from "@/lib/attempt";
 import { LoadFailed } from "@/components/shell/Page";
 import { useModalKeys } from "@/lib/use-modal-keys";
+import { word } from "@/i18n/word";
 
 /** The currency's name in the plural (MESITA-3913). */
 const CURRENCY_NAME: Record<string, string> = {
-  MXN: "Mexican pesos", USD: "US dollars", CAD: "Canadian dollars", EUR: "euros", GBP: "pounds sterling",
-  BRL: "Brazilian reais", COP: "Colombian pesos", CLP: "Chilean pesos", PEN: "Peruvian soles", JPY: "Japanese yen",
+  get MXN() { return word("commerce.label.mexicanPesos"); }, get USD() { return word("commerce.label.usDollars"); }, get CAD() { return word("commerce.label.canadianDollars"); }, get EUR() { return word("commerce.label.euros"); }, get GBP() { return word("commerce.label.poundsSterling"); },
+  get BRL() { return word("commerce.label.brazilianReais"); }, get COP() { return word("commerce.label.colombianPesos"); }, get CLP() { return word("commerce.label.chileanPesos"); }, get PEN() { return word("commerce.label.peruvianSoles"); }, get JPY() { return word("commerce.label.japaneseYen"); },
 };
 
 function signedOn(c: LoyaltyCardsContract, t: TFunction, lng: string): string {
-  if (!c.signed_at) return "Signed";
+  if (!c.signed_at) return t("commerce.label.signed");
   // One fixed zone: the server and the browser print the same day.
   return t("credit.signed.on", { date: day(c.signed_at, undefined, lng) });
 }
@@ -114,23 +115,23 @@ export function AgreementRow({
   const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at, undefined, language) : null;
   return (
     <li id="loyalty-cards-agreement" className={ACCOUNT_ROW} data-place-state="loyalty_cards_contract">
-      <span className={LABEL}>Commerce account</span>
+      <span className={LABEL}>{t("commerce.label.commerceAccount")}</span>
       <div className="min-w-0">
         <p className="break-words">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
         {date ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem] tabular-nums">{date}</p> : null}
       </div>
       <div className={CONTROLS}>
         <span data-agreement-state={contract.signed ? "signed" : resign ? "resign" : "unsigned"}>
-          <StatusBox label={contract.signed ? "Signed" : contract.new_owner ? "New owner" : resign ? "New version" : "Not signed"} color={contract.signed ? "green" : contract.new_owner || resign ? "amber" : "grey"} />
+          <StatusBox label={contract.signed ? t("commerce.label.signed") : contract.new_owner ? t("commerce.label.newOwner") : resign ? t("commerce.label.newVersion") : t("commerce.label.notSigned")} color={contract.signed ? "green" : contract.new_owner || resign ? "amber" : "grey"} />
         </span>
         {onView && hasSignature(contract) ? (
           <button type="button" className={cn(ACTION, QUIET)} onClick={onView} data-agreement-view>
-            View agreement
+            {t("commerce.label.viewAgreement")}
           </button>
         ) : null}
         {contract.signed ? null : (
           <button type="button" className={cn(ACTION, !next && QUIET)} disabled={!canEdit || flow.signing} onClick={flow.open}>
-            Sign
+            {t("commerce.label.sign")}
           </button>
         )}
       </div>
@@ -184,7 +185,7 @@ function AgreementBox({ contract, currency, owes, flow }: AgreementDialogProps) 
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-agreement-title" className="text-base font-semibold">
-          Commerce terms
+          {t("commerce.label.commerceTerms")}
         </h2>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
             reads the page afresh (the dialog lives on Payments). */}
@@ -207,7 +208,7 @@ function AgreementBox({ contract, currency, owes, flow }: AgreementDialogProps) 
         )}
         {/* MESITA-3923: the currency is agreed here, and fixed by the signature. */}
         <p className={"mt-4 font-medium"} data-agreement-currency>
-          Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
+          {t("commerce.label.balanceCurrency", { currency: `${currency} (${CURRENCY_NAME[currency] ?? currency})` })}
         </p>
         {contract.new_owner && owes ? (
           <p className="mt-1 font-medium" data-agreement-owes>
@@ -219,10 +220,10 @@ function AgreementBox({ contract, currency, owes, flow }: AgreementDialogProps) 
             <p className="font-semibold">{t("credit.agreementConfirm")}</p>
             <div className="ml-auto flex gap-2">
               <button ref={no} type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} disabled={flow.signing} onClick={() => setConfirming(false)}>
-                No
+                {t("commerce.label.no")}
               </button>
               <button type="button" className={PILL_BUTTON_CLASS} disabled={flow.signing} onClick={() => void flow.agree()}>
-                {flow.signing ? "Accepting…" : "Yes, I accept"}
+                {flow.signing ? t("commerce.label.accepting") : t("commerce.label.yesIAccept")}
               </button>
             </div>
           </div>
@@ -233,11 +234,11 @@ function AgreementBox({ contract, currency, owes, flow }: AgreementDialogProps) 
             </p>
             <div className="ml-auto flex gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} onClick={flow.cancel}>
-                Cancel
+                {t("common.label.cancel")}
               </button>
               {/* No Accept to a text the owner could not read. */}
               <button type="button" className={PILL_BUTTON_CLASS} disabled={!contract.text || !read} onClick={() => setConfirming(true)}>
-                Accept
+                {t("commerce.label.accept")}
               </button>
             </div>
           </div>
@@ -269,7 +270,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-signed-agreement-title" className="text-base font-semibold">
-          Commerce account
+          {t("commerce.label.commerceAccount")}
         </h2>
         <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
           {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}
@@ -279,7 +280,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
         </div>
         <div className="mt-6 flex justify-end">
           <button type="button" className={PILL_BUTTON_CLASS} autoFocus onClick={onClose}>
-            Close
+            {t("common.label.close")}
           </button>
         </div>
       </div>

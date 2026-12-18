@@ -20,7 +20,7 @@ function getAuthBaseUrl() {
 // parks `next` in the mb_next cookie (NEXT_COOKIE, lib/safe-next.ts) when
 // it sends a signed-out visit to sign-in, and /auth/post-signin honours it.
 export function GoogleSignInButton({
-  label = "Sign in with Google",
+  label,
   className,
 }: {
   label?: string;
@@ -79,7 +79,7 @@ export function GoogleSignInButton({
         ) : (
           <GoogleGlyph />
         )}
-        {label}
+        {label ?? t("signin.label.signInWithGoogle")}
       </button>
       {error && (
         <p role="alert" className={`${ERROR_BOX_CLASS} leading-relaxed`}>

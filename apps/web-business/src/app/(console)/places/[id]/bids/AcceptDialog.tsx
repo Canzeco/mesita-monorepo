@@ -98,7 +98,7 @@ export function AcceptDialog({
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("common.label.close")}
             disabled={state.kind === "submitting"}
             onClick={onClose}
             className={cn("text-muted-foreground hover:bg-muted hover:text-foreground -mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full", FOCUS_RING_CLASS)}
@@ -141,10 +141,10 @@ export function AcceptDialog({
             disabled={state.kind === "submitting"}
             className={cn(QUIET_PILL_CLASS, "disabled:opacity-50")}
           >
-            Not now
+            {t("bids.label.notNow")}
           </button>
           <button type="button" onClick={onAccept} disabled={blocked} className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS)}>
-            {state.kind === "submitting" ? "Accepting…" : `Accept at ${pct}`}
+            {state.kind === "submitting" ? t("bids.label.accepting") : t("bids.label.acceptAt", { pct })}
           </button>
         </div>
       </div>

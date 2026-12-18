@@ -23,6 +23,7 @@ import { useSectionSaver } from "../useSectionDirty";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
+import { word } from "@/i18n/word";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** The server action's body cap is 4 MB; the shrunk JPEG is far below it. */
@@ -137,7 +138,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
     <PlainCard
       title={
         <>
-          Photos <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{photos.length} of {max}</span>
+          {t("profile.label.photos")}{" "}<span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{photos.length}{" "}{t("profile.label.of")}{" "}{max}</span>
         </>
       }
       sub={t("profile.photosLine", { max })}
@@ -145,19 +146,19 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
         <span className="inline-flex flex-wrap items-center gap-3">
           {owned ? (
             <span className="inline-flex items-center gap-2">
-              <span className="text-muted-foreground type-meta">Enrich keeps it</span>
+              <span className="text-muted-foreground type-meta">{t("profile.label.enrichKeepsIt")}</span>
               <button
                 type="button"
                 className="text-primary type-meta font-medium underline-offset-4 hover:underline disabled:opacity-50"
                 disabled={busy || resetting || dirty}
                 onClick={() => void reset()}
               >
-                {resetting ? "Resetting…" : "Reset"}
+                {resetting ? t("profile.label.resetting") : t("profile.label.reset")}
               </button>
             </span>
           ) : null}
           <button type="button" onClick={() => input.current?.click()} disabled={busy || room <= 0} className={ROW_ACTION_CLASS}>
-            {uploading > 0 ? "Uploading…" : "Add photos"}
+            {uploading > 0 ? t("profile.label.uploading") : t("profile.label.addPhotos")}
           </button>
         </span>
       }
@@ -211,7 +212,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             <button
               type="button"
               onClick={() => setOpen(i)}
-              aria-label={`Open photo ${i + 1}`}
+              aria-label={t("profile.label.openPhoto", { number: i + 1 })}
               className="block h-full w-full cursor-zoom-in"
             >
               {/* Stored photos load their 640px size (MESITA-2966). */}
@@ -221,7 +222,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 onError={(e) => {
                   if (e.currentTarget.src !== src) e.currentTarget.src = src;
                 }}
-                alt={`Photo ${i + 1}`}
+                alt={t("profile.label.photo", { number: i + 1 })}
                 draggable={false}
                 className="h-full w-full object-cover"
               />
@@ -231,7 +232,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             </span>
             {i === 0 ? (
               <span className="absolute top-2 left-2 rounded-full bg-black/70 px-2 py-0.5 type-label font-semibold text-white">
-                Cover
+                {t("profile.label.cover")}
               </span>
             ) : (
               <button
@@ -240,14 +241,14 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 disabled={busy}
                 className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 type-label font-semibold text-white opacity-100 transition hover:bg-black/80 disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
               >
-                Make cover
+                {t("profile.label.makeCover")}
               </button>
             )}
             <button
               type="button"
               onClick={() => remove(i)}
               disabled={busy}
-              aria-label={`Remove photo ${i + 1}`}
+              aria-label={t("profile.label.removePhoto", { number: i + 1 })}
               className={`${iconButton} absolute top-2 right-2`}
             >
               <X className="size-4" />
@@ -258,7 +259,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 type="button"
                 onClick={() => move(i, -1)}
                 disabled={busy || i === 0}
-                aria-label={`Move photo ${i + 1} earlier`}
+                aria-label={t("profile.label.movePhotoEarlier", { number: i + 1 })}
                 className={iconButton}
               >
                 <ArrowLeft className="size-4" />
@@ -267,7 +268,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 type="button"
                 onClick={() => move(i, 1)}
                 disabled={busy || i === photos.length - 1}
-                aria-label={`Move photo ${i + 1} later`}
+                aria-label={t("profile.label.movePhotoLater", { number: i + 1 })}
                 className={iconButton}
               >
                 <ArrowRight className="size-4" />
@@ -291,7 +292,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             className="border-border text-muted-foreground hover:bg-muted/60 flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium transition disabled:opacity-60"
           >
             {uploading > 0 ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
-            {uploading > 0 ? "Uploading…" : "Add photos"}
+            {uploading > 0 ? t("profile.label.uploading") : t("profile.label.addPhotos")}
           </button>
         ) : null}
       </div>
@@ -340,9 +341,9 @@ function sourceLabel(place: AdminPlace, url: string): string {
   const source = place.photo_source?.[url];
   if (source === "google") return "Google";
   if (source === "instagram") return "Instagram";
-  if (url.includes("/place-images/business/")) return "Uploaded here";
+  if (url.includes("/place-images/business/")) return word("profile.label.uploadedHere");
   if (onHost(url, GOOGLE_PHOTO_HOSTS)) return "Google";
-  return "Unknown source";
+  return word("profile.label.unknownSource");
 }
 
 /**
@@ -395,7 +396,7 @@ function PhotoDialog({
       ref={box}
       role="dialog"
       aria-modal="true"
-      aria-label={`Photo ${index + 1} of ${count}`}
+      aria-label={t("profile.label.photoOf", { number: index + 1, total: count })}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -410,13 +411,13 @@ function PhotoDialog({
             onError={(e) => {
               if (e.currentTarget.src !== url) e.currentTarget.src = url;
             }}
-            alt={`Photo ${index + 1}`}
+            alt={t("profile.label.photo", { number: index + 1 })}
             className="max-h-[60dvh] w-full object-contain lg:max-h-[92dvh]"
           />
-          <button type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => onStep(-1)} className={`${navButton} absolute left-3 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label={t("profile.label.previousPhoto")} disabled={index === 0} onClick={() => onStep(-1)} className={`${navButton} absolute left-3 top-1/2 -translate-y-1/2`}>
             <ArrowLeft className="size-5" />
           </button>
-          <button type="button" aria-label="Next photo" disabled={index === count - 1} onClick={() => onStep(1)} className={`${navButton} absolute right-3 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label={t("profile.label.nextPhoto")} disabled={index === count - 1} onClick={() => onStep(1)} className={`${navButton} absolute right-3 top-1/2 -translate-y-1/2`}>
             <ArrowRight className="size-5" />
           </button>
         </div>
@@ -424,18 +425,18 @@ function PhotoDialog({
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-display text-base font-semibold">
-                Photo {index + 1} of {count}
-                {index === 0 ? " · Cover" : ""}
+                {t("profile.label.photoOf", { number: index + 1, total: count })}
+                {index === 0 ? ` · ${t("profile.label.cover")}` : ""}
               </p>
               <p className="text-muted-foreground text-sm">{sourceLabel(place, url)}</p>
             </div>
-            <button type="button" aria-label="Close" autoFocus onClick={onClose} className="text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label={t("common.label.close")} autoFocus onClick={onClose} className="text-muted-foreground hover:text-foreground">
               <X className="size-5" />
             </button>
           </div>
 
           <section>
-            <p className="text-muted-foreground type-eyebrow">What Enrich saw</p>
+            <p className="text-muted-foreground type-eyebrow">{t("profile.label.whatEnrichSaw")}</p>
             <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line">
               {description || t("profile.photoNoDescription")}
             </p>
@@ -444,19 +445,19 @@ function PhotoDialog({
           {staff && prompts ? (
             <>
               <section>
-                <p className="text-muted-foreground type-eyebrow">Analysis prompt (describes each photo)</p>
+                <p className="text-muted-foreground type-eyebrow">{t("profile.label.analysisPromptDescribesEachPhoto")}</p>
                 <p className="bg-muted/60 mt-1.5 rounded-lg p-3 text-xs leading-relaxed whitespace-pre-line">
                   {prompts.analysis}
                 </p>
               </section>
               <section>
-                <p className="text-muted-foreground type-eyebrow">Sorting prompt (reads every description, returns one order)</p>
+                <p className="text-muted-foreground type-eyebrow">{t("profile.label.sortingPromptReadsEveryDescriptionReturns")}</p>
                 <p className="bg-muted/60 mt-1.5 rounded-lg p-3 text-xs leading-relaxed whitespace-pre-line">
                   {prompts.sorting}
                 </p>
               </section>
               <p className="text-muted-foreground text-xs">
-                Today&apos;s prompts from Configurations › Enriching › Images{prompts.vision ? "" : " (Vision is off)"}. A description was written by the prompt live when that Enrich ran.
+                {t("profile.label.todaysPromptsFromConfigurationsEnrichingImages")}{prompts.vision ? "" : ` ${t("profile.label.visionIsOff")}`}{t("profile.label.aDescriptionWasWrittenByThe")}
               </p>
             </>
           ) : null}

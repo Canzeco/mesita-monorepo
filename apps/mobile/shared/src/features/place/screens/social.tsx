@@ -142,7 +142,7 @@ export function Social({ placeId }: { placeId: string }) {
             onPress={() => void query.fetchNextPage()}
             style={({ pressed }) => [styles.more, query.isFetchingNextPage && styles.busy, pressed && pressedSoft]}
           >
-            <Text role="label">{query.isFetchingNextPage ? t("place.label.loading") : t("place.label.showMore")}</Text>
+            <Text role="label">{query.isFetchingNextPage ? t("place.label.loading") : pt("wordShowMore")}</Text>
           </Pressable>
         </View>
       ) : null}

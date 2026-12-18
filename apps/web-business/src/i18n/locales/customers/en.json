@@ -13,5 +13,8 @@
   "reportSending": "Sending…",
   "reportBack": "Back",
   "reportSent": "Report sent. Mesita will look into it.",
-  "reportTooMany": "Too many reports. Try again in an hour."
+  "reportTooMany": "Too many reports. Try again in an hour.",
+  "label": {
+    "creditYouOwe": "Credit (you owe)"
+  }
 }

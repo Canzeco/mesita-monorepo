@@ -6,6 +6,7 @@ import { EN_T } from "@/i18n/english";
 import { money, raw, shortId, when } from "@/lib/monitor-format";
 import { rowTicket } from "@/lib/monitor-status";
 import type { MonitorPage, MonitorRow } from "@/lib/monitor-types";
+import { word } from "@/i18n/word";
 
 /** One configured line in the reader's language: Spanish when the console's
  *  language is Spanish, else English (a stored line has en and es only);
@@ -49,16 +50,16 @@ type VoucherTicket = { paid: SplitBar | null; credits: SplitBar | null; fields: 
  *  _shared/wallet/checkout-copy.ts, which monitor.test.ts reads from its
  *  source so the two never part (MESITA-5887). */
 export const VOUCHER_INVOICE_LINE: { en: string; es: string } = {
-  en: "Need an invoice? Ask the restaurant directly.",
+  get en() { return word("monitor.label.needAnInvoiceAskTheRestaurant"); },
   es: "¿Necesitas factura? Pídela directamente al restaurante.",
 };
 
 const PAYMENT_METHOD: Record<string, string> = {
-  card: "Card",
-  apple_pay: "Apple Pay",
-  google_pay: "Google Pay",
+  get card() { return word("monitor.label.card"); },
+  get apple_pay() { return word("monitor.label.applePay"); },
+  get google_pay() { return word("monitor.label.googlePay"); },
   // An express purchase that has not settled: the wallet is not known yet.
-  express: "Apple Pay or Google Pay",
+  get express() { return word("monitor.label.applePayOrGooglePay"); },
 };
 
 /** A whole, non-negative number of cents the server sent; else null. */
@@ -91,7 +92,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
           title: t("monitor.split.paid"),
           total: money(paidCents, row.currency),
           parts: [
-            { key: "place", label: "Place", cents: place, amount: money(place, row.currency) },
+            { key: "place", label: t("common.label.place"), cents: place, amount: money(place, row.currency) },
             { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita, row.currency) },
           ],
           caption: refunded > 0 ? t("monitor.splitCaptionRefunded") : t("monitor.splitCaption"),
@@ -107,8 +108,8 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
           title: t("monitor.split.issued"),
           total: money(line, row.currency),
           parts: [
-            { key: "now", label: "Credits now", cents: now, amount: money(now, row.currency) },
-            ...(hasBonus ? [{ key: "bonus" as const, label: "Bonus", cents: bonus, amount: money(bonus, row.currency), note: bonusNote }] : []),
+            { key: "now", label: t("monitor.label.creditsNow"), cents: now, amount: money(now, row.currency) },
+            ...(hasBonus ? [{ key: "bonus" as const, label: t("monitor.label.bonus"), cents: bonus, amount: money(bonus, row.currency), note: bonusNote }] : []),
           ],
         }
       : null;
@@ -116,22 +117,22 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
   const ticket = rowTicket("vouchers", row);
   const method = typeof p.payment_method === "string" ? (PAYMENT_METHOD[p.payment_method] ?? raw(p.payment_method)) : null;
   const fields: TicketField[] = [
-    { label: "Guest", value: row.guest ?? "Deleted guest" },
-    { label: "Amount paid", value: money(paidCents, row.currency) },
+    { label: t("common.label.guest"), value: row.guest ?? t("monitor.label.deletedGuest") },
+    { label: t("monitor.label.amountPaid"), value: money(paidCents, row.currency) },
     ...(shares
       ? [
-          { label: "Place share (accrued)", value: money(place, row.currency) },
-          { label: "Mesita share (accrued)", value: money(mesita, row.currency) },
+          { label: t("monitor.label.placeShareAccrued"), value: money(place, row.currency) },
+          { label: t("monitor.label.mesitaShareAccrued"), value: money(mesita, row.currency) },
         ]
       : []),
-    ...(now !== null ? [{ label: "Credits now", value: money(now, row.currency) }] : []),
-    ...(hasBonus ? [{ label: "Bonus", value: `${money(bonus, row.currency)} · ${bonusNote}` }] : []),
-    ...(line !== null ? [{ label: "Balance limit used", value: money(line, row.currency) }] : []),
-    ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded, row.currency) }] : []),
-    ...(method ? [{ label: "Payment method", value: method }] : []),
-    ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),
-    { label: "Date", value: when(row.at, timezone, lng) },
-    { label: "Purchase number", value: shortId(row.id) },
+    ...(now !== null ? [{ label: t("monitor.label.creditsNow"), value: money(now, row.currency) }] : []),
+    ...(hasBonus ? [{ label: t("monitor.label.bonus"), value: `${money(bonus, row.currency)} · ${bonusNote}` }] : []),
+    ...(line !== null ? [{ label: t("monitor.label.balanceLimitUsed"), value: money(line, row.currency) }] : []),
+    ...(refunded > 0 ? [{ label: t("monitor.label.refunded"), value: money(refunded, row.currency) }] : []),
+    ...(method ? [{ label: t("monitor.label.paymentMethod"), value: method }] : []),
+    ...(ticket ? [{ label: t("common.label.status"), value: ticket.label, status: ticket.color }] : []),
+    { label: t("monitor.label.date"), value: when(row.at, timezone, lng) },
+    { label: t("monitor.label.purchaseNumber"), value: shortId(row.id) },
   ];
   return { paid, credits, fields };
 }

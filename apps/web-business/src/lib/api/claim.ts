@@ -7,6 +7,7 @@
 
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
+import { word } from "@/i18n/word";
 
 // ── Claim ───────────────────────────────────────────────────────────────
 
@@ -105,7 +106,7 @@ export async function checkAddCode(code: string, listCents: readonly number[]): 
   for (const p of r.data.prices ?? []) if (typeof p.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
   const { partner_code: stored, discount_percent: percent } = r.data;
   if (typeof stored !== "string" || typeof percent !== "number" || !listCents.every((c) => prices[c] !== undefined)) {
-    return { kind: "refused", message: null, error: "The code could not be checked" };
+    return { kind: "refused", message: null, error: word("claim.label.theCodeCouldNotBeChecked") };
   }
   return { kind: "ok", code: stored, percent, prices };
 }
@@ -155,7 +156,7 @@ export async function startPaidAdd(input: {
   if (typeof r.data.url === "string" && r.data.url.startsWith("https://") && typeof r.data.row_id === "string") {
     return { ok: true, data: { kind: "checkout", url: r.data.url, rowId: r.data.row_id } };
   }
-  return { ok: false, error: "The payment didn't start.", code: null };
+  return { ok: false, error: word("claim.label.thePaymentDidntStart"), code: null };
 }
 
 type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";

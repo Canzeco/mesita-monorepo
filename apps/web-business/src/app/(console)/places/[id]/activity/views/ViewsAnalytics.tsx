@@ -1,5 +1,6 @@
 import type { PlaceViews } from "@/lib/api/views";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
+import { word } from "@/i18n/word";
 
 // The numbers on top of Views (MESITA-4675, MESITA-6549): Views · Guests who
 // viewed · Shares. Likes has none: its one number is on the table's title
@@ -10,9 +11,9 @@ export function ViewsAnalytics({ data }: { data: PlaceViews }) {
   return (
     <AnalyticsCard
       rows={[
-        ["Views", count(data.analytics.views)],
-        ["Guests who viewed", count(data.analytics.viewers)],
-        ["Shares", count(data.shares)],
+        [word("common.label.views"), count(data.analytics.views)],
+        [word("monitor.label.guestsWhoViewed"), count(data.analytics.viewers)],
+        [word("monitor.label.shares"), count(data.shares)],
       ]}
     />
   );

@@ -20,6 +20,7 @@ import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { useModalKeys } from "@/lib/use-modal-keys";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
+import { word } from "@/i18n/word";
 
 /** Where the guarantor stands, in one line. */
 export function guarantorSays(g: Guarantor, t: TFunction, lng: string): string {
@@ -30,7 +31,7 @@ export function guarantorSays(g: Guarantor, t: TFunction, lng: string): string {
 }
 
 /** The button a guarantor who has not signed leaves the owner with. */
-export const guarantorButton = (g: Guarantor): string | null => (g.state === "none" ? "Share link" : g.state === "invited" ? "New link" : null);
+export const guarantorButton = (g: Guarantor): string | null => (g.state === "none" ? word("commerce.label.shareLink") : g.state === "invited" ? word("commerce.label.newLink") : null);
 
 export function useGuarantorLink({ placeId, guarantor, onMade, onError }: {
   placeId: string;
@@ -74,7 +75,7 @@ export function GuarantorDialogs({ flow }: { flow: ReturnType<typeof useGuaranto
   useModalKeys(box, flow.url !== null, close);
   return (
     <>
-      <ConfirmDialog open={flow.asking} title={t("guarantor.replaceTitle")} body={t("guarantor.replaceBody")} confirmLabel="New link" busy={flow.busy} onConfirm={() => void flow.make()} onCancel={flow.cancel} />
+      <ConfirmDialog open={flow.asking} title={t("guarantor.replaceTitle")} body={t("guarantor.replaceBody")} confirmLabel={t("commerce.label.newLink")} busy={flow.busy} onConfirm={() => void flow.make()} onCancel={flow.cancel} />
       {flow.url ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation">
           <div ref={box} role="dialog" aria-modal="true" aria-labelledby="guarantor-link-title" className="bg-background w-full max-w-md rounded-2xl p-6 text-sm shadow-xl">
@@ -83,14 +84,14 @@ export function GuarantorDialogs({ flow }: { flow: ReturnType<typeof useGuaranto
             <p className="bg-muted mt-4 rounded-xl px-3 py-2.5 break-all select-all" data-guarantor-link>{flow.url}</p>
             <p className="mt-2">{t(copied === false ? "guarantor.noCopy" : "guarantor.once")}</p>
             <div className="mt-6 flex justify-end gap-2">
-              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} onClick={close}>Close</button>
+              <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} onClick={close}>{t("common.label.close")}</button>
               <button
                 type="button"
                 className={PILL_BUTTON_CLASS}
                 autoFocus
                 onClick={() => void navigator.clipboard.writeText(flow.url ?? "").then(() => setCopied(true), () => setCopied(false))}
               >
-                {copied ? "Copied" : "Copy link"}
+                {copied ? t("commerce.label.copied") : t("commerce.label.copyLink")}
               </button>
             </div>
           </div>
@@ -107,10 +108,10 @@ export function GuarantorRow({ guarantor, canEdit, flow }: { guarantor: Guaranto
   const button = guarantorButton(guarantor);
   return (
     <li id="guarantor" className={ACCOUNT_ROW} data-guarantor-state={guarantor.state}>
-      <span className={LABEL}>Guarantor</span>
+      <span className={LABEL}>{t("commerce.label.guarantor")}</span>
       <p className="min-w-0 break-words">{guarantorSays(guarantor, t, language)}</p>
       <div className={CONTROLS}>
-        <StatusBox label={guarantor.state === "signed" ? "Signed" : guarantor.state === "invited" ? "Waiting" : "Not signed"} color={guarantor.state === "signed" ? "green" : guarantor.state === "invited" ? "amber" : "grey"} />
+        <StatusBox label={guarantor.state === "signed" ? t("commerce.label.signed") : guarantor.state === "invited" ? t("commerce.label.waiting") : t("commerce.label.notSigned")} color={guarantor.state === "signed" ? "green" : guarantor.state === "invited" ? "amber" : "grey"} />
         {button ? (
           <button type="button" className={cn(ACTION, guarantor.state === "invited" && QUIET)} disabled={!canEdit || flow.busy} onClick={flow.press}>
             {button}

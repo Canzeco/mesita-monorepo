@@ -17,26 +17,28 @@ import { PAYMENTS_LOCKED_TABS, placeTabHref, type PlaceTab } from "@/lib/routes"
 import { PERIOD_SLOT_ID } from "./HeaderActions";
 import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
 import { PLACE_TAB_META } from "./place-tab-meta";
+import { useT } from "@/i18n/useT";
 
 const PILLS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "payouts"];
 
 export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: PlaceTab; locked: boolean }) {
+  const t = useT();
   const router = useRouter();
   const flags = usePlaceTabFlags();
   const pills = PILLS.filter((k) => k !== "past-bids" || flags.bids);
   return (
     <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
-      <nav aria-label="Activity" className={PILL_ROW_CLASS}>
+      <nav aria-label={t("monitor.label.activity")} className={PILL_ROW_CLASS}>
         {pills.map((k) => (
           <Link key={k} href={placeTabHref(placeId, k)} aria-current={k === tab ? "page" : undefined} className={pillClass(k === tab)}>
             {PLACE_TAB_META[k].label}
-            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label="Locked" className="ml-1.5 inline-block align-[-2px]" /> : null}
+            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label={t("monitor.label.locked")} className="ml-1.5 inline-block align-[-2px]" /> : null}
           </Link>
         ))}
       </nav>
       <PillSelect
         dark
-        label="Activity page"
+        label={t("monitor.label.activityPage")}
         className="min-w-0 flex-1 md:hidden"
         value={tab}
         // Card payments has no pill; when a link reached it, the select names it.

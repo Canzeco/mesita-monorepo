@@ -140,7 +140,7 @@ export function offerReasonWord(reason: VoucherReason | undefined, locale?: stri
 export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey, locale?: string | null): string | null {
   if (!m) return offerReasonWord(undefined, locale);
   if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined, locale);
-  if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return "Sold out";
+  if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return placeProfileWord(locale, "wordSoldOut");
   if (m.vouchers_on_sale !== false && m.sell.includes(key)) {
     const credit = m.catalog?.[key]?.credit_cents;
     const full = m.guest_credit && credit !== undefined && m.guest_credit.held_cents + credit > m.guest_credit.limit_cents;
@@ -240,7 +240,7 @@ export const OFFERS_PAGE_TONE: Record<MoneyVoucherKey, string> = {
 // "Prepay" on the previews since MESITA-4255 (Pato: "instead of classic use
 // the word prepay. its just clearer"); the Offers page keeps its "Classic
 // Offers" and "Special Offers" panels.
-const PREPAY_SLIDE: OfferSlide = { key: "prepay", lead: "Prepay", pill: "", pillShort: "", short: "Prepay", spoken: "Prepay", section: "prepayment", tone: GREEN };
+const PREPAY_SLIDE: Pick<OfferSlide, "key" | "section" | "tone"> = { key: "prepay", section: "prepayment", tone: GREEN };
 
 /** A voucher's bonus at this place in whole percent: the server's one
  *  rounded number (`voucher_pct`), 0 when it sent none. Home, Search and the
@@ -251,7 +251,7 @@ export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | unde
 }
 
 /** The place's slides, in the fixed order; none = nothing to show. */
-export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[] {
+export function offerSlides(offers: OfferInput | null | undefined, locale?: string | null): OfferSlide[] {
   if (!offers) return [];
   // ONE VOUCHER (MESITA-5134): the preview's, Big → Small (MESITA-6667).
   const lead = previewVoucherOf(offers);
@@ -259,13 +259,14 @@ export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[]
   if (!lead || pct <= 0) return [];
   // ONE BONUS, NOT A RANGE (MESITA-5134; the range of MESITA-5093 went):
   // the preview voucher's.
-  const words = `+${pct}% Bonus`;
-  return [{ ...PREPAY_SLIDE, pill: words, pillShort: words, stacked: { top: `Prepay +${pct}%`, under: "Bonus" }, spoken: `Prepay, ${words.toLowerCase()}`, bonus: pct, voucher: lead }];
+  const words = placeProfileWord(locale, "wordPctBonus", { pct });
+  const prepay = placeProfileWord(locale, "wordPrepay");
+  return [{ ...PREPAY_SLIDE, lead: prepay, pill: words, pillShort: words, short: prepay, stacked: { top: `${prepay} +${pct}%`, under: placeProfileWord(locale, "wordBonus") }, spoken: `${prepay}, ${words.toLowerCase()}`, bonus: pct, voucher: lead }];
 }
 
 /** What a screen reader hears: every offer, once. */
-export function offersLabel(name: string, slides: OfferSlide[]): string {
-  return `Offers at ${name}: ${slides.map((s) => s.spoken).join("; ")}`;
+export function offersLabel(name: string, slides: OfferSlide[], locale?: string | null): string {
+  return placeProfileWord(locale, "wordOffersAt", { place: name, offers: slides.map((s) => s.spoken).join("; ") });
 }
 
 /** THE PLACE SCREEN ROW'S OFFER WORDS (MESITA-5120, one still slide since
@@ -282,6 +283,7 @@ export function rowOfferSlides(
       })
     | null
     | undefined,
+  locale?: string | null,
 ): OfferSlide[] {
   if (!offers) return [];
   // No cashback slide (MESITA-5145): the Offers box is Prepay only.
@@ -311,9 +313,10 @@ export function rowOfferSlides(
     .filter((v) => v.pct > 0);
   const best = bestVoucher(vouchers.filter((v) => !v.soldOut)) ?? bestVoucher(vouchers);
   if (!best) return [];
-  const lead = "Prepay up to";
-  const words = `+${best.pct}% Bonus`;
-  return [{ key: "prepay-up-to", lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead} ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: best.pct, voucher: best.key, boxWords: `Prepay ${words}` }];
+  const lead = placeProfileWord(locale, "wordPrepayUpTo");
+  const prepay = placeProfileWord(locale, "wordPrepay");
+  const words = placeProfileWord(locale, "wordPctBonus", { pct: best.pct });
+  return [{ key: "prepay-up-to", lead, pill: words, pillShort: words, short: prepay, spoken: `${lead} ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: best.pct, voucher: best.key, boxWords: `${prepay} ${words}` }];
 }
 
 /** The highest bonus; the first in the list on a tie. */
@@ -414,7 +417,7 @@ export function prepayRowWords(
   const laterCents = hasLater ? line.credit_cents - line.price_cents : null;
   const payAmount = whole(line.price_cents);
   return {
-    pay: `Pay ${payAmount}`,
+    pay: placeProfileWord(locale, "payOnly", { pay: payAmount }),
     payAmount,
     now: placeProfileWord(locale, "cardNow", { amount: whole(nowCents) }),
     nowCents,
@@ -517,15 +520,15 @@ export function voucherParts(
     parts: [
       {
         key: "paid",
-        label: "Paid",
+        label: w("wordPaid"),
         amount: moneyLabel(v.paidCents, v.currency),
-        words: v.paidPending ? "Processing" : w("partAvailableNow"),
+        words: v.paidPending ? w("wordProcessing") : w("partAvailableNow"),
         available: !v.paidPending,
         releaseAt: null,
       },
       {
         key: "bonus",
-        label: "Bonus",
+        label: w("wordBonus"),
         amount: `+${moneyLabel(v.bonusCents, v.currency)}`,
         words: !v.bonusPending
           ? w("partAvailable")

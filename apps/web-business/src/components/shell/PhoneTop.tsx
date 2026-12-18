@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { MENU_ID, type Switcher } from "./shell-menu";
+import { word } from "@/i18n/word";
 
 /** Below lg (MESITA-6327): the menu button, the place's name (the header
  *  under it names the page, MESITA-6781), and the place's photo, which opens
@@ -30,7 +31,7 @@ export function PhoneTop({
           onClick={onOpen}
           aria-expanded={open}
           aria-controls={MENU_ID}
-          aria-label={dot ? `Open menu: ${dot}` : "Open menu"}
+          aria-label={dot ? word("tabs.label.openMenu", { dot }) : word("tabs.label.openMenu2")}
           className="text-foreground hover:bg-muted relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:-outline-offset-2"
         >
           <ListIcon size={24} aria-hidden />
@@ -39,7 +40,7 @@ export function PhoneTop({
         <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
         <Link
           href={s.href}
-          aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
+          aria-label={s.hasPlace ? word("tabs.label.switchPlace", { name: s.name }) : word("common.label.places")}
           className="shrink-0 rounded-md focus-visible:outline-offset-2"
         >
           {s.photo ? (

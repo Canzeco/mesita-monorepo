@@ -14,6 +14,7 @@ import { colors, radius, space } from "@/theme";
 import { getPlaceDetail } from "../api";
 import { usePlaceLink } from "./place-link";
 import i18n from "@/lib/i18n/config";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 
 function hostOf(url: string): string {
   try {
@@ -85,6 +86,7 @@ type ContactRow = {
  *  one link opener. */
 export function PlaceContact({ id }: { id: string }) {
   const t = useT();
+  const pt = usePlaceT();
   const openLink = usePlaceLink();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
@@ -100,7 +102,7 @@ export function PlaceContact({ id }: { id: string }) {
     channels.whatsapp_url ? { key: "wa", mark: contactTiles.whatsapp, label: "WhatsApp", sub: t("place.contact.whatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) } : null,
     place.phone ? { key: "phone", mark: contactTiles.call, label: t("place.label.call"), sub: place.phone, url: telLink(place.phone) } : null,
     channels.instagram_url ? { key: "ig", mark: contactTiles.instagram, label: "Instagram", sub: t("place.contact.instagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) } : null,
-    channels.website_url ? { key: "web", mark: contactTiles.website, label: t("place.label.website"), sub: hostOf(channels.website_url), url: safeLink(channels.website_url) } : null,
+    channels.website_url ? { key: "web", mark: contactTiles.website, label: pt("wordWebsite"), sub: hostOf(channels.website_url), url: safeLink(channels.website_url) } : null,
     channels.facebook_url ? { key: "fb", mark: contactTiles.facebook, label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) } : null,
     openTable ? { key: "ot", mark: contactTiles.openTable, label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) } : null,
     uberEats ? { key: "eats", mark: contactTiles.uberEats, label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) } : null,

@@ -25,7 +25,7 @@ export type MesitaRowState = {
  *  catalog's `prepayPaused`; the row hands both). */
 export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
 
-export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money">, loading = false): MesitaRowState {
+export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money">, loading = false, locale?: string | null): MesitaRowState {
   const reserve: MesitaTileState = { works: isReserveActionEnabled(place) };
   const money = place.money;
   // No read yet: a quiet "…" while it is out; none coming (admin's preview,
@@ -36,7 +36,7 @@ export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" |
   // JUST SHOW THIS. USE THE HIGHEST PREPAY THING").
   // The row's own words since MESITA-4184: Prepay first, "+N% Bonus", App
   // Pay and Cash Pay (rowOfferSlides).
-  const slides = rowOfferSlides(money);
+  const slides = rowOfferSlides(money, locale);
   // Mesita's own "Pause voucher sales" is not the place's choice (MESITA-3604).
   const paused = Object.values(money.unavailable ?? {}).includes("paused");
   return {

@@ -4,6 +4,7 @@
 import { ticketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
+import { word } from "@/i18n/word";
 
 export type BookingCursor = { created_at: string; id: string } | null;
 
@@ -24,13 +25,13 @@ export type BookingsPage = { rows: BookingRow[]; next: BookingCursor; total: num
 
 const status = (r: BookingRow) => (r.ticket_status ? ticketStatus("reservation", r.ticket_status) : null);
 
-export const bookingName = (r: BookingRow): string => r.name ?? "Guest";
+export const bookingName = (r: BookingRow): string => r.name ?? word("common.label.guest");
 
 export const BOOKING_COLUMNS: Column<BookingRow>[] = [
-  { label: "Table for", phone: "sub", text: (r, tz, lng) => when(r.reserved_at, tz, lng), csv: (r, tz) => isoLocal(r.reserved_at, tz) },
-  { label: "People", numeric: true, text: (r) => String(r.party_size) },
-  { label: "Asked", phone: "hide", text: (r, tz, lng) => when(r.created_at, tz, lng), csv: (r, tz) => isoLocal(r.created_at, tz) },
-  { label: "Reference", phone: "hide", text: (r) => r.reference_code ?? "—" },
-  { label: "Notes", csvOnly: true, text: (r) => r.notes ?? "—" },
-  { label: "Status", text: (r) => status(r)?.label ?? "—", tone: (r) => status(r)?.color ?? null },
+  { get label() { return word("general.label.tableFor"); }, phone: "sub", text: (r, tz, lng) => when(r.reserved_at, tz, lng), csv: (r, tz) => isoLocal(r.reserved_at, tz) },
+  { get label() { return word("general.label.people"); }, numeric: true, text: (r) => String(r.party_size) },
+  { get label() { return word("general.label.asked"); }, phone: "hide", text: (r, tz, lng) => when(r.created_at, tz, lng), csv: (r, tz) => isoLocal(r.created_at, tz) },
+  { get label() { return word("general.label.reference"); }, phone: "hide", text: (r) => r.reference_code ?? "—" },
+  { get label() { return word("general.label.notes"); }, csvOnly: true, text: (r) => r.notes ?? "—" },
+  { get label() { return word("common.label.status"); }, text: (r) => status(r)?.label ?? "—", tone: (r) => status(r)?.color ?? null },
 ];

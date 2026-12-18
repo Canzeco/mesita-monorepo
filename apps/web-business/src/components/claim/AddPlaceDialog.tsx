@@ -138,7 +138,7 @@ function Body({
           type="button"
           onClick={onClose}
           disabled={adding}
-          aria-label="Close"
+          aria-label={t("common.label.close")}
           className="bg-card/90 hover:bg-card absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full disabled:opacity-50"
         >
           <X className="size-4" aria-hidden />
@@ -186,7 +186,7 @@ function Body({
               disabled={adding}
               className="border-border hover:bg-muted h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-50 sm:h-10"
             >
-              Cancel
+              {t("common.label.cancel")}
             </button>
             <button
               type="button"

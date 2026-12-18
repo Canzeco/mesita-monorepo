@@ -11,5 +11,8 @@
   "joinSwitch": "Sign out",
   "joinEndedTitle": "This invite has ended",
   "joinEndedBody": "It was cancelled, already used, or is more than 14 days old. Ask the owner to send a new one.",
-  "joinPlaces": "Go to Places"
+  "joinPlaces": "Go to Places",
+  "label": {
+    "loadingAccount": "Loading Account"
+  }
 }

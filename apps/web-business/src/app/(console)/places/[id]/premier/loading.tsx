@@ -1,10 +1,11 @@
 import { BONE_CLASS } from "@/components/ui/manage";
 import { cn } from "@/lib/utils";
+import { word } from "@/i18n/word";
 
 // The plan page's shape (MESITA-6297, MESITA-6553): Free and Premier, then the Upgrades.
 export default function PremierLoading() {
   return (
-    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading Premier">
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={word("premier.label.loadingPremier")}>
       <div className="@container">
       <div className="grid gap-4 sm:gap-6 @2xl:grid-cols-2">
         {[0, 1].map((n) => (
