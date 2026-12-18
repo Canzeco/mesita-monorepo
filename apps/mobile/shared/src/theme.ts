@@ -54,6 +54,8 @@ export const colors = {
   instagramMarkMid1: "#FA7E1E",
   instagramMarkMid2: "#D62976",
   instagramMarkEnd: "#4F5BD5",
+  /** Between the pink and the blue on Me › Instagram's card (MESITA-7390). */
+  instagramPurple: "#962FBF",
 
   /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
    *  is black since MESITA-6548 (see payBill). */
