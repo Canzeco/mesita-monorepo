@@ -115,7 +115,9 @@
         "id": "Indonesia",
         "ae": "Emiratos Árabes Unidos",
         "close": "Cerrar",
-        "menu": "Menú"
+        "menu": "Menú",
+        "find": "Buscar ciudades",
+        "none": "Ninguna ciudad con ese nombre"
       },
       "searching": "Buscando…",
       "failed": "No pudimos buscar en Google ahorita.",

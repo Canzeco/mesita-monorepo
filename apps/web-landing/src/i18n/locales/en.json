@@ -115,7 +115,9 @@
         "id": "Indonesia",
         "ae": "United Arab Emirates",
         "close": "Close",
-        "menu": "Menu"
+        "menu": "Menu",
+        "find": "Search cities",
+        "none": "No city by that name"
       },
       "searching": "Searching…",
       "failed": "Couldn't search Google right now.",
