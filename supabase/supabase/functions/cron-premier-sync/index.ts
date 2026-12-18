@@ -68,7 +68,7 @@ serveJson("cron-premier-sync", async (req) => {
     }
   }
 
-  // 2. Closed guests' customers whose Premier subscription is over.
+  // 2. Closed guests' Stripe customers that their close could not delete.
   const customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
 
   // 3. Tiers follow time.

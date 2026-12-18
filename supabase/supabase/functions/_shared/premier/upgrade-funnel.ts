@@ -13,8 +13,8 @@
 //                     (business-verification-decide). The flow is found by
 //                     user and place (upgrade_claim_verified), so a claim with
 //                     no flow writes nothing
-//   checkout_started  a Premier door opened a subscription Checkout with the
-//                     flow in its body
+//   checkout_started  written by nothing since the Premier doors stopped
+//                     opening a subscription Checkout (MESITA-7311)
 //   upgrade_paid      written by nothing since the subscription reservation
 //                     that wrote it was dropped (MESITA-7317)
 //

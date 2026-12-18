@@ -94,7 +94,6 @@ Turning it on without payouts is possible too. The app then says "Kept for you" 
 
 - How are payments to people taxed and invoiced in Mexico? For the accountant.
 - Does "no refunds" at the checkout hold under Mexican consumer law? For the lawyer. It matters because a refund cancels an earning.
-- If Premier becomes a yearly subscription (`premier_subscriptions`), codes work only when adding a place. Does the first Premier keep its 50%?
 - Do people brought by hand get a code, and their past places counted?
 
 ## Where the detail lives

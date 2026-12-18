@@ -17,7 +17,8 @@ const TITLE: Record<string, string> = {
   reservations: "Reservations",
   bookings: "Reservations",
   notifications: "Notifications",
-  // Mesita One is off (MESITA-6959): the page holds only Premier subscriptions.
+  // While Mesita One is off (MESITA-6959) the page draws nothing and nothing links here;
+  // Premier subscriptions are gone (MESITA-7304).
   plan: "Subscriptions",
   share: "Share Mesita",
   settings: "Settings",
