@@ -24,7 +24,7 @@ Every step is idempotent: deleting an archived place writes no status and no sec
 
 ## Multiple Places
 
-`/manage-multiple` (`apps/web-admin/src/app/(app)/manage-multiple/`) is one list of places, from Mesita, a Google search or pasted IDs, with one action bar ([Places](../admins/places.md)). `pipeline.ts` holds its writes: **Create** for picked places Mesita lacks, one call per Google Place ID ([Creation](../creation/doors.md)); **Fast Update**, **Deep Update**, **Rebuild** (places with no owner only), **Enable**, **Disable** and **Delete** for the ones it holds.
+`/manage-multiple` (`apps/web-admin/src/app/(app)/manage-multiple/`) is one list of places, from Mesita, a Google search or pasted IDs, with one action bar ([Places](../admins/places.md)). `pipeline.ts` holds its writes, always offered, and which places each refuses with an error (`refusal`): **Create** for places Mesita lacks, one call per Google Place ID ([Creation](../creation/doors.md)); **Fast Update**, **Deep Update**, **Rebuild** (places with no owner only), **Enable**, **Disable** and **Delete** for the ones it holds.
 
 A run (`run-places.ts`) locks the page. Each ID is resolved to its Mesita place first (`resolveMesitaIds`), and an archived place is never sent to a paid write (Rebuild, Fast Update, Deep Update). CSV exports neutralise cells that start with `=`, `+`, `-` or `@` (`csvCell`). A place's Special actions card (web-business `SpecialActionsCard.tsx`, on the place page's staff-only Admin tab, which admin Single Place opens) runs the same writes on one place: Rebuild, Fast Update, Deep Update, Enable, Disable. Single Place › Find loads the whole catalogue or fails (`listAllPlaces`, `maxDuration = 300`), so a name search never reads a missing batch as "not on Mesita".
 

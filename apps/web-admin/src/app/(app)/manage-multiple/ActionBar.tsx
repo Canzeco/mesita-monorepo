@@ -1,33 +1,38 @@
 "use client";
 
-// What can be done to the places in Actions (250 a run at most). A button asks its question in this
-// same bar; only Fast Update, which is free, runs at once.
+// What can be done to the places in Actions (250 a run at most). A button
+// asks its question in this same bar; only Fast Update, which is free, runs at
+// once. All seven buttons
+// are always there in one color (MESITA-7408). When no place can take the
+// action there is nothing to ask: the run marks each place with its reason.
 
 import { useState } from "react";
 import { Button, TextField } from "@/components/admin-ui";
-import { MAX_GOOGLE_PLACE_IDS } from "./google-place-ids";
-import type { ListRow } from "./list-rows";
-import { ACTION_LABEL, actionsFor, targetsOf, type CrenupAction } from "./pipeline";
+import { ACTION_LABEL, ACTIONS, type CrenupAction } from "./pipeline";
 import { mayRun, placesWord, runConfirm } from "./run-places";
 
 export function ActionBar({
-  picked,
+  count,
+  plan,
   running,
   onRun,
   onClear,
 }: {
-  picked: readonly ListRow[];
+  /** Places in the box. */
+  count: number;
+  /** How many places a press would take, and how many it would refuse. */
+  plan: (action: CrenupAction) => { targets: readonly unknown[]; refused: readonly unknown[] };
   running: CrenupAction | null;
-  onRun: (action: CrenupAction, rows: ListRow[]) => void;
+  onRun: (action: CrenupAction) => void;
   onClear: () => void;
 }) {
-  const [asking, setAsking] = useState<CrenupAction | null>(null);
+  const [ask, setAsk] = useState<CrenupAction | null>(null);
   const [typed, setTyped] = useState("");
-  const actions = actionsFor(picked);
-  // A pick that changed under the question may no longer allow it.
-  const ask = asking && actions.includes(asking) ? asking : null;
-  const targets = ask ? targetsOf(ask, picked) : [];
-  const question = ask ? runConfirm(ask, targets.length) : null;
+  const planned = ask ? plan(ask) : null;
+  const n = planned?.targets.length ?? 0;
+  const no = planned?.refused.length ?? 0;
+  // The places may have changed under the question: with none left, no question.
+  const question = ask && n > 0 ? runConfirm(ask, n) : null;
 
   if (ask && question && !running) {
     return (
@@ -35,14 +40,15 @@ export function ActionBar({
         className="flex w-full flex-wrap items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!mayRun(ask, targets.length, { typed })) return;
-          setAsking(null);
-          onRun(ask, targets);
+          if (!mayRun(ask, n, { typed })) return;
+          setAsk(null);
+          onRun(ask);
         }}
       >
         <p className="min-w-0 flex-1 basis-64 text-sm" role="alert">
           <span className="font-semibold">{question.title}</span>{" "}
           <span className="text-muted-foreground">{question.body}</span>
+          {no > 0 ? <span className="text-destructive"> {no === 1 ? "1 other cannot" : `${no} others cannot`} and will say why.</span> : null}
         </p>
         {question.typed ? (
           <TextField
@@ -55,43 +61,37 @@ export function ActionBar({
             className="w-32"
           />
         ) : null}
-        <Button tone="secondary" autoFocus onClick={() => setAsking(null)}>
+        <Button tone="secondary" autoFocus onClick={() => setAsk(null)}>
           Cancel
         </Button>
-        <Button type="submit" tone={ask === "delete" ? "danger" : "primary"} disabled={!mayRun(ask, targets.length, { typed })}>
-          {ACTION_LABEL[ask]} {targets.length}
+        <Button type="submit" disabled={!mayRun(ask, n, { typed })}>
+          {ACTION_LABEL[ask]} {n}
         </Button>
       </form>
     );
   }
 
-  const tooMany = picked.length > MAX_GOOGLE_PLACE_IDS;
-  const mixed = actions.includes("create") && actions.length > 1;
   return (
     <>
-      <span className="text-sm font-semibold tabular-nums">{placesWord(picked.length)}</span>
+      <span className="text-sm font-semibold tabular-nums">{placesWord(count)}</span>
       <Button tone="ghost" size="sm" disabled={running !== null} onClick={onClear}>
         Clear
       </Button>
-      {tooMany ? (
-        <span className="text-destructive text-sm">{MAX_GOOGLE_PLACE_IDS} at most in one run</span>
-      ) : null}
       <span className="flex flex-wrap gap-2 sm:ml-auto">
-        {actions.map((action, i) => (
+        {ACTIONS.map((action) => (
           <Button
             key={action}
-            tone={i === 0 ? "primary" : action === "delete" ? "danger-ghost" : "secondary"}
+            tone="secondary"
             pending={running === action}
-            disabled={running !== null || tooMany}
+            disabled={running !== null}
             onClick={() => {
-              const rows = targetsOf(action, picked);
-              if (mayRun(action, rows.length, null)) return onRun(action, rows);
+              const takes = plan(action).targets.length;
+              if (takes === 0 || mayRun(action, takes, null)) return onRun(action);
               setTyped("");
-              setAsking(action);
+              setAsk(action);
             }}
           >
             {ACTION_LABEL[action]}
-            {mixed && i < 2 ? ` ${targetsOf(action, picked).length}` : ""}
           </Button>
         ))}
       </span>

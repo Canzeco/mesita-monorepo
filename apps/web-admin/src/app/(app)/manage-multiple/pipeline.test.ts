@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { actionsFor, targetsOf, type CrenupAction } from "./pipeline";
+import { planRun, refusal, type CrenupAction } from "./pipeline";
 import { enrichOutcomes } from "./enrich-outcome";
 
 // Keeps the "use server" actions.ts and its supabase-ef import out of the
@@ -63,20 +63,36 @@ describe("paid, visibility and delete writes never run unconfirmed (MESITA-3942)
   });
 });
 
-describe("a write only takes the picked places it fits (MESITA-7363)", () => {
-  const held = { id: "held", onMesita: true };
-  const missing = { id: "missing", onMesita: false };
+describe("a write only takes the places it fits (MESITA-7363, MESITA-7408)", () => {
+  const rows = [
+    { key: "held", word: "Live" as const },
+    { key: "missing", word: "Not on Mesita" as const },
+    { key: "gone", word: "Deleted" as const },
+  ];
+  const take = (action: CrenupAction, done: string[] = [], max = 250) => {
+    const p = planRun(action, rows, (r) => r.word, new Set(done), max);
+    return { targets: p.targets.map((r) => r.key), refused: p.refused.map((r) => r.row.key) };
+  };
 
   it("creates only what Mesita lacks, and writes only what it holds", () => {
-    expect(targetsOf("create", [held, missing])).toEqual([missing]);
-    expect(targetsOf("delete", [held, missing])).toEqual([held]);
-    expect(targetsOf("enrich", [held, missing])).toEqual([held]);
+    expect(take("create")).toEqual({ targets: ["missing"], refused: ["held", "gone"] });
+    for (const action of ["delete", "enrich", "google-update", "reviews-update", "unlist"] as const) {
+      expect(take(action)).toEqual({ targets: ["held"], refused: ["missing", "gone"] });
+    }
+    expect(take("list")).toEqual({ targets: [], refused: ["held", "missing", "gone"] });
   });
 
-  it("offers no paid Create for held places, and no Delete for missing ones", () => {
-    expect(actionsFor([held])).not.toContain("create");
-    expect(actionsFor([missing])).toEqual(["create"]);
-    expect(actionsFor([])).toEqual([]);
+  it("never shows guests an unbuilt or closed place", () => {
+    expect(refusal("list", "Building")).not.toBeNull();
+    expect(refusal("list", "Closed")).not.toBeNull();
+    expect(refusal("list", "Disabled")).toBeNull();
+  });
+
+  it("moves on past the places this action took, and stops at the maximum", () => {
+    const many = ["a", "b", "c"].map((key) => ({ key }));
+    const keys = (done: string[]) => planRun("enrich", many, () => "Live", new Set(done), 2).targets.map((r) => r.key);
+    expect(keys([])).toEqual(["a", "b"]);
+    expect(keys(["a", "b"])).toEqual(["c"]);
   });
 });
 
