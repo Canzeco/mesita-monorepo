@@ -194,12 +194,6 @@
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.guest.confirmedByStaff",
-      "term": "Confirmed",
-      "reason": "A participle in a sentence (confirmed by the waiter), not the ticket status; the status chip stays English (MESITA-5821)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "me.plan.upgrade",
       "term": "Upgrade",
       "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
