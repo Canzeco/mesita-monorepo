@@ -1,6 +1,6 @@
 # The Map
 
-How `consumer-places-list` turns the visible map into ranked pins and dots. The request names the map's centre and its visible bounds; the server draws the largest circle that fits on screen, ranks every ready Mesita place inside it with the Map's two lanes, weaves them, and returns the top places as cards and the next ones as bare dots. Code: `supabase/supabase/functions/consumer-places-list/index.ts`, `_shared/discovery/map-list.ts` and `_shared/discovery/area-pipeline.ts` (`screenRadiusKm`, `selectMapPool`, `mapRankLanesArgs`, `weaveMap`). It calls no Google and writes no row.
+How `consumer-places-list` turns the visible map into ranked pins and dots. The request names the map's centre and its visible bounds; the server draws the largest circle that fits on screen, ranks every ready Mesita place inside it with the Map row of [the feed table](../discovery/lanes-and-feeds.md), puts the Premier slots in, and returns the top places as cards and the next ones as bare dots. Code: `supabase/supabase/functions/consumer-places-list/index.ts`, `_shared/discovery/map-list.ts` and `_shared/discovery/area-pipeline.ts` (`screenRadiusKm`, `selectMapPool`, `mapRankLanesArgs`), `feed-order.ts` (`orderFeed`). It calls no Google and writes no row.
 
 ## The request
 
@@ -8,19 +8,19 @@ How `consumer-places-list` turns the visible map into ranked pins and dots. The 
 
 - `lat, lng` is **the cross**: the sight in the vertical middle of the clear map, the point the ring is drawn around.
 - `bounds` is the **visible map**, so the zoom decides how wide the set is: a street close in, a city far out.
-- `familyKeys`, from a family chip, narrows the set through the Family gate. The guest picks no mode: the Map has its own lanes.
+- `familyKeys`, from a family chip, narrows the set through the Family gate. The guest picks no mode: the Map has its own row.
 - A GET is 405. A POST without `google: true`, or without a valid centre, is 400 `web_search_only` (or `invalid_nearby` for a broken point). A sent `minReviews`, `prefer` or `placesScope` is ignored.
 - The endpoint is open: signed-out visitors get the same answer.
 
 ## A picked city
 
-The Map's rank is also how a picked city is ranked (MESITA-6912). On Search and the guest web's Discover a city pick sends the box around the city's circle, sized so R is the city's radius. Home's list of a picked city calls the same `map_rank_lanes` through `consumer-catalog-list` ([Home feed › A picked city](../discovery/home-feed.md#a-picked-city)). The admin calls the two lanes **Map and City Organic** and **Map and City Inorganic**.
+The Map's rank is also how a picked city is ranked (MESITA-6912). On Search and the guest web's Discover a city pick sends the box around the city's circle, sized so R is the city's radius. Home's list of a picked city calls the same `map_rank_lanes` through `consumer-catalog-list` ([Home feed › A picked city](../discovery/home-feed.md#a-picked-city)). That list has its own row, **City**; Search and Discover read the Map row even over a city.
 
 ## The screen radius
 
 **R** (`screenRadiusKm(bounds, cross)`) is the distance from the cross to the **nearest** edge of the visible map, × 0.9 (`SCREEN_RING_INSET`, so the ring never touches the border), and never under 0.05 km. It has no ceiling: however far out the guest zooms, the search is the ring they see; past a pole or around the globe the box spans every longitude (`nearbyBbox`). With no bounds (no view yet, or a view across the dateline) the server uses the centre inside a fixed 15 km (`NO_SCREEN_RADIUS_KM`).
 
-R is a **gate only**. The Map lanes carry no Proximity, so inside the ring a place 200 m away and one at the edge compete on quality alone.
+R is a **gate**. The Map row starts with Distance 0, so inside the ring a place 200 m away and one at the edge compete on quality alone; above 0, distance from the centre orders them too.
 
 ## The rank
 
@@ -28,12 +28,12 @@ One call to `map_rank_lanes` (STABLE, service role only, no row cap), the boxed 
 
 1. Read every active, ready place in the box around the cross (west > east wraps the antimeridian).
 2. Apply the Radius gate (distance from the cross ≤ R), the Family gate and the Active check.
-3. Score each survivor twice: with the Map and City Organic row (Premier exponent 0) and the Map and City Inorganic row (with the Premier boost). Ties break by id.
-4. Answer `{read, ranked, ids, inorganic, premier, points}`: `read` is the rows in the box that are active, ready, open for business and in the asked families, before the Radius gate; `ranked` the places past them; each lane's first `p_limit` ids; the Pro and Max ids among them; and `points` (id → lat, lng) for the dots.
+3. Score each survivor with the Map row, and again × Premier for the slots. Ties break by id.
+4. Answer `{read, ranked, ids, inorganic, premier, points}`: `read` is the rows in the box that are active, ready, open for business and in the asked families, before the Radius gate; `ranked` the places past them; `ids` by the score and `inorganic` by score × Premier, the first `p_limit` of each; the Premier ids among them; and `points` (id → lat, lng) for the dots.
 
-`p_limit` (`mapRankLimit`) is 2 × the larger of Most pins shown and Most marks shown, plus 50, deep enough that the woven order's first marks are exactly what full lanes would give.
+`p_limit` (`mapRankLimit`) is 2 × the larger of Most pins shown and Most marks shown, plus 50, deep enough that the first marks are exactly what the full lists would give.
 
-Then TypeScript weaves the two lanes (`weaveMap`, the same weave Home uses, with no shuffle: the screen is the cut), reads cards only for the top pins, and scores them for their breakdown. A Pro or Max pin in an ad slot carries `ad: true`. Every pin in an ad slot counts against Most pins shown.
+Then TypeScript puts the Premier slots in and applies the row's Temperature (`orderFeed`, the same as Home, with a seed that lasts a day, so a pan never reshuffles; it starts at 0), reads cards only for the top pins, and scores them for their breakdown. A Premier pin in a slot carries `ad: true`. Every pin in a slot counts against Most pins shown.
 
 ## The answer
 

@@ -8,7 +8,7 @@ Discovery is built from five kinds of part: four **sources**, four **pipelines**
 - **Pipeline**: the recipe for one kind of question. It calls sources, applies gates, and orders with signals.
 - **Signal**: a continuous score for a place (how close, how popular, how well its description fits).
 - **Gate**: a yes-or-no eligibility check, 1 or 0. A gate decides who is a candidate; it never orders.
-- **Factor**: a multiplier on the score. It orders and never excludes. There is one: Premier.
+- **Factor**: a multiplier on the score. It orders and never excludes. There is one: Premier, read only by Premier slots.
 
 Gates and signals stay separate on purpose: when a place is missing, a gate explains why it is out; when it is low, a signal explains why.
 

@@ -6,11 +6,11 @@
 
 `business-place-get` builds the card for a super-admin and sends `scores: null` to everyone else (`loadPlaceScores` in `supabase/supabase/functions/_shared/places/place-scores.ts`). It reads only what is stored: the place's Google stars and review count, its review-count history, its Foursquare score and link, and its Premier rank. It calls neither Google nor Foursquare. The web card is `ScoresCard.tsx`; the phone's twin is `ScoresCard` in `apps/mobile/business/src/features/business/admin/state-cards.tsx`. Both draw the rows the server sends, so the two can never disagree.
 
-The arithmetic is Discovery's own functions (`googlePopularity`, `googleStarsFactor`, `foursquareBoost` and `premierBoost` in `_shared/discovery/pipeline-signals-score.ts`), run with the exponents of the **Places Organic** lane, the lane the place screen and Home's Popular feed use. The exponents are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is exactly the place's Places Organic score with two parts left out. The full formula and every lane are [The score](../discovery/the-score.md).
+The arithmetic is Discovery's own functions (`googlePopularity`, `googleStarsFactor`, `foursquareBoost` in `_shared/discovery/pipeline-signals-score.ts`, `premierFactorOf` in `_shared/premier/boost.ts`), run with the **Proximity** row, the one that ranks Home. The numbers are live: the operator sets them in the admin console's Discovery page, and the card reads them on every open. So the card is the place's score on Home with the parts that depend on the guest, the hour and what it sells left out. The full formula is [The score](../discovery/the-score.md).
 
 ## The card, row by row
 
-The subtitle names the lane: **Places Organic · the place screen's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Foursquare boost**.
+The subtitle says **Home's ranking**. The headline is the formula the first row computes: **Mesita popularity = Google popularity × Foursquare boost**.
 
 | Row | Value | Line under it |
 |---|---|---|
@@ -19,20 +19,20 @@ The subtitle names the lane: **Places Organic · the place screen's ranking**. T
 | Google lifetime popularity | (stars^S × reviews)^Google exponent | the review count, the stars and the power S |
 | Google popularity | the mix of the two, below | recent w% · lifetime (100 − w)% |
 | Foursquare popularity | Foursquare's raw 0–1 score, or Unavailable | the boost it gives, and View on Foursquare |
-| Premier boost | the plan's factor^Premier exponent | the plan, and what this lane applies |
+| Premier boost | Home's Premier number for a Premier place, else 1× | the plan, and what Home's Premier slots do with it |
 | Distance | always — | Distance depends on the guest's location. |
 
 Numbers are rounded to two decimals; multipliers end in ×.
 
 ### Mesita popularity
 
-The product of Google popularity and the Foursquare boost. It is the score the place would get in Places Organic if Premier and distance counted 1. Premier is left out because the organic lane ignores the plan by design; distance is left out because it depends on where each guest stands. Offers and Timing are not in it either: Offers is locked at 0 in every Home and Map lane, and Timing changes hour by hour with the place's Rush table.
+The product of Google popularity and the Foursquare boost. Premier is left out because a regular spot ignores the plan by design; distance is left out because it depends on where each guest stands. Timing is not in it either, because it changes hour by hour with the place's Rush table, nor is Commerce, which Home starts with off.
 
 ### Google recent and lifetime popularity
 
 Mesita measures a place's Google fame two ways.
 
-- **Lifetime** is everything the place has earned so far: stars^S × review count, S the lane's **Google Stars exponent** (2: stars squared), raised to the lane's **Google exponent**. The exponent is below 1, so a place with ten times the reviews does not score ten times higher; it flattens the giants.
+- **Lifetime** is everything the place has earned so far: stars^S × review count, S fixed at 2 (stars squared), raised to the row's **Google** number. It is below 1, so a place with ten times the reviews does not score ten times higher; it flattens the giants.
 - **Recent** is momentum: how fast the place gains reviews now. Each successful Fast Update records the Google review count. Over the last 90 days Mesita takes the first and last count, turns reviews per day into a percentile among rising places in the same city and family, and maps it back into stars × reviews units, so recent and lifetime can be added. The rules (the 7-day minimum, the cohort of 8, the 90-day window) are [Review growth](../discovery/the-score.md#review-growth).
 
 Recent is never blank. It reads **0** until there is a measurement, and the line under it says why:
@@ -45,7 +45,7 @@ Recent is never blank. It reads **0** until there is a measurement, and the line
 
 **Google popularity = ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth base)^Google exponent**. The two rows above are each part raised to the exponent on its own, so with both parts present Google popularity is close to, but not exactly, their weighted sum. **w** is the weight on recent: 0 while history is collecting, then 0.20 + 0.60 × min(days watched ÷ 30, 1), from 34% at 7 days to 80% from 30 days on. The line shows the split as **recent w% · lifetime (100 − w)%**. A place watched for 30 days that gained no reviews keeps only 20% of its lifetime score: Mesita rewards places people are going to now.
 
-There is no Stars row: stars act only inside Google popularity, raised to the Google Stars exponent, and the Google exponent then raises that again.
+There is no Stars row: stars act only inside Google popularity, squared, and the Google number then raises that again.
 
 ### Foursquare popularity
 
@@ -55,7 +55,7 @@ The score arrives only through Foursquare's Places API: Create and Deep Update m
 
 ### Premier boost
 
-What the paid plan would add in this lane: the plan's factor raised to the lane's **Premier exponent**. Places Organic is an organic lane, so its Premier exponent is 0 and the boost is **1×** for every plan; when the place has a plan the line says so ("Places Organic uses Premier exponent 0, so this lane applies 1×"). Premier counts only in the Inorganic lanes that fill the ad slots ([Lanes and feeds](../discovery/lanes-and-feeds.md)). The plan comes from `places.premier_tier` and its factor from `premierFactorOf` in `_shared/premier/boost.ts`, at the live Premier multiplier the operator sets on Admin › Discovery › Feeds (`params.mix.premierMultiplier`, default 2; MESITA-6694); what the plans sell is [Premier](../premier/README.md).
+What the paid plan does on Home: **Premier ×** of the Proximity row for a place with a plan (Admin › Discovery › Feeds, default 2), 1× with none. It counts only in Home's Premier slots, never in a regular spot, and the line says so ([The feed table › Premier slots](../discovery/lanes-and-feeds.md#premier-slots)). The plan comes from `places.premier_tier`; what the plans sell is [Premier](../premier/README.md).
 
 ### Distance
 
@@ -75,4 +75,4 @@ Once two Fast Updates a week apart have recorded its review count, recent starts
 
 ## What it is not
 
-The card never writes, never refreshes a source and is not the order a guest sees: Home and the Map rank in SQL with the full product, the lane's Timing and the guest's distance, then weave the Inorganic lane's ads in. For a feed's live score per card, turn on Admin › Discovery › Score overlay (off by default) and Home's photos carry the tag ([The score](../discovery/the-score.md#reading-a-score)).
+The card never writes, never refreshes a source and is not the order a guest sees: Home and the Map rank in SQL with the full product, the row's Timing and the guest's distance, then put the Premier slots in. A feed's live score per card is the score overlay, off ([The score](../discovery/the-score.md#reading-a-score)).

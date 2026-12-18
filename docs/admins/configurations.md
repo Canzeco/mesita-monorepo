@@ -28,9 +28,8 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards, then the FAQs.
 
 - The **Score overlay** switch left the page (MESITA-7319). `general.showScores` stays on the stored config, off in production; the guest app still reads it.
-- **Lanes**: one row per lane: Places and Map and City, each Organic and Inorganic, then Buy Credits and Pay Bill. Each row holds its batch size, half distance and score exponents. An Organic lane's Premier exponent is fixed at 0, the Map's lanes take no distance numbers, and only Buy Credits and Pay Bill have a Commerce exponent (it read Payments exponent until MESITA-7373); those two edit just Batch size, Half distance, Distance exponent, Premier exponent and Payments exponent. Nearby's and Popular's lanes are hidden while Home is one list; their stored numbers are kept.
-- **Feeds**: how each feed weaves its two lanes, the gap between ads, the Premier multiplier, Home's Temperature, and the Map's most pins and marks.
-- **Map**: when the Search map reloads.
+- **Feeds**: one table, one row per list (Proximity, Map, City, Credits, Pay) and the same ten numbers on each ([The feed table](../discovery/lanes-and-feeds.md)).
+- **Map**: the most pins and marks the Search map shows, and when it reloads.
 - **Search bars**: the guest Search bar (Autocomplete and Text Search, and locations) and the Business search, one Save for both.
 - **Social**: Home › Social's length and order.
 

@@ -50,7 +50,7 @@ The list is fixed in `lib/cities.ts`, each city a centre and a radius: the phone
 
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, a white sheet (24px corners) over a darker blurred window, with the title "Jump to a city", the line "A shortcut: the map flies there." and a round close (MESITA-6949). A pill per continent (black when chosen), then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
 
-A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm` in `lib/cities.ts`, 25 km unless the city names a wider one: Los Angeles 40, Bali 40, Houston 35, Ciudad de México 30). The load sends the circle's box (`cityCircleBox`), sized so the server's ring is the circle, so the Map and City lanes rank the whole city whatever the screen's shape. A later pan is the usual view load. The field, the city menu and the city button then name the city until the visitor moves the map.
+A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm` in `lib/cities.ts`, 25 km unless the city names a wider one: Los Angeles 40, Bali 40, Houston 35, Ciudad de México 30). The load sends the circle's box (`cityCircleBox`), sized so the server's ring is the circle, so the Map row ranks the whole city whatever the screen's shape. A later pan is the usual view load. The field, the city menu and the city button then name the city until the visitor moves the map.
 
 ## Where the map opens
 
@@ -79,7 +79,7 @@ The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It 
 
 ## No Nearby and no Popular
 
-The web has neither: Discover is the map, ranked by the Map and City lanes, so a picked city is already ranked the way the phone ranks one ([Discovery › Home feed](../discovery/home-feed.md#a-picked-city)).
+The web has neither: Discover is the map, ranked by the Map row, which starts with the same numbers as the City row the phone's Home reads ([Discovery › Home feed](../discovery/home-feed.md#a-picked-city)).
 
 ## No filters
 

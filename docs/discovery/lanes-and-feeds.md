@@ -1,83 +1,74 @@
-# Lanes and feeds
+# The feed table
 
-A **lane** is one recipe row: the exponents and batch size that one ranking uses in [the score](the-score.md). A **feed** is what a guest sees: an Organic lane and an Inorganic lane woven together, so that ad slots appear at a fixed rhythm among the organic places. There are ten lanes and four feeds; while Home is one list (below) six lanes and two feeds are in use. Code: `_shared/discovery/discovery-recipes.ts` (`params.recipes`, `DEFAULT_RECIPES`, `RECIPE_BOUNDS`, `recipeFor`; read and clamped by `normalizeRecipes` in `discovery-recipes-normalize.ts`), `_shared/discovery/discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`) and `_shared/discovery/pipeline-signals-weave.ts` (`weaveLanes`; `paymentLaneScore` is in `pipeline-signals-score.ts`). The operator edits them in [Admin Discovery](admin-discovery.md).
+A **feed** is one list a guest sees, and one row of ten numbers (Pato, 2026-12-18, MESITA-7432). Every feed runs the same rules with its own row: score each place, put a Premier slot after every few places, cut pages, shuffle a little. Nothing is shared between rows and no number is locked: 0 turns a factor off. The operator edits the rows in [Admin Discovery](admin-discovery.md). Code, in `_shared/discovery/`: `discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`), `discovery-feed-params.ts` (`params.feeds`, `DEFAULT_FEEDS`, `FEED_BOUNDS`, `normalizeSignalParams`, `feedRow`, `feedRecipe`) and `feed-order.ts` (`orderFeed`).
 
-## The ten lanes
+## The five feeds
 
-Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config. For the same reason the Commerce exponent is stored as `offersExp`.
-
-| Lane | Stored key | Read by |
+| Feed (stored key) | Where | Ranked by |
 |---|---|---|
-| Places Organic | `places` | Home's list from a point, whatever mode is asked; the Chat Agent's area read; the place's Scores card |
-| Places Inorganic | `placesPremier` | the ad slots of Home's list from a point |
-| Nearby Organic | `nearby` | nothing while Home is one list |
-| Nearby Inorganic | `nearbyPremier` | nothing while Home is one list |
-| Popular Organic | `popular` | nothing while Home is one list |
-| Popular Inorganic | `popularPremier` | nothing while Home is one list |
-| Map and City Organic | `map` | the Map; a picked city's Home list |
-| Map and City Inorganic | `mapPremier` | the Map's and a picked city's ad slots |
-| Buy Credits Inorganic | `credits` | the Buy Credits list |
-| Pay Bill Inorganic | `pay` | the Pay Bill list |
+| Proximity (`proximity`) | Home, from the guest's location; the Chat Agent's area read and a place's Scores card read its numbers, with no slots and no shuffle | `catalog_rank_lanes` |
+| Map (`map`) | the Search map: the places inside the screen's circle | `map_rank_lanes` |
+| City (`city`) | Home with a city picked: the places inside the city's circle | `map_rank_lanes` |
+| Credits (`credits`) | Buy Credits and Gift Credits | TypeScript |
+| Pay (`pay`) | Pay Bill | TypeScript |
 
-**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it, and one with no Places rows reads the defaults for both. The shape: Places Organic is half at 3 km on Distance exponent 2 with Timing 2, so good places around the guest lead and an open place beats a closed one. Map and City Organic has no distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Commerce exponent, so a nearby place that sells more leads.
+A family chip narrows a feed through the Family gate; it is not a feed of its own.
 
-**Bounds** (`RECIPE_BOUNDS`) cap every number; a stored value outside a bound reads clamped, and the admin save refuses it. The batch size is at most `LANE_BATCH_MAX` = 50, so one weave stays within one 100-id fill.
+## The ten numbers
 
-**Locked values.** Whatever is stored, the code reads:
+The starting values, Pato's table; the live ones are in the console.
 
-- Premier exponent 0 on the Organic lanes (`isOrganicRow`), so a plan never moves an organic list.
-- Commerce exponent 0 on every Home and Map lane (`offersOpen`).
-- No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
-- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Commerce exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Google Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
+| Number (stored key) | Proximity | Map | City | Credits | Pay | Bounds |
+|---|---|---|---|---|---|---|
+| Half distance in km (`halfKm`) | 3 | 3 | 3 | 0.5 | 0.5 | 0.1–100 |
+| Distance (`distance`) | 2 | 0 | 0 | 5 | 5 | 0–10 |
+| Timing (`timing`) | 2 | 0.5 | 0.5 | 0 | 0 | 0–10 |
+| Google (`google`) | 0.33 | 0.33 | 0.33 | 0 | 0 | 0–1 |
+| Foursquare (`foursquare`) | 20 | 20 | 20 | 0 | 0 | 0–40 |
+| Commerce (`commerce`) | 0 | 0 | 0 | 5 | 10 | 0–10 |
+| Premier × (`premier`) | 2 | 2 | 2 | 1 | 1 | 1–10 |
+| Premier every (`premierEvery`) | 1 | 1 | 1 | 0 | 0 | 0–10 |
+| Temperature (`temperature`) | 0.5 | 0 | 0 | 0 | 0 | 0–5 |
+| Batch (`batch`) | 20 | 20 | 20 | 20 | 20 | 1–50 |
 
-**Which lanes a caller reads** (`recipeFor`): `map` reads Map and City Organic and Map and City Inorganic with Proximity removed; Home's `city` rank and a city fill read them too (MESITA-6912: a picked city is its circle, ranked as the Map ranks, [Home feed › A picked city](home-feed.md#a-picked-city)). Every other read (`nearby`, `popular` or no mode) is Places Organic and Places Inorganic while Home is one list. The Chat Agent reads the organic lane alone (no Premier boost, no Inorganic lane).
+- Distance, Timing, Google, Foursquare and Commerce are the powers in [the score](the-score.md). **0 is off**: the factor is 1 for every place. Half distance counts only while Distance is above 0.
+- A missing row or number reads its default; a number outside its bounds reads clamped. Batch stops at 50 so one page stays inside one 100-id fill.
+- The power of stars inside Google is 2 on every feed, fixed in code (`GOOGLE_STARS_EXP`).
+- **Why these.** At 3 km and Distance 2 a place keeps 90% of its score at 1 km, 50% at 3 km, 20% at 6 km and 8% at 10 km, so a place about five times better still wins from 6 km. The Map and a city start with no distance and light Timing, so quality leads. Credits and Pay start close and steep with Commerce on, so a nearby place that offers more leads; guests often pay right before closing, so Timing starts off there. These were reasoned from the formula, not measured on live places.
 
-## The two payment lanes
+## Premier slots
 
-Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Both list every active place; Pay Bill puts the places that can take a bill first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). Each is read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
+A regular spot never counts Premier. After every **Premier every** regular places comes one slot (`weaveFeed` in `pipeline-signals-weave.ts`), and the rhythm runs through the whole list, across pages.
 
-**Score = Premier × Commerce × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Commerce is (1 + commerce points)^Commerce exponent.
+- The slot takes the best place left by score × **Premier ×**, where only a Premier place gets the multiplier (`premierFactorOf`; old Max days count as Premier).
+- When a regular place wins that comparison, the slot goes to the next regular place, so no slot is empty and a weak Premier place is not forced in.
+- When only Premier places are left, they take the slots in order. A place appears once: a Premier place that already earned a regular spot keeps it.
+- Premier every 0, or Premier × 1, is no slots.
+- Only a Premier place in a slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. Every Premier place reads **Premier** wherever it shows; on `PremierBadge` a slot wears the seal in blue and a regular spot in red.
 
-**Starting values** on both rows (Pato, 2026-12-14): Half distance 0.5 km and Distance exponent 5, like the Nearby lanes; Commerce exponent 10; Premier exponent 0, so Premier is × 1 and only distance and Commerce act at the start (the box stays editable). At 10, a place that offers one thing is × 1,024 and one that offers all four × 9,765,625, against × 1 for a place that sells nothing: each list is in effect ordered by how much a place sells first, then by distance. The Commerce exponent runs 0 to 10.
+## Pages and Temperature
 
-The order of a page (`orderForDoor` in `_shared/bills/pay-places.ts`):
+- **A page is Batch places**, slots included; the last one is shorter. Home fills one page at a time; Credits and Pay answer one page per request. The Map draws Most pins shown and Most marks shown instead ([Admin Discovery](admin-discovery.md)), so there Batch is only the group Temperature shuffles within.
+- **Temperature** shuffles each page in place after the slots are in (`shuffleWeaves`): regular places among the regular positions, Premier places among the slots. It is keyed noise on rank, weight 1 ÷ position^(1/T), from a hash of the seed and the place id, so one seed gives one list. 0 keeps the order exactly, 0.1 moves little, 0.5 mixes the top, 3 or more is close to random.
+- **The seed.** Home's is new on every reload, and on the first page the places this guest has been shown go last, whatever the Temperature ([The Home feed](home-feed.md#a-new-feed-on-every-reload)). The Map, Credits and Pay use a seed that lasts one day (`daySeed`), so a pan or the next page never reshuffles what the guest is looking at.
+- The order stops at 1,000 ids on Home (`CATALOG_ORDER_CAP`), cut on a page boundary.
 
-1. Places where this guest already holds credit come first.
-2. The score, highest first.
-3. Ties keep the nearest place first, then the name.
+## The two money lists
 
-With no location, Proximity is left out and the rest of the score still orders the list. The phone's in-list search and older builds ask with no page; they get every place nearest first, unscored. See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
+Credits and Pay list every active place, a page at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). The order (`orderForDoor` in `_shared/bills/pay-places.ts`):
 
-## Organic and Inorganic
+1. On Pay Bill, the places that can take a bill come before the ones that cannot ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)).
+2. Inside that, the places where this guest already holds credit come first.
+3. Each group is then ordered by its feed's row like any other list, slots and Temperature included. Ties keep the nearest place first, then the name.
 
-- **Organic**: every gated place, scored by its lane with the Premier exponent at 0.
-- **Inorganic**: every gated place too, with no floor. The lane's own score, Premier boost included, puts Premier places first, then the nearest and most popular; a far place is lowered, never cut.
-- The SQL rank answers `inorganic` (every place, in the lane's order) and `premier` (the ids of places at tier 1 or 2: Premier, or old Max days). Only a Premier place in an ad slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. A place with no plan can land in an ad slot; it scores with the Inorganic row (`laneOf` says so) and shows as a plain card.
-- Every Premier place reads **Premier** wherever it shows, in an ad slot or not. On `PremierBadge` an ad slot wears the seal in blue and an organic slot in red; the word is the same.
-
-## Home is one list
-
-While the catalog is thin Home is Places · Social, so every Home rank from a point reads the Places pair and the Nearby and Popular lanes are read by nothing. The switches, the Places starting values and the saved Nearby and Popular numbers are in [One Home list](one-home-list.md).
-
-## The four feeds
-
-`FEEDS`:
-
-- **Home Places** = Places Organic + Places Inorganic: Home's list from a point.
-- **Home Nearby** = Nearby Organic + Nearby Inorganic, and **Home Popular** = Popular Organic + Popular Inorganic: defined, woven by nothing while Home is one list.
-- **Map** = Map and City Organic + Map and City Inorganic, with no Proximity in the score (the ring on screen is the distance). A picked city is ranked the same way over its circle, on Home as on the Map (MESITA-6912).
-
-A family chip narrows the chosen feed through the Family gate; it is not a lane of its own. Buy Credits and Pay Bill are lanes but not feeds: nothing weaves them ([the two payment lanes](#the-two-payment-lanes)).
-
-## The weave
-
-- **One weave** takes the next batch of the Organic lane and puts one Inorganic place after every `params.mix.adEvery` organic places ("Places between ads"; 0 means no ads), up to the Inorganic lane's batch (`weaveLanes`).
-- **A place appears once.** A place already woven is skipped. Because every place is in both lanes, a Premier place that also wins organically sits in its organic slot.
-- When "Places between ads" is larger than the organic batch, that feed gets no ad slots, and the admin warns. A screen with no more places than the organic batch has no ad slots.
-- **Weaves repeat** until the Organic lane runs out, under the 1,000-id cap (`CATALOG_ORDER_CAP`). `summary.capped` says when the tail was cut and `summary.total` keeps the full count. There is no feed size.
-- **One weave is one page.** The first weave is Home's first page (`pageSize` in the answer). The app then fills `order` one entry of `weaves` at a time, so every page is the lanes' batches woven; a banner (Your place beside Referrals) closes each weave.
-- The rank answers `laneOf` (id → lane) and `weaves` (each weave's length). A fill sends its ids' `laneOf` back, so each card scores with its own lane's row and carries `lane`.
+With no location, Proximity counts as 1. The phone's in-list search and older builds ask with no page; they get every place nearest first, unscored. See [Pay bill](../pay-bill/README.md) and [Vouchers](../vouchers/README.md).
 
 ## SQL and TypeScript
 
-Home makes one `catalog_rank_lanes` call per rank (STABLE, service role only, no row cap) for the chosen mode's Organic and Inorganic lanes: `p_config` = `{organic, ad, premier1, premier2}`, where `organic` and `ad` each carry the row's numbers from the code. The Map's twin is `map_rank_lanes` ([The Map](../map/the-map.md)). SQL owns the arithmetic; TypeScript weaves and shuffles.
+`catalog_rank_lanes` and `map_rank_lanes` (STABLE, service role only, no row cap) answer the same places twice: `ids` by the score and `inorganic` by score × Premier, with `premier`, the Premier ids. `p_config` is `{organic, ad, premier1, premier2}`, both halves the feed's row (`feedConfig` in `rank-lanes-sql.ts`); the words organic and ad are only those two answers' names. SQL owns the arithmetic; TypeScript places the slots, cuts and shuffles.
+
+`laneOf` in an answer names each id's feed, with `Premier` added for a place in a slot (`proximity`, `proximityPremier`), and a fill sends it back so each card carries `lane`. A name from an older build is ignored.
+
+## What it replaced
+
+Until 2026-12-18 ten lane rows (`params.recipes`: an Organic and an Inorganic row per feed) and `params.mix` held these numbers. Both stay on the live config, read by nothing except `params.mix.growthWeightCap` in SQL, until a migration deletes them. The old numbers are in [One Home list](one-home-list.md).

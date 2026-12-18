@@ -22,7 +22,7 @@ Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-69
 
 ## Scores
 
-How popular Mesita thinks the place is, in the Popular Organic lane, without Premier or distance: **Mesita popularity = Google popularity × Foursquare boost**, with every part on its own row. Read-only. Each row is explained in [Scores](scores.md).
+How popular Mesita thinks the place is, by the numbers of Home's row, without Premier or distance: **Mesita popularity = Google popularity × Foursquare boost**, with every part on its own row. Read-only. Each row is explained in [Scores](scores.md).
 
 ## Profile States
 
