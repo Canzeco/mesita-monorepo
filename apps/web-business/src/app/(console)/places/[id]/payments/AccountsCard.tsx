@@ -1,18 +1,14 @@
 "use client";
 
-// Commerce › Account › Accounts (MESITA-6713, board V5; was the Credit disclosure,
-// MESITA-6275/6298): one box, its rows in Pato's order (2026-12-11: "stripe
-// account, credit account, credit line, in that order"): the Stripe row
-// (passed in: ./SetupPanel owns its button), the Commerce account (Agreement row),
-// the Credit line row (the eight cases of `creditLineCase`) while it has
-// something to press, and the lines table. The request and signing dialogs live here. On Commerce › Account
-// (MESITA-7230). Anchors:
-//   #loyalty-cards-agreement · signed at an older terms version reads
-//                              unsigned, "A new version is ready to sign";
-//                              "View agreement" opens the text as signed
-//   #credit-lines            · the limit is the sum of the live lines;
-//                              a rejected last request shows Mesita's reason
-// The owner and Mesita staff sign and request; the server refuses anyone else.
+// Commerce › Account › Accounts (MESITA-6713): one box, its rows in Pato's
+// order: the Stripe row (passed in: ./SetupPanel owns its button), the Commerce
+// account (Agreement row), the Balance limit row (`creditLineCase`) and the
+// requests. The request and terms dialogs live here. Anchors:
+//   #loyalty-cards-agreement · accepted at an older terms version reads
+//                              not accepted, "A new version is ready to sign";
+//                              "View agreement" opens the text as accepted
+//   #credit-lines            · the balance limit
+// The owner and Mesita staff accept and request; the server refuses anyone else.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -23,7 +19,7 @@ import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { GuarantorDialogs, GuarantorRow, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
-import { creditLineCase, includedCredit, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
@@ -31,7 +27,7 @@ import { day } from "@/lib/format";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
-import { useLanguage, useT } from "@/i18n/useT";
+import { useT } from "@/i18n/useT";
 
 const FOOT = "border-hairline text-muted-foreground border-t px-4 py-3.5 text-[0.8125rem] sm:px-6";
 
@@ -46,7 +42,6 @@ export function AccountsCard({
   stripeRow: ReactNode;
 }) {
   const t = useT();
-  const { language } = useLanguage();
   const router = useRouter();
   const currency = initial.currency ?? "MXN";
   const { can_edit: canEdit } = initial;
@@ -66,7 +61,7 @@ export function AccountsCard({
   const takesCards = stripeTakesCards(initial);
 
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId, language));
+    const r = await attempt(getPlacePayments(placeId));
     if (!r.ok) return null;
     setCreditLimit(r.data.credit_limit ?? null);
     setLines(r.data.credit_lines ?? []);
@@ -78,19 +73,15 @@ export function AccountsCard({
     return r.data;
   }
 
-  const live = lines.some((l) => l.state === "live");
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   const rowCase = creditLineCase({
     limit: creditLimit,
     lines,
     catalog,
     currency,
-    takesCards,
     agreementSigned: contract.signed,
-    now: flow.openedAt,
     formatDay: day,
     t,
-    stripeHref: "#stripe-account",
   });
 
   // Signing (./AgreementRow, shared with Onboard's second step, MESITA-5597).
@@ -122,11 +113,7 @@ export function AccountsCard({
           <ul id="credits-account" className="divide-hairline border-hairline scroll-mt-24 divide-y border-t">
             <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
             {guarantor ? <GuarantorRow guarantor={guarantor} canEdit={canEdit} flow={link} /> : null}
-            {/* MESITA-7239: a live line with nothing to press is said by the
-                credit bar above and the line below. */}
-            {live && rowCase.action === "none" && !rowCase.link && !rowCase.reason ? null : (
-              <CreditLineRow rowCase={rowCase} lines={lines} flow={flow} catalog={catalog} />
-            )}
+            <CreditLineRow rowCase={rowCase} flow={flow} />
           </ul>
           <CreditLinesTable lines={lines} />
           <footer className={FOOT}>
@@ -136,9 +123,9 @@ export function AccountsCard({
       </Card>
 
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} brings={live ? null : includedCredit(catalog)} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
-      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
+      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm break-words shadow-sm")}>
           {error}

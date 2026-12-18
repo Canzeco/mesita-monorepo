@@ -100,7 +100,7 @@ export function GuarantorDialogs({ flow }: { flow: ReturnType<typeof useGuaranto
   );
 }
 
-/** Accounts' row, between the Commerce account and the Credit line. */
+/** Accounts' row, between the Commerce account and the Balance limit. */
 export function GuarantorRow({ guarantor, canEdit, flow }: { guarantor: Guarantor; canEdit: boolean; flow: ReturnType<typeof useGuarantorLink> }) {
   const t = useT();
   const { language } = useLanguage();

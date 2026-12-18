@@ -26,7 +26,7 @@ import { CreditBox } from "./credit-box";
 import { guarantorSays } from "./guarantor";
 import { GuarantorBox } from "./guarantor-box";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
-import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "./onboarding";
+import { onboardSteps, placeOnboarded, stepStates, type OnboardingState } from "./onboarding";
 import { SetupSteps } from "./onboarding-view";
 import { confirmAccount, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "./api";
 import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "./rules";
@@ -297,7 +297,7 @@ export function Panel({
     </>
   );
   const errorBox = <ErrorLine text={error} />;
-  const creditInput = { placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
+  const creditInput = { placeId, canEdit, currency, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
   // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
   // Voucher - Small, Voucher - Big, Bid; each its explanation, Mesita's fee
@@ -401,45 +401,38 @@ export function Panel({
 
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
-    const three = threeSteps(steps, data.guarantor);
-    const current = currentStep(three);
-    const toAccept = data.lines.find((l) => l.state === "to_accept") ?? null;
+    const status = stepStates(steps, data.guarantor);
+    const asked = data.lines.find((l) => l.state === "pending" || l.state === "approved") ?? null;
+    const amount = asked?.usd_cents != null ? moneyLabel(asked.usd_cents, "USD") : "";
     // A signature or a request moves the frame's onboarding state too.
     const reread = async () => {
       void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
       return (await refetch()) !== null;
     };
     const say = {
+      account: t(status.account === "done" ? "onboard.termsDone" : status.account === "unknown" ? "onboard.unread" : "onboard.termsOpen"),
+      guarantor: data.guarantor ? guarantorSays(data.guarantor, t, lng) : "",
       stripe:
-        three.stripe === "done"
-          ? t("onboard.v5.stripeDone")
-          : three.stripe === "unknown"
-            ? t("onboard.stripe.unknown")
+        status.stripe === "done"
+          ? t("onboard.stripeDone")
+          : status.stripe === "unknown"
+            ? t("onboard.stripeUnread")
             : checking
               ? t("onboard.stripeChecking")
-              : account.state === "none"
-                ? t("onboard.v5.stripeOpen")
+              : account.state === "none" || status.stripe === "locked"
+                ? t("onboard.stripeOpen")
                 : stripeLine,
-      credits:
-        three.credits === "done"
-          ? t("onboard.v5.creditsDone")
-          : three.credits === "accept"
-            ? t(canEdit ? "credit.row.toAccept" : "credit.row.toAcceptEditor", { amount: toAccept?.usd_cents != null ? moneyLabel(toAccept.usd_cents, "USD") : "" })
-            : three.credits === "review"
-              ? t("onboard.v5.creditsReview")
-              : three.credits === "rejected"
-                ? steps.rejection
-                  ? t("credit.decisionReason", { reason: steps.rejection })
-                  : t("credit.decisionNoReason")
-                : three.credits === "unknown"
-                  ? t("onboard.line.unknown")
-                  : three.credits === "locked"
-                    ? t("onboard.v5.creditsOpen")
-                    : !data.contract.signed && data.lines.some((l) => l.state === "pending" || l.state === "to_accept")
-                      ? t(data.contract.new_owner ? "credit.agreementNewOwner" : "credit.agreementNewVersion")
-                      : t("onboard.v5.creditsOpen"),
-      guarantor: data.guarantor ? guarantorSays(data.guarantor, t, lng) : "",
-      payments: t("onboard.v5.payOn"),
+      request:
+        status.request === "done"
+          ? t("onboard.requestDone", { amount })
+          : status.request === "unknown"
+            ? t("onboard.unread")
+            : status.request === "rejected"
+              ? steps.rejection
+                ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
+                : t("onboard.requestRejected")
+              : t("onboard.requestOpen"),
+      approval: status.approval === "done" ? t("onboard.approvalDone", { amount }) : t(status.approval === "review" ? "onboard.approvalReview" : "onboard.approvalLocked"),
     };
     return (
       <>
@@ -455,8 +448,7 @@ export function Panel({
         <SetupSteps
           title={t(data.guarantor ? "guarantor.setupTitle" : "offers.setupTitle")}
           guarantor={data.guarantor !== null}
-          three={three}
-          current={current}
+          status={status}
           say={say}
           action={{
             stripe: (
@@ -465,7 +457,8 @@ export function Panel({
                 <Pill head primary label={busy === "stripe" ? "Opening…" : copy.button} disabled={pending} onPress={() => stripe(copy.act)} />
               </>
             ),
-            credits: <CreditBox input={creditInput} setup={three.credits} refetch={reread} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} />,
+            account: <CreditBox input={creditInput} setup="account" refetch={reread} onError={setError} t={t} lng={lng} />,
+            request: <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />,
             guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
           }}
         />
@@ -505,14 +498,14 @@ export function Panel({
       </PlainCard>
 
       {/* ACCOUNTS (the web's AccountsCard): Stripe account, Commerce account,
-          Credit line, in that order. */}
+          Balance limit, in that order. */}
       <View onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         <PlainCard title={t("offers.accountsTitle")}>
           <AccountRow label="Stripe account" status={STAGE[stage] ?? STAGE.onboarding} actions={stripeButton}>
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
           </AccountRow>
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => stripe(copy.act)} t={t} lng={lng} guarantor={data.guarantor ? <GuarantorBox setup={false} placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null} />
+            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} t={t} lng={lng} guarantor={data.guarantor ? <GuarantorBox setup={false} placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null} />
           </View>
           <FreeRow>
             <Text role="voucherNote" tone="muted">

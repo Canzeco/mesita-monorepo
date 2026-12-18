@@ -11,7 +11,7 @@
   "customers": "Guests who liked, visited or bought here.",
   "profile": "What guests read about your place.",
   "premier": "Shows your place higher on Home and Search, with a Premier tag.",
-  "onboard": "Three steps before guests can prepay here: Stripe, your Commerce account, your first credit line.",
+  "onboard": "Four steps before guests can prepay here: the terms, Stripe, your balance limit and Mesita's approval.",
   "payments": "Your accounts and what guests can pay you.",
   "general": "Reservations, visibility and your team.",
   "reservations": "Whether guests can ask for a table here.",

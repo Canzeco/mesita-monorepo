@@ -85,7 +85,7 @@ select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::
 
 select is((select count(*)::int from public.credit_account_terms where requires_guarantor), 0, 'no stored text asks for a guarantor');
 select is((select version || '|' || sha256 from public.credit_account_terms order by seq desc limit 1),
-  'package-2026-12-3|7c52742939c0f9dd35702e879a81a5ae1e4fb9406fbbb5b59313bdd5a71b3847', 'and the live text is the one signed before Stripe (MESITA-7260)');
+  'package-2026-12-4|9b3139b037b9a9b09f1e6169259e9b177ccd291eef4494d689e52427bd54c049', 'and the live text names no amount (MESITA-7407)');
 select throws_ok($$ update public.credit_account_terms set requires_guarantor = true $$, '55000', null,
   'a stored text never starts to ask for one');
 select pg_temp.owner_signs('00000000-0000-4000-8000-0000000a7125');

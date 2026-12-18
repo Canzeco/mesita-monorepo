@@ -29,9 +29,12 @@ export function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLine
 }
 
 function lineLabel(l: CreditLineView, t: BusinessT): string {
-  if (l.kind === "legacy") return t("credit.table.legacy", { amount: money(l.local_cents, l.currency) });
-  if (l.kind === "manual") return t("credit.table.manual", { amount: money(l.local_cents, l.currency) });
-  return `${l.usd_cents !== null ? `${money(l.usd_cents, "USD")} = ` : ""}${money(l.local_cents, l.currency)}`;
+  const local = money(l.local_cents, l.currency);
+  if (l.kind === "legacy") return t("credit.table.legacy", { amount: local });
+  if (l.kind === "manual" || l.usd_cents === null) return t("credit.table.manual", { amount: local });
+  const from = l.raises_from_usd_cents ?? 0;
+  const to = money(l.usd_cents, "USD");
+  return from > 0 ? t("credit.table.raise", { from: money(from, "USD"), to }) : to;
 }
 
 export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: BusinessT; lng: string }) {
@@ -39,7 +42,6 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
   const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const history = lines.filter((l) => l.state === "rejected" || l.state === "withdrawn" || l.state === "ended").reverse();
   if (live.length === 0 && history.length === 0) return null;
-  const summary = live.length === 0 ? "History" : `${t("credit.table.lines", { count: live.length })}${history.length ? " · History" : ""}`;
   const row = (l: CreditLineView, inHistory: boolean) => {
     const expanded = open === l.id;
     const note = l.state === "ended" ? l.end_note : l.decision_note;
@@ -50,25 +52,22 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
         ? t("credit.table.endedOn", { date: fullDay(l.ended_at, lng) })
         : l.state === "rejected"
           ? t("credit.table.notApprovedOn", { date: fullDay(l.decided_at, lng) })
-          : t("credit.table.withdrawnOn", { date: fullDay(l.decided_at, lng) });
-    const detail = inHistory
-      ? t("credit.table.signedStatus", { date: fullDay(l.signed_at, lng), status: statusWord })
-      : t("credit.table.signedUsed", { date: fullDay(l.signed_at, lng), amount: money(l.used_cents, l.currency) });
+          : l.state === "withdrawn"
+            ? t("credit.table.withdrawnOn", { date: fullDay(l.decided_at, lng) })
+            : t("credit.table.liveOn", { date: fullDay(l.accepted_at ?? l.decided_at, lng) });
+    const detail = t("credit.table.requestedStatus", { date: fullDay(l.signed_at, lng), status: statusWord });
     const facts: [string, string][] = [
-      ...(l.kind === "signed"
-        ? [["Rate", l.fx_source === "identity" ? t("credit.table.noConversion") : t("credit.table.rateSent", { rate: l.fx_rate, currency: l.currency, date: shortDay(l.fx_date, lng) })] as [string, string]]
+      ...(l.kind === "signed" && l.state === "live"
+        ? [["Rate", l.fx_source === "identity" ? t("credit.table.noConversion") : t("credit.table.rateLive", { rate: l.fx_rate, currency: l.currency, date: shortDay(l.fx_date, lng) })] as [string, string]]
         : []),
       ["Terms", l.terms_version],
-      ["Disclosed range", t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })],
-      ...(l.signed_by_email ? [["Signed by", l.signed_by_email] as [string, string]] : []),
+      ["Fee range", t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })],
+      ...(l.signed_by_email ? [["Requested by", l.signed_by_email] as [string, string]] : []),
       ...(note ? [["Note", note] as [string, string]] : []),
     ];
     return (
       <View key={l.id} style={styles.lineRow}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setOpen(expanded ? null : l.id)} style={styles.lineHead}>
-          <Text role="small" tone="muted" style={[styles.seq, styles.num]}>
-            {l.seq ?? "—"}
-          </Text>
           <View style={styles.flex}>
             <View style={styles.titleRow}>
               <Text role={inHistory ? "small" : "label"} tone={inHistory ? "muted" : "ink"} style={styles.num}>
@@ -80,16 +79,6 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
               {detail}
             </Text>
           </View>
-          {inHistory ? null : (
-            <View style={styles.left}>
-              <Text role="label" style={styles.num}>
-                {money(l.remaining_cents, l.currency)}
-              </Text>
-              <Text role="caption" tone="muted">
-                {t("credit.table.left")}
-              </Text>
-            </View>
-          )}
           <View style={expanded ? styles.flip : undefined}>
             <Icon name="chevron-down" size={16} color={colors.muted} />
           </View>
@@ -114,12 +103,7 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
   return (
     <FreeRow style={styles.table}>
       <View style={styles.between}>
-        <Text role="label">{summary}</Text>
-        {live.length > 0 ? (
-          <Text role="caption" tone="muted">
-            {t("credit.linesOldestFirst")}
-          </Text>
-        ) : null}
+        <Text role="label">{t("credit.table.title")}</Text>
       </View>
       {live.map((l) => row(l, false))}
       {history.map((l) => row(l, true))}
@@ -139,10 +123,8 @@ const styles = StyleSheet.create({
   between: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
   lineRow: { borderTopWidth: 1, borderTopColor: colors.hairline },
   lineHead: { minHeight: 44, flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingVertical: space.md },
-  seq: { width: 20 },
   titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  left: { alignItems: "flex-end" },
-  facts: { gap: 4, paddingLeft: 32, paddingBottom: space.md },
+  facts: { gap: 4, paddingBottom: space.md },
   fact: { flexDirection: "row", gap: space.md },
   factKey: { width: 110 },
 });

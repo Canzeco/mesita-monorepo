@@ -4,11 +4,10 @@ import type { PlacePayments } from "@/lib/api/payments";
 import { headline, money } from "@/lib/credit-lines";
 import { cn } from "@/lib/utils";
 
-// The credit bar (MESITA-7239, Pato 2026-12-17: "es importante que en la página
-// se vea cuánto crédito te va quedando disponible"): how much credit the place
-// can still sell, the first thing on Commerce › Account and Payments once it has
-// a live credit line. The one place on the page that says it. Server numbers
-// only; CommercePage draws it, so a refresh of the page moves it.
+// The balance limit bar (MESITA-7239, MESITA-7407): how much prepaid balance
+// guests hold of the limit and what is left to sell, the first thing on Commerce
+// › Account and Payments once a limit is live. The one place on the page that
+// says it. Server numbers only; CommercePage draws it, so a refresh moves it.
 export function CreditBar({ payments, t }: { payments: PlacePayments; t: TFunction }) {
   const limit = payments.credit_limit;
   if (!limit || limit.limit_cents === null || !(payments.credit_lines ?? []).some((l) => l.state === "live")) return null;

@@ -67,20 +67,17 @@ const line = (over: Partial<CreditLineView>): CreditLineView => ({
 describe("money sentences in every language", () => {
   for (const lang of CONSOLE_LANGUAGES) {
     const t = createConsoleI18n(lang).t;
-    it(`${lang}: the Credit row names MX$ and US$`, () => {
+    it(`${lang}: the Balance limit row names MX$ and US$`, () => {
       const base: CreditLineCaseInputs = {
         limit: { limit_cents: 5_000_000, outstanding_cents: 3_535_600, fee_bps: 1000 },
         lines: [line({})],
         catalog: null,
         currency: "MXN",
-        takesCards: true,
         agreementSigned: true,
-        now: Date.parse("2026-12-30T00:00:00Z"),
         formatDay: (iso) => (iso ?? "").slice(0, 10),
         t,
       };
       const usage = creditLineCase(base).line;
-      expect(usage).toContain("MX$35,356");
       expect(usage).toContain("MX$50,000");
       const pending = line({ id: "p", state: "pending", usd_cents: 100_000, decided_at: null });
       expect(creditLineCase({ ...base, lines: [pending], catalog: { blocked_by: null } as never }).line).toContain("US$1,000");

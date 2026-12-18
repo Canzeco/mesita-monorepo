@@ -126,7 +126,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
       : []),
     ...(now !== null ? [{ label: "Credits now", value: money(now, row.currency) }] : []),
     ...(hasBonus ? [{ label: "Bonus", value: `${money(bonus, row.currency)} · ${bonusNote}` }] : []),
-    ...(line !== null ? [{ label: "Credit line drawn", value: money(line, row.currency) }] : []),
+    ...(line !== null ? [{ label: "Balance limit used", value: money(line, row.currency) }] : []),
     ...(refunded > 0 ? [{ label: "Refunded", value: money(refunded, row.currency) }] : []),
     ...(method ? [{ label: "Payment method", value: method }] : []),
     ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),

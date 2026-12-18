@@ -7,10 +7,7 @@
 
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
-import { getConsoleLanguage } from "@/i18n/server";
-import type { ConsoleLanguage } from "@/i18n/languages";
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
-import { readCreditQuestionnaire } from "@/lib/credit-questionnaire";
 import { type PlaceCommerce, readPlaceCommerce } from "@/lib/commerce-account";
 import { type Guarantor, readGuarantor } from "@/lib/guarantor";
 import { type Ledger, readLedger } from "@/lib/payments-ledger";
@@ -136,10 +133,10 @@ export type PlacePayments = {
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
   vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | "guarantor" | null;
-  /** MESITA-5409: the limit (Σ live credit lines), what guests hold and
+  /** MESITA-5409: the limit (Σ live rows), what guests hold and
    *  Mesita's fee today; null when the read failed (the box hides). */
   credit_limit: CreditLimit | null;
-  /** MESITA-5409: every credit line, oldest first; null from an older server. */
+  /** MESITA-5409: every balance limit row, oldest first; null from an older server. */
   credit_lines: CreditLineView[] | null;
   /** MESITA-5409: the request box (today's rate, the catalog, the fee, the terms). */
   credit_line_catalog: CreditLineCatalog | null;
@@ -209,7 +206,7 @@ function readCatalog(v: unknown): PlacePayments["catalog"] {
   return out;
 }
 
-/** MESITA-5409: the limit is the sum of the place's live credit lines
+/** MESITA-5409: the limit is the sum of the place's live balance limit rows
  *  (tier credit_lines); fee_bps is Mesita's fee today and fee_line_id the
  *  line it comes from (null: no line, so the Admin fee; a carried-over line
  *  holds it at 5%). */
@@ -236,14 +233,9 @@ function readCreditLimit(v: unknown): CreditLimit | null {
   };
 }
 
-
-/** The Stripe account as Stripe last said it stands, and every switch.
- *  `lang` is the console's language, the credit questionnaire's (MESITA-5955):
- *  a client caller passes useLanguage()'s; a server page leaves it out and the
- *  request's own is read. */
-export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage): Promise<Result<PlacePayments>> {
-  const language = lang ?? (await getConsoleLanguage()).language;
-  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId, lang: language });
+/** The Stripe account as Stripe last said it stands, and every switch. */
+export async function getPlacePayments(placeId: string): Promise<Result<PlacePayments>> {
+  const r = await efInvoke<PlacePayments>("business-payments-get", { place_id: placeId });
   if (!r.ok) return fail(r);
   return {
     ok: true,
@@ -272,20 +264,12 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       ...(["off", "stripe", "paused", "no_line", "limit", "new_owner", "guarantor", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
-      credit_line_catalog: catalogWithQuestionnaire(r.data),
+      credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),
       timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
       ledger: readLedger((r.data as { ledger?: unknown }).ledger, typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN"),
       commerce: readPlaceCommerce((r.data as { commerce?: unknown }).commerce),
     },
   };
-}
-
-/** MESITA-5646: the request box and the questionnaire it asks, as one object
- *  for the dialog (`credit_line_catalog` and `credit_questionnaire` on the wire). */
-function catalogWithQuestionnaire(data: unknown): CreditLineCatalog | null {
-  const d = data as { credit_line_catalog?: unknown; credit_questionnaire?: unknown };
-  const catalog = readCreditLineCatalog(d.credit_line_catalog);
-  return catalog ? { ...catalog, questionnaire: readCreditQuestionnaire(d.credit_questionnaire) } : null;
 }
 
 /** The place marks a guest's cash amount received (business-cash-receive,

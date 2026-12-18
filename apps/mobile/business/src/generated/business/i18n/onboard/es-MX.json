@@ -1,23 +1,18 @@
 {
-  "stripe": {
-    "unknown": "No pudimos revisar Stripe. Recarga la página."
-  },
-  "line": {
-    "unknown": "No pudimos revisar este paso. Recarga la página."
-  },
+  "unread": "No pudimos revisar este paso. Recarga la página.",
+  "ownerOnly": "Solo el dueño puede aceptar los términos, conectar Stripe o solicitar un límite. Puedes ver en qué paso va tu lugar.",
+  "termsOpen": "Léelos y acepta.",
+  "termsDone": "Aceptados.",
+  "stripeOpen": "Los pagos de los clientes llegan a tu propia cuenta de Stripe en cuanto pagan.",
+  "stripeDone": "Stripe ya puede cobrar.",
+  "stripeUnread": "No pudimos revisar Stripe. Recarga la página.",
   "stripeExpired": "El enlace de configuración de Stripe expiró. Ábrelo de nuevo.",
   "stripeChecking": "Stripe sigue revisando tus datos. Recarga esta página en un momento.",
-  "ownerOnly": "Solo el dueño puede conectar Stripe o firmar. Puedes ver en qué paso va tu lugar.",
-  "v5": {
-    "stripeOpen": "Los pagos de los clientes llegan a tu propia cuenta de Stripe en cuanto pagan.",
-    "stripeDone": "Stripe ya puede cobrar.",
-    "creditsOpen": "Léelos y acepta. Incluyen US$10,000 de crédito para vender en este lugar.",
-    "creditsReview": "Mesita está revisando tu solicitud. Esta página se actualiza sola.",
-    "creditsDone": "Aceptados.",
-    "payOn": "Se abre cuando Stripe esté listo. Luego eliges qué te pueden pagar tus clientes.",
-    "readAccount": "Leer los términos",
-    "hideAccount": "Ocultar los términos",
-    "creditsOpenLocal": "Léelos y acepta. Incluyen {{usd}} de crédito para vender en este lugar: {{local}} al tipo de cambio de hoy.",
-    "creditsAgain": "Tu aceptación quedó guardada, pero el crédito no se abrió. Presiona Read and accept otra vez."
-  }
+  "requestOpen": "US$1,000 o US$10,000: lo máximo de saldo prepagado que tus clientes pueden tener aquí al mismo tiempo. Puede crecer después.",
+  "requestDone": "{{amount}} solicitado.",
+  "requestRejected": "Mesita no aprobó la última solicitud. Puedes enviar otra.",
+  "requestRejectedWhy": "Mesita no aprobó la última solicitud: {{reason}} Puedes enviar otra.",
+  "approvalLocked": "Empiezas a vender cuando Mesita apruebe y Stripe esté listo.",
+  "approvalReview": "Mesita está revisando tu solicitud. Esta página se actualiza sola.",
+  "approvalDone": "{{amount}} aprobado. Empiezas a vender cuando Stripe esté listo."
 }

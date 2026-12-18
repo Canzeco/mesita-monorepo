@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
-import { readCatalog as readCreditCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
+import { readCreditLineCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
 import { commerceSchema, type CommerceAccount } from "./commerce";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
 import { guarantorSchema, type Guarantor } from "./guarantor";
@@ -106,7 +106,6 @@ const read = z.object({
   credit_limit: creditLimit.nullish().catch(null),
   credit_lines: z.unknown().optional(),
   credit_line_catalog: z.unknown().optional(),
-  credit_questionnaire: z.unknown().optional(),
   timezone: z.string().min(1).catch("America/Mexico_City"),
   ledger: z.unknown().optional(),
   commerce: commerceSchema.nullish().catch(null),
@@ -190,7 +189,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     creditLimit: d.credit_limit ? { ...d.credit_limit, currency: d.credit_limit.currency.toUpperCase(), fee_bps: d.credit_limit.fee_bps ?? null } : null,
     lineStates: lines.map((l) => l.state),
     lines,
-    creditCatalog: readCreditCatalog(d.credit_line_catalog, d.credit_questionnaire),
+    creditCatalog: readCreditLineCatalog(d.credit_line_catalog),
     timezone: d.timezone,
     ledger: readLedger(d.ledger),
     commerce: d.commerce ?? null,
