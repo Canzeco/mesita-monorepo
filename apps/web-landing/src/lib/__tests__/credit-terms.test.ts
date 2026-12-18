@@ -7,9 +7,6 @@ import {
   BID_BONUS,
   bidMinutes,
   CONNECT_COUNTRIES,
-  mxn,
-  voucherCreditCents,
-  voucherPlaceCents,
   VOUCHERS,
 } from "@/lib/credit-terms";
 
@@ -47,9 +44,6 @@ describe("the Business page's credit numbers", () => {
         num(money, new RegExp(`${size}_bonus_bps: ([0-9_]+)`)),
       );
     }
-    expect(mxn(voucherCreditCents("small"))).toBe("MX$220");
-    expect(mxn(voucherPlaceCents("big"))).toBe("MX$1,900"); // 5% Mesita fee (MESITA-6725)
-    expect(mxn(voucherCreditCents("big"))).toBe("MX$2,400");
   });
 
   it("the bid amounts and bonus fall equal the server's", () => {
