@@ -45,6 +45,7 @@ export default function Route() {
       // place's stack, like Buy Credits (MESITA-6959).
       onBid={() => router.push("/pay/bid")}
       onUpgrade={() => router.push({ pathname: "/place/[id]/upgrade", params: { id: placeId } })}
+      onReport={() => router.push({ pathname: "/place/[id]/report", params: { id: placeId } })}
       // The native Loyalty Card (MESITA-5428).
       onCredits={() => router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } })}
       onOpenMenu={(index) => router.push({ pathname: "/place/[id]/menu", params: { id: placeId, index: String(index) } })}

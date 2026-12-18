@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a7148', null), ('00000000-0000-4000-8000-0000000b7148', null),
@@ -37,6 +37,10 @@ insert into public.reports (id, category, sender, consumer_id, member_id, place_
 
 select throws_ok($$insert into public.reports (category, sender, consumer_id) values
   ('feedback', 'guest', '00000000-0000-4000-8000-0000000a7148')$$, '23514', null, 'feedback needs its words');
+select throws_ok($$insert into public.reports (category, sender, consumer_id, place_id) values
+  ('place_problem', 'guest', '00000000-0000-4000-8000-0000000a7148', '00000000-0000-4000-8000-000000017148')$$, '23514', null, 'a place problem says what is wrong');
+select lives_ok($$insert into public.reports (category, sender, consumer_id, place_id, reason, created_at) values
+  ('place_problem', 'guest', '00000000-0000-4000-8000-0000000a7148', '00000000-0000-4000-8000-000000017148', 'wrong_info', now() - interval '4 hours')$$, 'and needs no note');
 select throws_ok($$insert into public.reports (category, sender, consumer_id, reported_id, reason) values
   ('person_reported', 'guest', '00000000-0000-4000-8000-0000000a7148', '00000000-0000-4000-8000-0000000b7148', 'spam')$$, '23505', null, 'one open report per person and reason');
 

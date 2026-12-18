@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -23,7 +23,7 @@ import { profileChannelStats } from "@/generated/shared/components/place-detail/
 import { isPremierPlace } from "@/generated/shared/premier";
 import { toast } from "@/lib/toast";
 
-import { getPlaceDetail, isMesitaPlaceId, reportPlaceClosed } from "../api";
+import { getPlaceDetail, isMesitaPlaceId } from "../api";
 import { Black, Fact, Stat } from "../components/place-band";
 import { BONE_FACTS, BONE_TAGS, BoneCard, BoneLines } from "../components/place-bones";
 import { openBusinessClaim } from "../business-url";
@@ -61,6 +61,8 @@ type Nav = {
   /** Premier's Upgrade page (MESITA-6289): a row of the menu
    *  the Claim tile and the dots open (MESITA-7221). */
   onUpgrade: () => void;
+  /** Report: what is wrong with the place, and a note (MESITA-7392). */
+  onReport: () => void;
 };
 
 const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
@@ -103,7 +105,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onPayBill = null, onBack, saved, onSave, onShare, table = null, onUpgrade, onReport }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
@@ -247,9 +249,9 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
       <MoreSheet
         open={moreOpen}
         placeId={place.id}
-        placeName={place.name}
         onClose={() => setMoreOpen(false)}
         onUpgrade={onUpgrade}
+        onReport={onReport}
       />
     </View>
   );
@@ -380,23 +382,9 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
 
 /** The dots' and the Claim tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
  *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
- *  Report as closed asks once and tells Mesita (MESITA-7097), Cancel
- *  closes. */
-function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boolean; placeId: string; placeName: string; onClose: () => void; onUpgrade: () => void }) {
+ *  Report opens its own page (MESITA-7392), Cancel closes. */
+function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: () => void; onReport: () => void }) {
   const t = useT();
-  // Asked over the open sheet: an alert raised while the sheet closes is lost on iOS.
-  const report = () => {
-    Alert.alert(t("place.report.ask", { place: placeName }), t("place.report.askSub"), [
-      { text: t("place.claim.cancel"), style: "cancel" },
-      {
-        text: t("place.report.send"),
-        onPress: () => {
-          onClose();
-          void reportPlaceClosed(placeId).then(() => toast(t("place.report.thanks")), () => toast(t("place.report.failed")));
-        },
-      },
-    ]);
-  };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
@@ -441,9 +429,12 @@ function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boo
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={report}
+            onPress={() => {
+              onClose();
+              onReport();
+            }}
             style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
-            testID="place-report-closed"
+            testID="place-report"
           >
             <View style={styles.sheetIcon}>
               <Icon name="alert-circle" size={20} strokeWidth={2} />
@@ -452,6 +443,7 @@ function MoreSheet({ open, placeId, placeName, onClose, onUpgrade }: { open: boo
               <Text role="strong">{t("place.report.title")}</Text>
               <Text role="small" tone="muted">{t("place.report.sub")}</Text>
             </View>
+            <Icon name="chevron-right" size={18} color={colors.muted} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
             <Text role="strong" tone="onInk">{t("place.claim.cancel")}</Text>

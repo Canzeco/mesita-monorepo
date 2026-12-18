@@ -5,7 +5,7 @@
 
 import { efInvoke } from "@/lib/supabase-ef";
 
-export type ReportCategory = "place_closed" | "credits_not_accepted" | "person_reported" | "guest_reported_by_business" | "feedback";
+export type ReportCategory = "place_closed" | "place_problem" | "credits_not_accepted" | "person_reported" | "guest_reported_by_business" | "feedback";
 export type ReportStatus = "open" | "resolved";
 
 export type ReportPerson = { id: string; name: string | null; code: string | null; phone: string | null; deleted: boolean };

@@ -8,7 +8,7 @@ Every build and every Fast Update reads Google's `business_status`. When it turn
 
 ## A guest says so
 
-On the phone, a Mesita place's three dots hold **Report as closed**. It asks once ("Is … closed for good?") and calls `consumer-place-report` with the place's id (`_shared/places/closed-reports.ts`). The rules:
+On the phone, a Mesita place's three dots hold **Report**: the guest picks what is wrong and can add a note. **Closed for good** is the one this page is about; it calls `consumer-place-report` with `problem: "closed"` (`_shared/places/place-reports.ts`). The other choices wait on Reports only and never list a place here. The rules:
 
 - One waiting report per guest and place (a `place_closed` row in `reports`, [Reports](../admins/reports.md)); a second is the first. Once answered, the guest can report it again.
 - At most 20 reports an hour per guest, of every kind: `too_many_reports`.
