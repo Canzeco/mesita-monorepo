@@ -29,6 +29,7 @@ import {
 } from "../_shared/enrich/enrich-triggers.ts";
 import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import { crenupPromptsMeta } from "../_shared/enrich/crenup-prompts.ts";
+import { modelsMeta } from "../_shared/admin/models-meta.ts";
 
 serveJson("admin-config-get", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -65,6 +66,8 @@ serveJson("admin-config-get", async (req) => {
     // Read-only: the prompts the Enricher actually sends, imported from the same
     // constants the pipeline calls. The console renders these; it keeps no copy.
     crenupPromptsMeta: crenupPromptsMeta(),
+    // Read-only too (MESITA-7327): every model Mesita runs, as the code reads it.
+    modelsMeta: await modelsMeta(admin),
     enrichmentTriggers: normalizeEnrichmentTriggers(
       (data as { enrichment_triggers?: unknown }).enrichment_triggers ?? null,
     ),

@@ -23,7 +23,23 @@ type GetReservationsConfigResult = ActionResult<{
   needsAttentionMore: boolean;
   /** The most rows the server lists; null from a server that does not say. */
   needsAttentionCap: number | null;
+  /** The rules the code holds (MESITA-7327); null from an older server. */
+  rules: ReservationRules | null;
 }>;
+
+export type ReservationRules = {
+  max_party_size: number;
+  horizon_months: number;
+  no_reservations_before_minute: number;
+  last_table_minutes: number;
+};
+
+function readRules(v: unknown): ReservationRules | null {
+  const r = v as Record<string, unknown> | null;
+  const keys = ["max_party_size", "horizon_months", "no_reservations_before_minute", "last_table_minutes"] as const;
+  if (!r || typeof r !== "object" || keys.some((k) => typeof r[k] !== "number")) return null;
+  return r as ReservationRules;
+}
 
 export async function getReservationsConfig(): Promise<GetReservationsConfigResult> {
   const r = await efInvoke<{
@@ -33,6 +49,7 @@ export async function getReservationsConfig(): Promise<GetReservationsConfigResu
     needs_attention_error?: string | null;
     needs_attention_more?: boolean;
     needs_attention_cap?: unknown;
+    rules?: unknown;
   }>(
     "admin-config-get",
     { section: "reservations" },
@@ -48,6 +65,7 @@ export async function getReservationsConfig(): Promise<GetReservationsConfigResu
     needsAttentionCap: typeof r.data.needs_attention_cap === "number" && r.data.needs_attention_cap > 0
       ? r.data.needs_attention_cap
       : null,
+    rules: readRules(r.data.rules),
   };
 }
 

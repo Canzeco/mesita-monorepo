@@ -47,7 +47,8 @@ export const BOX_SLICES = {
   // Feeds saves its Map section's pins and marks too (MESITA-5276; in Lanes'
   // Size column under MESITA-5267).
   feeds: ["feeds", "mapSize"],
-  mapDisplay: ["mapDisplay"],
+  // The Map card saves the place floors too (MESITA-7327).
+  mapDisplay: ["mapDisplay", "mapFloors"],
   social: ["social"],
   // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
   memoVoice: ["memoVoice"],

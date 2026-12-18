@@ -75,7 +75,10 @@ type AtlasConfigResponse = {
   updatedAt: string | null;
 };
 
-type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[] };
+/** One model Mesita runs, as admin-config-get reads it (MESITA-7327). */
+export type ModelRow = { job: string; model: string; set: "stored" | "code" };
+
+type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[]; modelsMeta?: ModelRow[] };
 
 type GetSettingsResult = ActionResult<{ data: SettingsResponse }>;
 

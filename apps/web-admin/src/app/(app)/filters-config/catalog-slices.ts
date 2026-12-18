@@ -14,6 +14,9 @@ export type DiscoverySlice =
   // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
   // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
   | "mapSize"
+  // The place floors (MESITA-7327): `map.minRating`, `minReviews` and
+  // `minPopularity`, what Create, Find and Google Search may admit.
+  | "mapFloors"
   | "nameDeep"
   // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
   // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
@@ -42,6 +45,8 @@ export type DiscoverySlice =
 const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
 /** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
 const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
+/** The `map` keys the Map card's Place floors own (MESITA-7327). */
+export const MAP_FLOOR_KEYS = ["minRating", "minReviews", "minPopularity"] as const;
 
 function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
   const out = {} as Pick<T, K>;
@@ -84,6 +89,7 @@ export function laySlices(
       ...live.map,
       ...(keys.has("mapDisplay") ? pick(edited.map, MAP_DISPLAY_KEYS) : null),
       ...(keys.has("mapSize") ? pick(edited.map, MAP_SIZE_KEYS) : null),
+      ...(keys.has("mapFloors") ? pick(edited.map, MAP_FLOOR_KEYS) : null),
     },
     name: {
       ...live.name,

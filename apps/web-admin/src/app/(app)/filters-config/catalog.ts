@@ -334,7 +334,9 @@ export type MapConfig = {
 
 /** Google stars top out at 5: the ceiling of `map.minRating`. */
 export const MIN_RATING_MAX = 5;
-const MAP_MIN_POPULARITY_MAX = 1;
+export const MAP_MIN_POPULARITY_MAX = 1;
+/** The ceiling of `map.minReviews`, as the server clamps it. */
+export const MAP_MIN_REVIEWS_MAX = 100_000;
 /** Name lane caps. */
 export const NAME_LANE_COUNT_MAX = 20;
 const NAME_FAST_COUNT_DEFAULT = 5;

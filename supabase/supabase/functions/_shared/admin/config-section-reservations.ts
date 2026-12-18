@@ -26,6 +26,8 @@ import {
 import { normalizeConfig } from "../reservations/reservations-config-normalize.ts";
 import { readTicketsAmong } from "../reservations/reservation-doc.ts";
 import { failedCalls, withAttentionNotes } from "../reservations/reservation-legs-read.ts";
+import { BOOKING_HORIZON_MONTHS, MAX_PARTY_SIZE } from "../reservations/reservation-bounds.ts";
+import { LAST_TABLE_MINUTES, NO_RESERVATIONS_BEFORE_MINUTE } from "../reservations/reservation-hours.ts";
 
 /** The most reservations Logs › Needs attention lists; the answer carries it
  *  as `needs_attention_cap` so the console prints it (MESITA-6015). */
@@ -83,6 +85,14 @@ export async function readReservationsSection(
     needs_attention_error: attentionErr?.message ?? null,
     needs_attention_more: !attentionErr && (count ?? 0) > NEEDS_ATTENTION_CAP,
     needs_attention_cap: NEEDS_ATTENTION_CAP,
+    // The rules the code holds and no setting changes (MESITA-7327): the
+    // constants themselves, so the page never keeps a copy.
+    rules: {
+      max_party_size: MAX_PARTY_SIZE,
+      horizon_months: BOOKING_HORIZON_MONTHS,
+      no_reservations_before_minute: NO_RESERVATIONS_BEFORE_MINUTE,
+      last_table_minutes: LAST_TABLE_MINUTES,
+    },
   });
 }
 

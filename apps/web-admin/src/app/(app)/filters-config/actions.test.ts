@@ -241,7 +241,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     expect(after.params.mix).toEqual(edited.params.mix);
   });
 
-  it("Map display writes the reload timing only, never the pins, the page size, the floors or the root (MESITA-5267)", async () => {
+  it("Map display writes the reload timing and the place floors, never the pins, the page size or the root (MESITA-5267, MESITA-7327)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.mapDisplay], srv.updatedAt);
@@ -250,6 +250,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
       ...before.map,
       reloadIdleSec: 3,
       reloadMinViewportPct: 20,
+      minRating: 4,
     });
     expect({ ...after, map: before.map }).toEqual(before);
   });
