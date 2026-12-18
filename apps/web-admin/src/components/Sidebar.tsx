@@ -15,6 +15,7 @@ import { MANAGE_RESERVATIONS_PARENT } from "@/app/(app)/manage-reservations/nav"
 import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
+import { COMMERCES_PARENT } from "@/app/(app)/commerces/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
@@ -62,6 +63,8 @@ const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCir
 export const OBJECTS_NAV: NavItem[] = [
   MULTIPLE_PLACES_PARENT,
   SINGLE_PLACE_PARENT,
+  // The Commerce accounts inside the places (MESITA-7368).
+  COMMERCES_PARENT,
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
