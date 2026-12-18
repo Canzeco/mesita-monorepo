@@ -83,8 +83,8 @@ function referralCodeOf(raw: string): string | null {
  *  a place (the deleted web guest app's legacy-redirects.ts ROW_ID). */
 const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Old web addresses that land on one fixed screen (the web's
- *  lib/legacy-redirects.ts, MESITA-6292), each where its web redirect led. */
+/** Old web addresses that land on one fixed screen (MESITA-6292), each
+ *  where the web's old redirect led. */
 const LEGACY: Record<string, string> = {
   // Pay is the app's Pay tab (the web's /wallet): its retired doors.
   "/pay/pick": "/pay/code",
