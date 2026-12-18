@@ -23,6 +23,12 @@ There are four apps of texts: `phone`, `web` (the guest web), `business` (the Bu
 
 The two reads ask nobody to sign in, because a sign-in screen has text too, and they name no guest and no place. Each answer carries a `version`; a caller that sends the version it holds gets `unchanged: true` instead of the texts. A read that fails is an error, never an empty answer, so the app keeps the texts it has.
 
+## How an app shows them
+
+An app always has words, because its catalogs ship inside it. The answer only changes some (`packages/place-profile/src/lib/app-texts.ts`, the same code for every app): a served text is used when this build has its key, the text is not blank and it fills the same slots; anything else keeps the app's own sentence. The used ones are written into the app's catalogs, so every screen reads them with no change of its own.
+
+**The guest web** (MESITA-7422) asks on its server, in `apps/web-landing/src/i18n/server-texts.ts`, and keeps the answer in memory for 30 seconds: a text saved in Admin is on the page at the first load after that. A page waits 1.5 seconds at most; a slow or failing backend shows the last answer, or the build's own words. Only the texts that differ from the build travel to the browser, with the page, so the server's page and the browser's say the same words from the first frame. Page titles read them too; the card a shared link draws stays in English, from the code.
+
 ## The page
 
 Translation has two pages, **Consumers** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:

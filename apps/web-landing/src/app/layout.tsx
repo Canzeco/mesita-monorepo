@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import { say } from "@/i18n/say";
+import { guestTexts } from "@/i18n/server-texts";
 import { guestWebOn } from "@/lib/guest-web";
 import { requestLanguage } from "@/lib/request-language";
 import { SITE_URL } from "@/lib/site";
@@ -53,13 +54,13 @@ const METADATA: Metadata = {
 
 // IN THE GUEST'S LANGUAGE (MESITA-6456): with GUEST_WEB on, <html lang>
 // and the default title and description follow the request's
-// Accept-Language, as the guest pages' words do. Off, nothing reads the
+// Accept-Language, as the guest pages' words do, from the catalog. Off, nothing reads the
 // request, so the pages outside the guest group stay static and English. The share card
 // (openGraph, twitter) stays English: a crawler reads it.
 export async function generateMetadata(): Promise<Metadata> {
   if (!guestWebOn()) return METADATA;
   const lang = await requestLanguage();
-  if (lang === "en") return METADATA;
+  await guestTexts();
   return {
     ...METADATA,
     title: { default: say("guest.title.site", undefined, lang), template: "%s · Mesita" },

@@ -24,6 +24,7 @@ import {
 import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import i18n from "./config";
 import { deviceLanguage, type AppLanguage } from "./language";
+import { showTexts, type GuestTexts } from "./texts";
 
 type GuestLanguage = {
   /** The language the guest web reads in now. */
@@ -67,13 +68,20 @@ const useClientLayoutEffect =
 
 export function GuestLanguageProvider({
   device = null,
+  texts,
   children,
 }: {
   /** The request's Accept-Language, read on the server (language.ts). */
   device?: AppLanguage | null;
+  /** What an admin changed, read on the server (server-texts.ts). */
+  texts: GuestTexts;
   children: ReactNode;
 }) {
   const active = useDeviceLanguage(device) ?? "en";
+
+  // Before any child reads a word, on the server and in the browser alike, so
+  // the first paint already says them (MESITA-7422).
+  showTexts(texts);
 
   // Before the browser paints: <html lang> and the shared instance.
   useClientLayoutEffect(() => {

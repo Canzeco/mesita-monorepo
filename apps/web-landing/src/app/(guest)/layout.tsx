@@ -6,6 +6,7 @@ import { GuestShell } from "@/components/guest/GuestShell";
 import { GUEST_THEME_COLOR } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage } from "@/i18n/language";
+import { guestTexts } from "@/i18n/server-texts";
 import { guestWebOn } from "@/lib/guest-web";
 
 // THE GUEST WEB (MESITA-6431, MESITA-6435): every page in this group sits
@@ -31,7 +32,7 @@ export default async function GuestLayout({ children, place }: { children: React
   if (!guestWebOn()) notFound();
   const device = acceptLanguage((await headers()).get("accept-language"));
   return (
-    <GuestLanguageProvider device={device}>
+    <GuestLanguageProvider device={device} texts={await guestTexts()}>
       <GuestShell place={place}>{children}</GuestShell>
     </GuestLanguageProvider>
   );
