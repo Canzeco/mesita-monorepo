@@ -1,6 +1,6 @@
 # Finding out a place closed
 
-Mesita hears that a place closed from Google, from its guests, or from its owner. None of them closes the place: Google's word hides it, a guest's report only lists it, and a staff member decides. Both lists meet on Admin › Revisions › Commerce › Closures › **Places to check**.
+Mesita hears that a place closed from Google, from its guests, or from its owner. None of them closes the place: Google's word hides it, a guest's report only lists it, and a staff member decides. Both lists meet on Admin › Revisions › Activations › Closures › **Places to check**.
 
 ## Google says so
 

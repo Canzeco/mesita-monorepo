@@ -11,7 +11,7 @@ import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 // commerce inside … commerces have lifecyles"). Every Commerce account, one
 // row each: its place, its number, where it is in its life, and the place's
 // Stripe account. Read-only: signing, lines, ending and opening another stay
-// on Revisions › Commerce.
+// on Revisions › Activations.
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export default async function CommercesPage() {
               {formatCountOf(res.commerces.length, "account", "accounts")} · {open} open ·{" "}
               {formatCountOf(places, "place", "places")}. To approve a credit line, end an account or open another, go to{" "}
               <Link href={`${CREDIT_LINES_PARENT.href}?tab=all`} className="text-foreground underline underline-offset-2">
-                Revisions › Commerce
+                Revisions › Activations
               </Link>
               .
             </>

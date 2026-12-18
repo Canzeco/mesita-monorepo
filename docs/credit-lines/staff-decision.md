@@ -4,7 +4,7 @@ A place's first line needs nobody's decision: it comes with the Credit Account (
 
 ## The page
 
-Admin › Revisions › Commerce (`/credit-lines`, read by `admin-credit-lines-list`) has two tabs. Its Credit Lines tab lists Pending first, then Live, then History. A line of a Commerce account that is no longer open is always in History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge with the pending count and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
+Admin › Revisions › Activations (`/credit-lines`, read by `admin-credit-lines-list`) has two tabs. Its Credit Lines tab lists Pending first, then Live, then History. A line of a Commerce account that is no longer open is always in History. Each request shows its risk facts, the questionnaire answers, the place's earlier lines and how they were used, and who decided each line and when. The rail row carries a badge with the pending count and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing. The page's admin side is also in [Admins](../admins/credit-lines-and-people.md).
 
 A row's **Details** opens the place's earlier lines: each line's size ("—" for a granted or carried-over line, which has no US-dollar size), its amount in the place's currency, and what it holds now (`place_credit_line_chain`). When the place owes credit that no live line holds (an ended line's balance), one more row reads "Held by no live line" with `unlined_cents`. Used plus that row equals the place's outstanding.
 

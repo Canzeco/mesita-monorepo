@@ -1,6 +1,6 @@
 # Places: Multiple Places, Single Place and Reservations
 
-Three rail rows find and work on places: Multiple Places for many at once and Single Place for one, both under Objects, and Reservations for every reservation ticket, under Activity. Commerce is in [Commerce and People](credit-lines-and-people.md).
+Three rail rows find and work on places: Multiple Places for many at once and Single Place for one, both under Objects, and Reservations for every reservation ticket, under Activity. Commerce is in [Activations and People](credit-lines-and-people.md).
 
 ## A place opens in the Business app
 
