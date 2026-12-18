@@ -5,22 +5,21 @@
 // the catalog, fee and terms in credit-lines-catalog.ts, the body parsers in
 // credit-lines-parse.ts; this file keeps the shapes, the errors and the writes.
 //
-// A place's limit is the sum of its live lines (approved, accepted by the
-// owner, not ended) in the current livemode and its currency (SQL:
-// place_credit_limit_info). MESITA-6751: a request carries no signature;
-// after Mesita approves it, the owner accepts the amount with one recorded
-// click (business-credit-line-accept), and only then are the rate, the local
-// amount and the terms fixed and the line live. Credit issued
-// draws on the oldest line with room (signed_at, then id) and a spend repays
-// the oldest line that is owed; each ledger entry names its line
-// (wallet_entry_lines, MESITA-5590). What each line holds is read from SQL
-// (place_credit_line_chain, through readLineUse): the rule lives there only.
+// What a place reads as its balance limit (MESITA-7407) is stored here under
+// the older name, credit line. The limit is the sum of the place's live rows
+// (approved, accepted, not ended) in the current livemode and its currency
+// (SQL: place_credit_limit_info). It only grows: a request names the new total
+// (usd_cents) and its row holds the increase over the one before
+// (raises_from_usd_cents, local_cents). Sending a request accepts the terms;
+// once Mesita approves it and Stripe takes payments the server fixes the day's
+// rate and the row is live (credit-line-go-live.ts). Balance issued draws on
+// the oldest row with room (signed_at, then id) and a spend repays the oldest
+// row that is owed; each ledger entry names its row (wallet_entry_lines,
+// MESITA-5590), and what each holds is read from SQL (place_credit_line_chain).
 //
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
 // withdrawCreditLine, markDecisionsSeen for the read stamp (MESITA-5737) and
-// acceptCreditLineRow for the owner's acceptance (MESITA-6751, an RPC) and
-// includeCreditLineRow for the line the Commerce account brings (MESITA-7239, an
-// RPC).
+// acceptCreditLineRow for going live (MESITA-6751, an RPC).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -28,35 +27,30 @@ import type { NewLine } from "./credit-line-request.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable.
- *  MESITA-6354 took US$100,000 out; MESITA-6750 (Pato, MESITA-6702) put it
- *  back, opened by an approved US$10,000 line (sizeOpening). */
+ *  US$100,000 is only for a place already at US$10,000 (sizeOpening). */
 export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
 
 /** The refusal for an amount outside the catalog, in English. */
 export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
-/** The credit line terms an owner accepts today (MESITA-6751: signed at
- *  acceptance, not at the request). `credit-2026-12-2` (MESITA-5637): clause 4
- *  says what the ledger does, redeemed credit frees the oldest line first.
- *  `credit-2026-12` said newest first; it stays stored as signed and lines
- *  signed at it keep it. A new text is a new version in a migration. */
-export const CREDIT_TERMS_VERSION = "credit-2026-12-2";
+/** The balance limit terms an owner accepts by sending a request
+ *  (MESITA-7407). Older versions stay stored as signed. A new text is a new
+ *  version in a migration. */
+export const CREDIT_TERMS_VERSION = "balance-2026-12";
 
 export type CreditLineErrorCode =
-  | "requests_closed"
   | "stripe_not_charging"
   | "needs_contract"
   | "amount_not_in_catalog"
   | "size_locked"
+  | "limit_not_higher"
   | "pending_exists"
-  | "accept_pending"
+  | "approved_waiting"
   | "not_owner"
   | "currency_unsupported"
   | "fx_unavailable"
   | "fx_stale"
-  | "rate_changed"
   | "terms_changed"
   | "request_id_conflict"
-  | "bad_questionnaire"
   | "request_limit"
   | "not_pending"
   | "not_approved"
@@ -75,32 +69,28 @@ export const COMMERCE_ACCOUNT_TERMINATED = "This Commerce account is terminated"
 export const NEEDS_GUARANTOR = "The guarantor has not signed the Commerce account yet";
 
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
-  // MESITA-7239: the Commerce account brings its own US$10,000; asking for more
-  // waits behind the flag credit_requests.
-  requests_closed: { status: 409, retryable: false },
   stripe_not_charging: { status: 409, retryable: false },
   // MESITA-5577: the Commerce account is not signed at the current terms version.
   needs_contract: { status: 409, retryable: false },
   amount_not_in_catalog: { status: 400, retryable: false },
-  // MESITA-5686: the size below this one was never approved for the place;
+  // MESITA-7407: US$100,000 asked for by a place not yet at US$10,000;
   // answers { needs_usd_cents }.
   size_locked: { status: 409, retryable: false },
+  // MESITA-7407: the size is not above the limit the place already has;
+  // answers { current_usd_cents }.
+  limit_not_higher: { status: 409, retryable: false },
   pending_exists: { status: 409, retryable: false },
-  // MESITA-6751: an approved line is waiting for the owner to accept it; a
-  // new request waits until it is accepted (or ended). Answers { line_id }.
-  accept_pending: { status: 409, retryable: false },
+  // MESITA-7407: an approved limit waits for Stripe; a higher one is asked for
+  // once it is live. Answers { line_id }.
+  approved_waiting: { status: 409, retryable: false },
   not_owner: { status: 403, retryable: false },
   currency_unsupported: { status: 409, retryable: false },
   fx_unavailable: { status: 503, retryable: true },
   fx_stale: { status: 503, retryable: true },
-  rate_changed: { status: 409, retryable: true },
   // MESITA-5849: the request names terms other than the current version (or
   // none); answers { terms_version: the current version }.
   terms_changed: { status: 409, retryable: true },
   request_id_conflict: { status: 409, retryable: false },
-  // MESITA-5598: an answer the questionnaire refuses, or a new request with
-  // no answers (MESITA-5651); answers { field, reason }.
-  bad_questionnaire: { status: 400, retryable: false },
   // MESITA-5766: the place used this month's credit requests
   // (app_limits credit_requests_per_place_month); answers { retry_at }.
   request_limit: { status: 429, retryable: false },
@@ -144,17 +134,15 @@ export type CreditLineRow = {
   decision_note: string | null;
   ended_at: string | null;
   end_note: string | null;
-  /** MESITA-6751: when the owner accepted the line (null while it waits). */
+  /** When the limit went live (null while it waits). */
   accepted_at: string | null;
   accepted_by_email: string | null;
-  /** MESITA-5598: the request's questionnaire as it was asked and answered
-   *  (StoredQuestionnaire, read through storedQuestionnaire); null on a line
-   *  sent without one. Never part of a CreditLineView. */
-  questionnaire?: unknown;
+  /** MESITA-7407: the limit the request started from, in US cents. */
+  raises_from_usd_cents: number;
 };
 
 export const CREDIT_LINE_COLUMNS =
-  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, accepted_at, accepted_by_email, questionnaire";
+  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, accepted_at, accepted_by_email, raises_from_usd_cents";
 
 /** Inserts a pending request (business-credit-line-request); 23505 on a unique index. */
 export async function insertCreditLine(admin: SupabaseClient, placeId: string, row: NewLine) {
@@ -265,12 +253,10 @@ export async function markDecisionsSeen(
   return { ok: true, marked: (data ?? []).length };
 }
 
-// ── The owner accepts (MESITA-6751, Pato in MESITA-6702) ────────────────
-// The Commerce account is the one signature. After Mesita approves a request,
-// the owner accepts the amount with one recorded click; the day's ECB rate,
-// the local amount and the terms version are fixed on the row at that click,
-// and only then is the line live (place_credit_line_accept, under the row
-// lock; the guard trigger refuses any later change).
+// ── Going live (MESITA-7407) ───────────────────────────────────────────────
+// The day's ECB rate and the local amount are fixed on the row once, under the
+// row lock (place_credit_line_accept); the guard trigger refuses any later
+// change. Who accepted is the owner who sent the request.
 
 /** What place_credit_line_accept writes. */
 export type AcceptWrite = {
@@ -292,7 +278,7 @@ export type AcceptWriteResult =
   | { ok: true; replay: boolean; limit_before_cents?: number; limit_after_cents?: number }
   | { ok: false; code: CreditLineErrorCode; status?: string };
 
-/** Fixes the accepted terms on the row (the RPC); throws when it cannot be asked. */
+/** Puts the approved row live (the RPC); throws when it cannot be asked. */
 export async function acceptCreditLineRow(admin: SupabaseClient, w: AcceptWrite): Promise<AcceptWriteResult> {
   const { data, error } = await admin.rpc("place_credit_line_accept", {
     p_line_id: w.line_id,
@@ -320,47 +306,4 @@ export async function acceptCreditLineRow(admin: SupabaseClient, w: AcceptWrite)
   }
   const code = typeof r.code === "string" && r.code in CREDIT_LINE_ERRORS ? r.code as CreditLineErrorCode : "bad_request";
   return { ok: false, code, ...(typeof r.status === "string" ? { status: r.status } : {}) };
-}
-
-// ── The line the Commerce account brings (MESITA-7239, Pato 2026-12-17) ────
-// One signature, US$10,000 of credit for the place at the ECB rate of that
-// day, live at once: no request, no approval, no second click. One per
-// Commerce account and mode (place_credit_line_include; the index
-// place_credit_lines_one_included).
-
-/** The size of the included line, in US cents. The database writes its own. */
-export const INCLUDED_LINE_USD_CENTS = 1_000_000;
-
-export type IncludeWrite = {
-  place_id: string;
-  livemode: boolean;
-  /** null asks only whether the line is already there. */
-  fx: { rate: string; rate_date: string; source: "ecb" | "identity" } | null;
-  by: string;
-  by_email: string | null;
-  ip: string | null;
-  user_agent: string | null;
-};
-
-/** The RPC's answer; `bad_request` with no rate = there is no line yet and
- *  nothing else stops it. Throws when it cannot be asked. */
-export async function includeCreditLineRow(
-  admin: SupabaseClient,
-  w: IncludeWrite,
-): Promise<{ ok: true; replay: boolean; line_id: string } | { ok: false; code: string }> {
-  const { data, error } = await admin.rpc("place_credit_line_include", {
-    p_place_id: w.place_id,
-    p_livemode: w.livemode,
-    p_fx_rate: w.fx?.rate ?? null,
-    p_fx_date: w.fx?.rate_date ?? null,
-    p_fx_source: w.fx?.source ?? null,
-    p_by: w.by,
-    p_by_email: w.by_email,
-    p_ip: w.ip,
-    p_user_agent: w.user_agent,
-  });
-  if (error) throw new Error(`place_credit_line_include: ${error.message}`);
-  const r = (data ?? {}) as Record<string, unknown>;
-  if (r.ok === true && typeof r.line_id === "string") return { ok: true, replay: r.replay === true, line_id: r.line_id };
-  return { ok: false, code: typeof r.code === "string" ? r.code : "bad_request" };
 }

@@ -1,26 +1,23 @@
-// _shared/admin/credit-line-notify.ts — the owner's email on a credit-line
-// decision (MESITA-6621, the agent half of MESITA-5713).
+// _shared/admin/credit-line-notify.ts — the owner's email on a balance limit
+// decision (MESITA-6621; the words are MESITA-7407's).
 //
 // After admin_decide_credit_line commits an approve or a reject,
-// admin-credit-line-decide calls notifyCreditLineDecision: it reads the line
+// admin-credit-line-decide calls notifyCreditLineDecision: it reads the row
 // back and sends ONE email to the address on the request
 // (place_credit_lines.signed_by_email) through _shared/integrations/email.
 //
-//   approved  the size in US$, about how much in the place's currency today,
-//             and a link to Commerce to accept it: MESITA-6751, the line is
-//             live only once the owner accepts it, and its local amount is
-//             fixed at the rate of that day
-//   rejected  Mesita's reason (decision_note), a link to request again
+//   approved  the size in US$ and whether it is live; not live, the step left
+//             is Stripe
+//   rejected  Mesita's reason (decision_note), and that a limit the place
+//             already has stays
 //
-// Ending a line sends nothing. A repeated decide call never reaches here (the
-// RPC answers not_pending), and the provider's Idempotency-Key is the line's
-// id, so one decision is one email. The language follows the line's currency
-// (MXN reads es-MX, else en): the line stores no language and the
-// currency is the place's own. The texts are code defaults here (decision
-// MESITA-6621): an admin-console section needs a console page first.
+// A repeated decide call never reaches here (the RPC answers not_pending), and
+// the provider's Idempotency-Key is the row's id, so one decision is one
+// email. The language follows the currency (MXN reads es-MX, else en): the row
+// stores no language and the currency is the place's own.
 //
 // NEVER throws and never blocks: with no EMAIL_API_KEY / EMAIL_FROM it logs a
-// skip, a failed read or send logs one error line with the line id, and the
+// skip, a failed read or send logs one error line with the row id, and the
 // decision has already landed either way.
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { moneyLabel } from "../core/money-label.ts";
@@ -39,6 +36,8 @@ type DecidedLine = {
   usd_cents: number | null;
   signed_by_email: string | null;
   decision_note: string | null;
+  accepted_at: string | null;
+  raises_from_usd_cents: number;
 };
 
 export const BUSINESS_CONSOLE_ORIGIN = "https://business.mesita.ai";
@@ -47,62 +46,71 @@ export function emailLanguage(currency: string): EmailLanguage {
   return currency.toUpperCase() === "MXN" ? "es-MX" : "en";
 }
 
-/** `approx` is " (about MX$18,000 today)" for a place outside US dollars, else "". */
-type Vars = { amount: string; approx: string; place: string; note: string; link: string };
-type Texts = { subject: (v: Vars) => string; text: (v: Vars) => string };
+type Vars = { amount: string; place: string; note: string; link: string };
+type Texts = { subject: string; text: (v: Vars) => string };
+type Email = "live" | "approved" | "rejected" | "raise_rejected";
 
-/** The two emails in the console's two languages. */
-const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<EmailLanguage, Texts>> = {
-  approved: {
+/** The emails in the console's two languages. */
+const EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
+  live: {
     en: {
-      subject: () => "Mesita approved your credit line",
-      text: (v) =>
-        `Mesita approved your credit line of ${v.amount} for ${v.place}. To make it live, accept it in Commerce: the amount is fixed in your currency at that day's exchange rate${v.approx}.\n\nAccept your line: ${v.link}`,
+      subject: "Your balance limit is live",
+      text: (v) => `Mesita approved a balance limit of ${v.amount} for ${v.place}, and it is live. Your guests can hold up to that much prepaid balance at once.\n\nOpen Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: () => "Mesita aprobó tu línea de crédito",
-      text: (v) =>
-        `Mesita aprobó tu línea de crédito de ${v.amount} para ${v.place}. Para activarla, acéptala en Commerce: el monto se fija en tu moneda al tipo de cambio de ese día${v.approx}.\n\nAcepta tu línea: ${v.link}`,
+      subject: "Tu límite de saldo está activo",
+      text: (v) => `Mesita aprobó un límite de saldo de ${v.amount} para ${v.place} y ya está activo. Tus clientes pueden tener hasta esa cantidad de saldo prepagado al mismo tiempo.\n\nAbrir Commerce: ${v.link}`,
+    },
+  },
+  approved: {
+    en: {
+      subject: "Mesita approved your balance limit",
+      text: (v) => `Mesita approved a balance limit of ${v.amount} for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Commerce: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Mesita aprobó tu límite de saldo",
+      text: (v) => `Mesita aprobó un límite de saldo de ${v.amount} para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Commerce: ${v.link}`,
     },
   },
   rejected: {
     en: {
-      subject: () => "Mesita didn't approve your credit line request",
-      text: (v) =>
-        `Mesita didn't approve your request for a credit line of ${v.amount} for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can request again from Commerce: ${v.link}`,
+      subject: "Mesita didn't approve your balance limit",
+      text: (v) => `Mesita didn't approve a balance limit of ${v.amount} for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: () => "Mesita no aprobó tu solicitud de línea de crédito",
-      text: (v) =>
-        `Mesita no aprobó tu solicitud de una línea de crédito de ${v.amount} para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes solicitarla de nuevo desde Commerce: ${v.link}`,
+      subject: "Mesita no aprobó tu límite de saldo",
+      text: (v) => `Mesita no aprobó un límite de saldo de ${v.amount} para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
+    },
+  },
+  raise_rejected: {
+    en: {
+      subject: "Mesita didn't approve a higher balance limit",
+      text: (v) => `Mesita didn't approve a balance limit of ${v.amount} for ${v.place}. The limit you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Mesita no aprobó un límite de saldo mayor",
+      text: (v) => `Mesita no aprobó un límite de saldo de ${v.amount} para ${v.place}. El límite que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
     },
   },
 };
 
-/** The email for a decided line, or null when the line is not approved or
- *  rejected. Pure. */
+/** The email for a decided request, or null when it is neither approved nor
+ *  rejected. The size is the US$ total asked for. Pure. */
 function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): { subject: string; text: string } | null {
   if (line.status !== "approved" && line.status !== "rejected") return null;
-  const lang = emailLanguage(line.currency);
-  const local = moneyLabel(Number(line.local_cents), line.currency);
-  const usd = line.usd_cents == null || line.currency.toUpperCase() === "USD" ? null : moneyLabel(Number(line.usd_cents), "USD");
-  // MESITA-6751: an approved line's local amount is fixed when the owner
-  // accepts it, so the approval names the US$ size and today's amount as an
-  // estimate; a rejection names the request as it was read.
-  const approxWords: Record<EmailLanguage, (a: string) => string> = {
-    en: (a) => ` (about ${a} today)`,
-    "es-MX": (a) => ` (unos ${a} hoy)`,
+  const which: Email = line.status === "approved"
+    ? (line.accepted_at ? "live" : "approved")
+    : (line.raises_from_usd_cents > 0 ? "raise_rejected" : "rejected");
+  const t = EMAIL_TEXTS[which][emailLanguage(line.currency)];
+  return {
+    subject: t.subject,
+    text: t.text({
+      amount: line.usd_cents == null ? moneyLabel(Number(line.local_cents), line.currency) : moneyLabel(Number(line.usd_cents), "USD"),
+      place: line.place_name?.trim() || "your place",
+      note: line.decision_note ?? "",
+      link: `${origin.replace(/\/+$/, "")}/places/${line.place_id}/payments`,
+    }),
   };
-  const approved = line.status === "approved" && usd !== null;
-  const vars: Vars = {
-    amount: approved ? usd! : usd ? `${local} (${usd})` : local,
-    approx: approved ? approxWords[lang](local) : "",
-    place: line.place_name?.trim() || "your place",
-    note: line.decision_note ?? "",
-    link: `${origin.replace(/\/+$/, "")}/places/${line.place_id}/payments`,
-  };
-  const t = CREDIT_LINE_EMAIL_TEXTS[line.status][lang];
-  return { subject: t.subject(vars), text: t.text(vars) };
 }
 
 type NotifyOutcome = EmailResult | { status: "skipped"; reason: "not_decided" | "read_failed" };
@@ -118,7 +126,7 @@ export async function notifyCreditLineDecision(
   try {
     const { data, error } = await admin
       .from("place_credit_lines")
-      .select("id, place_id, status, currency, local_cents, usd_cents, signed_by_email, decision_note, places(name)")
+      .select("id, place_id, status, currency, local_cents, usd_cents, signed_by_email, decision_note, accepted_at, raises_from_usd_cents, places(name)")
       .eq("id", lineId)
       .maybeSingle();
     if (error || !data) {
@@ -137,6 +145,8 @@ export async function notifyCreditLineDecision(
       usd_cents: row.usd_cents == null ? null : Number(row.usd_cents),
       signed_by_email: typeof row.signed_by_email === "string" ? row.signed_by_email : null,
       decision_note: typeof row.decision_note === "string" ? row.decision_note : null,
+      accepted_at: typeof row.accepted_at === "string" ? row.accepted_at : null,
+      raises_from_usd_cents: Number(row.raises_from_usd_cents ?? 0),
     };
     const email = creditLineEmail(line);
     if (!email) return { status: "skipped", reason: "not_decided" };

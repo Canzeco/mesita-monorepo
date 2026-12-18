@@ -13,7 +13,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
-import { questionnaireLanguage } from "../_shared/business/credit-questionnaire.ts";
+import { consoleLanguage } from "../_shared/business/console-language.ts";
 import { startGuarantorDebt } from "../_shared/business/guarantor-debt.ts";
 
 serveJson("consumer-guarantor-debt-start", async (req) => {
@@ -22,7 +22,7 @@ serveJson("consumer-guarantor-debt-start", async (req) => {
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   try {
-    return await startGuarantorDebt(ctx.admin, ctx.user, bodyRes.body, questionnaireLanguage(bodyRes.body.lang));
+    return await startGuarantorDebt(ctx.admin, ctx.user, bodyRes.body, consoleLanguage(bodyRes.body.lang));
   } catch (err) {
     return failWithRequestId("consumer-guarantor-debt-start", "Couldn't open the payment. Try again.", err);
   }

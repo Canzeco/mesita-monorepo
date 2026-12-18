@@ -1,6 +1,6 @@
-// A place's onboarding state (MESITA-5549, Genesis A1): a place sells credits
-// only after a signed Commerce account, Stripe Connect and an approved credit
-// line, in that order (MESITA-7260). The three steps, and whether a line was ever approved,
+// A place's onboarding state (MESITA-5549): a place sells credits only with the
+// terms accepted, Stripe connected and a live balance limit. The terms come
+// first; Stripe and the request in either order (MESITA-7407). The three steps, and whether a line was ever approved,
 // are read from the rows that already say them; nothing is stored, so the
 // state can never drift from the data:
 //
@@ -10,7 +10,7 @@
 //                          terms version (readContract `signed`, the Offers
 //                          switch's rule; an outdated signature reads false)
 //   has_approved_line      place_credit_lines_live has a row: approved,
-//                          accepted by the owner (MESITA-6751), not ended,
+//                          live (Stripe ready, MESITA-7407), not ended,
 //                          this mode, the place's currency
 //   ever_approved_line     place_credit_lines has a row approved and accepted
 //                          (MESITA-6751) in this mode,
@@ -28,8 +28,8 @@
 //   business-place-get                    the four steps, from the stored rows
 //   business-identity-get                 ever_approved_line for every place
 //                                         listed (everApprovedLineByPlace)
-//   business-credit-line-request          stripe_ready fresh, credit_account_signed
-//   business-credit-line-accept           stripe_ready fresh, credit_account_signed
+//   business-credit-line-request          credit_account_signed
+//   credit-line-go-live.ts                stripe_ready fresh, credit_account_signed
 //   business-payments-get                 blocked_by, over the account and the
 //                                         agreement the page already read
 //
@@ -105,7 +105,7 @@ export async function everApprovedLineByPlace(
       .in("place_id", [...ids])
       .eq("livemode", livemode)
       .eq("status", "approved")
-      // MESITA-6751: a line the owner never accepted was never held.
+      // MESITA-6751: a limit that never went live was never held.
       .not("accepted_at", "is", null),
     readPlaces(admin, "id, currency").in("id", [...ids]),
   ]);
