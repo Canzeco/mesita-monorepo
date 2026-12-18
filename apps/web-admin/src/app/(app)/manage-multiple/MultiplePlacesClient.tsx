@@ -276,19 +276,6 @@ export function MultiplePlacesClient() {
           >
             {catalog.loading ? "Loading places…" : `Select all ${mesitaIds.length}`}
           </Button>
-          {!catalog.loading ? (
-            <Button
-              tone="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                setFresh(new Map());
-                catalog.reload();
-              }}
-            >
-              Reload
-            </Button>
-          ) : null}
           <span className="text-muted-foreground text-xs">
             {[
               noId > 0 ? `${noId} without a Google ID cannot be selected` : null,
