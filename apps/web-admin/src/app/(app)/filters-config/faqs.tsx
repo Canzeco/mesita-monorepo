@@ -37,7 +37,7 @@ const USES: readonly [string, string][] = [
   ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
   ["Buy Credits", "Buy Credits Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Pay Bill", "Pay Bill Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
-  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are in the Social card's Feed ranking."],
+  ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are the first four columns of the Social card."],
 ];
 
 /** HOW RANKING WORKS, AS QUESTIONS (Pato, 2026-11-30, MESITA-5280: "break how
@@ -265,6 +265,43 @@ const CARD_FAQS: readonly Faq[] = [
           their place. It keeps Google&apos;s own order, with no locations. With
           &ldquo;Show results on an empty query&rdquo; on, it opens on Mesita&apos;s places. A place only Google has is
           added to Mesita when the owner taps Add and claim.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Social: how is the feed ordered?",
+    a: (
+      <>
+        <p>
+          It holds the newest likes and views, up to Latest events shown, and then it ends. Near a point, newer and
+          closer events come first, with no radius: a far one only sinks. In a picked city only that city&apos;s
+          events show, newest first. With no location, newest first.
+        </p>
+        <Formula>
+          Score = (1/2) ^ (age in hours ÷ Event half-life) × 1 ÷ (1 + (distance ÷ Half distance) ^ Distance exponent)
+        </Formula>
+        <p>
+          At the Half distance an event counts half; the Distance exponent is how fast it falls past that, and 0
+          leaves distance out. An event as old as the Event half-life counts half as much as a new one.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "Social: whose likes show on a place?",
+    a: (
+      <>
+        <p>
+          Home names a place&apos;s top three likes. A newer like ranks higher, and so does one from someone with more
+          Instagram followers.
+        </p>
+        <Formula>
+          Score = (1/2) ^ (age in hours ÷ Like half-life) × log10(1 + followers, up to the Follower cap)
+        </Formula>
+        <p>
+          The Follower cap stops a huge account from always winning: followers above it add nothing. Followers when
+          unknown is the count used for someone whose followers Mesita does not know. Guests never see these numbers.
         </p>
       </>
     ),

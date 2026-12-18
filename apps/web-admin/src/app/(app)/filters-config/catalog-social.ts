@@ -28,9 +28,9 @@ export const SOCIAL_LIKES_BOUNDS = {
 } as const;
 export type SocialLikesKey = keyof typeof SOCIAL_LIKES_BOUNDS;
 export const SOCIAL_LIKES_KEYS = Object.keys(SOCIAL_LIKES_BOUNDS) as SocialLikesKey[];
-/** The Social box's field labels, and the names its refusals use. */
+/** The Social card's column labels, and the names its refusals use. */
 export const SOCIAL_LIKES_LABELS: Record<SocialLikesKey, string> = {
-  halfLifeHours: "Half-life (hours)",
+  halfLifeHours: "Like half-life (h)",
   followerCap: "Follower cap",
   unknownFollowers: "Followers when unknown",
 };
@@ -46,7 +46,7 @@ export const SOCIAL_FEED_KEYS = Object.keys(SOCIAL_FEED_BOUNDS) as SocialFeedKey
 export const SOCIAL_FEED_LABELS: Record<SocialFeedKey, string> = {
   feedHalfKm: "Half distance (km)",
   feedDistanceExp: "Distance exponent",
-  feedHalfLifeHours: "Recency half-life (h)",
+  feedHalfLifeHours: "Event half-life (h)",
 };
 export const DEFAULT_SOCIAL: SocialConfig = {
   latestEvents: 100,
