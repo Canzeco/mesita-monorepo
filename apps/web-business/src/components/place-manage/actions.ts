@@ -197,10 +197,10 @@ export async function getPlaceAndRole(
   /** MESITA-3384: the Stripe account charges in the server's mode; null when
    *  unknown (the read failed, or an older EF), so no nudge is drawn. */
   canSell: boolean | null;
-  /** MESITA-5549: the three steps before a place sells credits, as the
+  /** MESITA-5549: the steps before a place sells prepaid balance, as the
    *  server derived them; a step is null when its read failed. */
   onboarding: OnboardingState;
-  /** MESITA-5737: the newest credit line decision nobody who runs the place
+  /** MESITA-5737: the newest balance limit decision nobody who runs the place
    *  has read yet; null when there is none (or the read failed). */
   creditDecision: CreditDecision | null;
 }>> {

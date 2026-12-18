@@ -8,7 +8,7 @@ No account goes to collection by itself, and no number of days is set. The state
 
 ## Send, and take back
 
-On Admin › Revisions › Activations › All places, an ended account has **Collection**, which opens everything below under its row (`CollectionPanel.tsx`). Super admins only.
+On Admin › Revisions › Approvals › All places, an ended account has **Collection**, which opens everything below under its row (`CollectionPanel.tsx`). Super admins only.
 
 | Action | From | To | Needs |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ One web page in one file (HTML), in Spanish or in English. It opens in any brows
 | Part | What it says |
 | --- | --- |
 | The account | The restaurant, its address, the number of its Commerce account, its state, when it opened and ended, and who ended it |
-| The company | Legal name, tax id, who signs and their phone, as the owner wrote them in their last credit line request. Mesita has not checked them |
+| The company | Legal name, tax id, who signs and their phone, as the owner wrote them in an older request that still asked. Requests ask nothing since MESITA-7407, so it is empty for newer places. Mesita has not checked them |
 | The contract | The whole text as signed, its version and SHA-256, with the signer's email and role, the time, the IP address and the device |
 | The guarantor | Legal name, phone, email, the text they signed and the same evidence; or that nobody signed |
 | The debt | The total and how it adds up: credit bought, bonuses, credit used, sales reversed, and the number of guests. Then Stripe's fee and the late charge, "Not set" when there is none |

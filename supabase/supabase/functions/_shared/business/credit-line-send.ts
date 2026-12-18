@@ -1,4 +1,4 @@
-// Sending a credit line request (business-credit-line-request, MESITA-5409;
+// Sending a balance limit request (business-credit-line-request, MESITA-5409;
 // wired here from its index.ts, MESITA-5448): the reads, requestCreditLine's
 // deps over place_credit_lines, the log line and the reply.
 
@@ -6,26 +6,27 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
+import { signerIp } from "./loyalty-cards-contract.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { fxStore, usdRate } from "./fx.ts";
 import { CREDIT_LINE_COLUMNS, type CreditLineRow, creditLineError, insertCreditLine } from "./credit-lines.ts";
 import type { CreditLineRequest } from "./credit-lines-parse.ts";
 import { lineViews } from "./credit-lines-views.ts";
-import { readCreditTerms, readFeeTerms, type SizeHistoryLine } from "./credit-lines-catalog.ts";
+import { type LimitLine, readCreditTerms, readFeeTerms } from "./credit-lines-catalog.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
-/** Stores one request (MESITA-6751: no signature); `isOwner` is canManage(access.role), decided by the door. */
+/** Stores one request; `isOwner` is canManage(access.role), decided by the door. */
 export async function sendCreditLineRequest(
   admin: SupabaseClient,
-  ctx: { placeId: string; user: AuthedUser; isOwner: boolean },
+  ctx: { placeId: string; user: AuthedUser; isOwner: boolean; headers: Headers },
   parsed: CreditLineRequest,
-  /** The env reader and the Stripe caller; parameters only so a test can answer them. */
-  deps: Pick<OnboardingRead, "env" | "stripe"> = {},
+  /** The env reader; a parameter only so a test can answer it. */
+  deps: Pick<OnboardingRead, "env"> = {},
 ): Promise<Response> {
-  const { placeId, user, isOwner } = ctx;
+  const { placeId, user, isOwner, headers } = ctx;
   const livemode = paymentsLivemode(deps.env);
 
   const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
@@ -47,17 +48,13 @@ export async function sendCreditLineRequest(
     readFeeTerms(admin),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  // MESITA-5577: Stripe and the Commerce account come from the one onboarding
-  // state, in the payments livemode, never from this door's own queries.
-  // MESITA-5633: Stripe is asked before a "no" (onboarding-state.ts, Fresh),
-  // and the approved-line step, which this door does not use, is not read.
-  // A replay reads neither: requestCreditLine answers it before both guards.
+  // MESITA-7407: only the terms come first; Stripe may be connected after. A
+  // replay reads nothing: requestCreditLine answers it before the guard.
   const onboarding = stored
-    ? { stripe_ready: false, credit_account_signed: false }
-    : await readOnboardingState(admin, placeId, { ...deps, steps: ["stripe_ready", "credit_account_signed"], fresh: true });
-  // A step that could not be read is unknown, not "no": a 500, as the failed
-  // account read always was, never a false "Connect Stripe first".
-  if (onboarding.stripe_ready === null || onboarding.credit_account_signed === null) {
+    ? { credit_account_signed: false }
+    : await readOnboardingState(admin, placeId, { ...deps, steps: ["credit_account_signed"] });
+  // Unknown is not "no": a 500, never a false "Accept the terms first".
+  if (onboarding.credit_account_signed === null) {
     return json({ ok: false, error: "Couldn't read the place's onboarding state" }, 500);
   }
   const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
@@ -72,11 +69,10 @@ export async function sendCreditLineRequest(
       return Promise.resolve(stored);
     },
     isOwner,
-    stripeCharging: onboarding.stripe_ready,
     contractSigned: onboarding.credit_account_signed,
     currency,
-    // MESITA-6751: a request waiting for Mesita, or an approved line waiting
-    // for the owner (approved, not accepted, not ended); the pending one first.
+    // A request waiting for Mesita, or an approved limit waiting for Stripe
+    // (approved, not live, not ended); the pending one first.
     pending: async () => {
       const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
         .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
@@ -86,13 +82,13 @@ export async function sendCreditLineRequest(
       const rows = (data ?? []) as CreditLineRow[];
       return rows.find((r) => r.status === "pending") ?? rows[0] ?? null;
     },
-    // MESITA-5686: what opens the next size, read in this livemode. A new
-    // Commerce account starts again at the first size (MESITA-7123).
+    // The limit live today, in this livemode. A new Commerce account starts
+    // again from zero (MESITA-7123).
     approvedLines: async () => {
-      const { data, error } = await admin.from("place_credit_lines").select(`usd_cents, status, fx_source, accepted_at, ${OPEN_ACCOUNT}`)
+      const { data, error } = await admin.from("place_credit_lines").select(`usd_cents, local_cents, status, fx_source, accepted_at, ended_at, ${OPEN_ACCOUNT}`)
         .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "approved");
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
-      return (data ?? []) as SizeHistoryLine[];
+      return (data ?? []) as LimitLine[];
     },
     rate: (cur) => usdRate(fxStore(admin), cur),
     // MESITA-5766: one slot of the place's monthly requests, both modes alike.
@@ -115,6 +111,7 @@ export async function sendCreditLineRequest(
     terms: { version: terms.version, sha256: terms.sha256 },
     fee,
     signer: { id: user.id, email: user.email },
+    from: { ip: signerIp(headers)?.slice(0, 100) ?? null, user_agent: (headers.get("user-agent") ?? "").slice(0, 400) || null },
     livemode,
   }, parsed);
 
@@ -122,7 +119,7 @@ export async function sendCreditLineRequest(
   if (!outcome.replay) {
     console.log("[business-credit-line-request]", JSON.stringify({
       place_id: placeId, line_id: outcome.line.id, usd_cents: outcome.line.usd_cents,
-      local_cents: outcome.line.local_cents, fx_date: outcome.line.fx_date, livemode, by: user.id,
+      raises_from_usd_cents: outcome.line.raises_from_usd_cents, livemode, by: user.id,
     }));
   }
   const [view] = lineViews([outcome.line], currency, new Map());

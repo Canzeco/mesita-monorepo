@@ -37,12 +37,11 @@ type SavedLimit = { key: string; max: number; window_seconds: number; enabled: b
 const capOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
 
 /** Limits the page does not list (MESITA-7318, MESITA-7319): each guards a
- *  door that is closed while its feature is off (referral codes, credit
- *  requests, Memo chat), so its number is never reached. The server keeps
+ *  door that is closed while its feature is off (referral codes, Memo
+ *  chat), so its number is never reached. The server keeps
  *  them. */
 const OFF_FEATURE_LIMITS: ReadonlySet<string> = new Set([
   "partner_code_checks_per_session",
-  "credit_requests_per_place_month",
   "ask_turns_per_member_day",
   "ask_turns_per_visitor_day",
   "ask_turns_visitors_day",

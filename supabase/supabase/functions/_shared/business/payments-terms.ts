@@ -69,6 +69,22 @@ export const CREDIT_ACCOUNT_FIRST_TEXT = [
   "7. Ending. You can turn offers off at any time. Credit already sold stays owed and honoured.",
 ].join("\n\n");
 
+/** `package-2026-12-4` (MESITA-7407): the agreement names no amount; the owner
+ *  requests a balance limit apart. Byte for byte the text its migration stores
+ *  (20270206110000_balance_limit.sql). Never edited. */
+export const CREDIT_ACCOUNT_LIMIT_VERSION = "package-2026-12-4";
+export const CREDIT_ACCOUNT_LIMIT_TEXT = [
+  "Mesita credits agreement (version package-2026-12-4).",
+  "In plain words. Mesita lets your guests pay your place today for food they eat later. The money goes to your place's own Stripe account. In return your place owes your guests that prepaid balance, plus a bonus, and repays it in food at your normal menu prices. This is a first, short agreement. Mesita will later ask you to sign a full contract; until you do, this one holds.",
+  "1. Offers. Mesita sets one package of offers for every place on Mesita, and no voucher bonus goes above +50%. A change applies to vouchers bought after it, never to balance guests already hold. You turn each offer on or off.",
+  "2. Your guests' prepaid balance is your debt. Balance guests buy here is owed by your place, not by Mesita. You honour it for in-person visits here, at its full value and at your normal menu prices, and it never expires. You pay the bonus in food: guests spend their balance here.",
+  "3. Your balance limit. The balance limit is the most prepaid balance, the bonus included, that your guests may hold here at once. This agreement does not set it: you request one, and Mesita approves or rejects it. You sell nothing in advance until a balance limit is live. Each branch has its own account and its own limit. While this account is open the limit can grow and never goes down. When your guests hold that much, new sales pause until they spend some of it.",
+  "4. Mesita's fee. Mesita charges a fee on each voucher's price, never on the bonus, within the range stated on your balance limit request. Mesita may change the fee inside that range with 30 days' notice.",
+  "5. Payments. Guests pay through your Stripe account. Refunds and card disputes are carried by it.",
+  "6. Currency. Your guests' balance runs in your place's currency, fixed when you sign.",
+  "7. Ending. You can turn offers off at any time. Balance already sold stays owed and honoured.",
+].join("\n\n");
+
 /** Every text a place has signed, by the sha256 stored with the signature
  *  (MESITA-5604): the Credit page's "View agreement" shows the text that was
  *  signed, never a newer one. A new version adds its text here and keeps the
@@ -96,6 +112,10 @@ export const LOYALTY_CARDS_SIGNED_TEXTS: Readonly<Record<string, { version: stri
   "7c52742939c0f9dd35702e879a81a5ae1e4fb9406fbbb5b59313bdd5a71b3847": {
     version: CREDIT_ACCOUNT_FIRST_VERSION,
     text: CREDIT_ACCOUNT_FIRST_TEXT,
+  },
+  "9b3139b037b9a9b09f1e6169259e9b177ccd291eef4494d689e52427bd54c049": {
+    version: CREDIT_ACCOUNT_LIMIT_VERSION,
+    text: CREDIT_ACCOUNT_LIMIT_TEXT,
   },
 };
 

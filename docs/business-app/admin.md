@@ -43,7 +43,7 @@ What the business decides (`PlaceStatesCard.tsx`). Read-only. The names and the 
 - **Owned**: Owned (a live owner seat, named in the line), Claim pending (a claim Mesita has not decided) or Unclaimed.
 - **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, each with its line. Pay Bill and Vouchers need one; see [Stripe Connect](../stripe-connect/README.md).
 - **Reservations**: On when the place takes bookings through Mesita.
-- **Commerce account**: Signed or Not signed: the owner's agreement with Mesita to sell credits, separate from Stripe; see [Credit lines](../credit-lines/README.md).
+- **Commerce account**: Signed or Not signed: the owner's agreement with Mesita to sell prepaid balance, separate from Stripe; see [Balance limit](../credit-lines/README.md).
 - **Pay Bill**: On when guests can pay their bill here with Mesita: the owner's switch is on and Mesita has not paused it. How a bill is paid is [Pay bill](../pay-bill/README.md).
 - **Vouchers**: On when guests can buy vouchers here now: at least one voucher switched on, Mesita has not paused them, and the Stripe Account takes cards; see [Vouchers](../vouchers/README.md).
 

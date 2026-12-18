@@ -1,14 +1,14 @@
 "use client";
 
 // Commerce › Account once the place is onboarded (MESITA-7230): the accounts its
-// three steps opened, in one box (./AccountsCard): the Stripe account, the
-// Commerce account and the credit lines. Before that, Account is the steps
+// four steps opened, in one box (./AccountsCard): the Stripe account, the
+// Commerce account and the balance limit. Before that, Account is the steps
 // themselves (./OnboardingView). Stripe's way back lands here.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
-import { useLanguage, useT } from "@/i18n/useT";
+import { useT } from "@/i18n/useT";
 import { getPlacePayments, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { offersTestBand } from "@/lib/offers-switch";
@@ -19,7 +19,6 @@ import { openStripe, type StripeAct, stripeAsks, StripeRow } from "./StripeRow";
 
 export function SetupPanel({ placeId, initial, back }: { placeId: string; initial: PlacePayments; back: "return" | "refresh" | null }) {
   const t = useT();
-  const { language } = useLanguage();
   const router = useRouter();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(back === "refresh" ? t("offers.stripeExpired") : null);
@@ -38,7 +37,7 @@ export function SetupPanel({ placeId, initial, back }: { placeId: string; initia
     if (r.data.url) return window.location.assign(r.data.url);
     // Kept (MESITA-7108): the server's answer redraws the page. The read
     // refreshes the stored account from Stripe first.
-    await attempt(getPlacePayments(placeId, language));
+    await attempt(getPlacePayments(placeId));
     router.refresh();
     setOpening(false);
   }

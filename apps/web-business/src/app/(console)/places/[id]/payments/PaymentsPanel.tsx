@@ -130,14 +130,14 @@ export function PaymentsPanel({
   // The same rule the server sells by (money-state, one source).
   const state = offersSaleState(settings, account);
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
-  // No approved, live credit line (`no_line`, MESITA-5880): only an invitation.
+  // No live balance limit (`no_line`, MESITA-5880): only an invitation.
   const noLine = sale.why === "no_line";
   const atLimit = sale.why === "limit" || (sale.why === undefined && !!creditLimit && creditLimit.limit_cents !== null && creditLimit.outstanding_cents >= creditLimit.limit_cents);
   const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
 
   /** Everything the server holds now, after an unknown outcome. */
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId, language));
+    const r = await attempt(getPlacePayments(placeId));
     if (!r.ok) return null;
     setSettings(r.data.settings);
     setCashDue(r.data.cash_due ?? []);

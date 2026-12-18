@@ -1,15 +1,15 @@
 # Capacity
 
-Capacity is how much more credit a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there, plus gifts sent and not yet claimed, plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions. Both count the place's open [Commerce account](commerce-accounts.md) only: the lines and the debt of an earlier account never add to either.
+Capacity is how much more prepaid balance a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there, plus gifts sent and not yet claimed, plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions. Both count the place's open [Commerce account](commerce-accounts.md) only: the lines and the debt of an earlier account never add to either.
 
 ## The two numbers
 
-- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Commerce account, approved, accepted by the owner, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved line the owner has not accepted adds nothing and is not in the chain.
+- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Commerce account, approved, gone live, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved one still waiting for Stripe adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place's open account owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
-- Available = limit − outstanding. The owner reads it first on Business › Commerce, as the credit bar ([Commerce](../business-app/payments.md#the-credit-bar)); the guest reads it in one small line where they buy.
+- Available = limit − outstanding. The owner reads it first on Business › Commerce, as the balance bar ([Commerce](../business-app/payments.md#the-balance-bar)); the guest reads it in one small line where they buy.
 - There is no limit on how much credit one guest holds at a place. A guest never owes: they pay first. What bounds one guest is the number of purchases a day ([Vouchers](../vouchers/README.md)) and the place's own room.
 
-The buy door, the offer read (`readCreditRoom`), and the Business Credit page all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
+The buy door, the offer read (`readCreditRoom`), and Business › Commerce all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
 
 ## Revolving, at face value
 
@@ -23,7 +23,7 @@ Two guests racing for the last room get exactly one success: `wallet_open_purcha
 
 ## Oldest line first, both ways
 
-Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; a line waiting for the owner's acceptance is never drawn on. Credit removed repays the oldest line of its own Commerce account that is owed, an ended line included. The credit line terms (clause 4 of `credit-2026-12-2`) say the same.
+Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; one waiting for Stripe is never drawn on. Credit removed repays the oldest line of its own Commerce account that is owed, an ended line included. The balance limit terms (`balance-2026-12`) say the same.
 
 Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is full and line 2 has used MX$5,000. A guest spends MX$3,000: line 1 now holds MX$7,000, and the next credit sold draws on line 1's free MX$3,000 first.
 
@@ -31,7 +31,7 @@ Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is 
 
 Each ledger entry names the line or lines it moved in `wallet_entry_lines`: a positive amount drew on the line, a negative one repaid it. A trigger on `wallet_entries` writes the links under the place's lock. What no line can hold is a link with no line, so an entry's links always sum to the entry. A gift moves credit between guests and names no line.
 
-`place_credit_line_chain` answers what each line holds now (read in code through `readLineUse`); the Business Credit page and Admin › Credit lines both read it. The rule lives in SQL only.
+`place_credit_line_chain` answers what each line holds now (read in code through `readLineUse`); Business › Commerce and Admin › Approvals both read it. The rule lives in SQL only.
 
 ## No line, no sales
 

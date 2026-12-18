@@ -3,32 +3,31 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-n
 
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
-import type { StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
-import { acceptLine, markDecisionSeen, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
-import { acceptQuote, creditLineCase, fullDay, headline, money, type CreditLineCatalog, type CreditLineView } from "./credit";
+import { markDecisionSeen, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
+import { creditLineCase, fullDay, headline, money, type CreditLineCatalog, type CreditLineView } from "./credit";
 import { Bar, LinesTable } from "./credit-lines";
-import { KNOWN, RequestSheet } from "./credit-request-sheet";
 import { AccountRow } from "./account-row";
-import type { StepStatus } from "./onboarding";
 import { attempt } from "./rules";
 import { Pill } from "../components/pill";
 
-// CREDIT (web-business payments/AccountsCard, AgreementRow, CreditLineRow,
-// CreditLinesTable, CreditLineRequestDialog, CreditDecisionNotice): the
-// Accounts card's rows under Stripe (MESITA-6782): the Commerce account, the
-// credit line (the eight cases of `creditLineCase`), the lines, then the
-// sheets. In setup only step 2's button and its sheet show. A change here
-// refetches the whole page, so the Switches move with it. The decisions are ./credit (tested there).
+// THE COMMERCE ACCOUNT AND THE BALANCE LIMIT (web-business payments/AccountsCard,
+// AgreementRow, CreditLineRow, CreditLinesTable, CreditDecisionNotice): the
+// Accounts card's rows under Stripe. In setup only a step's button and its sheet
+// show. A limit is asked for on the web console, which this opens
+// (MESITA-7407). A change here refetches the whole page. The decisions are
+// ./credit (tested there).
+
+/** The codes whose sentence already says everything; any other names the id. */
+const KNOWN = new Set(["not_owner", "not_pending"]);
 
 export type CreditInput = {
   placeId: string;
   canEdit: boolean;
   currency: string;
-  takesCards: boolean;
   contract: LoyaltyCardsContract;
   limit: { limit_cents: number | null; outstanding_cents: number; fee_bps: number | null } | null;
   lines: CreditLineView[];
@@ -47,7 +46,7 @@ const CURRENCY_NAME: Record<string, string> = {
   PEN: "Peruvian soles",
   JPY: "Japanese yen",
 };
-const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
+const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
 
 /** Signed at an older terms version: a new one to sign. */
 const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
@@ -57,7 +56,6 @@ export function CreditBox({
   input,
   refetch,
   onError,
-  onStripe,
   t,
   lng,
   setup = null,
@@ -67,33 +65,26 @@ export function CreditBox({
   /** Reads the page again; false when the read failed. */
   refetch: () => Promise<boolean>;
   onError: (message: string | null) => void;
-  /** "Connect Stripe first": the Stripe row's button. */
-  onStripe: () => void;
   t: BusinessT;
   lng: string;
-  /** Setup's step 2 (web OnboardingView): its state, and only its one button
-   *  and sheets; null draws the Accounts card's rows. */
-  setup?: StepStatus | null;
-  /** The Guarantor row, between the Commerce account and the credit line. */
+  /** Setup draws one step's button: the terms, or the request; null draws the
+   *  Accounts card's rows. */
+  setup?: "account" | "request" | null;
+  /** The Guarantor row, between the Commerce account and the balance limit. */
   guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
-  const [openedAt] = useState(() => Date.now());
   const [signing, setSigning] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const [requesting, setRequesting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  const [accepting, setAccepting] = useState(false);
-  // MESITA-6751: Mesita approved it; live once the owner accepts it.
-  const toAccept = lines.find((l) => l.state === "to_accept") ?? null;
   const live = lines.some((l) => l.state === "live");
   const pending = lines.find((l) => l.state === "pending") ?? null;
   const room = limit?.limit_cents != null && live ? headline(limit.limit_cents, limit.outstanding_cents) : null;
-  const rowCase = creditLineCase({ limit, lines, catalog, currency, takesCards: input.takesCards, agreementSigned: contract.signed, now: openedAt, formatDay: (iso) => fullDay(iso, lng), t });
+  const rowCase = creditLineCase({ limit, lines, catalog, currency, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
-  // Signed by this page's own "Sign and send" before the page read it back.
-  const [signedHere, setSignedHere] = useState(false);
+  // business.mesita.ai's own page, where the request is sent.
+  const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup`);
 
   async function agree() {
     setSigning(true);
@@ -108,19 +99,6 @@ export function CreditBox({
       return;
     }
     void refetch();
-  }
-
-  /** "Sign and send" signs the Commerce account first (MESITA-6736). Answers
-   *  the server's refusal, or null once it is signed. A call with no answer
-   *  may have signed: the server's read decides. */
-  async function signFirst(): Promise<string | null> {
-    const r = await attempt(signContract(placeId));
-    if (r.ok) {
-      setSignedHere(true);
-      return null;
-    }
-    if (!r.code || r.code === "internal") void refetch();
-    return r.error;
   }
 
   function askWithdraw() {
@@ -144,65 +122,15 @@ export function CreditBox({
     ]);
   }
 
-  // MESITA-6751: the owner's one recorded click. The amount is the line's
-  // US$ size at the rate the page read; a rate of another day (rate_changed)
-  // rereads the page and waits for a new click.
-  function askAccept() {
-    const quote = toAccept ? acceptQuote(toAccept, catalog) : null;
-    if (!toAccept) return;
-    if (!quote) return onError(t("credit.accept.unread"));
-    const local = money(quote.local_cents, toAccept.currency);
-    const usd = money(quote.usd_cents, "USD");
-    const body = quote.source === "identity"
-      ? t("credit.accept.bodyUsd", { amount: usd })
-      : t("credit.accept.body", { usd, amount: local, rate: Number(quote.rate).toFixed(4), currency: toAccept.currency, date: fullDay(quote.rate_date, lng) });
-    Alert.alert(t("credit.accept.title"), `${body}\n\n${t("credit.accept.record", { version: quote.terms_version })}`, [
-      { text: t("credit.accept.later"), style: "cancel" },
-      {
-        text: t("credit.accept.button", { amount: local }),
-        onPress: () => {
-          setAccepting(true);
-          onError(null);
-          void attempt(acceptLine(placeId, { lineId: toAccept.id, fxDate: quote.rate_date, termsVersion: quote.terms_version })).then(async (r) => {
-            setAccepting(false);
-            const read = await refetch();
-            if (!r.ok) {
-              return onError(r.code === "rate_changed" ? t("credit.accept.rateChanged") : !r.code || !KNOWN.has(r.code) ? `${r.error} (line ${toAccept.id.slice(0, 8)})` : r.error);
-            }
-            if (!read) onError(t("credit.savedReload"));
-          });
-        },
-      },
-    ]);
-  }
-
-  const lineState = rowState(rowCase.case, lines);
-  const value = room ? (room.over ? t("offers.creditOver", { amount: money(room.cents, currency) }) : t("offers.creditLeft", { amount: money(room.cents, currency) })) : null;
-  const busy = withdrawing || requesting || accepting;
+  const value = room ? (room.over ? t("credit.bar.over", { amount: money(room.cents, currency) }) : t("credit.bar.left", { amount: money(room.cents, currency) })) : null;
+  const busy = withdrawing;
   const date = contract.signed_at && (contract.signed || resign) ? fullDay(contract.signed_at, lng) : null;
-
-  const requestSheet = catalog ? (
-    <Sheet open={requesting} onClose={() => setRequesting(false)}>
-      <RequestSheet
-        placeId={placeId}
-        catalog={catalog}
-        currency={currency}
-        lines={lines}
-        account={setup === null ? undefined : { needed: !contract.signed && !signedHere, text: contract.text ?? null, sign: signFirst }}
-        refetch={refetch}
-        onPageError={onError}
-        onClose={() => setRequesting(false)}
-        t={t}
-        lng={lng}
-      />
-    </Sheet>
-  ) : null;
 
   const agreeSheet = (
     <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
       <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
         <Text role="boxTitle" accessibilityRole="header">
-          Commerce account
+          Commerce terms
         </Text>
         {contract.text ? (
           <Text role="small" tone="muted">
@@ -214,35 +142,25 @@ export function CreditBox({
           </Text>
         )}
         <Text role="label">
-          Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
+          Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
         </Text>
         {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
         <View style={styles.foot2}>
           <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
-          <Pill head primary label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />
+          <Pill head primary label={signing ? "Accepting…" : "Accept"} disabled={signing || !contract.text} onPress={() => void agree()} />
         </View>
       </ScrollView>
     </Sheet>
   );
-  // Web OnboardingView's signFirst (MESITA-7108): a line already waits.
-  const signOnly = !contract.signed && !signedHere && (pending !== null || toAccept !== null);
-
-  if (setup !== null) {
-    const off = !canEdit || !catalog || busy;
+  if (setup === "account") {
     return (
       <>
-        {setup === "accept" ? (
-          <Pill head primary label={accepting ? "Accepting…" : "Accept"} disabled={off} onPress={askAccept} />
-        ) : signOnly && setup === "open" ? (
-          <Pill head primary label="Sign" disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />
-        ) : setup === "open" || setup === "rejected" ? (
-          <Pill head primary label={setup === "rejected" ? "Request again" : "Open account"} disabled={off} onPress={() => setRequesting(true)} />
-        ) : null}
-        {requestSheet}
+        <Pill head primary label="Read and accept" disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />
         {agreeSheet}
       </>
     );
   }
+  if (setup === "request") return <Pill head primary label="Request" disabled={!canEdit} onPress={request} />;
 
   return (
     <>
@@ -252,7 +170,7 @@ export function CreditBox({
         actions={
           <>
             {hasSignature(contract) ? <Pill label="View agreement" onPress={() => setViewing(true)} /> : null}
-            {contract.signed ? null : <Pill label="Sign" primary={input.takesCards} disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
+            {contract.signed ? null : <Pill label="Sign" primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>
         }
       >
@@ -267,15 +185,13 @@ export function CreditBox({
       {guarantor}
 
       <AccountRow
-        label="Credit line"
-        status={lineState}
+        label="Balance limit"
+        status={rowCase.state}
         actions={
           rowCase.action === "request" ? (
-            <Pill primary label="Request" disabled={busy} onPress={() => setRequesting(true)} />
+            <Pill primary label="Request" disabled={busy} onPress={request} />
           ) : rowCase.action === "request_more" ? (
-            <Pill label="Request more" disabled={busy} onPress={() => setRequesting(true)} />
-          ) : rowCase.action === "accept" ? (
-            <Pill primary label={accepting ? "Accepting…" : "Accept"} disabled={busy} onPress={askAccept} />
+            <Pill label="Request a higher limit" disabled={busy} onPress={request} />
           ) : rowCase.action === "withdraw" ? (
             <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
           ) : null
@@ -287,7 +203,7 @@ export function CreditBox({
           </Text>
         ) : null}
         {rowCase.line ? (
-          <Text role="small" tone={rowCase.case === 1 ? "danger" : "muted"}>
+          <Text role="small" tone="muted">
             {rowCase.line}
           </Text>
         ) : null}
@@ -295,7 +211,7 @@ export function CreditBox({
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
-            onPress={() => (rowCase.link?.to === "stripe" ? onStripe() : rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
+            onPress={() => (rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
           >
             <Text role="small" style={styles.link}>
               {rowCase.link.label}
@@ -334,24 +250,8 @@ export function CreditBox({
           </View>
         </ScrollView>
       </Sheet>
-
-      {requestSheet}
     </>
   );
-}
-
-/** The row's state in one box: Pending, Live, Not approved, Not available. */
-function rowState(c: number, lines: CreditLineView[]): { label: string; tone: StatusTone } | null {
-  const pending = lines.some((l) => l.state === "pending");
-  const toAccept = lines.some((l) => l.state === "to_accept");
-  const live = lines.some((l) => l.state === "live");
-  const lastSigned = lines.filter((l) => l.kind === "signed").sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
-  if (c === 2 || c === 3 || c === 4) return { label: "Not available", tone: "grey" };
-  if (toAccept && (c === 6 || c === 8)) return { label: "Approved", tone: "amber" };
-  if (pending && (c === 6 || c === 8)) return { label: "Pending", tone: "amber" };
-  if (c === 7 && lastSigned?.state === "rejected") return { label: "Not approved", tone: "red" };
-  if (live && (c === 5 || c === 8)) return { label: "Live", tone: "green" };
-  return null;
 }
 
 /** The decision notice (web CreditDecisionNotice): drawing it marks it read. */
@@ -370,12 +270,7 @@ export function CreditDecisionNotice({
     void attempt(markDecisionSeen(placeId, lineId));
   }, [placeId, lineId]);
   const approved = decision.decision === "approved";
-  const local = money(decision.localCents, decision.currency);
-  // MESITA-6751: an approval's local amount is fixed when the owner accepts
-  // it, so the notice names the US$ size and the step left.
-  const amount = approved && decision.usdCents !== null
-    ? money(decision.usdCents, "USD")
-    : decision.usdCents === null || decision.currency === "USD" ? local : `${local} (${money(decision.usdCents, "USD")})`;
+  const amount = decision.usdCents !== null ? money(decision.usdCents, "USD") : money(decision.localCents, decision.currency);
   return (
     <View style={[styles.card, styles.notice]} accessibilityLiveRegion="polite">
       <View style={[styles.smallMark, { backgroundColor: approved ? colors.statusGreen : colors.statusRed }]}>
@@ -385,7 +280,7 @@ export function CreditDecisionNotice({
         <Text role="strong">{approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}</Text>
         {approved ? (
           <Text role="small" tone="muted">
-            {t("credit.decisionAccept")}
+            {t("credit.decisionLive")}
           </Text>
         ) : (
           <Text role="small" tone="muted">

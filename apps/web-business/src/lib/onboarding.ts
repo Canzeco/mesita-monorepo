@@ -1,12 +1,13 @@
-// A place's onboarding (MESITA-5597, Genesis A1): a place sells credits only
-// after a signed Commerce account, Stripe Connect and an approved credit line,
-// in that order (MESITA-7260). The twin of supabase/functions/_shared/business/
-// onboarding-state.ts as Business reads it (business-place-get,
+// A place's onboarding (MESITA-5597): a place sells prepaid balance only with
+// the terms accepted, Stripe connected and a balance limit Mesita approved. The
+// terms come first; Stripe and the request in either order (MESITA-7407). The
+// twin of supabase/functions/_shared/business/onboarding-state.ts as Business
+// reads it (business-place-get,
 // `onboarding`). Display only: every lock here is the server's answer, and
 // the server repeats each one when the step is tried (MESITA-5577). A step
 // the server could not read is "unknown": never drawn open, never drawn done.
 
-import type { CreditLineView } from "@/lib/credit-lines";
+import { type CreditLineView, lastRejection } from "@/lib/credit-lines";
 
 /** Each step is `null` when the server's read failed. */
 export type OnboardingState = {
@@ -32,22 +33,28 @@ export function readOnboarding(v: unknown): OnboardingState {
   };
 }
 
-/** done     the server says the step is done
- *  open     the step before it is done: this one can be tried
- *  locked   the step before it is not done
- *  unknown  the server could not read this step, or the one that locks it
- *  review   step 3 only: a request waits for Mesita
- *  rejected step 3 only: the last request was not approved; it can be sent again
- *  accept   step 3 only: Mesita approved a line; the owner accepts it (MESITA-6751) */
-export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected" | "accept";
+/** done      the step is done
+ *  open      it can be tried now
+ *  locked    a step before it is not done
+ *  unknown   the server could not read this step, or the one that locks it
+ *  review    the last step only: Mesita is reading the request
+ *  rejected  the request only: Mesita did not approve the last one; the owner
+ *            can send another */
+export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
 export type OnboardSteps = {
-  stripe: StepStatus;
+  /** Accept the terms. */
   account: StepStatus;
-  line: StepStatus;
-  /** Mesita's reason on the last request, when `line` is "rejected". */
+  /** Connect Stripe. */
+  stripe: StepStatus;
+  /** Request your balance limit. */
+  request: StepStatus;
+  /** Mesita approves. */
+  approval: StepStatus;
+  /** Mesita's reason on the last request, when `request` is "rejected"; null
+   *  when none was written. */
   rejection: string | null;
-  /** The place holds an approved credit line: onboarding is finished. */
+  /** The place holds a live balance limit: onboarding is finished. */
   complete: boolean;
 };
 
@@ -59,40 +66,36 @@ function gated(own: boolean | null, before: boolean | null): StepStatus {
   return before === true ? "open" : before === null ? "unknown" : "locked";
 }
 
-/** The three steps, from the server's onboarding state. `lines` (the server's
- *  credit lines, business-payments-get) only says how an open step 3 reads:
- *  In review while a request waits, the reason after a rejection. */
+/** The four steps, from the server's onboarding state. `lines` (the place's
+ *  requests, business-payments-get) says where an unfinished request stands. */
 export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[]): OnboardSteps {
-  // The signature first, then Stripe (MESITA-7260).
   const account: StepStatus = o.credit_account_signed === true ? "done" : o.credit_account_signed === null ? "unknown" : "open";
   const stripe = gated(o.stripe_ready, o.credit_account_signed);
-  // The credit line needs both.
-  const before = o.stripe_ready === false || o.credit_account_signed === false
-    ? false
-    : o.stripe_ready === null || o.credit_account_signed === null
-      ? null
-      : true;
-  let line = gated(o.has_approved_line, before);
+  const complete = o.has_approved_line === true;
+  let request = gated(o.has_approved_line, o.credit_account_signed);
+  let approval: StepStatus = complete ? "done" : "locked";
   let rejection: string | null = null;
-  if (line === "open") {
-    const signed = lines.filter((l) => l.kind === "signed");
-    const latest = signed.slice().sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
-    if (lines.some((l) => l.state === "to_accept")) line = "accept";
-    else if (lines.some((l) => l.state === "pending")) line = "review";
-    else if (latest?.state === "rejected") {
-      line = "rejected";
-      rejection = latest.decision_note?.trim() || null;
+  // A request on record stands whatever the other steps say.
+  if (!complete && lines.some((l) => l.state === "approved")) request = approval = "done";
+  else if (!complete && lines.some((l) => l.state === "pending")) {
+    request = "done";
+    approval = "review";
+  } else if (request === "open") {
+    const reason = lastRejection(lines);
+    if (reason !== null) {
+      request = "rejected";
+      rejection = reason || null;
     }
   }
-  return { stripe, account, line, rejection, complete: o.has_approved_line === true };
+  return { account, stripe, request, approval, rejection, complete };
 }
 
 /** Whether the place is onboarded, so Payments shows its management view
- *  rather than the three onboarding steps (MESITA-5683, MESITA-6353, Genesis
- *  A1 point 33): not until the first credit line is approved (which needs a
- *  Stripe account that charges and the signed Commerce account first).
- *  ONE-WAY (MESITA-5865): a place that has ever held an approved line stays
- *  onboarded; a line ended since, or a Stripe account that stopped charging,
+ *  rather than the onboarding steps (MESITA-5683, MESITA-6353): not until the
+ *  first balance limit is live (accepted terms, Mesita's approval and a Stripe
+ *  account that charges).
+ *  ONE-WAY (MESITA-5865): a place that has ever held a live limit stays
+ *  onboarded; a limit that ended since, or a Stripe account that stopped charging,
  *  shows on the management view (the request button, the Connect Stripe
  *  dot), never as a way back to the steps. The one rule for the side menu,
  *  for Payments and for the money pages' lock (MESITA-7102: a place that loses

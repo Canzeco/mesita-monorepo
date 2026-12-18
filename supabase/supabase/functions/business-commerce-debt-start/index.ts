@@ -26,7 +26,7 @@ import { ownsPlace, requirePlaceAccess } from "../_shared/business/place-access.
 import { isUuid } from "../_shared/places/place-id.ts";
 import { debtRefusal, startDebtCheckout } from "../_shared/business/commerce-debt.ts";
 import { TERMINATE_OFF, terminateOn } from "../_shared/business/commerce-terminate.ts";
-import { questionnaireLanguage } from "../_shared/business/credit-questionnaire.ts";
+import { consoleLanguage } from "../_shared/business/console-language.ts";
 
 serveJson("business-commerce-debt-start", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -45,7 +45,7 @@ serveJson("business-commerce-debt-start", async (req) => {
     if (!(await ownsPlace(admin, user.id, placeId))) return debtRefusal("owner_only");
     return await startDebtCheckout(
       admin,
-      { placeId, accountId, returnUrl, lang: questionnaireLanguage(lang) },
+      { placeId, accountId, returnUrl, lang: consoleLanguage(lang) },
       { paidBy: "owner", payerId: user.id, email: user.email ?? null },
       "business-commerce-debt-start",
     );

@@ -146,12 +146,12 @@ select lives_ok(
   $$select pg_temp.request('00000000-0000-4000-8000-000000015409', true, 1000000, 18000000, now())$$,
   'the other mode has its own pending slot');
 
--- ━━━ Approve · reject · end ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ Approve · reject ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(pg_temp.decide((select id from l1), 'approve') ->> 'code', 'stripe_not_charging',
-  'approve re-checks that Stripe charges in the line''s mode');
+select is(pg_temp.decide((select id from l1), 'end', 'Any') ->> 'code', 'bad_request',
+  'MESITA-7407: a limit only grows, so there is no end');
 select is((select status from public.place_credit_lines where id = (select id from l1)), 'pending',
-  'a refused approve leaves the line pending');
+  'a refused decision leaves the line pending');
 
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015409', 'acct_test_5409', false, true);
@@ -238,11 +238,12 @@ select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409'), 280
 
 -- ━━━ End ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(pg_temp.decide((select id from l2), 'end') ->> 'code', 'note_required', 'end needs a note');
-select is(pg_temp.decide((select id from l2), 'end', 'Disputes') - 'line_id' - 'place_id',
-  jsonb_build_object('ok', true, 'limit_before_cents', 2800000, 'limit_after_cents', 1000000),
-  'end drops the limit at once');
-select is(pg_temp.decide((select id from l2), 'end', 'Again') ->> 'code', 'not_approved', 'an ended line stays ended');
+-- Only a termination ends a line (MESITA-7407); here the row is ended as it does.
+select is(pg_temp.decide((select id from l2), 'end', 'Disputes') ->> 'code', 'bad_request', 'nobody ends a live limit');
+update public.place_credit_lines set ended_at = now(), end_note = 'Terminated' where id = (select id from l2);
+select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409', false), 1000000::bigint,
+  'an ended line leaves the limit at once');
+select is(pg_temp.decide((select id from l2), 'approve') ->> 'code', 'not_pending', 'an ended line stays ended');
 select throws_ok(
   $$update public.place_credit_lines set local_cents = 1 where id = (select id from l1)$$,
   '23514', null, 'a line''s signed terms never change');

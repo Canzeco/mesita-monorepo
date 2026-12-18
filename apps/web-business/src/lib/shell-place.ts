@@ -35,7 +35,7 @@ let stripeReadyFor: string | null = null;
  *  layout served with the place list (`needsOnboarding`'s `served`). Never
  *  remembered across reloads. */
 const onboardedAnswer = new Map<string, boolean>();
-/** MESITA-5737: the open place's newest credit line decision nobody who runs
+/** MESITA-5737: the open place's newest balance limit decision nobody who runs
  *  the place has read yet, as the place layout read it (business-place-get's
  *  `credit_decision`): the menu draws a dot on the row whose page shows it.
  *  Set only by the place layout; never remembered across reloads. */
@@ -162,7 +162,7 @@ export function markStripeReady(id: string) {
 export function creditDecisionDot(placeId: string | null): string | null {
   const d = creditDecisionFor;
   if (!placeId || !d || d.placeId !== placeId || creditDecisionShown.has(d.lineId)) return null;
-  return d.decision === "approved" ? "Credit line approved" : "Credit line not approved";
+  return d.decision === "approved" ? "Balance limit approved" : "Balance limit not approved";
 }
 
 function setCreditDecision(next: typeof creditDecisionFor) {

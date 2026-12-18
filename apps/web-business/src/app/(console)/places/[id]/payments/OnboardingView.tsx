@@ -1,38 +1,29 @@
 "use client";
 
-// Payments' first view (MESITA-6353, Pato 2026-12-08: "a short, persuasive
-// sequence of steps built to get the owner through onboarding"): what a place
-// that is not onboarded sees on Payments, and nothing else. It replaced the
-// Onboard page (MESITA-5597), whose three steps it keeps.
-// THREE STEPS (MESITA-6736, in this order since MESITA-7260, Pato 2026-12-17:
-// "1. Sign the contract 2. Connect Stripe 3. Turn on Commerce"): a title, then
-//   1 Accept the terms     one box the owner scrolls through and accepts twice
-//                          (./AgreementRow). No identity check for now.
-//   2 Connect Stripe       openStripe (./StripeRow). Once Stripe charges, the
-//                          server opens the US$10,000 of credit the terms bring.
-//   3 Turn on Commerce     no button here: the open credit onboards the place
-//                          and Payments draws the Switches (./page).
+// Commerce's first view (MESITA-6353): what a place that is not onboarded sees,
+// and nothing else.
+// FOUR STEPS (MESITA-7407, Pato 2026-12-18), one card of rows:
+//   1 Accept the terms            always first; one box the owner scrolls
+//                                 through and accepts twice (./AgreementRow)
+//   2 Connect Stripe              openStripe (./StripeRow)
+//   3 Request your balance limit  one click (./CreditLineRequestDialog)
+//   4 Mesita approves             nothing to press: Mesita reads the request
+// 2 and 3 open together once the terms are accepted, in either order. The limit
+// goes live when Mesita approved it and Stripe takes payments, whichever is
+// last; the server does it, with no click.
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
-// business-place-get derives (`onboardSteps`), and the server repeats each
-// lock when the step is tried (MESITA-5577); its refusal is shown as it says
-// it. A step the server could not read is "unknown": it offers nothing.
-// After a signature the page asks the server again (router.refresh); it never
-// opens the next step by its own guess.
-// A REQUEST FROM BEFORE (a line asked for under the old steps) still reads In
-// review, then Accept. While it waits, the page reads the lines again when the owner comes
-// back to the tab and once a minute while it is in view; when a line is live
-// it calls router.refresh(), and Payments (./page) draws the management view in
-// place of this one, with no reload.
-// A FOURTH STEP (MESITA-7125), only while the Commerce account's terms ask for a
-// guarantor (none does today): "Your guarantor signs", between Stripe
-// and Commerce. It opens when the owner has signed, beside Mesita's
-// the credit opens once both have signed.
-// ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
-// MESITA-6730): each step is its circle, its title and one line; the step
-// asking for something now is tinted and carries the one button; a done step
-// wears a dark tick and says Done.
+// (`onboardSteps`), and the server repeats each lock when the step is tried
+// (MESITA-5577); its refusal is shown as it says it. A step the server could
+// not read is "unknown": it offers nothing.
+// While something waits on Mesita or the guarantor, the page reads again when
+// the owner comes back to the tab and once a minute in view; a live limit calls
+// router.refresh(), and the management view takes this one's place.
+// A FIFTH STEP (MESITA-7125), only while the terms ask for a guarantor (none
+// does today): "Your guarantor signs", after the terms.
+// Each step is its circle, its title and one line; a step asking for something
+// now is tinted and carries the one button; a done step wears a dark tick.
 // Explanations read in the owner's language (the `onboard` catalog keys);
-// product names, status words and buttons stay English (MESITA-5825).
+// titles, status words and buttons stay English (MESITA-5825).
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -45,10 +36,10 @@ import { QUIET } from "./rows";
 import { GuarantorDialogs, guarantorButton, guarantorSays, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, useAgreement } from "./AgreementRow";
 import { useCreditLines } from "./CreditLineRow";
-import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
-import { includedCredit, money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
+import { blockSentence, money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import type { Guarantor } from "@/lib/guarantor";
-import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
+import { onboardSteps, type OnboardingState, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { getPlacePayments, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
@@ -63,40 +54,15 @@ const BUTTON = cn(
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
 
 const STEPS = [
-  { key: "credits", title: "Accept the terms" },
-  { key: "stripe", title: "Connect Stripe" },
+  { key: "account", title: "Accept the terms" },
   { key: "guarantor", title: "Your guarantor signs" },
-  { key: "payments", title: "Turn on Commerce" },
+  { key: "stripe", title: "Connect Stripe" },
+  { key: "request", title: "Request your balance limit" },
+  { key: "approval", title: "Mesita approves" },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
-type Three = Record<StepKey, StepStatus>;
 
 const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
-
-/** The three steps from the server's four facts (`onboardSteps`). Step 1 is
- *  done once the terms are signed; with Stripe ready too, it is the credit
- *  line's own state, so a line that did not open has its button back here.
- *  Step 3 has nothing to do on this view (an open line swaps it for the
- *  Switches). */
-function threeSteps(steps: OnboardSteps, guarantor: Guarantor | null): Three {
-  const credits: StepStatus =
-    steps.line === "done" ? "done" : steps.account !== "done" ? steps.account : steps.stripe === "done" ? steps.line : "done";
-  return { stripe: steps.stripe, credits, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", payments: steps.complete ? "done" : "locked" };
-}
-
-/** The step that asks for something now: the first one not done, unless it
- *  is locked or unread (then nothing on the page is the owner's to do). */
-function currentStep(three: Three, signed: boolean): StepKey | null {
-  // While Mesita reviews, or with the owner's signature given and the credit
-  // waiting for it (MESITA-7239), the guarantor's signature is what is left.
-  if ((three.credits === "review" || three.credits === "accept" || (signed && three.stripe === "done")) && (three.guarantor === "open" || three.guarantor === "review")) return "guarantor";
-  for (const s of STEPS) {
-    const status = three[s.key];
-    if (status === "done") continue;
-    return status === "open" || status === "review" || status === "rejected" || status === "accept" ? s.key : null;
-  }
-  return null;
-}
 
 /** While a request waits on Mesita, ask again when the owner comes back to
  *  the tab, and once a minute while it is in view (MESITA-6353). */
@@ -127,7 +93,7 @@ export function OnboardingView({
   const [guarantor, setGuarantor] = useState<Guarantor | null>(initial.guarantor);
 
   async function refetch(): Promise<PlacePayments | null> {
-    const r = await attempt(getPlacePayments(placeId, language));
+    const r = await attempt(getPlacePayments(placeId));
     if (!r.ok) return null;
     setLines(r.data.credit_lines ?? []);
     setCatalog(r.data.credit_line_catalog);
@@ -137,9 +103,14 @@ export function OnboardingView({
   }
 
   const steps = onboardSteps(onboarding, lines);
-  const three = threeSteps(steps, guarantor);
+  const status: Record<StepKey, StepStatus> = {
+    account: steps.account,
+    guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done",
+    stripe: steps.stripe,
+    request: steps.request,
+    approval: steps.approval,
+  };
   const shown = STEPS.filter((s) => s.key !== "guarantor" || guarantor !== null);
-  const current = currentStep(three, contract.signed);
 
   async function stripe(act: StripeAct) {
     const asks = stripeAsks(account, act);
@@ -159,11 +130,11 @@ export function OnboardingView({
   }
 
   const live = lines.some((l) => l.state === "live");
-  const waiting = lines.some((l) => l.state === "pending") || guarantor?.state === "invited";
-  // THE SWITCH (MESITA-6353): Mesita approves in Admin, so the answer comes
-  // from elsewhere. While a request waits, read the lines again on focus and
-  // once a minute in view; a live line means the place is onboarded, and the
-  // server's next read of the page draws the management view.
+  const waiting = lines.some((l) => l.state === "pending" || l.state === "approved") || guarantor?.state === "invited";
+  // THE SWITCH (MESITA-6353): Mesita approves in Admin, so the answer comes from
+  // elsewhere. While something waits, read again on focus and once a minute in
+  // view; a live limit means the place is onboarded, and the server's next
+  // read of the page draws the management view.
   useEffect(() => {
     if (!waiting) return;
     const check = () => {
@@ -186,21 +157,12 @@ export function OnboardingView({
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
 
-  // The local amount is fixed the day the credit opens, so it is shown only
-  // when Stripe is ready and that day is today (MESITA-7260).
-  const included = includedCredit(catalog);
-  const brings = included && steps.stripe !== "done" ? { ...included, local: null } : included;
   const agreement = useAgreement({
     placeId,
     onError: setError,
     onSigned: (signed) => {
       setContract(signed);
-      void refetch().then((now) => {
-        // Signed with Stripe ready, and the line did not open: the same button
-        // opens it. Before Stripe, or with a guarantor still to sign, it waits.
-        const open = now?.credit_lines?.some((l) => l.state === "live") ?? true;
-        if (!open && now?.account.charges_enabled && !now.guarantor) setError(t("onboard.v5.creditsAgain"));
-      });
+      void refetch();
       router.refresh();
     },
     onUnknown: () => {
@@ -210,40 +172,55 @@ export function OnboardingView({
 
   // Each step's one line, by its state.
   const stripeCopy = accountCopy(account);
+  const asked = lines.find((l) => l.state === "pending" || l.state === "approved") ?? null;
+  const amount = asked?.usd_cents != null ? money(asked.usd_cents, "USD") : "";
+  const unread = t("onboard.unread");
   const say: Record<StepKey, string> = {
+    account: status.account === "done" ? t("onboard.termsDone") : status.account === "unknown" ? unread : t("onboard.termsOpen"),
+    guarantor: guarantor ? guarantorSays(guarantor, t, language) : "",
     stripe:
-      three.stripe === "done"
-        ? t("onboard.v5.stripeDone")
-        : three.stripe === "unknown"
-          ? t("onboard.stripe.unknown")
+      status.stripe === "done"
+        ? t("onboard.stripeDone")
+        : status.stripe === "unknown"
+          ? t("onboard.stripeUnread")
           : back === "return"
             ? t("onboard.stripeChecking")
-            : account.state === "none" || three.stripe === "locked"
-              ? t("onboard.v5.stripeOpen")
+            : account.state === "none" || status.stripe === "locked"
+              ? t("onboard.stripeOpen")
               : t(stripeCopy.line, { count: stripeCopy.count ?? 0 }),
-    credits:
-      three.credits === "done"
-        ? t("onboard.v5.creditsDone")
-        : three.credits === "accept"
-          ? t(canEdit ? "credit.row.toAccept" : "credit.row.toAcceptEditor", {
-            amount: flow.toAccept?.usd_cents != null ? money(flow.toAccept.usd_cents, "USD") : "",
-          })
-        : three.credits === "review"
-          ? t("onboard.v5.creditsReview")
-          : three.credits === "rejected"
+    request:
+      status.request === "done"
+        ? t("onboard.requestDone", { amount })
+        : status.request === "unknown"
+          ? unread
+          : status.request === "rejected"
             ? steps.rejection
-              ? t("credit.decisionReason", { reason: steps.rejection })
-              : t("credit.decisionNoReason")
-            : three.credits === "unknown"
-              ? t("onboard.line.unknown")
-              : brings?.local
-                ? t("onboard.v5.creditsOpenLocal", brings)
-                : t("onboard.v5.creditsOpen"),
-    guarantor: guarantor ? guarantorSays(guarantor, t, language) : "",
-    payments: t("onboard.v5.payOn"),
+              ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
+              : t("onboard.requestRejected")
+            : // The terms are accepted and the server would still refuse: say why.
+              status.request === "open" && canEdit && catalog?.blocked_by
+              ? (blockSentence(catalog.blocked_by, t) ?? t("onboard.requestOpen"))
+              : t("onboard.requestOpen"),
+    approval:
+      status.approval === "done"
+        ? t("onboard.approvalDone", { amount })
+        : status.approval === "review"
+          ? t("onboard.approvalReview")
+          : t("onboard.approvalLocked"),
   };
-  // The current step's one button.
+  // An open step's one button.
   const action: Record<StepKey, ReactNode> = {
+    account: (
+      <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
+        Read and accept
+      </button>
+    ),
+    guarantor:
+      guarantor && guarantorButton(guarantor) ? (
+        <button type="button" className={cn(BUTTON, guarantor.state === "invited" && QUIET)} disabled={!canEdit || link.busy} onClick={link.press}>
+          {guarantorButton(guarantor)}
+        </button>
+      ) : null,
     stripe: (
       <span className="flex flex-wrap items-center gap-3">
         {stripeCopy.second ? (
@@ -256,24 +233,12 @@ export function OnboardingView({
         </button>
       </span>
     ),
-    credits:
-      three.credits === "review" ? null : three.credits === "accept" ? (
-        // MESITA-6751: Mesita approved it; the owner's one recorded click makes it live.
-        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
-          {flow.busy === "accept" ? "Accepting…" : "Accept"}
-        </button>
-      ) : (
-        <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-          Read and accept
-        </button>
-      ),
-    guarantor:
-      guarantor && guarantorButton(guarantor) ? (
-        <button type="button" className={cn(BUTTON, guarantor.state === "invited" && QUIET)} disabled={!canEdit || link.busy} onClick={link.press}>
-          {guarantorButton(guarantor)}
-        </button>
-      ) : null,
-    payments: null,
+    request: (
+      <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
+        Request
+      </button>
+    ),
+    approval: null,
   };
 
   return (
@@ -290,15 +255,15 @@ export function OnboardingView({
         <ol className="divide-hairline border-hairline divide-y border-t">
           {shown.map(({ key, title }, i) => {
             const n = i + 1;
-            const status = three[key];
-            const done = status === "done";
-            const now = key === current;
+            const state = status[key];
+            const done = state === "done";
+            const now = state === "open" || state === "rejected" || state === "review";
             return (
               <li
                 key={key}
                 id={`onboard-step-${n}`}
                 data-onboard-step={n}
-                data-onboard-status={status}
+                data-onboard-status={state}
                 className={cn("flex scroll-mt-24 flex-wrap items-center gap-4 px-4 py-5 sm:px-6 sm:py-6", now && "bg-[#FCF5F8]")}
               >
                 <span
@@ -314,7 +279,7 @@ export function OnboardingView({
                   </h3>
                   <p className="text-muted-foreground mt-1 text-sm leading-normal">{say[key]}</p>
                 </div>
-                {done ? <StatusBox label="Done" color="green" /> : now || key === "guarantor" ? action[key] : null}
+                {done ? <StatusBox label="Done" color="green" /> : now ? action[key] : null}
               </li>
             );
           })}
@@ -322,16 +287,8 @@ export function OnboardingView({
       </PlainCard>
 
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} brings={brings} owes={null} flow={agreement} />
-      <AcceptCreditLineDialog
-        line={flow.toAccept}
-        catalog={catalog}
-        open={flow.accepting}
-        busy={flow.busy === "accept"}
-        error={flow.acceptError}
-        onConfirm={() => void flow.accept()}
-        onCancel={flow.cancelAccept}
-      />
+      <AgreementDialog contract={contract} currency={currency} owes={null} flow={agreement} />
+      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>
           {error}

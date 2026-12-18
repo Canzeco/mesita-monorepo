@@ -6,9 +6,7 @@
 // money switches the owner has on. Any manager may read; the owner and Mesita
 // staff may change (can_edit).
 //
-// Body: { place_id: uuid, lang?: "en" | "es-MX" }
-//   lang (MESITA-5955) is the console's language: credit_questionnaire's
-//   questions, hints and sales ranges read in it; English when absent.
+// Body: { place_id: uuid }
 // Response: { ok: true, can_edit, test_mode,
 //             account: { state: none|onboarding|ready|restricted, ... },
 //             settings: { loyalty_cards, cash_payments, pay_cards, voucher_200,
@@ -49,26 +47,16 @@
 //                          line oldest first, the live ones with seq, used
 //                          and remaining by the chain rule; null on a failed read
 //             credit_line_catalog: { currency, supported, fx, fx_error,
-//                          options: [{ usd_cents, local_cents }], fee, terms,
-//                          can_request, blocked_by, signer } — the request
-//                          box: today's rate, the catalog at it, Mesita's fee
-//                          range and the terms text; blocked_by: not_owner |
-//                          stripe_not_charging | needs_contract (the
-//                          Commerce account is not signed at the current
-//                          version, MESITA-5577) | currency_unsupported |
-//                          pending_exists | fx_unavailable | fx_stale | null,
-//                          the first missing step in the request's own order
-//             credit_questionnaire: { questions: Question[], last_answers:
-//                          { <question key>: answer } | null }  MESITA-5598:
-//                          the credit request questionnaire
-//                          (_shared/business/credit-questionnaire.ts, the one
-//                          place its list is edited), its monthly sales
-//                          ranges in the place's currency ("MX$…", "US$…",
-//                          MESITA-5651), and the answers of the
-//                          place's newest request that carried any, to
-//                          pre-fill the next one; last_answers is null with
-//                          none, on a failed read of the lines, and for a
-//                          reader who cannot edit
+//                          options: [{ usd_cents, local_cents, open,
+//                          needs_usd_cents, closed_code }], fee, terms,
+//                          can_request, blocked_by, signer } — the balance
+//                          limit box (MESITA-7407): each new total with what
+//                          it would be in the place's money today, Mesita's
+//                          fee range and the terms text; blocked_by:
+//                          not_owner | needs_contract | currency_unsupported |
+//                          pending_exists | approved_waiting |
+//                          fx_unavailable | fx_stale | null, the first missing
+//                          step in the request's own order
 //             instagram_url: the place profile's Instagram link, or null
 //             timezone: the place's IANA zone (placeZone, MESITA-5975), the
 //                          clock cash_due's times print in
@@ -94,7 +82,6 @@ import { canManage, requirePlaceAccess } from "../_shared/business/place-access.
 import { isUuid } from "../_shared/places/place-id.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 import { readPaymentsPage } from "../_shared/business/payments-page.ts";
-import { questionnaireLanguage } from "../_shared/business/credit-questionnaire.ts";
 
 serveJson("business-payments-get", async (req) => {
   const timer = startTimer("business-payments-get");
@@ -115,6 +102,5 @@ serveJson("business-payments-get", async (req) => {
   return await readPaymentsPage({ admin, user, timer }, {
     placeId,
     canEdit: canManage(access.role),
-    lang: questionnaireLanguage(bodyRes.body.lang),
   });
 });

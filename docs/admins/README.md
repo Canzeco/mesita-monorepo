@@ -1,6 +1,6 @@
 # Admins
 
-The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita's operators run the whole platform alone. An operator is a **super admin**: a Google account whose email is on the `super_admins` list. The console is for lists and live settings: it finds and refreshes places in bulk, approves credit lines, lists people, edits every live setting the server reads, and watches logs and vendor spend. It never shows a place's own pages; a place opens in Mesita Business (`apps/web-business`) at `/places/<id>/…`, where staff also get a private Admin tab.
+The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita's operators run the whole platform alone. An operator is a **super admin**: a Google account whose email is on the `super_admins` list. The console is for lists and live settings: it finds and refreshes places in bulk, approves balance limits, lists people, edits every live setting the server reads, and watches logs and vendor spend. It never shows a place's own pages; a place opens in Mesita Business (`apps/web-business`) at `/places/<id>/…`, where staff also get a private Admin tab.
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. A control that is saved but not read by any code says so beside itself ("Not wired"); one that the server obeys says "Enforced".
 
@@ -12,10 +12,10 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 - Database (`/manage-database`): the reset of the live backend. [Access and navigation](access-and-navigation.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
-- Consumers (`/consumers`): every guest account. [Activations and People](credit-lines-and-people.md)
-- Managers (`/managers`): everyone who runs a place on Mesita Business, one row per place. [Activations and People](credit-lines-and-people.md)
+- Consumers (`/consumers`): every guest account. [Approvals and People](credit-lines-and-people.md)
+- Managers (`/managers`): everyone who runs a place on Mesita Business, one row per place. [Approvals and People](credit-lines-and-people.md)
 - Places (`/manage-single`): every place Mesita holds; a name opens it in Mesita Business. [Places](places.md)
-- Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Activations and People](credit-lines-and-people.md)
+- Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Approvals and People](credit-lines-and-people.md)
 - Multiple Places (`/manage-multiple`): search Google, select every place on Mesita, and create, refresh, show, hide or archive places in bulk by Google Place ID. [Places](places.md)
 
 **Settings**
@@ -36,8 +36,8 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 **Revisions**
 
-- Verifications (`/verifications`): people waiting to be confirmed as running a place. [Activations and People](credit-lines-and-people.md)
-- Commerce (`/credit-lines`; the row read Credit Lines until MESITA-7364): approve, reject, end or grant credit lines; switch a place's sales off; close a place. [Activations and People](credit-lines-and-people.md)
+- Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
+- Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
 - Issues (`/issues`): two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
 

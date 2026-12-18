@@ -2,7 +2,7 @@
 
 // Objects › Commerces (MESITA-7368): one row per Commerce account, in the one
 // Objects table. A place that has had two reads twice. Read-only: acting on
-// one is on Revisions › Activations.
+// one is on Revisions › Approvals.
 
 import { CurrencyDollarIcon } from "@phosphor-icons/react";
 import { Chip } from "@/components/admin-ui";

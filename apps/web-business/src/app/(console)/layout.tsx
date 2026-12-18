@@ -5,6 +5,7 @@ import { BusinessShell } from "@/components/shell/BusinessShell";
 import { initialsOf } from "@/lib/initials";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { getConsoleLanguage } from "@/i18n/server";
+import { consoleTexts } from "@/i18n/server-texts";
 
 // The wall (MESITA-3103): a session, then one identity read for the frame.
 // Each place's data is still asked of the server per place.
@@ -23,7 +24,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     },
     identity,
     language,
-  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached(), getConsoleLanguage()]);
+    texts,
+  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached(), getConsoleLanguage(), consoleTexts()]);
   if (!user) redirect("/");
 
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
@@ -48,7 +50,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   // the public routes stay static; each new answer (a router.refresh) moves
   // the provider with no reload.
   return (
-    <I18nProvider answer={language}>
+    <I18nProvider answer={language} texts={texts}>
       <BusinessShell
         places={places}
         isSuperAdmin={isSuperAdmin}

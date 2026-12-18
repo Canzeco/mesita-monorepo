@@ -12,7 +12,7 @@
 | --- | --- |
 | Guests on the phone | The whole app, the pushes, and the iPhone's questions about the camera, location and photos |
 | Guests on mesita.ai | Home, a place's page, the Business page and the prices page |
-| Owners and teams | business.mesita.ai, the credit request's questions, and the emails about a credit line or an invite, when the place's money was Brazilian reais |
+| Owners and teams | business.mesita.ai, and the emails about a balance limit or an invite, when the place's money was Brazilian reais |
 | Waiters | The page that opens when they scan the guest's QR |
 
 The voice agents never had it. They speak Spanish and English.

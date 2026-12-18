@@ -6,12 +6,12 @@ The words every money screen and function uses, on the place's side and on the g
 
 A guest's credit at a place is the place's debt to that guest. It sits in the place's [Commerce account](../credit-lines/commerce-accounts.md), and every number on this page counts the open one only. Four numbers describe how much a place may still sell:
 
-- **Face value** is what a voucher puts on the guest's balance: price plus bonus. A MX$2,000 voucher with a +20% bonus has a face value of MX$2,400. Credit lines count face value, because the bonus is food the place owes too.
+- **Face value** is what a voucher puts on the guest's balance: price plus bonus. A MX$2,000 voucher with a +20% bonus has a face value of MX$2,400. The limit counts face value, because the bonus is food the place owes too.
 - **Outstanding** is what counts against the limit: the credit the place owes its guests now (open gift links included), plus purchases still being paid while their hold lasts. One function answers it, `wallet_place_outstanding`. A purchase still being paid counts for capacity but is not owed: the amount a closing place owes leaves it out.
-- **Limit** is the sum of the place's approved, not-ended credit lines (`place_credit_limit`, `place_credit_limit_info`). A place with no live line has a limit of 0 and sells nothing.
+- **Limit** is the place's [balance limit](../credit-lines/README.md): the sum of its live rows (`place_credit_limit`, `place_credit_limit_info`). A place with no live limit has a limit of 0 and sells nothing.
 - **Available** is limit minus outstanding, never below zero and never above the limit. The guest's Offers page shows it as one line naming the place ("Taquería Orinoco has MX$12,000 left to sell"), so it is never read as the guest's own credit.
 
-How the hold, the lines and the oldest-line-first rule work is [Credit lines › Capacity](../credit-lines/capacity.md). "Credit line" is always the place's word; "credits" is the guest's.
+How the hold, the lines and the oldest-line-first rule work is [Balance limit › Capacity](../credit-lines/capacity.md). "Balance limit" is the place's word; "credits" is the guest's.
 
 ## The guest's side
 

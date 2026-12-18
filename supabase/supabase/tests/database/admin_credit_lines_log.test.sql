@@ -136,7 +136,9 @@ select ok(
 
 -- ━━━ An ended line ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select pg_temp.decide((select id from l1), 'end', 'Paid off');
+update public.place_credit_lines set ended_at = now(), end_note = 'Paid off',
+       ended_by = (select id from auth.users where email = 'staff-5690@mesita.test')
+ where id = (select id from l1);
 
 select is(
   array[pg_temp.line((select id from l1)) ->> 'ended_by_email', pg_temp.line((select id from l1)) ->> 'end_note'],

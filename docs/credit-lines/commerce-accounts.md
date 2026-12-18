@@ -9,7 +9,7 @@ The life of one account is drawn in [Commerce account](../diagrams/commerce-acco
 | Box | What it holds |
 | --- | --- |
 | The place | Profile, photos, reviews, reservations, team, Premier, the switches, the one Stripe connection |
-| Its Commerce account | The signed terms and the guarantor's signature, the credit lines, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
+| Its Commerce account | The signed terms and the guarantor's signature, the balance limit, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
 
 The Stripe connection is one per place (`place_payment_accounts`), not one per Commerce account, because a place may keep the same Stripe account when it opens another Commerce account. The owner confirms it again each time.
 
@@ -19,7 +19,7 @@ Cash bills, reservations and everything else that moves no credit store no Comme
 
 `commerce_accounts` has one row per account: the place, its `number` (1, 2, 3 and so on), its `status`, when it opened and who opened it. A terminated account also keeps who ended it (`terminated_by`, `terminated_role`, `owner` or `staff`), when, why, the Stripe mode, the amount owed fixed at that moment (`owed_cents`, `owed_currency`) and when it was settled. Only Edge Functions read it: row level security is on with no policy.
 
-`status` is one of `open`, `payment_due`, `in_collection`, `clearing` and `settled`. Setting up, Active and Paused are not stored: they are read from Stripe, the signature and the credit lines, which already say so. `not_recovered_at` marks an account in collection whose money staff [could not recover](collection.md#when-the-money-cannot-be-recovered); the database clears it on any move out.
+`status` is one of `open`, `payment_due`, `in_collection`, `clearing` and `settled`. Setting up, Active and Paused are not stored: they are read from Stripe, the signature and the balance limit, which already say so. `not_recovered_at` marks an account in collection whose money staff [could not recover](collection.md#when-the-money-cannot-be-recovered); the database clears it on any move out.
 
 The database holds these rules, whoever writes:
 
@@ -64,11 +64,11 @@ A guest's balance, the place's outstanding, its limit, its live lines, its live 
 - **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
 - **Welcome is once per guest per place,** not per account: a new Commerce account is not a new restaurant.
 
-An old account is readable by staff: its lines stay under History on Admin › Activations. Every account of every place, open or ended, is one row of Admin › Objects › Commerces (`admin-commerces-list`), which only reads.
+An old account is readable by staff: its lines stay under History on Admin › Approvals. Every account of every place, open or ended, is one row of Admin › Objects › Commerces (`admin-commerces-list`), which only reads.
 
 ## Opening another account
 
-Staff open it, never the owner. On Admin › Revisions › Activations › All places, a place whose last account is Settled shows **Open a new account**, with a confirm and a required note. `admin-commerce-account-open` (super admins only) calls `commerce_account_open(place, admin, note)`, which takes the place's locks and refuses with a code:
+Staff open it, never the owner. On Admin › Revisions › Approvals › All places, a place whose last account is Settled shows **Open a new account**, with a confirm and a required note. `admin-commerce-account-open` (super admins only) calls `commerce_account_open(place, admin, note)`, which takes the place's locks and refuses with a code:
 
 | Code | Meaning |
 | --- | --- |
@@ -83,7 +83,7 @@ Staff open it, never the owner. On Admin › Revisions › Activations › All p
 Opening it turns Mesita's two switches (Vouchers and Pay Bill) back on, which the end had locked off. The new account starts empty:
 
 - **No signature.** The owner signs the Commerce account again ([Sign the Commerce account](sign-the-commerce-account.md)), and where the text asks for one, so does a [guarantor](the-guarantor.md).
-- **No credit line.** The first request is US$1,000 again, whatever the last account reached ([Request a credit line](request-a-credit-line.md)).
+- **No balance limit.** The owner asks again, from US$1,000 or US$10,000, whatever the last account reached ([Request a balance limit](request-a-credit-line.md)).
 - **No debt and no guests' credit.**
 - **Stripe waits for the owner.** Card payments stay off until the owner keeps the connected Stripe account or connects another, with the same step a new owner takes ([Connect Stripe](../stripe-connect/connect-stripe.md#a-new-owner)).
 

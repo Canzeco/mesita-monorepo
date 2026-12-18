@@ -45,7 +45,7 @@ serveJson("business-credit-line-seen", async (req) => {
   const r = await markDecisionsSeen(admin, placeId, paymentsLivemode(), lineId);
   if (!r.ok) {
     return r.code === "not_found"
-      ? creditLineError("not_found", "No such credit line")
+      ? creditLineError("not_found", "No such balance limit request")
       : creditLineError("not_pending", "That request has no decision yet", { status: "not_decided" });
   }
   console.log("[business-credit-line-seen]", JSON.stringify({ place_id: placeId, line_id: lineId, by: user.id, marked: r.marked }));

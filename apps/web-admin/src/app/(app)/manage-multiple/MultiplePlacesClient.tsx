@@ -19,7 +19,7 @@ import { searchPlacesByGoogleIds, type PlaceHit } from "./actions";
 import { ActionBar } from "./ActionBar";
 import type { BatchRow } from "./batch-throw";
 import { GoogleForm, type GoogleQuery } from "./GoogleForm";
-import { MAX_GOOGLE_PLACE_IDS, parseGooglePlaceIds } from "./google-place-ids";
+import { badPlaceIdEntries, MAX_GOOGLE_PLACE_IDS, parseGooglePlaceIds } from "./google-place-ids";
 import { googleRow, listCsv, pastedRow, placeWord, type ListRow } from "./list-rows";
 import { pageOf } from "./mesita-search-page";
 import { planRun, type CrenupAction } from "./pipeline";
@@ -29,6 +29,8 @@ import { useCatalog } from "./use-catalog";
 
 const NONE: ReadonlySet<string> = new Set();
 const TYPING_WAIT_MS = 400;
+/** Bad entries the notice names before it counts the rest. */
+const BAD_SHOWN = 5;
 
 /** The Mesita places behind these Google IDs, 250 a call. */
 async function readHits(ids: string[]): Promise<{ hits: PlaceHit[]; error: string | null }> {
@@ -115,6 +117,7 @@ export function MultiplePlacesClient() {
     [ids, found, known],
   );
   const view = pageOf(rows, page);
+  const bad = useMemo(() => badPlaceIdEntries(text), [text]);
 
   // One run takes 250 at most: the first 250 this action has not taken yet.
   const ranBy = (action: CrenupAction) => (ran?.action === action ? ran.keys : NONE);
@@ -327,6 +330,13 @@ export function MultiplePlacesClient() {
             onText={(more) => change(text ? `${text}\n${more}` : more)}
           />
           {lookError ? <Notice>{lookError}</Notice> : null}
+          {bad.length > 0 ? (
+            <Notice tone="warning">
+              Not a Google Place ID, left out: {bad.slice(0, BAD_SHOWN).join(", ")}
+              {bad.length > BAD_SHOWN ? ` and ${bad.length - BAD_SHOWN} more` : ""}.
+              {ids.length > 0 ? ` The other ${ids.length} still run.` : ""}
+            </Notice>
+          ) : null}
         </div>
 
         <div className="border-border -mx-6 mt-4 border-t">

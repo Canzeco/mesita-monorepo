@@ -1,6 +1,6 @@
-# Sign the Commerce account
+# Accept the terms
 
-An owner signs the place's [Commerce account](commerce-accounts.md) to open it, once per account, before connecting Stripe. Its terms are the credits agreement between the place and Mesita. They say that the credit guests buy at the place is the place's debt, that the account comes with US$10,000 of credit for that place, and that refunds and card disputes are carried by the place. In code and tables it keeps its older name, the Loyalty Cards contract.
+The owner accepts the terms of the place's [Commerce account](commerce-accounts.md) to open it, once per account, before anything else on Commerce. They are the agreement between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **They name no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -11,7 +11,7 @@ An owner signs the place's [Commerce account](commerce-accounts.md) to open it, 
 
 ### The full contract comes later (not built)
 
-Today the owner accepts short terms in the app, with no identity check (Pato, 2026-12-17: "for the moment don't use docusign"). The full contract replaces them later (MESITA-7243; its human steps are MESITA-7261). The order stays the same: sign, connect Stripe, turn on Commerce. Two things change:
+Today the owner accepts short terms in the app, with no identity check (Pato, 2026-12-17: "for the moment don't use docusign"). The full contract replaces them later (MESITA-7243; its human steps are MESITA-7261). The four steps stay the same. Two things change:
 
 - The country comes first, because it picks the contract: [Mexico](../credits/draft-contract-mexico.md), [United States](../credits/draft-contract-united-states.md) or [Canada](../credits/draft-contract-canada.md).
 - One person proves who they are, signs through Docusign and owes the debt. In today's terms the place owes it.
@@ -20,21 +20,11 @@ The country is where the restaurant is. The app fills it in from the address and
 
 **Versions.** Each contract has its own version, at the top of the file and in its first table, so the signed copy says which text it is (Pato, 2026-12-17). Every change to a contract's text adds one: 0.1, 0.2, and after 0.9 comes 0.10. A change to all three moves all three; a change to one moves only that one. Change both places in the same edit. Git keeps the older texts.
 
-The US$10,000 limit comes with the signature, the same for every place. It has no step or screen of its own. There is one level: nobody sells on a lighter contract with a smaller limit first.
-
-## What the signature brings
-
-One credit line of **US$10,000**, for this place only, live once the terms are signed **and** Stripe takes payments, whichever comes last; another branch signs its own account and gets its own. In a place that does not sell in US dollars the amount is converted once, at the European Central Bank's rate of the day the line opens, and never changes: at MX$18 a dollar, MX$180,000.
-
-- `place_credit_line_include` writes it, called by the sign door, and by the Commerce page's read (`business-payments-get`, `openWaitingLine`) for a place that signed before Stripe. It refuses with `stripe_not_charging` or `needs_contract` while either is missing. The size is in the function (`INCLUDED_LINE_USD_CENTS` names it for the screens); its terms are `included-2026-12`, which point at the agreement. It counts as accepted by the person who signed, never by whoever is reading the page.
-- **One per Commerce account and mode, for ever.** A second call answers the line on record. If Mesita ends it, signing again does not bring another.
-- **The signature never waits for the line.** With no rate that day (`fx_unavailable`, `fx_stale`) the terms are signed and the line waits: the next read of the Commerce page opens it, or the owner presses the same button, where the door answers `already_signed` and opens the line or says why not.
-- A new version signed by a place that has its line changes nothing about the line. A place signed before this text that has no included line gets it when it signs again.
-- Under a text that asks for a [guarantor](the-guarantor.md), the line waits until that person signs.
+The three drafts still write a US$10,000 limit into the text; the lawyer is told it moves out ([For the lawyer](../credits/for-the-lawyer.md)).
 
 ## The text
 
-- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; the one in force is `package-2026-12-3`, short terms in plain words that say the full contract comes later.
+- The text lives in the table `credit_account_terms`, one row per version: `version`, `text`, `sha256` (a CHECK ties it to the text), `created_at`, `created_by`, `requires_guarantor` and an identity `seq`. The current version is the row with the highest `seq`. The first row is `package-2026-12`; `package-2026-12-2` folded the credit line's terms into the agreement; `package-2026-12-3` was short terms in plain words; the one in force is `package-2026-12-4`, the same without any amount.
 - A signed text is legal record, so the table is frozen: the trigger `internal.credit_account_terms_frozen` refuses every update, delete and truncate. A new text is a new row.
 - RLS is on with no policy: only Edge Functions read it. The table survives an Admin database reset (it is a row in `admin_reset_preserve`).
 
@@ -48,9 +38,9 @@ The in-app signature is the signature. There is no Docusign in the app yet.
 
 ## A new owner
 
-A new owner is not a new Commerce account. The credit lines, and the credit guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
+A new owner is not a new Commerce account. The balance limit, and the balance guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.
 
-While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the lines and switches stay as they were.
+While the live signature is a former owner's, the place sells no credit: `wallet_open_purchase` refuses vouchers and bids, guests can't send it a bid, and `business-bid-accept` answers 409 `needs_agreement`. Credit guests already hold works, and the limit and switches stay as they were.
 
 The Commerce account row reads **New owner** and offers Sign. The dialog says how much credit guests hold at the place. Stripe is the new owner's own step, apart ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)). Signing ends the former owner's row (`end_reason` `new_owner:<version>`), keeps it as the record, and sales resume. The new owner never reads the former owner's email or signature. The database refuses a signature by anyone who is not the owner at that moment.
 

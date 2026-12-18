@@ -1,10 +1,9 @@
 import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr";
 
-// Revisions › Activations (MESITA-7381; Commerce until then, Credit Lines
-// before MESITA-7364): the activation requests owners send, approved,
-// rejected or ended here, and a credit line granted by hand. The route and
-// the stored names keep `credit-lines`.
-export const CREDIT_LINES_PARENT = { href: "/credit-lines", label: "Activations", Icon: HandCoinsIcon } as const;
+// Revisions › Approvals (MESITA-7407; Activations, Commerce and Credit Lines
+// before): the balance limits owners ask for, approved or rejected here. The
+// route and the stored names keep `credit-lines`.
+export const CREDIT_LINES_PARENT = { href: "/credit-lines", label: "Approvals", Icon: HandCoinsIcon } as const;
 
 /** "3 · oldest 2d", capped at 9+; null when nothing waits. */
 export function creditLinesBadge(count: number, oldestSignedAt: string | null, now = Date.now()): string | null {

@@ -156,7 +156,8 @@ const TWIN_FOLDER: Record<(typeof TWINS)[number], string> = {
 // lib/mesita-row.ts, components/place-detail/channel-stats.ts:
 //   the place screen's Reserve/Offers row, and header stats (MESITA-6357).
 // lib/bid-amounts.ts: the bid amounts by currency and the bonus rounding (MESITA-6773).
-const MOBILE_MODULES = ["components/place-detail/channel-stats.ts", "lib/anonymous-gate.ts", "lib/bid-amounts.ts", "lib/credits-help.ts", "lib/credits-row.ts", "lib/home-seen.ts", "lib/instagram-handle.ts", "lib/likes.ts", "lib/limit-reopen.ts", "lib/maps-link.ts", "lib/mesita-row.ts", "lib/offers.ts", "lib/phone-sign-in.ts", "lib/place-price.ts", "lib/place-states.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/test-band.ts", "lib/ticket-catalog.ts", "photo-url.ts", "place-to-detail.ts", "premier.ts"] as const;
+// lib/app-texts.ts: the texts the backend serves, over the catalogs (MESITA-7423).
+const MOBILE_MODULES = ["components/place-detail/channel-stats.ts", "lib/anonymous-gate.ts", "lib/app-texts.ts", "lib/bid-amounts.ts", "lib/credits-help.ts", "lib/credits-row.ts", "lib/home-seen.ts", "lib/instagram-handle.ts", "lib/likes.ts", "lib/limit-reopen.ts", "lib/maps-link.ts", "lib/mesita-row.ts", "lib/offers.ts", "lib/phone-sign-in.ts", "lib/place-price.ts", "lib/place-states.ts", "lib/reserve-times.ts", "lib/review-date.ts", "lib/test-band.ts", "lib/ticket-catalog.ts", "photo-url.ts", "place-to-detail.ts", "premier.ts"] as const;
 
 /** Package modules the Edge Functions run too: each one's source under
  *  PACKAGE_DIR and its copy under SOURCE_DIR. Such a module imports nothing:

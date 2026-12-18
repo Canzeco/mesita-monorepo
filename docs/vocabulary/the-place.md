@@ -2,7 +2,7 @@
 
 A **place** is one entity: the restaurant, café or bar, whole. Everything else hangs on it, and there is no organization, venue or project above or beside it. The data model and who edits each field are in [Places](../places/README.md).
 
-- **place** — the restaurant, whole: the page a guest reads, the row an operator opens. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Commerce account, the credit lines and the credit ledger all hang on the place; an owner with several places holds several places.
+- **place** — the restaurant, whole: the page a guest reads, the row an operator opens. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Commerce account, the balance limit and the credit ledger all hang on the place; an owner with several places holds several places.
 - **the place's tables** — five, strictly one-to-one on one UUID:
   - `places` — the place's own row: its lifecycle `status` (`building` · `active` · `paused` · `archived`; a new place is `building` until its first build ends, Disable writes `paused`, Delete writes `archived`), its `content_status` (`generating` · `ready` · `failed`), Google's `business_status`, and Mesita's words about it (name, hours, channels, photos, categories, tags, families, Presentation). The Edge Functions' JSON keeps the older field names `state` and `content_state`.
   - `place_google` (what Google says) · `place_foursquare` (what Foursquare says) · `place_enrichment` (what the Enricher measured: the embedding, `enriched_at`, the found flags) · `place_settings` (the owner's switches, and Mesita's overrides above them).

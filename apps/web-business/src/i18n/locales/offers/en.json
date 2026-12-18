@@ -6,9 +6,9 @@
   "creditWaiting": "Request waiting for Mesita",
   "needStripe": "Connect Stripe first",
   "needAgreement": "Sign the Commerce account first",
-  "pausedLimit": "Voucher sales stopped: guests hold {{amount}} of your credit. Sales resume as they spend it.",
-  "pausedLimitLink": "Request a credit line",
-  "pausedNoLine": "Voucher sales start once this place has a live credit line.",
+  "pausedLimit": "Voucher sales stopped: guests hold {{amount}}, your whole balance limit. Sales resume as they spend it.",
+  "pausedLimitLink": "Request a higher limit",
+  "pausedNoLine": "Voucher sales start once this place has a live balance limit.",
   "pausedNoLineLink": "See your Commerce account",
   "pausedMesita": "Mesita paused voucher sales for a moment. Held credit still works.",
   "pausedStripe": "Voucher sales are paused: Stripe isn't accepting charges. Held credit still works.",
@@ -55,6 +55,6 @@
   "explainBid": "The guest bids a price for a table and pays it up front, before they arrive. You receive it at once, after Mesita's fee. Stripe's card fee is yours.",
   "explainBidNoFee": "The guest bids a price for a table and pays it up front, before they arrive. You receive all of it at once, less Stripe's card fee. Mesita's fee is not charged yet.",
   "feeFree": "Free",
-  "setupTitle": "Three steps, then your payments switch on.",
+  "setupTitle": "Four steps to start selling.",
   "lockedBody": "Finish the steps in Account, then choose here what guests can pay you."
 }

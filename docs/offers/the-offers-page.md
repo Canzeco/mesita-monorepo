@@ -26,7 +26,7 @@ The gate underneath is `moneyState` (`_shared/wallet/money-state.ts`, byte-ident
 | `off` | No voucher is switched on here: the owner's switches are off, Accept Stripe Payments is off, or Mesita's override is on. |
 | `stripe` | A voucher is on, but the place's Stripe account cannot charge in the server's payments mode. |
 | `paused` | Mesita's buying pause (`money_config.buying_paused`) is on for every place. |
-| `no_line` | The place has no approved, live credit line: it cannot issue credit yet. |
+| `no_line` | The place has no live balance limit: it cannot issue credit yet. |
 | `limit` | The cheapest voucher on sale no longer fits the place's available credit. |
 
 The room step is `roomPause` in `_shared/wallet/credit-room.ts`, which decides only `no_line` and `limit`. A room the server could not read is unknown and still sells: the page offers, and the buy door re-checks (409 `place_cap`).
@@ -40,7 +40,7 @@ A voucher the guest cannot buy is still drawn, greyed, with one label (`offerLoc
 - **Paused for now**: Mesita's buying pause, or Stripe not charging.
 - **Not at this place yet**: the place cannot sell at all (`no_line`, or nothing read).
 
-A place that cannot sell (no credit line, no Stripe account, or no read) sells nothing in lists either: the phone's Buy Credits list keeps its two buttons grey and blocked, **Not available** (Pato, MESITA-7394), and a place card has no Buy Credits button. A place that sells shows a green Buy Credits button, and its card previews one voucher's bonus as a "Prepay +N%" pill: the first voucher on sale in Admin › Prices' preview order, Big before Small by default.
+A place that cannot sell (no balance limit, no Stripe account, or no read) sells nothing in lists either: the phone's Buy Credits list keeps its two buttons grey and blocked, **Not available** (Pato, MESITA-7394), and a place card has no Buy Credits button. A place that sells shows a green Buy Credits button, and its card previews one voucher's bonus as a "Prepay +N%" pill: the first voucher on sale in Admin › Prices' preview order, Big before Small by default.
 
 ## The phone's Offers page
 

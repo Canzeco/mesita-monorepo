@@ -1,6 +1,6 @@
 "use server";
 
-// Places › Credit lines (MESITA-5409). Types mirror
+// Revisions › Approvals (MESITA-5409, MESITA-7407). Types mirror
 // supabase/functions/_shared/business/credit-lines.ts and admin_credit_lines.
 
 import { efInvoke } from "@/lib/supabase-ef";
@@ -9,7 +9,10 @@ export type AdminCreditLine = {
   id: string;
   place_id: string;
   place_name: string;
+  /** The new total asked for; null on a granted one. */
   usd_cents: number | null;
+  /** The limit it grows from, in US cents; 0 on a first request. */
+  raises_from_usd_cents?: number;
   currency: string;
   local_cents: number;
   fx_rate: string | null;
@@ -34,18 +37,13 @@ export type AdminCreditLine = {
   sales_30d_cents: number;
   refunds_90d: number;
   disputes_90d: number;
-  /** MESITA-5598: the request's questionnaire as it was asked and answered,
-   *  frozen with the signed terms; null on a line sent without one. */
-  questionnaire: CreditLineAnswer[] | null;
   /** MESITA-5690: who decided the line (approved, rejected, granted or
    *  withdrew it) and who ended it; null when the account is gone or the line
    *  was decided before anyone was stored. */
   decided_by_email?: string | null;
   ended_by_email?: string | null;
-  /** MESITA-6751: when the owner accepted the approved line (live from then);
-   *  null while it waits; absent from an older server. */
+  /** When it went live; null while it waits for Stripe. */
   accepted_at?: string | null;
-  accepted_by_email?: string | null;
   /** MESITA-5690: the line's row in place_credit_line_chain; null on a line
    *  that is not live (pending, rejected, withdrawn, ended). */
   used_cents?: number | null;
@@ -86,10 +84,6 @@ type GuarantorEvidence = {
 
 /** MESITA-7123: a place's Commerce account, as stored. */
 export type CommerceAccountStatus = "open" | "payment_due" | "in_collection" | "clearing" | "settled";
-
-/** One stored answer (`StoredAnswer` in _shared/business/credit-questionnaire.ts):
- *  the question's label as it was asked, the value, and the value as read. */
-type CreditLineAnswer = { key: string; label: string; value: string | number | boolean; display: string };
 
 export type AdminCreditPlace = {
   place_id: string;
@@ -222,13 +216,15 @@ export async function listCreditLines(): Promise<Result<CreditLinesData>> {
 
 type LimitMove = { limit_before_cents: number; limit_after_cents: number };
 
+/** Approves or rejects a pending request. `live`: the limit is live now;
+ *  false while it waits for the place's Stripe account. */
 export async function decideCreditLine(
   lineId: string,
-  action: "approve" | "reject" | "end",
+  action: "approve" | "reject",
   note: string | null,
-): Promise<Result<LimitMove>> {
-  const r = await efInvoke<LimitMove>("admin-credit-line-decide", { line_id: lineId, action, note });
-  return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
+): Promise<Result<{ live: boolean }>> {
+  const r = await efInvoke<{ live?: boolean }>("admin-credit-line-decide", { line_id: lineId, action, note });
+  return r.ok ? { ok: true, live: r.data.live === true } : { ok: false, error: r.error, code: r.code };
 }
 
 /**
@@ -276,7 +272,7 @@ export async function reopenPlace(placeId: string, note: string): Promise<Result
  * Opens the place's next Commerce account (MESITA-7123) through
  * admin-commerce-account-open: a note required; refused unless the last one is
  * settled (not_settled) and Google says the place is operating
- * (not_operating). It starts empty; the owner confirms Stripe and signs again.
+ * (not_operating). It starts empty; the owner accepts the terms and asks for a limit again.
  */
 export async function openCommerceAccount(placeId: string, note: string): Promise<Result<{ number: number }>> {
   const r = await efInvoke<{ number: number }>("admin-commerce-account-open", { place_id: placeId, note });

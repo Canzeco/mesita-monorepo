@@ -1,41 +1,38 @@
 // Supabase Edge Function — admin-credit-line-decide
 //
-// MESITA-5409: Admin › Manage › Credit lines. Approve or reject a pending
-// line, or end an approved one, under the row lock (admin_decide_credit_line).
-// Approve re-checks that the place's Stripe account charges in the line's
-// mode and that the place's currency is the line's. MESITA-6751: an approved
-// line is live only once the owner accepts it (business-credit-line-accept),
-// which fixes its local amount at that day's rate; until then it adds
-// nothing, and End withdraws an approval the owner never accepted. Reject needs a note, the reason the place reads
-// (MESITA-5550). End needs a note; the limit drops at once and new sales
-// above it are refused (credit already sold stays honoured). super_admins only.
+// MESITA-5409, MESITA-7407: Admin › Revisions › Approvals. Approve or reject a
+// pending balance limit request, under the row lock (admin_decide_credit_line).
+// Approving needs no Stripe: the limit goes live here when Stripe already
+// takes payments, else as soon as it does (_shared/business/credit-line-go-live.ts),
+// at that day's rate. Reject needs a note, the reason the place reads
+// (MESITA-5550); the limit the place already has stays. Nobody ends a limit:
+// it only grows until the Commerce account is terminated. super_admins only.
 //
-// Approve and reject then email the owner (MESITA-6621,
-// _shared/admin/credit-line-notify.ts): dormant until EMAIL_API_KEY and
-// EMAIL_FROM are set, and a failed send never changes the answer below.
+// Both then email the owner (MESITA-6621, _shared/admin/credit-line-notify.ts):
+// dormant until EMAIL_API_KEY and EMAIL_FROM are set, and a failed send never
+// changes the answer below.
 //
-// Body: { line_id, action: "approve" | "reject" | "end", note?: string (≤ 500;
-//   required for reject and end) }
-// Response: { ok: true, limit_before_cents, limit_after_cents }
+// Body: { line_id, action: "approve" | "reject", note?: string (≤ 500;
+//   required for reject) }
+// Response: { ok: true, live }   (live: the limit is live now)
 // Errors: bad_request 400 · not_found 404 · not_pending 409 (status) ·
-//   not_approved 409 (status) · currency_mismatch 409 · stripe_not_charging
-//   409 · commerce_account_terminated 409 · needs_guarantor 409 (approve) · note_required 400
+//   currency_mismatch 409 · commerce_account_terminated 409 ·
+//   needs_guarantor 409 (approve) · note_required 400
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { COMMERCE_ACCOUNT_TERMINATED, type CreditLineErrorCode, creditLineError, NEEDS_GUARANTOR } from "../_shared/business/credit-lines.ts";
+import { putApprovedLimitLive } from "../_shared/business/credit-line-go-live.ts";
 import { notifyCreditLineDecision } from "../_shared/admin/credit-line-notify.ts";
 
-const ACTIONS = new Set(["approve", "reject", "end"]);
+const ACTIONS = new Set(["approve", "reject"]);
 const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
-  bad_request: "action must be approve, reject or end, and a note at most 500 characters",
-  not_found: "No such credit line",
+  bad_request: "action must be approve or reject, and a note at most 500 characters",
+  not_found: "No such request",
   not_pending: "Only a pending request can be approved or rejected",
-  not_approved: "Only a live credit line can be ended",
-  currency_mismatch: "The place's currency is no longer the line's",
-  stripe_not_charging: "The place's Stripe account does not charge in this mode",
+  currency_mismatch: "The place's currency is no longer the request's",
   commerce_account_terminated: COMMERCE_ACCOUNT_TERMINATED,
   needs_guarantor: NEEDS_GUARANTOR,
 };
@@ -56,13 +53,20 @@ serveJson("admin-credit-line-decide", async (req) => {
   const res = (data ?? {}) as { ok?: boolean; code?: CreditLineErrorCode; [k: string]: unknown };
   if (!res.ok) {
     if (res.code === "note_required") {
-      return creditLineError("note_required", action === "reject" ? "Write a note saying why the request is rejected" : "Write a note saying why the line ends");
+      return creditLineError("note_required", "Write a note saying why the request is rejected");
     }
     const code = res.code && MESSAGES[res.code] ? res.code : "bad_request";
     const { ok: _ok, code: _code, ...extra } = res;
     return creditLineError(code, MESSAGES[code]!, extra);
   }
-  console.log("[admin-credit-line-decide]", JSON.stringify({ line_id: lineId, action, by: ctx.user.id, before: res.limit_before_cents, after: res.limit_after_cents }));
-  if (action !== "end") await notifyCreditLineDecision(ctx.admin, lineId).catch(() => undefined);
-  return json({ ok: true, limit_before_cents: res.limit_before_cents, limit_after_cents: res.limit_after_cents });
+  console.log("[admin-credit-line-decide]", JSON.stringify({ line_id: lineId, action, by: ctx.user.id }));
+  // The approval has landed whatever happens next: a limit that could not go
+  // live here does on account.updated or on the next Commerce page read.
+  const live = action === "approve" && typeof res.place_id === "string" &&
+    await putApprovedLimitLive(ctx.admin, res.place_id).catch((err) => {
+      console.error("[admin-credit-line-decide]", err instanceof Error ? err.message : String(err));
+      return false;
+    });
+  await notifyCreditLineDecision(ctx.admin, lineId).catch(() => undefined);
+  return json({ ok: true, live });
 });

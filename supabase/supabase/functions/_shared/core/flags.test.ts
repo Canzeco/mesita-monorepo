@@ -15,7 +15,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     business_language: false,
     claim_calls_live: false,
     commerce_terminate: false,
-    credit_requests: false,
     genesis_partners: false,
     genesis_premier_plans: false,
     global_payouts: false,
@@ -64,7 +63,7 @@ Deno.test("a saved flag reads on at the next request, with nothing cached", asyn
   assertEquals(await flagOn(admin, "claim_calls_live"), false);
   stored = { claim_calls_live: true };
   assertEquals(await flagOn(admin, "claim_calls_live"), true);
-  assertEquals(await flagOn(admin, "credit_requests"), false);
+  assertEquals(await flagOn(admin, "global_payouts"), false);
   stored = {};
   assertEquals(await flagOn(admin, "claim_calls_live"), false);
 });
