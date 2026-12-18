@@ -5,7 +5,7 @@
 // MESITA-7137: "there are a ton of cities … fewer"; it had 56): change both
 // this list and apps/mobile/shared/src/features/discovery/cities.ts. A fixed
 // list of city centres: picking one flies the map there and the map loads
-// that area as any move does. No counts: nothing here asks the backend.
+// that area as any move does. Mexico first (Pato, MESITA-7403). No counts: nothing here asks the backend.
 
 export type City = {
   id: string;
@@ -72,6 +72,16 @@ export const CONTINENTS: Continent[] = [
     labelKey: "guest.search.cities.na",
     countries: [
       {
+        id: "mx",
+        labelKey: "guest.search.cities.mx",
+        color: "#2e7d4f",
+        cities: [
+          { id: "cdmx", name: "Ciudad de México", lat: 19.4326, lng: -99.1332, radiusKm: 30 },
+          { id: "monterrey", name: "Monterrey", lat: 25.6866, lng: -100.3161 },
+          { id: "guadalajara", name: "Guadalajara", lat: 20.6597, lng: -103.3496 },
+        ],
+      },
+      {
         id: "us",
         labelKey: "guest.search.cities.us",
         color: "#2f5fb3",
@@ -90,16 +100,6 @@ export const CONTINENTS: Continent[] = [
         color: "#c0392b",
         cities: [
           { id: "toronto", name: "Toronto", lat: 43.6532, lng: -79.3832 },
-        ],
-      },
-      {
-        id: "mx",
-        labelKey: "guest.search.cities.mx",
-        color: "#2e7d4f",
-        cities: [
-          { id: "cdmx", name: "Ciudad de México", lat: 19.4326, lng: -99.1332, radiusKm: 30 },
-          { id: "monterrey", name: "Monterrey", lat: 25.6866, lng: -100.3161 },
-          { id: "guadalajara", name: "Guadalajara", lat: 20.6597, lng: -103.3496 },
         ],
       },
     ],

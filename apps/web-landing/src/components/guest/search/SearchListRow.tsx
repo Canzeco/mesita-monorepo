@@ -32,8 +32,8 @@ export function searchFactLine(place: Place): string | null {
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
 // - Google's reviews, Instagram's and Facebook's followers on one light line
 //   (SocialNumbers). A number we don't have is a dash beside a grey logo;
-// - Reserve · Discounts +X%, 36px (SearchRowButtons `big`).
-// The bottom half needs 148px, so a card of 298px or more fits it all.
+// - Reserve · Discounts +X%, 40px (SearchRowButtons `big`).
+// The bottom half needs 168px, so a card of 338px or more fits it all.
 // All but the buttons is one link that selects the place and opens it; the
 // buttons never do. The selected place's card wears an ink ring.
 
@@ -41,10 +41,10 @@ export function searchFactLine(place: Place): string | null {
 export const CARD = "@container bg-card flex aspect-square flex-col overflow-hidden rounded-[20px] border border-[#ebebeb]";
 /** The photo, edge to edge: half the card. */
 export const PHOTO_H = "h-[50cqw] shrink-0";
-/** Under the photo: 12px at the sides. */
-export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3 py-2.5";
-/** The buttons, 12px from the card's sides. */
-export const CARD_FOOT = "shrink-0 px-3 pb-2.5";
+/** Under the photo: 14px at the sides. */
+export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3.5 py-3";
+/** The buttons, 14px from the card's sides. */
+export const CARD_FOOT = "shrink-0 px-3.5 pb-3";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
@@ -70,7 +70,7 @@ function SocialNumbers({ place }: { place: Place }) {
     },
   ];
   return (
-    <span className="flex h-[18px] items-center justify-between gap-2 text-[13px] leading-[18px]" data-row-social>
+    <span className="flex h-5 items-center justify-between gap-2 text-sm leading-5" data-row-social>
       {items.map((item) => (
         <span key={item.name} className="flex min-w-0 items-center gap-1.5">
           <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
@@ -118,7 +118,7 @@ export function SearchListRow({
       >
         <span className={cn("bg-muted relative block overflow-hidden", PHOTO_H)}>
           {photo ? (
-            <SizedImage src={photo} size="card" alt="" fill sizes="340px" className="object-cover object-[center_30%]" />
+            <SizedImage src={photo} size="card" alt="" fill sizes="400px" className="object-cover object-[center_30%]" />
           ) : (
             <span
               aria-hidden
@@ -132,14 +132,14 @@ export function SearchListRow({
           )}
         </span>
         <span className={CARD_BODY}>
-          <span className={cn(CARD_LINES, "text-muted-foreground text-[13px] leading-[18px]")}>
-            <span className="text-foreground truncate text-base leading-5 font-bold tracking-[-0.01em]">
+          <span className={cn(CARD_LINES, "text-muted-foreground text-sm leading-5")}>
+            <span className="text-foreground truncate text-lg leading-[22px] font-bold tracking-[-0.01em]">
               {place.name}
             </span>
-            <span className="h-[18px] truncate" data-row-facts>
+            <span className="h-5 truncate" data-row-facts>
               {what}
             </span>
-            <span className="h-[18px] truncate" data-row-open>
+            <span className="h-5 truncate" data-row-open>
               {open ? (
                 <>
                   <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>

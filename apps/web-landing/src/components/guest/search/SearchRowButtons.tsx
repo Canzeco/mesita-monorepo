@@ -50,8 +50,8 @@ function searchRowOffers(place: Place): {
   };
 }
 
-/** The places column's size (MESITA-6711). */
-const BIG = "gap-1.5 text-[13px]";
+/** The places column's size, 40px (MESITA-6711, MESITA-7403). */
+const BIG = "h-10 gap-1.5 text-sm";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 /** The icon: 14px, 16 in the places column. */
@@ -111,7 +111,7 @@ export function SearchRowButtonsSkeleton({
   return (
     <div className={cn("grid grid-cols-2", GAP, className)} aria-hidden>
       {[0, 1].map((i) => (
-        <Skeleton key={i} className="h-9 rounded-[10px]" />
+        <Skeleton key={i} className="h-10 rounded-[10px]" />
       ))}
     </div>
   );

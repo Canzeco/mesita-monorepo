@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { Trans } from "react-i18next";
 
@@ -12,16 +12,16 @@ import { CARD, CARD_BODY, CARD_FOOT, CARD_LINES, PHOTO_H, SearchListRow } from "
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
-// a 340px column at the map's right, light grey. A count line first, "48
-// places on the map": what the view loaded, never a total (the answer is
+// a 400px column at the map's right, light grey. The count first, "48
+// places on the map" in a white box of its own (MESITA-7403): what the view loaded, never a total (the answer is
 // capped by the operator, MESITA-6431). Then the places as cards
 // (SearchListRow), 16px apart; the selected pin's card is ringed; the
 // column never scrolls by itself (MESITA-6801). An area with none says so in one muted line. The last
 // row always asks for the place that isn't here (AddYours, MESITA-7113), as
 // the phone app's results do. The phone's web keeps the carousel.
 
-/** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
-const COUNT_LINE = "text-muted-foreground px-1 pt-5 pb-3 text-sm leading-5";
+/** The count's box, 48px, one of the column's white cards (Pato, MESITA-7403). */
+const COUNT_BOX = "bg-card text-muted-foreground my-4 flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] border border-[#ebebeb] px-4 text-[15px] leading-5";
 
 /** "Your place isn't on Mesita? Add it": opens the Add page (MESITA-7174). */
 function AddYours() {
@@ -69,9 +69,9 @@ export function SearchListPanel({
     >
       {firstLoad ? (
         <>
-          {/* The count line's own height while it loads, so nothing shifts. */}
-          <div aria-hidden className={cn(COUNT_LINE, "flex items-center")}>
-            <Skeleton className="h-3.5 w-32 rounded bg-white/60" />
+          {/* The count's own box while it loads, so nothing shifts. */}
+          <div aria-hidden className={COUNT_BOX}>
+            <Skeleton className="h-3.5 w-40 rounded" />
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
@@ -79,11 +79,11 @@ export function SearchListPanel({
                 <Skeleton className={cn("rounded-none", PHOTO_H)} />
                 <span className={CARD_BODY}>
                   <span className={CARD_LINES}>
-                    <span className="flex h-5 items-center"><Skeleton className="h-4 w-3/5 rounded" /></span>
-                    <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-1/2 rounded" /></span>
-                    <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-2/5 rounded" /></span>
+                    <span className="flex h-[22px] items-center"><Skeleton className="h-4 w-3/5 rounded" /></span>
+                    <span className="flex h-5 items-center"><Skeleton className="h-3 w-1/2 rounded" /></span>
+                    <span className="flex h-5 items-center"><Skeleton className="h-3 w-2/5 rounded" /></span>
                   </span>
-                  <span className="flex h-[18px] items-center"><Skeleton className="h-3 w-full rounded" /></span>
+                  <span className="flex h-5 items-center"><Skeleton className="h-3 w-full rounded" /></span>
                 </span>
                 <SearchRowButtonsSkeleton className={CARD_FOOT} />
               </li>
@@ -103,14 +103,17 @@ export function SearchListPanel({
         )
       ) : (
         <>
-          <p className={COUNT_LINE} data-search-count>
-            <Trans
-              t={t}
-              i18nKey="guest.search.onMap"
-              count={places.length}
-              values={{ count: places.length }}
-              components={{ b: <b className="text-foreground font-bold" /> }}
-            />
+          <p className={COUNT_BOX} data-search-count>
+            <MapPin className="text-foreground size-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
+            <span>
+              <Trans
+                t={t}
+                i18nKey="guest.search.onMap"
+                count={places.length}
+                values={{ count: places.length }}
+                components={{ b: <b className="text-foreground font-bold" /> }}
+              />
+            </span>
           </p>
           <ul
             role="list"
