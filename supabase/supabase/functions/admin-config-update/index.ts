@@ -2,13 +2,13 @@
 //
 // THE admin config write: the sections registered in
 // _shared/admin/config-sections.ts (discovery, enricher, reservations,
-// notifications, money, checkout_copy, edition), one door (MESITA-1724):
+// money, checkout_copy, edition), one door (MESITA-1724):
 //
 //   POST { section: "<key>", expectedUpdatedAt, … }
 //
 // The rest of the body is the section's own payload: `{ config }` for the
 // whole-blob sections, the flat knobs for `enricher`, per-key merges for
-// `notifications`, `money`, `checkout_copy` and `edition`. Every save carries the `updatedAt` the
+// `money`, `checkout_copy` and `edition`. Every save carries the `updatedAt` the
 // page loaded as `expectedUpdatedAt`; a missing or stale one is 409
 // (`config_conflict`). The response is the section's own success shape.
 //

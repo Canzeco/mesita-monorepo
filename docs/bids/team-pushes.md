@@ -23,7 +23,7 @@ The title is the place's name where there is one; an expiry has none. When the b
 
 **Who sends it.** Accepted: the credit's settler, at once. Card declined: `business-bid-accept`, at once, when its own close failed the bid. Everything else, and any of these that missed: the minute cron `cron-bid-pushes`, for the `bid_ended` rows of the last 10 minutes still unsent (`wallet_bid_guest_pushes_due`). A phone that registers later is caught up from Me › Notifications (`bidEndedCatchUp`, `creditArrivedCatchUp`).
 
-**The switch.** The console's `bid_guest` turns them all off, the won bid's credit push included ([Admin notifications](../admins/money-and-notifications.md)); it is on by default. The rows show in Me › Notifications either way.
+**The switch.** The server's `bid_guest` switch turns them all off, the won bid's credit push included ([The switches](../notifications/switches.md)); it is on, and no page edits it. The rows show in Me › Notifications either way.
 
 **A tap.** The push's `data` is `{ kind: "bid_ended", bid_id }`, or the credit's `{ kind: "credit_arrived", place_name, bid_id }`: never an amount. On the phone `tappedPushPath` opens the bid's ticket, `/tickets/bid?id=<bid>`, and so does the row in Me › Notifications.
 

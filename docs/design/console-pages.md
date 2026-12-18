@@ -4,7 +4,7 @@ Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`,
 
 ## Admin
 
-Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settings, Revisions, Activity, Analysis and Database, with Account at the foot. A feature flag has no page: it changes by a migration on `app_config.feature_flags`.
+Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settings, Revisions, Activity and Analysis, with Account at the foot. A feature flag has no page: it changes by a migration on `app_config.feature_flags`.
 
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
@@ -26,8 +26,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
 | `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
-| `/manage-database` | Reset (Database) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
-| `/notifications` | Notifications (Settings) | `(app)/notifications` | page | The push switches |
+| `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
 | `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits |
 | `/logs` | Logs (Activity) | `(app)/logs` | page | What needs a person, then the activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Two tabs: sales and money issues, refunds |

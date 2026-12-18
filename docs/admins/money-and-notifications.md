@@ -1,6 +1,6 @@
 # Money and Notifications settings
 
-Two settings sections the server reads on every call, with no cache: the **money** switches, edited on Settings › Prices, and the **notifications** switches (which events send a push), edited on Settings › Notifications. A saved value is obeyed from the next request. This page describes both sections and the console cards that edit them.
+The **money** switches are a settings section the server reads on every call, with no cache, edited on Settings › Prices. A saved value is obeyed from the next request. The push switches have no admin page (MESITA-7367); they are at the end of this page.
 
 ## Money
 
@@ -42,29 +42,6 @@ Every control is marked Enforced. The ranges beside each number are the server's
 
 ## Notifications
 
-Which events send a push to a guest's phone, one on/off switch per event type. The switches decide only the push on iOS and Android; Me › Notifications in the app still lists every event. How notifications and pushes work as a whole is in [Notifications](../notifications/README.md).
+The admin console has no Notifications page (Pato, 2026-12-18, MESITA-7367): a guest will set their own notifications in the guest app's settings, and a place's team has no app in the MVP, so there is nothing for staff to set. The `notifications` section of `admin-config-get` and `admin-config-update` left with the page.
 
-### The event types
-
-The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase/functions/_shared/notifications/policy.ts`. All are on by default.
-
-- Voucher bought: principal credited (`voucher_principal_credited`)
-- Bonus credited (`bonus_credited`)
-- Bill payment completed (`bill_payment_completed`)
-- Reservation made (`reservation_made`)
-- Reservation finished: confirmed, declined, expired, cancelled by the place (`reservation_finished`)
-- Reservation needs the guest's answer: counter-offer, change proposed (`reservation_needs_answer`)
-
-Four more events exist on the server and are not listed on the page, because each belongs to a feature that is built and switched off, so its switch decides nothing today (MESITA-7318): `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts`. The server keeps each one and its default (on); `OFF_FEATURE_EVENTS` in `notifications/switches.ts` names them, and an event comes back to the page by leaving that set. What each covers is in [Push switches](../notifications/switches.md).
-
-### How the switches are read
-
-The switches live in one column, `app_config.notifications_config` (event type → true or false). A missing key, a value that is not true or false, or a failed read all fall back to the default. The one reader is `pushAllowed(admin, eventType)`, called by the push sender before every push with no cache, so a saved switch decides the next push. A switch that is off sends nothing, but the Me › Notifications row is still written.
-
-A push to a place's team needs two switches: the event's switch here and the member's own switch in Mesita Business (`place_members.notify`, read through `teamSwitchesFrom` in `_shared/business/team-push.ts`).
-
-### The section and the page
-
-The console reads and writes the `notifications` section of `admin-config-get` and `admin-config-update` (`_shared/admin/config-section-notifications.ts`). The read answers every switch plus `known`: each event type's name, words and default, so the page draws its list from the server. A save sends only the switches it changes and must carry `expectedUpdatedAt`; with none, or after anyone saved since, it answers 409 `config_conflict`. A value that is not true or false, or an unknown event type, answers 400.
-
-**Settings › Notifications** (`/notifications`) shows one row per event type, in the server's order: the name, one line saying when it fires (`WHEN_IT_FIRES` in `apps/web-admin/src/app/(app)/notifications/switches.ts`; an event it does not know has no line), and a switch. The card is marked Enforced once ("The push sender asks these before every push."). The header says the switches control push on iOS and Android only. A flip saves only that switch, and the switch moves only once the server answers with what it saved. A 409 leaves the screen as it was and says to reload; a failed load disables every switch.
+The server still asks one switch per event type before every push (`pushAllowed` in `supabase/supabase/functions/_shared/notifications/policy.ts`), read from `app_config.notifications_config`. The column is empty, so every event reads its default, on. [The switches](../notifications/switches.md) lists the event types.

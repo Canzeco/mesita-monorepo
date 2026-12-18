@@ -12,9 +12,9 @@
 // writes the Me › Notifications row first and asks pushAllowed only before it
 // reaches for the phone.
 //
-// The admin console flips the switches through the `notifications` section of
-// admin-config-update (_shared/admin/config-section-notifications.ts).
-// Nothing is cached, so a saved switch decides the next push.
+// No page edits the switches (MESITA-7367: the admin Notifications page is
+// gone; a guest's own switches will live in the guest app), so every event
+// reads its default unless the column is set by hand.
 //
 // Adding an event type: one entry in PUSH_EVENTS with its default.
 
@@ -84,12 +84,7 @@ export const PUSH_EVENTS = {
 
 export type PushEventType = keyof typeof PUSH_EVENTS;
 
-export const PUSH_EVENT_TYPES = Object.keys(PUSH_EVENTS) as PushEventType[];
-
-/** Whether a name is an event type with a switch of its own. */
-export function isPushEventType(name: string): name is PushEventType {
-  return Object.hasOwn(PUSH_EVENTS, name);
-}
+const PUSH_EVENT_TYPES = Object.keys(PUSH_EVENTS) as PushEventType[];
 
 export type PushSwitches = Record<PushEventType, boolean>;
 

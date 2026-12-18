@@ -19,7 +19,6 @@ import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
-import { NOTIFICATIONS_PARENT } from "@/app/(app)/notifications/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
@@ -52,11 +51,10 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The rail (MESITA-7364, Pato, 2026-12-18), with Account at the foot
+// The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account at the foot
 // (MESITA-3261): Objects is what staff look up, Settings every page where
 // something is set, Revisions what waits for an answer, Activity what
-// happened, Analysis what it costs and whether the vendors answer, and
-// Database alone, because it is the dangerous one.
+// happened, Analysis what it costs and whether the vendors answer.
 // THE PAGE SET IS CODE-DEFINED: these arrays are the SoT, never mirror them
 // into a doc, a comment or a skill file (MESITA-1225).
 
@@ -69,6 +67,8 @@ export const OBJECTS_NAV: NavItem[] = [
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
+  // Last, "for the moment" (Pato, 2026-12-18, MESITA-7367): the reset and its jobs.
+  DB_PARENT,
 ];
 
 // Settings: Places is one row for four pages (families/nav.ts), then a
@@ -79,7 +79,6 @@ export const SETTINGS_NAV: NavItem[] = [
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
   PAYMENTS_PARENT,
-  NOTIFICATIONS_PARENT,
   SECURITY_PARENT,
 ];
 
@@ -95,8 +94,6 @@ export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, TICKETS_PARENT, MANAGE_RESE
 // Analysis: what a place and a call cost, and Ping, which probes the vendors.
 export const ANALYSIS_NAV: NavItem[] = [COST_PARENT, BILLING_TEST_PARENT];
 
-export const DATABASE_NAV: NavItem[] = [{ ...DB_PARENT, label: "Reset" }];
-
 const SIDEBAR_SECTIONS: {
   id: string;
   label: string;
@@ -107,7 +104,6 @@ const SIDEBAR_SECTIONS: {
   { id: "revisions", label: "Revisions", items: REVISIONS_NAV },
   { id: "activity", label: "Activity", items: ACTIVITY_NAV },
   { id: "analysis", label: "Analysis", items: ANALYSIS_NAV },
-  { id: "database", label: "Database", items: DATABASE_NAV },
 ];
 
 /** "Mesita Admin" in the frame: Outfit, as Business and the consumer app draw
