@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import type { TFunction } from "i18next";
 import { flagOn } from "@/lib/identity";
 import { createConsoleI18n } from "./config";
+import { consoleTexts } from "./server-texts";
 import { acceptLanguageTags, browserLanguage, type ConsoleLanguageAnswer, LANGUAGE_COOKIE, readChoice } from "./languages";
 
 // Read only under the (console) layout and its pages (MESITA-5898): it reads
@@ -25,6 +26,6 @@ export const getConsoleLanguage = cache(async (): Promise<ConsoleLanguageAnswer>
  *  language: the same catalogs the client provider reads, so a server page
  *  and its client children say the same sentence. */
 export const getServerT = cache(async (): Promise<TFunction> => {
-  const { language } = await getConsoleLanguage();
+  const [{ language }] = await Promise.all([getConsoleLanguage(), consoleTexts()]);
   return createConsoleI18n(language).t;
 });

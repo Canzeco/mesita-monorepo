@@ -1,6 +1,7 @@
 import { Outfit } from "next/font/google";
 import { SignIn } from "@/components/auth/SignIn";
 import { PublicI18n } from "@/i18n/I18nProvider";
+import { consoleTexts } from "@/i18n/server-texts";
 
 // The Business app's front door: the sign-in, no landing (MESITA-6857, Pato
 // 2026-12-13: "business.mesita.ai should not have landing. its a direct sign
@@ -19,16 +20,19 @@ import { PublicI18n } from "@/i18n/I18nProvider";
 // cannot carry it.
 //
 // STATIC (MESITA-5898): no cookie, header or search param is read on the
-// server here, so the page is built once. The words render in English and
+// server here. The page is built again at most once a minute, with the
+// texts an admin changed (MESITA-7424). The words render in English and
 // PublicI18n switches them to the choice saved on this browser.
 //
 // The word "Mesita" in Outfit, as the console's rail and the consumer app
 // write it.
 const display = Outfit({ subsets: ["latin"], weight: ["700"] });
 
-export default function SignInPage() {
+export const revalidate = 60;
+
+export default async function SignInPage() {
   return (
-    <PublicI18n>
+    <PublicI18n texts={await consoleTexts()}>
       <SignIn display={display.className} />
     </PublicI18n>
   );
