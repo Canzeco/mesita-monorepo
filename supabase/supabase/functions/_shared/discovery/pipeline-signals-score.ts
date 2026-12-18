@@ -12,12 +12,12 @@ import {
 
 // ── Discovery ranking v2 (MESITA-4454): one formula, two lanes, three modes ──
 //
-//   Score     = Premier boost × Popularity × Proximity × Payments × Timing
+//   Score     = Premier boost × Popularity × Proximity × Commerce × Timing
 //   Popularity = Google popularity × Foursquare boost
 //   Google popularity = (((1 − w) × stars × reviews + w × growthBase) × stars^(StarsExp − 1)) ^ GoogleExp
 //   Foursquare boost = 1 + raw ^ exponent   (missing or 0 raw → 1×; exponent 0 → 2×)
 //   Proximity = 1 ÷ (1 + (distance ÷ HalfDistance) ^ DistanceExp)   (Map: none)
-//   Payments = (1 + payment points) ^ PaymentsExp;  Timing = max(0.01, Rush) ^ TimingExp
+//   Commerce = (1 + commerce points) ^ CommerceExp;  Timing = max(0.01, Rush) ^ TimingExp
 //   premierFactor = 1 with no plan, `params.mix.premierMultiplier` (default 2)
 //   for Premier, at least 3 for an old Max (premierFactorOf, premier/boost.ts);
 //   premierBoost = premierFactor ^ PremierExp
@@ -57,7 +57,7 @@ export const GOOGLE_EXP_MIN = 0;
 export const GOOGLE_EXP_MAX = 1;
 export const PREMIER_EXP_MIN = 0;
 export const PREMIER_EXP_MAX = 2;
-/** Payments exponent (MESITA-5030; the stored key stays `offersExp`). 0 means
+/** Commerce exponent (MESITA-5030; Payments exponent until MESITA-7373; the stored key stays `offersExp`). 0 means
  *  the multiplier is 1. Up to 10 since MESITA-6911 (Pato: "very strong"). */
 export const OFFERS_EXP_MIN = 0;
 export const OFFERS_EXP_MAX = 10;
@@ -105,7 +105,7 @@ export type Recipe = {
   /** Applied to raw Foursquare popularity (0–1): the boost is 1 + raw^this, up to 2×. */
   foursquareExponent: number;
   premierExp: number;
-  /** The Payments exponent: 0 means Payments is 1. Above 0, (1 + payment
+  /** The Commerce exponent: 0 means Commerce is 1. Above 0, (1 + commerce
    *  points) raised to this. */
   offersExp: number;
   /** Timing exponent (MESITA-5250): score × max(0.01, Rush)^this. 0 = off.
@@ -161,17 +161,18 @@ export function premierBoost(premierFactor: number, premierExp: number): number 
   return Math.pow(f, e);
 }
 
-/** PAYMENT POINTS (MESITA-6911), 0 to 3: one point for each thing the place
- *  sells. The Small voucher on, the Big voucher on, Bids on. Nothing else
- *  counts. The caller decides what "on" means (a voucher really on sale; bids
- *  switched on at a place that can charge, with the launch flag on). SQL twin:
- *  `public.place_payment_points`. */
-export function paymentPoints(sells: { small: boolean; big: boolean; bids: boolean }): number {
-  return (sells.small ? 1 : 0) + (sells.big ? 1 : 0) + (sells.bids ? 1 : 0);
+/** COMMERCE POINTS (MESITA-7373; MESITA-6911 before it), 0 to 4: one point for
+ *  each thing the place offers. Pay Bill on, the Small voucher on, the Big
+ *  voucher on, Bids on. Nothing else counts. The caller decides what "on"
+ *  means (a bill can be opened there; a voucher really on sale; bids switched
+ *  on at a place that can charge, with the launch flag on). SQL twin:
+ *  `public.place_commerce_points`. */
+export function commercePoints(offers: { payBill: boolean; small: boolean; big: boolean; bids: boolean }): number {
+  return (offers.payBill ? 1 : 0) + (offers.small ? 1 : 0) + (offers.big ? 1 : 0) + (offers.bids ? 1 : 0);
 }
 
-/** Payments = (1 + payment points) ^ Payments exponent (MESITA-6911). A
- *  place that sells nothing reads 1, never 0, so it keeps a score; exponent 0
+/** Commerce = (1 + commerce points) ^ Commerce exponent (MESITA-6911). A
+ *  place that offers nothing reads 1, never 0, so it keeps a score; exponent 0
  *  is 1 for every place. The stored key and the name keep "offers". */
 export function offersMultiplier(points: number | null | undefined, offersExp: number): number {
   const e = Number.isFinite(offersExp) && offersExp > 0 ? offersExp : 0;
@@ -180,7 +181,7 @@ export function offersMultiplier(points: number | null | undefined, offersExp: n
   return Math.pow(1 + p, e);
 }
 
-/** THE PAYMENT LANES' SCORE (MESITA-6911): Premier × Payments × Proximity,
+/** THE PAYMENT LANES' SCORE (MESITA-6911): Premier × Commerce × Proximity,
  *  for Buy Credits Inorganic and Pay Bill Inorganic. Google, Stars,
  *  Foursquare and Timing play no part. `distanceKm` null with an anchor is a
  *  place with no coordinates (Proximity 0); with no anchor Proximity
@@ -235,7 +236,7 @@ export function recipeScore(
     rating?: number | null;
     reviewCount?: number | null;
     foursquarePopularity?: number | null;
-    /** Payment points, 0-3: Small, Big, Bids (paymentPoints; SQL place_payment_points). Absent counts as 0. */
+    /** Commerce points, 0-4: Pay Bill, Small, Big, Bids (commercePoints; SQL place_commerce_points). Absent counts as 0. */
     offerPoints?: number | null;
     /** Rush now (MESITA-5421; local-time.ts availability); null or
      *  absent = no hours, read as closed. */

@@ -112,7 +112,7 @@ export function ClosuresTab() {
         </div>
       </SectionCard>
 
-      <SectionCard icon={<DoorIcon aria-hidden />} title="Closed places" subtitle="Hidden from guests, selling nothing. One that ever signed a Credit Account stays closed: it can't be deleted.">
+      <SectionCard icon={<DoorIcon aria-hidden />} title="Closed places" subtitle="Hidden from guests, selling nothing. One that ever signed its Commerce account stays closed: it can't be deleted.">
         <div>
           {closed.length === 0 ? <EmptyState>No closed places.</EmptyState> : (
             <ul className="divide-border flex flex-col divide-y">

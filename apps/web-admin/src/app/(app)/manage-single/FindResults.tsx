@@ -1,25 +1,19 @@
 "use client";
 
-// Single Place › Find › the one results table. A row per place. The first
-// column says whether Mesita holds it or it is Google only — the first fact
-// to read. Then the states (Premier is a tier: Off · Premier · Max), then
-// Views · Likes, then, on a word, Google Text Search's rank. 50 rows a page;
-// no group header over the states.
+// Single Place › Find › the one results table. A row per place: the place,
+// the one state it is in (Not on Mesita when only Google has it), what it
+// has, Views · Likes, then, on a word, Google Text Search's rank. The same
+// State and Has Multiple Places prints (MESITA-7372); the six yes/no Profile
+// States and the six Place States columns left. 50 rows a page.
 // Reviews stay off this table. The action sits at the row end.
 // Drawn once both have settled, so no row ever moves under the cursor.
 //
-// From 640px, On and Place stay pinned while the state columns scroll.
-// Under that, On hides and the same pill sits in the Place cell: a second
-// 9rem pin plus Place at 60vw would fill the phone. The rank folds into
-// one line beneath the address.
+// Place stays pinned while the other columns scroll. The rank folds into
+// one line beneath the address on a phone.
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { PlaceStateHeads } from "@/app/(app)/manage-multiple/PlaceStateCells";
-import { PLACE_STATE_ROWS } from "@mesita/place-profile/lib/place-states";
-import { GENERAL_STATE_FACTS } from "@/lib/state-vocabulary";
 import {
-  Chip,
   EmptyState,
   Table,
   TBody,
@@ -37,16 +31,12 @@ import {
 import { ActionCell, type RowNote } from "./FindActionCell";
 import { Pager } from "./FindPager";
 import { ProfileCells, QUICK_STATS } from "./FindProfileCells";
-import { HeldCell, NameCell, PhoneSources, SourceCell } from "./FindRowCells";
-import { isClosed } from "@/app/(app)/manage-multiple/mesita-search-facts";
+import { NameCell, PhoneSources, SourceCell } from "./FindRowCells";
 import {
   FIND_TABLE_FRAME,
   GROUP_EDGE,
-  PIN_HELD_CELL,
-  PIN_HELD_HEAD,
   PIN_PLACE_CELL,
   PIN_PLACE_HEAD,
-  STATE_HEAD,
 } from "./find-table-classes";
 
 const rowNameId = (i: number) => `find-row-name-${i}`;
@@ -113,9 +103,8 @@ export function FindResults({
   const shown = rows.slice(first, first + FIND_PAGE_ROWS);
   const failed = new Set(result.failed);
   const ranks = variant === "search";
-  const colSpan =
-    3 + GENERAL_STATE_FACTS.length + 1 + PLACE_STATE_ROWS.length + QUICK_STATS.length +
-    (ranks ? WORD_RANK_COLUMNS.length : 0);
+  // Place, State, Has, the action.
+  const colSpan = 4 + QUICK_STATS.length + (ranks ? WORD_RANK_COLUMNS.length : 0);
 
   if (rows.length === 0) {
     const allFailed = ranks && WORD_RANK_COLUMNS.every((s) => failed.has(s.key));
@@ -153,21 +142,11 @@ export function FindResults({
           </caption>
           <THead>
             <Tr>
-              <Th scope="col" className={PIN_HELD_HEAD}>
-                On
-              </Th>
               <Th scope="col" className={PIN_PLACE_HEAD}>
                 Place
               </Th>
-              {GENERAL_STATE_FACTS.map((f) => (
-                <Fragment key={f.key}>
-                  <Th scope="col">{f.label}</Th>
-                  {f.key === "enriched" ? <Th scope="col">Premier</Th> : null}
-                </Fragment>
-              ))}
-              {/* Place States (docs/places/place-states.md, MESITA-3595): what the business
-                  decides, the same six Business › Admin prints. */}
-              <PlaceStateHeads className={STATE_HEAD} edgeClassName={GROUP_EDGE} />
+              <Th scope="col">State</Th>
+              <Th scope="col">Has</Th>
               {QUICK_STATS.map((q, i) => (
                 <Th key={q.key} scope="col" numeric className={i === 0 ? GROUP_EDGE : undefined}>
                   {q.label}
@@ -198,13 +177,7 @@ export function FindResults({
           <TBody>
             {shown.map((row, i) => (
               <Tr key={row.key}>
-                <Td className={PIN_HELD_CELL}>
-                  <HeldCell row={row} />
-                </Td>
                 <Th scope="row" className={`max-w-[60vw] sm:max-w-[280px] ${PIN_PLACE_CELL}`}>
-                  <span className="mb-1 inline-flex sm:hidden">
-                    <HeldCell row={row} />
-                  </span>
                   <NameCell
                     row={row}
                     id={rowNameId(first + i)}
@@ -212,12 +185,6 @@ export function FindResults({
                     onOpen={onOpen}
                     onOpenGoogle={onOpenGoogle}
                   />
-                  {/* Mesita's own Closed stamp (MESITA-7325), as on Multiple Places. */}
-                  {row.placeHit && isClosed(row.placeHit) === true ? (
-                    <Chip tone="danger" className="mt-1 font-normal">
-                      Closed
-                    </Chip>
-                  ) : null}
                   {row.address ? (
                     <span className="text-muted-foreground block truncate type-label font-normal">
                       {row.address}

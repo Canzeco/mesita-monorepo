@@ -4,7 +4,7 @@
 //                 Building · Pulsing (Google active) · Rebuilding · Built ·
 //                 Disabled · Deleted (GENERAL_STATE_FACTS), then Premier.
 //   PLACE STATES  What the business decides (docs/places/place-states.md): Owned ·
-//                 Stripe Account · Reservations · Credit Account · Pay Bill ·
+//                 Stripe Account · Reservations · Commerce · Pay Bill ·
 //                 Vouchers. Words and calculation are
 //                 @mesita/place-profile's place-states.ts, shared with
 //                 Business › Admin (MESITA-3595).

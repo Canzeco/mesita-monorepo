@@ -35,8 +35,8 @@ const USES: readonly [string, string][] = [
   ["Chat", "Places Organic, inside its 15 km circle. No Inorganic lane, no shuffle."],
   ["The place screen's score", "Places Organic"],
   ["Search map and a picked city", "Map and City Organic + Map and City Inorganic with no distance in the score, over the map's ring or a picked city's circle (MESITA-6912). A family chip only filters."],
-  ["Buy Credits", "Buy Credits Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
-  ["Pay Bill", "Pay Bill Inorganic: Premier × Payments × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
+  ["Buy Credits", "Buy Credits Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
+  ["Pay Bill", "Pay Bill Inorganic: Premier × Commerce × Proximity, after the places you hold credit at. Its Batch size is how many places one load brings."],
   ["Home › Social", "The newest events (Latest events shown), at a point by Recency × Proximity with no radius, in a picked city inside its circle and newest first (MESITA-6938). Its numbers are in the Social card's Feed ranking."],
 ];
 
@@ -49,12 +49,12 @@ const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <Formula>
-          Score = Premier × Google × Foursquare × Payments × Timing × Proximity
+          Score = Premier × Google × Foursquare × Commerce × Timing × Proximity
         </Formula>
         <p>
           Each lane multiplies these, with its own numbers from the Lanes box. A place with no reviews or no
           stars scores 0 and ranks last; it is never hidden. Buy Credits and Pay Bill use a shorter score,
-          Premier × Payments × Proximity: the places where the guest already holds credit come first, and
+          Premier × Commerce × Proximity: the places where the guest already holds credit come first, and
           the score orders the rest. Google, Stars, Foursquare and Timing play no part there.
         </p>
       </>
@@ -84,13 +84,13 @@ const RANKING_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What do Payments do to the score?",
+    q: "What does Commerce do to the score?",
     a: (
       <p>
-        Payments = (1 + payment points) ^ Payments exponent. A place earns one point for each thing it sells:
-        the Small voucher, the Big voucher and Bids, so 0 to 3. Bids count only while Bids are switched on for
-        guests. Exponent 0 means × 1, and a place that sells nothing is always × 1. Home and the Map stay at 0.
-        Buy Credits and Pay Bill read it: the higher the exponent, the more a place that sells more leads.
+        Commerce = (1 + commerce points) ^ Commerce exponent. A place earns one point for each thing it offers:
+        Pay Bill, the Small voucher, the Big voucher and Bids, so 0 to 4. Bids count only while Bids are switched
+        on for guests. Exponent 0 means × 1, and a place that offers nothing is always × 1. Home and the Map stay
+        at 0. Buy Credits and Pay Bill read it: the higher the exponent, the more a place that offers more leads.
       </p>
     ),
   },

@@ -160,7 +160,7 @@ export function MoneyConfigCard({
           <div className="flex flex-col gap-3">
             <SwitchRow
               label="Pause buying"
-              hint="On: no voucher can be bought at any place, and the offers leave every list. Credit already bought still pays bills."
+              hint="On: no voucher can be bought at any place, and vouchers leave every list. Credit already bought still pays bills."
               state={<KnobState kind="enforced" reason="A voucher buy answers paused." />}
               checked={cfg.buying_paused}
               pending={pending}
@@ -226,8 +226,8 @@ export function MoneyConfigCard({
             title={pauseChange === true ? "Pause buying at every place?" : pauseChange === false ? "Resume buying at every place?" : "Turn express pay off?"}
             body={
               <ul className="flex flex-col gap-1 text-sm" data-money-confirm>
-                {pauseChange === true ? <li>No voucher can be bought at any place, and the offers leave every list. Credit already bought still pays bills.</li> : null}
-                {pauseChange === false ? <li>Vouchers can be bought again at every place that sells them, and the offers return to the lists.</li> : null}
+                {pauseChange === true ? <li>No voucher can be bought at any place, and vouchers leave every list. Credit already bought still pays bills.</li> : null}
+                {pauseChange === false ? <li>Vouchers can be bought again at every place that sells them, and vouchers return to the lists.</li> : null}
                 {walletsOff ? <li>Checkout offers no express wallet at any place: Apple Pay and Google Pay are both off.</li> : null}
               </ul>
             }

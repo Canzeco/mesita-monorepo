@@ -96,7 +96,7 @@ select is(
       'premier1', 2,
       'premier2', 3)) -> 'ids'),
   'ADEFBC',
-  'Payments exponent 1 and no payment points is (1 + 0)^1 = 1 for every place, so the order does not move (MESITA-6911)');
+  'Commerce exponent 1 and no commerce points is (1 + 0)^1 = 1 for every place, so the order does not move (MESITA-6911)');
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

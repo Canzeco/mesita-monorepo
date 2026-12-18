@@ -1,20 +1,14 @@
 "use client";
 
-// Single Place › Find › a row's own cells: On (Mesita or Google only), the
-// name, Google's rank, and the rank folded for a phone.
+// Single Place › Find › a row's own cells: the name, Google's rank, and the
+// rank folded for a phone.
 
 import { ExternalLink } from "lucide-react";
-import { Button, Chip, FOCUS_RING_CLASS } from "@/components/admin-ui";
+import { Button, FOCUS_RING_CLASS } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { WORD_RANK_COLUMNS, type FindRow } from "./find-results";
 import { googleMapsPlaceHref } from "./single-place-lookup";
-
-/** First column. Green when Mesita holds the place; muted when it is
- *  Google only. Google is not a failure, so it is not rose. */
-export function HeldCell({ row }: { row: FindRow }) {
-  return row.held ? <Chip tone="success">Mesita</Chip> : <Chip>Google only</Chip>;
-}
 
 /** A name that is a button, not a link (no id yet, or Create on open):
  *  the kit's quiet button, pulled back to the column's edge. */

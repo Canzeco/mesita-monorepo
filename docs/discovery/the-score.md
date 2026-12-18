@@ -1,32 +1,33 @@
 # The score
 
-Home and the Map order places by one product of six multipliers, the same formula in every lane; only the lane's exponents differ. The Buy Credits and Pay Bill lists use three of the six. This page gives the formula, then the three parts not covered in [Signals and the Premier factor](signals.md): Payments, Timing and review growth. It ends with where the Foursquare number comes from and how an operator reads one place's score.
+Home and the Map order places by one product of six multipliers, the same formula in every lane; only the lane's exponents differ. The Buy Credits and Pay Bill lists use three of the six. This page gives the formula, then the three parts not covered in [Signals and the Premier factor](signals.md): Commerce, Timing and review growth. It ends with where the Foursquare number comes from and how an operator reads one place's score.
 
-**Score = Premier × Google × Foursquare × Payments × Timing × Proximity**
+**Score = Premier × Google × Foursquare × Commerce × Timing × Proximity**
 
 | Part | Formula | Where it is defined |
 |---|---|---|
 | Premier | premierFactor^Premier exponent | [Signals](signals.md#the-premier-factor) |
 | Google | the Google mix, ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth)^Google exponent, S the Google Stars exponent | [Signals](signals.md#google) |
 | Foursquare | 1 + raw^Foursquare exponent | [Signals](signals.md#google) |
-| Payments | (1 + payment points)^Payments exponent | below |
+| Commerce | (1 + commerce points)^Commerce exponent | below |
 | Timing | Rush now^Timing exponent | below |
 | Proximity | 1 ÷ (1 + (d ÷ Half distance)^Distance exponent) | [Signals](signals.md#proximity) |
 
 - The score is a plain product, never clamped or normalized.
 - The Map's lanes have no Proximity: it counts as 1. A place with no coordinates, measured from a point, has Proximity 0.
-- **Buy Credits and Pay Bill** score **Premier × Payments × Proximity** and nothing else ([Lanes and feeds](lanes-and-feeds.md#the-two-payment-lanes)).
+- **Buy Credits and Pay Bill** score **Premier × Commerce × Proximity** and nothing else ([Lanes and feeds](lanes-and-feeds.md#the-two-payment-lanes)).
 - **SQL does the ranking**: `catalog_rank_lanes` for Home and `map_rank_lanes` for the Map, both STABLE and service-role only. TypeScript (`recipeScore` in `_shared/discovery/pipeline-signals-score.ts`) scores only the cards it returns, for their breakdown (`area`), and the Chat Agent's area read. `availability.fixtures.ts` and `timing-weights.test.ts` pin the TypeScript and SQL arithmetic together.
 
-## Payments
+## Commerce
 
-**Payments = (1 + payment points)^Payments exponent**, and 1 whenever the exponent is 0. Code, SQL and the stored config still say offers (`offersExp`, `offer_points`).
+**Commerce = (1 + commerce points)^Commerce exponent**, and 1 whenever the exponent is 0. The factor read Payments until 2026-12-18 (Pato, MESITA-7373). Code, SQL and the stored config still say offers (`offersExp`, `offer_points`).
 
-- **Payment points** are 0 to 3, one for each thing the place sells: the Small voucher, the Big voucher, Bids. Nothing else counts (`paymentPoints` in `_shared/discovery/pipeline-signals-score.ts`; SQL `place_payment_points`).
+- **Commerce points** are 0 to 4, one for each thing the place offers: Pay Bill, the Small voucher, the Big voucher, Bids. Nothing else counts (`commercePoints` in `_shared/discovery/pipeline-signals-score.ts`; SQL `place_commerce_points`).
+- **Pay Bill counts** while a bill can be opened there: neither Mesita nor the owner switched Pay Bill off, and the place's open Commerce account holds a credit line the owner accepted (`checkoutOk`; the SQL ranks read the same facts, live mode only).
 - **A voucher counts** while it is on sale: the place's Prepayments switch on, Mesita has not switched the place's vouchers off, and the voucher's own switch on. **Bids count** while the launch flag `bids` is on, the place's Bids switch is on and its Stripe account can charge. While the flag is off no place earns the Bids point.
-- A place that sells nothing reads (1 + 0) = 1, so it keeps its score; selling one, two or three things multiplies it by 2, 3 or 4 to the exponent. At exponent 10 that is ×1,024, ×59,049 and ×1,048,576.
-- **Who reads it.** The Buy Credits and Pay Bill lists, where the operator sets the exponent (0 to 10). Home and Map lanes lock it at 0, so what a place sells never moves them; the SQL ranks skip the count when the exponent is 0.
-- What vouchers are is [Vouchers](../vouchers/README.md); what Bids are is [Bids](../bids/README.md).
+- A place that offers nothing reads (1 + 0) = 1, so it keeps its score; offering one, two, three or four things multiplies it by 2, 3, 4 or 5 to the exponent. At exponent 10 that is ×1,024, ×59,049, ×1,048,576 and ×9,765,625.
+- **Who reads it.** The Buy Credits and Pay Bill lists, where the operator sets the exponent (0 to 10). Home and Map lanes lock it at 0, so what a place offers never moves them; the SQL ranks skip the count when the exponent is 0.
+- What Pay Bill is is [Pay bill](../pay-bill/README.md); what vouchers are is [Vouchers](../vouchers/README.md); what Bids are is [Bids](../bids/README.md).
 
 ## Timing
 
