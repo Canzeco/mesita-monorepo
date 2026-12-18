@@ -46,11 +46,11 @@ The plan writes its amounts with "$". They are taken here as Mexican pesos, the 
 
 ## What exists today
 
-- **The handle.** A guest can type their Instagram username, and other guests see it in Social. Nobody checks it ([Instagram on the account](../docs/consumers/instagram.md)).
+- **The handle.** A guest can type their Instagram username, and other guests see it in Social. Nobody checks it ([Instagram on the account](../consumers/instagram.md)).
 - **Proving it by message: built, switched off.** The guest gets a code, sends it to @mesita, and the account reads Verified. It needs the flag `instagram_verification` and four Meta secrets. The webhook is `webhook-instagram-message`; the logic is `_shared/social/instagram-dm-proof.ts`. It reads the username only, not the followers.
 - **Story mentions: received and ignored.** If Meta sends one, the same webhook answers yes and does nothing.
-- **Credits at one place.** The ledger that would hold the reward is live ([Credits](../docs/credits/README.md)).
-- **No Stories screen, table or function.** "Story" and "Story Reward" are banned words on a screen until this returns ([Banned words](../docs/vocabulary/banned.md)). The website's list of solutions leaves Stories out on purpose, until a reward is really paid (`apps/web-landing/src/components/landing/solutions.ts`).
+- **Credits at one place.** The ledger that would hold the reward is live ([Credits](../credits/README.md)).
+- **No Stories screen, table or function.** "Story" and "Story Reward" are banned words on a screen until this returns ([Banned words](../vocabulary/banned.md)). The website's list of solutions leaves Stories out on purpose, until a reward is really paid (`apps/web-landing/src/components/landing/solutions.ts`).
 
 ## What was built before, and what it teaches
 
@@ -102,4 +102,4 @@ When guests pay bills on Mesita every day at some places, and those places ask f
 
 ## Where the detail lives
 
-[Instagram on the account](../docs/consumers/instagram.md) · [Credits](../docs/credits/README.md) · [Pay bill](../docs/pay-bill/README.md) · [Loyalty cards](loyalty-cards.md), where a Story is also one way to earn.
+[Instagram on the account](../consumers/instagram.md) · [Credits](../credits/README.md) · [Pay bill](../pay-bill/README.md) · [Loyalty cards](loyalty-cards.md), where a Story is also one way to earn.

@@ -8,7 +8,7 @@ The tap (`consumer-reservation-create`) inserts the ticket through `reservation_
 
 ## The place answers
 
-Every guest is told in the app only: Mesita calls no guest ([Calls to guests](../../future/guest-calls.md)), whatever an older phone build asks.
+Every guest is told in the app only: Mesita calls no guest ([Calls to guests](../future/guest-calls.md)), whatever an older phone build asks.
 
 - **Confirmed on the first call.** a1 reports `confirmed`, with the new time when it took another one inside the guest's window. The result arrives by the post-call webhook or the minute sweep. The ticket stores `confirmed` (and the new `reserved_at`). Row `confirmed`. The guest reads: Calling → Confirmed → Completed four hours after the table.
 - **Refused.** a1 reports `declined`. Row `declined`. During a move, a1 already asked the place to drop the old table on that call. Ends **Declined**.

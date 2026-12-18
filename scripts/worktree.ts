@@ -1949,7 +1949,7 @@ export function mobileLineFrom(mobile?: string): string | undefined {
 
 /**
  * The diagrams (Rules lifecycle.md, Build; checked by closes.yml, MESITA-7120): a PR that changes code
- * behind a lifecycle drawn in diagrams/ redraws it, or says why nothing drawn moved,
+ * behind a lifecycle drawn in docs/diagrams/ redraws it, or says why nothing drawn moved,
  * `--diagrams none:<why>`. Optional like --mobile: the CI step decides whether the PR needed it.
  */
 export function diagramsLineFrom(diagrams?: string): string | undefined {
@@ -1962,8 +1962,8 @@ export function diagramsLineFrom(diagrams?: string): string | undefined {
   throw new WtError(
     "INVALID DIAGRAMS",
     d,
-    "the Diagrams line is none:<why> (at least four words): why no state, arrow or rule drawn in diagrams/ moved",
-    "pass --diagrams none:<why>, or update the lifecycle's file in diagrams/ in this PR",
+    "the Diagrams line is none:<why> (at least four words): why no state, arrow or rule drawn in docs/diagrams/ moved",
+    "pass --diagrams none:<why>, or update the lifecycle's file in docs/diagrams/ in this PR",
     "I-8",
   );
 }

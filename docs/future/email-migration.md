@@ -72,7 +72,7 @@ Tell the contacts who write often. Keep the old alias until nothing important ar
 ## Risks, and how to avoid them
 
 - **"Continue with Google".** A service that signs in with Google may know the account by its address. After the rename it can treat the person as someone new. Before step 3, make sure each important service has a second way in.
-- **Mesita itself.** Staff access to Admin and a place's ownership in Mesita Business are tied to a Google sign-in and its email ([Admins](../docs/admins/README.md), [Managers](../docs/managers/README.md)). Check how the new address is let in **before** the rename, or the founder could be locked out of Mesita's own console.
+- **Mesita itself.** Staff access to Admin and a place's ownership in Mesita Business are tied to a Google sign-in and its email ([Admins](../admins/README.md), [Managers](../managers/README.md)). Check how the new address is let in **before** the rename, or the founder could be locked out of Mesita's own console.
 - **Mail Mesita sends.** The product sends a few emails, such as team invites. If they leave from mesita.ai through another service, the SPF and DKIM records must allow both that service and Google.
 - **Spam.** A domain that starts sending mail with a missing record lands in spam. Step 2 exists for this.
 - **The old domain must stay paid.** If canzeco.com expires, the alias dies, and whoever buys it could receive that mail.

@@ -132,7 +132,7 @@ async function withFiles(
   return { ok: code === 0, out: dec.decode(stdout) + dec.decode(stderr) };
 }
 
-// THE DIAGRAMS (MESITA-7120): code behind a lifecycle drawn in diagrams/ changes with its diagram.
+// THE DIAGRAMS (MESITA-7120): code behind a lifecycle drawn in docs/diagrams/ changes with its diagram.
 const drawn = wf.jobs.closes.steps.find((s) =>
   s.name?.startsWith("A change to a drawn lifecycle")
 )!.run!;
@@ -151,11 +151,11 @@ const MOVES: Record<string, string[]> = {
   referral: [`${F}_shared/partners/commission.ts`, "sql:+alter table public.partner_commissions"],
 };
 
-Deno.test("closes.yml: every lifecycle in diagrams/ is mapped to its code, and that code needs its own diagram", async () => {
+Deno.test("closes.yml: every lifecycle in docs/diagrams/ is mapped to its code, and that code needs its own diagram", async () => {
   assertEquals(
     Object.keys(MOVES).sort(),
     DIAGRAMS.filter((d) => d !== "README").sort(),
-    "a new lifecycle in diagrams/ needs a row in closes.yml's MAP and here",
+    "a new lifecycle in docs/diagrams/ needs a row in closes.yml's MAP and here",
   );
   for (const [name, files] of Object.entries(MOVES)) {
     for (const f of files) {
@@ -163,15 +163,15 @@ Deno.test("closes.yml: every lifecycle in diagrams/ is mapped to its code, and t
       assert(!alone.ok, `${f} passed with no diagram`);
       assertStringIncludes(alone.out, `DIAGRAM NOT UPDATED: ${name} (`);
       const other = name === "bid" ? "visit" : "bid";
-      const wrong = await diagrams("", [f, `diagrams/${other}.mmd`]);
+      const wrong = await diagrams("", [f, `docs/diagrams/${other}.mmd`]);
       assert(!wrong.ok, `${f} passed with ${other}'s diagram`);
-      for (const d of [`diagrams/${name}.mmd`, `diagrams/${name}.md`]) {
+      for (const d of [`docs/diagrams/${name}.mmd`, `docs/diagrams/${name}.md`]) {
         const r = await diagrams("", [f, d]);
         assert(r.ok, `${f} ${d}: ${r.out}`);
       }
     }
   }
-  assert((await diagrams("", [MOVES.visit[0], "diagrams/visit-paying.mmd"])).ok);
+  assert((await diagrams("", [MOVES.visit[0], "docs/diagrams/visit-paying.mmd"])).ok);
 });
 
 Deno.test("closes.yml: a Diagrams reason, tests and undrawn code pass; a short reason does not", async () => {

@@ -15,4 +15,4 @@ Memo is Mesita's AI agent in the guest app. On mesita.ai a visitor with no accou
 - A sent card becomes a normal [reservation](reservation.md), with the same limits as the Reserve page.
 - The chat lives on its screen: leaving it ends the conversation, the reservation stays.
 
-Docs: [Chat agent](../docs/chat-agent/README.md) · [The tools, and what the model may see](../docs/chat-agent/tools.md)
+Docs: [Chat agent](../chat-agent/README.md) · [The tools, and what the model may see](../chat-agent/tools.md)

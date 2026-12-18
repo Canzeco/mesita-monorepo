@@ -17,4 +17,4 @@ It ends Cancelled when the guest or the waiter cancels, the guest says it is not
 - Credit pays the bill first, never the tip. It is held at I paid and spent only when the bill is paid.
 - Stored in `pay_bills.status`: `open`, `sent`, `declined`, `accepted`, `paid`, `cancelled`, `expired`. The ticket's status is read from it, never stored.
 
-Docs: [How a bill is paid](../docs/pay-bill/pay-is-waiter-led.md) · [The visit ticket](../docs/pay-bill/visit-ticket.md)
+Docs: [How a bill is paid](../pay-bill/pay-is-waiter-led.md) · [The visit ticket](../pay-bill/visit-ticket.md)

@@ -38,7 +38,7 @@ No connector, no public address and no way for an outside program to sign in as 
 | Book, change or cancel a table | The doors the app uses: `consumer-reservation-create`, `-update`, `-cancel` |
 | Read the guest's credits | The app's wallet reads; Memo has no tool for it |
 
-Memo's tools are in `supabase/supabase/functions/_shared/discovery/chat-tools.ts`. They already limit what a model may see: never the number Mesita calls to book, never owners, never another guest ([The tools, and what the model may see](../docs/chat-agent/tools.md)). A connector should keep the same limits.
+Memo's tools are in `supabase/supabase/functions/_shared/discovery/chat-tools.ts`. They already limit what a model may see: never the number Mesita calls to book, never owners, never another guest ([The tools, and what the model may see](../chat-agent/tools.md)). A connector should keep the same limits.
 
 ## What is missing
 
@@ -81,4 +81,4 @@ When Mesita One opens, or when guests ask for it. **Suggestion:** start with the
 
 ## Where the detail lives
 
-[Chat agent](../docs/chat-agent/README.md) · [The tools](../docs/chat-agent/tools.md) · [Reservations](../docs/reservations/README.md) · [Plan](../docs/consumers/plan.md).
+[Chat agent](../chat-agent/README.md) · [The tools](../chat-agent/tools.md) · [Reservations](../reservations/README.md) · [Plan](../consumers/plan.md).

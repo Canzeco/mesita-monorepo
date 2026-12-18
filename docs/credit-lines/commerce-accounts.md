@@ -2,7 +2,7 @@
 
 A place is the big box. It holds the profile, the photos, the reviews and the reservations, and it is never replaced. Its **Commerce account** is a medium box inside it: everything that lets the place sell credit on Mesita. A place has none until it first connects Stripe, and it may have several over the years, but only one is open at a time. When one ends, nothing in it moves: it stays as history, and the next one starts empty.
 
-The life of one account is drawn in [Commerce account](../../diagrams/commerce-account.md).
+The life of one account is drawn in [Commerce account](../diagrams/commerce-account.md).
 
 ## What is in which box
 

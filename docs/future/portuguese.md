@@ -47,7 +47,7 @@ When Mesita opens in a city where people read Portuguese, or when enough guests 
 
 ## Steps to bring it back
 
-1. Read [Adding a language](../docs/languages/managing-translations.md), which lists every place that names the languages.
+1. Read [Adding a language](../languages/managing-translations.md), which lists every place that names the languages.
 2. Take the old catalogs from git: `git ls-tree -r --name-only 1c3714d924 | grep pt-BR` lists the files, and `git show 1c3714d924:<file>` prints one. The words kept inside code files are in the removal's diff.
 3. Put back each language list and picker, and the server's list, emails and pushes. Change the lines that now read Portuguese as English, and their tests.
 4. Put back the glossary's excused lines for Portuguese (`assets/i18n/glossary.json`).
@@ -55,7 +55,7 @@ When Mesita opens in a city where people read Portuguese, or when enough guests 
 6. Run `deno task sync-shared`, so the phone gets the shared words.
 7. Have a reader of Portuguese go through every screen.
 8. Ship the server first, then the web, then a new phone build. No migration is needed while the two columns still accept `pt-BR`.
-9. Delete this file and its row, and say it is live in [Languages](../docs/languages/README.md).
+9. Delete this file and its row, and say it is live in [Languages](../languages/README.md).
 
 ## Open questions
 
@@ -64,4 +64,4 @@ When Mesita opens in a city where people read Portuguese, or when enough guests 
 
 ## Where the detail lives
 
-[Languages](../docs/languages/README.md) · [How each app picks its language](../docs/languages/choosing-the-language.md) · [The server's language](../docs/languages/server-language.md).
+[Languages](../languages/README.md) · [How each app picks its language](../languages/choosing-the-language.md) · [The server's language](../languages/server-language.md).

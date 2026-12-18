@@ -40,7 +40,7 @@ Both sides, from the guest's first tap to the place's ticket, and the promo, whi
 - **Who wants it:** the button "Tell me when it's ready" adds the guest to the table `bid_interest`. It reaches guests with the next build of the app. No screen shows the count; the query is in the page linked below.
 - **The rules** are in the table `bid_config`, so a migration can change a number without new code.
 
-[Why bids are off, and how to open them](../docs/bids/launching-bids.md) is the page to read first. It links every part.
+[Why bids are off, and how to open them](../bids/launching-bids.md) is the page to read first. It links every part.
 
 ## Why it waits
 
@@ -59,7 +59,7 @@ A bid is a race. It needs several places near the guest that watch their phones 
 
 ## Steps to bring it back
 
-The full list is in [What opening bids takes](../docs/bids/launching-bids.md#what-opening-bids-takes). In short:
+The full list is in [What opening bids takes](../bids/launching-bids.md#what-opening-bids-takes). In short:
 
 1. Solve how a team hears of a bid within a minute.
 2. Choose the city and check each of its places: Commerce on, Stripe charging, card payments on, Bids on.
@@ -80,4 +80,4 @@ To close them again, turn the flag off. A live bid can always be taken back.
 
 ## Where the detail lives
 
-[Bids](../docs/bids/README.md) · [How a bid works](../docs/bids/overview.md) · [Mesita's 10% fee](../docs/bids/mesitas-fee.md) · [Diagrams › Bid](../diagrams/bid.md).
+[Bids](../bids/README.md) · [How a bid works](../bids/overview.md) · [Mesita's 10% fee](../bids/mesitas-fee.md) · [Diagrams › Bid](../diagrams/bid.md).

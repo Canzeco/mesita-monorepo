@@ -8,7 +8,7 @@ A voice agent that calls the guest with news about their table. It was the third
 
 ## What a guest gets today instead
 
-A notification on the phone, a row in Me › Notifications, and the answer on the reservation itself. That covers every case a call did: confirmed, declined, other times offered, no answer, and cancelled by the place ([What Mesita sends](../docs/notifications/what-mesita-sends.md)).
+A notification on the phone, a row in Me › Notifications, and the answer on the reservation itself. That covers every case a call did: confirmed, declined, other times offered, no answer, and cancelled by the place ([What Mesita sends](../notifications/what-mesita-sends.md)).
 
 ## How it worked
 
@@ -56,7 +56,7 @@ When real guests miss a cancellation because they did not see the notification, 
 1. Decide which calls return: all, or only the place's cancellation.
 2. Bring back a2 and the calls from git, behind a switch.
 3. Update the tests that say no guest is ever called: `call-launch.test.ts`, `reservation-cancel.test.ts` and `reservation-cap.test.ts`.
-4. Run a2's simulated calls, then call a real phone with a test booking ([Simulated calls](../docs/voice-agent/simulated-calls.md)).
+4. Run a2's simulated calls, then call a real phone with a test booking ([Simulated calls](../voice-agent/simulated-calls.md)).
 5. Move these facts back to `docs/voice-agent/` and delete this file.
 
 ## Open questions
@@ -66,4 +66,4 @@ When real guests miss a cancellation because they did not see the notification, 
 
 ## Where the detail lives
 
-[A reservation's calls](../docs/voice-agent/reservation-calls.md) · [The agents](../docs/voice-agent/the-agents.md) · [Notifications](../docs/notifications/README.md) · [Mesita Line](mesita-line.md).
+[A reservation's calls](../voice-agent/reservation-calls.md) · [The agents](../voice-agent/the-agents.md) · [Notifications](../notifications/README.md) · [Mesita Line](mesita-line.md).

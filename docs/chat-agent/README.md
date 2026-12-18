@@ -10,7 +10,7 @@ Each turn is one conversation between the **chat model** and nine tools. The mod
 
 One Edge Function serves it, `consumer-memo-ask`. The code is in `supabase/supabase/functions/_shared/discovery/`: `memo-ask.ts` (the turn), `memo-openai-turn.ts` (the model call and its tool rounds), `chat-tools.ts` (the tools), `chat-wiring.ts` (what they read), `chat-agent.ts` (search: plan and merge), `deep-pipeline.ts` and `memo-prompt.ts` (the voice and the rules). The screens are `apps/mobile/shared/src/features/ask/` on the phone and `MemoPanel.tsx` (its cards in `MemoCards.tsx`) in `apps/web-landing/src/components/guest/search/`. How the other pipelines work is [Discovery](../discovery/README.md) and [Search](../search/README.md).
 
-The workflow and the tools as pictures: [Diagrams › Memo](../../diagrams/memo.md).
+The workflow and the tools as pictures: [Diagrams › Memo](../diagrams/memo.md).
 
 ## Topics
 
