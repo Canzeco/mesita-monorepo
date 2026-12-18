@@ -1,7 +1,7 @@
 // Every photo Mesita stores has three sizes saved next to its original
 // (MESITA-2966): `<original>@160.webp`, `@640.webp`, `@1280.webp`. A screen
 // asks for the size it draws. Any other URL (Google, Instagram, a blob
-// preview) passes through untouched. Mirrors supabase _shared/photo-sizes.ts.
+// preview) passes through untouched. Mirrors supabase _shared/places/photo-sizes.ts.
 
 export type PhotoSize = "thumb" | "card" | "full";
 
