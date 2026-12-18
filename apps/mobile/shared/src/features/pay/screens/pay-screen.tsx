@@ -58,6 +58,7 @@ export function PayScreen({
     ...walletQuery(payWalletFrom),
     refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
   });
+  const noCredits = credits.data?.credits.length === 0 && !credits.isError;
   const [pageHeight, setPageHeight] = useState(0);
   // Pay Bill is as tall as the credit tiles under it (Pato, MESITA-7259).
   const [creditHeight, setCreditHeight] = useState(0);
@@ -169,12 +170,16 @@ export function PayScreen({
           <HalfTile mark={<Icon strokeWidth={2} name="ticket" size={18} />} title="Tickets" onPress={onTickets} />
         </View>
         <View style={styles.box}>
-          <View style={styles.boxHead}>
-            <View style={styles.greyMark}>
-              <Icon strokeWidth={2} name="wallet" size={18} />
+          {/* The title heads the box; with no credit it sits in the middle
+              over its line instead (Pato, MESITA-7391). */}
+          {noCredits ? null : (
+            <View style={styles.boxHead}>
+              <View style={styles.greyMark}>
+                <Icon strokeWidth={2} name="wallet" size={18} />
+              </View>
+              <Text role="payLine" accessibilityRole="header">{t("pay.myCredits")}</Text>
             </View>
-            <Text role="payLine" accessibilityRole="header">{t("pay.myCredits")}</Text>
-          </View>
+          )}
           {credits.isError ? (
             <View style={styles.middle}>
               <Text role="label">{t("pay.wallet.creditsFailed")}</Text>
@@ -187,14 +192,15 @@ export function PayScreen({
             <View style={styles.rows}>
               <View style={[styles.row, styles.bone]} />
             </View>
-          ) : credits.data.credits.length === 0 ? (
+          ) : noCredits ? (
             <View style={styles.middle}>
-              {credits.data.settling ? (
-                <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.centered}>{t("pay.card.confirming")}</Text>
-              ) : (
-                // One quiet line: the title and its wallet are right above (MESITA-7387).
-                <Text role="small" tone="muted" style={styles.centered}>{t("pay.emptyLine")}</Text>
-              )}
+              <View style={[styles.mark, styles.emptyMark]}>
+                <Icon strokeWidth={2} name="wallet" size={24} />
+              </View>
+              <Text role="payLine" accessibilityRole="header">{t("pay.myCredits")}</Text>
+              <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.centered}>
+                {t(credits.data.settling ? "pay.card.confirming" : "pay.emptyLine")}
+              </Text>
             </View>
           ) : (
             // THE ROWS SCROLL INSIDE THE BOX (MESITA-6986, Pato: "the credits
@@ -448,6 +454,7 @@ const styles = StyleSheet.create({
   halfWord: { flexShrink: 1 },
   // Every grey box's mark: one white circle, wide enough for a card's logo.
   greyMark: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  emptyMark: { backgroundColor: colors.paper },
   // My Credits fills what is left of the page, never under 200.
   // E2: light grey boxes on the white page, My Credits' mark and title
   // centred over a thin line, its rows under it (Pato, MESITA-7388).
