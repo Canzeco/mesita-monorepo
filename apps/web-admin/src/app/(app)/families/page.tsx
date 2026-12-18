@@ -1,4 +1,4 @@
-import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getEditionConfig } from "../edition-config/actions";
 import { DEFAULT_CONFIG, DEFAULT_LIMITS } from "../edition-config/catalog";
 import { EDITION_FAQS } from "../edition-config/faqs";
@@ -26,6 +26,7 @@ export default async function PlacesSettingsPage() {
   return (
     <ConfigPageLayout
       title={PLACE_SETTINGS_TITLE}
+      faqs={[...CATEGORIES_FAQS, ...CREATION_FAQS, ...UPDATION_FAQS, ...EDITION_FAQS]}
       description="How a place is filed, built, refreshed and edited by hand."
     >
       <PlacesSettingsClient
@@ -46,7 +47,6 @@ export default async function PlacesSettingsPage() {
           settings.ok ? settings.data.updatedAt : null,
           edition.ok ? edition.updatedAt : null,
         ])}
-        faqs={<FaqCard folded items={[...CATEGORIES_FAQS, ...CREATION_FAQS, ...UPDATION_FAQS, ...EDITION_FAQS]} />}
       />
     </ConfigPageLayout>
   );

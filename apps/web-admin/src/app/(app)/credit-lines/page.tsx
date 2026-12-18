@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { listCreditLines } from "./actions";
 import { CreditLinesClient } from "./CreditLinesClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
@@ -12,11 +12,11 @@ export default async function CreditLinesPage({ searchParams }: { searchParams: 
   const [res, { tab }] = await Promise.all([listCreditLines(), searchParams]);
   return (
     <ConfigPageLayout
-        title="Approvals"
-        description="Places ask here for the most prepaid balance their guests can hold at once. Approve a request and it goes live as soon as the place's Stripe account takes payments."
+      faqs={PAGE_FAQS.commerce}
+      title="Approvals"
+      description="Places ask here for the most prepaid balance their guests can hold at once. Approve a request and it goes live as soon as the place's Stripe account takes payments."
     >
       <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" ? tab : "requests"} />
-      <FaqCard folded items={PAGE_FAQS.commerce} />
     </ConfigPageLayout>
   );
 }

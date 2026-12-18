@@ -108,16 +108,6 @@ export function retryDraftNumber(raw: string): number | null {
   return /^\d{1,6}$/.test(body) ? Number(body) : null;
 }
 
-/** Minutes as hours and minutes: 90 is "1 hour 30 minutes", 120 is "2 hours". */
-export function hoursAndMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = h === 0 ? "" : h === 1 ? "1 hour" : `${h} hours`;
-  const mins = m === 1 ? "1 minute" : `${m} minutes`;
-  if (h === 0) return mins;
-  return m === 0 ? hours : `${hours} ${mins}`;
-}
-
 /** One reservation the operator must look at — see the get EF's feed query. */
 export type NeedsAttentionRow = {
   id: string;

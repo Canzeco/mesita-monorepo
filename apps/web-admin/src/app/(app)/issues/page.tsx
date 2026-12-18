@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout, Notice, PageTabs } from "@/components/admin-ui";
+import { ConfigPageLayout, Notice, PageTabs } from "@/components/admin-ui";
 import { listGoogleIds } from "../logs/actions";
 import { getVoucherSales } from "../payments/actions";
 import { getPayouts } from "../payouts/actions";
@@ -29,12 +29,12 @@ export default async function IssuesPage({ searchParams }: { searchParams: Promi
   const refunds = (await searchParams).tab === "refunds";
   return (
     <ConfigPageLayout
+      faqs={PAGE_FAQS.issues}
       title="Issues"
       description="What only a person can put right."
       subnav={<PageTabs label="Issues" tabs={TABS} current={TABS[refunds ? 1 : 0].href} />}
     >
       {refunds ? <RefundsTab /> : <FixTab />}
-      <FaqCard folded items={PAGE_FAQS.issues} />
     </ConfigPageLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { ConfigPageLayout, FaqCard } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { DISCOVERY_FAQS } from "./faqs";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { getDiscoveryConfig } from "./actions";
@@ -15,7 +15,7 @@ import { SocialDiscoveryBox } from "./SocialDiscoveryBox";
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, the
 // page's "Config last saved" line, then five cards in this order:
 // Lanes, Feeds, Map, Search bars, Social (the last card, MESITA-5693),
-// and after them the FAQs. Timing periods, read only, left (MESITA-7271): the
+// and the FAQs in the footer. Timing periods, read only, left (MESITA-7271): the
 // periods are fixed in code and the FAQ explains them.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.
@@ -28,6 +28,7 @@ export default async function DiscoveryPage() {
   };
   return (
     <ConfigPageLayout
+      faqs={DISCOVERY_FAQS}
       title="Discovery"
       description="How Mesita finds and ranks places. Each section saves on its own."
       subnav={<JumpRow />}
@@ -40,7 +41,6 @@ export default async function DiscoveryPage() {
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />
           <SocialDiscoveryBox {...seed} />
-          <FaqCard items={DISCOVERY_FAQS} />
         </div>
       </DiscoverySaveScope>
     </ConfigPageLayout>

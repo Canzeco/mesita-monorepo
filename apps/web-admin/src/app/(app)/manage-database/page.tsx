@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getPurgeStatus } from "./actions";
 import { ManageDatabaseClient } from "./ManageDatabaseClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
@@ -12,11 +12,11 @@ export default async function ManageDatabasePage() {
   const purge = await getPurgeStatus();
   return (
     <ConfigPageLayout
+        faqs={PAGE_FAQS.database}
         title="Database"
         description="Actions on the whole live backend. Super-admins only."
     >
       <ManageDatabaseClient purge={purge.ok ? purge.status : null} />
-      <FaqCard folded items={PAGE_FAQS.database} />
     </ConfigPageLayout>
   );
 }

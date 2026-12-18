@@ -1,4 +1,4 @@
-import { FaqCard, ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 import { CheckoutCopyCard } from "../payments/CheckoutCopyCard";
 import { getCheckoutCopy } from "../payments/checkout-copy";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function SecurityPage() {
   const [limits, money, copy] = await Promise.all([listLimits(), getMoneyConfig(), getCheckoutCopy()]);
   return (
-    <ConfigPageLayout title="Etcetera" description="The settings with no page of their own.">
+    <ConfigPageLayout faqs={PAGE_FAQS.etcetera} title="Etcetera" description="The settings with no page of their own.">
       <SecurityClient
         initialLimits={limits.ok ? { limits: limits.limits, hits: limits.hits, hitsCap: limits.hitsCap } : null}
         limitsError={limits.ok ? null : limits.error}
@@ -25,7 +25,6 @@ export default async function SecurityPage() {
         initial={copy.ok ? { config: copy.config, maxChars: copy.maxChars, updatedAt: copy.updatedAt } : null}
         loadError={copy.ok ? null : copy.error}
       />
-      <FaqCard folded items={PAGE_FAQS.etcetera} />
     </ConfigPageLayout>
   );
 }

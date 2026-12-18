@@ -43,7 +43,6 @@ export function PlacesSettingsClient({
   editionLimits,
   editionError,
   updatedAt,
-  faqs,
 }: {
   map: FamiliesMap | null;
   mapError: string | null;
@@ -57,7 +56,6 @@ export function PlacesSettingsClient({
   editionError: string | null;
   /** The app_config row's stamp, the newest any of the three reads saw. */
   updatedAt: string | null;
-  faqs: React.ReactNode;
 }) {
   const limitsEditor = useFieldLimits(limits ?? NO_LIMITS);
   const crenup = useCrenupEditor(settings, settingsError);
@@ -132,8 +130,6 @@ export function PlacesSettingsClient({
         <Section id="s-edition" title="Edition">
           <EditionCards editor={editionEditor} />
         </Section>
-
-        {faqs}
       </div>
 
       <SaveBar

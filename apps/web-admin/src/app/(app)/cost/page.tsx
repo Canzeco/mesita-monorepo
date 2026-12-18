@@ -1,7 +1,7 @@
 import { Wallet, Receipt } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FaqCard, CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import { getEnrichSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
@@ -171,6 +171,7 @@ export default async function CostPage() {
   const times = (n: number) => (n === 1 ? "once" : `${n} runs`);
   return (
     <ConfigPageLayout
+      faqs={PAGE_FAQS.cost}
       title="Cost"
       description="What a place costs to build and keep fresh, and what a reservation call costs."
     >
@@ -210,7 +211,6 @@ export default async function CostPage() {
           </Suspense>
         </CardGroup>
       </div>
-      <FaqCard folded items={PAGE_FAQS.cost} />
     </ConfigPageLayout>
   );
 }

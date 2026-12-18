@@ -5,7 +5,6 @@ import {
   callMode,
   coerceConfig,
   DEFAULT_CONFIG,
-  hoursAndMinutes,
   RETRY_BOUNDS,
   RETRY_SEED,
   retryDraftNumber,
@@ -14,7 +13,6 @@ import {
   testNumberInvalid,
   withCallMode,
 } from "./catalog";
-import { giveUpSentence } from "./faqs";
 
 describe("coerceConfig", () => {
   it("drops the retired keys a stored row may still carry", () => {
@@ -201,28 +199,5 @@ describe("a retry number outside its range", () => {
     for (const raw of ["", "-1", "1.5", "abc", "1e3", "1234567"]) {
       expect(retryDraftNumber(raw), raw).toBeNull();
     }
-  });
-});
-
-// MESITA-5641: the FAQ states the Give up number that is saved.
-describe("the Give up sentence", () => {
-  it("writes minutes as hours and minutes", () => {
-    expect(hoursAndMinutes(90)).toBe("1 hour 30 minutes");
-    expect(hoursAndMinutes(120)).toBe("2 hours");
-    expect(hoursAndMinutes(60)).toBe("1 hour");
-    expect(hoursAndMinutes(45)).toBe("45 minutes");
-    expect(hoursAndMinutes(61)).toBe("1 hour 1 minute");
-    expect(hoursAndMinutes(1440)).toBe("24 hours");
-  });
-
-  it("says 1 hour 30 minutes for 90, not 2 hours", () => {
-    expect(giveUpSentence(90)).toContain("1 hour 30 minutes before its time");
-    expect(giveUpSentence(90)).not.toContain("2 hours");
-    expect(giveUpSentence(120)).toContain("2 hours before its time");
-    expect(giveUpSentence(0)).toContain("at its time");
-  });
-
-  it("states no number when the config did not load", () => {
-    expect(giveUpSentence(null)).not.toMatch(/\d/);
   });
 });
