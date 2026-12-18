@@ -6,7 +6,8 @@
 // decided in business-verification-decide.
 //
 // Body: none
-// Response: { ok: true, pending: PendingVerification[], more: boolean }
+// Response: { ok: true, pending: PendingVerification[], more: boolean,
+//             decided: DecidedVerification[] } (the newest 50 decisions, MESITA-7323)
 //   PendingVerification: _shared/business/pending-verification.ts, the one
 //   type the admin console imports (MESITA-5909). `contact` is E.164 and
 //   `whatsapp_url` the wa.me link built from it; `more` is true only when a

@@ -137,14 +137,57 @@ export async function listPendingVerifications(
   return { pending: named.pending, more };
 }
 
+/** How many decided requests the admin history shows. */
+export const DECIDED_CAP = 50;
+
+/** One request someone already approved or rejected (MESITA-7323). */
+export type DecidedVerification = {
+  id: string;
+  place_id: string;
+  place_name: string | null;
+  name: string;
+  role: string;
+  status: "approved" | "rejected";
+  reviewer_email: string | null;
+  decision_note: string | null;
+  decided_at: string;
+};
+
+/** The newest DECIDED_CAP decided requests, newest decision first, each with
+ *  its place's name: the history under Admin › Verifications. */
+export async function listDecidedVerifications(
+  admin: SupabaseClient,
+): Promise<{ decided: DecidedVerification[] } | { error: string }> {
+  const { data, error } = await admin
+    .from("place_verification_requests")
+    .select("id, place_id, name, role, status, reviewer_email, decision_note, decided_at")
+    .in("status", ["approved", "rejected"])
+    .order("decided_at", { ascending: false })
+    .limit(DECIDED_CAP);
+  if (error) return { error: error.message };
+  const rows = (data ?? []) as Omit<DecidedVerification, "place_name">[];
+  const ids = [...new Set(rows.map((r) => r.place_id))];
+  const names = new Map<string, string | null>();
+  if (ids.length > 0) {
+    const places = await readPlaces(admin, "id, name").in("id", ids);
+    if (places.error) return { error: `place_names: ${places.error.message}` };
+    for (const p of (places.data ?? []) as Array<{ id: string; name: string | null }>) names.set(p.id, p.name);
+  }
+  return { decided: rows.map((r) => ({ ...r, place_name: names.get(r.place_id) ?? null })) };
+}
+
 /** admin-verifications-list (MESITA-5674): the queue for the admin console,
  *  super-admin only. It lists; deciding stays in business-verification-decide. */
 export async function handleAdminVerificationsList(req: Request): Promise<Response> {
   const ctx = await requireAdminRequest(req);
   if (ctx instanceof Response) return ctx;
-  const result = await listPendingVerifications(ctx.admin, "admin-verifications-list");
+  const [result, decided] = await Promise.all([
+    listPendingVerifications(ctx.admin, "admin-verifications-list"),
+    listDecidedVerifications(ctx.admin),
+  ]);
   if ("error" in result) return json({ ok: false, error: result.error }, 500);
-  return json({ ok: true, pending: result.pending, more: result.more });
+  if ("error" in decided) return json({ ok: false, error: decided.error }, 500);
+  return json({ ok: true, pending: result.pending, more: result.more, decided: decided.decided });
 }
 
 /** The `p_days` the approve RPC range-checks (1 to 730) and ignores: since

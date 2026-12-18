@@ -48,6 +48,10 @@ async function call(
       case "/rest/v1/super_admins":
         return reply(stub.superAdmin ? [{ email: USER.email, user_id: USER.id }] : []);
       case "/rest/v1/place_verification_requests":
+        // The history read (MESITA-7323) asks for the decided rows.
+        if (url.searchParams.get("status") !== "eq.pending") {
+          return reply([{ id: "d1", place_id: PLACE, name: "Leo", role: "Owner", status: "rejected", reviewer_email: "ops@example.com", decision_note: "not the owner", decided_at: "2026-12-03T10:00:00Z" }]);
+        }
         return reply(stub.requests ?? REQUEST_ROWS);
       case "/rest/v1/consumers":
         return reply([{ id: GUEST, first_name: "Ana", last_name: "Ruiz", phone: "+525512345678", code: "M-7" }]);
@@ -100,7 +104,10 @@ Deno.test("a super-admin reads the pending requests oldest first, each with plac
   // link, since a guessed country could open a stranger's WhatsApp.
   assertEquals(body.pending.map((p: Record<string, unknown>) => p.whatsapp_url), ["https://wa.me/525512345678", null]);
   assertEquals(body.more, false);
-  const read = calls.find((u) => u.pathname === "/rest/v1/place_verification_requests")!;
+  assertEquals(body.decided, [
+    { id: "d1", place_id: PLACE, place_name: "Casa Ana", name: "Leo", role: "Owner", status: "rejected", reviewer_email: "ops@example.com", decision_note: "not the owner", decided_at: "2026-12-03T10:00:00Z" },
+  ]);
+  const read = calls.find((u) => u.pathname === "/rest/v1/place_verification_requests" && u.searchParams.get("status") === "eq.pending")!;
   assertEquals(read.searchParams.get("status"), "eq.pending");
   assertEquals(read.searchParams.get("order"), "created_at.asc");
   // One past the cap, so the console knows whether more are waiting.
