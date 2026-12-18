@@ -6,11 +6,9 @@
 //      through the same settleRefillPurchase as consumer-premier-refill-get:
 //      paid → days added, expired → closed, refused → refunded in TEST or
 //      left refund_needed;
-//   2. closed guests' Stripe customers (MESITA-6477): an account close keeps
-//      the customer a running Premier subscription bills (deleting it would
-//      cancel the paid year at once); once no subscription of that guest in
-//      this mode is live, reserved or scheduled, the customer is deleted at
-//      Stripe and its consumer_stripe_customers row goes
+//   2. closed guests' Stripe customers (MESITA-6477, MESITA-7315) that the
+//      close could not delete are deleted at Stripe and their
+//      consumer_stripe_customers rows go
 //      (delete-history-free.ts sweepClosedPayerCustomers);
 //   3. tiers are recomputed (also its own pg_cron job, recompute-premier).
 // The business plan's steps (left Checkouts, charges in flight, renewals)
