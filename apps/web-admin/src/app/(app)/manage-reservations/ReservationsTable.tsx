@@ -1,9 +1,14 @@
-import { Fragment } from "react";
+"use client";
+
+import { Fragment, useMemo, useState, useTransition } from "react";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import {
+  Button,
   Chip,
+  ChoicePill,
   EmptyState,
   Notice,
+  SearchField,
   SectionCard,
   StatusChip,
   Table,
@@ -14,12 +19,13 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
-import { formatCountOf } from "@/lib/format";
-import type { AdminReservation } from "./actions";
+import { formatCountOf, humanizeCode } from "@/lib/format";
+import { listReservations, type AdminReservation } from "./actions";
 import { CallLog, callLogZone } from "./CallLog";
 
 // Places › Reservations (MESITA-3960): one read-only table of every
-// reservation ticket, newest first. When and Asked are the place's wall clock
+// reservation ticket, newest first, 500 loaded at a time, with a search and
+// a status filter over what is loaded (MESITA-7325). When and Asked are the place's wall clock
 // (every slot is booked in the place's own zone, docs/reservations/place-side.md);
 // a row with no place, or a zone the runtime does not know, reads UTC and says
 // so, never the server's zone (callLogZone, MESITA-6008). A place
@@ -184,42 +190,134 @@ function ReservationTable({ reservations }: { reservations: AdminReservation[] }
   );
 }
 
+/** The words a search matches: the place, the names, the member, the ref. */
+const haystack = (r: AdminReservation) =>
+  [r.place?.name, r.guest_first_name, r.guest_last_name, r.consumer_first_name, r.member_number, r.reference_code]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
 export function ReservationsTable({
-  reservations,
-  capped,
+  reservations: first,
+  capped: firstCapped,
   loadError,
+  guest,
 }: {
   reservations: AdminReservation[];
   capped: boolean;
   loadError: string | null;
+  /** The one guest whose tickets these are; null for everyone's. */
+  guest: string | null;
 }) {
+  // Paging (MESITA-7325): each "Load older" reads the next 500 after the last
+  // row shown and appends them, so every ticket is reachable.
+  const [reservations, setReservations] = useState(first);
+  const [capped, setCapped] = useState(firstCapped);
+  const [olderError, setOlderError] = useState<string | null>(null);
+  const [loading, startLoading] = useTransition();
+  const [status, setStatus] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of reservations) {
+      const k = r.ticket_status ?? "unknown";
+      m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [reservations]);
+  const needle = q.trim().replace(/^#/, "").toLowerCase();
+  const shown = useMemo(
+    () =>
+      reservations.filter(
+        (r) => (status === null || (r.ticket_status ?? "unknown") === status) && (!needle || haystack(r).includes(needle)),
+      ),
+    [reservations, status, needle],
+  );
+
+  function loadOlder() {
+    const last = reservations[reservations.length - 1];
+    if (!last) return;
+    startLoading(async () => {
+      const r = await listReservations(guest, { created_at: last.created_at, id: last.id });
+      if (!r.ok) {
+        setOlderError(r.error);
+        return;
+      }
+      setOlderError(null);
+      const seen = new Set(reservations.map((x) => x.id));
+      setReservations([...reservations, ...r.reservations.filter((x) => !seen.has(x.id))]);
+      setCapped(r.capped);
+    });
+  }
+
   return (
     <SectionCard
       icon={<CalendarCheckIcon aria-hidden />}
-      title="All reservations"
+      title={guest ? "This guest's reservations" : "All reservations"}
       right={
         loadError === null && reservations.length > 0 ? (
           <span className="type-label text-muted-foreground tabular-nums">
-            {formatCountOf(reservations.length, "ticket", "tickets")}
+            {shown.length === reservations.length
+              ? formatCountOf(reservations.length, "ticket", "tickets")
+              : `${shown.length} of ${formatCountOf(reservations.length, "ticket", "tickets")}`}
           </span>
         ) : null
       }
     >
+      {guest ? (
+        <p className="mt-3 text-sm">
+          <a href="/manage-reservations" className="underline underline-offset-4">
+            Show every guest
+          </a>
+        </p>
+      ) : null}
       {loadError ? (
         <Notice tone="error" className="mt-4">
           Couldn&apos;t load reservations: {loadError}. Reload the page to try again.
         </Notice>
       ) : reservations.length === 0 ? (
-        <EmptyState>No reservations yet.</EmptyState>
+        <EmptyState>{guest ? "This guest has no reservations." : "No reservations yet."}</EmptyState>
       ) : (
         <>
-          <ReservationList reservations={reservations} />
-          <ReservationTable reservations={reservations} />
+          <div className="mt-4 flex flex-col gap-3">
+            <SearchField label="Search" value={q} onChange={setQ} placeholder="Place, name, member number or reference" />
+            <div role="group" aria-label="Filter by status" className="flex flex-wrap items-center gap-2">
+              <ChoicePill active={status === null} onClick={() => setStatus(null)}>
+                All {reservations.length}
+              </ChoicePill>
+              {counts.map(([k, n]) => (
+                <ChoicePill key={k} active={status === k} onClick={() => setStatus(k)}>
+                  {humanizeCode(k)} {n}
+                </ChoicePill>
+              ))}
+            </div>
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState>No loaded ticket matches.</EmptyState>
+          ) : (
+            <>
+              <ReservationList reservations={shown} />
+              <ReservationTable reservations={shown} />
+            </>
+          )}
         </>
       )}
-      {/* A capped answer holds exactly the server's cap, so the count is the cap (MESITA-6015). */}
+      {/* The server answers 500 a page; older ones load on demand (MESITA-7325). */}
       {capped ? (
-        <p className="text-muted-foreground mt-3 type-meta">Showing the latest {reservations.length}.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button tone="secondary" onClick={loadOlder} pending={loading}>
+            Load 500 older
+          </Button>
+          <span className="text-muted-foreground type-meta">
+            The newest {reservations.length} are loaded; the filters above search only these.
+          </span>
+        </div>
+      ) : null}
+      {olderError ? (
+        <Notice tone="error" className="mt-3">
+          Couldn&apos;t load older reservations: {olderError}.
+        </Notice>
       ) : null}
     </SectionCard>
   );

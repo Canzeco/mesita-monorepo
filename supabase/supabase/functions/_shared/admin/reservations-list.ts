@@ -46,13 +46,46 @@ type GuestRow = { id: string; first_name: string | null; code: string | null };
 const ADMIN_COLUMNS =
   "id, reserved_at, party_size, state, reference_code, notes, guest_first_name, guest_last_name, is_test, attempts_state, reported_verdict, alternatives, created_at, confirmed_at, cancelled_at, consumer_id, place_id";
 
-/** Every reservation ticket for the admin list, capped at ROW_CAP. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What narrows the admin list (MESITA-7325): one guest's tickets, and the
+ *  last row of the page before, to read the next ROW_CAP older ones. */
+export type ReservationListFilter = { consumerId: string | null; before: { created_at: string; id: string } | null };
+
+/** The request body as a filter, or the reason it is refused. */
+export function readReservationListFilter(body: unknown): ReservationListFilter | { error: string } {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  let consumerId: string | null = null;
+  if (b.consumer_id !== undefined && b.consumer_id !== null) {
+    if (typeof b.consumer_id !== "string" || !UUID.test(b.consumer_id)) return { error: "consumer_id must be a uuid" };
+    consumerId = b.consumer_id;
+  }
+  let before: ReservationListFilter["before"] = null;
+  if (b.before !== undefined && b.before !== null) {
+    const c = b.before as Record<string, unknown>;
+    if (
+      typeof c !== "object" || typeof c.created_at !== "string" || Number.isNaN(Date.parse(c.created_at)) ||
+      !/^[0-9T:.+\-Z ]+$/.test(c.created_at) || typeof c.id !== "string" || !UUID.test(c.id)
+    ) return { error: "before must be { created_at, id }" };
+    before = { created_at: c.created_at, id: c.id };
+  }
+  return { consumerId, before };
+}
+
+/** Reservation tickets for the admin list, newest first, ROW_CAP a page. */
 export async function listAllReservations(
   admin: SupabaseClient,
+  filter: ReservationListFilter = { consumerId: null, before: null },
 ): Promise<Response> {
-  const { data, error } = await admin
-    .from("reservations")
-    .select(ticketSelect(ADMIN_COLUMNS))
+  let query = admin.from("reservations").select(ticketSelect(ADMIN_COLUMNS));
+  if (filter.consumerId) query = query.eq("consumer_id", filter.consumerId);
+  // The order is (created_at desc, id asc): a key, so a ticket made while
+  // the operator reads is never skipped or shown twice.
+  if (filter.before) {
+    const at = `"${filter.before.created_at}"`;
+    query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.gt."${filter.before.id}")`);
+  }
+  const { data, error } = await query
     .order("created_at", { ascending: false })
     .order("id")
     .limit(ROW_CAP + 1);

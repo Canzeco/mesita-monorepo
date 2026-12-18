@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Library, Send } from "lucide-react";
 
 import { listPlacesBatch, type PlaceHit } from "./actions";
 import { MAX_GOOGLE_PLACE_IDS } from "./google-place-ids";
-import { Button, ChoicePill, EmptyState, Notice, SelectField, Skeleton } from "@/components/admin-ui";
+import { Button, ChoicePill, EmptyState, Notice, SearchField, SelectField, Skeleton } from "@/components/admin-ui";
 import type { Row } from "./mesita-search-facts";
 import { STATE_FILTER_COLUMNS, stateValueOf } from "./place-state-cells";
 import { MesitaSearchResults } from "./MesitaSearchResults";
@@ -43,6 +43,10 @@ export function MesitaSearchTab({
   // narrows the table and what "Use these N IDs" sends.
   const [stateKey, setStateKey] = useState<string>("stripe");
   const [stateValue, setStateValue] = useState<string | null>(null);
+  // Find by words (MESITA-7325): the name, Google's name, the address (so a
+  // city or a street) and the category. It narrows with the state filter.
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
 
   const rows: Row[] | null = useMemo(
     () =>
@@ -63,10 +67,17 @@ export function MesitaSearchTab({
   }, [rows, column]);
   const shown = useMemo(
     () =>
-      stateValue === null
-        ? (rows ?? [])
-        : (rows ?? []).filter((row) => stateValueOf(row, column) === stateValue),
-    [rows, column, stateValue],
+      (rows ?? []).filter(
+        (row) =>
+          (stateValue === null || stateValueOf(row, column) === stateValue) &&
+          (!needle ||
+            [row.hit.name, row.hit.google_name, row.hit.address, row.hit.category]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(needle)),
+      ),
+    [rows, column, stateValue, needle],
   );
   const view = pageOf(shown, page);
   const shownIds = useMemo(
@@ -141,7 +152,8 @@ export function MesitaSearchTab({
         ? `${from + 1}–${upTo} of ${shownIds.length} sent; ${shownIds.length - upTo} left out${skipped}`
         : `${ids.length} sent${skipped}`,
     );
-    onSendIds(ids, stateValue === null ? null : `${column.label} ${stateValue}`);
+    const filterWords = [stateValue === null ? null : `${column.label} ${stateValue}`, needle ? `"${q.trim()}"` : null].filter(Boolean).join(" · ");
+    onSendIds(ids, filterWords || null);
   }
 
   const capped = total !== null && places.length < total;
@@ -196,6 +208,22 @@ export function MesitaSearchTab({
 
       {complete && rows && rows.length === 0 ? (
         <EmptyState className="mt-6">No places to show.</EmptyState>
+      ) : null}
+
+      {complete && rows && rows.length > 0 ? (
+        <div className="mt-6 max-w-xl">
+          <SearchField
+            label="Find"
+            value={q}
+            onChange={(v) => {
+              setQ(v);
+              setPage(1);
+              setSentUpTo(0);
+              setSendNote(null);
+            }}
+            placeholder="Name, city, street or category"
+          />
+        </div>
       ) : null}
 
       {complete && rows && rows.length > 0 ? (
@@ -284,7 +312,7 @@ export function MesitaSearchTab({
 
       {complete && rows && rows.length > 0 && shown.length === 0 ? (
         <EmptyState className="mt-6">
-          No places match {column.label} {stateValue}.
+          No places match{needle ? ` "${q.trim()}"` : ""}{stateValue === null ? "" : ` ${column.label} ${stateValue}`}.
         </EmptyState>
       ) : null}
 
