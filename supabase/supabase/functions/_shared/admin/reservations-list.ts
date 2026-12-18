@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import { readKeyset } from "./read-capped.ts";
 import { attachPlaces } from "../reservations/reservation-places.ts";
 import { ticketSelect } from "../reservations/reservation-doc.ts";
 import { withTicketStatus } from "../reservations/reservation-list.ts";
@@ -155,4 +156,31 @@ export async function listAllReservations(
       };
     }),
   });
+}
+
+/** How many of this month's reservations each guest has used, for Admin ›
+ *  Consumers (MESITA-7323): reservation_month_used for every guest at once.
+ *  The same two counts as that database function (every non-test ticket made
+ *  since `monthStart`, plus every change taken under `limitKey`), read whole
+ *  and added per guest. Change the function and this together. Throws on a
+ *  failed page: a part is never shown as the whole. */
+export async function monthReservationsUsed(admin: SupabaseClient, monthStart: string, limitKey: string): Promise<Map<string, number>> {
+  type Ticket = { id: string; consumer_id: string | null };
+  type Take = { id: number; subject: string };
+  const [tickets, takes] = await Promise.all([
+    readKeyset<Ticket>((after, limit) => {
+      let q = admin.from("reservations").select("id, consumer_id").eq("is_test", false).gte("created_at", monthStart);
+      if (after) q = q.gt("id", after.id);
+      return q.order("id", { ascending: true }).limit(limit) as unknown as PromiseLike<{ data: Ticket[] | null; error: { message: string } | null }>;
+    }),
+    readKeyset<Take>((after, limit) => {
+      let q = admin.from("app_limit_takes").select("id, subject").eq("key", limitKey).gte("at", monthStart);
+      if (after) q = q.gt("id", after.id);
+      return q.order("id", { ascending: true }).limit(limit) as unknown as PromiseLike<{ data: Take[] | null; error: { message: string } | null }>;
+    }),
+  ]);
+  const used = new Map<string, number>();
+  for (const t of tickets) if (t.consumer_id) used.set(t.consumer_id, (used.get(t.consumer_id) ?? 0) + 1);
+  for (const t of takes) used.set(t.subject, (used.get(t.subject) ?? 0) + 1);
+  return used;
 }

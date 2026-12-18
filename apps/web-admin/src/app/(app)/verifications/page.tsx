@@ -12,8 +12,8 @@ import {
 } from "@/components/admin-ui";
 import { PlaceDoor } from "@/components/PlaceDoor";
 import { businessPlaceHref } from "@/lib/business-url";
-import { formatAbsoluteUtc, formatCount, formatCountOf, humanizeCode } from "@/lib/format";
-import { listVerifications, type PendingVerification } from "./actions";
+import { formatAbsoluteUtc, formatCount, formatCountOf, formatShortDate, humanizeCode } from "@/lib/format";
+import { listVerifications, type DecidedVerification, type PendingVerification } from "./actions";
 import { VERIFICATIONS_PARENT } from "./nav";
 
 // PEOPLE › VERIFICATIONS (MESITA-5699; Pato, 2026-12-04, Genesis M2): "Places
@@ -85,6 +85,30 @@ function Row({ r, now }: { r: PendingVerification; now: number }) {
   );
 }
 
+// One decided request: the place, the verdict, who asked, who decided and why.
+function DecidedRow({ r }: { r: DecidedVerification }) {
+  return (
+    <li className="border-border flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0" data-admin-verification-decided>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <PlaceDoor
+          href={businessPlaceHref(r.place_id, "admin")}
+          className={`min-w-0 rounded-sm text-sm font-semibold break-words underline-offset-2 hover:underline ${FOCUS_RING_CLASS}`}
+        >
+          {r.place_name ?? "Unnamed place"}
+        </PlaceDoor>
+        <Chip tone={r.status === "approved" ? "success" : "danger"}>{humanizeCode(r.status)}</Chip>
+        <span className="text-muted-foreground type-label whitespace-nowrap" title={formatAbsoluteUtc(r.decided_at)}>
+          {formatShortDate(r.decided_at)}
+        </span>
+      </div>
+      <span className="text-muted-foreground text-sm break-words">
+        {[r.name, humanizeCode(r.role), r.reviewer_email ? `decided by ${r.reviewer_email}` : null].filter(Boolean).join(" · ")}
+      </span>
+      {r.decision_note ? <p className="text-sm break-words whitespace-pre-line">{r.decision_note}</p> : null}
+    </li>
+  );
+}
+
 export default async function VerificationsPage() {
   const res = await listVerifications();
   const n = res.ok ? res.pending.length : 0;
@@ -128,6 +152,21 @@ export default async function VerificationsPage() {
           </div>
         </SectionCard>
       )}
+      {res.ok ? (
+        <SectionCard icon={<SealCheckIcon aria-hidden />} title="Decided" subtitle="The newest 50 requests already approved or rejected.">
+          <div className="mt-4">
+            {res.decided.length === 0 ? (
+              <EmptyState>No request has been decided yet.</EmptyState>
+            ) : (
+              <ul className="flex flex-col">
+                {res.decided.map((r) => (
+                  <DecidedRow key={r.id} r={r} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </SectionCard>
+      ) : null}
     </PageContainer>
   );
 }

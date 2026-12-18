@@ -30,6 +30,30 @@ export async function authEmails(admin: SupabaseClient, wanted?: ReadonlySet<str
   }
 }
 
+/** How an account signs in, from Supabase Auth's own record: the providers
+ *  it has used (apple, google, phone, email), in a fixed order. */
+export function signInMethods(u: { phone?: unknown; app_metadata?: { provider?: unknown; providers?: unknown } | null }): string[] {
+  const meta = u.app_metadata ?? {};
+  const named = Array.isArray(meta.providers) ? meta.providers : meta.provider ? [meta.provider] : [];
+  const set = new Set(named.filter((p): p is string => typeof p === "string" && p !== ""));
+  if (typeof u.phone === "string" && u.phone !== "") set.add("phone");
+  const order = ["apple", "google", "phone", "email"];
+  return [...set].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99 || a.localeCompare(b));
+}
+
+/** Every auth account's email and sign-in methods by id (MESITA-7323), a
+ *  page at a time. Throws on a failed page. */
+export async function authAccounts(admin: SupabaseClient): Promise<Map<string, { email: string | null; signIn: string[] }>> {
+  const out = new Map<string, { email: string | null; signIn: string[] }>();
+  const perPage = 1000;
+  for (let page = 1;; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw new Error(error.message);
+    for (const u of data.users) out.set(u.id, { email: u.email || null, signIn: signInMethods(u) });
+    if (data.users.length < perPage) return out;
+  }
+}
+
 /** The filter that continues a (created_at desc, id desc) read after `row`:
  *  a key, not an offset, so a guest created mid-read is never skipped or
  *  shown twice (MESITA-6203). */

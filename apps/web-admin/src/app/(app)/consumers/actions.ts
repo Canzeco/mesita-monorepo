@@ -1,7 +1,7 @@
 "use server";
 
 // People › Consumers (MESITA-5386): a thin wrapper over admin-consumers-list
-// (every guest).
+// (every guest, closed accounts included).
 
 import { efInvoke } from "@/lib/supabase-ef";
 
@@ -17,6 +17,14 @@ export type Consumer = {
   /** Places this guest manages on Mesita Business. */
   managesPlaces: number;
   isTest: boolean;
+  /** How the account signs in: apple, google, phone, email. */
+  signIn: string[];
+  /** Reservations used this month (Mexico City's), every change counted. */
+  reservationsUsed: number;
+  /** The most this guest may use in a month; null = the limit is off. */
+  reservationCap: number | null;
+  /** When the account was closed; null while it is open. */
+  closedAt: string | null;
   createdAt: string;
 };
 
