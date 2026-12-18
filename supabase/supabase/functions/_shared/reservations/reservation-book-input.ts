@@ -1,6 +1,7 @@
 // The Reserve form's fields for consumer-reservation-create, checked
 // (MESITA-5448, MESITA-7061: split from reservation-book.ts).
 
+import { MAX_PARTY_SIZE } from "./reservation-bounds.ts";
 import { signInPhone } from "../consumers/sign-in-code.ts";
 import { json } from "../core/http.ts";
 import { readRequestId } from "./reservation-create.ts";
@@ -55,7 +56,7 @@ export function readCreateInput(body: CreateBody): CreateInput | Response {
   }
   // Keep in lock-step with consumer-reservation-update (MAX_PARTY=10)
   // and both consumer UIs — create must not accept sizes update rejects.
-  const MAX_PARTY = 10; // MESITA-3613
+  const MAX_PARTY = MAX_PARTY_SIZE; // MESITA-3613
   const partySize = Math.trunc(Number(body.party_size));
   if (!Number.isFinite(partySize) || partySize < 1 || partySize > MAX_PARTY) {
     return json({ ok: false, error: `party_size must be 1..${MAX_PARTY}` }, 400);

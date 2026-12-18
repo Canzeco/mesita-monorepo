@@ -9,7 +9,12 @@
 
 import { zoneDay } from "../core/local-time.ts";
 
-const BOOKING_HORIZON_MONTHS = 1;
+/** How far ahead a guest may book, in calendar months. */
+export const BOOKING_HORIZON_MONTHS = 1;
+
+/** The largest party a guest may book (Pato, MESITA-3613: "max party size
+ *  must be 10"). The one number: booking and changing both read it. */
+export const MAX_PARTY_SIZE = 10;
 
 export function slotHasPassed(reservedAtIso: string, nowMs: number): boolean {
   const t = new Date(reservedAtIso).getTime();

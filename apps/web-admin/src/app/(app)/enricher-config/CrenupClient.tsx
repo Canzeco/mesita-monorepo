@@ -25,6 +25,7 @@ import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
   updateAtlasConfig,
   type CrenupPrompt,
+  type ModelRow,
 } from "./actions";
 import {
   Fields,
@@ -60,6 +61,7 @@ export function CrenupClient({
   settingsUpdatedAt,
   settingsLoadError,
   prompts,
+  models,
 }: {
   view: CrenupView;
   initialSettings: CrenupSettings;
@@ -71,6 +73,8 @@ export function CrenupClient({
    * be worse than an absent one.
    */
   prompts: CrenupPrompt[];
+  /** Every model Mesita runs, read-only (MESITA-7327); empty when the read failed. */
+  models: ModelRow[];
 }) {
   const [settings, setSettings] = useState(initialSettings);
   const [savedSettings, setSavedSettings] = useState(initialSettings);
@@ -156,7 +160,7 @@ export function CrenupClient({
                   Enricher web search
                 </label>
                 <p className="text-muted-foreground type-label leading-relaxed">
-                  Finds a place&apos;s links and press while it is enriched. Every other model is fixed in code.
+                  Finds a place&apos;s links and press while it is enriched. It is the one model set here; the rest are listed below.
                 </p>
               </div>
               <div className="w-full min-w-0 sm:w-80">
@@ -174,6 +178,19 @@ export function CrenupClient({
                 </SelectField>
               </div>
             </div>
+            {models.length > 0 ? (
+              <dl className="border-border mt-5 grid grid-cols-1 gap-x-6 gap-y-2 border-t pt-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" data-admin-models>
+                {models.map((m) => (
+                  <div key={m.job} className="contents">
+                    <dt className="text-muted-foreground">{m.job}</dt>
+                    <dd className="min-w-0 font-mono [overflow-wrap:anywhere] sm:text-right">
+                      {m.model}
+                      <span className="text-muted-foreground ml-2 font-sans">{m.set === "stored" ? "by migration" : "in code"}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
           </SectionCard>
         </div>
 

@@ -105,6 +105,7 @@ export async function CrenupPage({ view }: { view: CrenupView }) {
       // Read-only, straight from `_shared/enrich/crenup-prompts.ts`. No fallback: a
       // prompt the console invented would be worse than one it cannot show.
       prompts={settings.ok ? (settings.data.crenupPromptsMeta ?? []) : []}
+      models={settings.ok ? (settings.data.modelsMeta ?? []) : []}
     />
     <div className="mt-6">
       <FaqCard items={view === "creation" ? CREATION_FAQS : UPDATION_FAQS} />

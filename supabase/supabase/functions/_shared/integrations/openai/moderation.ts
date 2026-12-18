@@ -9,7 +9,9 @@
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const MODERATION_URL = "https://api.openai.com/v1/moderations";
-const MODERATION_MODEL = "omni-moderation-latest";
+// The name lives with the other model names (MESITA-7327), so the admin
+// list reads it without importing this caller.
+import { MODERATION_MODEL } from "../../core/models-config.ts";
 const TIMEOUT_MS = 12_000;
 
 /** Every category omni-moderation answers, in OpenAI's own names. */

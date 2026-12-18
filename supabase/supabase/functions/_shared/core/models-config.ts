@@ -31,6 +31,10 @@ export const DEFAULT_MODELS_CONFIG: DefaultModels = {
   memo: { model: "gpt-6-luna" },
 };
 
+/** OpenAI's moderation model, read by the Edition check
+ *  (_shared/integrations/openai/moderation.ts). Fixed in code. */
+export const MODERATION_MODEL = "omni-moderation-latest";
+
 function nonEmpty(s: unknown, fallback: string): string {
   return typeof s === "string" && s.trim() !== "" ? s.trim() : fallback;
 }

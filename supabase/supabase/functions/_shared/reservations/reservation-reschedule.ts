@@ -10,8 +10,7 @@ import { type ReservationPatch, TIME_WINDOW_VALUES, type TimeWindowMinutes } fro
 import {
   isBeyondBookingHorizon,
   rescheduleStateAllowed,
-  slotHasPassed,
-} from "./reservation-bounds.ts";
+  slotHasPassed, MAX_PARTY_SIZE } from "./reservation-bounds.ts";
 import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
 import { giveBackMove, takeMove } from "./reservation-cap.ts";
 import { freshPlaceRound } from "./reservation-negotiation.ts";
@@ -63,7 +62,7 @@ export type RescheduleRow = {
 export const RESCHEDULE_COLUMNS =
   "id, state, reserved_at, consumer_id, reference_code, reschedules_today, reschedules_day, modification_of, place_id, change_state, reported_verdict, reported_time, party_size, notes, time_window_minutes, is_test, attempts";
 
-const MAX_PARTY = 10; // Pato, MESITA-3613: "max party size must be 10"
+const MAX_PARTY = MAX_PARTY_SIZE;
 
 /** The id and the requested changes, or a 400 Response. */
 export function readRescheduleInput(body: RescheduleBody): { id: string; patch: ReservationPatch } | Response {
