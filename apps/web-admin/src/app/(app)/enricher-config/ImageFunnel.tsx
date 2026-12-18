@@ -115,15 +115,6 @@ export function ImageFunnel({
             onCheckedChange={(next) => onPatch({ imageVisionEnabled: next })}
           />
         </label>
-        <label className="flex items-center gap-2">
-          <span className="text-sm font-medium">Mirror</span>
-          <Switch
-            checked={settings.saveImagesToStorage}
-            pending={pending}
-            label="Toggle image storage"
-            onCheckedChange={(next) => onPatch({ saveImagesToStorage: next })}
-          />
-        </label>
       </div>
     </div>
   );
