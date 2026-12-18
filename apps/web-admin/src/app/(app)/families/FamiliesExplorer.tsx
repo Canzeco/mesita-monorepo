@@ -2,7 +2,7 @@
 
 import { Tags, Shapes, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Chip, EmptyState, SearchField, SectionCard } from "@/components/admin-ui";
+import { Button, Chip, Collapsible, EmptyState, SearchField, SectionCard } from "@/components/admin-ui";
 import type { FamiliesMap, FamilyRow, GoogleCategoryRow, TagRow } from "./highlight";
 
 type TagGroup = {
@@ -49,19 +49,13 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
         icon={<ListChecks />}
         title="Google categories"
         right={<Count n={map.enabledCategories.length + map.notAllowedCategories.length} />}
-        subtitle={
-          <>
-            Which Google categories Mesita allows, and which it does not. A
-            place whose main Google category is not allowed cannot be added.
-          </>
-        }
       >
+        <Collapsible summary={`${map.enabledCategories.length} allowed · ${map.notAllowedCategories.length} not allowed`}>
         <SearchField
           value={categoryQuery}
           onChange={setCategoryQuery}
           placeholder="Search"
           aria-label="Search Google categories"
-          className="mt-4"
         />
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <CategoryList
@@ -75,6 +69,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
             query={categoryQuery}
           />
         </div>
+        </Collapsible>
       </SectionCard>
       <TagsList
         groups={tagGroups}
@@ -92,35 +87,47 @@ function Count({ n }: { n: number }) {
 }
 
 function FamiliesList({ families }: { families: FamilyRow[] }) {
+  // One family's meaning at a time, and only once its chip is clicked
+  // (MESITA-7370, Pato: "i must not be what breakfast family means unless i
+  // click that").
+  const [open, setOpen] = useState<string | null>(null);
+  const shown = families.find((f) => f.slug === open);
   return (
     <SectionCard
       icon={<Shapes />}
       title="Mesita Families"
       right={<Count n={families.length} />}
-      subtitle="What the Description step picks from, carefully, within the Limits above. Each family's meaning is what the model reads."
+      subtitle="Click one to read what it means."
     >
       {families.length === 0 ? (
         <EmptyState className="mt-4">No families loaded.</EmptyState>
       ) : (
-      /* A phone stacks the meaning under its chip; from sm they share a line. */
-      <ul className="divide-border mt-4 divide-y">
-        {families.map((family) => (
-          <li
-            key={family.slug}
-            className="flex min-w-0 flex-col items-start gap-1.5 py-3 sm:flex-row sm:items-baseline sm:gap-3 sm:py-2.5"
-          >
-            <Chip title={family.slug}>
-              {family.emoji ? `${family.emoji} ` : ""}
-              {family.label}
-            </Chip>
-            {family.meaning ? (
-              <span className="text-muted-foreground min-w-0 text-sm leading-relaxed break-words">
-                {family.meaning}
+        <>
+          <ul className="mt-4 flex min-w-0 flex-wrap gap-2">
+            {families.map((family) => (
+              <li key={family.slug}>
+                <Button
+                  tone={open === family.slug ? "primary" : "secondary"}
+                  size="sm"
+                  title={family.slug}
+                  aria-expanded={open === family.slug}
+                  aria-controls="family-meaning"
+                  onClick={() => setOpen(open === family.slug ? null : family.slug)}
+                >
+                  {family.emoji ? `${family.emoji} ` : ""}
+                  {family.label}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p id="family-meaning" aria-live="polite" className="text-muted-foreground min-w-0 text-sm leading-relaxed break-words">
+            {shown ? (
+              <span className="mt-3 block">
+                <span className="text-foreground font-medium">{shown.label}.</span> {shown.meaning || "No meaning written."}
               </span>
             ) : null}
-          </li>
-        ))}
-      </ul>
+          </p>
+        </>
       )}
     </SectionCard>
   );
@@ -181,14 +188,13 @@ function TagsList({
       icon={<Tags />}
       title="Mesita Tags"
       right={<Count n={count} />}
-      subtitle="The full catalog. Nothing here is selected or saved."
     >
+      <Collapsible summary="The catalog, read-only">
       <SearchField
         value={query}
         onChange={onQuery}
         placeholder="Search"
         aria-label="Search Mesita Tags"
-        className="mt-4"
       />
       <div className="mt-4 max-h-96 space-y-5 overflow-y-auto md:max-h-[32rem]">
         {groups.length === 0 ? (
@@ -213,6 +219,7 @@ function TagsList({
           ))
         )}
       </div>
+      </Collapsible>
     </SectionCard>
   );
 }

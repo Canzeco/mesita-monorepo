@@ -26,7 +26,7 @@ export default async function PlacesSettingsPage() {
   return (
     <ConfigPageLayout
       title={PLACE_SETTINGS_TITLE}
-      description="How a place is filed, built, refreshed and edited by hand. One Save for the whole page."
+      description="How a place is filed, built, refreshed and edited by hand."
     >
       <PlacesSettingsClient
         map={map.ok ? map : null}
@@ -46,7 +46,7 @@ export default async function PlacesSettingsPage() {
           settings.ok ? settings.data.updatedAt : null,
           edition.ok ? edition.updatedAt : null,
         ])}
-        faqs={<FaqCard items={[...CATEGORIES_FAQS, ...CREATION_FAQS, ...UPDATION_FAQS, ...EDITION_FAQS]} />}
+        faqs={<FaqCard folded items={[...CATEGORIES_FAQS, ...CREATION_FAQS, ...UPDATION_FAQS, ...EDITION_FAQS]} />}
       />
     </ConfigPageLayout>
   );

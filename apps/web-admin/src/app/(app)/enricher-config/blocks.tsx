@@ -1,14 +1,6 @@
 "use client";
 
-import { INSET_CLASS } from "@/components/admin-ui/classes";
-import Link from "next/link";
-import {
-  Chip,
-  Collapsible,
-  FOCUS_RING_CLASS,
-  TOUCH_TARGET_CLASS,
-} from "@/components/admin-ui";
-import { cn } from "@/components/admin-ui/cn";
+import { Chip, Collapsible } from "@/components/admin-ui";
 import {
   fmtTime,
   money,
@@ -21,66 +13,6 @@ import type { CrenupPrompt } from "./actions";
 // primitives live *inside* a card. A function is a disclosure row, never a
 // card of its own.
 
-/**
- * Jump chips into a function module. Anchors, not buttons — Tab reaches them
- * and Enter jumps. The hash handler on the page opens the target disclosure.
- */
-export function StepChips({
-  steps,
-}: {
-  steps: { href: string; number: number; name: string }[];
-}) {
-  return (
-    <div className="flex flex-wrap gap-x-1.5 gap-y-5">
-      {steps.map((s) => (
-        <Link
-          key={s.href}
-          href={s.href}
-          className={cn(
-            "bg-muted hover:bg-foreground hover:text-background inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition",
-            FOCUS_RING_CLASS,
-            TOUCH_TARGET_CLASS,
-          )}
-        >
-          <span className="text-muted-foreground tabular-nums">{s.number}</span>
-          <span>{s.name}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Chips + estimate inside a SectionCard, then a couple of one-line facts.
- * The card is already the module — no second chrome, no essay column.
- */
-export function FlowPanel({
-  facts,
-  steps,
-  estimate,
-}: {
-  facts: { term: string; detail: React.ReactNode }[];
-  steps: { href: string; number: number; name: string }[];
-  estimate?: React.ReactNode;
-}) {
-  return (
-    <div className="mt-4 space-y-4">
-      <StepChips steps={steps} />
-      {estimate}
-      <dl className="m-0 grid gap-3 sm:grid-cols-2">
-        {facts.map((f) => (
-          <div key={f.term}>
-            <dt className="text-muted-foreground type-eyebrow">
-              {f.term}
-            </dt>
-            <dd className="m-0 mt-1 text-sm leading-snug">{f.detail}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
 /** Live spend for one Create run or one Rebuild of one place. Not an input. */
 export function FlowEstimate({
   caption,
@@ -89,32 +21,20 @@ export function FlowEstimate({
   caption: string;
   estimate: CostEstimate;
 }) {
+  const line = `${money(estimate.perPlace)} a place · ${fmtTime(estimate.perPlaceSecs)}`;
   return (
-    <div className={INSET_CLASS}>
-      <p className="text-muted-foreground type-eyebrow">Estimate</p>
-      <p className="mt-1 text-sm font-semibold tabular-nums">
-        {money(estimate.perPlace)} / place · {fmtTime(estimate.perPlaceSecs)}
-      </p>
-      {estimate.active.length > 0 ? (
-        <Collapsible summary="Breakdown">
-          <ul className="space-y-0.5">
-            {estimate.active.map((l) => (
-              <li
-                key={l.label}
-                className="text-muted-foreground flex justify-between gap-3 type-label leading-snug"
-              >
-                <span className="min-w-0">{l.label}</span>
-                <span className="shrink-0 tabular-nums">
-                  {money(l.cost)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Collapsible>
-      ) : null}
-      <p className="text-muted-foreground mt-2 type-label leading-snug">
-        {caption} Published rates, not a bill.
-      </p>
+    <div className="[&>details]:mt-0">
+      <Collapsible summary={`Estimate · ${line}`}>
+        <ul className="max-w-xl space-y-0.5">
+          {estimate.active.map((l) => (
+            <li key={l.label} className="text-muted-foreground flex justify-between gap-3 type-label leading-snug">
+              <span className="min-w-0">{l.label}</span>
+              <span className="shrink-0 tabular-nums">{money(l.cost)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted-foreground mt-2 type-label leading-snug">{caption} Published rates, not a bill.</p>
+      </Collapsible>
     </div>
   );
 }

@@ -74,13 +74,7 @@ export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useField
     <SectionCard
       icon={<Ruler />}
       title="Limits"
-      subtitle={
-        <>
-          How much the Description step keeps on Create and on Enrich. The AI is asked for
-          no more than the limit, and anything over it is dropped on save. Google Update
-          writes none of these. Max is the hard ceiling.
-        </>
-      }
+      subtitle="How much the AI keeps per place."
     >
       {/* A phone stacks each field (two inputs side by side fit 375 px); from sm, the table. */}
       <ul className="divide-border mt-4 divide-y sm:hidden">

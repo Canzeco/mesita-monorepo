@@ -12,15 +12,15 @@
 import { Layers, RefreshCw, Zap } from "lucide-react";
 import {
   Chip,
+  Collapsible,
   NumberField,
   SectionCard,
   SwitchRow,
 } from "@/components/admin-ui";
-import { FlowEstimate, StepChips } from "./blocks";
+import { FlowEstimate } from "./blocks";
 import type { CostEstimate } from "./cost-model";
 import type { CrenupSettings } from "./crenup-guards";
 import {
-  chipsFor,
   UPDATION_LEVELS,
   viewsLine,
   type UpdationLevel,
@@ -40,15 +40,6 @@ const SECTION_ID: Record<UpdationLevelId, string> = {
 };
 
 type Patch = (next: Partial<CrenupSettings>) => void;
-
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    // The group label role (docs/design/design-map-web-admin.md type role 3).
-    <p className="text-muted-foreground type-eyebrow mb-2">
-      {children}
-    </p>
-  );
-}
 
 /** The level's two numbers and the views they make. */
 function Schedule({
@@ -76,8 +67,7 @@ function Schedule({
   disabled: boolean;
 }) {
   return (
-    <div className="border-border mt-5 border-t pt-5">
-      <Label>When it runs</Label>
+    <div className="mt-4">
       {onEnabled && (
         <div className="mb-4">
           <SwitchRow
@@ -126,22 +116,16 @@ function LevelCard({
         icon={ICON[level.id]}
         title={level.title}
         subtitle={level.purpose}
-        right={
-          <>
-            <Chip>{level.runsOn}</Chip>
-            <Chip>{level.cost}</Chip>
-          </>
-        }
+        right={<Chip>{level.cost.split(" · ")[0]}</Chip>}
       >
         {level.refreshes.length > 0 && (
-          <div className="mt-5">
-            <Label>Refreshes</Label>
+          <Collapsible summary={`Refreshes ${level.refreshes.length} things`}>
             <div className="flex flex-wrap gap-1.5">
               {level.refreshes.map((r) => (
                 <Chip key={r}>{r}</Chip>
               ))}
             </div>
-          </div>
+          </Collapsible>
         )}
         {children}
       </SectionCard>
@@ -160,8 +144,7 @@ function EverySchedule({
   disabled: boolean;
 }) {
   return (
-    <div className="border-border mt-5 border-t pt-5">
-      <Label>When it runs</Label>
+    <div className="mt-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
           label="Every M views"
@@ -227,7 +210,7 @@ export function UpdationView({
 
       <LevelCard level={rebuild}>
         {/* Full width, as on Create: one estimate shape on both pages. */}
-        <div className="mt-5">
+        <div className="mt-2">
           <FlowEstimate caption="Settings under Create. One place." estimate={rebuildCost} />
         </div>
 
@@ -237,16 +220,12 @@ export function UpdationView({
           disabled={off}
         />
 
-        <div className="border-border mt-5 border-t pt-5">
-          <Label>Steps</Label>
-          <StepChips steps={chipsFor("enrich")} />
-          <p className="text-muted-foreground mt-3 text-sm">
-            The same steps as Create, with the same settings. Change them under{" "}
-            <a href="#s-create" className="text-foreground underline underline-offset-2">
-              Create ›
-            </a>
-          </p>
-        </div>
+        <p className="text-muted-foreground mt-4 text-sm">
+          Same steps and settings as{" "}
+          <a href="#s-create" className="text-foreground underline underline-offset-2">
+            Create ›
+          </a>
+        </p>
       </LevelCard>
     </>
   );
