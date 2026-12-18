@@ -105,10 +105,3 @@ export function barShowsOn(pathname: string): boolean {
   const id = routeFor(pathname);
   return id ? ROUTE_MAP[id].bar : true;
 }
-
-/** `pathname` is `root` itself or under it (`/place` matches `/place/1`,
- *  never `/places`). A trailing slash on `root` is ignored. */
-export function isAtRoute(pathname: string, root: string): boolean {
-  const r = root.endsWith("/") ? root.slice(0, -1) : root;
-  return pathname === r || pathname.startsWith(`${r}/`);
-}
