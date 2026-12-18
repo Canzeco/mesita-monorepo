@@ -1,6 +1,6 @@
 # One-time purchases
 
-A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Premier (US$200; Max is retired and no door sells it: a start for tier 2 answers 400 `tier_retired`, MESITA-6696). Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind. With `premier_subscriptions` on, the two Premier doors stop selling these years and open a subscription instead ([Premier subscriptions](subscriptions.md)).
+A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Premier (US$200; Max is retired and no door sells it: a start for tier 2 answers 400 `tier_retired`, MESITA-6696). Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind.
 
 ## The days
 
@@ -63,11 +63,10 @@ mesita.ai's Upgrade page for a place ([A place on the web](../guest-web/place.md
 - **A referral code** works as on the other doors: 20% off the place's first Premier purchase, checked again at the start, the commission paid at settle. No code is saved for the place, since no owner pays.
 - **Limits:** the caller's address must be known (400 `address_unknown`), and each start takes one of Creation's starts per address per hour, the count the anonymous Add a place spends (429 `slow_down`). A typed code takes a slot of `partner_code_checks_per_session` by hashed address.
 - **Settling:** Checkout returns to the page with `?refill=<session>`; the read with `session_id` settles that purchase through the same settle when it has no buyer and this place, and answers `purchase`. The Checkout's id, known only from the return address, is the capability: a guest's own purchase reads null. `cron-premier-sync` and the webhook settle it like any other.
-- With `premier_subscriptions` on, the start answers `sign_in_needed` and sells nothing: a subscription needs a payer.
 
 | EF | Body | Success | Refusals |
 |---|---|---|---|
-| `consumer-premier-anonymous-start` | `{place_id, return_url, partner_code?}` | `{ok: true, url, notice?, resumed?}` (+ the code's `partner_code`, `list_cents`, `discount_cents`) | as `consumer-premier-refill-start`, plus 400 `address_unknown`, 429 `slow_down` and `sign_in_needed` |
+| `consumer-premier-anonymous-start` | `{place_id, return_url, partner_code?}` | `{ok: true, url, notice?, resumed?}` (+ the code's `partner_code`, `list_cents`, `discount_cents`) | as `consumer-premier-refill-start`, plus 400 `address_unknown` and 429 `slow_down` |
 | `consumer-premier-anonymous-get` | `{place_id}` · `{place_id, session_id}` · `{place_id, partner_code, list_cents?}` | the read above with `signed_in: false`, `owner` none or other, and `partner_codes`; with `session_id`, `purchase`; with `partner_code`, the code check's answer | 404 `not_found` · 400 `address_unknown` (a code check) |
 
 ## Stripe

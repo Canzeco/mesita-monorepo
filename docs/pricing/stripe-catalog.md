@@ -80,9 +80,7 @@ select id, type, created, received_at, processed_at
 select id, status, amount_cents, plan_tier, checkout_session_id, paid_at, refunded_at, place_id
   from public.place_creation_payments order by created_at desc limit 5;
 
--- Premier subscriptions and the event rows that were not a clean success.
-select id, place_id, status, tier, stripe_subscription_id, current_period_end, cancel_at_period_end, stripe_refund_id, updated_at
-  from public.premier_subscriptions order by updated_at desc limit 5;
+-- The event rows that were not a clean success.
 select id, type, error_code, error_detail, processed_at
   from public.stripe_platform_events where error_code is not null order by received_at desc limit 10;
 
@@ -91,4 +89,4 @@ select price_key, livemode, stripe_product_id, stripe_price_id, unit_amount_cent
   from public.platform_stripe_prices order by price_key, livemode;
 ```
 
-A bare `stripe trigger` makes a subscription with no `mesita_kind`, which the receiver acknowledges as 200 `ignored: not_mesita`. To move a real row, open a Premier Checkout through a door with `premier_subscriptions` on, pay it with a test card, then resend its events with `stripe events resend <evt_id>`. How each subscription event moves a row is in [Premier subscription events](../premier/subscription-events.md).
+A bare `stripe trigger` of a subscription or invoice event is acknowledged as 200 `ignored: unhandled`: Premier sells no subscription ([Premier subscriptions](../premier/subscriptions.md)). To move a real row, open a one-time Premier Checkout, pay it with a test card, then resend its events with `stripe events resend <evt_id>`.

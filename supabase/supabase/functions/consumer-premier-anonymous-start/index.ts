@@ -28,7 +28,7 @@
 // Response: { ok: true, url, notice?, resumed?, partner_code?, list_cents?, discount_cents? }
 //   HTTP 200 { ok: false, code, error }: not_found · archived · unlisted ·
 //     cap_reached · downgrade · code_not_found · expired · code_first_only ·
-//     partner_codes_off · below_minimum · sign_in_needed (premier_subscriptions on)
+//     partner_codes_off · below_minimum
 //   400 place_invalid · return_url_invalid · address_unknown
 //   409 in_progress   429 slow_down
 //   503 stripe_unavailable · partner_code_unavailable · prices_unavailable

@@ -1,17 +1,15 @@
 // charge.refunded · charge.dispute.created · charge.dispute.closed on
 // Mesita's own account (MESITA-5672, MESITA-5786, MESITA-6466): the row is
 // stamped, the referral commission brought up to what Stripe says
-// (MESITA-7132), an add's subscription run through the Premier rule. Split from platform-events.ts (MESITA-7048).
+// (MESITA-7132). Split from platform-events.ts (MESITA-7048).
 
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { chargeChanged } from "../partners/commission.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
 import { logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
-import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
-import { premierChargeRefunded, premierDisputeCreated } from "./subscription-endings.ts";
 import { readRefillPurchase, REFILL_STAMP_FROM, stampRefillPurchase } from "./premier-purchase.ts";
-import { ignored, type PlatformDeps, type PlatformEvent, subDeps } from "./platform-event-deps.ts";
+import { ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
 import { idOf, metadataOf, paymentIntentOf, type Target, targetOfCharge } from "./platform-event-target.ts";
 
 // ── charge.refunded · charge.dispute.created ───────────────────────────────
@@ -22,10 +20,6 @@ export async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, t
   const pi = paymentIntentOf(charge);
   const target = await targetOfCharge(deps, meta, pi);
   if (!target) {
-    const premier = pi && mayBeSubscriptionCharge(meta) && typeof charge.id === "string"
-      ? await premierChargeRefunded(subDeps(deps), event.id, charge.id, pi)
-      : null;
-    if (premier) return premier;
     console.log("[platform-events] not_mesita", tag);
     return ignored("not_mesita");
   }
@@ -45,21 +39,11 @@ export async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, t
   const pi = paymentIntentOf(dispute);
   const target = pi ? await targetOfCharge(deps, {}, pi) : null;
   if (!target) {
-    const premier = pi ? await premierDisputeCreated(subDeps(deps), event.id, typeof dispute.id === "string" ? dispute.id : null, pi) : null;
-    if (premier) return premier;
     console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
     return ignored("dispute_unmatched");
   }
   const disputeId = typeof dispute.id === "string" ? dispute.id : null;
   return await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
-}
-
-/** A charge no ledger here knows may be a subscription invoice's (it carries
- *  no metadata) or say it is one; a charge of another kind is never looked
- *  up. */
-function mayBeSubscriptionCharge(meta: Record<string, unknown>): boolean {
-  const kind = meta.mesita_kind;
-  return kind === undefined || kind === null || kind === "" || kind === PREMIER_SUBSCRIPTION_KIND;
 }
 
 // ── The referral commission (MESITA-5786, MESITA-7132) ─────────────────────
