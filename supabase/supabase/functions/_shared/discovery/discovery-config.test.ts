@@ -475,8 +475,8 @@ Deno.test("recipes: the ten lanes by default; organic Premier exponent forced 0;
   // A fraction is kept to two decimals, never rounded to a whole number (MESITA-5132).
   assertEquals(normalizeRecipes({ nearby: { foursquareExponent: 0.5 } }).nearby.foursquareExponent, 0.5);
   // MESITA-6911: Pay and Credits keep Half distance, Distance exponent,
-  // Premier exponent, Payments exponent and `batch`; every other stored
-  // number is the table's and is never reported. The Payments exponent goes
+  // Premier exponent, Commerce exponent and `batch`; every other stored
+  // number is the table's and is never reported. The Commerce exponent goes
   // to 10. Credits reads Pay's row until migrated.
   const money = { halfKm: 7, distanceExp: 3, premierExp: 0.2, offersExp: 10, batch: 50 };
   assertEquals(r.pay, { ...DEFAULT_RECIPES.pay, ...money });

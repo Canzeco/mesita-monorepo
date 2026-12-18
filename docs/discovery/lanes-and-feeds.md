@@ -4,7 +4,7 @@ A **lane** is one recipe row: the exponents and batch size that one ranking uses
 
 ## The ten lanes
 
-Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config. For the same reason the Payments exponent is stored as `offersExp`.
+Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceExp, timingExp, googleExp, starsExp, foursquareExponent, premierExp, offersExp, batch}`. The admin names are labels only; the stored keys of the Inorganic lanes still end in `Premier`, because renaming a stored key resets live config. For the same reason the Commerce exponent is stored as `offersExp`.
 
 | Lane | Stored key | Read by |
 |---|---|---|
@@ -19,16 +19,16 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 | Buy Credits Inorganic | `credits` | the Buy Credits list |
 | Pay Bill Inorganic | `pay` | the Pay Bill list |
 
-**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it, and one with no Places rows reads the defaults for both. The shape: Places Organic is half at 3 km on Distance exponent 2 with Timing 2, so good places around the guest lead and an open place beats a closed one. Map and City Organic has no distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Payments exponent, so a nearby place that sells more leads.
+**Defaults and live values.** Defaults live in `DEFAULT_RECIPES`; live values live in the console. A missing row reads its default; a stored config with no `credits` row reads the `pay` row for it, and one with no Places rows reads the defaults for both. The shape: Places Organic is half at 3 km on Distance exponent 2 with Timing 2, so good places around the guest lead and an open place beats a closed one. Map and City Organic has no distance and light Timing, so quality leads. Every Inorganic lane carries a positive Premier exponent and a softer Google exponent, so the plan and distance decide its order. The two payment lanes start close and steep with a strong Commerce exponent, so a nearby place that sells more leads.
 
 **Bounds** (`RECIPE_BOUNDS`) cap every number; a stored value outside a bound reads clamped, and the admin save refuses it. The batch size is at most `LANE_BATCH_MAX` = 50, so one weave stays within one 100-id fill.
 
 **Locked values.** Whatever is stored, the code reads:
 
 - Premier exponent 0 on the Organic lanes (`isOrganicRow`), so a plan never moves an organic list.
-- Payments exponent 0 on every Home and Map lane (`offersOpen`).
+- Commerce exponent 0 on every Home and Map lane (`offersOpen`).
 - No Proximity on the Map lanes (`withoutDistance`): the admin shows a dash for their Half distance and Distance exponent.
-- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Payments exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Google Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
+- On Buy Credits and Pay Bill, only Half distance, Distance exponent, Premier exponent, Commerce exponent and the batch size (`isPaymentRow`, `PAYMENT_ROW_FIELDS`). Their Google, Google Stars, Foursquare and Timing numbers are never read, and the admin shows a dash for them.
 
 **Which lanes a caller reads** (`recipeFor`): `map` reads Map and City Organic and Map and City Inorganic with Proximity removed; Home's `city` rank and a city fill read them too (MESITA-6912: a picked city is its circle, ranked as the Map ranks, [Home feed › A picked city](home-feed.md#a-picked-city)). Every other read (`nearby`, `popular` or no mode) is Places Organic and Places Inorganic while Home is one list. The Chat Agent reads the organic lane alone (no Premier boost, no Inorganic lane).
 
@@ -36,9 +36,9 @@ Each lane is stored in `discovery_config.params.recipes` as `{halfKm, distanceEx
 
 Buy Credits and Pay Bill are each one Inorganic lane with no Organic partner. Both list every active place; Pay Bill puts the places that can take a bill first ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). Each is read a batch at a time (`consumer-pay-places-list`, `listPayPlaces` in `_shared/bills/pay-places-read.ts`). TypeScript orders it; no SQL rank is called.
 
-**Score = Premier × Payments × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Payments is (1 + payment points)^Payments exponent.
+**Score = Premier × Commerce × Proximity** (`paymentLaneScore`). Premier and Proximity are the same parts as in [the score](the-score.md); Commerce is (1 + commerce points)^Commerce exponent.
 
-**Starting values** on both rows (Pato, 2026-12-14): Half distance 0.5 km and Distance exponent 5, like the Nearby lanes; Payments exponent 10; Premier exponent 0, so Premier is × 1 and only distance and Payments act at the start (the box stays editable). At 10, a place that sells one thing is × 1,024 and one that sells all three × 1,048,576, against × 1 for a place that sells nothing: each list is in effect ordered by how much a place sells first, then by distance. The Payments exponent runs 0 to 10.
+**Starting values** on both rows (Pato, 2026-12-14): Half distance 0.5 km and Distance exponent 5, like the Nearby lanes; Commerce exponent 10; Premier exponent 0, so Premier is × 1 and only distance and Commerce act at the start (the box stays editable). At 10, a place that offers one thing is × 1,024 and one that offers all four × 9,765,625, against × 1 for a place that sells nothing: each list is in effect ordered by how much a place sells first, then by distance. The Commerce exponent runs 0 to 10.
 
 The order of a page (`orderForDoor` in `_shared/bills/pay-places.ts`):
 

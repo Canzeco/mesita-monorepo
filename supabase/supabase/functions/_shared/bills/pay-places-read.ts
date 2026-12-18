@@ -16,7 +16,7 @@ import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { flagOn } from "../core/flags.ts";
 import { laneBatch, mixFor, recipeRow } from "../discovery/discovery-recipes.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { paymentLaneScore, paymentPoints } from "../discovery/pipeline-signals-score.ts";
+import { commercePoints, paymentLaneScore } from "../discovery/pipeline-signals-score.ts";
 import { premierFactorOf, premierRankOf } from "../premier/boost.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -135,7 +135,8 @@ export async function listPayPlaces(
   const credit = new Map(balances.map((b) => [b.place_id, b]));
 
   let outsidePlaceCount = 0;
-  // Payment points (MESITA-6911), 0 to 3: the Small voucher on sale, the Big
+  // Commerce points (MESITA-7373), 0 to 4: Pay Bill on (checkout_ok's own
+  // answer), the Small voucher on sale, the Big
   // voucher on sale (the list row's own rule, listRowMoney) and Bids on (the
   // place's switch, a Stripe account that charges, the launch flag), read
   // from the settings already in hand.
@@ -152,7 +153,10 @@ export async function listPayPlaces(
     if (outsideOk) outsidePlaceCount++;
     const money = listRowMoney(s, charges);
     const selling = active && money.vouchers_on_sale;
-    points.set(p.id, paymentPoints({
+    // No settings row: nobody switched Pay Bill off, as the gate reads it.
+    const payBill = checkoutOk(active, payOffBy.get(p.id) ?? null, commerce.has(p.id));
+    points.set(p.id, commercePoints({
+      payBill,
       small: selling && money.sell.includes("voucher_200"),
       big: selling && money.sell.includes("voucher_5000"),
       bids: active && bidsFlag && s.bids === true && charges,
@@ -172,8 +176,7 @@ export async function listPayPlaces(
       available_cents: active ? (b?.spendable_cents ?? 0) : 0,
       pending_cents: active ? (b?.pending_cents ?? 0) : 0,
       outside_ok: outsideOk,
-      // No settings row: nobody switched Pay Bill off, as the gate reads it.
-      checkout_ok: checkoutOk(active, payOffBy.get(p.id) ?? null, commerce.has(p.id)),
+      checkout_ok: payBill,
       // MESITA-5134: any offer on (Cashback or a voucher, each its own switch).
       // MESITA-5557: Mesita's switch is above the owner's voucher switches.
       offers_ok: active && (s.loyalty_cards === true || (s.admin_vouchers_off !== true && SELLING_VOUCHER_KEYS.some((k) => s[k] === true))),
@@ -190,7 +193,7 @@ export async function listPayPlaces(
   // ONE PAGE (MESITA-5312): with a door, only this batch goes on to the
   // offer reads and the answer.
   const { recipe, batch, premierMultiplier } = await lanePromise;
-  // THE LANE'S SCORE (MESITA-6911): Premier × Payments × Proximity.
+  // THE LANE'S SCORE (MESITA-6911): Premier × Commerce × Proximity.
   const scores = new Map<string, number>();
   if (door) {
     for (const p of all) {
