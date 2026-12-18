@@ -157,7 +157,6 @@ type ReservationDoc = {
   end_reason: EndReason | null;
   consumer_confirmed_at: string | null;
   cancelled_by: CancelledBy | null;
-  negotiation_rounds: number;
   next_attempt_at: string | null;
   notice_kind: NoticeKind | null;
   notice_state: NoticeState;
@@ -240,7 +239,6 @@ export const RESERVATION_PATCH_KEYS = [
   "end_reason",
   "consumer_confirmed_at",
   "cancelled_by",
-  "negotiation_rounds",
   "next_attempt_at",
   "notice_kind",
   "notice_state",

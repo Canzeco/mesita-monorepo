@@ -69,7 +69,6 @@ function fakeTicket(init: Partial<Omit<Db, "notice">> & { notice?: Partial<Db["n
     reported_time: null,
     alternatives: null,
     consumer_confirmed_at: null,
-    negotiation_rounds: 0,
     guest_first_name: "Ana",
     guest_last_name: null,
     time_window_minutes: null,

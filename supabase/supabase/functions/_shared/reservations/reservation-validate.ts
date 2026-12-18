@@ -250,7 +250,6 @@ export function validateReservationPatch(input: unknown): ReservationValidationR
     const key of [
       "call_attempts",
       "attempts_planned",
-      "negotiation_rounds",
       "notice_attempts",
       "outage_retries",
       "reschedules_today",

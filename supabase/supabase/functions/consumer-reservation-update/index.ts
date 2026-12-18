@@ -8,10 +8,8 @@
 //
 // New terms mean the place has to agree again, so this resets the ticket to
 // the start of the lifecycle (back to `booking`) and re-fires the call engine:
-// state → pending, the previous verdict/confirmation cleared, run state
-// wiped, and negotiation_rounds back to 0 — an app reschedule is a deliberate
-// human decision, so it earns a fresh pair of agent rounds rather than
-// inheriting the cap burned by the last voice negotiation (decision, MESITA-775).
+// state → pending, the previous verdict/confirmation cleared and run state
+// wiped.
 //
 // Each change counts as one of the guest's reservations of the month
 // (MESITA-7258): past it, 409 { code: "reservation_limit_reached", limit }.
