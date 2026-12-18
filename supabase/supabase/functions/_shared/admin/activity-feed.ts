@@ -1,4 +1,4 @@
-// admin-activity-summary-get · Activity › Logs' Recent activity
+// admin-activity-summary-get · Logs' Recent activity (/logs)
 // (MESITA-5448): guest opens and operator verbs, merged newest first.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

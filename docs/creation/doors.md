@@ -48,4 +48,4 @@ Every explicit open of a Google-only result through `consumer-place-create` or `
 - **refused** — the create-on-open switch is off, the place is paused or archived (`place_not_listed`), the payment is required, or a gate refused;
 - **failed** — Create answered an error (code `status_<n>`).
 
-The table is EF-only and the reset wipes it. No page counts these rows: the only reader is Activity › Logs' Recent activity (`_shared/admin/activity-feed.ts`, the newest 50 through `admin-activity-summary-get`). Places are never pre-created: opening a Google-only result's full profile is the one thing that mints a place implicitly, and the two create-on-open switches gate only that.
+The table is EF-only and the reset wipes it. No page counts these rows: the only reader is the Recent activity of Admin's Logs page (`/logs`, off the menu since MESITA-7412) (`_shared/admin/activity-feed.ts`, the newest 50 through `admin-activity-summary-get`). Places are never pre-created: opening a Google-only result's full profile is the one thing that mints a place implicitly, and the two create-on-open switches gate only that.

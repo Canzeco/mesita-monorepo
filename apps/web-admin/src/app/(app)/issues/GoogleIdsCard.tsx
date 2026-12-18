@@ -3,7 +3,7 @@ import { Fingerprint } from "lucide-react";
 import { Notice, SectionCard } from "@/components/admin-ui";
 import { businessPlaceHref } from "@/lib/business-url";
 import { formatDateTime } from "@/lib/format";
-import type { GoogleIdRow, GoogleIdsResult } from "./actions";
+import type { GoogleIdRow, GoogleIdsResult } from "../logs/actions";
 
 // Places whose Google ID waits for a person (MESITA-7107): Mesita changes an
 // ID by itself only when there is no doubt. Each opens on the place's Admin

@@ -52,7 +52,7 @@ Every payment is one row of `commerce_debt_payments`. Four things ask Stripe abo
 
 **A dispute** can come months later, after the account settled. The account goes back to Payment due, the only way out of Settled, and the database allows it only when the payment really went back. [Refunds](../tickets/refund.md) already sent to guests stay sent; the others wait again. A dispute won puts the payment back, and it settles once Stripe returns the money. When a bank only asks a question (Stripe's `warning_` states) no money moves, so nothing changes.
 
-**In review**, `review_reason` says why: `amount_mismatch` (another amount, currency or mode), `debt_rose` (the debt grew past it), `not_owed` (the debt was already paid), `part_refunded` (part was sent back). While a payment is in review nobody can pay again, so nobody pays twice. Staff refund it in Stripe's dashboard, and Pay comes back by itself. Each one is also a finding on Admin › Tickets › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
+**In review**, `review_reason` says why: `amount_mismatch` (another amount, currency or mode), `debt_rose` (the debt grew past it), `not_owed` (the debt was already paid), `part_refunded` (part was sent back). While a payment is in review nobody can pay again, so nobody pays twice. Staff refund it in Stripe's dashboard, and Pay comes back by itself. Each one is also a finding on Admin › Sales ([Money issues](../disputes-and-refunds/money-issues.md)).
 
 ## A bank transfer
 

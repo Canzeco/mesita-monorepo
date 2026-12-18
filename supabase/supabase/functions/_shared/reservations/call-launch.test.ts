@@ -360,7 +360,7 @@ Deno.test("a release owed after a wrong number is not dialled to that number and
   );
   const res = await withEngine(async (outbound) => ({ body: await launch(t.admin), outbound }));
   assert(String(res.body.skipped).includes("wrong number"));
-  // Needs attention reads a failed notice (Admin › Logs).
+  // Needs attention reads a failed notice (Admin › Issues).
   assertEquals(t.db.notice.status, "failed");
   assert(String(t.db.notice.note).includes("needs attention"));
   assertEquals(t.db.claims, 0);

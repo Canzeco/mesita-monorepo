@@ -1,6 +1,6 @@
 # System and Activity
 
-Database is the last row of Objects; Activity is where operators watch what happened (Logs, Tickets and Reservations); Analysis is what things cost and whether the vendors answer (Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
+Database is the last row of Objects; Activity is where operators watch what happened (Tickets); Issues, a row of Revisions, is what needs a person; Analysis is what sold, what things cost and whether the vendors answer (Sales, Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
 
 ## Database
 
@@ -19,25 +19,44 @@ Database is the last row of Objects; Activity is where operators watch what happ
 
 Deleting one guest or one place is not built; the disabled cards left with MESITA-7374.
 
-## Logs
-
-**Logs** (`/logs`) is what happened: reservations that need a person, Google IDs to look at, then the feed.
-
 ## Tickets
 
-**Tickets** (`/tickets`) is the money that moved, in two tabs, each reading only its own data: **Sales** (`/tickets`) and **Refunds** (`/tickets?tab=refunds`). They were tabs of Logs for a day (MESITA-7316); the old `/logs?tab=` addresses forward.
+**Tickets** (`/tickets`, Activity) is what happened at every place, newest first (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the business activity but of all the places"). Seven tabs, each a link that reads only its own list: **Views** (the default), **Likes**, **Visits**, **Vouchers**, **Gifts**, **Reservations**, **Payouts** (`?tab=<name>`). One place's own lists are Business › Activity.
 
-**Sales** is Mesita's view of the money: an open voucher dispute first as an alert, **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Money issues**, **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. These cards sat on Payments until MESITA-7316.
+Six of them share one table and one read, `admin-tickets-list` (`{ list, before? }`, super-admins only, read-only; `_shared/admin/tickets-list.ts`). Each place opens in Mesita Business. The search narrows what is loaded; **Load older** brings the next page.
 
-**Money issues** (`MoneyIssuesCard.tsx`, `/tickets#money-issues`; `/money-issues` redirects here) lists, in order: the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
+| List | What a row is | Read from |
+|---|---|---|
+| Views, Likes | a place opened or liked; a signed-out visitor reads Anonymous and a six-character code | `place_events`, kinds `viewed` and `saved` |
+| Visits | a bill paid through Mesita, or one that ended unpaid; a bill still being paid is not listed | `pay_bills` |
+| Vouchers | a purchase that was paid; Open shows its ticket on Sales | `wallet_purchases` |
+| Gifts | credit one guest sent another; To is empty while nobody took it | `wallet_gifts` |
+| Payouts | money Stripe sent to a place's bank, read live from every connected account, old ones included, ten at a time | Stripe |
 
-**Refunds** pays the guests of a restaurant whose Commerce account ended; see [Payouts](payouts.md).
+Statuses are the [ticket catalog's](../tickets/the-catalog.md); a payout's is Stripe's own word. Money lists show the mode payments run in (`PAYMENTS_STRIPE_MODE`). When Stripe does not answer for one account, the Payouts tab says payouts are missing.
 
-**Activity** refreshes every minute while visible, and has a Refresh button.
+**Reservations** is [its own table](places.md#reservations) with the call log. It holds only reservations made through Mesita: a table booked by phone or in another system is not visible to us.
 
-- **Reservations that need attention** comes first: tickets that failed in a way that will not fix itself (a notice never delivered, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
+## Issues
+
+**Issues** (`/issues`, Revisions) is what only a person can put right. These cards sat on Tickets and Logs until MESITA-7412. The **To fix** tab holds, in order:
+
+- **Voucher disputes**, an alert that shows only when there is one.
+- **Money issues** (`MoneyIssuesCard.tsx`, `/issues#money-issues`; `/money-issues` redirects here): the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
+- **Reservations that need attention**: tickets that failed in a way that will not fix itself (a notice never delivered, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
 - **Google IDs to look at**: places guests see whose Google Place ID Google changed and Mesita could not settle by itself, newest first, at most 100 (`admin-place-google-ids-list`). Each opens on the place's Admin tab, whose [Google ID card](../business-app/admin.md#google-id) sets the right one. Nothing to look at, no card; a failed read is shown.
-- **Recent activity** is a merged feed of recent events from `admin-activity-summary-get` (it answers `{ windowDays, recentFeed }`). It includes operator actions recorded in `admin_operator_events`, such as limit changes. Per-place view counts are on the place's Views page in Mesita Business, built from `place_open_events`.
+
+The **Refunds** tab (`/issues?tab=refunds`) pays the guests of a restaurant whose Commerce account ended; see [Payouts](payouts.md).
+
+## Sales
+
+**Sales** (`/sales`, Analysis) is Mesita's view of the money: **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. It was a tab of Tickets until MESITA-7412.
+
+## Logs
+
+**Logs** (`/logs`) is the raw feed. It left the menu for the moment (MESITA-7412) and stays at its address. It refreshes every minute while visible, and has a Refresh button.
+
+- **Recent activity** is a merged feed of recent events from `admin-activity-summary-get` (it answers `{ windowDays, recentFeed }`). It includes operator actions recorded in `admin_operator_events`, such as limit changes.
 - **Enrichment workflow**, collapsed, lists raw Render lines from the last day through `admin-logs-list`, with a search, for deep debugging.
 
 ## Ping

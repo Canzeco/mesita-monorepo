@@ -112,7 +112,7 @@ function phoneKey(v: unknown): string {
  * a move that reached a wrong number still owes the old table's release) is
  * never dialled to the number that just proved wrong (MESITA-5945): that call
  * tells nobody, and its "delivered" would hide a table the place still holds.
- * The notice goes to failed instead, so Admin › Logs › Needs attention shows
+ * The notice goes to failed instead, so Admin › Issues › Needs attention shows
  * it, guarded on what was read (still a waiting place_cancel). A number that
  * changed since (the wrong-number Google refetch found another) is not the
  * wrong one: the release rings it. null = ring as usual.

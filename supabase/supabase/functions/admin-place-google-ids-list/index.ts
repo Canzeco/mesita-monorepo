@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-place-google-ids-list
 //
 // MESITA-7107. Super-admin only. The places whose Google Place ID waits for a
-// person: gone, moved or taken. Admin › Logs lists them.
+// person: gone, moved or taken. Admin › Issues lists them.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveJson } from "../_shared/core/http.ts";

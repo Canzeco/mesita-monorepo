@@ -39,7 +39,7 @@ Commerce carries a badge while requests wait, such as "3 · oldest 2d" (capped a
 ## Off the rail
 
 - `/brand` shows the shipped brand colors and logos; it is reachable by address only.
-- Old addresses forward to their current page: bare `/enricher-config` to Creation; retired Discovery sub-pages to Discovery; `/money-issues` to the Money issues card on Tickets › Sales; `/payouts/refunds` to Tickets › Refunds; `/payments-config` and `/pricing` to Prices; `/payments-config/credits-limit` to Credit Lines' All places tab.
+- Old addresses forward to their current page: bare `/enricher-config` to Creation; retired Discovery sub-pages to Discovery; `/money-issues` to the Money issues card on Issues; `/payouts/refunds` and `/tickets?tab=refunds` to Issues › Refunds; `/tickets?ticket=` to Sales; `/manage-reservations` to Tickets › Reservations; `/payments-config` and `/pricing` to Prices; `/payments-config/credits-limit` to Credit Lines' All places tab.
 
 ## Admin functions outside the console
 

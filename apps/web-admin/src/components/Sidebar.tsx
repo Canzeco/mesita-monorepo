@@ -7,12 +7,12 @@ import type { Icon } from "@phosphor-icons/react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
 import { COST_PARENT } from "@/app/(app)/cost/nav";
-import { LOGS_PARENT } from "@/app/(app)/logs/nav";
 import { DB_PARENT } from "@/app/(app)/manage-database/nav";
 import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
-import { MANAGE_RESERVATIONS_PARENT } from "@/app/(app)/manage-reservations/nav";
 import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
+import { ISSUES_PARENT } from "@/app/(app)/issues/nav";
+import { SALES_PARENT } from "@/app/(app)/sales/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { COMMERCES_PARENT } from "@/app/(app)/commerces/nav";
@@ -84,16 +84,18 @@ export const SETTINGS_NAV: NavItem[] = [
 ];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
-// a credit line or due to be stopped or closed, and what guests and places
-// report (MESITA-7148). Each carries a badge.
-export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT];
+// a credit line or due to be stopped or closed, what guests and places report
+// (MESITA-7148), each with a badge, then what got stuck (MESITA-7412).
+export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT, ISSUES_PARENT];
 
-// Activity: the feed, the money that moved, and every reservation ticket
-// (MESITA-3960; its policy stays on Settings › Reservations).
-export const ACTIVITY_NAV: NavItem[] = [LOGS_PARENT, TICKETS_PARENT, MANAGE_RESERVATIONS_PARENT];
+// Activity: one page, every place's views, likes, visits, vouchers, gifts,
+// reservations and payouts (Pato, 2026-12-18, MESITA-7412). Logs left the rail
+// "for the moment"; its page stays at /logs.
+export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT];
 
-// Analysis: what a place and a call cost, and Ping, which probes the vendors.
-export const ANALYSIS_NAV: NavItem[] = [COST_PARENT, BILLING_TEST_PARENT];
+// Analysis: what sold, what a place and a call cost, and Ping, which probes the
+// vendors.
+export const ANALYSIS_NAV: NavItem[] = [SALES_PARENT, COST_PARENT, BILLING_TEST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;

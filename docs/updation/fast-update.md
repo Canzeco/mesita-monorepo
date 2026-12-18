@@ -24,7 +24,7 @@ Google may change a listing's Place ID. The place stays the same Mesita place: o
 - **Google says the business moved** (`movedPlaceId`). The ID never changes by itself, because the business may have changed hands or address: the place is marked `moved` with the new ID, and the update goes on under the old one.
 - **The new ID already belongs to another Mesita place.** The place is marked `taken` and nothing is written (409 `google_id_taken`). Two places are never merged.
 
-A marked place waits for staff in Admin › [Logs](../admins/system-and-activity.md#logs), and its Admin tab's [Google ID card](../business-app/admin.md#google-id) sets the right one. A failure of Google or the database decides nothing.
+A marked place waits for staff in Admin › [Issues](../admins/system-and-activity.md#issues), and its Admin tab's [Google ID card](../business-app/admin.md#google-id) sets the right one. A failure of Google or the database decides nothing.
 
 **The daily check.** Fast Update runs only on places someone views, so `cron-google-ids-check` (pg_cron `check-google-ids`, 09:35 UTC; kill switch `select cron.unschedule('check-google-ids')`) asks Google for the ID alone, a free read, on up to 200 places a day whose ID nobody confirmed in six months. A lost or changed one runs a Fast Update. `gone` places are searched again every 30 days; `moved` and `taken` wait for a person; closed and deleted places are skipped.
 
