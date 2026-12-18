@@ -9,11 +9,11 @@ Deno.test("discover-places named IDs run evaluatePlaceForMap", async () => {
     new URL("./discover-places.ts", import.meta.url),
   );
   assertEquals(src.includes("They skip quality filters"), false);
-  assertStringIncludes(src, "evaluatePlaceForMap(map");
+  assertStringIncludes(src, "evaluatePlaceForMap(place.primaryType");
   assertStringIncludes(src, "error: verdict.eligible ? null : verdict.reason");
 });
 
-Deno.test("createMinimalPlace gates every caller on Discovery Map", async () => {
+Deno.test("createMinimalPlace gates every caller on the place type", async () => {
   const src = await Deno.readTextFile(new URL("../places/create-place.ts", import.meta.url));
   assertEquals(src.includes("admin/business callers pass nothing"), false);
   assertEquals(src.includes("sourcingChannel"), false);

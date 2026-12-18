@@ -11,7 +11,7 @@
 // reset a live one to its default.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { DEFAULT_MIX, DEFAULT_RECIPES, recipeFor, SIGNAL_PARAM_BOUNDS } from "./discovery-recipes.ts";
+import { DEFAULT_MIX, DEFAULT_RECIPES, recipeFor } from "./discovery-recipes.ts";
 import { NO_SCREEN_RADIUS_KM, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DISCOVERY_DEFAULTS, normalizeDiscoveryConfig } from "./discovery-config.ts";
 import { normalizeMix, normalizeRecipes, normalizeSignalParams } from "./discovery-recipes-normalize.ts";
@@ -95,7 +95,7 @@ Deno.test("the live blob loads: the retired keys drop, every live value stands",
   for (const dead of RETIRED_KEYS) {
     assertEquals(dead in cfg, false, dead);
   }
-  // `general.minReviews` is retired (MESITA-2702): the one floor is map's.
+  // `general.minReviews` is retired (MESITA-2702).
   // `showScores` (MESITA-4757) postdates the blob: its default, off (MESITA-6748).
   assertEquals(cfg.general, { requireActive: true, showScores: false });
   // `pinCount`, `supers`, the reload km/sec pair and `googleFill` are
@@ -201,8 +201,6 @@ Deno.test("the admin twin mirrors the signal params' bounds", () => {
     assert(m, `catalog.ts has no ${name}`);
     return Number(m[1].replaceAll("_", ""));
   };
-  assertEquals(constant("POPULARITY_ROOT_MIN"), SIGNAL_PARAM_BOUNDS.root.min);
-  assertEquals(constant("POPULARITY_ROOT_MAX"), SIGNAL_PARAM_BOUNDS.root.max);
 });
 
 // ── The normalizer, key by key ───────────────────────────────────────────────
@@ -267,7 +265,7 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
   // (MESITA-2703) too. Popularity's half credit (`halfReviews`) went with
   // MESITA-3083, Proximity's pair, the stars weight and the shuffle with
   // MESITA-7153; the root arrives at its default.
-  assertEquals(cfg, { popularity: { root: 0.33 }, recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
+  assertEquals(cfg, { recipes: DEFAULT_RECIPES, mix: DEFAULT_MIX });
 });
 
 // The tentative Social engine's box had no reader (MESITA-2144): its knobs
@@ -309,9 +307,6 @@ Deno.test("map knobs default on an old blob and clamp", () => {
     popularityWeight: 9,
     proximityWeight: 0.456,
   });
-  assertEquals(clamped.minRating, 5);
-  assertEquals(clamped.minReviews, 0);
-  assertEquals(clamped.minPopularity, 1);
   // The exponents are retired (MESITA-2722): the typed map has none.
   assertEquals("popularityWeight" in clamped, false);
   assertEquals("proximityWeight" in clamped, false);
@@ -352,15 +347,12 @@ Deno.test("map.radiusKm retired (MESITA-3086): a stored one is dropped; the no-s
   assertEquals(NO_SCREEN_RADIUS_KM, 15);
 });
 
-Deno.test("Minimum Popularity lives on name (MESITA-3086): default 2.7, 0..20, one decimal; a stored map.popularityFloor drops", () => {
-  const floor = (raw: unknown) => normalizeDiscoveryConfig({ name: { popularityFloor: raw } }).name.popularityFloor;
-  assertEquals(DISCOVERY_DEFAULTS.name.popularityFloor, 2.7);
-  assertEquals(floor(undefined), 2.7);
-  assertEquals(floor(0), 0);
-  assertEquals(floor(-1), 0);
-  assertEquals(floor(99), 20);
-  assertEquals(floor(3.44), 3.4);
-  assertEquals("popularityFloor" in normalizeMapConfig({ popularityFloor: 4 }), false);
+// MESITA-7415: no minimum of any kind. A save from an admin tab opened before
+// it never brings a name floor or a Popularity root back.
+Deno.test("no minimum survives a read", () => {
+  const cfg = normalizeDiscoveryConfig({ name: { popularityFloor: 2.7 }, params: {}, map: {} });
+  assertEquals("popularityFloor" in cfg.name, false);
+  for (const k of ["minRating", "minReviews", "minPopularity"]) assertEquals(k in normalizeMapConfig({ [k]: 4 }), false);
 });
 
 Deno.test("name knobs default Fast 5 and Deep 3+3 on an old blob and clamp", () => {

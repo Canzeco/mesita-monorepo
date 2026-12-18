@@ -1,8 +1,6 @@
 // THE NAME PIPELINE'S LANE ROW (MESITA-7037, split out of name-pipeline.ts):
 // the row both Google queries produce, its dedupe keys, the Deep merge, the
-// Fast cap and the guest bar's Popularity order. Pure: no I/O.
-
-import { clearsPopularityFloor } from "./pipeline-signals.ts";
+// Fast cap. Pure: no I/O.
 
 /** Word's two entities: a place, or a region/city from Autocomplete. */
 export type LaneKind = "place" | "location";
@@ -131,36 +129,4 @@ export function takeFastLane(items: LaneItem[], cap: number): LaneItem[] {
     for (const key of laneDedupeKeys(item)) byKey.set(key, item);
   }
   return order;
-}
-
-/**
- * The guest bar's Popularity order (MESITA-2724): a stable partition. A
- * Google-only place row whose Popularity, (1 + reviews × stars)^root
- * (MESITA-3083), is under the floor moves after every other row; Mesita rows, Locations and Google
- * rows that clear the floor keep their order in front. Nothing is removed. A
- * floor of 0 or less returns the list unchanged. `unknown` counts demoted rows
- * with no rating or no review count (they read Popularity 0). The floor is
- * the Name box's `name.popularityFloor` (MESITA-3086), read at the Catalog
- * root. Demoted rows carry no mark: the `underFloor` card rule (MESITA-2849)
- * retired with the Area floor.
- */
-export function demoteGoogleUnderFloor(
-  items: readonly LaneItem[],
-  floor: number,
-  root?: number,
-): { items: LaneItem[]; demoted: number; unknown: number } {
-  if (!(floor > 0)) return { items: [...items], demoted: 0, unknown: 0 };
-  const front: LaneItem[] = [];
-  const back: LaneItem[] = [];
-  let unknown = 0;
-  for (const item of items) {
-    const isGooglePlace = item.kind !== "location" && item.state === "not_in_mesita";
-    if (isGooglePlace && !clearsPopularityFloor(item, floor, root)) {
-      back.push(item);
-      if (typeof item.rating !== "number" || typeof item.reviewCount !== "number") unknown++;
-    } else {
-      front.push(item);
-    }
-  }
-  return { items: [...front, ...back], demoted: back.length, unknown };
 }

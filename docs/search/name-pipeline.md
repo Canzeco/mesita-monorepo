@@ -1,6 +1,6 @@
 # The Name pipeline
 
-How a typed name becomes a list of results. The pipeline asks Google, joins every Google hit to Mesita's catalog by Google Place ID, gates the rows, and keeps Google's order (with one exception on the guest bar). It has two modes, **fast** (Autocomplete alone) and **deep** (Autocomplete plus Text Search). The entry points are `runConsumerNamePipeline`, `runAdminNamePipeline` and `businessNameItems` in `_shared/discovery/name-pipeline.ts`, and the Chat Agent's `nameGooglePlaces` in `name-chat-lookup.ts` beside it; the fast and deep searches (`runFastSearch`, `runDeepSearch`, `deepOutage`) are in `name-search.ts`, the lane row, merge and Popularity order (`LaneItem`, `mergeNameDeepQueries`, `demoteGoogleUnderFloor`) in `name-lane.ts`, the mode and input checks (`resolveMode`) in `name-request.ts`, and the Google calls, gates and catalog stamp in `name-pipeline-google.ts`. Which caller uses which mode and caps is [Callers and caps](callers.md).
+How a typed name becomes a list of results. The pipeline asks Google, joins every Google hit to Mesita's catalog by Google Place ID, gates the rows, and keeps Google's order. It has two modes, **fast** (Autocomplete alone) and **deep** (Autocomplete plus Text Search). The entry points are `runConsumerNamePipeline`, `runAdminNamePipeline` and `businessNameItems` in `_shared/discovery/name-pipeline.ts`, and the Chat Agent's `nameGooglePlaces` in `name-chat-lookup.ts` beside it; the fast and deep searches (`runFastSearch`, `runDeepSearch`, `deepOutage`) are in `name-search.ts`, the lane row, and merge (`LaneItem`, `mergeNameDeepQueries`) in `name-lane.ts`, the mode and input checks (`resolveMode`) in `name-request.ts`, and the Google calls, gates and catalog stamp in `name-pipeline-google.ts`. Which caller uses which mode and caps is [Callers and caps](callers.md).
 
 ## Google's name is canonical
 
@@ -17,17 +17,13 @@ How a typed name becomes a list of results. The pipeline asks Google, joins ever
    - **deep**: Autocomplete and Text Search as two independent, capped queries. A cap of 0 turns that source off.
    - Neither call takes a country; the caller's point, when sent, only biases the results. Nearby Search is never called.
 3. **Classify.** Autocomplete returns places and Locations in one call; the row's Google `types` decide which, without a Details call while typing. Text Search rows are places by construction.
-4. **Gate the places** (`gatedGoogleKind`). A Google place must have a type from one of the twenty-five families and clear the hidden stored floors on rating, reviews and Google score. On the guest bar, a Google establishment that fails only the type test (a school, an office, a park, a hospital) becomes a **Location** instead of being dropped, so a guest can search their school to find places near it. A food place under the stored floors still drops.
+4. **Gate the places** (`gatedGoogleKind`). A Google place must have a type from one of the twenty-five families. Nothing else is asked: a place with no stars or no reviews shows (MESITA-7415). On the guest bar, a Google establishment that fails the type test (a school, an office, a park, a hospital) becomes a **Location** instead of being dropped, so a guest can search their school to find places near it.
 5. **Stamp against the catalog** (`stampGoogleAgainstCatalog`). Each place row is looked up by Google Place ID among Mesita's places. A Mesita row carries its catalog card; a Google-only row gets Google's listing facts (type, price, stars and count, open now, short address, phone, website, Maps link).
 6. **Fill Google-only cards on a budget.** An Autocomplete row has no listing facts, so it needs one Place Details call, which also applies the place-type and Active checks. A row Text Search already returned reuses that listing (`detailsTargets`); Details runs only for the first Google-only rows the lane can show, and rows past that drop. The session token never rides these Details calls, because Google ends a session at the first Details that carries it.
 7. **Apply the Active check last.** Every surviving row, Mesita or Google, must be open for business (`OPERATIONAL`). Unknown does not pass. See [Discovery › The model › Always-on rules](../discovery/the-model.md#always-on-rules).
 8. **Merge.** In deep mode the two lists are concatenated, Autocomplete first then Text Search, and duplicates drop; the earlier source keeps the slot (`mergeNameDeepQueries`).
-9. **Order.** Google's order is kept, with one exception on the guest bar (below).
+9. **Order.** Google's order is kept, on every bar.
 10. **Answer.** `{ ok, predictions, caller, mode, idleSec }`. `idleSec` tells the bar how long to wait after the last keystroke before searching, since a client cannot read config.
-
-## The Minimum Google order (guest bar only)
-
-At the lane's exit, every Google-only place row whose Google score is under the **Minimum Google** (`name.popularityFloor`, read at `params.popularity.root`) moves after every other row, keeping its own order (`demoteGoogleUnderFloor`, shared rule `clearsPopularityFloor`). Nothing is removed, so an exact name is always found. Mesita places and Locations never move. A floor of 0 turns it off. One `search-lane` log line per request records the floor and how many rows were demoted (`popularityDemoted`) or had no numbers (`popularityUnknown`). Admin and Business keep Google's order. Home, the Map and the Chat Agent never read this floor.
 
 ## Two entities: places and Locations
 

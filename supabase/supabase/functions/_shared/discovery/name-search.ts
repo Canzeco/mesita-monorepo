@@ -5,7 +5,6 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { GeneralConfig } from "./discovery-config.ts";
-import type { MapConfig } from "./discovery-map-config.ts";
 import type { NameConfig } from "./discovery-name-config.ts";
 import type { GoogleHit } from "../places/google-listing.ts";
 import {
@@ -19,7 +18,6 @@ import { type LaneItem, mergeNameDeepQueries, takeFastLane } from "./name-lane.t
 export async function runFastSearch(
   admin: SupabaseClient,
   apiKey: string,
-  map: MapConfig,
   name: NameConfig,
   general: GeneralConfig,
   input: string,
@@ -31,7 +29,6 @@ export async function runFastSearch(
   if (cap <= 0) {
     return [];
   }
-  const gate = map;
   const googleAuto = await fetchAutocomplete(
     input,
     sessionToken,
@@ -43,7 +40,6 @@ export async function runFastSearch(
     keepWantedKinds(googleAuto.predictions, locations),
     admin,
     apiKey,
-    gate,
     general,
     locations,
     { cap },
@@ -84,7 +80,6 @@ async function stampAutocompleteLane(
   items: LaneItem[],
   admin: SupabaseClient,
   apiKey: string,
-  gate: MapConfig,
   general: GeneralConfig,
   locations: boolean,
   budget: { cap: number; known?: Map<string, GoogleHit> },
@@ -94,7 +89,6 @@ async function stampAutocompleteLane(
     places,
     admin,
     apiKey,
-    gate,
     general,
     { locations, detailsCap: budget.cap, known: budget.known },
   );
@@ -137,7 +131,6 @@ export function deepOutage(args: {
 export async function runDeepSearch(
   admin: SupabaseClient,
   apiKey: string,
-  map: MapConfig,
   name: NameConfig,
   general: GeneralConfig,
   input: string,
@@ -146,7 +139,6 @@ export async function runDeepSearch(
   locations: boolean,
 ): Promise<LaneItem[] | { errorEnvelope: Record<string, unknown> }> {
   const deep = name.deep;
-  const gate = map;
   const { wantAuto, wantText } = deepModuleFlags({
     autoCount: deep.autoCount,
     googleCount: deep.googleCount,
@@ -163,7 +155,6 @@ export async function runDeepSearch(
       ? fetchTextSearch(
         input,
         apiKey,
-        gate,
         origin,
         deep.googleCount,
         locations,
@@ -191,7 +182,6 @@ export async function runDeepSearch(
       keepWantedKinds(autoPreds, locations),
       admin,
       apiKey,
-      gate,
       general,
       locations,
       { cap: deep.autoCount, known: textListings },
@@ -200,7 +190,6 @@ export async function runDeepSearch(
       googleText.items,
       admin,
       apiKey,
-      gate,
       general,
       { alreadyHasSignals: true },
     ),

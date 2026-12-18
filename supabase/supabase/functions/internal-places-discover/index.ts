@@ -7,15 +7,11 @@
 // the API max (3 pages × 20 = 60 results) and runs queries with bounded
 // concurrency so a 50-query batch completes well inside the EF timeout.
 //
-// Quality floors and types come from Discovery › Map
-// (`app_config.discovery_config.map`). A request body must not carry its own
-// minRating / minUserRatingCount — those were a second authoring surface
-// on Multiple Places and are ignored if sent. Applied EF-side after the
-// Google fetch (Text Search has no review-count filter); filtering here
-// also lets us report per-query rawCount so the UI can say "12 found ·
-// 4 shown". Named Place IDs use the SAME gate after Place Details — one
-// ineligible ID is that query's error, never a batch abort. rating +
-// userRatingCount stay in the Text Search Pro SKU.
+// Only the place's type decides (MESITA-7415: no minimum stars or reviews):
+// a place outside Mesita's types is dropped EF-side after the Google fetch,
+// and per-query rawCount lets the UI say "12 found · 4 shown". Named Place
+// IDs use the SAME gate after Place Details — one ineligible ID is that
+// query's error, never a batch abort. rating + userRatingCount stay in the Text Search Pro SKU.
 //
 // Returned places are enriched with Mesita-side existence + timestamps so
 // the product caller can render "already on Mesita" badges without a
@@ -29,7 +25,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { readGooglePlacesKey } from "../_shared/integrations/google/google-places.ts";
-import { loadDiscoveryConfig } from "../_shared/discovery/discovery-config.ts";
 import { discoverPlaces, MAX_QUERIES_PER_BATCH } from "../_shared/discovery/discover-places.ts";
 
 type RequestBody = {
@@ -50,8 +45,6 @@ serveJson("internal-places-discover", async (req) => {
   const keyRes = readGooglePlacesKey();
   if (!keyRes.ok) return keyRes.response;
 
-  const map = (await loadDiscoveryConfig(admin)).map;
-
   const bodyRes = await readJson<RequestBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
@@ -69,7 +62,7 @@ serveJson("internal-places-discover", async (req) => {
   }
 
   return await discoverPlaces(
-    { admin, apiKey: keyRes.key, map, callerName },
+    { admin, apiKey: keyRes.key, callerName },
     { queries, placeIds, regionCode: body.regionCode, maxResultsPerQuery: body.maxResultsPerQuery },
   );
 });

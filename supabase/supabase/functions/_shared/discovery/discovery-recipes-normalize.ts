@@ -20,7 +20,6 @@ import {
   RECIPE_ROWS,
   type RecipeRow,
   type Recipes,
-  SIGNAL_PARAM_BOUNDS,
   type SignalParams,
 } from "./discovery-recipes.ts";
 
@@ -29,31 +28,6 @@ import {
  *  (DX-f, L-1). `key` is the dotted path. */
 export type OnClamp = (key: string, raw: unknown) => void;
 
-/** Round to the field's own decimals so a float cannot leave the page dirty. */
-function boundedParam(
-  raw: unknown,
-  fallback: number,
-  b: { min: number; max: number; decimals: number },
-): number {
-  const factor = 10 ** b.decimals;
-  return Math.round(num(raw, fallback, b.min, b.max) * factor) / factor;
-}
-
-/**
- * The signal numbers. Rebuilt field by field, so a stored bag
- * from the retired deck (maxKm, kneeKm, timing, category, priorRating, …)
- * or the retired calibration (proximity.halfDistanceKm,
- * popularity.referenceRating/referenceReviews, MESITA-2347), the linear
- * `balance` (MESITA-2428), the weights table `modes` (MESITA-2687) or
- * `proximity.reachKm` / `selected` (MESITA-2703) is dropped on the next
- * save. `proximity.halfKm` (the half distance, MESITA-2909) and
- * `proximity.exponent` (MESITA-3083) are the proximity fields read;
- * `radiusDivisor` (MESITA-2720, retired by MESITA-2909) and
- * `catalogRadiusDivisor` (MESITA-2727/2776) drop. `popularity.root` is the
- * one popularity field (MESITA-3083); `halfReviews`, read by nothing,
- * drops with it. A missing key reads its default: a row stored before a
- * knob existed never resets the others (keys are added, never renamed).
- */
 /** One bounded value that reports: absent → the fallback, silently; not a
  *  number (null included) → the fallback, reported; out of bounds →
  *  clamped, reported. Rounded to the field's decimals either way. */
@@ -167,18 +141,10 @@ export function normalizeMix(raw: unknown, onClamp?: OnClamp): MixParams {
   };
 }
 
+/** The signal numbers, rebuilt key by key: a missing key reads its default, and
+ *  a row stored before a knob existed never resets the others. */
 export function normalizeSignalParams(raw: unknown, onClamp?: OnClamp): SignalParams {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  const pop = (r.popularity ?? {}) as Record<string, unknown>;
-  const d = DEFAULT_SIGNAL_PARAMS;
   return {
-    popularity: {
-      root: boundedParam(
-        pop.root,
-        d.popularity.root,
-        SIGNAL_PARAM_BOUNDS.root,
-      ),
-    },
     recipes: normalizeRecipes(asRecord(raw).recipes, onClamp),
     mix: normalizeMix(asRecord(raw).mix, onClamp),
   };

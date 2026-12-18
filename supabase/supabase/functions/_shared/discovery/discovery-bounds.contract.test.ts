@@ -5,19 +5,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { DEEP_LIMIT_MAX, DEEP_LIMIT_MIN, DEFAULT_DEEP } from "./discovery-config.ts";
 import {
-  NAME_POPULARITY_FLOOR_DEFAULT,
-  NAME_POPULARITY_FLOOR_MAX,
-  NAME_POPULARITY_FLOOR_MIN,
-} from "./discovery-name-config.ts";
-import {
-  SIGNAL_PARAM_BOUNDS,
   DEFAULT_MIX,
   DEFAULT_RECIPES,
   MIX_BOUNDS,
   RECIPE_BOUNDS,
   RECIPE_ROWS,
 } from "./discovery-recipes.ts";
-import { POPULARITY_ROOT_DEFAULT } from "./pipeline-signals.ts";
 
 const admin = await Deno.readTextFile(
   new URL("../../../../../apps/web-admin/src/app/(app)/filters-config/catalog.ts", import.meta.url),
@@ -34,24 +27,6 @@ Deno.test("Deep box bounds and defaults match the server", () => {
   assertEquals(constant("DEEP_LIMIT_MAX"), DEEP_LIMIT_MAX);
   const m = admin.match(/export const DEFAULT_DEEP: DeepConfig = \{ limit: (\d+), minSimilarity: ([0-9.]+) \};/);
   assertEquals(m ? { limit: Number(m[1]), minSimilarity: Number(m[2]) } : null, DEFAULT_DEEP);
-});
-
-Deno.test("the signal params match the server: the root (MESITA-3083)", () => {
-  assertEquals(constant("POPULARITY_ROOT_MIN"), SIGNAL_PARAM_BOUNDS.root.min);
-  assertEquals(constant("POPULARITY_ROOT_MAX"), SIGNAL_PARAM_BOUNDS.root.max);
-  const m = admin.match(
-    /const DEFAULT_SIGNAL_PARAMS: SignalParams = \{\s*popularity: \{ root: ([0-9_.]+) \},\s*recipes: DEFAULT_RECIPES,\s*mix: DEFAULT_MIX,\s*\};/,
-  );
-  const n = (i: number) => (m ? Number(m[i].replaceAll("_", "")) : null);
-  assertEquals(n(1), POPULARITY_ROOT_DEFAULT);
-});
-
-Deno.test("the Minimum Popularity default matches the server, in the root's units (MESITA-3083)", () => {
-  // On name since MESITA-3086.
-  const m = admin.match(/const NAME_POPULARITY_FLOOR_DEFAULT = ([0-9.]+);/);
-  assertEquals(m ? Number(m[1]) : null, NAME_POPULARITY_FLOOR_DEFAULT);
-  assertEquals(constant("NAME_POPULARITY_FLOOR_MIN"), NAME_POPULARITY_FLOOR_MIN);
-  assertEquals(constant("NAME_POPULARITY_FLOOR_MAX"), NAME_POPULARITY_FLOOR_MAX);
 });
 
 // MESITA-4454: the Ranking and Mixing cards' bounds and the recipe table.

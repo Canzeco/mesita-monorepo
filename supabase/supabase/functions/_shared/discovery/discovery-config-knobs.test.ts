@@ -74,7 +74,7 @@ Deno.test("an old blob with no Area params reads the defaults (MESITA-2327, MESI
     params: { popularity: { confidence: 60 } },
     catalog: { ranking: { proximity: 1, popularity: 1 } },
   });
-  assertEquals(cfg.params, v2({ popularity: { root: 0.33 } }));
+  assertEquals(cfg.params, { ...v2({}), popularity: { confidence: 60 } } as unknown as typeof cfg.params);
   assertEquals("catalog" in cfg, false);
 });
 
@@ -88,15 +88,10 @@ Deno.test("params clamp; the typed rebuild drops Selected and the weights table 
       balance: { proximity: 7 },
     },
   };
-  assertEquals(normalizeSignalParams(raw.params), v2({ popularity: { root: 0.1 } }));
+  assertEquals(normalizeSignalParams(raw.params), v2({}));
   // The blob keeps a key no build reads until a migration deletes it (H-2).
   const cfg = normalizeDiscoveryConfig(raw);
   assertEquals((cfg.params as unknown as Record<string, unknown>).selected, { otherFactor: 0.3 });
-  // The root clamps at two decimals (MESITA-3083); a stored `halfReviews` drops.
-  assertEquals(
-    normalizeDiscoveryConfig({ params: { popularity: { root: 0.3333 } } }).params,
-    v2({ popularity: { root: 0.33 } }),
-  );
   // Most pins 1..200 default 50; the retired cut `catalogPlacesShown` drops
   // (MESITA-2909).
   const m = normalizeMapConfig({ placesShown: 33, catalogPlacesShown: 40 });

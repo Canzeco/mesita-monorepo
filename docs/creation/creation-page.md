@@ -12,7 +12,7 @@ Admin › Settings › Places › **Creation** (`/families#s-creation`, a sectio
   - **Allow places outside the allowed Google categories · every app** — off, Create refuses a place whose main Google category is not allowed; on, it lands on Undefined. This category check is the only gate on a guest's add: there is no minimum Google reviews or stars (MESITA-6901).
 - **FAQ** — plain-language answers (`faqs.tsx`, `CREATION_FAQS`).
 
-What Create and Google Search may admit (the place types and floors) lives on Discovery › Search bars, not here ([Discovery](../discovery/README.md)).
+What Create and Google Search may admit (the place types) lives on Discovery › Search bars, not here ([Discovery](../discovery/README.md)).
 
 ## Saving
 

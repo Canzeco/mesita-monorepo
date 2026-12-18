@@ -6,10 +6,8 @@
 //   proximity               Proximity · the recipe score (Catalog, Chat,
 //                           the payment lanes) and the Social feed
 //                           1 ÷ (1 + (d ÷ D)^e), MESITA-3015, MESITA-3083
-//   popularity              Popularity · the Search bar's Name floor
-//                           (1 + reviews × stars)^root, MESITA-3083; the
-//                           Map, Catalog and Chat score Google popularity
-//                           (pipeline-signals-score.ts) instead
+//   popularity              Google popularity, scored in
+//                           pipeline-signals-score.ts
 //   recipeScore             Discovery ranking v2 (MESITA-4454): the Map,
 //                           Catalog and Chat score, one recipe row per
 //                           screen, mode and lane; `cutAndShuffle`
@@ -80,93 +78,6 @@ export function proximityFromDistance(
   if (!(Number.isFinite(halfKm) && halfKm > 0)) return 0;
   const e = Number.isFinite(exponent) && exponent >= 0 ? exponent : PROXIMITY_EXPONENT_DEFAULT;
   return clamp01(1 / (1 + Math.pow(distanceKm / halfKm, e)));
-}
-
-// ── Popularity ────────────────────────────────────────────────────────────
-
-/** THE POPULARITY ROOT (MESITA-3083): the operator's
- *  `params.popularity.root`, 0.1–1 at two decimals, live 0.33, the cube
- *  root (Pato, 2026-10-29: "POPULARITY IS GOING TO BE CUBIC ROOT"; "the
- *  hyperparameter is which root"). At the cube root every 8× the reviews
- *  doubles the factor and every 1,000× is 10×, so the Premier tiers read
- *  as reviews: ×2 = 8× the reviews, ×5 = 125×. A bigger root makes reviews
- *  count more against a plan; a smaller one less. */
-export const POPULARITY_ROOT_DEFAULT = 0.33;
-export const POPULARITY_ROOT_MIN = 0.1;
-export const POPULARITY_ROOT_MAX = 1;
-
-// The repeat penalty (`params.variety.repeat`, MESITA-4153) is gone
-// (MESITA-4463, Pato: "remove the variety in the backend too"): no list
-// lowers the n-th place of a kind any more.
-
-/**
- * THE ROOT POPULARITY: (1 + reviews × stars)^root, read today only by the
- * Name floor (clearsPopularityFloor); the Map and Catalog scored it until
- * MESITA-4454 (MESITA-3083; ln(1 + reviews × stars) from MESITA-2710 until then, whose
- * spread was 1.8× at most, so a ×2 plan beat any popularity gap). Unbounded,
- * never normalized (Pato, MESITA-2710: "popularity can be above 1, it must
- * not be normalized"): at the cube root 4.6★ × 1,000 reviews ≈ 16.2, 4.0★ ×
- * 30 ≈ 4.9. The 1 + keeps a place with no reviews at 1 (a factor, never
- * 0 or −∞): it ranks by distance and plan alone. No rating or no review
- * count → 0. A root that is not a positive number reads the default.
- */
-export function rootPopularity(
-  candidate: { rating?: number | null; reviewCount?: number | null },
-  root: number = POPULARITY_ROOT_DEFAULT,
-): number {
-  const r = candidate.rating;
-  const n = candidate.reviewCount;
-  if (typeof r !== "number" || typeof n !== "number") return 0;
-  if (!Number.isFinite(r) || !Number.isFinite(n)) return 0;
-  const a = Number.isFinite(root) && root > 0 ? root : POPULARITY_ROOT_DEFAULT;
-  return Math.pow(1 + Math.max(0, n) * Math.max(0, r), a);
-}
-
-
-/** True when the place's Popularity is at or over the operator's floor
- *  (`name.popularityFloor`, MESITA-2714; `map.popularityFloor` until
- *  MESITA-3086; in the root's own units since MESITA-3083: 2.7 ≈ reviews ×
- *  stars of 19); a floor of 0 or less is off. Read only by the guest
- *  Search bar's order (MESITA-2724): Home, the Map and Chat hide nothing
- *  for Popularity since MESITA-3086. */
-export function clearsPopularityFloor(
-  candidate: { rating?: number | null; reviewCount?: number | null },
-  floor: number,
-  root: number = POPULARITY_ROOT_DEFAULT,
-): boolean {
-  if (!(floor > 0)) return true;
-  return rootPopularity(candidate, root) >= floor;
-}
-
-/** The 0..1 Popularity below now feeds only the stored `map.minPopularity`
- *  floor (live 0, no box edits it); the Map and Catalog read `rootPopularity`.
- *  Its half point K is a constant since MESITA-3083: the
- *  `params.popularity.halfReviews` knob was stored, mirrored and read by
- *  nothing, so it was retired. */
-export const POPULARITY_HALF_REVIEWS_DEFAULT = 100;
-
-/**
- * popularity = (rating ÷ 5) × reviews ÷ (reviews + halfReviews)
- * (MESITA-2347). Rating counts linearly — a 3★ place is 60% of a 5★ one
- * at any volume — and volume saturates: ½ credit at `halfReviews`, never 1.
- * 0..1 by construction. Missing data: no rating or no review count → 0,
- * and there is deliberately no new-place prior; under the Area score's
- * weighted sum that demotes the place, it never deletes it.
- */
-export function popularity(
-  candidate: { rating?: number | null; reviewCount?: number | null },
-  halfReviews: number,
-): number {
-  const r = candidate.rating;
-  const n = candidate.reviewCount;
-  if (typeof r !== "number" || typeof n !== "number") return 0;
-  if (!Number.isFinite(r) || !Number.isFinite(n)) return 0;
-  const k = Number.isFinite(halfReviews) && halfReviews > 0
-    ? halfReviews
-    : POPULARITY_HALF_REVIEWS_DEFAULT;
-  const rating = clamp01(Math.max(0, r) / 5);
-  const count = Math.max(0, n);
-  return clamp01(rating * (count / (count + k)));
 }
 
 // ── Description ───────────────────────────────────────────────────────────

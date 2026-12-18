@@ -1,5 +1,5 @@
 // Google Search's batch, for internal-places-discover: Text Search
-// queries and named Place IDs judged by Discovery › Map, deduped, and marked
+// queries and named Place IDs judged by the type gate, deduped, and marked
 // with Mesita existence (MESITA-5448).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -7,8 +7,7 @@ import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { parseCldrRegionCode } from "./sourcing.ts";
-import type { MapConfig } from "./discovery-map-config.ts";
-import { evaluatePlaceForMap } from "./map-engine.ts";
+import { evaluatePlaceForMap, primaryTypeClearsMapTypes } from "./map-engine.ts";
 import {
   fetchPlaceLiteById,
   MAX_RESULTS_PER_QUERY,
@@ -28,28 +27,24 @@ const CONCURRENCY = 10;
 type QueryResult = {
   query: string;
   places: PlaceLite[];
-  // Total places Google returned for this query, before quality filters.
-  // places.length ≤ rawCount; the gap is what the filters removed.
+  // Total places Google returned for this query, before the type gate.
+  // places.length ≤ rawCount; the gap is what the gate removed.
   rawCount: number;
   truncated: boolean;
   error: string | null;
 };
 
 export async function discoverPlaces(
-  ctx: { admin: SupabaseClient; apiKey: string; map: MapConfig; callerName: string },
+  ctx: { admin: SupabaseClient; apiKey: string; callerName: string },
   input: { queries: string[]; placeIds: string[]; regionCode?: string; maxResultsPerQuery?: number },
 ): Promise<Response> {
-  const { admin, apiKey, map, callerName } = ctx;
+  const { admin, apiKey, callerName } = ctx;
   const { queries, placeIds } = input;
   const regionCode = parseCldrRegionCode(input.regionCode);
   const maxResults = Math.min(
     MAX_RESULTS_PER_QUERY,
     Math.max(1, input.maxResultsPerQuery ?? MAX_RESULTS_PER_QUERY),
   );
-
-  // SoT: Discovery › Map. 0 = off.
-  const minRating = map.minRating;
-  const minUserRatingCount = map.minReviews;
 
   // --- Run text queries + Place ID lookups with bounded concurrency ---
   const results = new Array<QueryResult>(queries.length + placeIds.length);
@@ -66,9 +61,7 @@ export async function discoverPlaces(
           apiKey,
           regionCode,
         );
-        const places = fetched.filter((p) =>
-          passesMapFilter(p, map),
-        );
+        const places = fetched.filter((p) => primaryTypeClearsMapTypes(p.primaryType));
         results[i] = {
           query: q,
           places,
@@ -96,8 +89,8 @@ export async function discoverPlaces(
     );
   }
 
-  // Explicit Place IDs use Place Details, then the same Map
-  // gate as text hits. One ineligible or missing ID fails that slot
+  // Explicit Place IDs use Place Details, then the same
+  // type gate as text hits. One ineligible or missing ID fails that slot
   // only — the operator still gets the rest of the batch.
   let idCursor = 0;
   const idWorker = async () => {
@@ -108,11 +101,7 @@ export async function discoverPlaces(
       const slot = queries.length + j;
       try {
         const place = await fetchPlaceLiteById(id, apiKey);
-        const verdict = evaluatePlaceForMap(map, {
-          primaryType: place.primaryType,
-          rating: place.rating,
-          reviewCount: place.userRatingCount,
-        });
+        const verdict = evaluatePlaceForMap(place.primaryType);
         results[slot] = {
           query: id,
           places: verdict.eligible ? [place] : [],
@@ -197,7 +186,7 @@ export async function discoverPlaces(
     }
   }
 
-  // How many places the quality filters removed, summed across queries
+  // How many places the type gate removed, summed across queries
   // (pre-dedupe — this is a "signal-to-noise" tally for the operator, not
   // a unique count).
   const rawTotal = results.reduce((n, r) => n + r.rawCount, 0);
@@ -211,20 +200,9 @@ export async function discoverPlaces(
     uniqueCount: uniquePlaces.length,
     regionCode,
     maxResultsPerQuery: maxResults,
-    minRating,
-    minUserRatingCount,
     filteredOutCount,
     mesitaMatchCount,
     mesitaLookupError,
     caller: callerName,
   });
-}
-
-// A place passes when it clears Discovery › Map (types + floors).
-function passesMapFilter(p: PlaceLite, map: MapConfig): boolean {
-  return evaluatePlaceForMap(map, {
-    primaryType: p.primaryType,
-    rating: p.rating,
-    reviewCount: p.userRatingCount,
-  }).eligible;
 }

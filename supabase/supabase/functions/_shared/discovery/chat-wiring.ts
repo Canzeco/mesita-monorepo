@@ -57,7 +57,7 @@ function chatPipelines(
     // Google's name is canonical (MESITA-2896): Text Search, kept where
     // Mesita holds the place.
     name: async (placeName) =>
-      (await nameGooglePlaces(admin, discovery.map, discovery.general, placeName, center, limit))
+      (await nameGooglePlaces(admin, discovery.general, placeName, center, limit))
         .map((row) => toChatPlace("name")(row as unknown as Record<string, unknown>)),
     area: async (families) =>
       ((await areaMesitaPlaces(admin, discovery, { center, families, limit })) ?? []).map(toChatPlace("area")),
@@ -88,7 +88,7 @@ export async function chatToolDeps(
     search: async (query, intent, center, limit) =>
       (await runChatAgent(query, intent, chatPipelines(admin, discovery, center, openaiKey, limit), limit))
         .places.map((p) => p.id),
-    findArea: (text) => chatAreaPoint(discovery.map, text, anchor),
+    findArea: (text) => chatAreaPoint(text, anchor),
     readPlaces: async (ids) => {
       if (ids.length === 0) return [];
       const { data, error } = await readPlaces(admin, CHAT_PLACE_COLUMNS, { guestVisible: true }).in("id", ids);

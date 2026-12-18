@@ -4,8 +4,8 @@
 // lib/use-map-filters.ts, f89818baa^; MESITA-6438): the families, none (All)
 // or one (MESITA-2903; one at a time from MESITA-2412). It lives in this tab's
 // sessionStorage and names nobody. A persisted v6 blob's
-// `placesScope` (MESITA-2298) and `minReviews` (MESITA-2417, the operator's
-// now) are ignored.
+// `placesScope` (MESITA-2298) and `minReviews` (MESITA-2417, gone
+// with every minimum) are ignored.
 
 import { useSyncExternalStore } from "react";
 import { MAP_FILTER_DEFAULTS, type MapFilters } from "@/lib/map-filters-engine";

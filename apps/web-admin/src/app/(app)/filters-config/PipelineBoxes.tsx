@@ -42,13 +42,12 @@ export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.strin
 /** What each card's Save writes (actions.ts `DiscoverySlice`). Exported so
  *  actions.test.ts proves exactly these sets cannot reach each other. */
 export const BOX_SLICES = {
-  searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameFloor", "popularityRoot", "nameAdmin"],
+  searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameAdmin"],
   lanes: ["lanes"],
   // Feeds saves its Map section's pins and marks too (MESITA-5276; in Lanes'
   // Size column under MESITA-5267).
   feeds: ["feeds", "mapSize"],
-  // The Map card saves the place floors too (MESITA-7327).
-  mapDisplay: ["mapDisplay", "mapFloors"],
+  mapDisplay: ["mapDisplay"],
   social: ["social"],
   // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
   memoVoice: ["memoVoice"],

@@ -83,9 +83,8 @@
 // replaced (`params.proximity`, `params.popularity.starsPower`,
 // `params.shuffle`, `params.mix.growthWeightCap`, `map.popularityRoot`) and
 // `map.catalogPageSize` left with MESITA-7153.
-// `params.popularity.root` stays: the Name floor reads it
-// (name-lane.ts demoteGoogleUnderFloor), and the Search bars card edits
-// it (MESITA-6210); the Map, Home and Chat do not read it.
+// `params.popularity` and every minimum (`map.minRating`, `minReviews`,
+// `minPopularity`, `name.popularityFloor`) left with MESITA-7415.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object
 // is the raw one with the typed keys overlaid, so a key this build does not

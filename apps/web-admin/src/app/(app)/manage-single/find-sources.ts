@@ -74,8 +74,6 @@ export async function searchTextSource(
       status: "ok",
       data: {
         places: q?.places ?? data.uniquePlaces,
-        minRating: data.minRating,
-        minUserRatingCount: data.minUserRatingCount,
         filteredOutCount: data.filteredOutCount,
         mesitaLookupError: data.mesitaLookupError,
       },

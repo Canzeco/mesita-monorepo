@@ -5,7 +5,6 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { readGooglePlacesKey } from "../integrations/google/google-places.ts";
 import type { GeneralConfig } from "./discovery-config.ts";
-import type { MapConfig } from "./discovery-map-config.ts";
 import {
   applyGeneralGateQuery,
   type GeneralGateQuery,
@@ -23,7 +22,6 @@ import { readByGoogleIds } from "../places/google-ids.ts";
  */
 export async function nameGooglePlaces(
   admin: SupabaseClient,
-  map: MapConfig,
   general: GeneralConfig,
   text: string,
   origin: { lat: number; lng: number } | null,
@@ -35,7 +33,7 @@ export async function nameGooglePlaces(
   if (!keyRes.ok) return [];
   // A Google failure reads as "not found" here: the Chat Agent answers
   // from Mesita, never with an error card.
-  const { items: hits } = await fetchTextSearch(query, keyRes.key, map, origin, cap);
+  const { items: hits } = await fetchTextSearch(query, keyRes.key, origin, cap);
   const order = [...new Set(hits.map((h) => h.placeId).filter(Boolean))];
   if (order.length === 0) return [];
   const { data, error } = await readByGoogleIds<ListedRow>(admin, order, (column, values) => {
@@ -62,7 +60,6 @@ export type ChatArea = { name: string; address: string; lat: number; lng: number
  *  Search near the guest, an area before an establishment of that name. Null
  *  when Google has none or cannot be asked. */
 export async function chatAreaPoint(
-  map: MapConfig,
   text: string,
   origin: { lat: number; lng: number } | null,
 ): Promise<ChatArea | null> {
@@ -70,7 +67,7 @@ export async function chatAreaPoint(
   if (!query) return null;
   const keyRes = readGooglePlacesKey();
   if (!keyRes.ok) return null;
-  const { items } = await fetchTextSearch(query, keyRes.key, map, origin, 5, true);
+  const { items } = await fetchTextSearch(query, keyRes.key, origin, 5, true);
   const hit = items.find((i) => i.kind === "location" && i.lat != null && i.lng != null) ??
     items.find((i) => i.lat != null && i.lng != null);
   return hit ? { name: hit.mainText, address: hit.secondaryText, lat: hit.lat!, lng: hit.lng! } : null;

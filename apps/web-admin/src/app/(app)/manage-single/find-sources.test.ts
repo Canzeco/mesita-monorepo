@@ -31,7 +31,7 @@ describe("Find's sources never throw", () => {
     expect(actions.autocompleteGooglePlaces.mock.calls[0]?.[1]).toMatch(/[0-9a-f-]{36}/);
   });
 
-  it("reads Text Search's one query and its floors through /api/bulk-search", async () => {
+  it("reads Text Search's one query through /api/bulk-search", async () => {
     const fetchMock = vi.fn(
       async (_url: string, _init?: RequestInit) =>
         new Response(
@@ -39,8 +39,6 @@ describe("Find's sources never throw", () => {
             ok: true,
             queries: [{ query: "cafe", places: [{ id: "g1" }], rawCount: 5, truncated: false, error: null }],
             uniquePlaces: [],
-            minRating: 4,
-            minUserRatingCount: 50,
             filteredOutCount: 4,
             mesitaLookupError: null,
           }),
@@ -51,7 +49,7 @@ describe("Find's sources never throw", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({ queries: ["cafe"], placeIds: [] });
     expect(r).toEqual({
       status: "ok",
-      data: { places: [{ id: "g1" }], minRating: 4, minUserRatingCount: 50, filteredOutCount: 4, mesitaLookupError: null },
+      data: { places: [{ id: "g1" }], filteredOutCount: 4, mesitaLookupError: null },
     });
   });
 

@@ -45,10 +45,7 @@ export type SourceResult<T> = { status: "ok"; data: T } | { status: "error"; err
 
 export type TextSearchResult = {
   places: PlaceLite[];
-  /** The stored Google floors (map.minRating/minReviews, 0 = off) and the place
-   *  types the backend applied, and what they hid. */
-  minRating: number;
-  minUserRatingCount: number;
+  /** How many results the place-type rule hid. */
   filteredOutCount: number;
   /** Non-null when the EF's Mesita join failed. */
   mesitaLookupError: string | null;
@@ -212,10 +209,9 @@ export function mergeFindResults(input: FindInputs): FindResult {
   if (input.text.status === "ok") {
     const t = input.text.data;
     if (t.filteredOutCount > 0) {
-      const floors = floorsLabel(t.minRating, t.minUserRatingCount);
       notes.push({
         tone: "muted",
-        text: `Discovery's place rules hid ${t.filteredOutCount} Text Search result${t.filteredOutCount === 1 ? "" : "s"}${floors ? ` (${floors})` : ""}.`,
+        text: `Mesita's place types hid ${t.filteredOutCount} Text Search result${t.filteredOutCount === 1 ? "" : "s"}.`,
       });
     }
     if (t.mesitaLookupError) {
@@ -273,11 +269,4 @@ function compareRows(a: FindRow, b: FindRow): number {
 
 function sourceCount(row: FindRow): number {
   return FIND_SOURCES.reduce((n, s) => n + (row.ranks[s.key] != null ? 1 : 0), 0);
-}
-
-function floorsLabel(minRating: number, minUserRatingCount: number): string {
-  const parts: string[] = [];
-  if (minRating > 0) parts.push(`rating ≥ ${minRating}`);
-  if (minUserRatingCount > 0) parts.push(`reviews ≥ ${minUserRatingCount.toLocaleString()}`);
-  return parts.join(", ");
 }

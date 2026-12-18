@@ -40,11 +40,7 @@ export type SearchResponse = {
   uniqueCount: number;
   regionCode: string;
   maxResultsPerQuery: number;
-  // Discovery › Map floors the backend applied (0 = off),
-  // echoed so the UI can label results. filteredOutCount is the pre-dedupe
-  // tally of places those floors removed across all queries.
-  minRating: number;
-  minUserRatingCount: number;
+  // The pre-dedupe tally of places outside Mesita's types, across all queries.
   filteredOutCount: number;
   // Number of uniquePlaces that already exist in public.places.
   mesitaMatchCount: number;

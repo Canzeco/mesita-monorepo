@@ -240,7 +240,7 @@ export function CreationCards({
                 </Fields>
                 <SwitchRow
                   label="Allow any Google category"
-                  hint="Off: Create refuses a place whose main Google category is not allowed. On: it lands on Undefined. Rating and review floors still apply."
+                  hint="Off: Create refuses a place whose main Google category is not allowed. On: it lands on Undefined."
                   checked={settings.allowAnyGoogleCategory}
                   pending={off}
                   quiet

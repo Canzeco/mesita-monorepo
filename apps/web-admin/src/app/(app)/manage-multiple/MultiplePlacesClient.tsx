@@ -266,7 +266,7 @@ export function MultiplePlacesClient() {
             <p className="text-muted-foreground text-xs" role="status">
               {[
                 `${placesWord(google.uniquePlaces.length)} found`,
-                google.filteredOutCount > 0 ? `${google.filteredOutCount} removed by the place rules` : null,
+                google.filteredOutCount > 0 ? `${google.filteredOutCount} not a Mesita type of place` : null,
                 emptyQueries.length > 0 ? `nothing for ${emptyQueries.map((q) => q.query).join(", ")}` : null,
               ]
                 .filter(Boolean)

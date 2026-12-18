@@ -57,8 +57,8 @@ What sits in no family is not a Mesita place: gyms, courts, studios, salons, bar
 Each pipeline also carries rules that hold for every request and that no guest asks for. The admin shows them as **Always-on rules** in each pipeline's box.
 
 - **Closed places never show**, anywhere (`general.requireActive`, on, with no admin control). A Mesita row must have the Google business state `OPERATIONAL`; a Google row must have Google's `businessStatus` `OPERATIONAL`. Unknown does not pass. Code: `_shared/discovery/discovery-general-gate.ts`. It is a filter: it excludes, it never demotes.
-- **Map and Catalog**: a Mesita row must be ready (enriched) and active. No Google floor and no reviews minimum: a place with no Google numbers scores 0 and ranks last, but still shows.
-- **Name**: a Google row must have a Google type from one of the twenty-five families (the type map, `primaryTypeClearsMapTypes` in `_shared/discovery/map-engine.ts`), and must clear the hidden stored floors on rating, reviews and Google score (`map.minRating`, `map.minReviews`, `map.minPopularity`; off, and no admin box edits them). On the guest bar alone, Google places under the **Minimum Google** sort after the rest; nothing is removed. See [Search](../search/README.md).
+- **Map and Catalog**: a Mesita row must be ready (enriched) and active. There is no minimum of stars, reviews or popularity anywhere (MESITA-7415): a place with no Google numbers scores 0 and ranks last, but still shows.
+- **Name**: a Google row must have a Google type from one of the twenty-five families (the type map, `primaryTypeClearsMapTypes` in `_shared/discovery/map-engine.ts`), and that is the only test: its stars and reviews never hide it or move it. See [Search](../search/README.md).
 - **Deep**: only ready places with a summary embedding can be judged; the rest are left out, not ranked as a mismatch.
 
 No pipeline has a reviews minimum, and the guest has no reviews filter.

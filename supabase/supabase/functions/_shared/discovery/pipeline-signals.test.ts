@@ -2,14 +2,9 @@
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import { growthWeight } from "./review-growth.ts";
 import {
-  clearsPopularityFloor,
   descriptionSimilarity,
-  popularity,
-  POPULARITY_HALF_REVIEWS_DEFAULT,
-  POPULARITY_ROOT_DEFAULT,
   PROXIMITY_EXPONENT_DEFAULT,
   proximityFromDistance,
-  rootPopularity,
 } from "./pipeline-signals.ts";
 import {
   googleStarsFactor,
@@ -24,7 +19,6 @@ import {
 } from "./pipeline-signals-score.ts";
 import { cutAndShuffle } from "./pipeline-signals-weave.ts";
 
-const K = POPULARITY_HALF_REVIEWS_DEFAULT;
 const D = 10;
 
 Deno.test("proximity: 1 ÷ (1 + d ÷ D) — 1 at the point, ½ at D, ⅓ at 2D, never 0 (MESITA-3015)", () => {
@@ -74,82 +68,6 @@ Deno.test("proximity: a non-positive D cannot place a distance", () => {
   assertEquals(proximityFromDistance(D, 0), 0);
   assertEquals(proximityFromDistance(D, Number.NaN), 0);
   assertEquals(proximityFromDistance(D, -3), 0);
-});
-
-Deno.test("Popularity: (1 + reviews × stars)^root, the cube root by default, never normalized (MESITA-3083)", () => {
-  assertEquals(POPULARITY_ROOT_DEFAULT, 0.33);
-  // 4.6★ × 1,000 ≈ 16.2, 4.0★ × 30 ≈ 4.9: above 1 and never clamped.
-  assertAlmostEquals(rootPopularity({ rating: 4.6, reviewCount: 1000 }), Math.pow(4601, 0.33), 1e-12);
-  assertAlmostEquals(rootPopularity({ rating: 4.0, reviewCount: 30 }), Math.pow(121, 0.33), 1e-12);
-  assert(rootPopularity({ rating: 4.6, reviewCount: 1000 }) > 16);
-  // At exactly the cube root 8× the reviews doubles the factor, 1,000× is 10×.
-  const cube = (n: number) => rootPopularity({ rating: 4, reviewCount: n }, 1 / 3);
-  assertAlmostEquals(cube(8000) / cube(1000), 2, 0.01);
-  assertAlmostEquals(cube(10_000) / cube(10), 10, 0.1);
-  // So a ×2 plan is worth 8× the reviews and a ×5 plan 125×.
-  assertAlmostEquals(2 * cube(100), cube(800), 0.05);
-  assertAlmostEquals(5 * cube(100), cube(12_500), 0.3);
-  // The root is the operator's: the square root makes reviews count more.
-  assert(rootPopularity({ rating: 4, reviewCount: 1000 }, 0.5) > rootPopularity({ rating: 4, reviewCount: 1000 }, 0.33));
-  // Stars count: more reviews at the same stars always rank higher, and so do more stars.
-  assert(rootPopularity({ rating: 4.2, reviewCount: 3000 }) > rootPopularity({ rating: 4.9, reviewCount: 30 }));
-  assert(rootPopularity({ rating: 4.8, reviewCount: 100 }) > rootPopularity({ rating: 3.0, reviewCount: 100 }));
-  // A place with no reviews is a factor of 1, never 0: distance and the plan still rank it.
-  assertEquals(rootPopularity({ rating: 4.8, reviewCount: 0 }), 1);
-  // A root that is not a positive number reads the default.
-  assertEquals(rootPopularity({ rating: 4, reviewCount: 100 }, 0), rootPopularity({ rating: 4, reviewCount: 100 }));
-  assertEquals(rootPopularity({ rating: 4, reviewCount: 100 }, Number.NaN), rootPopularity({ rating: 4, reviewCount: 100 }));
-});
-
-Deno.test("Popularity missing data: no rating or no review count is 0; NaN or infinite numbers too", () => {
-  assertEquals(rootPopularity({ rating: null, reviewCount: 300 }), 0);
-  assertEquals(rootPopularity({ rating: 4.8, reviewCount: null }), 0);
-  assertEquals(rootPopularity({ rating: Number.NaN, reviewCount: 100 }), 0);
-  assertEquals(rootPopularity({ rating: 4.5, reviewCount: Number.POSITIVE_INFINITY }), 0);
-});
-
-Deno.test("the Popularity floor reads the root's units: 2.7 ≈ 4★ × 5 reviews at the cube root (MESITA-2714, MESITA-3083)", () => {
-  assertEquals(clearsPopularityFloor({ rating: 4, reviewCount: 5 }, 2.7), true);
-  assertEquals(clearsPopularityFloor({ rating: 4, reviewCount: 4 }, 2.7), false);
-  assertEquals(clearsPopularityFloor({ rating: null, reviewCount: null }, 2.7), false);
-  // Off at 0 or less.
-  assertEquals(clearsPopularityFloor({ rating: null, reviewCount: null }, 0), true);
-  // The root moves the reading: at the square root 4★ × 4 reviews is 4.1, over 2.7.
-  assertEquals(clearsPopularityFloor({ rating: 4, reviewCount: 4 }, 2.7, 0.5), true);
-});
-
-Deno.test("popularity (0..1, the Map floor's): (rating ÷ 5) × reviews ÷ (reviews + K) (MESITA-2347)", () => {
-  // Half credit at K reviews, at any rating.
-  assertAlmostEquals(popularity({ rating: 5, reviewCount: K }, K), 0.5, 1e-12);
-  assertAlmostEquals(popularity({ rating: 4.0, reviewCount: K }, K), 0.4, 1e-12);
-  // Rating counts linearly: a 3★ place is 60% of a 5★ one at the same volume.
-  assertAlmostEquals(
-    popularity({ rating: 3, reviewCount: 500 }, K) / popularity({ rating: 5, reviewCount: 500 }, K),
-    0.6,
-    1e-12,
-  );
-  // Volume saturates: never 1, and 50,000 reviews are barely above 5,000.
-  assert(popularity({ rating: 5, reviewCount: 50_000 }, K) < 1);
-  assert(popularity({ rating: 5, reviewCount: 50_000 }, K) - popularity({ rating: 5, reviewCount: 5_000 }, K) < 0.02);
-  // Volume still matters: a 5.0 from three people scores below a 4.6 from nine hundred.
-  assert(popularity({ rating: 5, reviewCount: 3 }, K) < popularity({ rating: 4.6, reviewCount: 900 }, K));
-  // Quality outranks raw volume (the reason for MESITA-2347).
-  assert(popularity({ rating: 4.8, reviewCount: 50 }, K) > popularity({ rating: 3.0, reviewCount: 100 }, K));
-});
-
-Deno.test("popularity (0..1): K is the caller's; a non-positive K reads the constant 100 (the knob retired, MESITA-3083)", () => {
-  assertEquals(K, 100);
-  assertAlmostEquals(popularity({ rating: 5, reviewCount: 10 }, 10), 0.5, 1e-12);
-  assertAlmostEquals(popularity({ rating: 5, reviewCount: K }, 0), 0.5, 1e-12);
-  assertAlmostEquals(popularity({ rating: 5, reviewCount: K }, Number.NaN), 0.5, 1e-12);
-});
-
-Deno.test("popularity (0..1) missing data: no rating or no review count is 0 (no new-place prior)", () => {
-  assertEquals(popularity({ rating: null, reviewCount: 300 }, K), 0);
-  assertEquals(popularity({ rating: 4.8, reviewCount: null }, K), 0);
-  assertEquals(popularity({ rating: 4.8, reviewCount: 0 }, K), 0);
-  assertEquals(popularity({ rating: Number.NaN, reviewCount: 100 }, K), 0);
-  assertEquals(popularity({ rating: 4.5, reviewCount: Number.POSITIVE_INFINITY }, K), 0);
 });
 
 Deno.test("description: cosine of the request against the summary; no summary vector cannot judge", () => {

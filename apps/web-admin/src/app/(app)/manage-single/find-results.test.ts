@@ -47,7 +47,7 @@ function lite(over: Partial<PlaceLite>): PlaceLite {
 function text(places: PlaceLite[], over: Partial<TextSearchResult> = {}) {
   return {
     status: "ok" as const,
-    data: { places, minRating: 0, minUserRatingCount: 0, filteredOutCount: 0, mesitaLookupError: null, ...over },
+    data: { places, filteredOutCount: 0, mesitaLookupError: null, ...over },
   };
 }
 
@@ -136,10 +136,10 @@ describe("mergeFindResults", () => {
 
   it("carries Discovery's place-rules hidden count and the Mesita-lookup error in the notes", () => {
     const r = mergeFindResults(
-      inputs({ text: text([lite({})], { filteredOutCount: 4, minRating: 4, minUserRatingCount: 50, mesitaLookupError: "timeout" }) }),
+      inputs({ text: text([lite({})], { filteredOutCount: 4, mesitaLookupError: "timeout" }) }),
     );
     expect(r.notes.map((n) => n.text)).toEqual([
-      "Discovery's place rules hid 4 Text Search results (rating ≥ 4, reviews ≥ 50).",
+      "Mesita's place types hid 4 Text Search results.",
       "Text Search's Mesita lookup failed (timeout); On Mesita reads the catalogue and Autocomplete only.",
     ]);
   });

@@ -34,8 +34,6 @@ export async function POST(req: NextRequest) {
   const maxResultsPerQuery =
     typeof body.maxResultsPerQuery === "number" ? body.maxResultsPerQuery : 60;
 
-  // Quality floors are Discovery › Map. This route
-  // never forwards client minRating / minUserRatingCount.
   const result = await efInvoke<SearchResponse>("admin-places-discover", {
     queries,
     placeIds,

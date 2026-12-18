@@ -23,7 +23,7 @@ A signal is a continuous score for one place; the Premier factor is the one mult
 
 ## Google
 
-The admin calls it Google; the code still calls it `popularity` (`signals.popularity`, `params.popularity`, `name.popularityFloor`). It is three parts multiplied:
+The admin calls it Google; the code still calls it `popularity` (`signals.popularity`). It is three parts multiplied:
 
 **Google = the Google mix × the Foursquare boost**
 
