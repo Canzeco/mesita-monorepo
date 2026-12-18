@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-limits-list
 //
-// MESITA-5736 (Genesis M3, point 24): Admin › Limits reads every limit: its
+// MESITA-5736 (Genesis M3, point 24): Admin › Etcetera reads every limit: its
 // plain-English name, number, window, whether it is on, when it last
 // changed, the highest number the console may set, its hits in the last 24
 // hours and 7 days, and the last 50 hits of all limits (key, time, the

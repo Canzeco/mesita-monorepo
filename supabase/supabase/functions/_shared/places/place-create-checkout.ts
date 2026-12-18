@@ -184,7 +184,7 @@ async function addableOnGoogle(
  *  on either (MESITA-6759), no Stripe Customer,
  *  no add flow. Abuse limits: the address must be known; the Google read
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
- *  address (the suggest's own meter, Admin › Limits); every start that gets
+ *  address (the suggest's own meter, Admin › Etcetera); every start that gets
  *  as far as the Google read takes one of Creation's starts per address per
  *  hour first, whatever the verdict (addressSlotFirst). Its row is marked
  *  anonymous (MESITA-6630): the only door that sets the mark. */

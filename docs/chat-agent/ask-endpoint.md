@@ -36,7 +36,7 @@
 | `query` over 1,000 characters (`ASK_QUERY_MAX`) | 400 `query_too_long`, "That's too long. Ask in a few words." |
 | over the daily limit | 429 `limit` with `retry_at`, "You've asked a lot today. Try again later." |
 
-- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › Settings › Limits) before OpenAI or Google is asked, counted by the member's id. A visitor's turn takes two instead: one of `ask_turns_per_visitor_day` (15 a day, counted by a hash of their address) and one of `ask_turns_visitors_day` (500 a day, every visitor together, the most the open door can cost). If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
+- **The daily limit.** Every real turn (2 or more characters) takes one slot of `ask_turns_per_member_day` (Admin › Settings › Etcetera) before OpenAI or Google is asked, counted by the member's id. A visitor's turn takes two instead: one of `ask_turns_per_visitor_day` (15 a day, counted by a hash of their address) and one of `ask_turns_visitors_day` (500 a day, every visitor together, the most the open door can cost). If the limit itself cannot be read, the turn goes through: an outage never locks Ask. See [Admins](../admins/README.md).
 - **Nothing else fails the turn.** A failed tool, config read or model call degrades the answer; a model failure returns the "line dropped" sentence with `ok: true`.
 
 ## The model

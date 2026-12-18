@@ -1,7 +1,7 @@
 import { MultiplePlacesClient } from "./MultiplePlacesClient";
 
 // One list of places and one bar of writes over it (MESITA-7363). `?find=google`
-// opens on the Google search: Settings › Places › Creation links there.
+// opens the Add from Google fold: Settings › Places › Creation links there.
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +15,5 @@ export default async function ManageMultiplePlacesPage({
   searchParams: Promise<{ find?: string | string[] }>;
 }) {
   const { find } = await searchParams;
-  return <MultiplePlacesClient initialSource={find === "google" || find === "paste" ? find : "mesita"} />;
+  return <MultiplePlacesClient openGoogle={find === "google" || find === "paste"} />;
 }

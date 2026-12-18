@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-limit-set
 //
 // MESITA-5736 (Genesis M3, point 24): Pato changes one limit's number, or
-// switches it on or off, from Admin › Limits. The save lands only on the
+// switches it on or off, from Admin › Etcetera. The save lands only on the
 // version the page read (its updated_at), else 409. The number is a whole
 // number from 1 to the key's ceiling; anything else is 400 and writes
 // nothing. The window is not editable. Each change is logged in

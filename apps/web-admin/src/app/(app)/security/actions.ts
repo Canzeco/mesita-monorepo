@@ -1,6 +1,6 @@
 "use server";
 
-// Security › Limits (MESITA-5756; MESITA-4899 before it). Limits are read
+// Settings › Etcetera (MESITA-5756; MESITA-4899 before it). Limits are read
 // from admin-limits-list and one number or switch is saved through
 // admin-limit-set (MESITA-5736): the save lands only on the version the page
 // read, else 409 and the page asks for a reload. The Suspended guests and

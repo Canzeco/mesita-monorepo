@@ -35,7 +35,7 @@ function signInSmsBody(code: string): string {
 // only these country calling codes are texted (Mexico first, then the
 // countries guests sign in from; for +1, only US and Canada area codes,
 // MESITA-6607), and every text takes one slot of
-// sign_in_codes_per_day, one count for everyone (Admin › Limits).
+// sign_in_codes_per_day, one count for everyone (Admin › Etcetera).
 // Dashboard settings that belong with them, set in Supabase Auth (not in this
 // file's reach): rate limits for SMS sent per hour, and CAPTCHA protection
 // (Cloudflare Turnstile or hCaptcha) on sign-in; recorded in config.toml.
@@ -106,7 +106,7 @@ export function hookTargetPhone(payload: {
 // ─── The per-number limit (MESITA-5758) ─────────────────────────────
 //
 // Every code, sign-in and phone_change alike, takes one slot of
-// sign_in_codes_per_phone_hour (public.app_limits, Admin › Limits) for the
+// sign_in_codes_per_phone_hour (public.app_limits, Admin › Etcetera) for the
 // number it goes to, before Twilio is asked. The subject is a keyed hash of
 // the E.164 number, never the number. Refused: no SMS, and Auth shows the
 // guest SIGN_IN_LIMIT_MESSAGE with the minutes until a slot frees (the web
