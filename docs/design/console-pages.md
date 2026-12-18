@@ -9,7 +9,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no rail) | `page.tsx` | page | Google sign-in for Mesita staff; a signed-in admin goes on to the console |
-| `/manage-multiple` | Multiple Places (Objects) | `(app)/manage-multiple` | page | Work on many places at once: one list (On Mesita, On Google, Paste IDs) and one action bar |
+| `/manage-multiple` | Multiple Places (Objects) | `(app)/manage-multiple` | page | Work on many places at once: one list, a fold that adds places from Google or pasted IDs, and one action bar |
 | `/manage-single` | Single Place (Objects) | `(app)/manage-single` | page | Find one place by name or Google Place ID; it opens in Business's Admin tab |
 | `/manage-reservations` | Reservations (Activity) | `(app)/manage-reservations` | page | Every reservation ticket, newest first, with its calls |
 | `/credit-lines` | Commerce (Revisions, with a count) | `(app)/credit-lines` | page | Credit line requests, live lines and history: approve, reject, end |
@@ -25,7 +25,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
 | `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
-| `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits |
+| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and their hits |
 | `/logs` | Logs (Activity) | `(app)/logs` | page | What needs a person, then the activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Two tabs: sales and money issues, refunds |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |

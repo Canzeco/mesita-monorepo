@@ -14,7 +14,7 @@ Twilio's Geo-Permissions are a second fence in Twilio's console; agents do not c
 
 ## 2. Codes per number per hour
 
-The number takes one slot of the limit `sign_in_codes_per_phone_hour` through `limit_take`. The limit's size lives in `app_limits` and is set on Admin › Limits ([Limits](../admins/limits.md)). A `phone_change` code counts against the new number.
+The number takes one slot of the limit `sign_in_codes_per_phone_hour` through `limit_take`. The limit's size lives in `app_limits` and is set on Admin › Etcetera ([Limits](../admins/limits.md)). A `phone_change` code counts against the new number.
 
 - **The subject is a keyed hash** of the E.164 number (`limitSubjectHash`), keyed on the secret `PHONE_HASH_KEY`, never the service-role key, so rotating that key resets no count. With `PHONE_HASH_KEY` unset the hook fails closed: nothing is sent, it answers 500 and logs `hash_key_missing`.
 - **Refused:** no SMS, one row in `app_limit_hits`, `http_code` 429 and "Too many codes for this number. Try again in N minutes." (N = whole minutes until a slot frees, at least 1).
@@ -22,7 +22,7 @@ The number takes one slot of the limit `sign_in_codes_per_phone_hour` through `l
 
 ## 3. Codes per day, for everyone
 
-Then one slot of `sign_in_codes_per_day`, a single count across all numbers, also set on Admin › Limits. Refused: no SMS, `http_code` 429 and "Sign-in codes are paused for now. Try again later."
+Then one slot of `sign_in_codes_per_day`, a single count across all numbers, also set on Admin › Etcetera. Refused: no SMS, `http_code` 429 and "Sign-in codes are paused for now. Try again later."
 
 ## When a counter breaks
 

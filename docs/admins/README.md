@@ -27,7 +27,7 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
 - Prices (`/payments`): every price on the platform, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
-- Limits (`/security`): every rate limit and its recent hits. [Limits](limits.md)
+- Etcetera (`/security`): the last row, for settings with no page of their own. Today: every rate limit and its recent hits. [Limits](limits.md)
 
 **Revisions**
 

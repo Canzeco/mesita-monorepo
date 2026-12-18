@@ -27,7 +27,7 @@
 //
 // Limited per caller (MESITA-5969): every call may be a paid Google request,
 // so each valid one takes one slot of reverse_geocodes_per_caller_hour
-// (Admin › Limits), counted by the signed-in user's id or else by a keyed
+// (Admin › Etcetera), counted by the signed-in user's id or else by a keyed
 // hash of the caller's address. Over it: 429 `google_over_query_limit` with
 // `retry_at`, a code clients read as "try again later"; the
 // hit is logged in app_limit_hits.

@@ -41,7 +41,7 @@ All of it, hidden:
 - **One function,** `consumer-memo-ask`. It keeps no conversation: the app sends the last 24 turns each time. A slow answer is cut at 25 seconds.
 - **Nine tools.** Six read, three prepare a card, none writes. A visitor has five of them. The code is in `supabase/supabase/functions/_shared/discovery/`, starting at `memo-ask.ts` and `chat-tools.ts`.
 - **The screens:** `apps/mobile/shared/src/features/ask/`, and `MemoPanel.tsx` in `apps/web-landing`.
-- **Its settings:** Admin › Settings › Memo holds its voice and how it searches. Admin › Models holds its AI model. Admin › Settings › Limits holds how many questions a person may ask in a day; a visitor has 15, and all visitors together 500.
+- **Its settings:** Admin › Settings › Memo holds its voice and how it searches. Admin › Models holds its AI model. Admin › Settings › Etcetera holds how many questions a person may ask in a day; a visitor has 15, and all visitors together 500.
 - **Outside services:** OpenAI for the answers, Google Places for names and areas.
 
 The mechanics are in [Chat agent](../docs/chat-agent/README.md) and [Memo on the web](../docs/guest-web/memo.md). The drawing is [Diagrams › Memo](../diagrams/memo.md).

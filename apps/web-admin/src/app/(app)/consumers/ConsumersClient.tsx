@@ -1,8 +1,8 @@
 "use client";
 
 // Objects › Consumers (MESITA-5386). One card: every guest (email, phone,
-// how they sign in, the month's reservations, places managed; closed
-// accounts carry a Closed chip, MESITA-7323), searchable here because the list is whole.
+// how they sign in; closed accounts carry a Closed chip, MESITA-7323; the
+// month's reservations and places managed left the list, MESITA-7371), searchable here because the list is whole.
 // Design pass (MESITA-5689): below md each guest is one stacked row with its
 // contact lines under the name, so nothing scrolls sideways at 375 px; from
 // md the table puts the three contact fields in one column so it fits the pane.
@@ -43,21 +43,6 @@ function contacts(c: Consumer): { label: string; value: string }[] {
 const SIGN_IN: Record<string, string> = { apple: "Apple", google: "Google", phone: "Phone", email: "Email" };
 /** "Apple · Phone", or a dash for an account Auth no longer holds. */
 const signInLabel = (c: Consumer) => (c.signIn ?? []).map((m) => SIGN_IN[m] ?? m).join(" · ") || "—";
-/** "3 of 10" this month; "3" when the limit is switched off. */
-const reservationsLabel = (c: Consumer) =>
-  c.reservationCap == null ? formatCount(c.reservationsUsed ?? 0) : `${formatCount(c.reservationsUsed ?? 0)} of ${formatCount(c.reservationCap)}`;
-
-/** The guest's tickets on Activity › Reservations (MESITA-7325). */
-function ReservationsLink({ c }: { c: Consumer }) {
-  return (
-    <a href={`/manage-reservations?guest=${c.id}`} className="underline underline-offset-4" aria-label={`Reservations of ${c.name}`}>
-      {reservationsLabel(c)}
-    </a>
-  );
-}
-
-const managesLabel = (n: number) => `Manages ${formatCountOf(n, "place", "places")}`;
-
 /** Name, then the Test chip; the name breaks rather than widen the row. */
 function GuestName({ c }: { c: Consumer }) {
   return (
@@ -96,10 +81,8 @@ function GuestList({ rows }: { rows: Consumer[] }) {
               <p className="text-muted-foreground text-sm">No email, phone or Instagram.</p>
             )}
             <p className="text-muted-foreground text-sm">
-              {`Signs in with ${signInLabel(c)} · Reservations this month `}
-              <ReservationsLink c={c} />
+              {`Signs in with ${signInLabel(c)}`}
             </p>
-            {c.managesPlaces > 0 ? <p className="text-foreground text-sm">{managesLabel(c.managesPlaces)}</p> : null}
           </li>
         );
       })}
@@ -111,14 +94,12 @@ function GuestList({ rows }: { rows: Consumer[] }) {
 function GuestTable({ rows }: { rows: Consumer[] }) {
   return (
     <div className="hidden md:block">
-      <Table className="min-w-[820px]" data-admin-consumers>
+      <Table className="min-w-[640px]" data-admin-consumers>
         <THead>
           <Tr>
             <Th>Consumer</Th>
             <Th>Contact</Th>
             <Th>Signs in with</Th>
-            <Th numeric>Reservations this month</Th>
-            <Th numeric>Manages</Th>
             <Th>Joined</Th>
           </Tr>
         </THead>
@@ -146,12 +127,6 @@ function GuestTable({ rows }: { rows: Consumer[] }) {
                   )}
                 </Td>
                 <Td className="align-top">{signInLabel(c)}</Td>
-                <Td numeric className="align-top">
-                  <ReservationsLink c={c} />
-                </Td>
-                <Td numeric className="align-top">
-                  {c.managesPlaces > 0 ? formatCount(c.managesPlaces) : "—"}
-                </Td>
                 <Td className="text-muted-foreground align-top whitespace-nowrap">{date(c.createdAt)}</Td>
               </Tr>
             );

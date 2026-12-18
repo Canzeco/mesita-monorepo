@@ -9,8 +9,8 @@
 // Payments read for one place, the admin console the same facts its place
 // list ships per row.
 //
-// The row labels are docs/vocabulary/state.md's words (MESITA-5942): Credit Account,
-// Pay Bill and Vouchers. The row keys keep their older names
+// The row labels are docs/vocabulary/state.md's words (MESITA-5942): Commerce (it read
+// Credit Account until MESITA-7372), Pay Bill and Vouchers. The row keys keep their older names
 // (loyaltyCardsContract, cashPayments, mesitaPrepayments): they are wire and
 // filter keys, never printed.
 
@@ -148,7 +148,9 @@ export const PLACE_STATE_ROWS = [
   // MESITA-5347: Loyalty Cards (Cashback, off since MESITA-5145) and App
   // Payments (card bill pay, gone since MESITA-4708) left the list.
   // MESITA-5942: the labels follow docs/vocabulary/state.md; the keys stay.
-  { key: "loyaltyCardsContract", label: "Credit Account" },
+  // MESITA-7372 (Pato, 2026-12-18: "credit account doesn't exist"): the row is
+  // the place's Commerce account, Signed once its agreement is signed.
+  { key: "loyaltyCardsContract", label: "Commerce" },
   { key: "cashPayments", label: "Pay Bill" },
   { key: "mesitaPrepayments", label: "Vouchers" },
 ] as const;

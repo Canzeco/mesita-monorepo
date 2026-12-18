@@ -52,14 +52,14 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 - `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)). It is not unique: two accounts may hold the same typed number, so a number nobody proved never blocks its owner from signing up; only Auth's verified phone is unique (MESITA-7211).
 - `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
 - `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
-- `reservation_cap_override`: integer 0–1000, null = the number on Admin › Settings › Limits, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
+- `reservation_cap_override`: integer 0–1000, null = the number on Admin › Settings › Etcetera, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
 - `is_test_guest`: the app's test account, flagged by hand. It moves no money, reserves only at a test place, is Private to everyone and counts in no view count; some doors answer it 403 `test_guest` (`_shared/core/test-guest.ts`).
 - `deleted_at`: set when the account is closed ([Closing an account](closing-an-account.md)).
 
 ## Other guest tables
 
 - `consumer_stripe_customers`: one Stripe customer per guest and Stripe mode, shared by saved cards, the Plan and Premier payments.
-- `consumer_bill_closures` and `consumer_suspensions`: `consumer_bill_closed()` would record a guest's bill closed at a place, and five closures at one place within 30 days (counted since the last reinstatement) would suspend the whole account. **Nothing calls it today**: no Edge Function or SQL function records a closure, so no guest is ever suspended, and both tables are empty in production. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Limits (`/security`) lists suspensions and `admin-consumer-reinstate` ends one.
+- `consumer_bill_closures` and `consumer_suspensions`: `consumer_bill_closed()` would record a guest's bill closed at a place, and five closures at one place within 30 days (counted since the last reinstatement) would suspend the whole account. **Nothing calls it today**: no Edge Function or SQL function records a closure, so no guest is ever suspended, and both tables are empty in production. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Etcetera (`/security`) lists suspensions and `admin-consumer-reinstate` ends one.
 - `guest_suspensions` is a read-only view over `consumer_suspensions`, readable by `service_role` only, kept for old `consumer-web-*` functions that old phone builds still call; it goes when they are retired.
 
 ## Operators

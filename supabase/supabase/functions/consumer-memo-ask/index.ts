@@ -18,7 +18,7 @@
 // turn takes a slot before OpenAI or Google is asked: a guest's of
 // ask_turns_per_member_day; a visitor's of ask_turns_per_visitor_day (their
 // address, hashed) and of ask_turns_visitors_day (all of them together).
-// Over one, a 429 `limit` (Admin › Limits).
+// Over one, a 429 `limit` (Admin › Etcetera).
 //
 // Body: { query?, history?, latitude?, longitude?, seen?: place ids }. An empty query is the
 // greeting (no slot taken): { ok: true, greeting, answer: "", predictions: [],
