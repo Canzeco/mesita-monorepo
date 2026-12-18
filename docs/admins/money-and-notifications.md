@@ -61,7 +61,7 @@ Four more events exist on the server and are not listed on the page, because eac
 
 The switches live in one column, `app_config.notifications_config` (event type → true or false). A missing key, a value that is not true or false, or a failed read all fall back to the default. The one reader is `pushAllowed(admin, eventType)`, called by the push sender before every push with no cache, so a saved switch decides the next push. A switch that is off sends nothing, but the Me › Notifications row is still written.
 
-A push to a place's team needs two switches: the event's switch here and the member's own switch in Mesita Business (`place_members.notify`, read by `teamPushAllowed`).
+A push to a place's team needs two switches: the event's switch here and the member's own switch in Mesita Business (`place_members.notify`, read through `teamSwitchesFrom` in `_shared/business/team-push.ts`).
 
 ### The section and the page
 
