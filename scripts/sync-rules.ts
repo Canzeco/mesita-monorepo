@@ -195,7 +195,6 @@ export const RULES_BUDGETS: Record<string, number> = {
 // the ceiling the cure is a split by topic, never a raised number.
 export const DOCS_DOMAINS = [
   "admins",
-  "atlas",
   "bids",
   "brand",
   "business-app",
@@ -224,6 +223,7 @@ export const DOCS_DOMAINS = [
   "offers",
   "operations",
   "pay-bill",
+  "places",
   "premier",
   "pricing",
   "realtime",

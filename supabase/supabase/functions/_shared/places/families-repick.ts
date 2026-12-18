@@ -311,7 +311,7 @@ export async function runRepick(
     enabledCategories(admin),
     loadEnrichmentConfig(admin),
   ]);
-  // The re-pick runs as Enrich, so Enrich's Atlas limit binds it (MESITA-4581).
+  // The re-pick runs as Enrich, so Enrich's Categories limit binds it (MESITA-4581).
   const familiesMax = stageFieldLimits(limitsCfg, "enrich").families;
   const familyLines = familyVocabularyLines(familyVocab);
   const counts: Record<string, number> = {};

@@ -1,6 +1,6 @@
 "use client";
 
-// The Place States columns (docs/atlas/place-states.md, MESITA-3595), on Single Place's
+// The Place States columns (docs/places/place-states.md, MESITA-3595), on Single Place's
 // Find table: the same six states the way Business › Admin's Place States card
 // prints them. Chips are the card's words: Owned · Free · Paid
 // up · Connected · On · Signed · 5% … A chip that is on reads success; off is

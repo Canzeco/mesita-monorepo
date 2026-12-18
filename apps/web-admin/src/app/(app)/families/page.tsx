@@ -1,5 +1,5 @@
 import { ConfigPageLayout, FaqCard, Notice, PageTabs } from "@/components/admin-ui";
-import { ATLAS_FAQS } from "./faqs";
+import { CATEGORIES_FAQS } from "./faqs";
 import { getFamiliesMap } from "./actions";
 import { PLACE_SETTINGS_TABS, PLACE_SETTINGS_TITLE } from "./nav";
 import { FamiliesExplorer } from "./FamiliesExplorer";
@@ -25,7 +25,7 @@ export default async function FamiliesPage() {
             <Notice tone="error">The Limits could not be read, so their card is not shown. Reload to try again.</Notice>
           )}
           <FamiliesExplorer map={map} />
-          <FaqCard items={ATLAS_FAQS} />
+          <FaqCard items={CATEGORIES_FAQS} />
         </div>
       ) : (
         <Notice tone="error">{map.error}</Notice>

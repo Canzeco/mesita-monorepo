@@ -1,7 +1,7 @@
 import type { Faq } from "@/components/admin-ui";
 
-// Atlas's FAQs (MESITA-5232).
-export const ATLAS_FAQS: readonly Faq[] = [
+// Categories' FAQs (MESITA-5232).
+export const CATEGORIES_FAQS: readonly Faq[] = [
   {
     q: "What is a Mesita Family?",
     a: (
@@ -26,7 +26,7 @@ export const ATLAS_FAQS: readonly Faq[] = [
     a: (
       <p>
         Allowed categories can come onto Mesita. A place whose main Google category is not allowed is refused
-        by Create, unless Settings › Places › Creation lets places outside Atlas in.
+        by Create, unless Settings › Places › Creation lets other places in.
       </p>
     ),
   },

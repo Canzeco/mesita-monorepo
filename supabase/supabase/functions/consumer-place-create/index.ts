@@ -15,7 +15,7 @@
 //       app" must be on, else 403 `create_on_open_off` (no slot taken, no Google),
 //   2c. no count of adds, by day or by month (MESITA-6309, MESITA-6315);
 //       after Google's Details the minimum
-//       Google reviews and the Atlas category are checked by the same
+//       Google reviews and the Categories category are checked by the same
 //       verdict the Generate preview shows (_shared/places/consumer-create-verdict.ts),
 //   2b'. MESITA-5180: while Creation charges (`enrichConsumerCreatePaid`), a
 //       NEW place answers 402 `payment_required` with the price; the paid

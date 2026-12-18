@@ -1,7 +1,7 @@
 // Place family law. The guest catalog is twenty-five families
 // (catalog-families.ts); Undefined is last and is not a rail. A place's
 // families are its stored list (MESITA-2891), read here as the keys already
-// on the row, or through a dictionary passed in. The Atlas category twin that
+// on the row, or through a dictionary passed in. The category twin that
 // mapped retired Mesita categories to families is gone (MESITA-2974): the
 // category gate is the Google type map alone (map-engine.ts).
 

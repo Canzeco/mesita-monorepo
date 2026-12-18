@@ -11,7 +11,7 @@ describe("state vocabulary", () => {
     // The MVP First Stage cut the commercial facts: Verified (MESITA-2106),
     // then Owned · Partnered · Rewards · Mesita Pay · Mesita Credits
     // (MESITA-2115). Stripe came back as one fact (MESITA-3394), then moved
-    // to Place States with its seven values (MESITA-3595, docs/atlas/place-states.md).
+    // to Place States with its seven values (MESITA-3595, docs/places/place-states.md).
     expect(GENERAL_STATE_FACTS.map((f) => f.label)).toEqual([
       "Building",
       "Pulsing",

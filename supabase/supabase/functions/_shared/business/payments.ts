@@ -70,7 +70,7 @@ export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_
   return "onboarding";
 }
 
-/** Place Stripe, the seven values of docs/atlas/place-states.md (MESITA-3589), from the row
+/** Place Stripe, the seven values of docs/places/place-states.md (MESITA-3589), from the row
  *  alone: None · Onboarding · In review · Connected · Action needed ·
  *  Payouts paused · Restricted. Cards work in connected, action_needed and
  *  payouts_paused. */

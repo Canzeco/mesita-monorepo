@@ -26,7 +26,7 @@
 //                          signed_at, legal_name, blocks_sales } | null
 //                          null on a failed read; not_required today
 //             account.stage: none|onboarding|in_review|connected|action_needed|
-//                          payouts_paused|restricted (docs/atlas/place-states.md's Place Stripe)
+//                          payouts_paused|restricted (docs/places/place-states.md's Place Stripe)
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
 //                          the package every place gives (MESITA-5134)
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,

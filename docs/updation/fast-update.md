@@ -17,7 +17,7 @@ Both admin EFs share one body, `_shared/places/google-update-handler.ts`: super-
 
 ## When Google changes the ID
 
-Google may change a listing's Place ID. The place stays the same Mesita place: only its link to Google moves, and [the old ID is kept](../atlas/data-model.md#the-google-id-and-its-history). Every Fast Update checks it:
+Google may change a listing's Place ID. The place stays the same Mesita place: only its link to Google moves, and [the old ID is kept](../places/data-model.md#the-google-id-and-its-history). Every Fast Update checks it:
 
 - **Google answers another ID for the one asked.** It is the same listing: the ID changes at once and the update goes on.
 - **Google no longer knows the ID** (404, or 400 naming the Place ID). Mesita searches Google for the place's name and address near its point. When exactly one open listing is surely the same branch (`surelySamePlace` in `_shared/places/same-place.ts`), the ID changes and the update goes on. Surely means within 150 m, nothing known on both sides disagrees, and two of the name, the street line with its number and the phone are known on both and equal: a missing fact is never agreement. With none or several, the place is marked `gone`, nothing is written, and the answer is `google_id_gone`. Guest views search a `gone` or `taken` place again at most every 30 days; staff and the daily check search every time they run it.

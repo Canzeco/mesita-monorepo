@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
-import { getAtlasSettings, type RunSpend } from "../enricher-config/actions";
+import { getEnrichSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
 import { UPRICH_PARENT } from "../enricher-config/nav";
 import { CallCostCard, CallCostShell } from "./CallCostCard";
@@ -53,7 +53,7 @@ function cadence(job: CostJob, s: ViewSchedule): string | null {
 
 /** Updation's schedule from the live config; null when the read fails. */
 async function loadSchedule(): Promise<{ schedule: ViewSchedule; error: string | null; spend: RunSpend | null }> {
-  const r = await getAtlasSettings(true);
+  const r = await getEnrichSettings(true);
   if (!r.ok) return { schedule: DEFAULT_SCHEDULE, error: r.error, spend: null };
   const d = r.data;
   return {

@@ -34,11 +34,11 @@ What Google and Mesita say about the place's profile (`StateCard.tsx`). Read-onl
 - **Premier**: the paid plan, from `places.boost_tier`; the chip is Off or the plan. Guests buy it from the place's ⋯ menu; see [Premier](../premier/README.md).
 - **Disabled**: guests cannot reach the place. True when `places.state` is not `active`: no guest surface resolves it and it leaves the discovery pool. False reads "Enabled — on every consumer surface, and in the discovery pool."
 
-Created, Pulsing and Disabled are defined in [Place states](../atlas/place-states.md).
+Created, Pulsing and Disabled are defined in [Place states](../places/place-states.md).
 
 ## Place States
 
-What the business decides (`PlaceStatesCard.tsx`). Read-only. The names and the calculation are `PLACE_STATE_ROWS` and `moneyPlaceStates` in `@mesita/place-profile`, so this card and the admin console's tables never differ. Each word is defined in [Place states](../atlas/place-states.md).
+What the business decides (`PlaceStatesCard.tsx`). Read-only. The names and the calculation are `PLACE_STATE_ROWS` and `moneyPlaceStates` in `@mesita/place-profile`, so this card and the admin console's tables never differ. Each word is defined in [Place states](../places/place-states.md).
 
 - **Owned**: Owned (a live owner seat, named in the line), Claim pending (a claim Mesita has not decided) or Unclaimed.
 - **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, each with its line. Pay Bill and Vouchers need one; see [Stripe Connect](../stripe-connect/README.md).

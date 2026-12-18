@@ -3,7 +3,7 @@
 // Live HTML: ONE page of six cards (MESITA-2327): Score overlay, Lanes,
 // Feeds, Map, Search bars, Social. Source,
 // pipeline, signal and gate facts live in discovery-surface.ts, a tested copy
-// of the Edge Function model. Family membership stays on Atlas.
+// of the Edge Function model. Family membership stays on Categories.
 //
 // `coerceConfig` mirrors `normalizeDiscoveryConfig` key for key. Under
 // `params` and `map` it spreads the raw object and overlays the typed keys

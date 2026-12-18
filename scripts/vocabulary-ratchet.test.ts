@@ -49,7 +49,7 @@ Deno.test("Second Stage words fail in UI copy; a family's membership does not", 
   // "promo" is a First Stage word since MESITA-3323 (the Promos tab).
   assertEquals(tokens(`const a = "Get a promo code";`), []);
   assertEquals(tokens(`export const B = () => <p>Mesita membership</p>;`), ["membership"]);
-  assertEquals(tokens(`const c = "Family membership lives on Atlas";`), []);
+  assertEquals(tokens(`const c = "Family membership lives on Categories";`), []);
   assertEquals(tokens(`// a membership in a comment is not copy\nconst d = "Members of a family";`), []);
 });
 

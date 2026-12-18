@@ -22,7 +22,7 @@ export function capPresentation(
   text: string,
   limit: number = ENRICH_FIELD_LIMITS.description.max,
 ): string {
-  // A stage's Atlas limit (MESITA-4581) never lifts the hard ceiling.
+  // A stage's Categories limit (MESITA-4581) never lifts the hard ceiling.
   const max = Math.min(limit, ENRICH_FIELD_LIMITS.description.max);
   const t = text.trim();
   if (t.length <= max) return t;

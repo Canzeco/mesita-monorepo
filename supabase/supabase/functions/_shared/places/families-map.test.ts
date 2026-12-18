@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { buildFamiliesMap } from "./families-map.ts";
 
-// MESITA-2891, MESITA-4576: Atlas lists the allowed Google categories only.
+// MESITA-2891, MESITA-4576: Categories lists the allowed Google categories only.
 Deno.test("only allowed Google categories are listed, Undefined is no family", () => {
   const map = buildFamiliesMap(
     [

@@ -1,5 +1,5 @@
 import { ConfigPageLayout } from "@/components/admin-ui";
-import { getAtlasSettings } from "../enricher-config/actions";
+import { getEnrichSettings } from "../enricher-config/actions";
 import { getDiscoveryConfig } from "../filters-config/actions";
 import { DEFAULT_NAME_ADMIN } from "../filters-config/catalog";
 import { SinglePlaceClient } from "./SinglePlaceClient";
@@ -23,7 +23,7 @@ export const maxDuration = 300;
 
 export default async function ManageSinglePlacePage() {
   const [settings, discovery] = await Promise.all([
-    getAtlasSettings(),
+    getEnrichSettings(),
     getDiscoveryConfig(),
   ]);
   // Discovery › Word by Admin (MESITA-2322); a failed read keeps Find's

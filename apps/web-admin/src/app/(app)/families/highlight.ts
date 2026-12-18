@@ -1,4 +1,4 @@
-// The Atlas page's payload types (MESITA-2891). The category ↔ family matrix
+// The Categories page's payload types (MESITA-2891). The category ↔ family matrix
 // and its bidirectional highlight are gone: a place's Mesita Families are the
 // Description step's model pick, and every Google category is either enabled
 // on Mesita or not.

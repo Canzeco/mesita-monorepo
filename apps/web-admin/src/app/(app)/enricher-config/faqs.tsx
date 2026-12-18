@@ -80,10 +80,10 @@ export const CREATION_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What happens to a place whose Google category is not in Atlas?",
+    q: "What happens to a place whose Google category is not allowed?",
     a: (
       <p>
-        With &ldquo;Allow places outside Atlas&apos;s Google categories&rdquo; off, Create refuses it. On, the
+        With &ldquo;Allow places outside the allowed Google categories&rdquo; off, Create refuses it. On, the
         place is created with the family Undefined.
       </p>
     ),

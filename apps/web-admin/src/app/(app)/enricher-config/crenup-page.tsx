@@ -1,6 +1,6 @@
 import { ConfigPageLayout, FaqCard, PageTabs } from "@/components/admin-ui";
 import { CREATION_FAQS, UPDATION_FAQS } from "./faqs";
-import { getAtlasSettings } from "./actions";
+import { getEnrichSettings } from "./actions";
 import { PLACE_SETTINGS_TABS, PLACE_SETTINGS_TITLE } from "../families/nav";
 import { CrenupClient } from "./CrenupClient";
 import { CREATION_PARENT, UPRICH_PARENT } from "./nav";
@@ -58,7 +58,7 @@ const DESCRIPTION: Record<CrenupView, string> = {
 };
 
 export async function CrenupPage({ view }: { view: CrenupView }) {
-  const settings = await getAtlasSettings();
+  const settings = await getEnrichSettings();
 
   return (
     <ConfigPageLayout

@@ -1,9 +1,9 @@
 // State — two boxes (Pato, 2026-08-25 · Profile States + Enrichment Steps, 2026-10-13).
 //
-//   PROFILE STATES (6)  One box (docs/atlas/place-states.md, MESITA-3586):
+//   PROFILE STATES (6)  One box (docs/places/place-states.md, MESITA-3586):
 //                 Building · Pulsing (Google active) · Rebuilding · Built ·
 //                 Disabled · Deleted (GENERAL_STATE_FACTS), then Premier.
-//   PLACE STATES  What the business decides (docs/atlas/place-states.md): Owned ·
+//   PLACE STATES  What the business decides (docs/places/place-states.md): Owned ·
 //                 Stripe Account · Reservations · Credit Account · Pay Bill ·
 //                 Vouchers. Words and calculation are
 //                 @mesita/place-profile's place-states.ts, shared with
@@ -40,11 +40,11 @@
 // `pulse` (a subprocess of Details) or `menu` (operator input, not an
 // Enricher step) is ignored on read, never folded.
 
-/** The yes/no Profile States (docs/atlas/place-states.md, MESITA-3586), in the order the
+/** The yes/no Profile States (docs/places/place-states.md, MESITA-3586), in the order the
  *  tables print them; Premier, a tier, prints after Built
  *  (premierTierChip). web-business's vocabulary lists the same, less Deleted.
  *  Stripe left this list for Place States (MESITA-3595), where it has
- *  docs/atlas/place-states.md's values (@mesita/place-profile's place-states.ts), so
+ *  docs/places/place-states.md's values (@mesita/place-profile's place-states.ts), so
  *  it is not a yes/no here.
  *
  *  MESITA-6926: Create runs the whole pipeline and a new place is hidden

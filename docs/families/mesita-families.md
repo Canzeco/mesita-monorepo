@@ -52,7 +52,7 @@ Every family write logs one line, `{fn:"families", caller, placeId, source, pick
 
 ## Limits
 
-Seven is the hard cap: `ENRICH_FIELD_LIMITS.familiesPerPlace`, held by `pickFamilies`, the editor and the database trigger. Below it, Create and Enrich each have a live limit on Settings › Places › Categories › Limits ([where a profile is managed](../atlas/profile-management.md)).
+Seven is the hard cap: `ENRICH_FIELD_LIMITS.familiesPerPlace`, held by `pickFamilies`, the editor and the database trigger. Below it, Create and Enrich each have a live limit on Settings › Places › Categories › Limits ([where a profile is managed](../places/profile-management.md)).
 
 ## Reading families
 

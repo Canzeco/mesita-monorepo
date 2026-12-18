@@ -54,7 +54,7 @@ export type PlaceHit = {
    *  old Max days). Null when the payload does not
    *  carry it. */
   boost_tier?: number | null;
-  /** Reservations (docs/atlas/place-states.md): the guest Reserve CTA's switch; null = not
+  /** Reservations (docs/places/place-states.md): the guest Reserve CTA's switch; null = not
    *  read. */
   reservations_enabled?: boolean | null;
   /** The raw Place States facts (MESITA-3595), per group; null = not read.

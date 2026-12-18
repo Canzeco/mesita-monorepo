@@ -4,7 +4,7 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
 
 ## Where each setting is edited
 
-- **Settings › Places › Creation** — the build's settings, under the Create card (Create runs the build and Rebuild repeats it), then the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)). The build's settings (`PipelineSettings.tsx`):
+- **Settings › Places › Creation** — the build's settings, under the Create card (Create runs the build and Rebuild repeats it), then the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Categories ([the Creation page](../creation/creation-page.md)). The build's settings (`PipelineSettings.tsx`):
   - **Links**: how many candidates each Firecrawl search may return for the website, Instagram, Facebook, OpenTable and Uber Eats (0 skips that source, 10 at most), plus the Resolver's prompt.
   - **Reviews**: the 100 newest Google reviews, fixed in code, not a knob.
   - **Images**: the image funnel (how many Google photos and Instagram posts to gather and analyze, vision on or off, mirror to storage on or off, how many to keep, ten at most) and the two editable prompts ([Images](ladder-images.md)).
@@ -16,7 +16,7 @@ The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no c
 
 ## The blob
 
-`app_config.enrichment_config` carries every process knob, `enrich`-prefixed on the wire (`enrichGatherGoogleImages`, `enrichGatherInstagramDepth`, `enrichConsumerCreatesPerDay`, …), the Update levels' keys (`updateEnabled`, `updateFirstAfterViews`, `reviewsUpdateEveryViews`, …) and the Atlas limits. A DB CHECK (`app_config_enrichment_config_check`) bounds the numbers; it refuses the whole save when a key it names is missing, so it names only keys the code writes (pinned by `enrichment-config.test.ts`). The price to add a place is not here: it is set on Payments. `_shared/enrich/enrichment-config.ts` normalizes it. A failed read falls back to defaults and is logged, except where money or quota hangs on it: the paid create, its checkout and the guest preview meter load it strictly (`loadEnrichmentConfigStrict`) and fail closed. Each run stores its trigger (`manual`, `on_create`, `on_visit`) in its cost object.
+`app_config.enrichment_config` carries every process knob, `enrich`-prefixed on the wire (`enrichGatherGoogleImages`, `enrichGatherInstagramDepth`, `enrichConsumerCreatesPerDay`, …), the Update levels' keys (`updateEnabled`, `updateFirstAfterViews`, `reviewsUpdateEveryViews`, …) and the Categories limits. A DB CHECK (`app_config_enrichment_config_check`) bounds the numbers; it refuses the whole save when a key it names is missing, so it names only keys the code writes (pinned by `enrichment-config.test.ts`). The price to add a place is not here: it is set on Payments. `_shared/enrich/enrichment-config.ts` normalizes it. A failed read falls back to defaults and is logged, except where money or quota hangs on it: the paid create, its checkout and the guest preview meter load it strictly (`loadEnrichmentConfigStrict`) and fail closed. Each run stores its trigger (`manual`, `on_create`, `on_visit`) in its cost object.
 
 ## Saving
 

@@ -38,7 +38,7 @@ export type CrenupPrompt = {
   input: string;
 };
 
-type AtlasConfigResponse = {
+type EnrichConfigResponse = {
   enrichGatherGoogleImages: number;
   enrichGatherInstagramDepth: number;
   enrichImageVisionEnabled: boolean;
@@ -78,7 +78,7 @@ type AtlasConfigResponse = {
 /** One model Mesita runs, as admin-config-get reads it (MESITA-7327). */
 export type ModelRow = { job: string; model: string; set: "stored" | "code" };
 
-type SettingsResponse = AtlasConfigResponse & { crenupPromptsMeta: CrenupPrompt[]; modelsMeta?: ModelRow[]; runSpend?: RunSpend | { error: string } };
+type SettingsResponse = EnrichConfigResponse & { crenupPromptsMeta: CrenupPrompt[]; modelsMeta?: ModelRow[]; runSpend?: RunSpend | { error: string } };
 
 type GetSettingsResult = ActionResult<{ data: SettingsResponse }>;
 
@@ -94,7 +94,7 @@ export type RunSpend = {
 };
 
 /** `withRunSpend` is the Cost page's: the other pages never pay for that read. */
-export async function getAtlasSettings(withRunSpend = false): Promise<GetSettingsResult> {
+export async function getEnrichSettings(withRunSpend = false): Promise<GetSettingsResult> {
   const r = await efInvoke<SettingsResponse>("admin-config-get", withRunSpend ? { runSpend: true } : {});
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, data: r.data };
@@ -102,7 +102,7 @@ export async function getAtlasSettings(withRunSpend = false): Promise<GetSetting
 
 // ─── Enricher pipeline config ──────────────────────────────────────────────
 
-type UpdateAtlasConfigResult = ActionResult<{ data: AtlasConfigResponse }>;
+type UpdateEnrichConfigResult = ActionResult<{ data: EnrichConfigResponse }>;
 
 // Partial update — pass only the fields you want to change. The `enricher`
 // section takes its knobs FLAT on the body, not under `config`, which is why
@@ -110,7 +110,7 @@ type UpdateAtlasConfigResult = ActionResult<{ data: AtlasConfigResponse }>;
 // `updatedAt` the page loaded (or its last save answered): the server refuses
 // a save without it, or with one someone saved past, with 409 "reload" and
 // writes nothing (MESITA-5979).
-export async function updateAtlasConfig(patch: {
+export async function updateEnrichConfig(patch: {
   gatherGoogleImages?: number;
   gatherInstagramDepth?: number;
   imageVisionEnabled?: boolean;
@@ -139,8 +139,8 @@ export async function updateAtlasConfig(patch: {
   allowAnyGoogleCategory?: boolean;
   consumerCreatePaid?: boolean;
   consumerCreateStartsPerIpHour?: number;
-}, expectedUpdatedAt: string | null): Promise<UpdateAtlasConfigResult> {
-  const r = await efInvoke<AtlasConfigResponse>(
+}, expectedUpdatedAt: string | null): Promise<UpdateEnrichConfigResult> {
+  const r = await efInvoke<EnrichConfigResponse>(
     "admin-config-update",
     { section: "enricher", ...patch, expectedUpdatedAt },
   );

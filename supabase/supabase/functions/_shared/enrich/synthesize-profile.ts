@@ -122,7 +122,7 @@ type FilledProfile = {
  * nothing of Google's).
  * A model failure leaves the patch unchanged. The caller still commits once.
  */
-export async function fillAtlasProfile(
+export async function fillPlaceProfile(
   admin: SupabaseClient,
   placeId: string,
   patch: Record<string, unknown>,
@@ -130,7 +130,7 @@ export async function fillAtlasProfile(
   saved: SavedSignals = {},
 ): Promise<FilledProfile> {
   try {
-    return await fillAtlasProfileInner(admin, placeId, patch, grounding, saved);
+    return await fillPlaceProfileInner(admin, placeId, patch, grounding, saved);
   } catch (err) {
     const why = errorMessage(err);
     console.error(`[enrich] profile synthesis skipped: ${why}`);
@@ -138,7 +138,7 @@ export async function fillAtlasProfile(
   }
 }
 
-async function fillAtlasProfileInner(
+async function fillPlaceProfileInner(
   admin: SupabaseClient,
   placeId: string,
   patch: Record<string, unknown>,
@@ -167,7 +167,7 @@ async function fillAtlasProfileInner(
   const googleTypes = sourceTypes.length > 0 ? sourceTypes : slugs(saved.google_types);
   const googleTags = slugs(saved.google_tags);
   const tagSlugs = new Set(tagVocabulary.map((t) => t.slug));
-  // Enrich's Atlas limits (MESITA-4581): asked for in the prompt, kept here.
+  // Enrich's Categories limits (MESITA-4581): asked for in the prompt, kept here.
   const limits = stageFieldLimits(limitsCfg, "enrich");
 
   let presentation: string | null = null;

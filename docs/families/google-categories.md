@@ -10,7 +10,7 @@ A place's Google categories are Google's own place types (Places API Table A, su
 
 A direct write of `google_types` with a type outside the allow-list is refused (`unknown google category`). `business-place-update` answers 400 `read_only_field` to any attempt to send `category`, `category_label`, `google_types` or `google_source_types`.
 
-No Google category name wears an emoji: Admin's chips, the Atlas table and the place screen's category line show the name alone. Each Google type does have one cosmetic emoji in code (`packages/place-profile/src/lib/google-type-emoji.ts`, every Table A type, repeats allowed), drawn only on a guest card that has no photo. It is not stored, not edited and never part of a label.
+No Google category name wears an emoji: Admin's chips, the Categories table and the place screen's category line show the name alone. Each Google type does have one cosmetic emoji in code (`packages/place-profile/src/lib/google-type-emoji.ts`, every Table A type, repeats allowed), drawn only on a guest card that has no photo. It is not stored, not edited and never part of a label.
 
 ## The allow-list
 

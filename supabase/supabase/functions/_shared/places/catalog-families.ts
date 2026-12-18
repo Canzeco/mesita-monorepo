@@ -69,7 +69,7 @@
 // categories)"): a place's families are every family of its Google
 // categories through this map, derived in the profiles view
 // (place_family_keys → families_for_categories). No model picks them and no
-// editor saves them; the map itself is edited on Atlas (catalog_membership).
+// editor saves them; the map itself is edited on Categories (catalog_membership).
 //
 // SCOPE (MESITA-2888 reverses MESITA-2438's OpenTable scope and MESITA-2468's
 // "no spas"): attractions, fun venues, cinemas, casinos, spas and the sights

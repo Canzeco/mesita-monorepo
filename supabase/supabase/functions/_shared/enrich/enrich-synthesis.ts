@@ -1,4 +1,4 @@
-// Atlas synthesis — the "Research Backbone". Reads ONLY the gathered source
+// Enrich synthesis — the "Research Backbone". Reads ONLY the gathered source
 // material (Google categories and attributes, Google reviews, the SERP
 // editorial blurb) — no web
 // access, so it can't drift — and compiles the canonical place profile JSON.
@@ -62,7 +62,7 @@ export async function synthesizeProfile(input: {
   // authoritative. Labelled as such in the grounding block so synthesis treats
   // it as background, not as a source of facts/ratings/prices.
   serpSummary?: string | null;
-  /** Enrich's Atlas limits (MESITA-4581); the hard ceilings when absent. */
+  /** Enrich's Categories limits (MESITA-4581); the hard ceilings when absent. */
   limits?: Partial<StageFieldLimits>;
 }): Promise<{ parsed: ProfileResult | null; diag: Record<string, unknown> }> {
   const {
@@ -158,7 +158,7 @@ export function buildPresentationInput(place: {
   familyVocabulary?: string[];
   /** Google's cuisine suggestion line (familyHintLine, MESITA-4238). */
   familyHint?: string;
-  /** Enrich's Atlas limits (MESITA-4581); the hard ceilings when absent. */
+  /** Enrich's Categories limits (MESITA-4581); the hard ceilings when absent. */
   limits?: Partial<StageFieldLimits>;
 }): string {
   const { name, locationLine, category, branchAnchor, grounding } = place;

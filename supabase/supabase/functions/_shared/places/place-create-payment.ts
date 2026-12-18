@@ -254,7 +254,7 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
     },
     paymentOf,
     async createPlace(googlePlaceId, rowId) {
-      // The verdict runs again here (F8): the create core applies Atlas's
+      // The verdict runs again here (F8): the create core applies Categories'
       // category and Discovery's place rules. No review minimum (MESITA-6901).
       return await createMinimalPlace({
         admin,

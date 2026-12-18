@@ -197,7 +197,7 @@ function validatedGoogleReviews(
 }
 
 // Fetch + assemble the Google identity spine for a placeId. Mirrors the old
-// atlas-seed-place's pre-insert logic exactly (including the spine-incomplete
+// the old seed function's pre-insert logic exactly (including the spine-incomplete
 // rejection), minus any DB work.
 type GoogleBasicsOpts = {
   /** How many Google media URLs to resolve. Create asks for 1 (the hero

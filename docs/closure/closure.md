@@ -4,7 +4,7 @@ Closing a place hides it from guests, stops every new sale there and keeps it st
 
 ## Disabled is not closed
 
-A place is **disabled** automatically when Google stops reporting it as operating (the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`, [Place states](../atlas/place-states.md)), or by hand from Admin (`admin-place-listed-set`). A disabled place sells no vouchers and opens no bills: `consumer-voucher-buy` refuses with "This place can't sell vouchers" and `service-bill-open` with "This place can't take payments", so guests cannot spend their credit there until it is enabled again. Disabling moves no money and does not close the place; Google saying it is operating again never re-enables it. Closing is a separate, deliberate step.
+A place is **disabled** automatically when Google stops reporting it as operating (the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`, [Place states](../places/place-states.md)), or by hand from Admin (`admin-place-listed-set`). A disabled place sells no vouchers and opens no bills: `consumer-voucher-buy` refuses with "This place can't sell vouchers" and `service-bill-open` with "This place can't take payments", so guests cannot spend their credit there until it is enabled again. Disabling moves no money and does not close the place; Google saying it is operating again never re-enables it. Closing is a separate, deliberate step.
 
 ## Close
 
@@ -41,7 +41,7 @@ What the agreement says: the Credit Account makes guests' credit the place's deb
 
 ## Deleting a closed place
 
-Delete archives a place for good ([Place states](../atlas/place-states.md)). `place_archive` refuses it twice over:
+Delete archives a place for good ([Place states](../places/place-states.md)). `place_archive` refuses it twice over:
 
 - 409 `credit_owed` while guests hold live credit in any of its Commerce accounts, or a terminated account is not settled. Test-mode credit never blocks a delete.
 - 409 `credit_account_signed` for a place that ever signed a Credit Account, even after every debt is paid: it is a party to a contract with Mesita and its guests. Admin says "This place signed a Credit Account, so it is never deleted. Close it instead: it is hidden and sells nothing."

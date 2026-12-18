@@ -60,8 +60,8 @@ type MapPlaceSignals = {
  * THE category gate (MESITA-2974): a Google type is on Mesita when the type
  * map gives it a guest family. Undefined is not one, so salons, gyms, shops
  * and hotels fail here. It used to run three paths — the Nearby batteries,
- * the retired Atlas category twin and this map — and the twin's
- * ["undefined"] let a guest's open mint "Hello Salon" (MESITA-2962). Atlas's
+ * the retired category twin and this map — and the twin's
+ * ["undefined"] let a guest's open mint "Hello Salon" (MESITA-2962). Categories'
  * switch (`catalog_membership.enabled`, read by Create) must say the same;
  * the weekly pipeline audit flags them apart (PA-MEMBERSHIP-DRIFT:gate).
  */

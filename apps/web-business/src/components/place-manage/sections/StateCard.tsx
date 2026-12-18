@@ -2,7 +2,7 @@
 
 // Profile States — what comes from Google or Mesita (Pato, 2026-10-13,
 // MESITA-2176; Selected died and Boost became Premier in MESITA-2925; Owned
-// moved to Place States, MESITA-3588, docs/atlas/place-states.md):
+// moved to Place States, MESITA-3588, docs/places/place-states.md):
 //
 //   Building · Pulsing · Rebuilding · Built · Premier · Disabled
 //
@@ -41,7 +41,7 @@
 // The house word is STATE: the wire and this code say `place.state` /
 // `content_state` / `business_state`. `status` survives only inside a payload
 // we did not author (HTTP, Stripe, Google) and in database column names
-// (docs/atlas/place-states.md).
+// (docs/places/place-states.md).
 
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import type { AdminPlace } from "../actions";

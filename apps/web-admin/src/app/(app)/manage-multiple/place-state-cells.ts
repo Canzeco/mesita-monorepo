@@ -1,4 +1,4 @@
-// Every state of docs/atlas/place-states.md (MESITA-3586) for one admin table row
+// Every state of docs/places/place-states.md (MESITA-3586) for one admin table row
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
 //   Profile  Building · Pulsing · Rebuilding · Built · Premier · Disabled
@@ -93,7 +93,7 @@ const PLACE_COLUMNS: StateFilterColumn[] = PLACE_STATE_ROWS.map((r) => ({
   valueOf: (hit: PlaceHit) => placeStateChips(hit)[r.key].chip,
 }));
 
-/** Every state of docs/atlas/place-states.md, Profile first, in the order the cards print. */
+/** Every state of docs/places/place-states.md, Profile first, in the order the cards print. */
 export const STATE_FILTER_COLUMNS: readonly StateFilterColumn[] = [...PROFILE_COLUMNS, ...PLACE_COLUMNS];
 
 export function stateValueOf(row: Row, column: StateFilterColumn): string {

@@ -40,7 +40,7 @@ export type PlaceProfileRow = {
 // TWO jobs, both load-bearing — do not "simplify" this away:
 //   1. Drops the internal `embedding` column so the row is safe to return to a
 //      client. The leading-underscore rest-omit destructuring discards it.
-//   2. Attaches `family_keys` via place-taxonomy (stored / Atlas / Google).
+//   2. Attaches `family_keys` via place-taxonomy (stored / Categories / Google).
 //      consumer "What" discovery filter reads that field straight off the
 //      wire; drop it and the filter silently matches nothing.
 // `name` is Google's name, copied from google_name by trigger (MESITA-6669),

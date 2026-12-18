@@ -1,6 +1,6 @@
 "use client";
 
-// Atlas › Limits (MESITA-4581, Pato 2026-11-21: "two limits. One for on
+// Categories › Limits (MESITA-4581, Pato 2026-11-21: "two limits. One for on
 // create, other for on enrich … LIMITS FOR BOTH FOR EACH FIELD"). How many
 // Mesita Families, Presentation characters and Mesita tags the Description
 // step keeps on Create and on Enrich, under the hard maximum the database and

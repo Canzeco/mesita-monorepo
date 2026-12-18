@@ -124,7 +124,7 @@ Deno.test("Map types admit F&B and bars, and drop spas and hotels (MESITA-4571)"
   );
 });
 
-// MESITA-2962: a guest's open minted "Hello Salon" because the Atlas twin's
+// MESITA-2962: a guest's open minted "Hello Salon" because the category twin's
 // ["undefined"] counted as a family. Create and Search share this gate.
 Deno.test("Map types refuse every Undefined type: salons, gyms, parks", () => {
   const admits = (category: string) => primaryTypeClearsMapTypes(category);
@@ -138,7 +138,7 @@ Deno.test("Map types refuse every Undefined type: salons, gyms, parks", () => {
   if (!salon.eligible) assertEquals(salon.code, "family_not_eligible");
 });
 
-// MESITA-2974: one path. The batteries and the Atlas twin are gone; the
+// MESITA-2974: one path. The batteries and the category twin are gone; the
 // gate is the Google type map's family list, nothing else.
 Deno.test("the gate is exactly the type map's families, for all 478 Table A types", () => {
   const types = Object.keys(GOOGLE_TYPE_SUPER);

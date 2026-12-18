@@ -15,7 +15,7 @@ function tagLabel(tag: PlaceTagOption, language: string): string {
   return language === "es-MX" && tag.label_es ? tag.label_es : tag.label_en;
 }
 
-// Atlas-catalog multi-select for place tags. The catalog arrives on the
+// Catalog multi-select for place tags. The catalog arrives on the
 // profile read. Opening the picker does not fetch.
 
 export function PlaceTagsPicker({

@@ -16,7 +16,7 @@ Deno.test("an anonymous visitor never adds a place", () => {
   assertEquals([v.canAdd, v.code], [false, "sign_in"]);
 });
 
-Deno.test("a category Atlas does not allow refuses unless the switch allows any", () => {
+Deno.test("a category Categories does not allow refuses unless the switch allows any", () => {
   assertEquals(addVerdict({ ...ok, categoryAllowed: false }).code, "category_not_on_mesita");
   const any = { ...config, enrichAllowAnyGoogleCategory: true };
   assertEquals(addVerdict({ ...ok, categoryAllowed: false, config: any }).canAdd, true);

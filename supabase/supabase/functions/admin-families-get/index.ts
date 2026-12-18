@@ -3,7 +3,7 @@
 // Read-only taxonomy for Settings › Places › Categories. One caller: that page.
 // The Mesita Families, the Google categories Mesita allows (MESITA-4576),
 // and the tag catalog — all live tables (MESITA-2891) — plus the field limits
-// Atlas edits (MESITA-4581): Create's, Enrich's and the hard maximum for
+// Categories edits (MESITA-4581): Create's, Enrich's and the hard maximum for
 // families, Presentation characters and tags. Beside the limits, the row's
 // `updatedAt`: the Limits save sends it back as `expectedUpdatedAt`, and a
 // page someone saved under is refused instead of written over (MESITA-5979).
@@ -35,7 +35,7 @@ serveJson("admin-families-get", async (req) => {
   ]);
   const row = config.ok ? config.row : null;
   if (googleCategories.length === 0 || families.length === 0) {
-    return json({ ok: false, error: "Atlas vocabulary unavailable" }, 500);
+    return json({ ok: false, error: "Categories unavailable" }, 500);
   }
   return json({
     ok: true,

@@ -7,7 +7,7 @@
 // returns `families` beside the Presentation and the tags; this module is the
 // vocabulary it is shown and the validator its reply passes through. A place
 // whose main Google category is not enabled on Mesita (catalog_membership
-// .enabled, Atlas) gets no families: it reads as Undefined, so Discovery keeps
+// .enabled, Categories) gets no families: it reads as Undefined, so Discovery keeps
 // it off guest surfaces.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -83,7 +83,7 @@ type FamiliesStage = "create" | "enrich";
 
 /**
  * The instruction a Description prompt carries for `families`. `max` is the
- * stage's Atlas limit (MESITA-4581): the prompt never asks for more, and
+ * stage's Categories limit (MESITA-4581): the prompt never asks for more, and
  * `pickFamilies` keeps no more.
  */
 export function familiesRule(stage: FamiliesStage, max: number = FAMILIES_MAX): string {

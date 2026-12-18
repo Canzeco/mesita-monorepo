@@ -1,6 +1,6 @@
 # Edit: enable, disable, delete and the write boxes
 
-Edit is what staff do to a place already on Mesita besides refreshing it: **Enable** and **Disable** switch whether guests can reach it, and **Delete** archives it for good. All three write one column, `places.status`. Bulk writes, refreshes included, run from Admin › Multiple Places, which confirms paid and destructive runs and never resends a paid write blindly. A hand edit to one place's fields is not Edit: it is the place page's save bar (`business-place-update`, [Atlas](../atlas/README.md)). Premier is not an Edit either: only a payment sets it ([Premier](../premier/README.md)); there is no Premier write in Edit.
+Edit is what staff do to a place already on Mesita besides refreshing it: **Enable** and **Disable** switch whether guests can reach it, and **Delete** archives it for good. All three write one column, `places.status`. Bulk writes, refreshes included, run from Admin › Multiple Places, which confirms paid and destructive runs and never resends a paid write blindly. A hand edit to one place's fields is not Edit: it is the place page's save bar (`business-place-update`, [Places](../places/README.md)). Premier is not an Edit either: only a payment sets it ([Premier](../premier/README.md)); there is no Premier write in Edit.
 
 ## Enable and Disable
 
