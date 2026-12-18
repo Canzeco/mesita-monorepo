@@ -12,6 +12,8 @@ The field finds every place, as the phone's Search bar does (MESITA-7298, Pato 2
    - **A place not on Mesita** wears the grey **Not on Mesita** tag and a wine **Add** button. The body or Add opens Add's own pre-checkout (`CreateDialog`, the [Add a place](add-a-place.md) page's): the Google preview, the price, a referral code, then Stripe Checkout. Back from Stripe the shell's dialog waits for the place and opens it. With charging off, Add opens the app.
    - **A Location** (a city, a state, a neighbourhood, a postal code, a street address) shows a blue map mark and its kind ("Neighborhood · Monterrey, N.L."), no button. A tap reads its point once (`anchorPlaceId`), frames Google's extent for it (else centres on the point) and loads the map there, as a city pick does.
 
+A press anywhere outside the bar row and the panel puts the panel away (MESITA-7379, Pato 2026-12-18: "if i click outside results of searchbar, hide results again"); the words stay in the field, and focusing the field or typing brings the panel back. A press inside Add's dialog does not count as outside.
+
 While Google looks the panel says "Searching…"; nothing found reads "No places by that name" with Clear search; a failed Google search says so under the map's own matches.
 
 The call goes past the anonymous gate (`invokeAddEF` in `lib/api/_invoke.ts`, the door Add a place already uses): the gate still answers the phone's signed-out Search with an empty list. Every call takes a slot of the server's per-caller limit `google_suggests_per_caller_hour` (Admin › Etcetera); over it the panel reads the failure line.
