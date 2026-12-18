@@ -42,7 +42,7 @@ A credential lives in exactly one of these places:
 `supabase/integrations/twilio/numbers.json` is the inventory: what each number is for, who configures its webhooks, and whether it may be released. Releasing a number cannot be undone, and none is marked releasable.
 
 - **+1 628 278 4122**, Mesita Verifications: the Messaging Service that texts sign-in codes. If it dies, nobody signs in.
-- **+1 628 296 0710**, Mesita Reservations: the agents dial places and guests from it and answer it. Its webhooks belong to ElevenLabs; never point a Twilio webhook at it.
+- **+1 628 296 0710**, Mesita Reservations: a1 dials places from it and a3 answers it (Mesita calls no guest). Its webhooks belong to ElevenLabs; never point a Twilio webhook at it.
 - The rest (a legacy guest line, a notifications number and a company virtual phone) are listed in the file.
 
 ## Rotation
