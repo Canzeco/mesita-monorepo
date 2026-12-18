@@ -103,11 +103,11 @@ export function ManualStep({
         </p>
       ) : null}
       <button type="button" disabled={busy || !ready} onClick={() => void send()} className={PRIMARY}>
-        {busy ? "Sending…" : "Send to Mesita"}
+        {busy ? t("common.label.sending") : t("claim.label.sendToMesita")}
       </button>
       {canCall ? (
         <button type="button" onClick={onBack} className={cn(QUIET_LINK, "mx-auto")}>
-          Get a call at the place instead
+          {t("claim.label.getACallAtThePlace")}
         </button>
       ) : null}
     </section>

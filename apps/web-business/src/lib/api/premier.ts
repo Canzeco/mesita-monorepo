@@ -8,6 +8,7 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import type { SeatRole } from "@/lib/roles";
+import { word } from "@/i18n/word";
 
 // ── Premier ─────────────────────────────────────────────────────────────
 
@@ -137,7 +138,7 @@ export async function checkPartnerCode(
   if (!r.ok) return fail(r);
   const { partner_code: stored, discount_percent: percent } = r.data;
   if (typeof stored !== "string" || typeof percent !== "number") {
-    return { ok: false, error: "The code could not be checked", code: "code_unreadable" };
+    return { ok: false, error: word("premier.label.theCodeCouldNotBeChecked"), code: "code_unreadable" };
   }
   return { ok: true, data: { code: stored, discountPercent: percent, saved: r.data.saved === true } };
 }
@@ -173,6 +174,6 @@ export async function startPremier(
     ...(flowId ? { flow_id: flowId } : {}),
   });
   if (!r.ok) return fail(r);
-  if (typeof r.data.url !== "string") return { ok: false, error: "The purchase didn't start.", code: null };
+  if (typeof r.data.url !== "string") return { ok: false, error: word("premier.label.thePurchaseDidntStart"), code: null };
   return { ok: true, data: { url: r.data.url } };
 }

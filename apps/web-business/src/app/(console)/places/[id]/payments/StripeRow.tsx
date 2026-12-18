@@ -21,18 +21,19 @@ import { dateLocale } from "@/i18n/date-locale";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
+import { word } from "@/i18n/word";
 
 /** The Stripe Account's seven values, in the owner's words, each in the
  *  console's StatusBox (MESITA-6298: one pill style for every state). */
 const STAGE: Record<StripeStage, { label: string; color: StatusColor }> = {
-  none: { label: "Not connected", color: "grey" },
-  onboarding: { label: "Onboarding", color: "amber" },
-  in_review: { label: "In review", color: "amber" },
-  connected: { label: "Connected", color: "green" },
-  action_needed: { label: "Action needed", color: "amber" },
-  payouts_paused: { label: "Payouts paused", color: "amber" },
-  confirm: { label: "New owner", color: "amber" },
-  restricted: { label: "Restricted", color: "red" },
+  none: { get label() { return word("commerce.label.notConnected"); }, color: "grey" },
+  onboarding: { get label() { return word("commerce.label.onboarding"); }, color: "amber" },
+  in_review: { get label() { return word("commerce.label.inReview"); }, color: "amber" },
+  connected: { get label() { return word("commerce.label.connected"); }, color: "green" },
+  action_needed: { get label() { return word("commerce.label.actionNeeded"); }, color: "amber" },
+  payouts_paused: { get label() { return word("commerce.label.payoutsPaused"); }, color: "amber" },
+  confirm: { get label() { return word("commerce.label.newOwner"); }, color: "amber" },
+  restricted: { get label() { return word("commerce.label.restricted"); }, color: "red" },
 };
 
 /** The account's country in the console's language (MESITA-5955): Stripe's
@@ -62,35 +63,35 @@ export function accountCopy(a: PaymentAccount): Copy {
       // is nothing to keep.
       return {
         line: unfinished ? "offers.stripePending" : a.details_submitted ? "offers.stripeNewOwner" : "offers.stripeNewOwnerOnly",
-        button: unfinished ? "Continue setup" : "Connect my Stripe",
+        button: unfinished ? word("commerce.label.continueSetup") : word("commerce.label.connectMyStripe"),
         act: "replace",
-        second: a.details_submitted ? { label: "Keep this account", act: "keep" } : undefined,
+        second: a.details_submitted ? { label: word("commerce.label.keepThisAccount"), act: "keep" } : undefined,
       };
     case "none":
       // A test account once payments run live (MESITA-6246): say why it
       // stopped counting; Connect Stripe makes the live one.
-      return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: "Connect Stripe", act: "setup" };
+      return { line: a.other_mode ? "offers.stripeOtherMode" : "offers.stripeNone", button: word("commerce.label.connectStripe"), act: "setup" };
     case "onboarding":
-      return { line: "offers.stripeOnboarding", button: "Continue setup", act: "setup" };
+      return { line: "offers.stripeOnboarding", button: word("commerce.label.continueSetup"), act: "setup" };
     case "restricted":
       return {
         line: a.requirements_due > 0 ? "offers.stripeNeeds" : "offers.stripeReviewing",
         count: a.requirements_due,
-        button: "Finish setup",
+        button: word("commerce.label.finishSetup"),
         act: "setup",
-        second: { label: unfinished ? "Continue new setup" : "Change account", act: "replace" },
+        second: { label: unfinished ? word("commerce.label.continueNewSetup") : word("commerce.label.changeAccount"), act: "replace" },
       };
     case "ready":
       return {
         line: unfinished ? "offers.stripePendingReady" : a.payouts_enabled ? "offers.stripePayoutsOn" : "offers.stripePayoutsPending",
-        button: "Open Stripe",
+        button: word("commerce.label.openStripe"),
         act: "open",
-        second: { label: unfinished ? "Continue new setup" : "Change account", act: "replace" },
+        second: { label: unfinished ? word("commerce.label.continueNewSetup") : word("commerce.label.changeAccount"), act: "replace" },
       };
     default:
       // A state this build does not know yet (MESITA-6029): the onboarding
       // copy, never a crash.
-      return { line: "offers.stripeOnboarding", button: "Continue setup", act: "setup" };
+      return { line: "offers.stripeOnboarding", button: word("commerce.label.continueSetup"), act: "setup" };
   }
 }
 
@@ -133,7 +134,7 @@ export function StripeRow({
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
   return (
     <div className={ACCOUNT_ROW} data-place-state="stripe">
-      <span className={LABEL}>Stripe account</span>
+      <span className={LABEL}>{t("commerce.label.stripeAccount")}</span>
       <p className="min-w-0">
         {ready
           ? [account.country ? countryName(account.country, language) : null, text].filter(Boolean).join(" · ")
@@ -156,7 +157,7 @@ export function StripeRow({
             disabled={disabled}
             onClick={() => onAct(copy.act)}
           >
-            {opening ? "Opening…" : copy.button}
+            {opening ? t("commerce.label.opening") : copy.button}
             {ready && !opening ? <ArrowSquareOutIcon size={16} weight="bold" aria-hidden /> : null}
           </button>
         ) : null}

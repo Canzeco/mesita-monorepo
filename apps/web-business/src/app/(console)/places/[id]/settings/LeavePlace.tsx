@@ -41,7 +41,7 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
 
   return (
     <>
-      <PlainCard title="Leave place">
+      <PlainCard title={t("general.label.leavePlace")}>
         <div className={cn("border-hairline flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t text-sm", ROW_PAD)}>
           <div className="min-w-0 flex-[1_1_14rem]">
             <p>{t("general.leaveAbout")}</p>
@@ -58,7 +58,7 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
               FOCUS_RING_CLASS,
             )}
           >
-            Leave place
+            {t("general.label.leavePlace")}
           </button>
         </div>
       </PlainCard>
@@ -67,7 +67,7 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
         danger
         title={t("general.leaveTitle")}
         body={t("general.leaveConfirm")}
-        confirmLabel="Leave place"
+        confirmLabel={t("general.label.leavePlace")}
         busy={busy}
         error={error}
         onConfirm={() => void leave()}

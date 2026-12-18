@@ -10,8 +10,10 @@ import { useTransition } from "react";
 import { MONITOR_PERIODS, PERIOD_LABEL, savePeriod, type MonitorPeriod } from "@/lib/monitor-period";
 import { HeaderActions, PERIOD_SLOT_ID } from "@/components/shell/HeaderActions";
 import { PillSelect } from "@/components/shell/PerformanceTabs";
+import { useT } from "@/i18n/useT";
 
 export function PeriodPicker({ value }: { value: MonitorPeriod }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const search = useSearchParams();
@@ -29,7 +31,7 @@ export function PeriodPicker({ value }: { value: MonitorPeriod }) {
   };
   return (
     <HeaderActions slotId={PERIOD_SLOT_ID}>
-      <PillSelect label="Period" value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
+      <PillSelect label={t("profile.label.period")} value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
     </HeaderActions>
   );
 }

@@ -183,7 +183,7 @@ export function ProfileLinksCard({
 }) {
   const t = useT();
   return (
-    <SettingsCard title="Links" sub={t("profile.linksSubtitle")}>
+    <SettingsCard title={t("profile.label.links")} sub={t("profile.linksSubtitle")}>
       {CHANNELS.map((c) => {
         const key = c.key;
         const val = form.channels[key] ?? "";
@@ -229,8 +229,8 @@ export function ProfileLinksCard({
       })}
       {/* Country code is mandatory (the update EF rejects phones without
           +CC): the flag picker bakes it in. */}
-      <SettingsRow label="Phone" action={form.phone.trim() ? <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} /> : undefined}>
-        <PhoneField bare label="Phone" value={form.phone} onChange={(x) => set("phone", x)} placeholder="81 8378 2164" disabled={anyPending} />
+      <SettingsRow label={t("profile.label.phone")} action={form.phone.trim() ? <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} /> : undefined}>
+        <PhoneField bare label={t("profile.label.phone")} value={form.phone} onChange={(x) => set("phone", x)} placeholder="81 8378 2164" disabled={anyPending} />
       </SettingsRow>
     </SettingsCard>
   );

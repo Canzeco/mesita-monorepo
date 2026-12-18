@@ -16,6 +16,7 @@ import appbar from "./locales/appbar";
 import bids from "./locales/bids";
 import claim from "./locales/claim";
 import commerce from "./locales/commerce";
+import common from "./locales/common";
 import credit from "./locales/credit";
 import customers from "./locales/customers";
 import errors from "./locales/errors";
@@ -43,6 +44,7 @@ const NAMESPACES = {
   bids,
   claim,
   commerce,
+  common,
   credit,
   customers,
   errors,

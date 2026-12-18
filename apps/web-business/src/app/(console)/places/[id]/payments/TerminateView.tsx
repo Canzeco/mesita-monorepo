@@ -20,12 +20,12 @@ export async function TerminateView({ placeId, payments }: { placeId: string; pa
   const amount = held > 0 ? moneyLabel(held, payments.credit_limit?.currency ?? payments.currency ?? "MXN") : null;
   const state = terminateState({ signed: payments.contract?.signed === true, held_cents: held, commerce: payments.commerce });
   const steps = [
-    { title: "Everything stops", line: t("commerce.step1") },
-    { title: "You pay what guests hold", line: amount ? t("commerce.step2Held", { amount }) : t("commerce.step2") },
-    { title: "Mesita refunds your guests", line: t("commerce.step3") },
+    { title: t("commerce.label.everythingStops"), line: t("commerce.step1") },
+    { title: t("commerce.label.youPayWhatGuestsHold"), line: amount ? t("commerce.step2Held", { amount }) : t("commerce.step2") },
+    { title: t("commerce.label.mesitaRefundsYourGuests"), line: t("commerce.step3") },
   ];
   return (
-    <PlainCard title="Terminate your Commerce account">
+    <PlainCard title={t("commerce.label.terminateYourCommerceAccount")}>
       <ol className="divide-hairline border-hairline divide-y border-t">
         {steps.map(({ title, line }, i) => (
           <li key={title} className="flex items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">

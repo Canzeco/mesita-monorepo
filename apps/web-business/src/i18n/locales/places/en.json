@@ -9,5 +9,8 @@
   "stateRejected": "Mesita didn't approve this claim.",
   "rejectedNote": "Mesita's note: {{note}}",
   "workingOn": "Working on",
-  "current": "Working on it"
+  "current": "Working on it",
+  "label": {
+    "switchPlace": "Switch place"
+  }
 }

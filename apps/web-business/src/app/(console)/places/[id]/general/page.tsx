@@ -3,9 +3,10 @@ import { TeamCard } from "@/components/team/TeamCard";
 import { getManagePlace } from "@/lib/place-view";
 import { ReservationsPanel } from "../reservations/ReservationsPanel";
 import { LeavePlace } from "../settings/LeavePlace";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "General" };
+export const metadata = { get title() { return word("common.label.general"); } };
 
 // General (MESITA-4528): the place's configuration on one page (MESITA-4534).
 // Plain cards, no lists and no section headings (MESITA-4553, Pato: "no

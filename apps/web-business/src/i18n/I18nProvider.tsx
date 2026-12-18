@@ -27,6 +27,7 @@ import {
   LANGUAGE_COOKIE_MAX_AGE,
   placeProfileLocale,
 } from "./languages";
+import { readWordsWith } from "./word";
 import { showTexts, type ConsoleTexts } from "./texts";
 
 export type LanguageState = {
@@ -66,6 +67,8 @@ export function I18nProvider({ answer, texts, children }: { answer: ConsoleLangu
   // server and in the browser alike.
   showTexts(texts);
   const [i18n] = useState(() => createConsoleI18n(answer.language));
+  // The same words for a list or a lib function, which cannot call useT().
+  readWordsWith(i18n.t);
   const [state, setState] = useState(answer);
   const [seen, setSeen] = useState(() => answerKey(answer));
 

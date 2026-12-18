@@ -24,7 +24,7 @@ import { OPENS } from "./RowModal";
 
 /** The status column: the one with a ticket colour, else the one named Status. */
 function statusColumn<R>(columns: Column<R>[]): Column<R> | undefined {
-  return columns.find((c) => c.tone) ?? columns.find((c) => c.label === "Status");
+  return columns.find((c) => c.tone) ?? columns.find((c) => c.id === "status");
 }
 
 /** The phone row's amount on the right: the column marked `main`, else the
@@ -165,7 +165,7 @@ export function MonitorTable<R>({
                 // A ticket's status wears the catalog's colour (MESITA-5581).
                 const color = c.tone?.(row) ?? null;
                 return (
-                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs", c.ink && INK[c.ink])}>
+                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.id === "id" && "text-muted-foreground font-mono text-xs", c.ink && INK[c.ink])}>
                     {color ? (
                       <StatusBox label={text} color={color} />
                     ) : (
@@ -245,7 +245,7 @@ function PhoneRows<R>({
                 {shown.map(({ c, v }) => (
                   <span key={c.label} className="flex items-baseline justify-between gap-3">
                     <span className="text-muted-foreground">{c.group ? `${c.group} · ${c.label}` : c.label}</span>
-                    <span className={cn("min-w-0 text-right break-words", c.numeric && "tabular-nums", c.label === "ID" && "font-mono", c.ink && INK[c.ink])}>{v}</span>
+                    <span className={cn("min-w-0 text-right break-words", c.numeric && "tabular-nums", c.id === "id" && "font-mono", c.ink && INK[c.ink])}>{v}</span>
                   </span>
                 ))}
               </span>

@@ -132,20 +132,20 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
   const button =
     rowCase.action === "request" ? (
       <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.openDialog}>
-        Request
+        {t("commerce.label.request")}
       </button>
     ) : rowCase.action === "request_more" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
-        Request a higher limit
+        {t("commerce.label.requestAHigherLimit")}
       </button>
     ) : rowCase.action === "withdraw" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
-        {flow.busy === "withdraw" ? "Withdrawing…" : "Withdraw"}
+        {flow.busy === "withdraw" ? t("commerce.label.withdrawing") : t("commerce.label.withdraw")}
       </button>
     ) : null;
   return (
     <li id="credit-lines" className={ACCOUNT_ROW} data-place-state="credit_lines">
-      <span className={LABEL}>Balance limit</span>
+      <span className={LABEL}>{t("commerce.label.balanceLimit")}</span>
       <div className="flex min-w-0 flex-col gap-2">
         <div>
           <p className="text-muted-foreground break-words">
@@ -162,7 +162,7 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
           {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
           {rowCase.reason ? (
             <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-xs break-words" data-credit-reason>
-              Reason: {rowCase.reason}
+              {t("commerce.label.reason")}{" "}{rowCase.reason}
             </p>
           ) : null}
         </div>
@@ -180,8 +180,8 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
         danger
         title={t("credit.withdrawTitle")}
         body={t("credit.withdrawConfirm")}
-        confirmLabel="Withdraw"
-        cancelLabel="Keep it"
+        confirmLabel={t("commerce.label.withdraw")}
+        cancelLabel={t("commerce.label.keepIt")}
         onConfirm={() => {
           // The row says "Withdrawing…" and a failure lands on the page, as before.
           setAskingWithdraw(false);

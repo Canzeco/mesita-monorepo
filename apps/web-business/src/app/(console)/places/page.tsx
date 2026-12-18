@@ -4,9 +4,10 @@ import { LoadFailed, PageHeader } from "@/components/shell/Page";
 import { PlacesBoard } from "@/components/claim/PlacesBoard";
 import { ClaimSearch } from "@/components/claim/ClaimSearch";
 import { PLACES } from "@/lib/routes";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Switch place" };
+export const metadata = { get title() { return word("places.label.switchPlace"); } };
 
 export default async function PlacesPage() {
   const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
@@ -15,7 +16,7 @@ export default async function PlacesPage() {
     // other console page (MESITA-5811), under the same sub line (MESITA-5943).
     return (
       <>
-        <PageHeader title="Switch place" sub={t("places.sub")} />
+        <PageHeader title={t("places.label.switchPlace")} sub={t("places.sub")} />
         <LoadFailed title={t("places.loadError")} message={identity.error} retryHref={PLACES} />
       </>
     );
@@ -28,7 +29,7 @@ export default async function PlacesPage() {
   // (the Working on card, then the rows). /add redirects here.
   return (
     <>
-      <PageHeader title="Switch place" sub={t("places.sub")} />
+      <PageHeader title={t("places.label.switchPlace")} sub={t("places.sub")} />
       {/* A failed invite read could be why the list is empty: say so (MESITA-6708). */}
       {inviteError ? (
         <p role="alert" className="text-destructive text-sm">

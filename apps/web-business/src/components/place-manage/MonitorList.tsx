@@ -52,6 +52,7 @@ import { attempt } from "@/lib/attempt";
 import { withAccount } from "@/lib/row-account";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
+import { word } from "@/i18n/word";
 
 /** The row grid every Monitor list shares: face · text · amount. */
 export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
@@ -80,8 +81,8 @@ const KIND_PAGE: Record<MonitorKind, "visits" | "vouchers" | "gifts" | "money"> 
 export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): ModalAction[] {
   const a: ModalAction[] = [];
   if (row.customer) {
-    a.push({ key: "customer", href: customerHref(placeId, row.customer), label: "Customer card", icon: UserCircleIcon });
-    a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: `All their ${NOUN[kind].many}` });
+    a.push({ key: "customer", href: customerHref(placeId, row.customer), label: word("monitor.label.customerCard"), icon: UserCircleIcon });
+    a.push({ key: "theirs", href: customerListHref(placeId, KIND_PAGE[kind], row.customer), label: word("monitor.label.allTheir", { many: NOUN[kind].many }) });
   }
   const byKind = new Map<LinkKind, MonitorLink[]>();
   // A credit movement has no list, so its links have nowhere to land;
@@ -95,7 +96,7 @@ export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow):
     }
   }
   if (row.other_customer && row.other) {
-    a.push({ key: "other", href: customerHref(placeId, row.other_customer), label: `${row.other}'s card`, icon: UserCircleIcon });
+    a.push({ key: "other", href: customerHref(placeId, row.other_customer), label: word("monitor.label.sCard", { other: row.other }), icon: UserCircleIcon });
   }
   return a;
 }
@@ -149,7 +150,7 @@ function MonitorRowModal({
 }) {
   const t = useT();
   const { language } = useLanguage();
-  const name = row.guest ?? "Deleted guest";
+  const name = row.guest ?? t("monitor.label.deletedGuest");
   const title = kind === "gifts" ? `${name} → ${row.other ?? (row.payload.status === "open" ? t("monitor.notTakenYet") : "—")}` : name;
   // A voucher is a ticket with a money split (MESITA-5606): two bars, then
   // every field. A row without the breakdown keeps the table's own lines.
@@ -159,7 +160,7 @@ function MonitorRowModal({
         <Line key={f.label} label={f.label} value={f.status ? <StatusBox label={f.value} color={f.status} /> : f.value} />
       ))
     : MONITOR_COLUMNS[kind]
-        .filter((c) => !c.csvOnly && c.label !== "When" && c.label !== "ID" && !(kind === "gifts" && c.label === "To"))
+        .filter((c) => !c.csvOnly && c.id !== "when" && c.id !== "id" && !(kind === "gifts" && c.id === "to"))
         .map((c) => {
           const color = c.tone?.(row) ?? null;
           const text = c.text(row, timezone, language);
@@ -189,14 +190,15 @@ function MonitorRowModal({
 /** A table's guest cell: the face and the name. The row opens the guest's
  *  links in its modal (MESITA-5379), so the name is not a link. */
 export function GuestCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
-  return <GuestName face={row.customer ? (row.face ?? null) : null} name={row.guest ?? "Deleted guest"} customer={row.customer} sub={sub} />;
+  const t = useT();
+  return <GuestName face={row.customer ? (row.face ?? null) : null} name={row.guest ?? t("monitor.label.deletedGuest")} customer={row.customer} sub={sub} />;
 }
 
 /** A gift on a phone row (MESITA-6550): both faces and "Ana to Luis Mora";
  *  an open link reads "Not taken yet" on its grey line. */
 function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
   const t = useT();
-  const from = row.guest ?? "Deleted guest";
+  const from = row.guest ?? t("monitor.label.deletedGuest");
   const open = !row.other && row.payload.status === "open";
   return (
     <span className="flex items-start gap-2.5">
@@ -310,7 +312,7 @@ export function TableFoot({
             aria-busy={busy}
             onClick={onOlder}
           >
-            {busy ? "Loading…" : "Older"}
+            {busy ? t("monitor.label.loading2") : t("monitor.label.older")}
           </button>
         ) : null}
       </div>
@@ -320,10 +322,10 @@ export function TableFoot({
 
 /** Each Monitor kind's table title (MESITA-6549). */
 const TABLE_TITLE: Record<MonitorKind, string> = {
-  visits: "Visits",
-  vouchers: "Vouchers",
-  gifts: "Gifts",
-  payments: "Card payments",
+  get visits() { return word("common.label.visits"); },
+  get vouchers() { return word("common.label.vouchers"); },
+  get gifts() { return word("common.label.gifts"); },
+  get payments() { return word("common.label.cardPayments"); },
 };
 
 /** The server's whole count for a kind, from its numbers on the first,
@@ -340,6 +342,7 @@ export function serverTotal(kind: MonitorKind, page: MonitorPage): number | null
  *  show all button must be bigger and clearer, more visible"; an underlined
  *  word before). */
 export function FilterBanner({ text, clearHref }: { text: string; clearHref: string }) {
+  const t = useT();
   return (
     <div className="border-hairline bg-thead flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
       <p className="text-sm font-medium">{text}</p>
@@ -351,7 +354,7 @@ export function FilterBanner({ text, clearHref }: { text: string; clearHref: str
         )}
       >
         <XIcon size={16} weight="bold" aria-hidden />
-        Show all
+        {t("monitor.label.showAll")}
       </Link>
     </div>
   );

@@ -7,9 +7,10 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ViewsLog, ViewsSummaryMissing } from "./ViewsLog";
 import { ViewsAnalytics } from "./ViewsAnalytics";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Views" };
+export const metadata = { get title() { return word("common.label.views"); } };
 
 // Views (MESITA-3206; one list, MESITA-4538): who viewed,
 // newest first; likes are their own page (MESITA-7262). ?customer=<key> shows one guest's views. Analytics on top

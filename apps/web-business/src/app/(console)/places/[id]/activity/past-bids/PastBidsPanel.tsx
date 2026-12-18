@@ -23,19 +23,33 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { BidTicket } from "../../bids/BidTicket";
 import { BidGuest } from "../../bids/parts";
+import { word } from "@/i18n/word";
 
 const EXPORT_MAX = 5000;
 
 const HISTORY_COLUMNS: Column<PlaceBid>[] = [
-  { label: "When", phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
-  { label: "Guest paid", numeric: true, phone: "main", text: (b) => bidMoney(b.amount_cents, b.currency) },
-  { label: "Bonus", numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}` },
-  { label: "You owe in food", numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
-  { label: "Status", text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
+  { get label() { return word("bids.label.when"); }, phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
+  { get label() { return word("bids.label.guestPaid"); }, numeric: true, phone: "main", text: (b) => bidMoney(b.amount_cents, b.currency) },
+  { get label() { return word("bids.label.bonus"); }, numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}` },
+  { get label() { return word("bids.label.youOweInFood"); }, numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
+  { get label() { return word("common.label.status"); }, text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
 ];
 
 /** The export's extra columns (both lists, one file). */
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID", COMMERCE_ACCOUNT.label, STRIPE_ACCOUNT.label];
+const exportHead = () => [
+  word("bids.label.guest"),
+  word("bids.label.when"),
+  word("bids.label.guestPaid"),
+  word("bids.label.bonus"),
+  word("bids.label.bonusPct"),
+  word("bids.label.youOweInFood"),
+  word("bids.label.youReceive"),
+  word("bids.label.placesCompeting"),
+  word("bids.label.status"),
+  word("bids.label.bidId"),
+  COMMERCE_ACCOUNT.label,
+  STRIPE_ACCOUNT.label,
+];
 
 function exportRow(b: PlaceBid): string[] {
   return [
@@ -87,7 +101,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
     try {
       const first = await getBids(placeId, null, period);
       if (!first.ok) throw new Error(first.error);
-      const rows: string[][] = [EXPORT_HEAD, ...[...first.data.live].reverse().map(exportRow), ...first.data.history.map(exportRow)];
+      const rows: string[][] = [exportHead(), ...[...first.data.live].reverse().map(exportRow), ...first.data.history.map(exportRow)];
       let cursor = first.data.next;
       while (cursor && rows.length <= EXPORT_MAX) {
         const r = await getBids(placeId, cursor, period);
@@ -102,7 +116,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "Export failed");
+      setExportError(e instanceof Error ? e.message : t("bids.label.exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -118,21 +132,21 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
         ) : null}
         <button type="button" disabled={exporting} onClick={() => void exportCsv()} className={cn(QUIET_PILL_CLASS, "disabled:opacity-50 lg:h-12")}>
           <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
-          {exporting ? "Exporting…" : "Export"}
+          {exporting ? t("bids.label.exporting") : t("bids.label.export")}
         </button>
       </MonitorToolbar>
 
       <AnalyticsCard
         rows={[
-          ["Live now", count(stats.live), t("bids.rightNow")],
-          ["Accepted", count(stats.accepted), t("bids.acceptedOf", { count: stats.sent })],
-          ["You received", bidMoney(stats.received_cents, cur), t("bids.afterFee"), "green"],
-          ["You owe in food", bidMoney(stats.credit_cents, cur), t("bids.neverCash"), "red"],
+          [t("bids.label.liveNow"), count(stats.live), t("bids.rightNow")],
+          [t("bids.label.accepted"), count(stats.accepted), t("bids.acceptedOf", { count: stats.sent })],
+          [t("bids.label.youReceived"), bidMoney(stats.received_cents, cur), t("bids.afterFee"), "green"],
+          [t("bids.label.youOweInFood"), bidMoney(stats.credit_cents, cur), t("bids.neverCash"), "red"],
         ]}
       />
 
       <MonitorCard>
-        <TableHead title="Bids" total={Math.max(rows.length, stats.ended + data.live.length)} />
+        <TableHead title={t("bids.label.bids")} total={Math.max(rows.length, stats.ended + data.live.length)} />
         {rows.length === 0 ? (
           <MonitorEmpty text={t("bids.historyEmpty")} />
         ) : (

@@ -30,10 +30,10 @@ export function ActivityBanner({ placeId }: { placeId: string }) {
       </div>
       <div className="flex shrink-0 gap-2">
         <Link href={placeTabHref(placeId, "customers")} className={cn(ACTION, QUIET, button)}>
-          See activity
+          {t("commerce.label.seeActivity")}
         </Link>
         <Link href={placeTabHref(placeId, "payouts")} className={cn(ACTION, button)}>
-          See payouts
+          {t("commerce.label.seePayouts")}
         </Link>
       </div>
     </Card>

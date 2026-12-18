@@ -72,7 +72,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
           )}
         >
           <CurrencyDollarIcon size={16} weight="bold" aria-hidden />
-          Turn on in Commerce
+          {t("commerce.label.turnOnInCommerce")}
         </Link>
       </div>
     </MonitorCard>
@@ -86,7 +86,7 @@ export async function CapabilityNote({ placeId, off }: { placeId: string; off: C
     <p className="text-muted-foreground text-sm">
       {t(off.line)}.{" "}
       <Link href={offersHref(placeId, off.anchor)} className="text-foreground font-medium underline underline-offset-2">
-        Turn on in Commerce
+        {t("commerce.label.turnOnInCommerce")}
       </Link>
     </p>
   );

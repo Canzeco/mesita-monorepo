@@ -17,6 +17,7 @@ import { MonitorAnalytics } from "./MonitorAnalytics";
 import { CapabilityNote, CapabilityOff, monitorCapabilityOff } from "./CapabilityOff";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { LiveRefresh } from "@/lib/realtime/live-page";
+import { getServerT } from "@/i18n/server";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -32,6 +33,7 @@ export async function MonitorPage({
   page: PlaceTab;
   searchParams: SearchParams;
 }) {
+  const t = await getServerT();
   const sp = await searchParams;
   // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
   const period = await pagePeriod(sp);
@@ -43,7 +45,7 @@ export async function MonitorPage({
   const off = capKind && payments?.ok ? monitorCapabilityOff(capKind, payments.data) : null;
   const filtered = Boolean(filter.id || filter.customer);
   if (off && !filtered && r.data.rows.length === 0) {
-    const columns = ["Guest", ...MONITOR_COLUMNS[kind].map((c) => c.label)];
+    const columns = [t("common.label.guest"), ...MONITOR_COLUMNS[kind].map((c) => c.label)];
     return (
       <div className="flex flex-col gap-4 sm:gap-6">
         <LiveRefresh />

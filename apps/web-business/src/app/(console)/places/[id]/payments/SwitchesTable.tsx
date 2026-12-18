@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/config";
 import { bpsPct } from "@/lib/credit-lines";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
+import { word } from "@/i18n/word";
 
 type PaymentKind = "bill" | "voucher" | "bid";
 
@@ -140,4 +141,4 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
 }
 
 /** The four rows' fixed parts, shared by the management view and the steps. */
-export const PAYMENT_NAMES = { bill: "Bill", small: "Voucher - Small", medium: "Voucher - Medium", big: "Voucher - Big", bid: "Bid" } as const;
+export const PAYMENT_NAMES = { get bill() { return word("commerce.label.bill"); }, get small() { return word("commerce.label.voucherSmall"); }, get medium() { return word("commerce.label.voucherMedium"); }, get big() { return word("commerce.label.voucherBig"); }, get bid() { return word("commerce.label.bid"); } } as const;

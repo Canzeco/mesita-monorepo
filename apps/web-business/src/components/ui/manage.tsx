@@ -15,6 +15,7 @@ import {
   combinePhoneE164,
   splitStoredPhone,
 } from "@/lib/phone-countries";
+import { useT } from "@/i18n/useT";
 
 // Shared admin manage/records kit — `@/components/ui/manage`.
 // Grey icon chips (Pato, MESITA-3235), Fraunces titles, filled inputs.
@@ -109,6 +110,7 @@ export function PhoneField({
   placeholder?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const inputId = useId();
   // Draft = the country + local text as last typed/picked, kept only while it
   // still matches the stored value's digits. Typing keeps the user's spacing
@@ -161,7 +163,7 @@ export function PhoneField({
           value={code}
           disabled={disabled}
           onChange={(e) => update(e.target.value, local)}
-          aria-label="Country dial code"
+          aria-label={t("common.label.countryDialCode")}
           className="absolute inset-y-0 left-0 w-[5.5rem] cursor-pointer appearance-none bg-transparent text-transparent opacity-0 disabled:cursor-default"
         >
           {COUNTRIES.map((c) => (
@@ -197,8 +199,8 @@ export function ConfirmDialog({
   open,
   title,
   body,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel: confirmGiven,
+  cancelLabel: cancelGiven,
   danger,
   busy,
   error,
@@ -216,6 +218,9 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
+  const confirmLabel = confirmGiven ?? t("common.label.confirm");
+  const cancelLabel = cancelGiven ?? t("common.label.cancel");
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -317,6 +322,7 @@ export function ReadField({
   trailing?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="flex min-h-4 items-center justify-between gap-2">
@@ -332,7 +338,7 @@ export function ReadField({
           {auto ? (
             <span className="text-muted-foreground/70 inline-flex items-center gap-0.5 type-meta font-normal tracking-normal normal-case">
               <Lock className="h-3 w-3" />
-              auto
+              {t("common.label.auto")}
             </span>
           ) : null}
         </span>
@@ -356,6 +362,7 @@ export function ReadField({
 
 // Small "Open ↗" affordance shown in a link field's label when it has a value.
 export function OpenLink({ href }: { href: string }) {
+  const t = useT();
   const trimmed = href.trim();
   const url = /^(https?|tel|mailto|sms):/i.test(trimmed)
     ? trimmed
@@ -368,13 +375,14 @@ export function OpenLink({ href }: { href: string }) {
       onClick={(e) => e.stopPropagation()}
       className="border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors"
     >
-      Open
+      {t("common.label.open")}
       <ExternalLink className="h-3 w-3" />
     </a>
   );
 }
 
 export function CopyIdButton({ id }: { id: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -392,11 +400,11 @@ export function CopyIdButton({ id }: { id: string }) {
     >
       {copied ? (
         <>
-          <Check className="text-status-green-foreground h-3.5 w-3.5" /> Copied
+          <Check className="text-status-green-foreground h-3.5 w-3.5" />{" "}{t("common.label.copied")}
         </>
       ) : (
         <>
-          <Copy className="h-3.5 w-3.5" /> Copy
+          <Copy className="h-3.5 w-3.5" />{" "}{t("common.label.copy")}
         </>
       )}
     </button>

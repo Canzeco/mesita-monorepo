@@ -421,7 +421,7 @@ export function PlaceProvider({
         title={title}
         body={<p>{bodyText}</p>}
         confirmLabel={
-          pending?.kind === "reenrich" ? "Discard & re-enrich" : "Discard changes"
+          pending?.kind === "reenrich" ? t("profile.label.discardReEnrich") : t("profile.label.discardChanges")
         }
         danger
         onConfirm={confirmDiscard}

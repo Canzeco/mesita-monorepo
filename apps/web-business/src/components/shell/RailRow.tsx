@@ -3,6 +3,7 @@ import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { cn } from "@/lib/utils";
 import type { AccountFace, Row } from "./shell-menu";
+import { word } from "@/i18n/word";
 
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on
  *  sizes"): 44px tall (MESITA-6781), the same inset as the place card, a
@@ -36,7 +37,7 @@ export function RailRow({ row }: { row: Row }) {
     return (
       <span
         aria-disabled
-        title={`${row.label}: choose a place first`}
+        title={word("tabs.label.chooseAPlaceFirst", { label: row.label })}
         className={cn(ROW, "text-foreground cursor-default opacity-40")}
       >
         {inner}
@@ -49,7 +50,7 @@ export function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.locked ? `${row.label}: locked` : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
+      aria-label={row.locked ? word("tabs.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(
         ROW,

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Outfit } from "next/font/google";
 import { DeploymentWatcher } from "@/components/shell/DeploymentWatcher";
 import "./globals.css";
+import { word } from "@/i18n/word";
 
 const inter = Inter({
   variable: "--font-body",
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   // "Mesita Business", not the guest app's plain "Mesita" (MESITA-6033), so
   // a console tab never reads the same as a guest-app tab.
   title: { default: "Mesita Business", template: "%s · Mesita Business" },
-  description: "Run your place's Mesita profile. Guests can upgrade it to Premier.",
+  get description() { return word("common.label.runYourPlacesMesitaProfileGuests"); },
   robots: { index: false, follow: false },
 };
 

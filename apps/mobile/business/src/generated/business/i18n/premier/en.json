@@ -63,5 +63,28 @@
       "1": "Everything in Premier",
       "2": "Top visibility on Home and Search"
     }
+  },
+  "label": {
+    "code": "Code",
+    "optional": "(optional)",
+    "openingCheckout": "Opening checkout…",
+    "referralCode": "Referral code",
+    "upgrades": "Upgrades",
+    "upgrade": "Upgrade",
+    "from": "From",
+    "until": "Until",
+    "fromWhom": "From whom",
+    "loadingPremier": "Loading Premier",
+    "premier": "Premier",
+    "noPremier": "No Premier",
+    "max": "Max",
+    "upgradeTo": "Upgrade to {{name}}",
+    "renew": "Renew {{name}}",
+    "buy": "Buy {{name}}",
+    "theCodeCouldNotBeChecked": "The code could not be checked",
+    "thePurchaseDidntStart": "The purchase didn't start.",
+    "givenByMesita": "Given by Mesita",
+    "boughtByAGuest": "Bought by a guest",
+    "boughtByTheOwner": "Bought by the owner"
   }
 }

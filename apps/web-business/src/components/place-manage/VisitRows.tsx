@@ -57,12 +57,12 @@ function status(row: MonitorRow): string {
 function VisitModal({ placeId, row, timezone, onClose }: { placeId: string; row: MonitorRow; timezone: string; onClose: () => void }) {
   const t = useT();
   const { language } = useLanguage();
-  const ticket = row.payload.ticket ? `Ticket ${String(row.payload.ticket)}` : null;
+  const ticket = row.payload.ticket ? t("monitor.label.ticket", { ticket: String(row.payload.ticket) }) : null;
   const why = cancelReason(row, t);
   return (
     <RowModal
       face={<GuestAvatar face={row.customer ? (row.face ?? null) : null} size={40} />}
-      title={row.guest ?? "Deleted guest"}
+      title={row.guest ?? t("monitor.label.deletedGuest")}
       badge={<VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />}
       sub={[when(row.at, timezone, language), ticket].filter(Boolean).join(" · ")}
       big={total(row, t)}
@@ -121,7 +121,7 @@ export function VisitRows({
   const total = knownTotal(serverTotal("visits", page), page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
-      <TableHead title="Visits" total={total} />
+      <TableHead title={t("common.label.visits")} total={total} />
       {filtered ? (
         <FilterBanner
           text={filter.id ? t("monitor.showingId.visits", { id: shortId(filter.id) }) : t("monitor.showingGuest.visits", { guest })}

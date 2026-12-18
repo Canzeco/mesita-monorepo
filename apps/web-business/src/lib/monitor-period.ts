@@ -1,3 +1,4 @@
+import { word } from "@/i18n/word";
 // The Analytics pages' period (MESITA-6728): Last 7 days · Last 30 days ·
 // Last 90 days · All time, rolling windows (MESITA-6863, Pato: "if you
 // say this week, if it's Tuesday it might be confusing"; a remembered period
@@ -14,10 +15,16 @@ export const DEFAULT_PERIOD: MonitorPeriod = "30d";
 export const PERIOD_COOKIE = "mesita.monitor.period";
 
 export const PERIOD_LABEL: Record<MonitorPeriod, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 90 days",
-  all: "All time",
+  get "7d"() {
+    return word("monitor.label.last7Days");
+  },
+  get "30d"() {
+    return word("monitor.label.last30Days");
+  },
+  get "90d"() {
+    return word("monitor.label.last90Days");
+  },
+  get all() { return word("monitor.label.allTime"); },
 };
 
 export function readPeriod(v: unknown): MonitorPeriod | null {

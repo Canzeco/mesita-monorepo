@@ -7,9 +7,10 @@ import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
 import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Claim your place" };
+export const metadata = { get title() { return word("claim.label.claimYourPlace"); } };
 
 // The claim as a page (a deep link, Claim again, View on a request under
 // review). MESITA-5769: the same column as the dialog, under the steps of the
@@ -41,7 +42,7 @@ export default async function ClaimPlacePage({
       <PageHeader title={place.name ?? t("places.unnamed")} sub={place.address ?? undefined} />
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <Link href={PLACES} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 self-start text-sm font-medium">
-          <ArrowLeft className="size-4" aria-hidden /> Places
+          <ArrowLeft className="size-4" aria-hidden />{" "}{t("common.label.places")}
         </Link>
         <OnboardingSteps current={3} />
         {added === "1" ? (

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { EN_T } from "@/i18n/english";
+import { word } from "@/i18n/word";
 
 /** Stable keys registered via PlaceContext.setSectionDirty. */
 const DIRTY_SECTION_ORDER = ["place", "photos", "profile_photo"] as const;
@@ -9,9 +10,9 @@ type DirtySectionKey = (typeof DIRTY_SECTION_ORDER)[number];
 // The KEYS are the sections that register a saver (useSectionSaver); the
 // LABELS are what a human reads.
 const DIRTY_SECTION_LABELS: Record<DirtySectionKey, string> = {
-  place: "Place",
-  photos: "Photos",
-  profile_photo: "Profile picture",
+  get place() { return word("common.label.place"); },
+  get photos() { return word("profile.label.photos"); },
+  get profile_photo() { return word("profile.label.profilePicture"); },
 };
 
 /** Human labels for currently-dirty sections, in UI order. */
@@ -46,9 +47,9 @@ export function dirtyDialogNavBody(labels: string[], t: TFunction = EN_T): strin
 export function dirtyDialogReenrichBody(labels: string[]): string {
   const where =
     labels.length === 0
-      ? "fields you're editing"
+      ? word("profile.label.fieldsYoureEditing")
       : labels.length === 1
         ? `your unsaved ${labels[0]} edits`
         : `your unsaved edits (${labels.join(", ")})`;
-  return `Re-enrich can overwrite ${where}. Discard unsaved changes and queue the Enricher, or cancel and save first.`;
+  return word("profile.label.reEnrichCanOverwriteDiscardUnsaved", { where });
 }

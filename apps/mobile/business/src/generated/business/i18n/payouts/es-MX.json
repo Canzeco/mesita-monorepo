@@ -9,5 +9,13 @@
   "started": "Iniciado el {{date}}",
   "arrivesLower": "llega el {{date}}",
   "arrivedLower": "llegó el {{date}}",
-  "incomplete": "Stripe no respondió por una de las cuentas de Stripe de este lugar, así que aquí faltan sus depósitos."
+  "incomplete": "Stripe no respondió por una de las cuentas de Stripe de este lugar, así que aquí faltan sus depósitos.",
+  "label": {
+    "payouts": "Payouts",
+    "started": "Started",
+    "arrives": "Arrives",
+    "loadingPayouts": "Loading payouts",
+    "arrived": "Arrived",
+    "why": "Why"
+  }
 }

@@ -3,6 +3,7 @@
 import { FromNote, SettingsRow } from "./SettingsRows";
 import { usePlaceContext } from "./PlaceContext";
 import { PlaceTagsPicker } from "./PlaceTagsPicker";
+import { useT } from "@/i18n/useT";
 
 // Read-only until MESITA-2829. google_types is the place's 1–3 Google
 // categories (Google's canonical list), picked by a model on Create and every
@@ -95,11 +96,12 @@ function Chips({ slugs }: { slugs: string[] }) {
 // The main Google category only (Pato, 2026-10-27: "Google Category (only
 // the main one)"): the first of Google's own types, the stored `category`.
 export function PlaceGoogleCategoriesField() {
+  const t = useT();
   const { place } = usePlaceContext();
   const main = slugsOf(place.google_types).filter((s) => !GOOGLE_TABLE_B.has(s))[0] ??
     (typeof place.category === "string" ? place.category : null);
   return (
-    <SettingsRow label="Google category" action={<FromNote />}>
+    <SettingsRow label={t("profile.label.googleCategory")} action={<FromNote />}>
       <Chips slugs={main ? [main] : []} />
     </SettingsRow>
   );
@@ -120,12 +122,13 @@ export function PlaceMesitaTagsField({
   /** Basics' Reset (MESITA-2829). */
   labelRight?: React.ReactNode;
 }) {
+  const t = useT();
   const max = usePlaceContext().profile.fieldLimits.tagsPerPlaceMax;
   return (
-    <SettingsRow label="Mesita tags">
+    <SettingsRow label={t("profile.label.mesitaTags")}>
       <PlaceTagsPicker value={value} onChange={onChange} disabled={disabled} />
       <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums" aria-live="polite">
-        {value.length} of {max}
+        {value.length}{" "}{t("profile.label.of")}{" "}{max}
         {labelRight}
       </p>
     </SettingsRow>

@@ -9,7 +9,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
-import { LEVEL_NAME, packLabel, REFUSED } from "./premier-plans";
+import { levelName, packLabel, REFUSED } from "./premier-plans";
 import { CurrentMark, Tier } from "./Tier";
 
 /** The pause after the last keystroke before a typed code is checked. */
@@ -195,7 +195,7 @@ export function PlanTiers({
             dark && "bg-[#E9C46A] text-neutral-950",
           )}
         >
-          {busy === pack.tier ? "Opening checkout…" : words}
+          {busy === pack.tier ? t("premier.label.openingCheckout") : words}
         </button>
       );
     }
@@ -256,7 +256,7 @@ export function PlanTiers({
           return (
             <Tier
               key={tier}
-              name={LEVEL_NAME[tier]}
+              name={levelName(tier)}
               flag={level === tier ? t("premier.currentPlan") : null}
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
@@ -281,7 +281,7 @@ export function PlanTiers({
       ) : null}
 
       {showCode ? (
-        <PlainCard title="Referral code">
+        <PlainCard title={t("premier.label.referralCode")}>
           <div className="border-hairline flex flex-col gap-1.5 border-t px-4 py-4 sm:px-6">
           {strip && savedCode ? (
             <SavedCodeStrip

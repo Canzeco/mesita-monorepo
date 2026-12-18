@@ -87,14 +87,14 @@ export function CreditLineRequestDialog({
         data-credit-request-box
       >
         <h2 id="credit-request-title" className="text-base font-semibold">
-          {from === null ? "Request your balance limit" : "Request a higher limit"}
+          {from === null ? t("commerce.label.requestYourBalanceLimit") : t("commerce.label.requestAHigherLimit")}
         </h2>
         <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
           <p className="text-muted-foreground">{from === null ? t("credit.requestAbout") : t("credit.raiseAbout", { from: money(from, "USD") })}</p>
           <div
             className="flex flex-wrap gap-2"
             role="radiogroup"
-            aria-label="Amount"
+            aria-label={t("common.label.amount")}
             // MESITA-6029: one Tab stop and the arrow keys over the open sizes.
             onKeyDown={(e) => {
               if (!sending) onRovingKey(e, sizes, flow.usd, flow.pick, openSize);
@@ -152,14 +152,14 @@ export function CreditLineRequestDialog({
             {t("credit.fee", { today: bpsPct(catalog.fee.fee_bps) })}
           </p>
           <button type="button" className={cn("min-h-11 self-start underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
-            {showTerms ? "Hide terms" : "Read terms"}
+            {showTerms ? t("commerce.label.hideTerms") : t("commerce.label.readTerms")}
           </button>
           {showTerms ? (
             <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs break-words whitespace-pre-line" data-credit-terms>
               {catalog.terms.text}
             </div>
           ) : null}
-          <p className="text-muted-foreground break-words">{t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? "the owner" })}</p>
+          <p className="text-muted-foreground break-words">{t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? t("commerce.label.theOwner") })}</p>
         </div>
         {/* The send button is off whenever the server would refuse: say why. */}
         {!catalog.can_request ? (
@@ -175,7 +175,7 @@ export function CreditLineRequestDialog({
         {/* The foot: a rule above, and two buttons that share the width on a phone. */}
         <div className="border-border -mx-5 flex gap-2 border-t px-5 pt-4 sm:-mx-6 sm:justify-end sm:px-6">
           <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none", QUIET)} disabled={sending} onClick={close}>
-            Cancel
+            {t("common.label.cancel")}
           </button>
           <button
             type="button"
@@ -183,7 +183,7 @@ export function CreditLineRequestDialog({
             disabled={!option?.open || !catalog.fx || sending || !catalog.can_request}
             onClick={() => void flow.send()}
           >
-            {sending ? "Sending…" : "Send request"}
+            {sending ? t("common.label.sending") : t("commerce.label.sendRequest")}
           </button>
         </div>
       </div>

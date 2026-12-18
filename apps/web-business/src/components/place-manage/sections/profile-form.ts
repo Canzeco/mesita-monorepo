@@ -4,6 +4,7 @@
 
 import { Globe, MapPin, type LucideIcon } from "lucide-react";
 import type { AdminPlace, PlaceFieldLimits } from "../actions";
+import { word } from "@/i18n/word";
 
 export const DAYS = [
   "monday",
@@ -41,7 +42,7 @@ export const CHANNELS: {
   /** Native-locked — shown read-only, never patched (MESITA-468). */
   readOnly?: boolean;
 }[] = [
-  { key: "website_url", label: "Website", Icon: Globe },
+  { key: "website_url", get label() { return word("profile.label.website"); }, Icon: Globe },
   { key: "instagram_url", label: "Instagram", logo: "/channels/instagram.svg" },
   { key: "facebook_url", label: "Facebook", logo: "/channels/facebook.svg" },
   { key: "whatsapp_url", label: "WhatsApp", logo: "/channels/whatsapp.svg" },

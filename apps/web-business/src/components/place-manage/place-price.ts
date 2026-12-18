@@ -7,6 +7,7 @@
  * numbers too, not only $$$$ + Casual.
  */
 
+import { word } from "@/i18n/word";
 import { currencyPrefix, DEFAULT_CURRENCY } from "@mesita/place-profile/lib/money";
 
 const LEVEL_RANGES: Record<1 | 2 | 3 | 4, [number, number]> = {
@@ -16,15 +17,15 @@ const LEVEL_RANGES: Record<1 | 2 | 3 | 4, [number, number]> = {
   4: [500, 800],
 };
 
-const PRICE_NAMES = ["", "Budget", "Casual", "Upscale", "Fine dining"] as const;
-export const MAX_PRICE_LEVEL = PRICE_NAMES.length - 1;
+const PRICE_NAMES = ["budget", "casual", "upscale", "fineDining"] as const;
+export const MAX_PRICE_LEVEL = PRICE_NAMES.length;
 
 export function priceLevelName(
   level: number | null | undefined,
 ): string | null {
   if (level == null || level < 1) return null;
   const n = Math.min(MAX_PRICE_LEVEL, Math.round(level));
-  return PRICE_NAMES[n];
+  return word(`profile.label.${PRICE_NAMES[n - 1]}`);
 }
 
 /** The band in the one money format (MESITA-5850, Genesis Rule 4):

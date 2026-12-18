@@ -96,7 +96,7 @@ export function PlaceFamilyPicker({
         }}
         className={ROW_ACTION_CLASS}
       >
-        {value.length > 0 ? "Change" : "Add families"}
+        {value.length > 0 ? t("profile.label.change") : t("profile.label.addFamilies")}
       </button>
 
       {open ? (
@@ -171,7 +171,7 @@ function FamiliesModal({
             type="button"
             onClick={onClose}
             className={`text-muted-foreground hover:text-foreground hover:bg-muted -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition ${FOCUS_RING_CLASS}`}
-            aria-label="Close"
+            aria-label={t("common.label.close")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -236,7 +236,7 @@ function FamiliesModal({
             onClick={onClose}
             className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] sm:w-auto ${FOCUS_RING_CLASS}`}
           >
-            Done
+            {t("profile.label.done")}
           </button>
         </div>
       </div>

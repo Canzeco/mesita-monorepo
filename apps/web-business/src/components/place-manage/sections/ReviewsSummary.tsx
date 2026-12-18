@@ -8,6 +8,8 @@ import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { day } from "@/lib/format";
 import { usePlaceContext } from "../PlaceContext";
 import { useLanguage } from "@/i18n/useT";
+import { useT } from "@/i18n/useT";
+import { word } from "@/i18n/word";
 
 // Reviews: one box, Google Reviews, read-only (Pato, MESITA-3401: "just
 // leave Google Reviews box and don't separate by sections"). Google's rating
@@ -51,6 +53,7 @@ function Stars({ value }: { value: number }) {
 /** `staff`: Google's id is staff-only, so for the team a box with data
  *  reads as synced and an empty one as never synced. */
 export function ReviewsSummary({ staff = true }: { staff?: boolean } = {}) {
+  const t = useT();
   const { place } = usePlaceContext();
   const stored = storedSync(place.source_sync);
   const hasGoogle = staff ? !!place.google_place_id?.trim() : true;
@@ -63,12 +66,12 @@ export function ReviewsSummary({ staff = true }: { staff?: boolean } = {}) {
     <PlainCard
       title={
         <>
-          Google reviews
+          {t("profile.label.googleReviews")}
           {reviews.length > 0 ? <span className="text-muted-foreground ml-2 font-sans text-sm font-medium tabular-nums">{reviews.length}</span> : null}
         </>
       }
-      sub={hintFor(reviewsState, reviews.length > 0 ? "on file" : "No reviews on file.", stored.errors.google_reviews, shownAt)}
-      right={reviews.length > 1 ? <PillSelect label="Sort reviews" value={sort} options={SORTS.map((o) => [o.key, o.label])} onPick={setSort} /> : null}
+      sub={hintFor(reviewsState, reviews.length > 0 ? t("profile.label.onFile") : t("profile.label.noReviewsOnFile"), stored.errors.google_reviews, shownAt)}
+      right={reviews.length > 1 ? <PillSelect label={t("profile.label.sortReviews")} value={sort} options={SORTS.map((o) => [o.key, o.label])} onPick={setSort} /> : null}
     >
       {reviews.length > 0 ? <GoogleReviewList reviews={reviews} sort={sort} /> : null}
     </PlainCard>
@@ -84,9 +87,9 @@ function formatSyncError(raw: string): string {
 }
 
 function hintFor(state: BoxState, detail: string, error?: string, when?: string | null): string {
-  if (state === "no-link") return "No link configured";
-  if (state === "syncing") return "Syncing";
-  if (state === "error") return error?.trim() ? formatSyncError(error) : "Error";
+  if (state === "no-link") return word("profile.label.noLinkConfigured");
+  if (state === "syncing") return word("profile.label.syncing");
+  if (state === "error") return error?.trim() ? formatSyncError(error) : word("profile.label.error");
   if (state === "synced") return when ? `Synced ${relative(when)} · ${detail}` : `Synced · ${detail}`;
   return `Never synced · ${detail}`;
 }
@@ -157,9 +160,9 @@ const PAGE = 10;
 const PREVIEW = 3;
 
 const SORTS: { key: ReviewSort; label: string }[] = [
-  { key: "newest", label: "Newest" },
-  { key: "highest", label: "Highest" },
-  { key: "lowest", label: "Lowest" },
+  { key: "newest", get label() { return word("profile.label.newest"); } },
+  { key: "highest", get label() { return word("profile.label.highest"); } },
+  { key: "lowest", get label() { return word("profile.label.lowest"); } },
 ];
 
 /** Stored order is Google's; a date that won't parse keeps its stored place. */
@@ -195,6 +198,7 @@ function reviewDate(raw: string | null, lng?: string): string | null {
 
 /** One review: stars · the quote, clamped to three lines with More · date. */
 function ReviewItem({ review }: { review: StoredReview }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const { language } = useLanguage();
   const long = review.quote.length > 240 || review.quote.includes("\n");
@@ -208,7 +212,7 @@ function ReviewItem({ review }: { review: StoredReview }) {
         <p className={"text-sm leading-relaxed whitespace-pre-line " + (expanded ? "" : "line-clamp-3")}>{review.quote}</p>
         {long ? (
           <button type="button" onClick={() => setExpanded((v) => !v)} className="text-foreground mt-1 text-xs font-semibold">
-            {expanded ? "Less" : "More"}
+            {expanded ? t("profile.label.less") : t("profile.label.more")}
           </button>
         ) : null}
       </div>
@@ -225,6 +229,7 @@ const REVIEW_ROW = "grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 px-4 s
  *  the sort and 10 a page. showModal() makes the page behind inert and
  *  Escape closes it. */
 function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: ReviewSort }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement | null>(null);
   // The full list renders only while the modal is open.
   const [open, setOpen] = useState(false);
@@ -233,9 +238,9 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
   return (
     <>
       <div aria-hidden className={cn(REVIEW_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium sm:grid")}>
-        <span>Stars</span>
-        <span>Review</span>
-        <span>Date</span>
+        <span>{t("profile.label.stars")}</span>
+        <span>{t("profile.label.review")}</span>
+        <span>{t("profile.label.date")}</span>
       </div>
       <ul className="divide-hairline border-hairline divide-y border-t">
         {preview.map((review) => (
@@ -244,7 +249,7 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
       </ul>
       <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
         <span className="text-muted-foreground text-[0.8125rem] tabular-nums">
-          Showing {preview.length} of {reviews.length}
+          {t("profile.label.showing")}{" "}{preview.length}{" "}{t("profile.label.of")}{" "}{reviews.length}
         </span>
         {reviews.length > PREVIEW ? (
           <button
@@ -255,13 +260,13 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
             }}
             className={ROW_ACTION_CLASS}
           >
-            See all reviews
+            {t("profile.label.seeAllReviews")}
           </button>
         ) : null}
       </div>
       <dialog
         ref={dialog}
-        aria-label="Google reviews"
+        aria-label={t("profile.label.googleReviews")}
         onClose={() => setOpen(false)}
         onClick={(e) => {
           // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
@@ -271,11 +276,11 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
       >
         <div className="flex h-full flex-col gap-3 p-4 sm:p-5">
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <p className="font-semibold">Google reviews · {reviews.length}</p>
+            <p className="font-semibold">{t("profile.label.googleReviews2")}{" "}{reviews.length}</p>
             <button
               type="button"
               onClick={() => dialog.current?.close()}
-              aria-label="Close reviews"
+              aria-label={t("profile.label.closeReviews")}
               className="hover:bg-muted inline-flex size-9 items-center justify-center rounded-full"
             >
               <X className="size-4" aria-hidden />
@@ -289,6 +294,7 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
 }
 
 function AllReviews({ reviews }: { reviews: StoredReview[] }) {
+  const t = useT();
   const [sort, setSort] = useState<ReviewSort>("newest");
   const [limit, setLimit] = useState(PAGE);
   const sorted = sortReviews(reviews, sort);
@@ -297,7 +303,7 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap gap-2" role="group" aria-label="Sort reviews">
+      <div className="flex shrink-0 flex-wrap gap-2" role="group" aria-label={t("profile.label.sortReviews")}>
         {SORTS.map((option) => (
           <button
             key={option.key}
@@ -330,7 +336,7 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
             onClick={() => setLimit((n) => n + PAGE)}
             className="my-2 inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold"
           >
-            Show {Math.min(PAGE, rest)} more · {rest} left
+            {t("profile.label.show")}{" "}{Math.min(PAGE, rest)}{" "}{t("profile.label.more2")}{" "}{rest}{" "}{t("profile.label.left")}
           </button>
         ) : null}
       </div>

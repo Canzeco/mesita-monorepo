@@ -330,11 +330,11 @@ export function ClaimSearch() {
         <button
           type="submit"
           disabled={busy}
-          aria-label="Search"
+          aria-label={t("claim.label.search")}
           className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-action-business px-5 text-base font-bold text-action-business-foreground transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
         >
           {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Search className="size-5 sm:hidden" aria-hidden />}
-          <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>
+          <span className="hidden sm:inline">{busy ? t("claim.label.searching") : t("claim.label.search")}</span>
         </button>
       </form>
       <p className="text-muted-foreground -mt-1 text-sm">{t("search.findSub")}</p>
@@ -350,7 +350,7 @@ export function ClaimSearch() {
             {t("search.failed")} {error}
           </p>
           <button type="button" onClick={() => void search(q)} className="border-border hover:bg-muted/60 rounded-full border px-3 py-1.5 text-sm font-semibold">
-            Try again
+            {t("common.label.tryAgain")}
           </button>
         </div>
       ) : null}
@@ -371,7 +371,7 @@ export function ClaimSearch() {
                       <span className={LINE}>{p.address ?? ""}</span>
                     </span>
                     <span className={`${TAG} bg-status-green text-status-green-foreground`}>{t(MINE_KEY.owner)}</span>
-                    <span className={ACT_LINE}>Open</span>
+                    <span className={ACT_LINE}>{t("common.label.open")}</span>
                   </Link>
                 ) : (
                   <button
@@ -387,7 +387,7 @@ export function ClaimSearch() {
                       </span>
                     </span>
                     {!p.mine && !p.claimed_by ? <span className={`${TAG} bg-[var(--brand-pink-50)] text-[var(--brand-pink-700)]`}>{t("search.onMesita")}</span> : null}
-                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_MAIN}>{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
+                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.claimed") : t("claim.label.claim")}</span>
                   </button>
                 )}
               </li>
@@ -406,7 +406,7 @@ export function ClaimSearch() {
                   <span className={`${TAG} bg-muted text-muted-foreground`}>{t("search.notOnMesita")}</span>
                   <span className={ACT_MAIN}>
                     <Plus className="size-4" aria-hidden />
-                    Add and claim
+                    {t("claim.label.addAndClaim")}
                   </span>
                 </button>
               </li>
@@ -421,7 +421,7 @@ export function ClaimSearch() {
       ) : null}
       <AddPlaceDialog
         place={picked}
-        label={tiers ? `Pay ${addPrice(code.charge(tiers.totalCents))} · Add and claim` : "Add and claim"}
+        label={tiers ? t("claim.label.payAddAndClaim", { totalCents: addPrice(code.charge(tiers.totalCents)) }) : t("claim.label.addAndClaim")}
         tierStep={tiers ? { tiers, code } : null}
         adding={!!picked && adding === picked.google_place_id}
         building={building}

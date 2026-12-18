@@ -1,3 +1,4 @@
+import { word } from "@/i18n/word";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // Server-side helper for calling the business app's `business-*` Edge
@@ -17,7 +18,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // server log only.
 
 /** What the owner reads when the EF gave no sentence of its own. */
-const UNREACHABLE = "Couldn't reach Mesita. Try again.";
+const unreachable = () => word("errors.label.unreachable");
 
 function logFailure(fnName: string, status: number, detail: unknown) {
   console.error(`[efInvoke] ${fnName} failed`, { status, detail });
@@ -33,7 +34,7 @@ type EFFailure = {
   code: string | null;
   /** The invoked edge-function name. */
   fn: string;
-  /** Human-readable message (EF body.error, else UNREACHABLE). */
+  /** Human-readable message (EF body.error, else unreachable()). */
   error: string;
   /** The parsed error body (EFError's `body`), or null. */
   data: unknown;
@@ -63,7 +64,7 @@ export async function efInvoke<T>(
     supabase = await createServerSupabase();
   } catch (err) {
     logFailure(fnName, 500, err instanceof Error ? err.message : "Supabase client init failed");
-    return { ok: false, status: 500, code: null, fn: fnName, error: UNREACHABLE, data: null };
+    return { ok: false, status: 500, code: null, fn: fnName, error: unreachable(), data: null };
   }
 
   const { data: parsed, error } = await supabase.functions.invoke<unknown>(
@@ -95,7 +96,7 @@ export async function efInvoke<T>(
     const status =
       ctx && typeof ctx.status === "number" ? ctx.status : 0;
     if (innerError === null) logFailure(fnName, status, error.message);
-    return { ok: false, status, code, fn: fnName, error: innerError ?? UNREACHABLE, data: inner };
+    return { ok: false, status, code, fn: fnName, error: innerError ?? unreachable(), data: inner };
   }
 
   if (
@@ -105,7 +106,7 @@ export async function efInvoke<T>(
   ) {
     const own = readErrorField(parsed);
     if (own === null) logFailure(fnName, 0, "no ok body");
-    const errMsg = own ?? UNREACHABLE;
+    const errMsg = own ?? unreachable();
     const code = readCodeField(parsed);
     return { ok: false, status: 0, code, fn: fnName, error: errMsg, data: parsed };
   }
