@@ -48,7 +48,7 @@
     "manual": "Otorgado por Mesita · {{amount}}",
     "raise": "De {{from}} a {{to}}",
     "requestedStatus": "Solicitado el {{date}} · {{status}}",
-    "liveOn": "Activo desde el {{date}}",
+    "liveOn": "Live desde el {{date}}",
     "endedOn": "Terminó el {{date}}",
     "notApprovedOn": "No aprobado el {{date}}",
     "withdrawnOn": "Retirado el {{date}}",

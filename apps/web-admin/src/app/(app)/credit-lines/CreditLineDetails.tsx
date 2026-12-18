@@ -112,7 +112,7 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
     ["Refunds · disputes, 90 days", `${l.refunds_90d} · ${l.disputes_90d}`],
     ["Fee range shown", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} on the request`],
     ["Terms", l.terms_version],
-    ["Requested by", l.signed_by_email ?? "—"],,
+    ["Requested by", l.signed_by_email ?? "—"],
   ];
   return (
     <>

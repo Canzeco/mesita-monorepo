@@ -19,7 +19,7 @@ export function source(l: AdminCreditLine): string {
   if (l.fx_source === "manual") return "Granted";
   if (l.fx_source === "identity") return "USD";
   if (!l.accepted_at) return "—";
-  return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(l.fx_date) : "?"})`;
+  return `${l.fx_rate} (ECB, ${l.fx_date ? formatShortDate(`${l.fx_date}T12:00:00Z`) : "?"})`;
 }
 
 /** What the request asks for: the new total, and the limit it grows from. */
