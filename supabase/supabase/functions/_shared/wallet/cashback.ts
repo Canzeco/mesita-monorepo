@@ -4,8 +4,8 @@
 //
 // A paid bill earns credit at the place at ONE rate, the first bill here
 // like every later one. The rate and the four voucher bonuses live once, in
-// the cashback_defaults row, which Admin › Offers edits for every place at
-// once (admin-cashback-defaults-save); every reader here reads that row
+// the cashback_defaults row, which Admin › Prices edits for every place at
+// once (admin-pricing-save); every reader here reads that row
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers
 // at them again. The rate lives in `returning_bps` and a new bill's line is
@@ -21,15 +21,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
-  MIN_CHARGE_CENTS,
   OFFER_PACKAGE,
-  VOUCHER_CURRENCY_LIST,
-  VOUCHER_PRICE_MULT_FIELDS,
   type VoucherBonusBps,
-  type VoucherPriceConfig,
-  voucherPriceConfigFrom,
   type VoucherPriceRow,
-  voucherPriceRuleBroken,
   voucherPricesFrom,
   type VoucherPriceTable,
 } from "./money.ts";
@@ -129,28 +123,6 @@ export function packageRuleBroken(p: PackageRates): string | null {
   return null;
 }
 
-/** Admin's package save (admin-cashback-defaults-save, MESITA-5134):
- *  the five numbers, each optional (absent keeps `saved`'s), checked whole
- *  against the ceilings and the ladder; `invalid_package` names the rule.
- *  An older console's welcome_bps, cap_cents, story_reward_cents, visit_mechanism or VIP rates
- *  (MESITA-5455: the VIP columns are never written) are ignored. Pure. */
-export function readCashbackInput(
-  body: Record<string, unknown>,
-  saved?: Partial<PackageRates> | null,
-):
-  | { ok: true; rates: PackageRates }
-  | { ok: false; code: "invalid_package"; error: string } {
-  const merged = {} as PackageRates;
-  for (const f of PACKAGE_FIELDS) {
-    const v = body[f] === undefined ? saved?.[f] ?? CASHBACK_DEFAULTS[f] : body[f];
-    if (typeof v !== "number" || !Number.isFinite(v)) return { ok: false, code: "invalid_package", error: `${f} must be a number of basis points.` };
-    merged[f] = v;
-  }
-  const broken = packageRuleBroken(merged);
-  if (broken) return { ok: false, code: "invalid_package", error: broken };
-  return { ok: true, rates: merged };
-}
-
 /** The line a new bill falls in (MESITA-5124, one line): always
  *  "returning", a first bill here included. Pure (mirrors pay_bill_quote and
  *  pay_bill_pay). */
@@ -225,152 +197,6 @@ export async function readVoucherPrices(admin: SupabaseClient): Promise<VoucherP
   return voucherPricesFrom(await readVoucherPriceRow(admin));
 }
 
-/** The stored base per currency and the four stored multipliers (MESITA-5586):
- *  what Admin › Offers edits and admin-voucher-prices-get answers. Throws as
- *  readVoucherPriceRow does. */
-export async function readVoucherPriceConfig(admin: SupabaseClient): Promise<VoucherPriceConfig> {
-  return voucherPriceConfigFrom(await readVoucherPriceRow(admin));
-}
-
-/** The stored prices with the row's own stamp, in ONE read (MESITA-5634):
- *  what a price save is judged against and what its write is conditional on.
- *  `updatedAt` is the row's `updated_at` exactly as stored (every save of the
- *  package writes it), null when there is no row yet (or its price columns
- *  are not there yet): only then may the save insert. Throws as
- *  readVoucherPriceRow does. */
-export async function readVoucherPriceState(admin: SupabaseClient): Promise<{ config: VoucherPriceConfig; updatedAt: string | null }> {
-  const { data, error } = await admin.from("cashback_defaults").select(`${VOUCHER_PRICE_COLUMNS}, updated_at`).eq("id", true).maybeSingle();
-  if (error) {
-    if (error.code === "42703") {
-      console.warn("[cashback] voucher_price_columns_missing", error.message);
-      return { config: voucherPriceConfigFrom(null), updatedAt: null };
-    }
-    throw new Error(`cashback_defaults prices: ${error.message}`);
-  }
-  const row = data as (VoucherPriceRow & { updated_at?: unknown }) | null;
-  return { config: voucherPriceConfigFrom(row), updatedAt: typeof row?.updated_at === "string" && row.updated_at ? row.updated_at : null };
-}
-
-/** THE PRICE STAMP (MESITA-5634): the stored prices themselves, as one opaque
- *  string. admin-voucher-prices-get answers it (`price_stamp`) and a price
- *  save sends it back (`expected_price_stamp`); a save whose stamp is not the
- *  stored prices' answers 409 and writes nothing, so a page never saves over
- *  prices it has not shown. It is made of the prices, not of the row's
- *  `updated_at`, because the bonuses, the order and the fee are saved on the
- *  same row from the same page: saving one of those must not refuse the next
- *  price save. Currencies in VOUCHER_CURRENCY_LIST's order. Pure. */
-export function voucherPriceStamp(c: VoucherPriceConfig): string {
-  const bases = VOUCHER_CURRENCY_LIST.map((r) => `${r.code.toLowerCase()}=${c.voucher_base_cents[r.code.toLowerCase()]}`);
-  const mults = Object.values(VOUCHER_PRICE_MULT_FIELDS).map((f) => c[f]);
-  return `v1:${bases.join(",")}:${mults.join(",")}`;
-}
-
-/** THE PACKAGE STAMP (MESITA-6016): the five stored rates as one opaque
- *  string, made the way the price stamp is and for the same reason (a price,
- *  order or fee save from the same page must not make it stale).
- *  admin-voucher-prices-get answers it (`package_stamp`); a save that carries
- *  a rate sends it back (`expected_package_stamp`) and is refused with 409 when
- *  the stored rates are no longer those, so a tab opened before another
- *  admin's bonus change cannot undo it. Pure. */
-export function packageStamp(r: Partial<Record<PackageField, unknown>>): string {
-  return `p1:${PACKAGE_FIELDS.map((f) => r[f]).join(",")}`;
-}
-
-/** The three fee keys a save may carry (MESITA-5409). */
-const FEE_INPUT_FIELDS = ["voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps"] as const;
-
-/** THE FEE STAMP (MESITA-6016): Mesita's stored fee range and fee today as one
- *  opaque string; `fee_stamp` in admin-voucher-prices-get, sent back by a fee
- *  save as `expected_fee_stamp` (409 when stale). Pure. */
-export function feeStamp(f: { min_bps: number; max_bps: number; fee_bps: number }): string {
-  return `f1:${f.min_bps},${f.max_bps},${f.fee_bps}`;
-}
-
-/** True when the save's body carries one of the five rates. */
-export function hasPackageInput(body: Record<string, unknown>): boolean {
-  return PACKAGE_FIELDS.some((f) => body[f] !== undefined);
-}
-
-/** True when the save's body carries a fee number (null keeps the saved one,
- *  as readFeeInput reads it). */
-export function hasFeeInput(body: Record<string, unknown>): boolean {
-  return FEE_INPUT_FIELDS.some((f) => body[f] !== undefined && body[f] !== null);
-}
-
-/** "10.00": centavos as a plain amount, for a rule's sentence. */
-export const centsText = (cents: number) => (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** THE LEAST A BASE MAY BE (MESITA-5634), per selling currency, in centavos:
- *  Stripe's minimum charge (MIN_CHARGE_CENTS, the one constant). Every
- *  multiplier is at least 1, so a base at the minimum keeps every voucher
- *  chargeable. admin-voucher-prices-get answers it in `price_limits`. */
-export function voucherBaseFloorCents(): Record<string, number> {
-  return Object.fromEntries(VOUCHER_CURRENCY_LIST.map((r) => [r.code.toLowerCase(), MIN_CHARGE_CENTS[r.code.toLowerCase()] ?? 0]));
-}
-
-/** The first base below Stripe's minimum charge for its currency, in a
- *  sentence Admin shows as is; null when none is. Run after
- *  voucherPriceRuleBroken, on the same whole configuration. Pure. */
-function voucherBaseFloorBroken(c: VoucherPriceConfig): string | null {
-  for (const [cur, min] of Object.entries(voucherBaseFloorCents())) {
-    if (c.voucher_base_cents[cur] < min) return `The ${cur.toUpperCase()} base price must be at least ${centsText(min)}, the least Stripe charges.`;
-  }
-  return null;
-}
-
-/** The five price keys a save may carry (MESITA-5586). */
-const VOUCHER_PRICE_INPUT_FIELDS = ["voucher_base_cents", ...Object.values(VOUCHER_PRICE_MULT_FIELDS)] as const;
-
-/** True when the save's body carries a price. */
-export function hasVoucherPriceInput(body: Record<string, unknown>): boolean {
-  return VOUCHER_PRICE_INPUT_FIELDS.some((f) => body[f] !== undefined);
-}
-
-/** The save's prices (admin-cashback-defaults-save, MESITA-5586): a base per
- *  currency (`voucher_base_cents`, centavos by lower-case code; a currency
- *  left out keeps the saved base) and the four multipliers, each optional
- *  (absent keeps `saved`'s). None sent answers `write: null`: the save
- *  writes no price column. What was sent is merged over `saved` and the
- *  WHOLE configuration is checked (voucherPriceRuleBroken, then Stripe's
- *  minimum charge, voucherBaseFloorBroken), so one number can never push a
- *  price past Stripe's limit or under its minimum; `invalid_prices` names the
- *  rule. `write` holds ONLY the columns that were sent (the base whole, it is
- *  one column), never the saved ones read back; the save writes them as an
- *  UPDATE conditional on the row it read (MESITA-5634), so what is stored is
- *  exactly `merged`, the configuration judged here. `merged` is also the row
- *  to insert when there is none yet. Pure. */
-export function readVoucherPriceInput(
-  body: Record<string, unknown>,
-  saved: VoucherPriceConfig,
-): { ok: true; write: Partial<VoucherPriceConfig> | null; merged: VoucherPriceConfig | null } | { ok: false; code: "invalid_prices"; error: string } {
-  if (!hasVoucherPriceInput(body)) return { ok: true, write: null, merged: null };
-  const bad = (error: string) => ({ ok: false as const, code: "invalid_prices" as const, error });
-  const merged: VoucherPriceConfig = { ...saved, voucher_base_cents: { ...saved.voucher_base_cents } };
-  const write: Partial<VoucherPriceConfig> = {};
-  if (body.voucher_base_cents !== undefined) {
-    const sent = body.voucher_base_cents;
-    if (!sent || typeof sent !== "object" || Array.isArray(sent)) return bad("The base price must be an object of cents by currency.");
-    const selling = VOUCHER_CURRENCY_LIST.map((r) => r.code.toLowerCase());
-    for (const [code, v] of Object.entries(sent as Record<string, unknown>)) {
-      const cur = code.toLowerCase();
-      if (!selling.includes(cur)) return bad(`${code.toUpperCase()} does not sell vouchers.`);
-      if (typeof v !== "number" || !Number.isFinite(v)) return bad(`The ${cur.toUpperCase()} base price must be a number of cents.`);
-      merged.voucher_base_cents[cur] = v;
-    }
-    write.voucher_base_cents = merged.voucher_base_cents;
-  }
-  for (const f of Object.values(VOUCHER_PRICE_MULT_FIELDS)) {
-    if (body[f] === undefined) continue;
-    const v = body[f];
-    if (typeof v !== "number" || !Number.isFinite(v)) return bad(`${f} must be a whole number.`);
-    merged[f] = v;
-    write[f] = v;
-  }
-  const broken = voucherPriceRuleBroken(merged) ?? voucherBaseFloorBroken(merged);
-  if (broken) return bad(broken);
-  return { ok: true, write, merged };
-}
-
 /** Several places' rates at once: the package for each (one read). */
 export async function readCashbackRatesMany(admin: SupabaseClient, placeIds: string[]): Promise<Map<string, CashbackRates>> {
   const out = new Map<string, CashbackRates>();
@@ -442,29 +268,4 @@ export function previewOrderFrom(v: unknown): PreviewOrderKey[] | null {
     seen.add(k);
   }
   return v as PreviewOrderKey[];
-}
-
-/** The save's `preview_order` (admin-cashback-defaults-save): absent
- *  keeps the saved order (a rates-only save); present must be the four keys
- *  once each. */
-export function readPreviewOrderInput(
-  body: Record<string, unknown>,
-): { ok: true; order: PreviewOrderKey[] | null } | { ok: false; code: "invalid_preview_order"; error: string } {
-  if (body.preview_order === undefined) return { ok: true, order: null };
-  const order = previewOrderFrom(body.preview_order);
-  if (!order) {
-    return { ok: false, code: "invalid_preview_order", error: "The order must list Welcome, Medium, Small and Big once each." };
-  }
-  return { ok: true, order };
-}
-
-/** The package save's row (MESITA-5158): the rates, and the order only when
- *  one was sent, so a rates-only save never touches the saved order. */
-export function packageUpsertRow(
-  rates: Record<string, number>,
-  order: PreviewOrderKey[] | null,
-  by: string,
-  now: string,
-): Record<string, unknown> {
-  return { id: true, ...rates, ...(order ? { preview_order: order } : {}), updated_at: now, updated_by: by };
 }

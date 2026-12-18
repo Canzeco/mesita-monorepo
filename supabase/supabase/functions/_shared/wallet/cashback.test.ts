@@ -3,7 +3,7 @@
 // One line since MESITA-5124: every bill earns the one Cashback rate
 // (returning_bps); Welcome is a voucher.
 import { assertEquals } from "jsr:@std/assert@1";
-import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, packageRuleBroken, readCashbackInput, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
+import { CASHBACK_CAP_CENTS, CASHBACK_DEFAULTS, cashbackCents, cashbackLine, packageRuleBroken, readCashbackRates, readCashbackRatesMany } from "./cashback.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing new (MESITA-5124)", () => {
@@ -21,21 +21,7 @@ Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10
   assertEquals(packageRuleBroken(PKG), null);
 });
 
-Deno.test("package save: the whole package saves; a missing number keeps the saved one; Welcome's cashback writes 0, VIP rates are ignored (MESITA-5134, MESITA-5455)", () => {
-  const r = readCashbackInput({ ...PKG, welcome_bps: 1000, cap_cents: 20000, visit_mechanism: "cashback", story_reward_cents: 2000 });
-  assertEquals(r.ok && r.rates, PKG);
-  const partial = readCashbackInput({ big_bonus_bps: 4000 }, PKG);
-  assertEquals(partial.ok && partial.rates.big_bonus_bps, 4000);
-  assertEquals(partial.ok && partial.rates.medium_bonus_bps, 2000);
-  // Nothing saved yet reads the seed.
-  assertEquals(readCashbackInput({}).ok, true);
-  // An older console's VIP rates are ignored and never written.
-  const old = readCashbackInput({ ...PKG, returning_vip_bps: 2000, welcome_vip_bps: 0 });
-  assertEquals(old.ok && old.rates, PKG);
-  assertEquals(readCashbackInput({ ...PKG, small_bonus_bps: "1000" }).ok, false);
-});
-
-Deno.test("package save: the ceilings and the ladder answer invalid_package naming the rule (MESITA-5134)", () => {
+Deno.test("the package's ceilings and ladder name the broken rule (MESITA-5134)", () => {
   const cases: Array<[Record<string, number>, string]> = [
     [{ returning_bps: 0 }, "Cashback must be between 1% and 10%."],
     [{ returning_bps: 1100 }, "Cashback must be between 1% and 10%."],
@@ -48,14 +34,13 @@ Deno.test("package save: the ceilings and the ladder answer invalid_package nami
   ];
   for (const [patch, error] of cases) {
     if (patch.small_bonus_bps === 1250) patch.small_bonus_bps = 1250.5;
-    const r = readCashbackInput({ ...PKG, ...patch });
-    assertEquals(r.ok ? null : [r.code, r.error], ["invalid_package", error], JSON.stringify(patch));
+    assertEquals(packageRuleBroken({ ...PKG, ...patch }), error, JSON.stringify(patch));
   }
   // At the edges: cashback 1% and 10%; every bonus at +50%. MESITA-6354: cashback no longer has to sit below Small's bonus.
-  assertEquals(readCashbackInput({ ...PKG, returning_bps: 1000 }).ok, true);
-  assertEquals(readCashbackInput({ ...PKG, returning_bps: 100 }).ok, true);
-  assertEquals(readCashbackInput({ ...PKG, returning_bps: 999 }).ok, true);
-  assertEquals(readCashbackInput({ returning_bps: 1000, welcome_bonus_bps: 5000, small_bonus_bps: 5000, medium_bonus_bps: 5000, big_bonus_bps: 5000 }).ok, true);
+  assertEquals(packageRuleBroken({ ...PKG, returning_bps: 1000 }), null);
+  assertEquals(packageRuleBroken({ ...PKG, returning_bps: 100 }), null);
+  assertEquals(packageRuleBroken({ ...PKG, returning_bps: 999 }), null);
+  assertEquals(packageRuleBroken({ returning_bps: 1000, welcome_bonus_bps: 5000, small_bonus_bps: 5000, medium_bonus_bps: 5000, big_bonus_bps: 5000 }), null);
 });
 
 Deno.test("cashback: rate on the part, rounded down, capped", () => {
@@ -68,13 +53,6 @@ Deno.test("cashback: rate on the part, rounded down, capped", () => {
   // Off earns nothing; nothing outside earns nothing.
   assertEquals(cashbackCents({ ...CASHBACK_DEFAULTS, returning_bps: 0 }, "returning", 50000), 0);
   assertEquals(cashbackCents(CASHBACK_DEFAULTS, "returning", 0), 0);
-});
-
-// MESITA-5076: the column is gone; an older console's visit_mechanism is
-// ignored so the save still lands (a write naming it would fail).
-Deno.test("cashback save: a visit_mechanism an older console sends never reaches the write", () => {
-  const r = readCashbackInput({ ...PKG, visit_mechanism: "cashback" });
-  assertEquals(r.ok && "visit_mechanism" in r.rates, false);
 });
 
 // MESITA-5134: every reader reads the defaults row for every place, never a
@@ -105,17 +83,14 @@ Deno.test("cashback: one bill earns MX$1,000 at most (MESITA-4831)", () => {
 // ── MESITA-5158: the Prepay preview's order ──────────────────────────────
 import {
   DEFAULT_PREVIEW_ORDER,
-  packageUpsertRow,
   type PreviewOrderKey,
   previewOrderFrom,
   readPreviewOrder,
-  readPreviewOrderInput,
 } from "./cashback.ts";
 
-Deno.test("preview order: a permutation of the four keys saves; anything else is refused (MESITA-5158)", () => {
+Deno.test("preview order: a permutation of the four keys reads; anything else is null (MESITA-5158)", () => {
   const custom: PreviewOrderKey[] = ["voucher_1000", "voucher_welcome", "voucher_5000", "voucher_200"];
-  assertEquals(readPreviewOrderInput({ preview_order: custom }), { ok: true, order: custom });
-  assertEquals(readPreviewOrderInput({}), { ok: true, order: null });
+  assertEquals(previewOrderFrom(custom), custom);
   for (const bad of [
     ["voucher_welcome", "voucher_welcome", "voucher_200", "voucher_5000"],
     ["voucher_welcome", "voucher_1000", "voucher_200"],
@@ -123,21 +98,9 @@ Deno.test("preview order: a permutation of the four keys saves; anything else is
     "voucher_welcome",
     null,
   ]) {
-    const r = readPreviewOrderInput({ preview_order: bad });
-    assertEquals(r.ok, false, JSON.stringify(bad));
-    if (!r.ok) assertEquals(r.code, "invalid_preview_order");
+    assertEquals(previewOrderFrom(bad), null, JSON.stringify(bad));
   }
   assertEquals(previewOrderFrom([...DEFAULT_PREVIEW_ORDER]), [...DEFAULT_PREVIEW_ORDER]);
-});
-
-Deno.test("preview order: a rates-only save never writes the order; an order save keeps the sent rates (MESITA-5158)", () => {
-  const rates = { returning_bps: 500, small_bonus_bps: 1000 };
-  const ratesOnly = packageUpsertRow(rates, null, "a@b", "t");
-  assertEquals("preview_order" in ratesOnly, false);
-  assertEquals(ratesOnly.small_bonus_bps, 1000);
-  const withOrder = packageUpsertRow(rates, ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"] as PreviewOrderKey[], "a@b", "t");
-  assertEquals(withOrder.preview_order, ["voucher_5000", "voucher_200", "voucher_1000", "voucher_welcome"]);
-  assertEquals(withOrder.returning_bps, 500);
 });
 
 Deno.test("preview order: a failed or bad read is the fixed order, never a throw (MESITA-5158)", async () => {

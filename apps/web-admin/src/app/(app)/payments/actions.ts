@@ -1,93 +1,15 @@
 "use server";
 
 // Payments' reads outside Prices (MESITA-3918, on Payments since
-// MESITA-6873): the voucher catalog (admin-voucher-prices-get), the Pay Bill
-// offer stats, voucher sales and one sale's ticket. The one write here is the
-// preview order, through admin-cashback-defaults-save; prices, bonuses and
-// Mesita's fee save on Prices (pricing-actions.ts, admin-pricing-save).
+// MESITA-6873): the Pay Bill offer stats, voucher sales and one sale's
+// ticket. Prices, bonuses and Mesita's fee save on Prices
+// (pricing-actions.ts, admin-pricing-save). The voucher catalog read and the
+// preview order save left with their cards (MESITA-7334).
 
 import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
 import { ticketStatus, voucherTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
-import {
-  readDefaults,
-  readPriceConfig,
-  readPriceLimits,
-  type CashbackDefaults,
-  type VoucherPriceConfig,
-  type VoucherPriceLimits,
-  type VoucherSize,
-} from "./package-rules";
-
-export type VoucherPriceRow = {
-  key: string;
-  kind: "open" | "earned";
-  bonus_bps: number;
-  /** When the paid part is spendable; 0 = at once. */
-  available_after_sec: number;
-  /** When the bonus lands (MESITA-5145: 3 hours); absent from an older build. */
-  bonus_after_sec?: number;
-  on_sale: boolean;
-  prices: Record<string, { price_cents: number; credit_cents: number }>;
-};
-
-export type CurrencyRow = { code: string; country: string; small: number; big: number; selling: boolean };
-
-export type { CashbackDefaults } from "./package-rules";
-
-/** MESITA-5409: Mesita's voucher fee today and the range new credit lines disclose. */
-type FeeRange = { min_bps: number; max_bps: number; fee_bps: number };
-
-export type VoucherPrices = {
-  currencies: string[];
-  fee_bps: number;
-  /** Null from an Edge Function before MESITA-5409: the card stays read-only. */
-  fee_range: FeeRange | null;
-  vouchers: VoucherPriceRow[];
-  currency_list: CurrencyRow[];
-  unsupported: { region: string; why: string }[];
-  /** Null when the server couldn't read them. */
-  cashback_defaults: CashbackDefaults | null;
-  /** MESITA-5158: the Prepay preview's order; null when the server sent
-   *  none (an older build), so the card stays read-only. */
-  preview_order: string[] | null;
-  /** MESITA-5586: the stored base per currency and the four stored
-   *  multipliers; null when the server sent none (an older build, or the
-   *  read failed), so the prices card stays read-only. */
-  price_config: VoucherPriceConfig | null;
-  /** MESITA-5634: the stored prices' stamp, sent back with a price save so a
-   *  page never saves over prices it has not shown; null when the server sent
-   *  none (an older build, or the read failed). */
-  price_stamp: string | null;
-  /** MESITA-5586: the save's ranges and Stripe's cap; null from an older build. */
-  price_limits: VoucherPriceLimits | null;
-  /** MESITA-6016: the stored bonuses' stamp and the stored fee's, sent back
-   *  with a save of each so a page never saves over numbers it has not shown;
-   *  null when the server sent none (an older build, or the read failed). */
-  package_stamp: string | null;
-  fee_stamp: string | null;
-};
-
-/** What a save says when the page read no stamp (a load from before the
- *  server sent one): it cannot prove it shows the stored numbers (MESITA-6016). */
-
-/** A non-empty string stamp, else null. */
-const stampOf = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
-
-/** The four voucher keys, the preview order's only members (MESITA-5158). */
-const PREVIEW_KEYS = ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"];
-/** A permutation of the four keys, else null. */
-function previewOrderOf(v: unknown): string[] | null {
-  if (!Array.isArray(v) || v.length !== PREVIEW_KEYS.length) return null;
-  if (!v.every((k) => typeof k === "string" && PREVIEW_KEYS.includes(k))) return null;
-  return new Set(v).size === PREVIEW_KEYS.length ? (v as string[]) : null;
-}
-
-export async function getVoucherPrices(): Promise<ActionResult<VoucherPrices>> {
-  const r = await efInvoke<VoucherPrices>("admin-voucher-prices-get", {});
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, currencies: r.data.currencies ?? [], fee_bps: r.data.fee_bps ?? 0, fee_range: r.data.fee_range ?? null, vouchers: r.data.vouchers ?? [], currency_list: r.data.currency_list ?? [], unsupported: r.data.unsupported ?? [], cashback_defaults: readDefaults(r.data.cashback_defaults), preview_order: previewOrderOf(r.data.preview_order), price_config: readPriceConfig(r.data.price_config), price_stamp: stampOf(r.data.price_stamp), price_limits: readPriceLimits(r.data.price_limits), package_stamp: stampOf(r.data.package_stamp), fee_stamp: stampOf(r.data.fee_stamp) };
-}
+import type { VoucherSize } from "./package-rules";
 
 /** MESITA-5145: the Pay Bill offer's last 30 days (admin-bill-offer-stats-get).
  *  "Shown" counts distinct bills; "bought" counts paid purchases with

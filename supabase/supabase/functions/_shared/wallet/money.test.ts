@@ -2,7 +2,7 @@
 // down. Money, so pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bps, MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, voucherPriceRuleBroken, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
+import { bps, MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
 
 Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(999_99, 500), 4999);
@@ -196,7 +196,6 @@ Deno.test("the stored configuration reads back as stored; no row is the code's b
   assertEquals(voucherPriceConfigFrom(stored), stored);
   // A currency the code does not sell is never answered.
   assertEquals(voucherPriceConfigFrom({ voucher_base_cents: { mxn: 15000, eur: 500 } }).voucher_base_cents, { mxn: 15000, usd: 1000, cad: 1000 });
-  assertEquals(voucherPriceRuleBroken(SEED_CONFIG), null);
 });
 
 Deno.test("the cap is Stripe's 99,999,999 and the migration's CHECK holds the same number (MESITA-5586)", async () => {
@@ -207,24 +206,6 @@ Deno.test("the cap is Stripe's 99,999,999 and the migration's CHECK holds the sa
   assertEquals(/<= (\d+)\s+end\s+\);/.exec(sql)?.[1], String(VOUCHER_PRICE_MAX_CENTS));
   // The CHECK takes the largest base of exactly the selling currencies.
   for (const r of VOUCHER_CURRENCY_LIST) assertEquals(sql.includes(`(voucher_base_cents ->> '${r.code.toLowerCase()}')::numeric`), true, r.code);
-});
-
-Deno.test("the rule: a price at the limit passes, one centavo more names the voucher and the currency (MESITA-5586)", () => {
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 729_927, usd: 500, cad: 500 }, big_price_mult: 137 }), null);
-  assertEquals(
-    voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 729_928, usd: 500, cad: 500 }, big_price_mult: 137 }),
-    "Big in MXN would cost MX$1,000,001.36: a price must be at most MX$999,999.99, the most Stripe charges.",
-  );
-  assertEquals(
-    voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 10000, usd: 500, cad: 200_000 }, welcome_price_mult: 1000 }),
-    "Welcome in CAD would cost CA$2,000,000: a price must be at most CA$999,999.99, the most Stripe charges.",
-  );
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, small_price_mult: 11 }), "Small's multiplier must be at most Medium's.");
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, medium_price_mult: 101 }), "Medium's multiplier must be at most Big's.");
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, big_price_mult: 1001 }), "Big's multiplier must be a whole number between 1 and 1000.");
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 99, usd: 500, cad: 500 } }), "The MXN base price must be between MX$1 and MX$10,000.");
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 10000, usd: 500 } }), "The CAD base price must be a whole number of cents.");
-  assertEquals(voucherPriceRuleBroken({ ...SEED_CONFIG, voucher_base_cents: { mxn: 10000, usd: 500, cad: 500, eur: 500 } }), "EUR does not sell vouchers.");
 });
 
 Deno.test("the reader: a stored price above the limit is never the price; that voucher reads the code's, the rest stay stored (MESITA-5586)", () => {

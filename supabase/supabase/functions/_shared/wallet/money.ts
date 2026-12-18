@@ -198,13 +198,6 @@ export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; sm
   { code: "CAD", country: "Canada", small: 10 },
 ];
 
-/** Where vouchers and cards are not offered, and why (Admin › Payments). */
-export const UNSUPPORTED_COUNTRIES: readonly { region: string; why: string }[] = [
-  { region: "Euro countries, United Kingdom", why: "Not yet: VAT and platform-reporting work first" },
-  { region: "Japan", why: "Not yet: consumption-tax work first" },
-  { region: "Brazil", why: "Stripe's Managed Risk doesn't cover it" },
-  { region: "Colombia, Chile, Peru, the rest of Latin America", why: "Stripe opens no accounts there" },
-];
 for (const r of VOUCHER_CURRENCY_LIST) {
   const s = r.small * 100;
   VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = Object.fromEntries(
@@ -267,8 +260,7 @@ export type VoucherPriceRow = {
 
 /** The price configuration as numbers (MESITA-5586): the base per selling
  *  currency (lower case, centavos) and the four multipliers, in the row's own
- *  column names, so what admin-voucher-prices-get answers is what
- *  admin-cashback-defaults-save takes. */
+ *  column names. */
 export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<VoucherPriceMultField, number>;
 
 const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
@@ -294,44 +286,6 @@ export function voucherPriceConfigFrom(row: VoucherPriceRow | null | undefined):
     out[VOUCHER_PRICE_MULT_FIELDS[k]] = isWholePositive(m) && m <= VOUCHER_PRICE_MULT_MAX ? m : VOUCHER_SIZES[k].multiplier;
   }
   return out;
-}
-
-/** The price rules on a whole configuration, or the first one broken in a
- *  sentence Admin shows as is (MESITA-5586). Pure; TWIN of the four CHECKs on
- *  public.cashback_defaults: the base names exactly the selling currencies,
- *  each a whole 1.00 to 10,000.00; each multiplier a whole 1 to 1000; Small ≤
- *  Medium ≤ Big; and no base × multiplier above VOUCHER_PRICE_MAX_CENTS. */
-export function voucherPriceRuleBroken(c: VoucherPriceConfig): string | null {
-  const selling = VOUCHER_CURRENCY_LIST.map((r) => r.code.toLowerCase());
-  const bases = c.voucher_base_cents;
-  if (!bases || typeof bases !== "object" || Array.isArray(bases)) return "The base price must name each selling currency.";
-  for (const cur of Object.keys(bases)) {
-    if (!selling.includes(cur)) return `${cur.toUpperCase()} does not sell vouchers.`;
-  }
-  for (const cur of selling) {
-    const b = bases[cur];
-    if (typeof b !== "number" || !Number.isInteger(b)) return `The ${cur.toUpperCase()} base price must be a whole number of cents.`;
-    if (b < VOUCHER_BASE_MIN_CENTS || b > VOUCHER_BASE_MAX_CENTS) {
-      return `The ${cur.toUpperCase()} base price must be between ${moneyLabel(VOUCHER_BASE_MIN_CENTS, cur)} and ${moneyLabel(VOUCHER_BASE_MAX_CENTS, cur)}.`;
-    }
-  }
-  for (const k of VOUCHER_KEYS) {
-    const m = c[VOUCHER_PRICE_MULT_FIELDS[k]];
-    if (typeof m !== "number" || !Number.isInteger(m) || m < 1 || m > VOUCHER_PRICE_MULT_MAX) {
-      return `${SIZE_NAME[VOUCHER_SIZES[k].size]}'s multiplier must be a whole number between 1 and ${VOUCHER_PRICE_MULT_MAX}.`;
-    }
-  }
-  if (c.small_price_mult > c.medium_price_mult) return "Small's multiplier must be at most Medium's.";
-  if (c.medium_price_mult > c.big_price_mult) return "Medium's multiplier must be at most Big's.";
-  for (const cur of selling) {
-    for (const k of VOUCHER_KEYS) {
-      const price = bases[cur] * c[VOUCHER_PRICE_MULT_FIELDS[k]];
-      if (price > VOUCHER_PRICE_MAX_CENTS) {
-        return `${SIZE_NAME[VOUCHER_SIZES[k].size]} in ${cur.toUpperCase()} would cost ${moneyLabel(price, cur)}: a price must be at most ${moneyLabel(VOUCHER_PRICE_MAX_CENTS, cur)}, the most Stripe charges.`;
-      }
-    }
-  }
-  return null;
 }
 
 /** The live price table from the package row (MESITA-5551): for every
