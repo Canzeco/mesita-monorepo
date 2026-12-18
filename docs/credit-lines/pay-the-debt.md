@@ -56,7 +56,7 @@ Every payment is one row of `commerce_debt_payments`. Four things ask Stripe abo
 
 ## A bank transfer
 
-A place can pay outside Stripe. A super admin who saw the money in Mesita's bank account presses **Record a transfer** on Admin › Revisions › Commerce › All places, and types the amount that arrived, the transfer's reference and a note.
+A place can pay outside Stripe. A super admin who saw the money in Mesita's bank account presses **Record a transfer** on Admin › Revisions › Activations › All places, and types the amount that arrived, the transfer's reference and a note.
 
 `admin-commerce-debt-transfer` takes `{ place_id, commerce_account_id, amount_cents, reference, note }`. The amount must be exactly the debt plus any late charge; there is no card fee. The account is Settled at once, because a person saw the money. There is no undo. The same reference sent twice is recorded once. An open Checkout is ended first; if it was paid meanwhile, the transfer is refused.
 

@@ -1,6 +1,6 @@
 "use client";
 
-// Revisions › Commerce › Closures (MESITA-7097):
+// Revisions › Activations › Closures (MESITA-7097):
 //
 //   Places to check  guests reported them closed, or Google calls them
 //                    closed. Staff look, then Close place or Still open.

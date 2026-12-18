@@ -12,9 +12,9 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 
 - Multiple Places (`/manage-multiple`): find places on Google or Mesita and create, refresh, show, hide or archive them in bulk. [Places](places.md)
 - Single Place (`/manage-single`): find one place by name or Google Place ID, then create, enrich or open it. [Places](places.md)
-- Consumers (`/consumers`): every guest account. [Commerce and People](credit-lines-and-people.md)
-- Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Commerce and People](credit-lines-and-people.md)
-- Managers (`/managers`): everyone who runs a place on Mesita Business. [Commerce and People](credit-lines-and-people.md)
+- Consumers (`/consumers`): every guest account. [Activations and People](credit-lines-and-people.md)
+- Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Activations and People](credit-lines-and-people.md)
+- Managers (`/managers`): everyone who runs a place on Mesita Business. [Activations and People](credit-lines-and-people.md)
 - Admins (`/admin-config`): who may use this console. [Access and navigation](access-and-navigation.md)
 
 **Settings**
@@ -31,8 +31,8 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 
 **Revisions**
 
-- Verifications (`/verifications`): people waiting to be confirmed as running a place. [Commerce and People](credit-lines-and-people.md)
-- Commerce (`/credit-lines`; the row read Credit Lines until MESITA-7364): approve, reject, end or grant credit lines; switch a place's sales off; close a place. [Commerce and People](credit-lines-and-people.md)
+- Verifications (`/verifications`): people waiting to be confirmed as running a place. [Activations and People](credit-lines-and-people.md)
+- Commerce (`/credit-lines`; the row read Credit Lines until MESITA-7364): approve, reject, end or grant credit lines; switch a place's sales off; close a place. [Activations and People](credit-lines-and-people.md)
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
 
 **Activity**
