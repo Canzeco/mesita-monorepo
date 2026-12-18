@@ -286,9 +286,6 @@ const ONE_WRITER: Record<string, string> = {
   place_media_assets: "_shared/places/store-place-images.ts",
   consumer_stripe_customers: "_shared/premier/boost-writes.ts",
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
-  // MESITA-6461 reserved it, MESITA-6462's doors write it first: the doors,
-  // the webhook handlers (C8) and admin-premier-ops (C10) all go through it.
-  premier_subscriptions: "_shared/premier/premier-subscriptions.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
   consumer_push_sends: "_shared/notifications/push.ts",
   reservations: "_shared/reservations/reservation-doc.ts",

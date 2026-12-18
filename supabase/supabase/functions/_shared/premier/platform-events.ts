@@ -44,25 +44,6 @@
 //       balance transaction, which exists only once the fee does: the
 //       purchase rows store it now (stripe-fee.ts recordStripeFee), not
 //       when an admin first opens the ticket. Same universe, same 4xx rule.
-//   premier_subscription  (MESITA-6463, subscription-events.ts; the refund
-//       and dispute ends, subscription-endings.ts)
-//       Premier as a yearly subscription: checkout.session.completed /
-//       expired, customer.subscription.updated / deleted, invoice.paid /
-//       payment_failed rewrite the premier_subscriptions row from Stripe
-//       (premier_subscription_sync); charge.refunded reaching the Premier line
-//       and charge.dispute.created end it now. A subscription invoice's charge
-//       carries no metadata: a charge no ledger here knows is resolved
-//       PaymentIntent → invoice_payments → invoice → subscription.
-//       A 200 that is not a clean success (metadata_mismatch, unknown_row,
-//       refunded_duplicate, …) is stored as the event row's error_code and
-//       error_detail (ids only).
-//   place_create with a subscription  (MESITA-6466)
-//       an add that bought Premier as a yearly subscription is paid on a
-//       subscription invoice: its session is place_create (the add's row),
-//       its subscription premier_subscription. A refund or a dispute of that
-//       charge stamps the add's row AND runs the Premier rule above, so a
-//       refund of the add's own part keeps Premier and a full one (or a
-//       dispute) ends it.
 //   the replay guard  (platform-event-once.ts)  stripe_platform_events: the
 //       event id is inserted
 //       before the work and marked processed after it; a duplicate id whose
@@ -89,10 +70,8 @@ import { type EventAnswer, isConnectEvent } from "../wallet/connect-event-shape.
 import { errorMessage } from "../core/errors.ts";
 import { verifyStripeSignature } from "../wallet/connect-event-signature.ts";
 import { advanceForPoll } from "../places/place-create-payment.ts";
-import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
-import { premierInvoiceEvent, premierSessionEvent, premierSubscriptionEvent } from "./subscription-events.ts";
 import { settleRefillPurchase } from "./premier-purchase.ts";
-import { failed, ignored, type PlatformDeps, type PlatformEvent, subDeps } from "./platform-event-deps.ts";
+import { failed, ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
 import { oncePerPlatformEvent } from "./platform-event-once.ts";
 import { metadataOf, targetOfSession } from "./platform-event-target.ts";
 import { applicationFeeCreated, applicationFeeRefunded } from "./platform-fee-events.ts";
@@ -143,10 +122,6 @@ const HANDLERS: Record<string, Handler> = {
   "charge.dispute.closed": disputeClosed,
   "application_fee.refunded": applicationFeeRefunded,
   "application_fee.created": applicationFeeCreated,
-  "customer.subscription.updated": subscriptionEvent,
-  "customer.subscription.deleted": subscriptionEvent,
-  "invoice.paid": invoiceEvent,
-  "invoice.payment_failed": invoiceEvent,
 };
 
 /** The events of the payments universe: compared with deps.payments, not
@@ -190,9 +165,6 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
 
 async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const session = event.data?.object ?? {};
-  if (metadataOf(session).mesita_kind === PREMIER_SUBSCRIPTION_KIND) {
-    return await premierSessionEvent(subDeps(deps), event.id, event.type, session);
-  }
   const target = await targetOfSession(deps, metadataOf(session));
   if (!target) {
     console.log("[platform-events] not_mesita", tag);
@@ -223,20 +195,4 @@ async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: strin
   const status = await settleRefillPurchase(deps.admin, deps.stripe, purchase, deps.nowMs);
   if (saysPaid && status === "open") return failed(event, "still_open", `premier_refill purchase ${purchase.id} is still open`);
   return { status: 200, body: { ok: true, kind: target.kind, purchase_id: purchase.id, outcome: status } };
-}
-
-// ── customer.subscription.* · invoice.paid · invoice.payment_failed ────────
-
-async function subscriptionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
-  const answer = await premierSubscriptionEvent(subDeps(deps), event.id, event.data?.object ?? {});
-  if (answer) return answer;
-  console.log("[platform-events] not_mesita", tag);
-  return ignored("not_mesita");
-}
-
-async function invoiceEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
-  const answer = await premierInvoiceEvent(subDeps(deps), event.id, event.data?.object ?? {});
-  if (answer) return answer;
-  console.log("[platform-events] not_mesita", tag);
-  return ignored("not_mesita");
 }

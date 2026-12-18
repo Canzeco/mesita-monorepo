@@ -16,8 +16,7 @@ The push's title is the place's name ("Mesita" when there is none) and its body 
 | `bill_paid` | Guest | A bill was paid. `pay_bill_pay`, the one door that sets a bill paid, writes it once per bill (`_shared/bills/bill-paid-push.ts`) | `bill_payment_completed` · "{amount} paid." |
 | `ticket_ended` | Guest | A pay ticket ended unpaid (the waiter or the timer ended it, or one side left), once per bill (`tellGuest` in `_shared/bills/pay-bill-end.ts`) | No push |
 | `premier_renewal` | Whoever controls the renewal | Nothing writes it any more: its daily cron was deleted with the subscription path (MESITA-7310). Old rows still open Me › Plan | `premier_renewal_reminder` · "Your Premier {tier} renews on {date} for {amount}." |
-| `premier_renewal_failed` · `premier_ended` | The payer | A renewal payment failed (once per invoice), or Stripe's retries ran out (`_shared/premier/subscription-notices.ts`) | `premier_billing` · renewal failed / Premier ended |
-| `premier_take_over` | The place's owner | A guest's Premier on the owner's place ended and the owner scheduled no take-over | `premier_billing` · "Subscribe to keep it Premier." |
+| `premier_renewal_failed` · `premier_ended` · `premier_take_over` | The payer, or the place's owner | Nothing writes them any more: the subscription path that did was deleted (MESITA-7314). Old rows still show in Me › Notifications | `premier_billing` |
 | `credit_locked` | Each guest with credit at the place | The place's Commerce account ended. `commerce_account_terminate` writes it in the end's own transaction, once per guest, with the amount locked (`_shared/business/commerce-notices.ts`) | `commerce_ended` · "Your credit is locked. Mesita pays you when the restaurant pays Mesita." |
 | `refund_funded` | Each guest with a [Refund](../tickets/refund.md) there | The restaurant paid its debt. A trigger on `commerce_accounts` writes it, once per refund; pushed by `_shared/refunds/refund-notices.ts` | `guest_payouts` · "The restaurant paid. Open your Refund to see what's next." |
 | `refund_not_recovered` | Each guest with a Refund there that was not sent | Staff said the money [could not be recovered](../credit-lines/collection.md#when-the-money-cannot-be-recovered). A trigger on `commerce_accounts` writes it, once per refund | `guest_payouts` · "We couldn't recover your money from the restaurant, so we can't pay this Refund. We're sorry." |
@@ -45,7 +44,7 @@ None to a guest (Pato, 2026-12-17, MESITA-7235). A reservation's news comes as t
 
 - **Live:** a team invite. When the owner adds a member, the invited Google address gets one email with a link to `business.mesita.ai/join/<invite id>`, in a language picked from the place's currency, one per invite or Resend (`_shared/business/invite-email.ts`, [Invites](../managers/invites.md)).
 - **Live:** after an admin approves or rejects a credit line, the owner gets one email at the address on the request (`_shared/admin/credit-line-notify.ts`), in a language picked from the line's currency, one per decision ([Credit lines](../credit-lines/README.md)).
-- **Waiting:** when a Premier renewal fails and the place's owner is not the payer, a row goes to `premier_owner_emails`, an outbox. Nothing drains it yet, so those rows wait with `emailed_at` null.
+- **Retired:** `premier_owner_emails` was the outbox for a failed Premier renewal on a place the payer does not own. Nothing writes or drains it since MESITA-7314; the table leaves with the subscription schema (MESITA-7304).
 - Stripe sends its own receipts and renewal emails to its customer, the payer.
 
 ## Text messages

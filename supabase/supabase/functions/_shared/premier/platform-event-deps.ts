@@ -5,9 +5,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { ConnectEvent, EventAnswer } from "../wallet/connect-event-shape.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import type { PlaceCreateDb, PlaceDeps } from "../places/place-create-row.ts";
-import { subscriptionEventStore, type SubscriptionEventStore } from "./premier-subscriptions.ts";
-import { premierNoticeSender, type PremierNoticeSender, premierTakeOverSender, type PremierTakeOverSender } from "./subscription-notices.ts";
-import type { SubDeps } from "./subscription-apply.ts";
 
 /** A Stripe event; the same envelope on either account. */
 export type PlatformEvent = ConnectEvent;
@@ -27,27 +24,7 @@ export type PlatformDeps = {
    *  where a voucher charge's ApplicationFee lives (MESITA-5839). null or
    *  absent: that key is not set, and a payments event answers 503. */
   payments?: { stripe: StripeCall; livemode: boolean } | null;
-  /** premier_subscriptions' event store (MESITA-6463); absent, the real one
-   *  on `admin`. */
-  subs?: SubscriptionEventStore;
-  /** Who is told of a failed Premier renewal (MESITA-6472); absent, the real
-   *  sender on `admin`. */
-  notices?: PremierNoticeSender;
-  /** Who is offered a guest's ended Premier (MESITA-6479); absent, the real
-   *  sender on `admin`. */
-  takeOver?: PremierTakeOverSender;
 };
-
-export function subDeps(deps: PlatformDeps): SubDeps {
-  return {
-    subs: deps.subs ?? subscriptionEventStore(deps.admin),
-    stripe: deps.stripe,
-    livemode: deps.livemode,
-    nowMs: deps.nowMs,
-    notices: deps.notices ?? premierNoticeSender(deps.admin),
-    takeOver: deps.takeOver ?? premierTakeOverSender(deps.admin),
-  };
-}
 
 export function ignored(reason: string): EventAnswer {
   return { status: 200, body: { ok: true, ignored: reason } };

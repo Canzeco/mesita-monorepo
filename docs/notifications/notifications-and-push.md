@@ -34,7 +34,7 @@ The `data` of a push carries short words for the app (the kind, the state, a rol
 When a phone registers, the person's rows of the last 24 hours that were never pushed are offered again through the same switch and the same claim (`offerUnsentPushes`), oldest first, so they stack on the lock screen in the order they happened. Each domain says which of its rows are still news, at most five per source:
 
 - **Reservations** (`_shared/reservations/push.ts`): the newest row of each reservation, skipping a table that no longer stands (its time passed, it was cancelled, or it cannot be read), except the news that the place cancelled a table still to come. A counter-offer or proposed change is pushed only while the guest still owes the answer.
-- **Credits, paid bills, Premier reminders and notices** each offer their own recent rows.
+- **Credits and paid bills** each offer their own recent rows.
 
 A row whose switch is off is skipped, and a row that already reached one of the person's phones is never sent again to a second phone.
 
@@ -49,5 +49,5 @@ A place's team hears about bids through `sendToMembers`, not `sendPush` ([What M
 - `_shared/notifications/push.ts`: the sender, the claim, Expo, the catch-up loop, team sends.
 - `_shared/notifications/push-text.ts`: every push sentence in `en` and `es-MX` (`PUSH_LOCALES`).
 - `_shared/notifications/policy.ts`: the switches.
-- Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/premier/subscription-notices.ts`, `_shared/wallet/bid-team-push.ts`.
+- Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/wallet/bid-team-push.ts`.
 - Tables: `consumer_notifications`, `consumer_push_tokens`, `consumer_push_sends`.
