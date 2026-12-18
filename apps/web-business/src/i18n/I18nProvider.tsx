@@ -27,6 +27,7 @@ import {
   LANGUAGE_COOKIE_MAX_AGE,
   placeProfileLocale,
 } from "./languages";
+import { showTexts, type ConsoleTexts } from "./texts";
 
 export type LanguageState = {
   /** The `business_language` flag, as the server answered. Off, the console
@@ -60,7 +61,10 @@ const ENGLISH: ConsoleLanguageAnswer = { enabled: false, language: "en", choice:
 /** The answer as one string, so a new one is noticed by value. */
 const answerKey = (a: ConsoleLanguageAnswer) => `${a.enabled}|${a.language}|${a.choice ?? ""}|${a.browser}`;
 
-export function I18nProvider({ answer, children }: { answer: ConsoleLanguageAnswer; children: ReactNode }) {
+export function I18nProvider({ answer, texts, children }: { answer: ConsoleLanguageAnswer; texts: ConsoleTexts; children: ReactNode }) {
+  // What an admin changed (MESITA-7424), before any child reads a word, on the
+  // server and in the browser alike.
+  showTexts(texts);
   const [i18n] = useState(() => createConsoleI18n(answer.language));
   const [state, setState] = useState(answer);
   const [seen, setSeen] = useState(() => answerKey(answer));
@@ -109,12 +113,12 @@ export function I18nProvider({ answer, children }: { answer: ConsoleLanguageAnsw
  *  server answer, so they start in English and then take the choice saved
  *  on this browser, which Account's row writes only while the flag is on. A
  *  browser with no saved choice stays English. */
-export function PublicI18n({ children }: { children: ReactNode }) {
+export function PublicI18n({ texts, children }: { texts: ConsoleTexts; children: ReactNode }) {
   const [answer, setAnswer] = useState(ENGLISH);
   useEffect(() => {
     const saved = choiceFromCookieHeader(document.cookie);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the cookie exists only in the browser; a static page cannot read it while rendering
     if (saved) setAnswer({ enabled: true, language: saved, choice: saved, browser: "en" });
   }, []);
-  return <I18nProvider answer={answer}>{children}</I18nProvider>;
+  return <I18nProvider answer={answer} texts={texts}>{children}</I18nProvider>;
 }

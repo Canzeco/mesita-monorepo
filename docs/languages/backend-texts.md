@@ -29,6 +29,8 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 **The guest web** (MESITA-7422) asks on its server, in `apps/web-landing/src/i18n/server-texts.ts`, and keeps the answer in memory for 30 seconds: a text saved in Admin is on the page at the first load after that. A page waits 1.5 seconds at most; a slow or failing backend shows the last answer, or the build's own words. Only the texts that differ from the build travel to the browser, with the page, so the server's page and the browser's say the same words from the first frame. Page titles read them too; the card a shared link draws stays in English, from the code.
 
+**The Business Console** (MESITA-7424; `apps/web-business/src/i18n/server-texts.ts`) does the same as the guest web with `business-texts-get`: its own words, the place screen's in the preview, and the sentences its server writes. The sign-in page stays static and is built again at most once a minute, so a change there shows a minute later, at the second load.
+
 ## The page
 
 Translation has two pages, **Consumers** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:

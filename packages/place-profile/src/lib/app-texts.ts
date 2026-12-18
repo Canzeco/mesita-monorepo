@@ -123,7 +123,7 @@ export function textsKeeper<T>(load: (signal: AbortSignal) => Promise<T>, empty:
           askAt = now() + FRESH_MS;
         },
         (error: unknown) => {
-          console.error("[texts] showing the texts it has:", error instanceof Error ? error.message : String(error));
+          console.error("[texts] showing the texts it has:", error instanceof Error ? error.message : String(error), (error as { context?: unknown } | null)?.context ?? "");
           askAt = now() + RETRY_MS;
         },
       )
