@@ -90,8 +90,6 @@ import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
 import { readSavedCode, saveCode } from "../partners/saved-code.ts";
 import { placeHadPremierPurchase } from "./first-purchase.ts";
-import { subscriptionDoorDeps } from "./subscription-checkout.ts";
-import { startPremierSubscription } from "./subscription-start.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
@@ -229,15 +227,6 @@ export async function startRefill(
 ): Promise<Response> {
   const { admin, user } = ctx;
   const userId = user?.id ?? null;
-
-  // MESITA-6462: on, Premier is a yearly Stripe subscription and the one-time
-  // packs (new, renew, upgrade) are no longer sold here. Off until the
-  // webhook handlers (MESITA-6463) land, so live sales do not change.
-  if (await flagOn(admin, "premier_subscriptions")) {
-    // A subscription needs a payer to renew and manage it: never sold with no sign-in.
-    if (!user) return json({ ok: false, code: "sign_in_needed", error: "Buy this plan in the Mesita app." });
-    return await startPremierSubscription(subscriptionDoorDeps(admin, money, (placeId) => refillSeats(admin, placeId)), user, start, door);
-  }
 
   // MESITA-5703: on, the server sells upgrades for the difference and renewals.
   const plans = await flagOn(admin, "genesis_premier_plans");
