@@ -171,7 +171,98 @@ export type PlaceProfileCatalogKey =
   | "stateOpenUntil"
   | "stateClosedUntil"
   // The skeleton's spoken line (sr-only).
-  | "loadingPlace";
+  | "loadingPlace"
+  // SHORT WORDS (MESITA-7427): buttons, titles, tabs and spoken labels, the
+  // same English word in both languages until an admin changes one.
+  | "wordShowMore"
+  | "wordNoProfilePhoto"
+  | "wordPhotoOf"
+  | "wordBack"
+  | "wordMoreOptions"
+  | "wordMesitaPremier"
+  | "wordPhoto"
+  | "wordPreviousPhoto"
+  | "wordNextPhoto"
+  | "wordLiked"
+  | "wordLike"
+  | "wordMaps"
+  | "wordContact"
+  | "wordShare"
+  | "wordClaim"
+  | "wordBooked"
+  | "wordBooking"
+  | "wordOpensCredits"
+  | "wordPaid"
+  | "wordDone"
+  | "wordLocation"
+  | "wordMapOf"
+  | "wordAskUber"
+  | "wordHours"
+  | "wordNow"
+  | "wordPhotos"
+  | "wordCancel"
+  | "wordGotIt"
+  | "wordHowItWorks"
+  | "wordClose"
+  | "wordCredits"
+  | "wordGet"
+  | "wordGetMore"
+  | "wordOffer"
+  | "wordPopularTimes"
+  | "wordDay"
+  | "wordBusiest"
+  | "wordOffers"
+  | "wordSoldOut"
+  | "wordPayingWithEndingChangeCard"
+  | "wordPayingWithEnding"
+  | "wordAboutThisPlace"
+  | "wordStarsOnGoogle"
+  | "wordNewest"
+  | "wordBest"
+  | "wordWorst"
+  | "wordLeaveAReviewOnGoogle"
+  | "wordReviews"
+  | "wordSortReviews"
+  | "wordOverview"
+  | "wordSocial"
+  | "wordMenu"
+  | "wordPlaceSections"
+  | "wordTags"
+  | "wordMesitaViews"
+  | "wordMesitaLikes"
+  | "wordStats"
+  | "wordProximity"
+  | "wordPremier"
+  | "wordTiming"
+  | "wordFinal"
+  | "wordScore"
+  | "wordPhone"
+  | "wordLinks"
+  | "wordSmallBonus"
+  | "wordSmall"
+  | "wordBigBonus"
+  | "wordBig"
+  | "wordWebsite"
+  | "wordOutOf5Stars"
+  | "wordReadMore"
+  | "wordOpenInMaps"
+  | "wordSmartMenu"
+  | "wordFromGoogle"
+  | "wordDirections"
+  | "wordBuyCredits"
+  | "wordBidCredits"
+  | "wordBuyLoading"
+  | "wordBidSpoken"
+  | "wordReserve"
+  | "wordYourTable"
+  | "wordReserveATable"
+  | "wordPctBonus"
+  | "wordPrepay"
+  | "wordBonus"
+  | "wordOffersAt"
+  | "wordPrepayUpTo"
+  | "wordProcessing"
+  | "wordTheRestaurant";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -306,6 +397,96 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     stateOpenUntil: "Open until {time}",
     stateClosedUntil: "Closed until {time}",
     loadingPlace: "Loading place",
+    // Short words (MESITA-7427).
+    wordShowMore: "Show more",
+    wordNoProfilePhoto: "No profile photo",
+    wordPhotoOf: "{name}, photo {number} of {total}",
+    wordBack: "Back",
+    wordMoreOptions: "More options",
+    wordMesitaPremier: "Mesita Premier",
+    wordPhoto: "Photo",
+    wordPreviousPhoto: "Previous photo",
+    wordNextPhoto: "Next photo",
+    wordLiked: "Liked",
+    wordLike: "Like",
+    wordMaps: "Maps",
+    wordContact: "Contact",
+    wordShare: "Share",
+    wordClaim: "Claim",
+    wordBooked: "Booked",
+    wordBooking: "Booking",
+    wordOpensCredits: "{here}. Opens Credits.",
+    wordPaid: "Paid",
+    wordDone: "Done",
+    wordLocation: "Location",
+    wordMapOf: "Map of {name}",
+    wordAskUber: "Ask Uber",
+    wordHours: "Hours",
+    wordNow: "Now",
+    wordPhotos: "Photos",
+    wordCancel: "Cancel",
+    wordGotIt: "Got it",
+    wordHowItWorks: "How it works",
+    wordClose: "Close",
+    wordCredits: "Credits",
+    wordGet: "Get {pay}",
+    wordGetMore: "Get {bonus} more",
+    wordOffer: "Offer",
+    wordPopularTimes: "Popular times",
+    wordDay: "Day",
+    wordBusiest: "Busiest",
+    wordOffers: "Offers",
+    wordSoldOut: "Sold out",
+    wordPayingWithEndingChangeCard: "Paying with {label} ending {last4}. Change card",
+    wordPayingWithEnding: "Paying with {label} ending {last4}",
+    wordAboutThisPlace: "About this place",
+    wordStarsOnGoogle: "stars on Google",
+    wordNewest: "Newest",
+    wordBest: "Best",
+    wordWorst: "Worst",
+    wordLeaveAReviewOnGoogle: "Leave a review on Google",
+    wordReviews: "Reviews",
+    wordSortReviews: "Sort reviews",
+    wordOverview: "Overview",
+    wordSocial: "Social",
+    wordMenu: "Menu",
+    wordPlaceSections: "Place sections",
+    wordTags: "Tags",
+    wordMesitaViews: "Mesita Views",
+    wordMesitaLikes: "Mesita Likes",
+    wordStats: "Stats",
+    wordProximity: "Proximity",
+    wordPremier: "Premier",
+    wordTiming: "Timing",
+    wordFinal: "Final",
+    wordScore: "Score",
+    wordPhone: "Phone",
+    wordLinks: "Links",
+    wordSmallBonus: "Small Bonus",
+    wordSmall: "Small",
+    wordBigBonus: "Big Bonus",
+    wordBig: "Big",
+    wordWebsite: "Website",
+    wordOutOf5Stars: "{rating} out of 5 stars",
+    wordReadMore: "Read more",
+    wordOpenInMaps: "Open {place} in Google Maps",
+    wordSmartMenu: "Smart Menu",
+    wordFromGoogle: "From Google",
+    wordDirections: "Directions in Google Maps",
+    wordBuyCredits: "Buy Credits",
+    wordBidCredits: "Bid Credits",
+    wordBuyLoading: "Buy Credits, loading",
+    wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordReserve: "Reserve",
+    wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
+    wordReserveATable: "Reserve a table",
+    wordPctBonus: "+{pct}% Bonus",
+    wordPrepay: "Prepay",
+    wordBonus: "Bonus",
+    wordOffersAt: "Offers at {place}: {offers}",
+    wordPrepayUpTo: "Prepay up to",
+    wordProcessing: "Processing",
+    wordTheRestaurant: "The restaurant",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -439,6 +620,96 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     stateOpenUntil: "Abierto hasta las {time}",
     stateClosedUntil: "Cerrado hasta las {time}",
     loadingPlace: "Cargando el lugar",
+    // Short words (MESITA-7427).
+    wordShowMore: "Show more",
+    wordNoProfilePhoto: "No profile photo",
+    wordPhotoOf: "{name}, photo {number} of {total}",
+    wordBack: "Back",
+    wordMoreOptions: "More options",
+    wordMesitaPremier: "Mesita Premier",
+    wordPhoto: "Photo",
+    wordPreviousPhoto: "Previous photo",
+    wordNextPhoto: "Next photo",
+    wordLiked: "Liked",
+    wordLike: "Like",
+    wordMaps: "Maps",
+    wordContact: "Contact",
+    wordShare: "Share",
+    wordClaim: "Claim",
+    wordBooked: "Booked",
+    wordBooking: "Booking",
+    wordOpensCredits: "{here}. Opens Credits.",
+    wordPaid: "Paid",
+    wordDone: "Done",
+    wordLocation: "Location",
+    wordMapOf: "Map of {name}",
+    wordAskUber: "Ask Uber",
+    wordHours: "Hours",
+    wordNow: "Now",
+    wordPhotos: "Photos",
+    wordCancel: "Cancelar",
+    wordGotIt: "Got it",
+    wordHowItWorks: "How it works",
+    wordClose: "Close",
+    wordCredits: "Credits",
+    wordGet: "Get {pay}",
+    wordGetMore: "Get {bonus} more",
+    wordOffer: "Offer",
+    wordPopularTimes: "Popular times",
+    wordDay: "Day",
+    wordBusiest: "Busiest",
+    wordOffers: "Offers",
+    wordSoldOut: "Sold out",
+    wordPayingWithEndingChangeCard: "Paying with {label} ending {last4}. Change card",
+    wordPayingWithEnding: "Paying with {label} ending {last4}",
+    wordAboutThisPlace: "About this place",
+    wordStarsOnGoogle: "stars on Google",
+    wordNewest: "Newest",
+    wordBest: "Best",
+    wordWorst: "Worst",
+    wordLeaveAReviewOnGoogle: "Leave a review on Google",
+    wordReviews: "Reviews",
+    wordSortReviews: "Sort reviews",
+    wordOverview: "Overview",
+    wordSocial: "Social",
+    wordMenu: "Menu",
+    wordPlaceSections: "Place sections",
+    wordTags: "Tags",
+    wordMesitaViews: "Mesita Views",
+    wordMesitaLikes: "Mesita Likes",
+    wordStats: "Stats",
+    wordProximity: "Proximity",
+    wordPremier: "Premier",
+    wordTiming: "Timing",
+    wordFinal: "Final",
+    wordScore: "Score",
+    wordPhone: "Phone",
+    wordLinks: "Links",
+    wordSmallBonus: "Small Bonus",
+    wordSmall: "Small",
+    wordBigBonus: "Big Bonus",
+    wordBig: "Big",
+    wordWebsite: "Website",
+    wordOutOf5Stars: "{rating} out of 5 stars",
+    wordReadMore: "Read more",
+    wordOpenInMaps: "Abrir {place} en Google Maps",
+    wordSmartMenu: "Smart Menu",
+    wordFromGoogle: "De Google",
+    wordDirections: "Cómo llegar en Google Maps",
+    wordBuyCredits: "Buy Credits",
+    wordBidCredits: "Bid Credits",
+    wordBuyLoading: "Buy Credits, loading",
+    wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordReserve: "Reserve",
+    wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
+    wordReserveATable: "Reservar una mesa",
+    wordPctBonus: "+{pct}% Bonus",
+    wordPrepay: "Prepay",
+    wordBonus: "Bonus",
+    wordOffersAt: "Offers at {place}: {offers}",
+    wordPrepayUpTo: "Prepay up to",
+    wordProcessing: "Processing",
+    wordTheRestaurant: "El restaurante",
   },
 };
 

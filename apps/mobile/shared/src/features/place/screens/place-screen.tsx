@@ -67,7 +67,7 @@ type Nav = {
 
 const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_WORD = { Overview: "place.tab.overview", Reviews: "place.tab.reviews", Social: "place.tab.social", Menu: "place.tab.menu" } as const;
+const TAB_WORD = { Overview: "wordOverview", Reviews: "wordReviews", Social: "wordSocial", Menu: "wordMenu" } as const;
 
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const t = useT();
@@ -185,7 +185,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             {isPremierPlace(place) ? (
               <View style={[styles.fact, styles.premierFact]}>
                 <PremierSeal size={16} color={colors.premierInk} check={colors.onInk} />
-                <Text role="chip" tone="premierInk">{t("place.premierTag")}</Text>
+                <Text role="chip" tone="premierInk">{pt("wordPremier")}</Text>
               </View>
             ) : null}
             {/* The web's facts (profile-summary.tsx): an outlined box, the
@@ -208,11 +208,11 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             <Black label={saved ? t("app.label.liked") : t("app.label.like")} icon="heart" liked={saved} onPress={() => (saved ? setDrop(true) : like())} />
             {/* The folded map, the web's (MESITA-2669): always live, the
                 directions to the place (ProfileActions.tsx, MESITA-6373). */}
-            <Black label={t("place.label.maps")} spoken={t("place.spoken.directions")} icon="map" onPress={maps} />
+            <Black label={pt("wordMaps")} spoken={pt("wordDirections")} icon="map" onPress={maps} />
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label={t("app.label.contact")} icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
-            <Black label={t("place.label.share")} icon="share-2" onPress={share} />
-            <Black label={t("place.label.claim")} icon="store" onPress={() => setMoreOpen(claimable)} />
+            <Black label={pt("wordShare")} icon="share-2" onPress={share} />
+            <Black label={pt("wordClaim")} icon="store" onPress={() => setMoreOpen(claimable)} />
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -228,7 +228,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
           <View style={styles.tabs}>
             {TABS.map((name) => (
               <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }} onPress={() => setTab(name)} style={styles.tab}>
-                <Text role={tab === name ? "chipBold" : "chip"} tone={tab === name ? "tabActive" : "muted"} style={styles.tabLabel}>{t(TAB_WORD[name])}</Text>
+                <Text role={tab === name ? "chipBold" : "chip"} tone={tab === name ? "tabActive" : "muted"} style={styles.tabLabel}>{pt(TAB_WORD[name])}</Text>
                 {tab === name ? <View style={styles.tabLine} /> : null}
               </Pressable>
             ))}
@@ -291,7 +291,6 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
  *  inert with Overview selected, then Overview's cards: Photos,
  *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {
-  const t = useT();
   const pt = usePlaceT();
   return (
     <View style={styles.screen}>
@@ -331,7 +330,7 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
           <View style={styles.tabs}>
             {TABS.map((name) => (
               <View key={name} accessibilityState={{ disabled: true }} style={styles.tab}>
-                <Text role={name === "Overview" ? "chipBold" : "chip"} tone={name === "Overview" ? "tabActive" : "muted"} style={styles.tabLabel}>{t(TAB_WORD[name])}</Text>
+                <Text role={name === "Overview" ? "chipBold" : "chip"} tone={name === "Overview" ? "tabActive" : "muted"} style={styles.tabLabel}>{pt(TAB_WORD[name])}</Text>
                 {name === "Overview" ? <View style={styles.tabLine} /> : null}
               </View>
             ))}
@@ -390,11 +389,12 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
  *  Report opens its own page (MESITA-7392), Cancel closes. */
 function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: () => void; onReport: () => void }) {
   const t = useT();
+  const pt = usePlaceT();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
       <View style={styles.sheetScrim}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.cancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" accessibilityLabel={pt("wordCancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheetCard}>
           <Pressable
             accessibilityRole="link"
@@ -451,7 +451,7 @@ function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: bool
             <Icon name="chevron-right" size={18} color={colors.muted} />
           </Pressable>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
-            <Text role="strong" tone="onInk">{t("place.claim.cancel")}</Text>
+            <Text role="strong" tone="onInk">{pt("wordCancel")}</Text>
           </Pressable>
         </View>
       </View>

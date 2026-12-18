@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
-import { useT } from "@/lib/i18n/useT";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { TEN_MIN, useTenMinuteClock } from "@/lib/ten-minute-clock";
 import { colors, pressedSoft, radius, space, tileHeight } from "@/theme";
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
@@ -47,7 +47,8 @@ export function OfferRow({
   const t = useT();
   const pt = usePlaceT();
   const clock = useTenMinuteClock();
-  const row = mesitaRowState(place, loading);
+  const locale = useLocale();
+  const row = mesitaRowState(place, loading, locale);
   const times = useMemo<OfferSlide[]>(
     () =>
       row.reserve.works
@@ -117,7 +118,7 @@ export function OfferRow({
                 ? t("place.spoken.yourTable", { state: table.label, when: table.when })
                 : times.length > 0
                   ? t("place.spoken.reserveFrom", { count: times.length, day: times[0].lead, time: times[0].pill })
-                  : t("place.spoken.reserve")
+                  : pt("wordReserveATable")
             }
             onPress={onReserve}
             style={({ pressed }) => [styles.button, styles.reserveButton, pressed && pressedSoft]}
@@ -131,7 +132,7 @@ export function OfferRow({
         {offersLive ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={row.offers.loading ? t("place.spoken.offersLoading") : offersLabel(place.name, row.offers.slides)}
+            accessibilityLabel={row.offers.loading ? t("place.spoken.offersLoading") : offersLabel(place.name, row.offers.slides, locale)}
             onPress={row.offers.works ? onOffers : undefined}
             style={({ pressed }) => [styles.button, styles.buyButton, pressed && pressedSoft]}
           >
@@ -148,12 +149,12 @@ export function OfferRow({
         {bidLive ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("place.label.bidCreditsNameAnAmountAnd")}
+            accessibilityLabel={pt("wordBidSpoken")}
             onPress={onBid}
             style={({ pressed }) => [styles.button, styles.bidButton, pressed && pressedSoft]}
           >
             <Icon strokeWidth={2.25} name="hand-coins" size={18} color={colors.onBid} />
-            <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>{t("place.label.bidCredits")}</Text>
+            <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>{pt("wordBidCredits")}</Text>
           </Pressable>
         ) : null}
       </View>

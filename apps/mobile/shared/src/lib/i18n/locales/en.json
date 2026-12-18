@@ -1913,7 +1913,6 @@
   },
   "place": {
     "popular": {
-      "fromGoogle": "From Google",
       "busiest": "Busiest {{range}}"
     },
     "social": {
@@ -1926,7 +1925,6 @@
       "more": "One more",
       "onePerGuest": "Only one per guest"
     },
-    "mapsLabel": "Open {{place}} in Google Maps",
     "creditsLabel": "{{amount}}. Opens Credits.",
     "menu": {
       "none": "No menu yet",
@@ -1956,7 +1954,6 @@
       "checked": "We check every report before anything changes."
     },
     "spoken": {
-      "reserve": "Reserve a table",
       "offersLoading": "Offers, loading",
       "open": "Open {{place}}",
       "favorite": "Add {{place}} to favorites",
@@ -1965,7 +1962,6 @@
       "wordsAt": "{{words}} at {{place}}",
       "yourTable": "Your table here: {{state}}, {{when}}. Opens its ticket.",
       "tableAt": "{{label}} at {{place}}, {{when}}. Opens its ticket.",
-      "directions": "Directions in Google Maps",
       "reserveFrom_one": "Reserve a table: {{count}} time, from {{day}} {{time}}",
       "reserveFrom_other": "Reserve a table: {{count}} times, from {{day}} {{time}}"
     },
@@ -1983,8 +1979,7 @@
       "title": "Claim this business",
       "sub": "Is this place yours? Manage it, or report who has it",
       "upgrade": "Upgrade this place",
-      "upgradeSub": "Promote it with Mesita Premier",
-      "cancel": "Cancel"
+      "upgradeSub": "Promote it with Mesita Premier"
     },
     "stat": {
       "reviews": "{{value}} {{channel}} reviews",
@@ -1994,70 +1989,27 @@
       "noCount": "no count yet",
       "noReviews": "no reviews yet"
     },
-    "premierTag": "Premier",
     "cardOffer": "Discounts",
     "label": {
       "guest": "Guest",
       "image": "Image",
-      "smartMenu": "Smart Menu",
       "openExternally": "Open externally",
       "viewMenu": "View menu",
       "openFull": "Open full",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "bidCreditsNameAnAmountAnd": "Bid Credits: name an amount and let places compete with a bonus",
-      "bidCredits": "Bid Credits",
-      "get": "Get {{pay}}",
-      "getMore": "Get {{bonus}} more",
-      "howItWorks": "How it works",
       "welcomeBonus": "Welcome Bonus",
-      "smallBonus": "Small Bonus",
       "mediumBonus": "Medium Bonus",
-      "bigBonus": "Big Bonus",
       "welcome": "Welcome",
-      "small": "Small",
       "medium": "Medium",
-      "big": "Big",
-      "soldOut": "Sold out",
-      "photos": "Photos",
-      "previousPhoto": "Previous photo",
-      "nextPhoto": "Next photo",
       "presentation": "Presentation",
-      "showMore": "Show more",
       "destination": "Destination",
-      "location": "Location",
-      "askUber": "Ask Uber",
-      "now": "Now",
-      "hours": "Hours",
-      "popularTimes": "Popular times",
-      "mesitaViews": "Mesita Views",
-      "mesitaLikes": "Mesita Likes",
-      "stats": "Stats",
-      "proximity": "Proximity",
-      "premier": "Premier",
-      "timing": "Timing",
-      "final": "Final",
-      "score": "Score",
-      "tags": "Tags",
-      "website": "Website",
-      "links": "Links",
       "visitWebsite": "Visit website",
       "call": "Call",
       "notNow": "Not now",
       "openGoogleMaps": "Open Google Maps",
-      "maps": "Maps",
-      "share": "Share",
-      "claim": "Claim",
-      "newest": "Newest",
-      "best": "Best",
-      "worst": "Worst",
-      "sortReviews": "Sort reviews",
-      "outOf5Stars": "{{rating}} out of 5 stars",
-      "readMore": "Read more",
-      "leaveAReviewOnGoogle": "Leave a review on Google",
       "loading": "Loading…",
       "place": "Place",
-      "offers": "Offers",
       "upgrade": "Upgrade",
       "report": "Report",
       "addAPlace": "Add a place",
@@ -2065,12 +2017,6 @@
       "upgradeYourPlace": "Upgrade your place",
       "likedThisPlace": "liked this place",
       "viewedThisPlace": "viewed this place"
-    },
-    "tab": {
-      "overview": "Overview",
-      "reviews": "Reviews",
-      "social": "Social",
-      "menu": "Menu"
     }
   },
   "signIn": {

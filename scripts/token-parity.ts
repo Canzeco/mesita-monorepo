@@ -302,6 +302,9 @@ function wordDifferences(i: Inputs): Difference[] {
   const web = names(i.web);
   const phone = names(i.phone);
   for (const k of keys) {
+    // A short word (`word…`: a button, a title) may be on one side only: the
+    // two draw different controls. Its sentence twin below still counts.
+    if (/^word[A-Z]/.test(k)) continue;
     if (web.has(k) && !phone.has(k)) out.push({ id: `word:web-only:${k}`, line: `words: the web reads the catalog's "${k}"; the phone never does` });
     if (phone.has(k) && !web.has(k)) out.push({ id: `word:phone-only:${k}`, line: `words: the phone reads the catalog's "${k}"; the web never does` });
   }

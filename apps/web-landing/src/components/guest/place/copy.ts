@@ -12,5 +12,5 @@ export type PlaceCopy = (key: PlaceCopyKey, values?: Readonly<Record<string, str
 /** The place screens' words in the visitor's language. */
 export function usePlaceCopy(): PlaceCopy {
   const t = useT();
-  return (key, values) => t(`place.page.${key}`, values);
+  return (key, values) => t(`place.page.${key}`, values ?? {});
 }
