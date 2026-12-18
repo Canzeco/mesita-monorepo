@@ -2,7 +2,7 @@
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
 //   Profile  Building · Pulsing · Rebuilding · Built · Premier · Disabled
-//   Place    Owned · Stripe Account · Reservations · Credit Account
+//   Place    Owned · Stripe Account · Reservations · Commerce
 //            · Pay Bill · Vouchers
 //
 // The Place chips come from @mesita/place-profile's place-states.ts, the

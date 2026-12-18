@@ -19,7 +19,7 @@ import type { AdminView } from "@/lib/routes";
 //   Scores   Scores (Mesita popularity and its parts, MESITA-4556) · Rush table
 //   Status   Profile States (Created · Pulsing · Enriched · Premier ·
 //              Disabled; no step ladder) · Place States (Owned · Stripe
-//              Account · Reservations · Credit Account · Pay Bill · Vouchers,
+//              Account · Reservations · Commerce · Pay Bill · Vouchers,
 //              MESITA-3588, docs/places/place-states.md) · Special actions
 //              (Enrich · Fast Update · Deep Update · Enable · Disable,
 //              the five staff writes, MESITA-3159)
