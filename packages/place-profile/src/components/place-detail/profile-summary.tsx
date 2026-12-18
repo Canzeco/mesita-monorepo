@@ -2,7 +2,7 @@
 
 import { useLiveOpenState } from "./ten-minute-clock";
 import { usePlaceProfileT } from "../../i18n";
-import { Banknote, Clock, MapPin, Navigation, Tag, UserStar, Users } from "lucide-react";
+import { Banknote, Clock, MapPin, Navigation, Star, Tag, UserStar, Users } from "lucide-react";
 
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
@@ -84,8 +84,9 @@ export function ProfileSummary({
         ? t(live.open_now ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(untilAt) })
         : t(live.open_now ? "stateOpen" : "stateClosed");
   const isOpen = live.open_now === true;
-  // No Google stars here (MESITA-6801, Pato 2026-12-12; it reverses
-  // MESITA-3440). The review count stays at the top.
+  // GOOGLE'S STARS ARE A FACT (Pato 2026-12-18, MESITA-7398; it reverses
+  // MESITA-6801): the rating alone, the review count is at the top.
+  const rating = place.google.rating;
 
   return (
     // Full-bleed white band under the top chrome so the summary reads as
@@ -124,7 +125,7 @@ export function ProfileSummary({
           fill and no pill: on this screen only buttons and the discount
           wear a fill (Pato, MESITA-3229). In this
           order: Google's category (the place's Google primary type) · price ·
-          hours · zone · distance; a missing fact draws nothing, never a
+          stars · hours · zone · distance; a missing fact draws nothing, never a
           "- km" (MESITA-2315). No work-in-flight fact: a place guests
           can open is already built (MESITA-6926). */}
       <div className="flex flex-col gap-3" data-profile-section="facts">
@@ -154,6 +155,12 @@ export function ProfileSummary({
         {priceLabel && (
           <ProfileFact icon={Banknote} iconClassName="text-green-600">
             {priceLabel}
+          </ProfileFact>
+        )}
+        {rating != null && (
+          <ProfileFact icon={Star} iconClassName="fill-amber-400 text-amber-400" data-profile-rating>
+            <span aria-hidden>{rating.toFixed(1)}</span>
+            <span className="sr-only">{rating.toFixed(1)} stars on Google</span>
           </ProfileFact>
         )}
         {stateValue && (
