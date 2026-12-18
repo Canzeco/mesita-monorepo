@@ -24,8 +24,7 @@ The two Premier starts no longer sell a subscription (MESITA-7311); [Premier at 
 The discount is 20% of what the server priced, rounded half up to the cent: the whole add, the Premier year, the upgrade difference or the renewal. A list of 20000 takes 4000 off and charges 16000.
 
 - **One-time Checkout.** The discount is spread over the line items (`discountedLines`) so they add up to the charge exactly: an add charges 1600. No Stripe coupon is used. An add-a-place line whose amount differs from the stored Price charges its own amount on the "Mesita Standard" Product instead ([The Stripe catalog](../pricing/stripe-catalog.md)).
-- **Subscription add** (Pro or Max with `premier_subscriptions` on). The lines stay at list. One Stripe coupon made for that row alone (`duration: once`, key `place-create-coupon-<row id>`) takes the discount off the first invoice, so the yearly price renews in full.
-- Either way the Checkout Session carries the code in its metadata.
+- The Checkout Session carries the code in its metadata. (The subscription add's first-invoice coupon left with MESITA-7312.)
 
 ## The row
 

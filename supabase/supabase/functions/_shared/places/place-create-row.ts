@@ -7,7 +7,6 @@
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { REFILL_PACK_CENTS } from "../premier/premier-purchase.ts";
-import type { StripeState, SyncResult } from "../premier/premier-subscriptions.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -52,17 +51,15 @@ export type PlaceCreateOption = {
  *  what is left, so the two still add up to the total and a refund of either
  *  part gives back that part. Both prices are Admin › Pricing's, one in every
  *  country (MESITA-6354, MESITA-6388); `pack` absent reads the seed.
- *  A yearly price at or under the add price cannot include it, and the dark
- *  subscription add (`subscription`, MESITA-6466) renews at the full yearly
- *  price: both charge the place plus the plan. */
+ *  A yearly price at or under the add price cannot include it: it charges
+ *  the place plus the plan. */
 export function placeCreateParts(
   placeCents: number,
   plan: PlanTier,
   pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
-  subscription = false,
 ): { placeCents: number; planCents: number; totalCents: number } {
   if (plan === 0) return { placeCents, planCents: 0, totalCents: placeCents };
-  const included = !subscription && pack[plan] > placeCents;
+  const included = pack[plan] > placeCents;
   const planCents = included ? pack[plan] - placeCents : pack[plan];
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
@@ -80,13 +77,6 @@ export function placeCreateOptions(placeCents: number): PlaceCreateOption[] {
     currency: PLACE_CREATE_CURRENCY,
     recommended: true,
   }];
-}
-
-/** A yearly subscription paid now renews a year from today: "2027-12-09". */
-export function renewsOn(nowMs: number): string {
-  const d = new Date(nowMs);
-  d.setUTCFullYear(d.getUTCFullYear() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 /** How the plan is sold: a one-time year, or (MESITA-6466) a yearly subscription. */
@@ -162,17 +152,15 @@ export type PlaceCreateRow = {
   discount_cents?: number;
   /** MESITA-6390: the add flow (funnel_events.flow_id) this payment belongs to. */
   funnel_flow_id?: string | null;
-  /** MESITA-6466: how the plan is sold; absent reads `pack`. */
+  /** MESITA-6466: always `pack` (the subscription mode left, MESITA-7312);
+   *  the column drops with the schema (MESITA-7304). */
   plan_mode?: PlanMode;
-  /** MESITA-6466: the subscription a subscription-mode Checkout made, set when paid. */
+  /** Never set since MESITA-7312; drops with the schema. */
   stripe_subscription_id?: string | null;
   /** MESITA-6630: true only for a row the anonymous door opened
    *  (place_create_open p_anonymous); a deleted guest's row stays false. */
   anonymous?: boolean;
 };
-
-/** A row whose plan is a yearly Stripe subscription (MESITA-6466). */
-export const isSubscriptionRow = (row: Pick<PlaceCreateRow, "plan_mode">): boolean => row.plan_mode === "subscription";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
 export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
@@ -240,8 +228,6 @@ export type OpenArgs = {
   partnerCode?: string | null;
   listCents?: number | null;
   discountCents?: number;
-  /** MESITA-6466: absent or `pack` calls place_create_open exactly as before. */
-  planMode?: PlanMode;
   /** MESITA-6630: true only from the anonymous door (consumerId null); marks
    *  the row anonymous. Absent: the call is exactly as before. */
   anonymous?: true;
@@ -290,11 +276,6 @@ export type PlaceDeps = {
    *  grant that landed after a refusal is never refunded too (MESITA-5893).
    *  Absent: never asked. */
   planDaysStand?(placeId: string, requestId: string): Promise<boolean>;
-  /** MESITA-6466: premier_subscription_sync through premier-subscriptions.ts
-   *  (the one writer), with adopt: writes the place's premier_subscriptions
-   *  row under `rowId` (the payment row's id), or rewrites it when it is
-   *  there. Absent: a subscription row's plan stays pending. */
-  syncSubscription?(rowId: string, state: StripeState): Promise<SyncResult>;
 };
 
 export type PlanGrantResult = { result: "ok"; replayed: boolean } | { result: "refused"; code: string };

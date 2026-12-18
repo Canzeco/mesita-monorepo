@@ -830,7 +830,6 @@ Deno.test("the add sells the place and nothing else, and a start that asks for P
   // the yearly price (MESITA-6951).
   assertEquals(placeCreateParts(2000, 1, { 1: 20000, 2: 100000 }), { placeCents: 2000, planCents: 18000, totalCents: 20000 });
   assertEquals(placeCreateParts(2000, 1, { 1: 2000, 2: 100000 }), { placeCents: 2000, planCents: 2000, totalCents: 4000 });
-  assertEquals(placeCreateParts(2000, 1, { 1: 20000, 2: 100000 }, true), { placeCents: 2000, planCents: 20000, totalCents: 22000 });
 });
 
 Deno.test("MESITA-6697: with genesis_premier_plans off the add still sells Premier; plan 0 answers exactly as before", async () => {

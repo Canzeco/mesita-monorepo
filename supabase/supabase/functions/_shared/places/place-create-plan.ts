@@ -1,13 +1,10 @@
 // The plan bought with a paid add (MESITA-5712, MESITA-7025 split it out of
 // place-create-payment.ts): once the place exists, the one-time year through
-// premier_add_days, or the yearly subscription adopted (MESITA-6466).
+// premier_add_days. The subscription mode left with MESITA-7312.
 
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { REFILL_PACK_DAYS } from "../premier/premier-purchase.ts";
-import { stateOf } from "../premier/subscription-state.ts";
-import type { SyncResult } from "../premier/premier-subscriptions.ts";
 import {
-  isSubscriptionRow,
   logEvent,
   nowIso,
   PLAN_GRANT_ALERT_AT,
@@ -19,7 +16,7 @@ import {
   stepCommission,
   type Where,
 } from "./place-create-row.ts";
-import { planRequestId, subscriptionPlaceKey } from "./place-create-session.ts";
+import { planRequestId } from "./place-create-session.ts";
 import { refundPlan } from "./place-create-refunds.ts";
 
 // ── The plan bought with the place (MESITA-5712) ─────────────────────────
@@ -89,7 +86,6 @@ async function grantPlan(
   if (row.status !== "created" || row.plan_status !== "pending" || !row.place_id) return row;
   const tier = row.plan_tier;
   if (tier !== 1 && tier !== 2) return row;
-  if (isSubscriptionRow(row)) return await startSubscriptionPlan(db, stripe, places, row, tier);
   const where: Where = { status: "created", plan_status: "pending" };
   let res: PlanGrantResult;
   try {
@@ -141,68 +137,4 @@ async function grantPlan(
   if (!pending) return (await db.get(row.id)) ?? row;
   logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: res.code }, "error");
   return await refundPlan(db, stripe, pending, places);
-}
-
-/** A subscription row's plan, once its place exists (MESITA-6466): the
- *  subscription's metadata.place_id moves from the payment row to the place
- *  (so the webhook's cross-check matches the premier_subscriptions row),
- *  then premier_subscription_sync adopts it under this row's id, from what
- *  Stripe says now; the place, payer and tier are this row's, never the
- *  metadata's. A second runner rewrites the same row (no second row). The
- *  place already holding live Premier (it cannot, for a place just made)
- *  cancels this subscription and refunds the plan's part. Anything else
- *  stays pending, counted, for the next runner. */
-async function startSubscriptionPlan(
-  db: PlaceCreateDb,
-  stripe: StripeCall,
-  places: PlaceDeps,
-  row: PlaceCreateRow,
-  tier: 1 | 2,
-): Promise<PlaceCreateRow> {
-  const where: Where = { status: "created", plan_status: "pending" };
-  const retry = async (why: string): Promise<PlaceCreateRow> => {
-    const count = row.plan_grant_attempts + 1;
-    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
-    const fields = { row_id: row.id, place_id: row.place_id, subscription_id: row.stripe_subscription_id ?? null, plan_grant_attempts: count, error: why };
-    logEvent(count >= PLAN_GRANT_ALERT_AT ? "subscription_start_failed" : "subscription_start_retry", fields, count >= PLAN_GRANT_ALERT_AT ? "error" : "log");
-    return moved ?? (await db.get(row.id)) ?? row;
-  };
-  const subId = row.stripe_subscription_id;
-  if (!subId || !row.place_id) return await retry("no_subscription");
-  if (!places.syncSubscription) return await retry("no_writer");
-  let res: SyncResult;
-  try {
-    const sub = await stripe(
-      "POST",
-      `subscriptions/${encodeURIComponent(subId)}`,
-      { metadata: { place_id: row.place_id } },
-      { idempotencyKey: subscriptionPlaceKey(row.id) },
-    );
-    const state = stateOf(sub, { sessionId: row.checkout_session_id, adopt: true, livemode: row.livemode });
-    res = await places.syncSubscription(row.id, {
-      ...state,
-      subscription_id: state.subscription_id ?? subId,
-      place_id: row.place_id,
-      payer_id: row.consumer_id,
-      tier: state.tier ?? tier,
-    });
-  } catch (err) {
-    return await retry(String(err));
-  }
-  if (res.outcome === "synced" || res.outcome === "terminal") {
-    // terminal: the row was written and has ended since (a refund, a
-    // dispute); the plan did start.
-    const done = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
-    if (done) logEvent("subscription_started", { row_id: row.id, place_id: row.place_id, tier, subscription_id: subId, status: res.to ?? res.status ?? null });
-    return done ?? (await db.get(row.id)) ?? row;
-  }
-  if (res.outcome === "duplicate") {
-    const pending = await db.move(row.id, where, { plan_status: "refund_pending", plan_refund_code: "premier_already_active" });
-    if (!pending) return (await db.get(row.id)) ?? row;
-    logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: "premier_already_active" }, "error");
-    return await refundPlan(db, stripe, pending, places);
-  }
-  // unknown_row (Stripe's subscription is not live: incomplete, or ended
-  // before the place was made) or a mismatch: a person looks at the alert.
-  return await retry(`sync_${res.outcome}`);
 }

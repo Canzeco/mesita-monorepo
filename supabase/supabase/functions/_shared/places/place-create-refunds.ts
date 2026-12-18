@@ -1,12 +1,10 @@
 // The paid add's refunds (MESITA-5180, MESITA-7025 split them out of
-// place-create-payment.ts): the whole payment, the plan's part, the
-// subscription cancelled before either, and a refund or dispute made in Stripe.
+// place-create-payment.ts): the whole payment, the plan's part, and a refund
+// or dispute made in Stripe.
 
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { toStripeAmount } from "../wallet/money.ts";
-import { resumeOtherCollection } from "../premier/keep-collection.ts";
 import {
-  isSubscriptionRow,
   logEvent,
   nowIso,
   type PlaceCreateDb,
@@ -18,37 +16,7 @@ import {
   stepCommission,
   type Where,
 } from "./place-create-row.ts";
-import { planRefundKey, planRequestId, refundKey, subscriptionCancelKey } from "./place-create-session.ts";
-
-/** Cancels a subscription row's subscription now, before any refund of it,
- *  so a refunded add never renews. A Stripe refusal (4xx other than 429:
- *  already cancelled, gone) counts as done and is logged; any other failure
- *  answers false and the refund waits for the next pass. A row with no
- *  subscription answers true. */
-async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
-  const subId = row.stripe_subscription_id;
-  if (!subId) return true;
-  try {
-    const sub = await stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: subscriptionCancelKey(row.id) });
-    logEvent("subscription_cancelled", { row_id: row.id, subscription_id: subId });
-    // Stripe's cancel stops every invoice of the customer (MESITA-6495): the
-    // same user's other Premier renewals get their collection back. The
-    // cancel stands either way, so a failure here is logged only.
-    try {
-      await resumeOtherCollection(stripe, sub.customer, subId);
-    } catch (err) {
-      logEvent("collection_resume_failed", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
-    }
-    return true;
-  } catch (err) {
-    if (err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) {
-      logEvent("subscription_cancel_refused", { row_id: row.id, subscription_id: subId, code: err.code ?? null }, "warn");
-      return true;
-    }
-    logEvent("subscription_cancel_retry", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
-    return false;
-  }
-}
+import { planRefundKey, planRequestId, refundKey } from "./place-create-session.ts";
 
 /** Refunds plan_amount_cents of the row's payment, once (Stripe idempotency
  *  key per row), then refund_pending → refunded. `charge_already_refunded`
@@ -65,11 +33,7 @@ export async function refundPlan(
 ): Promise<PlaceCreateRow> {
   if (row.status !== "created" || row.plan_status !== "refund_pending") return row;
   const where: Where = { status: "created", plan_status: "refund_pending" };
-  if (isSubscriptionRow(row)) {
-    // MESITA-6466: the plan's part goes back only once the subscription is
-    // cancelled, so it never renews.
-    if (!(await cancelRowSubscription(stripe, row))) return row;
-  } else if (places?.planDaysStand && row.place_id) {
+  if (places?.planDaysStand && row.place_id) {
     let stand: boolean;
     try {
       stand = await places.planDaysStand(row.place_id, planRequestId(row.id));
@@ -159,9 +123,6 @@ export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: Plac
     return moved ?? (await db.get(row.id)) ?? row;
   };
   if (!row.payment_intent_id && !row.stripe_charge_id) return await failed("no_payment_intent", false);
-  // MESITA-6466: a subscription add refunded in full (the place was already
-  // there, or could not be made) never renews: cancelled first.
-  if (!(await cancelRowSubscription(stripe, row))) return await failed("subscription_cancel_failed", true);
   try {
     const refund = await stripe(
       "POST",

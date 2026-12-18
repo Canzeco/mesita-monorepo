@@ -6,7 +6,7 @@
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
 import { chargeChanged } from "../partners/commission.ts";
 import type { PartnerPurchaseKind } from "../partners/admin.ts";
-import { isSubscriptionRow, logEvent } from "../places/place-create-row.ts";
+import { logEvent } from "../places/place-create-row.ts";
 import { PLACE_CREATE_STAMP_FROM, stampFromStripe } from "../places/place-create-refunds.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
 import { premierChargeRefunded, premierDisputeCreated } from "./subscription-endings.ts";
@@ -37,25 +37,7 @@ export async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, t
   } else {
     answer = await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
   }
-  return await withAddSubscription(target, answer, () =>
-    pi && typeof charge.id === "string" ? premierChargeRefunded(subDeps(deps), event.id, charge.id, pi) : Promise.resolve(null));
-}
-
-/** MESITA-6466: an add sold with a subscription also runs the Premier rule
- *  for the same charge (premierChargeRefunded · premierDisputeCreated): a
- *  refund under the Premier line keeps it, a full one or a dispute ends it.
- *  Its answer rides as `premier`; a 5xx of its own is the event's 5xx, so
- *  Stripe delivers it again (the add's stamp is a no-op the second time). */
-async function withAddSubscription(
-  target: Target,
-  answer: EventAnswer,
-  premier: () => Promise<EventAnswer | null>,
-): Promise<EventAnswer> {
-  if (answer.status !== 200 || target.kind !== "place_create" || !isSubscriptionRow(target.row) || !target.row.stripe_subscription_id) return answer;
-  const sub = await premier();
-  if (!sub) return answer;
-  if (sub.status >= 500) return sub;
-  return { ...answer, body: { ...answer.body, premier: sub.body } };
+  return answer;
 }
 
 export async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
@@ -69,8 +51,7 @@ export async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, t
     return ignored("dispute_unmatched");
   }
   const disputeId = typeof dispute.id === "string" ? dispute.id : null;
-  const answer = await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
-  return await withAddSubscription(target, answer, () => pi ? premierDisputeCreated(subDeps(deps), event.id, disputeId, pi) : Promise.resolve(null));
+  return await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
 }
 
 /** A charge no ledger here knows may be a subscription invoice's (it carries

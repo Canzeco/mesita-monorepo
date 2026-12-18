@@ -41,7 +41,7 @@ export const FLAGS = {
   premier_subscriptions: {
     about: "Premier as a yearly Stripe subscription: dark, never on, and being removed (MESITA-7304).",
     reader:
-      "consumer-premier-upgrade-start (_shared/premier/upgrade-start.ts claimGated): on, an Upgrade press goes through the place's claim first (MESITA-6467); off, straight to the tier; consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts, place-create-payment.ts): on, Premier at add is one Checkout in mode subscription; off, a one-time year (MESITA-6466). The other readers are deleted with the subscription path (MESITA-7310, MESITA-7311, MESITA-7304): the purchase doors sell only one-time years whatever it says",
+      "consumer-premier-upgrade-start (_shared/premier/upgrade-start.ts claimGated): on, an Upgrade press goes through the place's claim first (MESITA-6467); off, straight to the tier. The other readers are deleted with the subscription path (MESITA-7310, MESITA-7311, MESITA-7312, MESITA-7304): the purchase doors sell only one-time years whatever it says",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
