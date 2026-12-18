@@ -1,6 +1,6 @@
 # Mesita Business on the phone: a mirror of the website, deprecated
 
-**Mesita Business on the phone is the Business website as an app.** It has the same pages, boxes, words, rules and server as business.mesita.ai, and it decides nothing of its own. **It is deprecated** (Pato, 2026-12-17, MESITA-7225, MESITA-7226): it was built and tested, never released, and it no longer changes. Places use the website, and Mesita offers nothing else. The short version is [Future › Business phone app](../../future/business-phone-app.md).
+**Mesita Business on the phone is the Business website as an app.** It has the same pages, boxes, words, rules and server as business.mesita.ai, and it decides nothing of its own. **It is deprecated** (Pato, 2026-12-17, MESITA-7225, MESITA-7226): it was built and tested, never released, and it no longer changes. Places use the website, and Mesita offers nothing else. The short version is [Future › Business phone app](../future/business-phone-app.md).
 
 ## The MVP has one app and one website
 

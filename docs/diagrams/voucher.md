@@ -13,4 +13,4 @@ A guest pays a place ahead and gets more credit than they paid. The paid part is
 - Credit never expires and works only at that place. Mesita makes no refunds: Refunded means the place refunded the charge in its own Stripe account, or lost a dispute.
 - Stored in `wallet_purchases.status`: `opening`, `open`, `paid`, `failed`, `expired`, `refunded`, `partly_refunded`, `needs_review`. The ticket's status is read from it, the bonus's time and any dispute.
 
-Docs: [The voucher ticket](../docs/vouchers/ticket.md) · [Gifts](../docs/gifts/README.md) · [Disputes and refunds](../docs/disputes-and-refunds/README.md)
+Docs: [The voucher ticket](../vouchers/ticket.md) · [Gifts](../gifts/README.md) · [Disputes and refunds](../disputes-and-refunds/README.md)

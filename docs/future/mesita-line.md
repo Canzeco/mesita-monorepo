@@ -34,7 +34,7 @@ It calls the same number, from the phone Mesita has for it, to find, change or c
 
 ## What was removed
 
-What stays on the one number is Outbound to Place (a1), the heart of every reservation, and Inbound from Place (a3) ([Voice agent](../docs/voice-agent/README.md)). Removed in MESITA-7292, all in git before that merge:
+What stays on the one number is Outbound to Place (a1), the heart of every reservation, and Inbound from Place (a3) ([Voice agent](../voice-agent/README.md)). Removed in MESITA-7292, all in git before that merge:
 
 - **a3's guest lane:** the steps for a guest or any other caller in `reservationist/a3.ts`, the tools `line_identify_guest`, `line_find_place`, `line_book_table` and `line_guest_cancel`, `_shared/reservations/guest-line.ts`, and `expect: "guest"` in `agent-caller-identify`.
 - **The guest's functions:** `agent-guest-place-find`, `agent-guest-reservation-create` and `agent-guest-reservation-cancel`.
@@ -87,4 +87,4 @@ When a test call feels as quick as talking to a good host. **Suggestion:** time 
 
 ## Where the detail lives
 
-[Voice agent](../docs/voice-agent/README.md) · [Place calls in](../docs/voice-agent/place-calls-in.md) · [Reservations](../docs/reservations/README.md).
+[Voice agent](../voice-agent/README.md) · [Place calls in](../voice-agent/place-calls-in.md) · [Reservations](../reservations/README.md).

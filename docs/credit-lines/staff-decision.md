@@ -1,6 +1,6 @@
 # Staff decide a request
 
-A place's first line needs nobody's decision: it comes with the Credit Account ([what the signature brings](sign-the-credit-account.md#what-the-signature-brings)). On Admin › Credit lines staff see every line, can **end** one (a note the owner reads; new sales above the lower limit stop, credit already sold stays honoured) and can **grant** a line of any amount by hand. Deciding requests is built and idle while `credit_requests` is off, because no place can send one ([the plan](../../future/credit-requests.md)); when it is on, approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)), and rejecting needs a reason the owner reads, in the console and by email.
+A place's first line needs nobody's decision: it comes with the Credit Account ([what the signature brings](sign-the-credit-account.md#what-the-signature-brings)). On Admin › Credit lines staff see every line, can **end** one (a note the owner reads; new sales above the lower limit stop, credit already sold stays honoured) and can **grant** a line of any amount by hand. Deciding requests is built and idle while `credit_requests` is off, because no place can send one ([the plan](../future/credit-requests.md)); when it is on, approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)), and rejecting needs a reason the owner reads, in the console and by email.
 
 ## The page
 

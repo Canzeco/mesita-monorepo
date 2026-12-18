@@ -44,7 +44,7 @@ All of it, hidden:
 - **Its settings:** Admin › Settings › Memo holds its voice and how it searches. Admin › Models holds its AI model. Admin › Settings › Etcetera holds how many questions a person may ask in a day; a visitor has 15, and all visitors together 500.
 - **Outside services:** OpenAI for the answers, Google Places for names and areas.
 
-The mechanics are in [Chat agent](../docs/chat-agent/README.md) and [Memo on the web](../docs/guest-web/memo.md). The drawing is [Diagrams › Memo](../diagrams/memo.md).
+The mechanics are in [Chat agent](../chat-agent/README.md) and [Memo on the web](../guest-web/memo.md). The drawing is [Diagrams › Memo](../diagrams/memo.md).
 
 ## What is missing
 
@@ -82,4 +82,4 @@ When a city has enough places that choosing is the hard part. **Suggestion:** op
 
 ## Where the detail lives
 
-[Chat agent](../docs/chat-agent/README.md) · [Its tools](../docs/chat-agent/tools.md) · [Its limits](../docs/chat-agent/status-and-limits.md) · [Search](../docs/search/README.md) · [MCP connector](mcp-connector.md), which would give the same tools to the guest's own assistant.
+[Chat agent](../chat-agent/README.md) · [Its tools](../chat-agent/tools.md) · [Its limits](../chat-agent/status-and-limits.md) · [Search](../search/README.md) · [MCP connector](mcp-connector.md), which would give the same tools to the guest's own assistant.

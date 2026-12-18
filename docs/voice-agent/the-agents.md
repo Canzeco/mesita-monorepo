@@ -1,6 +1,6 @@
 # The agents
 
-Mesita has two ElevenLabs agents on one phone number: Outbound to Place (a1) and Inbound from Place (a3). Outbound to Guest (a2) was removed (Pato, 2026-12-17; [Calls to guests](../../future/guest-calls.md)). Mesita calls the place, and the place calls Mesita from its saved number. A guest never needs to call: everything theirs is in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules both keep.
+Mesita has two ElevenLabs agents on one phone number: Outbound to Place (a1) and Inbound from Place (a3). Outbound to Guest (a2) was removed (Pato, 2026-12-17; [Calls to guests](../future/guest-calls.md)). Mesita calls the place, and the place calls Mesita from its saved number. A guest never needs to call: everything theirs is in the app. Each errand an agent runs is a step in its workflow with its own prompt and tools, picked by the call's `call_context`; a new errand never adds an agent or a transfer. This page says what each agent does, what a1 may decide alone, and the rules both keep.
 
 ## Who does what
 

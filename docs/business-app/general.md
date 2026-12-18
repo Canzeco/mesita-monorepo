@@ -20,4 +20,4 @@ Full width (`PlaceScroll`), one column at every width: Reservations, Visibility,
 
 **Leave place** (`settings/LeavePlace.tsx`): last, not for Mesita staff. It asks in a danger confirm dialog (`business-place-leave`); a refusal stays in the dialog. On success the menu forgets the place and opens Places.
 
-**No All products page** (Pato, 2026-12-17, MESITA-7236): it listed ten products that do not exist yet as Coming. They are written in [Place modules](../../future/place-modules.md). …/all, …/soon, …/future and …/products redirect here.
+**No All products page** (Pato, 2026-12-17, MESITA-7236): it listed ten products that do not exist yet as Coming. They are written in [Place modules](../future/place-modules.md). …/all, …/soon, …/future and …/products redirect here.

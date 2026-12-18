@@ -16,4 +16,4 @@ A guest asks for a table; Mesita's phone agent calls the place and gets the answ
 - While the guest asks for another time, the old table holds until the place agrees.
 - If the place asks to change a confirmed table, it stays Confirmed while the guest answers.
 
-Docs: [The reservation ticket](../docs/reservations/ticket.md) · [The paths, end to end](../docs/reservations/paths-end-to-end.md)
+Docs: [The reservation ticket](../reservations/ticket.md) · [The paths, end to end](../reservations/paths-end-to-end.md)

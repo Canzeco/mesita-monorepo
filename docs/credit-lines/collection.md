@@ -4,7 +4,7 @@ A restaurant whose [Commerce account](commerce-accounts.md) ended and who does n
 
 **Built, and off,** behind the flag `commerce_terminate`. While it is off every door answers 404 `not_available`.
 
-No account goes to collection by itself, and no number of days is set. The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
+No account goes to collection by itself, and no number of days is set. The states are drawn in [Commerce account](../diagrams/commerce-account.md).
 
 ## Send, and take back
 

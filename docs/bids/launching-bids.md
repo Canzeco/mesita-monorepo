@@ -1,6 +1,6 @@
 # Why bids are off, and how to open them
 
-Bids are built end to end and switched off. The MVP launches only their promo: a Coming soon tile on the phone's Pay tab, a page that explains them, and a button that counts who wants them (Pato, 2026-12-17, MESITA-7224). This page says why, what is on today, the whole system in one read, and what opening bids takes. Its place among the systems that wait is [Future › Bids](../../future/bids.md).
+Bids are built end to end and switched off. The MVP launches only their promo: a Coming soon tile on the phone's Pay tab, a page that explains them, and a button that counts who wants them (Pato, 2026-12-17, MESITA-7224). This page says why, what is on today, the whole system in one read, and what opening bids takes. Its place among the systems that wait is [Future › Bids](../future/bids.md).
 
 ## Why they wait
 

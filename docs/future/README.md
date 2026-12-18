@@ -1,6 +1,6 @@
 # Future
 
-**The systems Mesita might build, or bring back.** One file each, with the whole story: what it is, how it would work for each person, what already exists in the code, what is missing, why it waits and how to bring it. Nobody is offered any of this today. What is live is in [Docs](../docs/README.md), never here.
+**The systems Mesita might build, or bring back.** One file each, with the whole story: what it is, how it would work for each person, what already exists in the code, what is missing, why it waits and how to bring it. Nobody is offered any of this today. What is live is in [Docs](../README.md), never here.
 
 A file here is a plan and a memory, not a promise. A line marked **Suggestion** is the writer's, not Pato's. An open question is one nobody has answered.
 
@@ -42,8 +42,8 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 ## What is not here, on purpose
 
 - **VIP** is gone for good (Pato, 2026-12-17). No file plans it, and no plan here may depend on it.
-- **Premier, Gift Credits, Social and the Instagram handle** are part of the product. They are in [Docs](../docs/README.md).
-- **Small gaps inside a live system** stay in that system's Docs, for example [what reservations do not do yet](../docs/reservations/not-built.md) and [what the money side does not have](../docs/credits/not-built-and-gone.md), which also holds the MX$10,000 voucher that may return.
+- **Premier, Gift Credits, Social and the Instagram handle** are part of the product. They are in [Docs](../README.md).
+- **Small gaps inside a live system** stay in that system's Docs, for example [what reservations do not do yet](../reservations/not-built.md) and [what the money side does not have](../credits/not-built-and-gone.md), which also holds the MX$10,000 voucher that may return.
 
 ## How a system leaves this folder
 

@@ -4,7 +4,7 @@ Terminating ends a place's [Commerce account](commerce-accounts.md) for good. It
 
 **Built, and off.** All of it sits behind the flag `commerce_terminate`, which stays off until the lawyer's contract text is published ([For the lawyer: termination](../credits/for-the-lawyer-termination.md)). While it is off the Terminate page (Business › Commerce › Account) explains how ending works and says it is not open yet, with no button (MESITA-7230); Admin shows nothing; both doors answer 404 `not_available`, and the database function refuses too. What an ended account shows (the locked card, the ended page) does not read the flag: it exists only where an account ended.
 
-The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
+The states are drawn in [Commerce account](../diagrams/commerce-account.md).
 
 ## Who can end it
 

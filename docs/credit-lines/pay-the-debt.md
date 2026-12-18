@@ -4,7 +4,7 @@ When a place's [Commerce account](commerce-accounts.md) is [terminated](terminat
 
 **Built, and off,** behind the same flag, `commerce_terminate`. While it is off both doors answer 404 `not_available` and no payment opens. The Stripe webhook and the cron never read the flag, so a payment already taken is always finished.
 
-The states are drawn in [Commerce account](../../diagrams/commerce-account.md).
+The states are drawn in [Commerce account](../diagrams/commerce-account.md).
 
 ## What the place pays
 

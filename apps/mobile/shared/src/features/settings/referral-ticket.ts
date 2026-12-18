@@ -7,7 +7,7 @@ import type { useT } from "@/lib/i18n/useT";
 import { stateKey, type PartnerCommissionState, type PartnerPurchase } from "./partners";
 import type { TicketRow } from "./ticket-rows";
 
-// THE REFERRAL TICKET'S LIFE (Pato, MESITA-7142; diagrams/referral-ticket.mmd):
+// THE REFERRAL TICKET'S LIFE (Pato, MESITA-7142; docs/diagrams/referral-ticket.mmd):
 // a place's checkout with the guest's code is paid, the money clears, and the
 // payout reaches their bank. The state is the server's; these only say which
 // step of the road it stands on and in which words. While bank payouts are

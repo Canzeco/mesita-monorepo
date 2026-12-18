@@ -4,7 +4,7 @@
 
 ## What it is
 
-Every place that signs the Credit Account gets one credit line of US$10,000 ([what the signature brings](../docs/credit-lines/sign-the-credit-account.md#what-the-signature-brings)). That is the most credit its guests may hold there at once. A place that fills it stops selling vouchers until guests spend. A credit request is how it would ask for a bigger limit.
+Every place that signs the Credit Account gets one credit line of US$10,000 ([what the signature brings](../credit-lines/sign-the-credit-account.md#what-the-signature-brings)). That is the most credit its guests may hold there at once. A place that fills it stops selling vouchers until guests spend. A credit request is how it would ask for a bigger limit.
 
 ## How it works for each person
 
@@ -14,14 +14,14 @@ Every place that signs the Credit Account gets one credit line of US$10,000 ([wh
 
 ## What exists
 
-All of it, in code: the request, the questionnaire, the decision, the email, the acceptance and the exchange rate. The mechanics are in [Request a credit line](../docs/credit-lines/request-a-credit-line.md), [Staff decide a request](../docs/credit-lines/staff-decision.md) and [Accept a credit line](../docs/credit-lines/accept-a-credit-line.md).
+All of it, in code: the request, the questionnaire, the decision, the email, the acceptance and the exchange rate. The mechanics are in [Request a credit line](../credit-lines/request-a-credit-line.md), [Staff decide a request](../credit-lines/staff-decision.md) and [Accept a credit line](../credit-lines/accept-a-credit-line.md).
 
 The flag `credit_requests` is off. While it is off the door refuses with `requests_closed` and no screen offers a request.
 
 ## What is missing
 
 - **The sizes.** The list is US$1,000, US$10,000 and US$100,000, each opened by the one before. It was made when a place started at zero. US$1,000 makes no sense now. **Suggestion:** offer sizes above US$10,000 only, with one between US$10,000 and US$100,000.
-- **The guarantor.** A bigger line is a bigger debt if a restaurant closes. The [guarantor](../docs/credit-lines/the-guarantor.md) is built and waits for the lawyer's text.
+- **The guarantor.** A bigger line is a bigger debt if a restaurant closes. The [guarantor](../credit-lines/the-guarantor.md) is built and waits for the lawyer's text.
 
 ## Why it waits
 
