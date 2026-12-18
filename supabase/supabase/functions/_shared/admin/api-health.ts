@@ -26,7 +26,8 @@ async function runProbe(
     envKeys: spec.envKeys,
   };
 
-  if (!firstKey(keys, spec.envKeys)) {
+  // A probe with no key at all (Expo push takes none) always runs.
+  if (spec.envKeys.length > 0 && !firstKey(keys, spec.envKeys)) {
     return {
       ...base,
       verdict: "unconfigured",
@@ -112,6 +113,8 @@ export async function checkApiHealth(
   const keyNames = [...new Set(PROBES.flatMap((p) => p.envKeys))];
   const keys: Record<string, string | undefined> = {};
   for (const n of keyNames) keys[n] = Deno.env.get(n);
+  // Not a secret a probe is gated on: the email probe says who it sends as.
+  keys.EMAIL_FROM = Deno.env.get("EMAIL_FROM");
 
   // ElevenLabs: EF secrets often hold the key *id* (hex), not sk_. Prefer env
   // sk_, else Vault via service_elevenlabs_api_key (same fallback as product EFs).

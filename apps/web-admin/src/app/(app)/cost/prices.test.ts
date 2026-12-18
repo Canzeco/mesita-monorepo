@@ -9,9 +9,9 @@ describe("published place costs", () => {
       "deep-update",
       "enrich",
     ]);
-    expect(jobTotal(COST_JOBS.find((j) => j.id === "create")!)).toBe(0.305);
+    expect(jobTotal(COST_JOBS.find((j) => j.id === "create")!)).toBe(0.339);
     expect(jobTotal(COST_JOBS.find((j) => j.id === "fast-update")!)).toBe(0.03);
-    expect(jobTotal(COST_JOBS.find((j) => j.id === "deep-update")!)).toBe(0.091);
+    expect(jobTotal(COST_JOBS.find((j) => j.id === "deep-update")!)).toBe(0.109);
     expect(jobTotal(COST_JOBS.find((j) => j.id === "enrich")!)).toBe(0.303);
   });
 
@@ -23,6 +23,8 @@ describe("published place costs", () => {
     expect(create.lines.map((l) => l.what)).toEqual([
       ...rebuild.lines.map((l) => l.what),
       "Door prompt, gpt-6-luna",
+      "Place search, Pro",
+      "Place details with popularity, Premium",
     ]);
   });
 
@@ -35,7 +37,7 @@ describe("published place costs", () => {
   it("prices the first 300 viewers without adding Create again", () => {
     expect(first300Viewers()).toEqual({
       fast: 0.87,
-      deepUpdate: 0.455,
+      deepUpdate: 0.545,
       enrich: 0.303,
       runs: { fast: 29, deepUpdate: 5, enrich: 1 },
     });

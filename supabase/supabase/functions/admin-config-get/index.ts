@@ -7,6 +7,8 @@
 //                        meta blocks. Unchanged, and deliberately NOT a
 //                        section: there is no admin-web-get-enricher-config
 //                        because this IS the Crenup page's load.
+//   { runSpend: true }   the same payload plus `runSpend`, the recorded cost
+//                        of the last 30 days of builds (the Cost page).
 //   { section: "<key>" } one section of public.app_config —
 //                        { ok, config, updatedAt }, per
 //                        _shared/admin/config-sections.ts (discovery, enricher,
@@ -30,6 +32,7 @@ import {
 import { normalizeEnrichmentConfig } from "../_shared/enrich/enrichment-config.ts";
 import { crenupPromptsMeta } from "../_shared/enrich/crenup-prompts.ts";
 import { modelsMeta } from "../_shared/admin/models-meta.ts";
+import { readRunSpend } from "../_shared/admin/run-spend.ts";
 
 serveJson("admin-config-get", async (req) => {
   const ctx = await requireAdminRequest(req);
@@ -38,7 +41,7 @@ serveJson("admin-config-get", async (req) => {
 
   // Body is OPTIONAL: the Crenup page has always posted `{}`, and an absent or
   // unparseable body must keep meaning "the whole payload", not a 400.
-  const body = await readJsonOr<{ section?: unknown }>(req, {});
+  const body = await readJsonOr<{ section?: unknown; runSpend?: unknown }>(req, {});
   const key = typeof body.section === "string" ? body.section.trim() : "";
   if (key) return await readConfigSection(admin, key);
 
@@ -72,5 +75,8 @@ serveJson("admin-config-get", async (req) => {
       (data as { enrichment_triggers?: unknown }).enrichment_triggers ?? null,
     ),
     updatedAt: data.updated_at,
+    // Only the Cost page asks (MESITA-7329): what the last 30 days of builds
+    // really cost, or `{ error }` when the runs could not be read.
+    ...(body.runSpend === true ? { runSpend: await readRunSpend(admin) } : {}),
   });
 });

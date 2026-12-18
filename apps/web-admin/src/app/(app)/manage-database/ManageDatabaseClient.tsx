@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Store, UserX } from "lucide-react";
 import { Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
 import { continueStoragePurge, resetDatabase, type PurgeStatus } from "./actions";
+import { JobsCards } from "./JobsCards";
 
 // Manage Database — database-wide operator actions. The page chrome
 // (container + header) lives in page.tsx; this renders the cards. Today: reset the
@@ -25,6 +26,7 @@ export function ManageDatabaseClient({ purge }: { purge: PurgeStatus | null }) {
   return (
     <>
       <ResetCard purge={purge} />
+      <JobsCards />
       <section aria-labelledby="db-coming-later" className="flex flex-col gap-3">
         <h2 id="db-coming-later" className="type-eyebrow text-muted-foreground">
           Coming later
