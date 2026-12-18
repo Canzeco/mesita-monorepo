@@ -42,7 +42,7 @@ Deno.test("the text signed before Stripe is the migration's, byte for byte, and 
 });
 
 Deno.test("the text that names no amount is the migration's, byte for byte, and its signatures open (MESITA-7407)", async () => {
-  const sql = await Deno.readTextFile(new URL("../../../migrations/20270206080000_balance_limit.sql", import.meta.url));
+  const sql = await Deno.readTextFile(new URL("../../../migrations/20270206100000_balance_limit.sql", import.meta.url));
   const m = sql.match(/\('([a-z0-9-]+)', \$terms\$([\s\S]*?)\$terms\$\)/);
   assertEquals([m?.[1], m?.[2]], [CREDIT_ACCOUNT_LIMIT_VERSION, CREDIT_ACCOUNT_LIMIT_TEXT]);
   assertEquals(LOYALTY_CARDS_SIGNED_TEXTS[await sha256Hex(CREDIT_ACCOUNT_LIMIT_TEXT)]?.version, CREDIT_ACCOUNT_LIMIT_VERSION);

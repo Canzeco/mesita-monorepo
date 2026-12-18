@@ -71,7 +71,7 @@ export const CREDIT_ACCOUNT_FIRST_TEXT = [
 
 /** `package-2026-12-4` (MESITA-7407): the agreement names no amount; the owner
  *  requests a balance limit apart. Byte for byte the text its migration stores
- *  (20270206080000_balance_limit.sql). Never edited. */
+ *  (20270206100000_balance_limit.sql). Never edited. */
 export const CREDIT_ACCOUNT_LIMIT_VERSION = "package-2026-12-4";
 export const CREDIT_ACCOUNT_LIMIT_TEXT = [
   "Mesita credits agreement (version package-2026-12-4).",
