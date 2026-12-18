@@ -7,7 +7,6 @@
 
 import { Landmark } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
-import { BankIcon } from "@phosphor-icons/react";
 import { Button, ConfirmDialog, EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
 import { formatCountOf, money } from "@/lib/format";
 import { cancelPayout, getPayouts, payRows, type PayoutItem, type PayoutsData, type PayoutSection, type PayoutsPage } from "./actions";
@@ -92,7 +91,7 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
       {short ? <Notice tone="warning">{short}</Notice> : null}
       {last}
       <SectionCard
-        icon={<BankIcon aria-hidden />}
+        icon={<Landmark />}
         title="Ready to pay"
         right={
           <>
@@ -121,9 +120,7 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
         const more = section === "paid" && data.paid_count > rows.length ? `The last ${rows.length} of ${data.paid_count}` : undefined;
         return (
           <SectionCard icon={<Landmark />} key={section} title={SECTION[section]} subtitle={more}>
-            <div>
-              <Rows rows={rows} act={act} />
-            </div>
+            <Rows rows={rows} act={act} />
           </SectionCard>
         );
       })}
