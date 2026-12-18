@@ -35,7 +35,7 @@ test("the Home card offers Reserve and Discounts, words only (MESITA-5348)", asy
 
 test("the Search map card offers what the Home card does, with Premier (MESITA-5171)", async () => {
   const view = await render(
-    <SearchCard place={{ ...PLACE, reservable: true, offers }} width={360} selected={false} saved={false} onOpen={nothing} onReserve={nothing} onSave={nothing} onShare={nothing} />,
+    <SearchCard place={{ ...PLACE, reservable: true, offers }} width={360} saved={false} onOpen={nothing} onReserve={nothing} onSave={nothing} onShare={nothing} />,
   );
   expect(view.getByText("Premier")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();

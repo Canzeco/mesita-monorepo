@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/r
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { PageLoading } from "@/components/page-loading";
 import { Button } from "@/components/button";
@@ -242,7 +242,17 @@ export function FeedScreen({
           {notice.fix ? <Button label={notice.fix} kind="secondary" onPress={onFix} /> : null}
         </View>
       ) : null}
-      {query.data && !blocked ? (
+      {/* Nothing yet: centred in the page, as every empty page (Pato, MESITA-7387).
+          FlashList gives its empty view no height to centre in. */}
+      {query.data && !blocked && items.length === 0 && !query.hasNextPage ? (
+        <ScrollView
+          contentContainerStyle={styles.empty}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
+        >
+          <Strip busy={busy} held={held} onPress={reread} />
+          <EmptyState icon="users" title={t("home.social.emptyTitle")} message={t("home.social.emptyLine")} />
+        </ScrollView>
+      ) : query.data && !blocked ? (
         <FlashList
           data={items}
           // The row's place in the list is part of its key (MESITA-6337): signed
@@ -263,7 +273,6 @@ export function FeedScreen({
           }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
           ListHeaderComponent={<Strip busy={busy} held={held} onPress={reread} />}
-          ListEmptyComponent={<EmptyState icon="users" title={t("home.social.emptyTitle")} message={t("home.social.emptyLine")} />}
           renderItem={({ item }) => <Row item={item} onPerson={() => onOpen(item)} onPlace={() => onOpenPlace(item.placeId)} />}
           ListFooterComponent={
             query.hasNextPage ? (
@@ -291,6 +300,7 @@ const styles = StyleSheet.create({
   handle: { flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper },
   pad: { padding: space.lg, gap: space.sm },
+  empty: { flexGrow: 1 },
   list: { paddingBottom: space.lg },
   strip: {
     height: 28,

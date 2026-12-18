@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
-import { useUnseenCount } from "@/features/notifications";
+import { useMeNews } from "@/features/notifications";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -83,9 +83,7 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const copy = useErrorCopy(profile.error);
   const t = useT();
   const now = useNow();
-  const unseen = useUnseenCount(true);
-  const tableNews = useUnseenCount(true, "reservations");
-  const ticketNews = useUnseenCount(true, "tickets");
+  const news = useMeNews(true);
   const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
@@ -102,9 +100,9 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const ahead = tables.data?.filter((row) => !isOver(reservationStatus(row, now).key)).length ?? 0;
   const open = tickets.data?.filter((row) => row.state.key === "in_progress").length ?? 0;
   const signals: Signals = {
-    onNotifications: { fresh: unseen },
-    onReservations: { fresh: tableNews, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
-    onTickets: { fresh: ticketNews, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
+    onNotifications: { fresh: news.notifications },
+    onReservations: { fresh: news.reservations, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
+    onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);

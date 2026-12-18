@@ -293,8 +293,7 @@
       "otherWayFailed": "Couldn't stop the card payment. Try again."
     },
     "myCredits": "Credits",
-    "emptyTitle": "No credits yet",
-    "emptyLine": "Buy Credits at a place and they show here",
+    "emptyLine": "What you buy or receive shows here",
     "anotherPlace": "At another place",
     "addPlace": "Add a place",
     "addPlaceLine": "Get credits at a new place",
@@ -1350,8 +1349,8 @@
       "vouchersAction": "Find a place",
       "visitsAction": "Pay",
       "giftsAction": "Send Gift",
-      "refunds": "No refunds yet",
-      "refundsLine": "Only when a place closes. If you have credit there, your refund shows here.",
+      "refunds": "If a place closes",
+      "refundsLine": "Sometimes a restaurant goes bankrupt and closes. It's a small minority, but it can happen while you have credits there.\n\nIf it does, we ask the restaurant to return that money and send it to your bank. It depends on the restaurant paying, so it isn't guaranteed. You can follow it here.",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
       "bidsAction": "Send a bid",
@@ -1520,14 +1519,7 @@
       "gone": "This Refund isn't here.",
       "write": "Write to us",
       "arrives": "Your bank gets it",
-      "card": "Loyalty Card",
-      "road": {
-        "pending": "A place closes. Your credit there is locked.",
-        "processing": "The restaurant pays Mesita what you had.",
-        "sent": "Mesita sends it to your bank.",
-        "completed": "The money is in your bank.",
-        "note": "If the restaurant never pays us, we can't pay you."
-      }
+      "card": "Loyalty Card"
     }
   },
   "place": {

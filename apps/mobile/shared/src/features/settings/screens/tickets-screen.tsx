@@ -16,7 +16,6 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { RefundRoad } from "../components/refund-road";
 import { TicketList, TicketListWait } from "../components/ticket-list";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
 import { refundTickets, type Refund } from "../refund";
@@ -155,9 +154,7 @@ export function TicketsScreen({
           title={t(emptyTab.empty)}
           message={t(emptyTab.line)}
           action={emptyTab.action ? { label: t(emptyTab.action), onPress: () => onEmpty(tab) } : undefined}
-        >
-          {tab === "refunds" ? <RefundRoad /> : null}
-        </EmptyState>
+        />
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>

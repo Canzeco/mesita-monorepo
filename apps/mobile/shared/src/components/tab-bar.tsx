@@ -38,7 +38,7 @@ type Props = {
   onPress: (route: TabRoute, focused: boolean) => void;
   /** The guest's photo on Me, when they have one. */
   avatarUrl: string | null;
-  /** Unseen notifications: Me's bubble. */
+  /** Me's bubble: the sum of the red counts on Me's cells (MESITA-7387). */
   unseen: number;
   /** The unseen count as the screen reader speaks it ("3 unseen"), in the
    *  language on screen; Me's label carries it while the bubble shows. */

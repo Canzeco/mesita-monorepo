@@ -123,7 +123,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         ) : null}
       </Pressable>
 
-      <Pressable accessible={false} onPress={open} style={[styles.info, map && styles.eight]}>
+      <Pressable accessible={false} onPress={open} style={[styles.info, map && styles.eight, map && styles.infoMap]}>
         <View style={styles.words}>
           <Text numberOfLines={map ? 1 : 2} style={styles.name}>
             {place.name}
@@ -331,6 +331,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius["2xl"],
     borderBottomRightRadius: radius["2xl"],
   },
+  // No hairline on the map (Pato, MESITA-7387); its 1 goes to the padding.
+  infoMap: { borderWidth: 0, paddingVertical: STEP + 1, paddingRight: STEP + 1 },
   words: { gap: 2 },
   // 16 px, leading-snug (1.375), semibold, tracking-tight.
   name: { ...text.base, lineHeight: text.base.fontSize * leading.snug, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight },

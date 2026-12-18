@@ -78,7 +78,7 @@ function foldNoticeRead(client: QueryClient, foldMs: number = FOLD_MS): void {
 }
 
 /** What this device has not shown: every notice, or one area's. */
-export function useUnseenCount(enabled: boolean, area?: NewsArea): number {
+function useUnseenCount(enabled: boolean, area?: NewsArea): number {
   const client = useQueryClient();
   useLiveEvent(LIVE.notification, () => {
     if (enabled) foldNoticeRead(client);
@@ -89,6 +89,16 @@ export function useUnseenCount(enabled: boolean, area?: NewsArea): number {
   const areaSeen = useQuery({ queryKey: seenKey(guestId, area), queryFn: () => plain.get(keyOf(guestId ?? "", area)), enabled: enabled && guestId !== null && area !== undefined });
   if (!enabled || !notices.data || guestId === null || seen.isPending || (area && areaSeen.isPending)) return 0;
   return notices.data.filter((row) => (!area || (AREA[row.kind] === area && isUnseen(row.when, areaSeen.data ?? null))) && isUnseen(row.when, seen.data ?? null)).length;
+}
+
+/** The red counts Me's cells show, and their sum, the bar's: ONE NUMBER
+ *  (Pato, 2026-12-18, MESITA-7387: "1 + 1 = 1 or 2 buddy?"). A reservation's
+ *  notice counts on Reservations and on Notifications, so the bar says 2. */
+export function useMeNews(enabled: boolean): { notifications: number; reservations: number; tickets: number; total: number } {
+  const notifications = useUnseenCount(enabled);
+  const reservations = useUnseenCount(enabled, "reservations");
+  const tickets = useUnseenCount(enabled, "tickets");
+  return { notifications, reservations, tickets, total: notifications + reservations + tickets };
 }
 
 /** Notifications calls this once its list is on screen. */

@@ -192,13 +192,8 @@ export function PayScreen({
               {credits.data.settling ? (
                 <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.centered}>{t("pay.card.confirming")}</Text>
               ) : (
-                <>
-                  <View style={styles.emptyMark}>
-                    <Icon strokeWidth={2} name="wallet" size={24} />
-                  </View>
-                  <Text role="payLine" style={styles.centered}>{t("pay.emptyTitle")}</Text>
-                  <Text role="small" tone="muted" style={styles.centered}>{t("pay.emptyLine")}</Text>
-                </>
+                // One quiet line: the title and its wallet are right above (MESITA-7387).
+                <Text role="small" tone="muted" style={styles.centered}>{t("pay.emptyLine")}</Text>
               )}
             </View>
           ) : (
@@ -459,7 +454,6 @@ const styles = StyleSheet.create({
   box: { flex: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
   boxHead: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs },
   boxMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
-  emptyMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", marginBottom: space.sm },
   addRow: { borderStyle: "dashed", backgroundColor: "transparent", paddingRight: space.md },
   addPlus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // Scrollbar: a faint 3px track inset 3 from the right, a grey thumb.

@@ -16,14 +16,13 @@ const STEP = 8;
 const NAME_LINE = text.base.fontSize * leading.snug;
 /** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): a card with
  *  the Reserve | Discounts row — padding, the name and two fact lines, then two
- *  button rows, inside a 1 pt border — whether or not the place has them, so
+ *  button rows, 9 in from the edge — whether or not the place has them, so
  *  a place with neither never shrinks the rail. */
 const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
 
 type Props = {
   place: CatalogPlace;
   width: number;
-  selected: boolean;
   saved: boolean;
   onOpen: () => void;
   onReserve: () => void;
@@ -38,7 +37,7 @@ type Props = {
  *  (MESITA-5175), Premier along the photo's bottom; name, facts, Reserve | Discounts, Save | Share.
  *  It was a black Premier · Reserve · Prepay band over a 134 pt card
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
-export function SearchCard({ place, width, selected, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
+export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
@@ -54,7 +53,6 @@ export function SearchCard({ place, width, selected, saved, onOpen, onReserve, o
         // An ad slot's open counts (the web's SearchRailCard, isAdPlace).
         ad={place.isAd === true}
       />
-      {selected ? <View pointerEvents="none" style={styles.ring} /> : null}
     </View>
   );
 }
@@ -175,11 +173,10 @@ const styles = StyleSheet.create({
   frame: { minHeight: MAP_CARD_HEIGHT, borderRadius: radius["2xl"], boxShadow: shadow.elev },
   // Every card on the rail one height: the page stretches to the tallest (MESITA-5177).
   fill: { flex: 1 },
-  // The pin the rail is on: a 2 pt ink ring over the card.
-  ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2, borderColor: colors.inkRing, borderRadius: radius["2xl"] },
-  skeleton: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
+  // No border on the map's cards (Pato, MESITA-7387): the shadow lifts them.
+  skeleton: { flexDirection: "row", overflow: "hidden", backgroundColor: colors.paper },
   skeletonPhoto: { flex: 5, borderRadius: 0 },
-  skeletonInfo: { flex: 8, gap: STEP, padding: STEP },
+  skeletonInfo: { flex: 8, gap: STEP, padding: STEP + 1 },
   skeletonWords: { gap: 2 },
   skeletonLine: { justifyContent: "center" },
   skeletonSecond: { marginTop: 0 },
@@ -194,8 +191,6 @@ const styles = StyleSheet.create({
     borderRadius: radius["2xl"],
     // White glass with dark words (MESITA-6967), the button black (Pato, MESITA-7115).
     backgroundColor: colors.addGlass,
-    borderWidth: 1,
-    borderColor: colors.border,
     boxShadow: shadow.elev,
   },
   // The web's h-full min-h-0 py-3.
@@ -203,7 +198,7 @@ const styles = StyleSheet.create({
   addHead: { ...text.base, lineHeight: text.sm.lineHeight, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight, color: colors.ink, textAlign: "center" },
   // Home's banner is flat: no shadow on Home (Pato, MESITA-6970: "shadows
   // look bad in home"). Search's card keeps one over the map.
-  addCompact: { boxShadow: [], flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
+  addCompact: { borderWidth: 1, borderColor: colors.border, boxShadow: [], flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 8, paddingLeft: 20, paddingRight: 12 },
   addHeadCompact: { flexShrink: 1, textAlign: "left" },
   addCtaCompact: { marginTop: 0 },
   addLine: { ...text.sm, color: colors.muted, textAlign: "center" },
