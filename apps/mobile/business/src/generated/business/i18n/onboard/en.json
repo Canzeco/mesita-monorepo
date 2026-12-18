@@ -15,8 +15,8 @@
     "creditsReview": "Mesita is reviewing your request. This page updates on its own.",
     "creditsDone": "Accepted.",
     "payOn": "Opens once Stripe is ready. Then you choose what guests can pay you.",
-    "readAccount": "Read the Commerce agreement",
-    "hideAccount": "Hide the Commerce agreement",
+    "readAccount": "Read the terms",
+    "hideAccount": "Hide the terms",
     "creditsOpenLocal": "Read them and accept. They bring {{usd}} of credit for this place to sell: {{local}} at today's rate.",
     "creditsAgain": "Your acceptance is saved, but the credit didn't open. Press Read and accept again."
   }

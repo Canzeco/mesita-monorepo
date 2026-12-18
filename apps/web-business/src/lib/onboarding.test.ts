@@ -1,5 +1,5 @@
 // Onboard's locks (MESITA-5597): a place sells credits only after a signed
-// Commerce agreement, Stripe and an approved line, in that order (MESITA-7260). The page may
+// Commerce account, Stripe and an approved line, in that order (MESITA-7260). The page may
 // never draw a step open that the server has not said is reachable: an
 // unread step is unknown, not open.
 import { describe, expect, it } from "vitest";

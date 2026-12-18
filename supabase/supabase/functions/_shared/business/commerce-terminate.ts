@@ -33,7 +33,7 @@ const REFUSALS: Record<string, [number, string]> = {
   not_found: [404, "Place not found"],
   owner_only: [403, "Only the place's owner can do this"],
   no_account: [409, "This place has no Commerce account"],
-  not_signed: [409, "This Commerce account never signed the Commerce agreement, so there is nothing to end"],
+  not_signed: [409, "This Commerce account was never signed, so there is nothing to end"],
   purchase_in_flight: [409, "A guest's payment is still going through. Try again in a few minutes"],
   bill_in_flight: [409, "A guest is paying a bill. Try again when it is done"],
   bid_in_flight: [409, "A bid's card is being charged. Try again in a minute"],

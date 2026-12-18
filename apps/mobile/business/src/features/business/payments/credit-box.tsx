@@ -19,7 +19,7 @@ import { Pill } from "../components/pill";
 
 // CREDIT (web-business payments/AccountsCard, AgreementRow, CreditLineRow,
 // CreditLinesTable, CreditLineRequestDialog, CreditDecisionNotice): the
-// Accounts card's rows under Stripe (MESITA-6782): the Commerce agreement, the
+// Accounts card's rows under Stripe (MESITA-6782): the Commerce account, the
 // credit line (the eight cases of `creditLineCase`), the lines, then the
 // sheets. In setup only step 2's button and its sheet show. A change here
 // refetches the whole page, so the Switches move with it. The decisions are ./credit (tested there).
@@ -74,7 +74,7 @@ export function CreditBox({
   /** Setup's step 2 (web OnboardingView): its state, and only its one button
    *  and sheets; null draws the Accounts card's rows. */
   setup?: StepStatus | null;
-  /** The Guarantor row, between the Commerce agreement and the credit line. */
+  /** The Guarantor row, between the Commerce account and the credit line. */
   guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
@@ -110,7 +110,7 @@ export function CreditBox({
     void refetch();
   }
 
-  /** "Sign and send" signs the Commerce agreement first (MESITA-6736). Answers
+  /** "Sign and send" signs the Commerce account first (MESITA-6736). Answers
    *  the server's refusal, or null once it is signed. A call with no answer
    *  may have signed: the server's read decides. */
   async function signFirst(): Promise<string | null> {
@@ -202,7 +202,7 @@ export function CreditBox({
     <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
       <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
         <Text role="boxTitle" accessibilityRole="header">
-          Commerce agreement
+          Commerce account
         </Text>
         {contract.text ? (
           <Text role="small" tone="muted">
@@ -247,7 +247,7 @@ export function CreditBox({
   return (
     <>
       <AccountRow
-        label="Commerce agreement"
+        label="Commerce account"
         status={contract.signed ? { label: "Signed", tone: "green" } : contract.new_owner ? { label: "New owner", tone: "amber" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
         actions={
           <>
@@ -319,7 +319,7 @@ export function CreditBox({
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
           <Text role="boxTitle" accessibilityRole="header">
-            Commerce agreement
+            Commerce account
           </Text>
           <Text role="caption" tone="muted">
             {`${contract.signed_at ? t("credit.signed.on", { date: fullDay(contract.signed_at, lng) }) : "Signed"}${

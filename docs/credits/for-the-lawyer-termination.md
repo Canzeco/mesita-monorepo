@@ -20,7 +20,7 @@ What it does, and how it differs from what is built today:
 
 ## The planned change (not live)
 
-- **Two lives.** A place is the restaurant on Google and on Mesita. Its Commerce account is what lets it sell: its Stripe connection, its signed Commerce agreement, its credit lines and the credit its guests hold. A place can have many Commerce accounts over time and one current one.
+- **Two lives.** A place is the restaurant on Google and on Mesita. Its Commerce account is what lets it sell: its Stripe connection, its signed terms, its credit lines and the credit its guests hold. A place can have many Commerce accounts over time and one current one.
 - **Terminate.** The owner or Mesita staff can end a Commerce account for good. It cannot be undone. Selling on it stops and the amount owed is fixed.
 - **The debt is owed to Mesita.** On termination the restaurant owes the whole amount to Mesita, which claims it in its own name. The contract says so from the start.
 - **Who is liable.** One natural person, who signs the contract and owes the debt. What is built and off is an earlier design, a person who signs beside the owner from a link ([The guarantor](../credit-lines/the-guarantor.md)).

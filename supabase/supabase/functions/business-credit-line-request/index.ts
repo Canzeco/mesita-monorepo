@@ -7,7 +7,7 @@
 // or rejects it in Admin › Manage › Credit lines. Idempotent on request_id.
 //
 // Owner (or Mesita staff) only; the place's Stripe account must charge in
-// this server's mode and its Commerce agreement must be signed at the current
+// this server's mode and its Commerce account must be signed at the current
 // terms version, in that order (MESITA-5577: both read from the one
 // onboarding state, _shared/business/onboarding-state.ts); US$1,000 · 10,000
 // · 100,000 only, in order (MESITA-5686: a size opens once the place holds
@@ -83,7 +83,7 @@ serveJson("business-credit-line-request", async (req) => {
   if (access instanceof Response) return access;
 
   if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
-  // MESITA-7239: the Commerce agreement brings its own line; asking for more waits.
+  // MESITA-7239: the Commerce account brings its own line; asking for more waits.
   if (!(await flagOn(admin, "credit_requests"))) return creditLineError("requests_closed", "Requests are closed right now");
   return await sendCreditLineRequest(admin, { placeId, user, isOwner: canManage(access.role) }, parsed);
 });

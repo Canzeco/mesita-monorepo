@@ -47,7 +47,7 @@ export async function sendCreditLineRequest(
     readFeeTerms(admin),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  // MESITA-5577: Stripe and the Commerce agreement come from the one onboarding
+  // MESITA-5577: Stripe and the Commerce account come from the one onboarding
   // state, in the payments livemode, never from this door's own queries.
   // MESITA-5633: Stripe is asked before a "no" (onboarding-state.ts, Fresh),
   // and the approved-line step, which this door does not use, is not read.

@@ -4,11 +4,11 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 
 ## Not built
 
-- **Docusign for the Commerce agreement.** The in-app signature is the signature; Docusign waits on the lawyer's text and a developer account ([the planned order](../credit-lines/sign-the-commerce-agreement.md#the-full-contract-comes-later-not-built)).
+- **Docusign for the Commerce account.** The in-app signature is the signature; Docusign waits on the lawyer's text and a developer account ([the planned order](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built)).
 - **A monthly fee charge.** None exists. Every fee is taken at the charge instead; `money_config.collect_fee` turns that on and stays off until a live test shows Stripe takes Mesita's application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
-- **An admin editor for the Commerce agreement text.** A new version is one reviewed insert into `credit_account_terms`.
+- **An admin editor for the Commerce account terms.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the credit line decision email.**
-- **Asking for more credit than the Commerce agreement brings.** Built and switched off ([the plan](../future/credit-requests.md)); Mesita grants more by hand.
+- **Asking for more credit than the Commerce account brings.** Built and switched off ([the plan](../future/credit-requests.md)); Mesita grants more by hand.
 - **A per-place fee.** The fee is the same at every place: 5% on vouchers and card bills, 10% on bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 

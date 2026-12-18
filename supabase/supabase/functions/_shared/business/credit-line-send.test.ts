@@ -28,7 +28,7 @@ type World = {
   accountError?: boolean;
   contract?: { signed_at: string; terms_version: string } | null;
   contractError?: boolean;
-  /** The newest stored Commerce agreement version (MESITA-5709); default the seed. */
+  /** The newest stored Commerce account terms version (MESITA-5709); default the seed. */
   terms?: CreditAccountTerms;
   lines?: Line[];
   /** Another call stores this line between this call's lookup and its insert. */
@@ -263,9 +263,9 @@ Deno.test("request door: no current signature answers needs_contract and writes 
   }
 });
 
-// MESITA-5709: publishing a newer Commerce agreement version is an insert; the
+// MESITA-5709: publishing a newer Commerce account terms version is an insert; the
 // door reads it at once and a place signed at the old one is refused.
-Deno.test("request door: a newer stored Commerce agreement version answers needs_contract, no deploy", async () => {
+Deno.test("request door: a newer stored terms version answers needs_contract, no deploy", async () => {
   const signedOk = fake({ account: CHARGING, contract: SIGNED });
   assertEquals((await send(signedOk.client)).status, 200, "signed at the current version: the request goes through");
   const terms = await storedTerms("package-2027-01", "Mesita credits agreement (version package-2027-01).");

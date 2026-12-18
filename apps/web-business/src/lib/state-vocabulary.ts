@@ -15,7 +15,7 @@
 //                 `true` is the warning.
 //   PLACE STATES  What the business decides (MESITA-3588,
 //                 docs/places/place-states.md): Owned · Stripe Account ·
-//                 Reservations · Commerce agreement · Pay Bill · Vouchers
+//                 Reservations · Commerce account · Pay Bill · Vouchers
 //                 (never "Mesita Credits": credits are the place's debt).
 //                 Drawn by PlaceStatesCard / place-states.ts.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …

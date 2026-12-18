@@ -45,9 +45,9 @@ export type CreditLineView = {
 export type CreditLineBlock =
   | "not_owner"
   | "stripe_not_charging"
-  /** The Commerce agreement is not signed at the current version (MESITA-5577). */
+  /** The Commerce account is not signed at the current version (MESITA-5577). */
   | "needs_contract"
-  /** MESITA-7239: the Commerce agreement brings its line; asking for more is off. */
+  /** MESITA-7239: the Commerce account brings its line; asking for more is off. */
   | "requests_closed"
   | "currency_unsupported"
   | "pending_exists"
@@ -126,7 +126,7 @@ export type CreditLineCatalog = {
   can_request: boolean;
   blocked_by: CreditLineBlock | null;
   /** MESITA-7239: whether an owner can ask for credit beside the US$10,000
-   *  the Commerce agreement brings; absent from an older server. */
+   *  the Commerce account brings; absent from an older server. */
   requests_open?: boolean;
   signer: { name: string | null; email: string | null };
 };
@@ -307,7 +307,7 @@ export type CreditLineCaseInputs = {
   currency: string;
   /** Stripe takes cards in the server's mode (the panel's one source). */
   takesCards: boolean;
-  /** The Commerce agreement is signed at the current version. */
+  /** The Commerce account is signed at the current version. */
   agreementSigned: boolean;
   /** The page's open time; "recent" is measured against it, never the clock. */
   now: number;
@@ -316,7 +316,7 @@ export type CreditLineCaseInputs = {
   /** Where "Connect Stripe first" goes: Payments' Stripe row by default
    *  (MESITA-5460). */
   stripeHref?: string;
-  /** Where "Sign the Commerce agreement" goes when the agreement row is on
+  /** Where "Sign the Commerce account" goes when the agreement row is on
    *  another page; this page's own row by default. */
   agreementHref?: string;
   /** The catalogs' `t` in the owner's language (MESITA-5832); English by
@@ -375,7 +375,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // MESITA-5895: Mesita's reason stays on the row while the place re-signs.
   const keepReason = !pending && lastRejected ? { reason } : {};
   if (!i.agreementSigned && !live) {
-    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Commerce agreement first" }, action: "none", ...keepReason };
+    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Commerce account first" }, action: "none", ...keepReason };
   }
 
   const fee = i.limit.fee_bps ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
@@ -392,7 +392,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   if (!live && pending) {
     return { case: 6, line: t("credit.row.pendingSent", { amount: usd(pending), date: i.formatDay(pending.signed_at) }), link: null, action: owner ? "withdraw" : "none" };
   }
-  // MESITA-7239: the one line came with the Commerce agreement and Mesita ended
+  // MESITA-7239: the one line came with the Commerce account and Mesita ended
   // it; with requests off there is nothing to press here.
   const closed = i.catalog.requests_open === false;
   if (!live && closed) {
@@ -411,7 +411,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // The signature is missing or older than the current terms (MESITA-5577):
   // the server refuses a request, so the row offers the signature instead.
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
-    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: closed ? "Sign the Commerce agreement" : "Sign the Commerce agreement to request more" }, action: "none", ...(approved ? {} : keepReason) };
+    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: closed ? "Sign the Commerce account" : "Sign the Commerce account to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = toAccept
@@ -490,7 +490,7 @@ export function acceptQuote(
   };
 }
 
-/** What the Commerce agreement brings (MESITA-7239): US$10,000 and what that is in
+/** What the Commerce account brings (MESITA-7239): US$10,000 and what that is in
  *  the place's currency at the rate the page read; null when the rate is
  *  unread. The server fixes the amount as the owner signs. */
 const INCLUDED_LINE_USD_CENTS = 1_000_000;

@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-guarantor-link-create
 //
-// MESITA-7125: the owner makes the link a guarantor signs the Commerce agreement
+// MESITA-7125: the owner makes the link a guarantor signs the Commerce account
 // with, and shares it themselves; Mesita sends nothing. Calling it again
 // replaces the link, and the old one stops working at once, until the
 // guarantor signs. The link is answered once: only its hash is stored.
