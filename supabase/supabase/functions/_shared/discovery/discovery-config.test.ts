@@ -195,14 +195,6 @@ Deno.test("the admin twin rebuilds none of the retired keys", () => {
   }
 });
 
-Deno.test("the admin twin mirrors the signal params' bounds", () => {
-  const constant = (name: string) => {
-    const m = CATALOG_SRC.match(new RegExp(`export const ${name} = ([0-9_.]+);`));
-    assert(m, `catalog.ts has no ${name}`);
-    return Number(m[1].replaceAll("_", ""));
-  };
-});
-
 // ── The normalizer, key by key ───────────────────────────────────────────────
 
 Deno.test("an early-migration blob reads back with every live section defaulted", () => {

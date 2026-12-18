@@ -3,13 +3,12 @@
 // through `onClamp` (DX-f, L-1). Split from discovery-config.ts
 // (MESITA-7032); the table they read is discovery-recipes.ts.
 
-import { asRecord, num } from "../core/config-coerce.ts";
+import { asRecord } from "../core/config-coerce.ts";
 import { TIMING_EXP_DEFAULT } from "./pipeline-signals-score.ts";
 import { type RankMode } from "./pipeline-signals-weave.ts";
 import {
   DEFAULT_MIX,
   DEFAULT_RECIPES,
-  DEFAULT_SIGNAL_PARAMS,
   isOrganicRow,
   isPaymentRow,
   isPremierRow,
