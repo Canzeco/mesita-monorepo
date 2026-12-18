@@ -8,5 +8,9 @@
 -- cop 4000000000 · eur 1000000 · gbp 800000 · jpy 150000000 · mxn 10000000 ·
 -- pen 3500000 · usd 1000000.
 
+-- Its admin_reset_preserve row goes with it (schema_invariants: every row
+-- names a live table).
+delete from public.admin_reset_preserve where table_name = 'credit_limit_defaults';
+
 -- contract-drop-ok: unused no function, Edge Function or app reads or writes it (MESITA-7337)
 drop table if exists public.credit_limit_defaults;
