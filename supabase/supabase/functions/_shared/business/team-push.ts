@@ -8,9 +8,9 @@
 // that is not true or false, reads its default, so a member who never opened
 // the card hears every event.
 //
-// A sender that pushes to a place's team (the bid pushes, MESITA-6545) asks
-// teamPushAllowed for each member before reaching for the phone, and the
-// guest-side policy (../notifications/policy.ts) as well. Nothing is cached:
+// A sender that pushes to a place's team (the bid pushes, MESITA-6545) reads
+// each seat's notify through teamSwitchesFrom before reaching for the phone,
+// and asks the guest-side policy (../notifications/policy.ts) as well. Nothing is cached:
 // a saved switch decides the next push.
 //
 // Adding an event: one entry in TEAM_PUSH_EVENTS with its default.
@@ -120,17 +120,4 @@ export async function mergeTeamSwitches(
   if (saved.error) return { ok: false, reason: "write_failed", error: saved.error };
   if (!saved.data) return { ok: false, reason: "no_seat" };
   return { ok: true, switches: teamSwitchesFrom((saved.data as { notify?: unknown }).notify) };
-}
-
-/** Whether this member of this place wants a push for this event, read now.
- *  A failed read, or no live seat, answers the default: an important push
- *  keeps going. */
-export async function teamPushAllowed(
-  admin: SupabaseClient,
-  placeId: string,
-  consumerId: string,
-  event: TeamPushEvent,
-): Promise<boolean> {
-  const switches = await readTeamSwitches(admin, placeId, consumerId);
-  return switches ? switches[event] : TEAM_PUSH_EVENTS[event].default;
 }

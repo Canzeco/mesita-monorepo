@@ -55,7 +55,7 @@ Hiding a button in an app is never the gate. The web console and the phone draw 
 
 ## Each member's own notifications
 
-A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, asks `teamPushAllowed` for each live seat; a failed read sends the push. Mesita staff without a seat have no switches. The card that flips them is only in the deprecated Business phone app, not on the website ([Business app › Premier, General and Admin](../business-app/general.md)).
+A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is only in the deprecated Business phone app, not on the website ([Business app › Premier, General and Admin](../business-app/general.md)).
 
 ## Other things a seat decides
 
