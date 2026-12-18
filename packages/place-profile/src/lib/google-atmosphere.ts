@@ -1,4 +1,4 @@
-// Display twin of supabase/supabase/functions/_shared/google-atmosphere.ts.
+// Display twin of supabase/supabase/functions/_shared/places/google-atmosphere.ts.
 // The slug is what place_profiles.google_tags stores. The label is the chip.
 
 const LABELS: Record<string, string> = {

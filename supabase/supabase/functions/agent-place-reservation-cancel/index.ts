@@ -10,7 +10,7 @@
 // The ticket's place must own the calling line (places.phone or the
 // reservation_target endpoint), else 403. cancelled_by = business, and
 // the guest is told by a notification (outcome place_cancelled), never by a
-// call (_shared/reservations/guest-calls.ts).
+// call (Mesita calls no guest, MESITA-7294).
 // Auth: anon bearer + x-agent-secret.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

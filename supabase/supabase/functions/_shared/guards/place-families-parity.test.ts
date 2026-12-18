@@ -132,7 +132,7 @@ Deno.test("pgTAP's hardcoded catalog array IS FAMILIES' slugs, in order", async 
     parsePgtapFamilySlugs(sql),
     FAMILIES.map((f) => f.slug as string),
     "supabase/tests/database/schema_invariants.test.sql pins the live catalog to a literal " +
-      "that disagrees with _shared/place-taxonomy.ts. pgTAP compares the DB to ITS OWN array " +
+      "that disagrees with _shared/places/place-taxonomy.ts. pgTAP compares the DB to ITS OWN array " +
       "and place-taxonomy.test.ts compares FAMILIES to a SECOND array; without this test the " +
       "two literals can diverge and every check still passes.",
   );
@@ -149,7 +149,7 @@ Deno.test("seed_place_families() writes exactly FAMILIES — slug, label, emoji,
       sort_order: f.sort_order,
     })),
     `supabase/migrations/${file} seeds a catalog that disagrees with ` +
-      "_shared/place-taxonomy.ts. The seed is what public.place_families actually ends up " +
+      "_shared/places/place-taxonomy.ts. The seed is what public.place_families actually ends up " +
       "holding (Reset calls it), and labels/emoji/sort_order are compared to NOTHING in pgTAP " +
       "except the `undefined` label — so this assertion is the only thing standing between a " +
       "renamed family in SQL and seven guest-facing pills that still say the old word.",

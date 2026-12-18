@@ -151,7 +151,7 @@ const TEST_CALL_SEED = {
  * Who a1 rings for the place while testing (MESITA-4149): the test line, or the
  * phone of the guest who made the reservation (each tester plays the
  * restaurant on their own phone). Mirror of TestCallTarget in
- * supabase/functions/_shared/reservations-config.ts.
+ * supabase/functions/_shared/reservations/reservations-config.ts.
  */
 export type TestCallTarget = "number" | "guest";
 
