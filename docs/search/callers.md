@@ -1,12 +1,12 @@
 # Callers and caps
 
-Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the admin and business searches are places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors on the phone never reach Google; mesita.ai's Discover bar does, under the per-caller limit. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Admin & Business search**.
+Four kinds of caller run the Name pipeline, each through its own Edge Function with its own caps and rules. The guest's Search bar is the richest (deep mode, Locations, the Minimum Google order); the business search is places only in Google's order; the Chat Agent makes one Text Search per lookup. Signed-out visitors on the phone never reach Google; mesita.ai's Discover bar does, under the per-caller limit. All caps live in `discovery_config.name` and `name.admin` and are edited on [Admin Discovery](../discovery/admin-discovery.md) › Search bars, where the two slices are labelled **Guest Search bar** and **Business search** (until MESITA-7416 the admin console's finder used it too).
 
 | Caller | Edge Function | Mode | Caps | Locations | Order |
 |---|---|---|---|---|---|
 | Guest Search bar (phone) | `consumer-places-suggest` | deep | `name.deep` (Autocomplete rows, Text Search rows) | yes | Minimum Google |
 | Add a place pickers (phone, mesita.ai) | `consumer-places-suggest` | fast | `name.fast` | dropped by the client | Google's |
-| Admin Places › Find, Multiple Places | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
+| none since MESITA-7416 | `admin-places-suggest` | fast | `name.admin` Autocomplete rows | no | Google's |
 | Business › Places, Claim your place | `business-place-find` | deep | `name.admin` (Autocomplete rows, Text Search rows) | no | Google's |
 | Chat Agent | in `consumer-memo-ask` | one Text Search | Chat's place limit | no | Google's |
 
@@ -21,14 +21,9 @@ Four kinds of caller run the Name pipeline, each through its own Edge Function w
 
 The phone's and mesita.ai's Add a place flows search Google in fast mode (Autocomplete only, capped by `name.fast`) and drop Location rows. A row Mesita already holds comes back with its Mesita id, so the flow can open it instead of adding it. The flow itself is [Creation](../creation/README.md).
 
-## Admin Places › Find
+## Admin › Places and Multiple Places
 
-Find (`apps/web-admin/src/app/(app)/manage-single/`) asks two sources for a name and shows them as columns:
-
-- **Autocomplete**: `admin-places-suggest` in fast mode with `name.admin`'s Autocomplete row cap (`runAdminNamePipeline`). Places only, Google's order. 0 rows means not called.
-- **Text Search**: Find's own call, `/api/bulk-search` → `admin-places-discover` (super-admins only) → `internal-places-discover`, at most 20 rows. It applies Mesita's place types and the stored Google floors.
-
-Find merges the columns by Google Place ID and orders rows found by more sources first, then by Text Search rank, then Autocomplete rank, then name. With **Show results on an empty query** on (`name.admin.emptyQuery`), Find opens on the whole catalogue. Multiple Places' search uses the same `admin-places-suggest` call.
+Places (`/manage-single`) filters Mesita's own list in the browser and asks Google nothing. Multiple Places' Google Search is `/api/bulk-search` → `admin-places-discover` (super-admins only) → `internal-places-discover`: Text Search with Mesita's place types and the stored Google floors. No console page calls `admin-places-suggest` since MESITA-7416; it still answers.
 
 ## Business › Places
 

@@ -1,12 +1,12 @@
 # The Creation page
 
-Admin › Settings › Places › **Creation** (`/families#s-creation`, a section of the Places page; `/enricher-config` and any path under it forward here) configures Create; it does not run it. Creates run from Multiple Places › Create and Places › Find, and the page's last line links there ("Create a place ›"). It and the section under it, [Updation](../updation/updation-page.md), share one editor (`useCrenupEditor` in `apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`), saved by the Places page's one Save.
+Admin › Settings › Places › **Creation** (`/families#s-creation`, a section of the Places page; `/enricher-config` and any path under it forward here) configures Create; it does not run it. Creates run from Multiple Places › Create, and the page's last line links there ("Create a place ›"). It and the section under it, [Updation](../updation/updation-page.md), share one editor (`useCrenupEditor` in `apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`), saved by the Places page's one Save.
 
 ## What the page holds
 
 - **Models** — one picker, **Enricher web search**: the web-search preset the Enricher uses (`enrichPerplexityPreset`), saved with the page's Save. Every other model is fixed in code ([channels, sources and models](../enrichment/channels-sources-models.md)). It was a page of its own until MESITA-7319.
 - **Create** — the card for the Create function. It shows closed rows that open on a click (MESITA-7370): a live cost estimate for one place, the whole build (published vendor rates, not a bill), with its breakdown inside; the steps 0–8; and the build's settings, which Rebuild reuses: Links (candidates per source and the Resolver's prompt), Images (the image funnel and its two editable prompts) and Models and prompts ([the Enricher settings](../enrichment/console.md)). Reviews are fixed at the 100 newest and have no row. When Create starts and stops, and what each add knob means, are under "How adding a place works" at the end of the card. Then the add knobs:
-  - **Create the profile on open · consumer app** and **· admin app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
+  - **Create the profile on open · consumer app** — whether opening a Google-only result's full profile creates it ([the doors](doors.md)).
   - **Charge to add a place** and **Starts per hour per IP** — the paid add ([the paid add](paid-add.md)). The price itself is on Admin › Prices.
   - **Guest previews per day** — how many new places one guest may preview on the Add sheet in 24 hours. It counts previews, never adds.
   - **Allow places outside the allowed Google categories · every app** — off, Create refuses a place whose main Google category is not allowed; on, it lands on Undefined. This category check is the only gate on a guest's add: there is no minimum Google reviews or stars (MESITA-6901).

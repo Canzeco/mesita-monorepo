@@ -60,8 +60,7 @@ export const CREATION_FAQS: readonly Faq[] = [
       <>
         <p>
           A guest, by opening a Google-only place from Home, Search or a place link, when &ldquo;Create the profile on
-          open · consumer app&rdquo; is on. An admin, by opening a Google-only row from Places › Find, when
-          the admin switch is on.
+          open · consumer app&rdquo; is on. An admin, with Create on Multiple Places.
         </p>
         <p>
           Guests have limits: a cap on previews per day, and a cap on checkout starts per hour from one IP. There

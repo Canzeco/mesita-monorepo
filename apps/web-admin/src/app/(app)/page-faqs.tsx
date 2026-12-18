@@ -16,9 +16,9 @@ export const PAGE_FAQS = {
     qa("What does Re-pick families do?", "It picks the Mesita Families again for every place, from the rules on Settings › Places."),
   ],
   single: [
-    qa("What is this page for?", "Finding one place and opening it. The place opens in Mesita Business, on its Admin tab."),
-    qa("What does a search look at?", "A name asks Google only. Mesita marks which results it already holds. A Google Place ID opens the place, or offers to create it."),
-    qa("What do Create and Rebuild do?", "Create builds a place Mesita does not have. Rebuild runs the whole build again on one it has; it costs money, so it asks first."),
+    qa("What is on this list?", "Every place Mesita holds, by name. A name opens the place in Mesita Business, on its Admin tab."),
+    qa("What does the search look at?", "This list only: the name, the address, the state and the Google Place ID. It never asks Google."),
+    qa("How do I add or rebuild a place?", "On Multiple Places, which finds places on Google and runs Create, the updates and Rebuild."),
     qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows only the one state it is in."),
   ],
   commerces: [
@@ -32,7 +32,7 @@ export const PAGE_FAQS = {
     qa("What is Signs in with?", "How the account signs in: Apple, Google, Phone or Email."),
   ],
   managers: [
-    qa("Who is on this list?", "Everyone who runs a place in Mesita Business, with each place, their role, how they proved it and since when. People who lost access are left out."),
+    qa("Who is on this list?", "Everyone who runs a place in Mesita Business, one row per place, with their role, how they proved it and since when. People who lost access are left out."),
     qa("How does someone get here?", "They claim a place in Mesita Business and are approved on Revisions › Verifications, or prove it by a phone call code."),
     qa("Where do I remove someone?", "Open the place: its name leads to Mesita Business, where the team is managed."),
   ],

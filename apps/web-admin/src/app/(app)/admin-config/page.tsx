@@ -10,12 +10,12 @@ export default async function AdminConfigPage() {
   return (
     <ConfigPageLayout
         title="Admins"
-        description="Manage who has admin access. Super-admins only."
+        description="Everyone who can operate this console."
     >
       <AdminConfigClient
         initialAdmins={res.ok ? res.admins : []}
         self={res.ok ? res.self : null}
-        loadError={res.ok ? null : res.error}
+        loadError={res.ok ? null : `Couldn't load the admins: ${res.error}`}
       />
       <FaqCard folded items={PAGE_FAQS.admins} />
     </ConfigPageLayout>

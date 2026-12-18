@@ -10,7 +10,7 @@
 //   Feeds               how lanes weave, the ads gap, Home's Temperature →
 //                       `params.mix`; its Map section's pins and dots → two `map` keys
 //   Map                 reload timing → two `map` keys
-//   Search bars         the guest bar and the Admin & Business bar, one Save
+//   Search bars         the guest bar and the Business bar, one Save
 //   Social              Home › Social's length and order, and the likes ranking → `social`
 //   (How ranking works is the FAQs' first questions, MESITA-5280.)
 //

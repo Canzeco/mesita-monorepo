@@ -150,7 +150,7 @@ export type NameConfig = {
   locations: boolean;
   /** Word's idle seconds before the one search runs (MESITA-2322). */
   idleSec: number;
-  /** Word by Admin: Single Place › Find's caps (MESITA-2322). */
+  /** Business › Places' search caps (MESITA-2322). */
   admin: NameAdminConfig;
   /** Minimum Popularity (MESITA-2714; Name-only since MESITA-3086): the
    *  guest bar sorts Google places under it last, read at the Catalog root.

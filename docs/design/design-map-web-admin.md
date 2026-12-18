@@ -36,7 +36,7 @@ A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard i
 **Special pages:**
 
 - **Multiple Places** is three cards: Google Search, Mesita Search and Actions, whose bar sticks to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
-- **Places** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
+- **Admins, Consumers, Managers, Places and Commerces** are one component, `components/ObjectTable.tsx`: a search over one table. A page passes rows and columns and draws nothing itself (MESITA-7416). A place's name is `PlaceName`, which opens Mesita Business's Admin tab; Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
 
 **Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Places, Reservations) add their own `loading.tsx` with the table variant; card pages (Commerce, Payments at `/payments`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.
