@@ -22,33 +22,34 @@ export function searchFactLine(place: Place): string | null {
   return placeFactLine({ ...place, distance_km: null });
 }
 
-// ONE PLACE IN DISCOVER'S PLACES COLUMN, LED BY ITS PHOTO (MESITA-7105, Pato
-// 2026-12-15: "c", one big photo, on the place card canvas): every card has
-// the same rows and the same height, whatever the place knows about itself:
-// - the photo, 196px tall, edge to edge across the card, with nothing on it;
+// ONE PLACE IN DISCOVER'S PLACES COLUMN: A SQUARE, HALF PHOTO, HALF DETAILS
+// (MESITA-7397, Pato 2026-12-18: "the place items must be squared, 50% for
+// image and 50% for context"; led by its photo since MESITA-7105). Every card
+// has the same rows, whatever the place knows about itself:
+// - the top half is the photo, edge to edge, with nothing on it;
 // - the name, `kind · area`, then Open or Closed with its hour and the price,
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
 // - Google's reviews, Instagram's and Facebook's followers on one light line
 //   (SocialNumbers). A number we don't have is a dash beside a grey logo;
-// - under a thin line, Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
+// - Reserve · Discounts +X%, 36px (SearchRowButtons `big`).
+// The bottom half needs 148px, so a card of 298px or more fits it all.
 // All but the buttons is one link that selects the place and opens it; the
 // buttons never do. The selected place's card wears an ink ring.
 
-/** The card. SearchListPanel's loading card reads these too. */
-export const CARD = "bg-card flex flex-col overflow-hidden rounded-[20px] border border-[#ebebeb]";
-/** The photo, edge to edge. */
-export const PHOTO_H = "h-[196px]";
-/** Under the photo: 16px at the sides, 12px between the blocks. */
-export const CARD_BODY = "flex flex-col gap-3 px-4 pt-3.5 pb-3.5";
-/** The buttons, under a thin line across the card (MESITA-7112), 16px on every side. */
-export const CARD_FOOT = "border-t border-[#ebebeb] p-4";
+/** The card, square. SearchListPanel's loading card reads these too. */
+export const CARD = "@container bg-card flex aspect-square flex-col overflow-hidden rounded-[20px] border border-[#ebebeb]";
+/** The photo, edge to edge: half the card. */
+export const PHOTO_H = "h-[50cqw] shrink-0";
+/** Under the photo: 12px at the sides. */
+export const CARD_BODY = "flex min-h-0 flex-1 flex-col justify-between px-3 py-2.5";
+/** The buttons, 12px from the card's sides. */
+export const CARD_FOOT = "shrink-0 px-3 pb-2.5";
 /** The name and its two lines. */
-export const CARD_LINES = "flex min-w-0 flex-col gap-0.5";
+export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
 /** Google's reviews, Instagram's and Facebook's followers on one line: the
- *  logo, the number, its word. A narrow column keeps the word for screen
- *  readers only, so the three always fit. */
+ *  logo and the number; the word is for screen readers. */
 function SocialNumbers({ place }: { place: Place }) {
   const t = useT();
   const followers = (n: number | null | undefined) =>
@@ -69,7 +70,7 @@ function SocialNumbers({ place }: { place: Place }) {
     },
   ];
   return (
-    <span className="flex h-5 items-center justify-between gap-2 text-[13px] leading-5" data-row-social>
+    <span className="flex h-[18px] items-center justify-between gap-2 text-[13px] leading-[18px]" data-row-social>
       {items.map((item) => (
         <span key={item.name} className="flex min-w-0 items-center gap-1.5">
           <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
@@ -77,9 +78,7 @@ function SocialNumbers({ place }: { place: Place }) {
           <span className={item.value === null ? "text-muted-foreground" : "text-foreground font-bold"}>
             {item.value ?? "–"}
           </span>
-          <span className="text-muted-foreground sr-only truncate @min-[27rem]:not-sr-only @min-[27rem]:truncate">
-            {item.word}
-          </span>
+          <span className="sr-only">{item.word}</span>
         </span>
       ))}
     </span>
@@ -109,17 +108,17 @@ export function SearchListRow({
       data-row-card
       data-place-id={place.id}
       data-selected={selected || undefined}
-      className={cn(CARD, "@container shrink-0", selected && "ring-foreground ring-2")}
+      className={cn(CARD, "shrink-0", selected && "ring-foreground ring-2")}
     >
       <Link
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className="focus-visible:ring-primary flex flex-col rounded-t-[19px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="focus-visible:ring-primary flex min-h-0 flex-1 flex-col rounded-t-[19px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <span className={cn("bg-muted relative block overflow-hidden", PHOTO_H)}>
           {photo ? (
-            <SizedImage src={photo} size="card" alt="" fill sizes="480px" className="object-cover object-[center_30%]" />
+            <SizedImage src={photo} size="card" alt="" fill sizes="340px" className="object-cover object-[center_30%]" />
           ) : (
             <span
               aria-hidden
@@ -133,14 +132,14 @@ export function SearchListRow({
           )}
         </span>
         <span className={CARD_BODY}>
-          <span className={cn(CARD_LINES, "text-muted-foreground text-sm leading-5")}>
-            <span className="text-foreground truncate text-lg leading-6 font-bold tracking-[-0.01em]">
+          <span className={cn(CARD_LINES, "text-muted-foreground text-[13px] leading-[18px]")}>
+            <span className="text-foreground truncate text-base leading-5 font-bold tracking-[-0.01em]">
               {place.name}
             </span>
-            <span className="h-5 truncate" data-row-facts>
+            <span className="h-[18px] truncate" data-row-facts>
               {what}
             </span>
-            <span className="h-5 truncate" data-row-open>
+            <span className="h-[18px] truncate" data-row-open>
               {open ? (
                 <>
                   <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
