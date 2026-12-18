@@ -60,6 +60,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/activity/customers` | Activity › Customers | `(console)/places/[id]/activity/customers` | page | Guests who saved, visited or hold credit here |
 | `/places/[id]/activity/views` | Activity › Views | `(console)/places/[id]/activity/views` | page | Who saw your place online |
 | `/places/[id]/activity/likes` | Activity › Likes | `(console)/places/[id]/activity/likes` | page | Who liked your place |
+| `/places/[id]/activity/bookings` | Activity › Reservations | `(console)/places/[id]/activity/bookings` | page | Tables guests booked here through Mesita |
 | `/places/[id]/activity/visits` | Activity › Visits | `(console)/places/[id]/activity/visits` | page | Every bill at your place and how it was paid |
 | `/places/[id]/activity/vouchers` | Activity › Vouchers | `(console)/places/[id]/activity/vouchers` | page | Prepayments guests bought here |
 | `/places/[id]/bids` | Bids (first row) | `(console)/places/[id]/bids` | page | Guests' bids for credits sent to this place, and Accept; 404 while the `bids` flag is off |
