@@ -6,7 +6,7 @@ Two sets of on/off switches decide which events buzz a phone. Mesita's admins ho
 
 Admin › Settings › Notifications (`apps/web-admin/src/app/(app)/notifications/`) shows one switch per event type. The list, its order, each label and each default are the server's (`PUSH_EVENTS` in `_shared/notifications/policy.ts`); the console keeps only a line saying when each fires.
 
-Admin › Settings › Notifications lists only the events of features that are open; `premier_renewal_reminder`, `premier_billing`, `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts` are kept here and left off the page while their features are off (MESITA-7318).
+Admin › Settings › Notifications lists only the events of features that are open; `bid_team`, `bid_guest`, `commerce_ended` and `guest_payouts` are kept here and left off the page while their features are off (MESITA-7318).
 
 | Event type | What it covers |
 | --- | --- |
