@@ -1,4 +1,4 @@
-import { PageContainer, PageHeader } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { getAtlasSettings } from "../enricher-config/actions";
 import { getDiscoveryConfig } from "../filters-config/actions";
 import { DEFAULT_NAME_ADMIN } from "../filters-config/catalog";
@@ -33,14 +33,13 @@ export default async function ManageSinglePlacePage() {
     ? settings.data.enrichCreateOnOpenAdmin !== false
     : true;
   return (
-    <PageContainer className="pb-16 sm:pb-24">
-      <PageHeader
+    <ConfigPageLayout
         title="Single Place"
         description="Find one place by name or Google Place ID, then open it."
-      />
-      <div className="mt-6 sm:mt-8">
+    >
+      <div className="pb-6 sm:pb-10">
         <SinglePlaceClient createOnOpen={createOnOpen} find={find} />
       </div>
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }

@@ -1,7 +1,8 @@
 // The admin kit (MESITA-3948): every caller imports from
 // "@/components/admin-ui" and nowhere deeper. Kit files import each other
 // directly, never through this barrel.
-export { PageContainer, PageHeader, ConfigPageLayout } from "./layout";
+// One page template (MESITA-7352): the container and the band are not exported, so a page cannot build its own.
+export { ConfigPageLayout } from "./layout";
 export { SectionCard, Stat } from "./card";
 export { Button, buttonClass } from "./button";
 export {

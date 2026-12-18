@@ -61,7 +61,7 @@ export function EditionClient({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <SectionCard icon={<ShieldCheck />} title="Safety checks" subtitle="OpenAI checks a hand edit before it is saved.">
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <SwitchRow

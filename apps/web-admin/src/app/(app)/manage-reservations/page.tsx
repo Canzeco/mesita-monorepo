@@ -1,4 +1,4 @@
-import { PageContainer, PageHeader } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { listReservations } from "./actions";
 import { ReservationsTable } from "./ReservationsTable";
 
@@ -13,8 +13,7 @@ export default async function ManageReservationsPage({ searchParams }: { searchP
   const guest = one && UUID.test(one) ? one : null;
   const res = await listReservations(guest);
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Reservations" description="Every reservation ticket, newest first." />
+    <ConfigPageLayout title="Reservations" description="Every reservation ticket, newest first.">
       <ReservationsTable
         key={guest ?? "all"}
         guest={guest}
@@ -22,6 +21,6 @@ export default async function ManageReservationsPage({ searchParams }: { searchP
         capped={res.ok ? res.capped : false}
         loadError={res.ok ? null : res.error}
       />
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }

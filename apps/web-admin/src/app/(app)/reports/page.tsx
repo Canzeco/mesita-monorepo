@@ -1,4 +1,4 @@
-import { PageContainer, PageHeader } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { listReports } from "./actions";
 import { ReportsClient } from "./ReportsClient";
 
@@ -10,9 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage() {
   const res = await listReports(null, "open");
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader title="Reports" description="What guests and places tell Mesita, newest first. Look into each one, then resolve it with a note." />
+    <ConfigPageLayout title="Reports" description="What guests and places tell Mesita, newest first. Look into each one, then resolve it with a note.">
       <ReportsClient initial={res} />
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }

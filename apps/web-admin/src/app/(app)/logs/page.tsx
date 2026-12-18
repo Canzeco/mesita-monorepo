@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ConfigPageLayout, Notice } from "@/components/admin-ui";
+import { JUMP_BAR_CLASS } from "@/components/admin-ui/classes";
 import { cn } from "@/components/admin-ui/cn";
 import { getActivitySummary } from "@/lib/activity-summary";
 import { getReservationsConfig } from "../reservations-config/actions";
@@ -43,25 +44,28 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   const { tab: tabParam, ticket } = await searchParams;
   const tab: Tab = tabParam === "sales" || tabParam === "refunds" ? tabParam : "activity";
   return (
-    <ConfigPageLayout title="Logs" description="What happened: the activity feed, sales and money issues, and refunds.">
-      <div className="flex flex-col gap-4">
-        <nav aria-label="Logs" className="flex flex-wrap gap-2">
+    <ConfigPageLayout
+      title="Logs"
+      description="What happened: the activity feed, sales and money issues, and refunds."
+      subnav={
+        <nav aria-label="Logs" className={`${JUMP_BAR_CLASS} z-20 flex flex-wrap gap-2`}>
           {TABS.map(([id, label]) => (
-            <Link
-              key={id}
-              href={id === "activity" ? "/logs" : `/logs?tab=${id}`}
-              aria-current={tab === id ? "page" : undefined}
-              className={cn(
-                "type-body inline-flex h-8 items-center rounded-full px-3.5 font-semibold transition",
-                tab === id ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
-              )}
+          <Link
+            key={id}
+            href={id === "activity" ? "/logs" : `/logs?tab=${id}`}
+            aria-current={tab === id ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold transition",
+              tab === id ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
+            )}
             >
               {label}
             </Link>
           ))}
         </nav>
-        {tab === "sales" ? <SalesTab ticketParam={ticket} /> : tab === "refunds" ? <RefundsTab /> : <ActivityTab />}
-      </div>
+      }
+    >
+      {tab === "sales" ? <SalesTab ticketParam={ticket} /> : tab === "refunds" ? <RefundsTab /> : <ActivityTab />}
     </ConfigPageLayout>
   );
 }
@@ -101,7 +105,7 @@ async function SalesTab({ ticketParam }: { ticketParam?: string }) {
     ticketId ? getVoucherTicket(ticketId) : null,
   ]);
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
+    <div className="flex flex-col gap-6">
       {/* MESITA-5138: the chargeback alert, first; hidden when there is none. */}
       {sales.ok ? <VoucherDisputeAlertCard disputes={sales.disputes} /> : <Notice>Couldn&apos;t load voucher disputes: {sales.error}</Notice>}
       {sales.ok ? (

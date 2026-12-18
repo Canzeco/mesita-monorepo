@@ -1,4 +1,4 @@
-import { PageContainer, PageHeader } from "@/components/admin-ui";
+import { ConfigPageLayout } from "@/components/admin-ui";
 import { ActionColoursSection, GradientsSection, MesitaPinkSection, StatusColoursSection } from "./BrandColourSections";
 import { BetaTagSection, LockupsSection, MarkAndWordmarkSection } from "./BrandLogoSections";
 import { TypeScaleSection, TypographySection } from "./BrandTypeSections";
@@ -19,11 +19,10 @@ export const metadata = { title: "Brand · Mesita Admin" };
 
 export default function BrandPage() {
   return (
-    <PageContainer className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
+    <ConfigPageLayout
         title="Brand"
         description="The Mesita brand as it actually ships, and the reference every design pass reads first. Every swatch, size and logo on this page is rendered from the generated tokens and components, so if this page looks wrong, the product looks wrong. Edit assets/brand/brand.json, then run `deno task sync-brand`."
-      />
+    >
 
       <LockupsSection />
       <MarkAndWordmarkSection />
@@ -37,6 +36,6 @@ export default function BrandPage() {
       <RulesSection />
       <LogoMisuseSection />
       <VoiceSection />
-    </PageContainer>
+    </ConfigPageLayout>
   );
 }

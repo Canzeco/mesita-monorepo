@@ -13,7 +13,6 @@ import { WriteBox } from "./WriteBox";
 import { RepickFamiliesCard } from "./RepickFamiliesCard";
 import { parseGooglePlaceIds } from "./google-place-ids";
 import { LEGACY_HASHES, PIPELINE_STEPS, WRITE_BOX_ACTIONS, type PipelineStepId } from "./pipeline";
-import { PipelineNav } from "./PipelineNav";
 
 function Step({
   n,
@@ -130,8 +129,7 @@ export function MultiplePlacesClient() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
-      <PipelineNav />
+    <div className="flex flex-col gap-6">
       <Step
         n={STEP["google-search"].n}
         id="google-search"

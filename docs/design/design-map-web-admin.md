@@ -10,12 +10,12 @@ Calm and dense, light theme. Only the rail inverts: a dark rail in the console's
 
 ## The two templates
 
-Every page under `src/app/(app)/` is one of two:
+Every page under `src/app/(app)/` is one template, `ConfigPageLayout` (MESITA-7352): the white band (title, one line, at most one thing in `right`, no eyebrow), an optional `subnav` row directly under it, then one full-width column of `SectionCard`s at one gap (`gap-6`). The kit does not export the container or the band, so a page cannot build its own chrome, width limit or card gap.
 
-1. **Config pages** use `ConfigPageLayout` (a title, a one-line description, a body gap) with `SectionCard`s. Each save scope has an ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
-2. **List and manage pages** use `PageContainer` (the full width of the pane, no size prop) and `PageHeader` (the white band: title, one line, an optional right slot, no eyebrow), then cards. Wide `Table`s are allowed.
+1. **A page that saves** keeps each save scope's ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
+2. **A page that lists** puts search and filters in the card's top row and the `Table` inside the card. Wide `Table`s are allowed.
 
-Rules for both: page actions live only in `PageHeader`'s right slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is template 1 plus a `Notice`.
+Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`, Multiple Places' `PipelineNav`, the Logs tabs), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
 
 A config skeleton:
 
@@ -31,11 +31,11 @@ import { KnobState, SaveRow } from "@/components/admin-ui/config";
 </ConfigPageLayout>
 ```
 
-A list skeleton: `<PageContainer><PageHeader title="…" description="…" /><SectionCard title="…"><Table>…</Table></SectionCard></PageContainer>`.
+A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard title="…"><Table>…</Table></SectionCard></ConfigPageLayout>`.
 
 **Special pages:**
 
-- **Multiple Places** is one flat page in its own `PageContainer` and `PageHeader` (the results table is too wide for `ConfigPageLayout`): five boxes, Google Search, Mesita Search, Mesita Create, Mesita Edit, Mesita Delete (`manage-multiple/pipeline.ts`), under a sticky row of jump chips (`PipelineNav`).
+- **Multiple Places** is one flat page: five boxes, Google Search, Mesita Search, Mesita Create, Mesita Edit, Mesita Delete (`manage-multiple/pipeline.ts`), under a sticky row of jump chips (`PipelineNav`, the page's `subnav`).
 - **Single Place** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
 
@@ -53,7 +53,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 
 `apps/web-admin/src/components/admin-ui/`, exported from `index.ts`:
 
-- **layout:** `PageContainer`, `PageHeader`, `ConfigPageLayout`.
+- **layout:** `ConfigPageLayout`, the one page template. `PageContainer` and `PageHeader` stay inside the kit (the template and the loading screen use them).
 - **card:** `SectionCard`, `Stat` (the only source of stat numerals).
 - **button:** `Button`. Tones `primary`, `secondary`, `ghost`, `danger`, `danger-ghost`; sizes `md` (h-10), `sm` (h-8), `field` (h-11, h-10 from `sm`), `icon`. `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
 - **field:** `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `ReadField`; a labelled field sits in the internal `FieldWell` (label row, control, hint). A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
@@ -85,7 +85,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 
 ## Type: five roles
 
-1. Page title: `PageHeader`'s `h1` (`font-display text-2xl font-semibold tracking-tight`).
+1. Page title: the band's `h1` (`font-display text-2xl font-semibold tracking-tight`).
 2. Card title: `SectionCard`'s (`font-display text-base font-semibold tracking-tight`). No `text-lg` or `text-xl` card titles.
 3. Group label: `type-eyebrow`.
 4. Body and help: `text-sm leading-relaxed text-muted-foreground`.

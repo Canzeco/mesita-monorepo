@@ -116,7 +116,7 @@ export function ReservationsConfigClient({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <StopCard cfg={cfg} pending={pending} patch={patch} inboundCap={inboundCap} />
       <TestingCard
         cfg={cfg}
