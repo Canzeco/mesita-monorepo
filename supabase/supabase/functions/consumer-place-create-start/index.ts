@@ -17,15 +17,6 @@
 //         genesis_premier_plans says (MESITA-6697); Max (2) is not sold and
 //         answers 400 invalid (MESITA-6696). The server prices both parts,
 //         the client never sends a price.
-//         MESITA-6466: with premier_subscriptions on, plan 1 is ONE
-//         Checkout in mode `subscription` (the one-time Standard line + the
-//         yearly Premier line, both charged now, no trial; renews yearly
-//         until renewal is turned off), and a partner_code takes its 20% off
-//         the first invoice only (MESITA-6577: a duration-once coupon; the
-//         yearly price renews in full). The answer
-//         adds mode: "subscription" and renews_on. The place is still made
-//         only from the paid row; its premier_subscriptions row is written
-//         once the place exists. Off: one one-time payment.
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
 //         partner's code: 20% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired, no Checkout.

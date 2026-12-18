@@ -21,7 +21,7 @@ From Home: the Add a place card's **Upgrade your place** opens Find your place (
 | `upgrade_started` | `consumer-premier-upgrade-start` | the flow is minted for the caller on the place |
 | `claim_started` | `business-place-code-call` (answer `calling`), `business-verification-request` (answer `pending`) | the body named the flow |
 | `claim_verified` | `business-place-code-check` (`verified`), `business-verification-decide` (approve as owner) | `upgrade_claim_verified(user, place)`: the user holds the live owner seat, and their newest flow on the place with `claim_started` and no `claim_verified` gets it; none, nothing is written |
-| `checkout_started`, `upgrade_paid` | nothing since the subscription start left (MESITA-7311); the trigger `premier_subscriptions_upgrade_paid` stays until the schema drops | — |
+| `checkout_started`, `upgrade_paid` | nothing since the subscription start left (MESITA-7311); the trigger that wrote `upgrade_paid` was dropped with the table (MESITA-7317) | — |
 
 A flow is accepted only when it was minted for the same signed-in user on the same place: `upgrade_flow_check(flow, user, place)` answers `ok`, `not_yours`, `unknown_flow` or `wrong_place`, and `upgrade_funnel_step` writes nothing unless it is `ok`. A claim with no flow writes no row. A refused or failed step is logged and never fails the claim or the payment. All three SQL functions are service-role only. Pinned by `tests/database/upgrade_funnel.test.sql` and `_shared/premier/upgrade-funnel.test.ts`.
 

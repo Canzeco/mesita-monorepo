@@ -8,8 +8,7 @@
 //   - the upgrade flows stuck at the claim (claim_started, no
 //     claim_verified), longest waiting first;
 //   - stripe_platform_events rows with an error_code in the same 30 days,
-//     each with the premier_subscriptions row its fix line resyncs
-//     (admin-premier-ops `resync`).
+//     each with the row_id its detail names, if any.
 //
 // Body: {} (ignored)
 // Response: { ok: true, window_days: 30, since,

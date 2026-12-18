@@ -54,7 +54,7 @@ export type FailedEvent = {
   error_code: string;
   /** The ids behind the code (JSON in error_detail), or null when unreadable. */
   detail: Record<string, unknown> | null;
-  /** The premier_subscriptions row to resync, when the detail names one. */
+  /** The row the detail names, if any. */
   row_id: string | null;
 };
 
