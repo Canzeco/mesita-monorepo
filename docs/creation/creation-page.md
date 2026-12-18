@@ -1,6 +1,6 @@
 # The Creation page
 
-Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enricher-config` and any unknown path under it land here) configures Create; it does not run it. Creates run from Multiple Places › Mesita Create and Single Place › Find, and the page's last line links there ("Create a place ›"). The page and its sibling, Settings › [Updation](../updation/updation-page.md), are one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) with one Save each.
+Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enricher-config` and any unknown path under it land here) configures Create; it does not run it. Creates run from Multiple Places › Create and Single Place › Find, and the page's last line links there ("Create a place ›"). The page and its sibling, Settings › [Updation](../updation/updation-page.md), are one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) with one Save each.
 
 ## What the page holds
 

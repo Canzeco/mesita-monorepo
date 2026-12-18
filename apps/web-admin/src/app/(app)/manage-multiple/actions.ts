@@ -49,7 +49,7 @@ type AllBatch = { places: RawPlaceHit[]; total?: number | null; next?: string | 
 
 /**
  * One batch of the catalog (up to 2,000 places), by id after `after`.
- * Mesita Search loops this from the browser so a failed batch keeps the
+ * Multiple Places loops this from the browser so a failed batch keeps the
  * rows already loaded and Retry resumes from the cursor (MESITA-3942).
  * `next` is null once the catalog is done.
  */

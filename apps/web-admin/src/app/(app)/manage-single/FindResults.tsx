@@ -212,7 +212,7 @@ export function FindResults({
                     onOpen={onOpen}
                     onOpenGoogle={onOpenGoogle}
                   />
-                  {/* Mesita's own Closed stamp (MESITA-7325), as on Mesita Search. */}
+                  {/* Mesita's own Closed stamp (MESITA-7325), as on Multiple Places. */}
                   {row.placeHit && isClosed(row.placeHit) === true ? (
                     <Chip tone="danger" className="mt-1 font-normal">
                       Closed

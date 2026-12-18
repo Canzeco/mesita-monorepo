@@ -15,7 +15,7 @@ Every page under `src/app/(app)/` is one template, `ConfigPageLayout` (MESITA-73
 1. **A page that saves** keeps each save scope's ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
 2. **A page that lists** puts search and filters in the card's top row and the `Table` inside the card. Wide `Table`s are allowed.
 
-Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`, Multiple Places' `PipelineNav`, the Logs tabs), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
+Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`, the Logs tabs), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
 
 A config skeleton:
 
@@ -35,7 +35,7 @@ A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard i
 
 **Special pages:**
 
-- **Multiple Places** is one flat page: five boxes, Google Search, Mesita Search, Mesita Create, Mesita Edit, Mesita Delete (`manage-multiple/pipeline.ts`), under a sticky row of jump chips (`PipelineNav`, the page's `subnav`).
+- **Multiple Places** is one untitled card: a list of places, and one action bar stuck to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
 - **Single Place** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
 
@@ -54,7 +54,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 `apps/web-admin/src/components/admin-ui/`, exported from `index.ts`:
 
 - **layout:** `ConfigPageLayout`, the one page template. `PageContainer` and `PageHeader` stay inside the kit (the template and the loading screen use them).
-- **card:** `SectionCard`, `CardGroup`, `Stat` (the only source of stat numerals). Every card has an icon, and its content starts 20px under the header: the kit sets that distance, never the page. `readOnly` adds the Read-only tag (values the console shows and cannot change); `tone="danger"` adds the Danger tag. `inset` draws it small, for a titled box inside another card (Google Search results); a full card never sits inside one. `CardGroup` is the only heading outside a card: the group label, an optional line, then its cards (`columns={2}` for small siblings: Ping's vendors, Database's jobs).
+- **card:** `SectionCard`, `CardGroup`, `Stat` (the only source of stat numerals). Every card has an icon, and its content starts 20px under the header: the kit sets that distance, never the page. `readOnly` adds the Read-only tag (values the console shows and cannot change); `tone="danger"` adds the Danger tag. A card never sits inside another. `CardGroup` is the only heading outside a card: the group label, an optional line, then its cards (`columns={2}` for small siblings: Ping's vendors, Database's jobs).
 - **button:** `Button`. Tones `primary`, `secondary`, `ghost`, `danger`, `danger-ghost`; sizes `md` (h-10), `sm` (h-8), `field` (h-11, h-10 from `sm`), `icon`. `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
 - **field:** `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `ReadField`; a labelled field sits in the internal `FieldWell` (label row, control, hint). A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
 - **region:** `RegionField`, an optional country picker: a combobox filter whose highlighted option a screen reader announces, closing on a click outside or blur.
@@ -81,7 +81,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
 - The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Places, People, Payouts, Configurations, System, Activity, with Account at the foot. Only the groups scroll. There is no collapse.
 - On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
-- Other shared pieces: `PlacesMap`, `GoogleSignInButton`.
+- Other shared piece: `GoogleSignInButton`.
 
 ## Type: five roles
 
@@ -91,7 +91,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 4. Body and help: `text-sm leading-relaxed text-muted-foreground`.
 5. Meta: `type-meta` or `type-label`.
 
-The `type-*` utilities are generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)). One lead per page: a `Stat` row where a count already shows (Multiple Places, Ping), otherwise the most-used card. At most one `primary` button per card.
+The `type-*` utilities are generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)). One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
 
 ## Tokens
 

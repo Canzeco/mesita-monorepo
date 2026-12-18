@@ -1,8 +1,6 @@
 "use client";
 
-// The two glyphs a place's facts are drawn with, shared by the Mesita Search
-// table (one row per place) and Single Place (one place, one card) so the
-// same fact can never read green on one page and grey on the other.
+// The glyph a place's yes/no fact is drawn with, on Single Place's Find table.
 
 import { Chip, type ChipTone } from "@/components/admin-ui";
 

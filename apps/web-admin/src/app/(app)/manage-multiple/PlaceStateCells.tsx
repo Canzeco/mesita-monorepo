@@ -1,9 +1,8 @@
 "use client";
 
-// The Place States columns (docs/atlas/place-states.md, MESITA-3595), shared by the Mesita
-// Search table (Manage Multiple) and the Find table (Manage Single) so the
-// two pages print the same six states the same way Business › Admin's
-// Place States card does. Chips are the card's words: Owned · Free · Paid
+// The Place States columns (docs/atlas/place-states.md, MESITA-3595), on Single Place's
+// Find table: the same six states the way Business › Admin's Place States card
+// prints them. Chips are the card's words: Owned · Free · Paid
 // up · Connected · On · Signed · 5% … A chip that is on reads success; off is
 // neutral (an Off switch is a choice, not a defect); "?" is a failed read.
 

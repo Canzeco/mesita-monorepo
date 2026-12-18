@@ -9,7 +9,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | Path | Label (group) | Directory | Kind | Purpose |
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no rail) | `page.tsx` | page | Google sign-in for Mesita staff; a signed-in admin goes on to the console |
-| `/manage-multiple` | Multiple Places (Places) | `(app)/manage-multiple` | page | Work on many places at once: Google Search, Mesita Search, Mesita Create, Mesita Edit, Mesita Delete |
+| `/manage-multiple` | Multiple Places (Places) | `(app)/manage-multiple` | page | Work on many places at once: one list (On Mesita, On Google, Paste IDs) and one action bar |
 | `/manage-single` | Single Place (Places) | `(app)/manage-single` | page | Find one place by name or Google Place ID; it opens in Business's Admin tab |
 | `/manage-reservations` | Reservations (Places) | `(app)/manage-reservations` | page | Every reservation ticket, newest first, with its calls |
 | `/credit-lines` | Credit Lines (Places, with a count) | `(app)/credit-lines` | page | Credit line requests, live lines and history: approve, reject, end |

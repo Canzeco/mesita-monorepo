@@ -1,5 +1,5 @@
 // The Google Search answer (`admin-places-discover`, through the app's
-// /api/bulk-search route): Multiple Places' Google Search box and Single
+// /api/bulk-search route): Multiple Places' Google search and Single
 // Place's find read it. The internal caller builds it in
 // _shared/discovery/discover-places.ts.
 

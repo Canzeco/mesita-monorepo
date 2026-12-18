@@ -1,28 +1,10 @@
-// Multiple Places — five boxes (MESITA-3942). The sticky rail and the cards
-// both read from here so a surface cannot appear on one and vanish from the
-// other.
-//
-// Google Search looks up Google. Mesita Search lists every place on Mesita,
-// paged, read-only, and sends the shown IDs on. Mesita Create mints places.
-// Mesita Edit holds the five writes on places already on Mesita: Fast Update
-// (Google's facts), Deep Update (reviews and followers), Rebuild (the
-// whole build again, places with no owner only), Enable and Disable. Mesita
-// Delete archives (no Undo in this console). Premier is a state filter on
-// Mesita Search, not a box: Mesita gives no Upgrade (MESITA-3937).
+// Multiple Places' seven writes (MESITA-7363). One list, one action bar: the
+// bar offers Create for picked places Mesita lacks, and the rest for picked
+// places it holds. Premier is a filter, never a write: Mesita gives no
+// Upgrade (MESITA-3937).
 
-export const PIPELINE_STEPS = [
-  { n: 1, id: "google-search", label: "Google Search" },
-  { n: 2, id: "mesita-search", label: "Mesita Search" },
-  { n: 3, id: "create", label: "Mesita Create" },
-  { n: 4, id: "edit", label: "Mesita Edit" },
-  { n: 5, id: "delete", label: "Mesita Delete" },
-] as const;
-
-export type PipelineStepId = (typeof PIPELINE_STEPS)[number]["id"];
-
-/** The write actions. Create fans out one call per Google Place ID.
- *  Enrich (labelled Rebuild) starts the Render run that is the only
- *  writer of Enriched. */
+/** Create fans out one call per Google Place ID. `enrich` (labelled
+ *  Rebuild) starts the Render run that is the only writer of Enriched. */
 export type CrenupAction =
   | "create"
   | "delete"
@@ -32,28 +14,36 @@ export type CrenupAction =
   | "google-update"
   | "reviews-update";
 
-/** The buttons each write box carries, in order. Delete never sits in Edit. */
-export const WRITE_BOX_ACTIONS = {
-  create: ["create"],
-  edit: ["google-update", "reviews-update", "enrich", "list", "unlist"],
-  delete: ["delete"],
-} as const satisfies Partial<Record<PipelineStepId, readonly CrenupAction[]>>;
-
-/** Retired hashes land on the box that now holds their job: the one-box era
- *  (#crenup), the old tabs, and the ten-box era's single-action boxes. */
-export const LEGACY_HASHES: Record<string, PipelineStepId> = {
-  crenup: "create",
-  "bulk-search": "google-search",
-  "bulk-create": "create",
-  "bulk-create-enrich": "create",
-  "bulk-enrich": "edit",
-  enrich: "edit",
-  "google-update": "edit",
-  "reviews-update": "edit",
-  enable: "edit",
-  disable: "edit",
-  "edit-states": "edit",
-  update: "edit",
-  "bulk-update": "edit",
-  premier: "mesita-search",
+export const ACTION_LABEL: Record<CrenupAction, string> = {
+  create: "Create",
+  "google-update": "Fast Update",
+  "reviews-update": "Deep Update",
+  enrich: "Rebuild",
+  list: "Enable",
+  unlist: "Disable",
+  delete: "Delete",
 };
+
+/** What a place already on Mesita takes, in the bar's order. */
+const ON_MESITA_ACTIONS: readonly CrenupAction[] = [
+  "google-update",
+  "reviews-update",
+  "enrich",
+  "list",
+  "unlist",
+  "delete",
+];
+
+/** The picked places one action writes: Create takes the ones Mesita lacks,
+ *  everything else the ones it holds. */
+export function targetsOf<T extends { onMesita: boolean }>(action: CrenupAction, picked: readonly T[]): T[] {
+  return picked.filter((p) => p.onMesita === (action !== "create"));
+}
+
+/** The bar's buttons for what is picked. */
+export function actionsFor(picked: readonly { onMesita: boolean }[]): CrenupAction[] {
+  return [
+    ...(picked.some((p) => !p.onMesita) ? (["create"] as const) : []),
+    ...(picked.some((p) => p.onMesita) ? ON_MESITA_ACTIONS : []),
+  ];
+}

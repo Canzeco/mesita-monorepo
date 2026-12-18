@@ -6,7 +6,7 @@
 
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { enrichPlace, type PlaceHit } from "@/app/(app)/manage-multiple/actions";
-import { confirmFor } from "@/app/(app)/manage-multiple/WriteBox";
+import { confirmFor } from "@/app/(app)/manage-multiple/run-places";
 import type { FindRow } from "./find-results";
 
 export function useEnrichRows({

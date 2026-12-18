@@ -33,4 +33,4 @@ Steps 2 Serp, 3 Links and 7 Description each carry a read-only disclosure naming
 
 ## Sourcing has no country fence
 
-Google Places (New) needs no country: Text Search `regionCode` and Autocomplete `includedRegionCodes` are optional. An operator may pick a country by name on Multiple Places › Google Search; Single Place › Find never sends one. A caller's lat/lng still biases Text Search and Autocomplete toward that pin. Which places may be added is Discovery's place rules ([Discovery](../discovery/README.md)); Google Search and Create apply them one ID at a time, and an ineligible ID fails its own row, never the batch.
+Google Places (New) needs no country: Text Search `regionCode` and Autocomplete `includedRegionCodes` are optional. An operator may pick a country by name on Multiple Places › On Google; Single Place › Find never sends one. A caller's lat/lng still biases Text Search and Autocomplete toward that pin. Which places may be added is Discovery's place rules ([Discovery](../discovery/README.md)); Google Search and Create apply them one ID at a time, and an ineligible ID fails its own row, never the batch.

@@ -19,7 +19,7 @@ This Sync is the same one Rebuild runs at its steps 4 and 5 (`internal-enricher-
 
 ## Who runs it
 
-- **Admin, many places:** Multiple Places › Mesita Edit › Deep Update → `admin-place-reviews-update` (super-admin, body `{ placeId }`, one `update` operator event with `kind: reviews`; answers `{ ok, placeId, lastSyncedAt }`).
+- **Admin, many places:** Multiple Places › Deep Update → `admin-place-reviews-update` (super-admin, body `{ placeId }`, one `update` operator event with `kind: reviews`; answers `{ ok, placeId, lastSyncedAt }`).
 - **Admin, one place:** the place's staff-only Special actions card and the phone's Business admin → `admin-place-reviews-reload` with `source: "sync"`. It answers the new numbers, found flags and each source's status.
 - **Views:** a new guest view landing on the level's schedule runs it in the background (`consumer-activity-track`, [view levels](view-levels.md)).
 - **At create**, when its First after N views is 0.
@@ -32,4 +32,4 @@ This Sync is the same one Rebuild runs at its steps 4 and 5 (`internal-enricher-
 
 ## Where the numbers show
 
-The found flags feed Links Found and Mesita Search's columns; nothing gates on them. Follower counts never count toward Enriched. A person cannot type these numbers: `business-place-update` refuses them 400 `reviews_owned` ("… is updated by Sync").
+The found flags feed Links Found; nothing gates on them. Follower counts never count toward Enriched. A person cannot type these numbers: `business-place-update` refuses them 400 `reviews_owned` ("… is updated by Sync").

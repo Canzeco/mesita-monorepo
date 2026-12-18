@@ -22,7 +22,7 @@ Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds
 
 ## Admin › Multiple Places
 
-`/manage-multiple` works on many places at once. Its boxes are Google Search and Mesita Search (read), and Mesita Create, Mesita Edit and Mesita Delete (write). Mesita Edit runs Fast Update, Deep Update, Rebuild, Enable or Disable on a list of places. Below them is the **Re-pick families** card ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
+`/manage-multiple` works on many places at once: one list, from Mesita, a Google search or pasted IDs, and one bar that runs Create, Fast Update, Deep Update, Rebuild, Enable, Disable or Delete on the places picked. Its header holds **Re-pick families** ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
 
 ## Settings › Atlas
 

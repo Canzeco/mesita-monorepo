@@ -42,8 +42,8 @@ import {
   type CrenupSettings,
 } from "./crenup-guards";
 
-/** The Create box on Multiple Places — where Create actually runs. */
-const CREATE_BOX_HREF = "/manage-multiple#create";
+/** Multiple Places on its Google search — where Create actually runs. */
+const CREATE_BOX_HREF = "/manage-multiple?find=google";
 
 // THE CRENUP PAGES (MESITA-2083: two rail rows, two pages, one client).
 //   Creation    Models (the Enricher's web-search preset) · Create, which runs the
