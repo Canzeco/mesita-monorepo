@@ -8,7 +8,7 @@ The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is w
 2. **The white band:** photos, identity, the facts row (Premier chip, category, price, Google's stars, open or closed, zone, distance), the channel counts.
 3. **Five grey tiles:** Like · Maps · Contact · Share · Claim. The fifth is always drawn and always says Claim, whether or not someone runs the place (Pato, 2026-12-17, MESITA-7221; it said Upgrade before). It opens the same menu as the dots: claim the place, upgrade it without claiming ([the Upgrade page](../premier/upgrade-page.md)), or report it. A place someone else runs is reported on the claim screen, which shows its masked owner and Report to Mesita ([Verifications](../verifications/README.md)). Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
 4. **The Mesita row:** Reserve (red), Buy Credits (green), and, only once bids are on, Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
-5. **Four tabs:** Overview, Reviews, Social, Menu. Menu is the open book, "Smart Menu" and one paragraph on what Mesita will launch (`smartMenu`, the shared catalog), every word in one text style: no list, no second style.
+5. **Four tabs:** Overview, Reviews, Social, Menu. Menu is one card on what Mesita will launch (Pato, 2026-12-18, MESITA-7405): a picture of three dishes wearing an order, a video and an AI badge, "Smart Menu" with a Coming soon tag, then three rows, Order and pay, See every dish and Ask AI (`smartMenu…`, the shared catalog). It never shows the place's own dishes or prices.
 
 Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an account ([Routing: who may open what](route-access.md)).
 
@@ -33,7 +33,7 @@ Anyone may open the screen, its Menu and its Contact; Offers and Upgrade need an
 ## Kept apart on purpose
 
 - The dots menu is a bottom sheet.
-- The phone's Menu tab lists a place's stored menus in one card under the Smart Menu paragraph; PDF and Drive menus open inside it in a web view.
+- The phone's Menu tab lists a place's stored menus in one card under the Smart Menu card; PDF and Drive menus open inside it in a web view.
 - A grey fill stands in for the web's grayscale filter.
 - The phone's place read never sends `distance_km`; the distance comes from the guest's point.
 - `ten-minute-clock.ts` is mirrored by hand, not generated, because `sync-shared` refuses modules that import React.
