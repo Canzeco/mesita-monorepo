@@ -1,5 +1,5 @@
 import type { CrenupAction } from "./pipeline";
-import type { BatchRowState } from "./StateIcon";
+import type { BatchRowState } from "./ResultChip";
 
 // What a write box's rows say when its batch THREW (MESITA-6001). A throw
 // means the answer was lost, not that nothing ran: the server action may have

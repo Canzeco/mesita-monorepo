@@ -10,17 +10,15 @@ import { PlaceDoor } from "@/components/PlaceDoor";
 import { Chip, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { BatchRow } from "./batch-throw";
 import { placeWord, STATE_TONE, type ListRow } from "./list-rows";
-import { StateIcon } from "./StateIcon";
+import { ResultChip } from "./ResultChip";
 
 function LastCell({ row, result }: { row: ListRow; result: BatchRow | undefined }) {
   if (result) {
     return (
       <span className="flex items-start gap-2">
-        <span className="mt-0.5">
-          <StateIcon state={result.state} />
-        </span>
+        <ResultChip state={result.state} />
         <span className={`min-w-0 break-words ${result.error ? "text-destructive" : ""}`}>
-          {result.error ?? result.detail ?? "Running"}
+          {result.error ?? result.detail}
         </span>
       </span>
     );

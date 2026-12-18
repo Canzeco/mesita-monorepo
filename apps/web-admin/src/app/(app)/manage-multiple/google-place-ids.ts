@@ -27,6 +27,24 @@ export function parseGooglePlaceIds(
   return out;
 }
 
+/** The entries that are not Google Place IDs, so the box can name what it left
+ *  out (MESITA-7430). A line with no ID in it is one bad entry; on a line of
+ *  several IDs every other token is one. A line with one ID reads as a CSV
+ *  row, where the other cells are the place's name and address: there only a
+ *  broken ChIJ token counts. The header of our own CSV is never one. */
+export function badPlaceIdEntries(text: string): string[] {
+  const bad = new Set<string>();
+  for (const line of text.split(/\r?\n/)) {
+    const tokens = line.split(/[\s,]+/).filter(Boolean);
+    if (tokens.length === 0 || tokens[0].replace(/"/g, "") === "place_id") continue;
+    const others = tokens.filter((t) => !isGooglePlaceId(t));
+    const ids = tokens.length - others.length;
+    if (ids === 0) bad.add(line.trim());
+    else for (const t of others) if (ids > 1 || t.startsWith("ChIJ")) bad.add(t);
+  }
+  return [...bad];
+}
+
 /**
  * Split the Google Search bar. One query per non-empty line. Place-ID
  * tokens peel off each line; leftover words on that line are one query.
