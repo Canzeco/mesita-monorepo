@@ -18,7 +18,6 @@ import {
   gatedGoogleKind,
   locationTypeOf,
 } from "./name-pipeline-google.ts";
-import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import type { GoogleHit } from "../places/google-listing.ts";
 
@@ -295,9 +294,6 @@ Deno.test("gatedGoogleKind: a non-food Google place is a destination, never a dr
   assertEquals(gatedGoogleKind(wrongType, true), "location");
   // The admin caller stays Places-only.
   assertEquals(gatedGoogleKind(wrongType, false), null);
-  // A food place under the floors still drops: only the type gate converts.
-  assertEquals(gatedGoogleKind({ eligible: false, code: "below_min_rating" }, true), null);
-  assertEquals(gatedGoogleKind({ eligible: false, code: "below_min_reviews" }, true), null);
 });
 
 Deno.test("locationTypeOf: most specific type, blanket markers last", () => {
@@ -439,8 +435,7 @@ Deno.test("fetchTextSearch: a 200 with an unreadable body is an envelope, not a 
   const orig = globalThis.fetch;
   globalThis.fetch = () => Promise.resolve(new Response("not json", { status: 200 }));
   try {
-    const gate = { ...DISCOVERY_DEFAULTS.map };
-    const res = await fetchTextSearch("taco", "k", gate, null, 5);
+    const res = await fetchTextSearch("taco", "k", null, 5);
     assertEquals(res.items, []);
     assertEquals(res.errorEnvelope?.code, "google_unreachable");
   } finally {
@@ -450,12 +445,11 @@ Deno.test("fetchTextSearch: a 200 with an unreadable body is an envelope, not a 
 
 Deno.test("fetchTextSearch: a network failure or a Google error is an envelope", async () => {
   const orig = globalThis.fetch;
-  const gate = { ...DISCOVERY_DEFAULTS.map };
   try {
     globalThis.fetch = () => Promise.reject(new TypeError("network down"));
-    assertEquals((await fetchTextSearch("taco", "k", gate, null, 5)).errorEnvelope?.code, "google_unreachable");
+    assertEquals((await fetchTextSearch("taco", "k", null, 5)).errorEnvelope?.code, "google_unreachable");
     globalThis.fetch = () => Promise.resolve(new Response("{}", { status: 500 }));
-    const res = await fetchTextSearch("taco", "k", gate, null, 5);
+    const res = await fetchTextSearch("taco", "k", null, 5);
     assertEquals(res.errorEnvelope?.ok, false);
     assertEquals(res.errorEnvelope?.httpStatus, 500);
   } finally {
@@ -467,8 +461,7 @@ Deno.test("fetchTextSearch: Google genuinely empty is an empty list with no enve
   const orig = globalThis.fetch;
   globalThis.fetch = () => Promise.resolve(new Response("{}", { status: 200 }));
   try {
-    const gate = { ...DISCOVERY_DEFAULTS.map };
-    const res = await fetchTextSearch("taco", "k", gate, null, 5);
+    const res = await fetchTextSearch("taco", "k", null, 5);
     assertEquals(res.items, []);
     assertEquals(res.errorEnvelope, undefined);
   } finally {

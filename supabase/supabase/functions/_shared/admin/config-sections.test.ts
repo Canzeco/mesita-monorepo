@@ -131,30 +131,30 @@ type SectionCase = {
 
 const CASES: Record<string, SectionCase> = {
   discovery: {
-    // A Save of the Popularity root and the Map's pins. The stamp the
+    // A Save of the ad cadence and the Map's pins. The stamp the
     // page loaded rides along: discovery refuses a save without it
     // (MESITA-5631).
     valid: {
       config: {
-        params: { popularity: { root: 0.5 } },
+        params: { mix: { adEvery: 5 } },
         map: { placesShown: 30 },
       },
       expectedUpdatedAt: STAMP,
     },
     assertSaved: (saved) => {
       const c = saved.config as Row;
-      assertEquals(((c.params as Row).popularity as Row).root, 0.5);
+      assertEquals(((c.params as Row).mix as Row).adEvery, 5);
       assertEquals((c.map as Row).placesShown, 30);
       assert(c.map && typeof c.map === "object", "map missing");
     },
-    // Coerced, not stored as sent: a root of 0 lands clamped at 0.1, a
-    // typed bag's retired field (`halfReviews`) and a top-level retired key (the linear `balance`) are
+    // Coerced, not stored as sent: an ad cadence over the top lands
+    // clamped, and a top-level retired key (the linear `balance`) are
     // dropped. An untyped key under `params` (the weights table
     // `params.modes`, MESITA-2687) waits for its migration (H-2, MESITA-4454).
     invalid: {
       config: {
         params: {
-          popularity: { halfReviews: 0, root: 0 },
+          mix: { adEvery: 99 },
           modes: { nearby: { proximity: 2 } },
         },
         balance: { proximity: 2 },
@@ -164,7 +164,7 @@ const CASES: Record<string, SectionCase> = {
     refuse: {
       clamped: (saved) => {
         const c = saved.config as Row;
-        assertEquals((c.params as Row).popularity, { root: 0.1 });
+        assertEquals(((c.params as Row).mix as Row).adEvery, 10);
         assertEquals("modes" in (c.params as Row), true);
         assertEquals("balance" in c, false);
       },
@@ -411,7 +411,6 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
     params: {
       recipes: { nearby: { halfKm: 0.3, distanceExp: 4, googleExp: 0.33, premierExp: 0 } },
       mix: { adEvery: 3 },
-      popularity: { root: 0.2 },
     },
     map: { popularityRoot: 0.4, placesShown: 40 },
   };
@@ -422,7 +421,7 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
       admin: fakeAdmin(row),
       userId: USER,
       body: {
-        config: { params: { proximity: { halfKm: 2, exponent: 1 }, popularity: { root: 0.5 } }, map: { placesShown: 30 } },
+        config: { params: { proximity: { halfKm: 2, exponent: 1 } }, map: { placesShown: 30 } },
         expectedUpdatedAt: STAMP,
       },
     },
@@ -435,7 +434,6 @@ Deno.test("discovery: an old-shape save keeps params.recipes, params.mix and ret
     halfKm: 0.3, distanceExp: 4, googleExp: 0.33, starsExp: 2, foursquareExponent: 20, premierExp: 0, offersExp: 0, timingExp: 4, batch: 10,
   });
   assertEquals((params.mix as Row).adEvery, 3);
-  assertEquals((params.popularity as Row).root, 0.5);
   assertEquals((stored.map as Row).popularityRoot, 0.4);
   assertEquals((stored.map as Row).placesShown, 30);
   // And the answer carries what landed.

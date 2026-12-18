@@ -239,15 +239,6 @@ const CARD_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "Map: what are place floors?",
-    a: (
-      <p>
-        The least a place needs. A place under any floor is refused by Create, Add a place, Find and Google Search, and
-        the Map leaves it out. A place with no Google rating fails a stars floor. At 0 a floor is off.
-      </p>
-    ),
-  },
-  {
     q: "Search bars: how does a search by name work?",
     a: (
       <>
@@ -265,13 +256,13 @@ const CARD_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          The <strong>guest bar</strong> merges both sources and removes duplicates. Google places under Minimum
-          Google go after the rest; none is removed. A city or region shows with a location icon and moves the map.
+          The <strong>guest bar</strong> merges both sources and removes duplicates, in Google&apos;s order.
+          A place shows whatever its stars or reviews. A city or region shows with a location icon and moves the map.
           Picking a place moves the map there and makes it the first card.
         </p>
         <p>
           The <strong>Admin &amp; Business bar</strong> is Admin › Places, and Business › Places when an owner claims
-          their place. It keeps Google&apos;s own order, with no Minimum Google and no locations. With
+          their place. It keeps Google&apos;s own order, with no locations. With
           &ldquo;Show results on an empty query&rdquo; on, it opens on Mesita&apos;s places. A place only Google has is
           added to Mesita when the owner taps Add and claim.
         </p>

@@ -31,10 +31,6 @@ Deno.test("every verdict carries its line as a code and numbers, for the guest's
   const pick = (v: ReturnType<typeof addVerdict>) => [v.reason, v.values];
   assertEquals(pick(addVerdict({ ...ok, signedIn: false })), ["sign_in", {}]);
   assertEquals(pick(addVerdict({ ...ok, categoryAllowed: false })), ["category_not_on_mesita", {}]);
-  assertEquals(
-    pick(addVerdict({ ...ok, placeRulesRefusal: { code: "below_min_rating", reason: "x", min: 4.2 } })),
-    ["below_min_rating", { min: 4.2 }],
-  );
   assertEquals(pick(addVerdict(ok)), ["free", {}]);
   const paid = normalizeEnrichmentConfig({ enrichConsumerCreatePaid: true });
   assertEquals(pick(addVerdict({ ...ok, config: paid, priceCents: 100 })), ["paid", { price: "US$1" }]);

@@ -7,7 +7,7 @@
 // it: Fast, Deep, Map, and admin's suggest.
 //
 // NO REVIEWS FLOOR (MESITA-2721): `map.googleMinReviews` (MESITA-2702) is
-// retired; the Area box's Minimum Popularity is the quality floor. A Google
+// retired, and every other minimum with it (MESITA-7415). A Google
 // row and a Mesita row answer the same Active check.
 //
 // IT IS A FILTER, NOT A SIGNAL — it excludes, it never demotes. It is

@@ -1561,7 +1561,7 @@ select ok(
       -- `params` holds Proximity and Popularity only.
       -- MESITA-4153 added `shuffle` (its `variety` left with MESITA-4463); MESITA-4454 added the recipe rows
       -- (`recipes`) and the merge and shuffle settings (`mix`).
-      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'popularity' - 'proximity' - 'shuffle' - 'recipes' - 'mix') = '{}'::jsonb
+      and (coalesce(discovery_config -> 'params', '{}'::jsonb) - 'proximity' - 'shuffle' - 'recipes' - 'mix') = '{}'::jsonb
       and not (coalesce(discovery_config -> 'map', '{}'::jsonb)
              ?| array['supers', 'reloadMinKm', 'reloadMinSec', 'pinCount',
                       'googleFill', 'googlePlaces', 'mapGooglePlaces', 'mesitaPlaces',
@@ -1570,22 +1570,18 @@ select ok(
                       'googleMinReviews', 'proximityWeight', 'popularityWeight',
                       -- MESITA-2872: Google Nearby is gone from Area.
                       'googlePopular', 'googleClosest',
-                      -- MESITA-3086: the radius is the screen's; the floor
-                      -- moved to name.popularityFloor.
-                      'radiusKm', 'popularityFloor'])
-      -- MESITA-3086: the Map's own Popularity root and the Name floor are
-      -- numbers when present.
+                      -- MESITA-3086: the radius is the screen's.
+                      'radiusKm', 'popularityFloor',
+                      -- MESITA-7415: no minimum of any kind.
+                      'minRating', 'minReviews', 'minPopularity'])
+      and discovery_config #> '{name,popularityFloor}' is null
+      -- MESITA-3086: the Map's own Popularity root is a number when present.
       and coalesce(jsonb_typeof(discovery_config #> '{map,popularityRoot}'), 'number') = 'number'
-      and coalesce(jsonb_typeof(discovery_config #> '{name,popularityFloor}'), 'number') = 'number'
       -- MESITA-2702: no Name reviews floor (`general.minReviews`).
       and discovery_config #> '{general,minReviews}' is null
       -- MESITA-2767: the Search bar's always-on family switches.
       and discovery_config #> '{name,fast,supers}' is null
       and discovery_config #> '{name,deep,supers}' is null
-      -- MESITA-3083: Popularity's root and Proximity's exponent joined the
-      -- knobs; `halfReviews` (read by nothing) retired. A stored row may
-      -- still carry it until the next Save rebuilds the blob.
-      and (coalesce(discovery_config #> '{params,popularity}', '{}'::jsonb) - 'root' - 'halfReviews' - 'starsPower') = '{}'::jsonb
       and (coalesce(discovery_config #> '{params,proximity}', '{}'::jsonb) - 'halfKm' - 'exponent') = '{}'::jsonb
       -- MESITA-6531: the Foursquare factor (MESITA-6210) is on no lane, and
       -- the retired monthly-cap switch (MESITA-6329) is gone.

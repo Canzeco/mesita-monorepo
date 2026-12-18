@@ -21,27 +21,18 @@ import { readPlatformPrices } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EnrichmentConfig } from "../enrich/enrichment-config.ts";
 import type { PlacePreview } from "../integrations/google/google-places.ts";
-import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { evaluatePlaceForMap, floorOf } from "../discovery/map-engine.ts";
+import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
 import { mainGoogleCategoryOnMesita } from "./categories.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 
 type AddRefusal =
   | "sign_in"
-  | "category_not_on_mesita"
-  /** Discovery's place rules (rating and popularity floors), as Create applies them. */
-  | "place_rules";
+  | "category_not_on_mesita";
 
-/** Which line the verdict says: the refusal's code, a Discovery floor's own
- *  code under `place_rules` (below_min_rating, below_min_reviews,
- *  below_min_popularity), or for an allowed add `paid` (its price) or
- *  `free`. */
-type AddReason = AddRefusal | "paid" | "free" | string;
-
-/** A Discovery floor that refused the place: its code, its English words and
- *  the floor it missed. */
-type PlaceRulesRefusal = { code: string; reason: string; min?: number };
+/** Which line the verdict says: the refusal's code, or for an allowed add
+ *  `paid` (its price) or `free`. */
+type AddReason = AddRefusal | "paid" | "free";
 
 type AddVerdict = {
   canAdd: boolean;
@@ -62,32 +53,21 @@ type Gates = Pick<
 export function addVerdict(input: {
   signedIn: boolean;
   categoryAllowed: boolean;
-  /** Discovery's floors refused the place (Create's Map gate). */
-  placeRulesRefusal?: PlaceRulesRefusal | null;
   config: Gates;
   /** Payments' price to add a place, in US cents. */
   priceCents?: number;
 }): AddVerdict {
   const { config } = input;
-  const refuse = (
-    code: AddRefusal,
-    message: string,
-    values: Record<string, string | number> = {},
-    reason: AddReason = code,
-  ): AddVerdict => ({
+  const refuse = (code: AddRefusal, message: string): AddVerdict => ({
     canAdd: false,
     code,
     message,
-    reason,
-    values,
+    reason: code,
+    values: {},
   });
   if (!input.signedIn) return refuse("sign_in", "Sign in to add places to Mesita.");
   if (!config.enrichAllowAnyGoogleCategory && !input.categoryAllowed) {
     return refuse("category_not_on_mesita", "This kind of place isn't on Mesita.");
-  }
-  const rules = input.placeRulesRefusal;
-  if (rules) {
-    return refuse("place_rules", rules.reason, rules.min !== undefined ? { min: rules.min } : {}, rules.code);
   }
   // A paid add has no count limit (MESITA-5180, Pato: "there is not limit").
   if (config.enrichConsumerCreatePaid === true) {
@@ -129,25 +109,13 @@ export async function previewAddVerdict(
     return addVerdict({ signedIn: false, categoryAllowed: false, config, priceCents });
   }
   const anyType = config.enrichAllowAnyGoogleCategory;
-  const [map, main] = await Promise.all([
-    loadDiscoveryConfig(admin).then((c) => c.map),
-    anyType
-      ? Promise.resolve({ enabled: true })
-      : mainGoogleCategoryOnMesita(admin, googleTypesPrimaryFirst(preview.primaryType, preview.types)),
-  ]);
-  const rules = evaluatePlaceForMap(map, {
-    primaryType: preview.primaryType,
-    rating: preview.rating,
-    reviewCount: preview.reviewCount,
-  }, { anyType });
-  // The type rule reads as the category refusal; the floors keep their words.
-  const typeRefused = !rules.eligible && rules.code === "family_not_eligible";
+  const main = anyType
+    ? { enabled: true }
+    : await mainGoogleCategoryOnMesita(admin, googleTypesPrimaryFirst(preview.primaryType, preview.types));
+  const type = evaluatePlaceForMap(preview.primaryType, { anyType });
   return addVerdict({
     signedIn: true,
-    categoryAllowed: main.enabled && !typeRefused,
-    placeRulesRefusal: rules.eligible || typeRefused
-      ? null
-      : { code: rules.code, reason: rules.reason, ...floorOf(map, rules.code) },
+    categoryAllowed: main.enabled && type.eligible,
     config,
     priceCents,
   });

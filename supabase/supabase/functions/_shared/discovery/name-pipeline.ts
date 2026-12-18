@@ -25,8 +25,7 @@
 // Discovery > General runs LAST on both modes: whatever a Google query
 // returned, and whatever Mesita row it resolved to, has to clear Active
 // (discovery-general-gate.ts) -- on-Mesita rows too: an operator who switched
-// Active off meant it. No reviews floor (MESITA-2721: `map.googleMinReviews`
-// is retired).
+// Active off meant it.
 // Word answers with TWO entities (MESITA-1403): Places are places,
 // Locations are regions/cities. Autocomplete returns both in one call;
 // classification reads `types` off rows the response already carries —
@@ -38,7 +37,8 @@
 // Google establishment that is not one of Mesita's place types (a school,
 // an office, a park) is a Location too, never a drop: the guest searches
 // "my school" to find places near it. Only the type gate turns a row into
-// a Location; a food place under the rating or review floors still drops.
+// a Location. A row keeps Google's order whatever its stars or reviews: no bar
+// has a minimum (MESITA-7415).
 //
 // Split (MESITA-7037): this entry keeps the callers' shapes, the request
 // flow and the wire. The lane row and its pure list rules are
@@ -52,7 +52,7 @@ import { readGooglePlacesKey } from "../integrations/google/google-places.ts";
 import { type DiscoveryConfig, loadDiscoveryConfig } from "./discovery-config.ts";
 import type { NameConfig } from "./discovery-name-config.ts";
 import { MesitaLookupError, premierTier } from "./name-pipeline-google.ts";
-import { demoteGoogleUnderFloor, type LaneItem } from "./name-lane.ts";
+import type { LaneItem } from "./name-lane.ts";
 import {
   MAX_INPUT_CHARS,
   originOf,
@@ -84,14 +84,11 @@ type NamePipelineShape = {
    * picker never pays a Details call for a city it would discard.
    */
   locations: (cfg: DiscoveryConfig) => boolean;
-  /** The guest bar's popularity order (MESITA-2724); Admin keeps Google's. */
-  demoteUnderFloor: boolean;
 };
 
 /**
  * Consumer Name: the guest searchbar. The operator can switch Locations off
- * for it on Discovery › Word (MESITA-2319); Google-only places under the
- * popularity floor sort last.
+ * for it on Discovery › Word (MESITA-2319). Google's own order.
  */
 export function runConsumerNamePipeline(
   env: EFEnv,
@@ -101,7 +98,6 @@ export function runConsumerNamePipeline(
     admin: false,
     name: (cfg) => cfg.name,
     locations: (cfg) => cfg.name.locations,
-    demoteUnderFloor: true,
   });
 }
 
@@ -129,7 +125,6 @@ const ADMIN_NAME_SHAPE: NamePipelineShape = {
     },
   }),
   locations: () => false,
-  demoteUnderFloor: false,
 };
 
 /**
@@ -223,7 +218,6 @@ async function nameLaneItems(
       ? await runDeepSearch(
         admin,
         apiKey,
-        cfg.map,
         name,
         cfg.general,
         input,
@@ -234,7 +228,6 @@ async function nameLaneItems(
       : await runFastSearch(
         admin,
         apiKey,
-        cfg.map,
         name,
         cfg.general,
         input,
@@ -260,25 +253,14 @@ async function nameLaneItems(
     return fail(json(predictions.errorEnvelope, 502));
   }
 
-  // THE GUEST BAR'S POPULARITY ORDER (MESITA-2724): after the caps and the
-  // Deep merge, Google-only places under the Name box's Minimum Popularity
-  // (MESITA-3086) sort after the rest. Nothing is removed (a guest typing an
-  // exact name must still find it); Home, the Map and Chat never read this
-  // floor. Admin Find and Word keep Google's own order.
-  const ordered = shape.demoteUnderFloor
-    ? demoteGoogleUnderFloor(predictions, cfg.name.popularityFloor, cfg.params.popularity.root)
-    : { items: predictions, demoted: 0, unknown: 0 };
   console.info(JSON.stringify({
     fn: "search-lane",
     caller: callerName,
     mode,
     admin: shape.admin,
-    popularityFloor: cfg.name.popularityFloor,
-    popularityDemoted: ordered.demoted,
-    popularityUnknown: ordered.unknown,
   }));
 
-  return { ok: true, items: ordered.items, mode, idleSec: cfg.name.idleSec };
+  return { ok: true, items: predictions, mode, idleSec: cfg.name.idleSec };
 }
 
 export function toWire(item: LaneItem) {

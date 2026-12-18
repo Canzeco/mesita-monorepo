@@ -26,7 +26,7 @@ Always said:
 - no cancelling or downgrading in the middle of a year;
 - adding a place does not make you its owner;
 - paying never gives control of a place; only a verified claim does, and claiming is free;
-- Premier only re-orders places that already pass Mesita's quality floors. That line links the Premier doc on GitHub (the repo is public).
+- Premier only changes the order places show in; it never hides one. That line links the Premier doc on GitHub (the repo is public).
 
 ## The prices
 

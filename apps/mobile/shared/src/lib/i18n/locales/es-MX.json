@@ -1209,11 +1209,8 @@
       "refusedTitle": "No se puede agregar este lugar",
       "verdict": {
         "sign_in": "Inicia sesión para agregar lugares a Mesita.",
-        "below_min_reviews": "Mesita agrega lugares con al menos {{min}} reseñas en Google.",
         "category_not_on_mesita": "Este tipo de lugar no está en Mesita.",
         "family_not_eligible": "Este tipo de lugar no es uno de los tipos de Mesita.",
-        "below_min_rating": "Este lugar no alcanza la calificación mínima de Google de Mesita ({{min}}★).",
-        "below_min_popularity": "Este lugar no alcanza la popularidad mínima de Mesita ({{min}}).",
         "paid": "Agregar un lugar a Mesita cuesta {{price}}.",
         "free": "Agregar este lugar a Mesita es gratis."
       },

@@ -7,16 +7,13 @@ import { LANE_KEYS, type DiscoveryConfig, type Recipe, type RecipeRow, type Reci
 /** A card's share of the blob. Each Discovery card names its own in
  *  PipelineBoxes.tsx's BOX_SLICES; no two cards share one. */
 export type DiscoverySlice =
-  // The Map display card (MESITA-4454): the reload timing of `map`, never
-  // the floors. The pin counts moved to
+  // The Map display card (MESITA-4454): the reload timing of `map`, nothing
+  // else. The pin counts moved to
   // `mapSize` (MESITA-5267).
   | "mapDisplay"
   // The Map's pins and marks: `map.placesShown` and `map.dotsShown`, nothing
   // else. Lanes' Size column under MESITA-5267; Feeds' Map section since MESITA-5276.
   | "mapSize"
-  // The place floors (MESITA-7327): `map.minRating`, `minReviews` and
-  // `minPopularity`, what Create, Find and Google Search may admit.
-  | "mapFloors"
   | "nameDeep"
   // The Lanes card (MESITA-5151, was Ranking): every recipe row's keys
   // (`LANE_KEYS`, `batch` included since MESITA-5262), laid over the live rows.
@@ -34,19 +31,13 @@ export type DiscoverySlice =
   | "nameLocations"
   // Name's idle seconds and Name by Admin's caps (MESITA-2322).
   | "nameIdle"
-  | "nameAdmin"
-  // Name's Minimum Popularity (MESITA-3086): only the Search bars card writes it.
-  | "nameFloor"
-  // `params.popularity.root` (MESITA-6210): only the Search bars card writes it.
-  | "popularityRoot";
+  | "nameAdmin";
 
 /** The `map` keys the Map display card owns (MESITA-4454): reload timing
  *  since MESITA-5267. */
 const MAP_DISPLAY_KEYS = ["reloadIdleSec", "reloadMinViewportPct"] as const;
 /** The `map` keys Feeds' Map section owns (MESITA-5276; Lanes' Size under MESITA-5267). */
 const MAP_SIZE_KEYS = ["placesShown", "dotsShown"] as const;
-/** The `map` keys the Map card's Place floors own (MESITA-7327). */
-export const MAP_FLOOR_KEYS = ["minRating", "minReviews", "minPopularity"] as const;
 
 function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]): Pick<T, K> {
   const out = {} as Pick<T, K>;
@@ -89,7 +80,6 @@ export function laySlices(
       ...live.map,
       ...(keys.has("mapDisplay") ? pick(edited.map, MAP_DISPLAY_KEYS) : null),
       ...(keys.has("mapSize") ? pick(edited.map, MAP_SIZE_KEYS) : null),
-      ...(keys.has("mapFloors") ? pick(edited.map, MAP_FLOOR_KEYS) : null),
     },
     name: {
       ...live.name,
@@ -97,13 +87,9 @@ export function laySlices(
       locations: keys.has("nameLocations") ? edited.name.locations : live.name.locations,
       idleSec: keys.has("nameIdle") ? edited.name.idleSec : live.name.idleSec,
       admin: keys.has("nameAdmin") ? edited.name.admin : live.name.admin,
-      popularityFloor: keys.has("nameFloor") ? edited.name.popularityFloor : live.name.popularityFloor,
     },
     params: {
       ...live.params,
-      popularity: keys.has("popularityRoot")
-        ? { ...live.params.popularity, root: edited.params.popularity.root }
-        : live.params.popularity,
       recipes: keys.has("lanes")
         ? layRecipes(live.params.recipes, edited.params.recipes, LANE_KEYS)
         : live.params.recipes,

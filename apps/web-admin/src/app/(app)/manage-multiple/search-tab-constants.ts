@@ -7,8 +7,7 @@ export const MAX_RESULTS = 50;
 export const MAX_CATALOG_BATCHES = 50;
 
 // How many Google hits to fetch per query — operational, not a quality
-// policy. Rating / review floors and types live on Discovery › Map
-// for text hits AND named Place IDs.
+// policy: only a place's type decides what may be added (MESITA-7415).
 export const RESULTS_OPTIONS: { label: string; value: number }[] = [
   { label: "1", value: 1 },
   { label: "10", value: 10 },

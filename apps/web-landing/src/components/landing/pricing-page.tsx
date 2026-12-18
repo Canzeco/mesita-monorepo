@@ -19,7 +19,7 @@ import { usd, usdMonthly, type PlatformPriceKey } from "@/lib/platform-prices";
 // until the currency question is answered (lib/platform-prices.ts).
 
 /** The Discovery Docs line Premier's ordering rests on (the repo is public). */
-const QUALITY_FLOORS_DOC =
+const PREMIER_ORDER_DOC =
   "https://github.com/Canzeco/mesita-monorepo/blob/main/docs/premier/overview.md#what-it-buys";
 
 type Plan = { key: PlatformPriceKey; name: string; per: string; what: string };
@@ -35,8 +35,8 @@ type Words = {
   premierTitle: string;
   term: string;
   noCancel: string;
-  floors: string;
-  floorsLink: string;
+  order: string;
+  orderLink: string;
   controlTitle: string;
   addNotOwner: string;
   payNotControl: string;
@@ -71,9 +71,9 @@ const EN: Words = {
   term: "Premier is paid one year at a time. It does not renew by itself: when the year ends, Premier stops until someone buys another year.",
   noCancel:
     "There is no cancelling or downgrading in the middle of a year: a plan runs to the end of the year it was paid for.",
-  floors:
-    "Premier only re-orders places that already pass Mesita’s quality floors. It never shows a place the floors hide, and never hides one.",
-  floorsLink: "How discovery ranks places",
+  order:
+    "Premier only changes the order places show in. It moves a place up and never hides another one.",
+  orderLink: "How discovery ranks places",
   controlTitle: "Paying and owning are different",
   addNotOwner: "Adding a place does not make you its owner.",
   payNotControl:
@@ -110,9 +110,9 @@ const ES: Words = {
   term: "Premier se paga un año a la vez. No se renueva solo: cuando termina el año, Premier se detiene hasta que alguien compra otro año.",
   noCancel:
     "No se puede cancelar ni bajar de plan a mitad de año: un plan dura hasta el final del año que se pagó.",
-  floors:
-    "Premier solo reordena lugares que ya pasan los mínimos de calidad de Mesita. Nunca muestra un lugar que esos mínimos ocultan, y nunca oculta uno.",
-  floorsLink: "Cómo ordena Mesita los lugares (en inglés)",
+  order:
+    "Premier solo cambia el orden en que aparecen los lugares. Sube un lugar y nunca oculta otro.",
+  orderLink: "Cómo ordena Mesita los lugares (en inglés)",
   controlTitle: "Pagar no es ser dueño",
   addNotOwner: "Agregar un lugar no te hace su dueño.",
   payNotControl:
@@ -197,13 +197,13 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
             <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
               <li>{w.term}</li>
               <li>{w.noCancel}</li>
-              <li id="quality-floors">
-                {w.floors}{" "}
+              <li id="premier-order">
+                {w.order}{" "}
                 <a
-                  href={QUALITY_FLOORS_DOC}
+                  href={PREMIER_ORDER_DOC}
                   className="text-foreground underline underline-offset-4"
                 >
-                  {w.floorsLink}
+                  {w.orderLink}
                 </a>
               </li>
             </ul>

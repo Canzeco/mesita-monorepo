@@ -116,14 +116,10 @@ export const isPaymentRow = (row: RecipeRow) => row === "pay" || row === "credit
 export const PAYMENT_ROW_FIELDS = ["halfKm", "distanceExp", "premierExp", "offersExp", "batch"] as const;
 
 /**
- * The stored signal numbers: the recipe rows, the mix and Popularity's root.
+ * The stored signal numbers: the recipe rows and the mix.
  * Mirrors SignalParams in _shared/discovery/discovery-recipes.ts.
  */
 export type SignalParams = {
-  /** Popularity is (1 + reviews × stars)^root; 0.33 is the cube root. The
-   *  guest search bar's Minimum Google compares each Google place at that
-   *  exponent. The Search bars card edits it (MESITA-6210). */
-  popularity: { root: number };
   /** The eight recipe rows (MESITA-4454): the Ranking card. */
   recipes: Recipes;
   /** Home's mix (MESITA-4454): the Mixing card. */
@@ -152,10 +148,6 @@ export type NameConfig = {
   idleSec: number;
   /** Business › Places' search caps (MESITA-2322). */
   admin: NameAdminConfig;
-  /** Minimum Popularity (MESITA-2714; Name-only since MESITA-3086): the
-   *  guest bar sorts Google places under it last, read at the Catalog root.
-   *  0..20, one decimal, default 2.7; 0 = off. */
-  popularityFloor: number;
 };
 
 export type NameAdminConfig = {
@@ -207,9 +199,6 @@ export const HALF_KM_MAX = 100;
 export const EXPONENT_MIN = 0;
 /** The server's PROXIMITY_EXPONENT_MAX: 10 since MESITA-5331; 5 before. */
 export const EXPONENT_MAX = 10;
-/** Mirrors the Popularity root bounds in _shared/discovery/pipeline-signals.ts (MESITA-3083). */
-export const POPULARITY_ROOT_MIN = 0.1;
-export const POPULARITY_ROOT_MAX = 1;
 /** Mirrors the recipe and mix bounds in _shared/discovery/pipeline-signals-score.ts
  *  (MESITA-4454). Half distance and Distance exponent are HALF_KM_* and
  *  EXPONENT_*. */
@@ -295,11 +284,6 @@ const MAP_PLACES_SHOWN_DEFAULT = 50;
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** Mirrors NAME_POPULARITY_FLOOR_* in _shared/discovery/discovery-name-config.ts (MESITA-2714;
- *  root units since MESITA-3083; on Name since MESITA-3086). */
-export const NAME_POPULARITY_FLOOR_MIN = 0;
-export const NAME_POPULARITY_FLOOR_MAX = 20;
-const NAME_POPULARITY_FLOOR_DEFAULT = 2.7;
 /** Mirrors MAP_RELOAD_IDLE_SEC_* in _shared/discovery/discovery-map-config.ts. */
 export const MAP_RELOAD_IDLE_SEC_MIN = 0.5;
 export const MAP_RELOAD_IDLE_SEC_MAX = 10;
@@ -310,9 +294,6 @@ export const MAP_RELOAD_MIN_VIEWPORT_PCT_MAX = 50;
 const MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;
 
 export type MapConfig = {
-  minRating: number;
-  minReviews: number;
-  minPopularity: number;
   /** The Map reloads when it rests, at most once every this many seconds
    *  (MESITA-2444). */
   reloadIdleSec: number;
@@ -327,16 +308,10 @@ export type MapConfig = {
   /** The Map's marks in all, 0..1000, default 200 (MESITA-3980): the top
    *  `placesShown` are pins with cards, the rest up to this many small dots. */
   dotsShown: number;
-  // `popularityFloor` moved to `name.popularityFloor` (MESITA-3086).
   // `selectedFactor` (the Selected boost) retired with Selected (MESITA-2925):
   // Premier's factor is the paid tier, no knob; the next Save drops it.
 };
 
-/** Google stars top out at 5: the ceiling of `map.minRating`. */
-export const MIN_RATING_MAX = 5;
-export const MAP_MIN_POPULARITY_MAX = 1;
-/** The ceiling of `map.minReviews`, as the server clamps it. */
-export const MAP_MIN_REVIEWS_MAX = 100_000;
 /** Name lane caps. */
 export const NAME_LANE_COUNT_MAX = 20;
 const NAME_FAST_COUNT_DEFAULT = 5;
@@ -346,9 +321,6 @@ const NAME_GOOGLE_COUNT_DEFAULT = 3;
 export const CHAT_PROMPT_MAX = 12_000;
 
 export const DEFAULT_MAP: MapConfig = {
-  minRating: 0,
-  minReviews: 0,
-  minPopularity: 0,
   reloadIdleSec: MAP_RELOAD_IDLE_SEC_DEFAULT,
   reloadMinViewportPct: MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT,
   placesShown: MAP_PLACES_SHOWN_DEFAULT,
@@ -382,7 +354,6 @@ export const DEFAULT_NAME: NameConfig = {
   locations: true,
   idleSec: 1,
   admin: DEFAULT_NAME_ADMIN,
-  popularityFloor: NAME_POPULARITY_FLOOR_DEFAULT,
 };
 
 export const DEFAULT_GENERAL: GeneralConfig = {
@@ -393,7 +364,6 @@ export const DEFAULT_GENERAL: GeneralConfig = {
 
 /** Mirrors DEFAULT_SIGNAL_PARAMS. */
 const DEFAULT_SIGNAL_PARAMS: SignalParams = {
-  popularity: { root: 0.33 },
   recipes: DEFAULT_RECIPES,
   mix: DEFAULT_MIX,
 };
@@ -407,12 +377,6 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
   chat: { prompt: "" },
   social: DEFAULT_SOCIAL,
 };
-
-/** Round to the field's own decimals so a float cannot leave the page dirty. */
-function bounded(raw: unknown, fallback: number, min: number, max: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round(num(raw, fallback, min, max) * factor) / factor;
-}
 
 /** One recipe or mix value. Mirrors `reportedParam`: absent, null, blank or
  *  not a number → the fallback; out of bounds → clamped; rounded to the
@@ -494,18 +458,11 @@ export function coerceMix(raw: unknown): MixParams {
  * priorRating, …), the retired calibration (halfDistanceKm,
  * referenceRating/Reviews, MESITA-2347), the linear `balance`
  * (MESITA-2428) and the weights table `modes` (MESITA-2687) are not read.
- * `popularity.root` is the one popularity field (MESITA-3083; the stars
- * weight, Proximity's pair and the shuffle left with MESITA-7153). A missing
- * key reads its default.
+ * A missing key reads its default.
  */
 function coerceParams(raw: unknown): SignalParams {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const pop = (r.popularity ?? {}) as Record<string, unknown>;
-  const d = DEFAULT_SIGNAL_PARAMS;
   return {
-    popularity: {
-      root: bounded(pop.root, d.popularity.root, POPULARITY_ROOT_MIN, POPULARITY_ROOT_MAX, 2),
-    },
     recipes: coerceRecipes(r.recipes),
     mix: coerceMix(r.mix),
   };
@@ -602,10 +559,6 @@ function coerceName(raw: unknown): NameConfig {
       Math.round(num(n.idleSec, DEFAULT_NAME.idleSec, NAME_IDLE_SEC_MIN, NAME_IDLE_SEC_MAX) * 10) /
       10,
     admin: coerceNameAdmin(n.admin),
-    popularityFloor:
-      Math.round(
-        num(n.popularityFloor, DEFAULT_NAME.popularityFloor, NAME_POPULARITY_FLOOR_MIN, NAME_POPULARITY_FLOOR_MAX) * 10,
-      ) / 10,
   };
 }
 
@@ -621,13 +574,6 @@ function coerceNameAdmin(raw: unknown): NameAdminConfig {
 function coerceMap(raw: unknown): MapConfig {
   const m = (raw ?? {}) as Record<string, unknown>;
   return {
-    minRating: Math.round(
-      num(m.minRating, DEFAULT_MAP.minRating, 0, MIN_RATING_MAX) * 10,
-    ) / 10,
-    minReviews: Math.round(num(m.minReviews, DEFAULT_MAP.minReviews, 0, 100_000)),
-    minPopularity: Math.round(
-      num(m.minPopularity, DEFAULT_MAP.minPopularity, 0, MAP_MIN_POPULARITY_MAX) * 100,
-    ) / 100,
     reloadIdleSec:
       Math.round(
         num(m.reloadIdleSec, DEFAULT_MAP.reloadIdleSec, MAP_RELOAD_IDLE_SEC_MIN, MAP_RELOAD_IDLE_SEC_MAX) * 100,
@@ -643,8 +589,8 @@ function coerceMap(raw: unknown): MapConfig {
       ) / 10,
     // Rebuilt key by key: a retired key (`googlePull`, `pinCount`, `supers`,
     // the reload km/sec pair, the 20/40/60 stops, `googleFill`, the four
-    // source switches, `catalogPlacesShown`, and since MESITA-3086 `radiusKm`
-    // and `popularityFloor`) is dropped on the next save.
+    // source switches, `catalogPlacesShown`, and since MESITA-3086
+    // `radiusKm`) is dropped on the next save.
     placesShown: Math.round(
       num(m.placesShown, DEFAULT_MAP.placesShown, MAP_PLACES_SHOWN_MIN, MAP_PLACES_SHOWN_MAX),
     ),

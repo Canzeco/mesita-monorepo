@@ -50,34 +50,20 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
 
   it("params keeps every typed key at its value, and an unknown key rides along untouched until a migration deletes it (H-2, MESITA-4454)", () => {
     const typed = (cfg: ReturnType<typeof coerceConfig>) => {
-      const { popularity, recipes, mix } = cfg.params;
-      return { popularity, recipes, mix };
+      const { recipes, mix } = cfg.params;
+      return { recipes, mix };
     };
     expect(typed(coerceConfig(LIVE_BLOB))).toEqual(DEFAULT_CONFIG.params);
     const params = coerceConfig({
       params: {
         proximity: { maxKm: 30, halfDistanceKm: 6, radiusDivisor: 3 },
-        popularity: { priorRating: 4.2, referenceRating: 4, referenceReviews: 500, halfReviews: 250 },
         balance: { proximity: 8 },
         modes: { popular: { proximity: 0.5 } },
       },
     }).params as unknown as Record<string, unknown>;
-    // Typed keys are rebuilt field by field: their stale sub-keys go.
-    expect(params.popularity).toEqual({ root: 0.33 });
     // Unknown keys under params are kept as stored (the server keeps them too).
     expect(params.balance).toEqual({ proximity: 8 });
     expect(params.modes).toEqual({ popular: { proximity: 0.5 } });
-  });
-
-  it("the root clamps to 0.1–1 at two decimals (MESITA-3083)", () => {
-    const params = coerceConfig({
-      params: {
-        popularity: { halfReviews: 0, root: 0.3333 },
-      },
-    }).params;
-    expect(params.popularity).toEqual({ root: 0.33 });
-    expect(coerceConfig({ params: { popularity: { root: 0 } } }).params.popularity).toEqual({ root: 0.1 });
-    expect(coerceConfig({ params: { popularity: { root: 5 } } }).params.popularity).toEqual({ root: 1 });
   });
 
   it("map keeps its typed keys clamped and every other stored key as is (H-2, MESITA-4454)", () => {
@@ -93,11 +79,6 @@ describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
     expect(coerceConfig({ map: { placesShown: 0 } }).map.placesShown).toBe(1);
     expect(coerceConfig({ map: { placesShown: 900 } }).map.placesShown).toBe(200);
     expect(coerceConfig({ map: { placesShown: 33.4 } }).map.placesShown).toBe(33);
-    // Minimum Popularity lives on Name (MESITA-3086): 0..20, one decimal.
-    expect(coerceConfig({}).name.popularityFloor).toBe(2.7);
-    expect(coerceConfig({ name: { popularityFloor: -1 } }).name.popularityFloor).toBe(0);
-    expect(coerceConfig({ name: { popularityFloor: 99 } }).name.popularityFloor).toBe(20);
-    expect(coerceConfig({ name: { popularityFloor: 3.44 } }).name.popularityFloor).toBe(3.4);
   });
 
   it("filters go too: list-places' listed lanes were their last reader (MESITA-2337)", () => {
@@ -124,15 +105,11 @@ describe("coerceConfig", () => {
     expect(
       coerceConfig({
         map: {
-          minRating: 9,
-          minPopularity: 4,
           supers: { restaurants: false },
         },
       }).map,
     ).toEqual({
       ...DEFAULT_MAP,
-      minRating: 5,
-      minPopularity: 1,
       supers: { restaurants: false },
     });
     // The live throttle (MESITA-2444): 1.5 s by default, the client's 0.5–10.

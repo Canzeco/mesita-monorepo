@@ -37,10 +37,6 @@
 // fixed; the first-screen pool puts places this guest has not been shown
 // first (MESITA-5170, `shuffleWeaves`). The server stores no order: a reload
 // is a new seed. A place with 0 reviews or no stars ranks last.
-// `params.popularity.root` is live, but only the
-// Name floor reads it (name-pipeline.ts passes it to name-lane.ts
-// `demoteGoogleUnderFloor`); this
-// rank does not.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds?, laneOf?, radiusKm? }

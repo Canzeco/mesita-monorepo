@@ -101,7 +101,6 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
     ...live,
     params: {
       ...live.params,
-      popularity: { root: 0.5 },
       recipes: {
         ...live.params.recipes,
         nearby: { ...live.params.recipes.nearby, halfKm: 0.3, batch: 12 },
@@ -115,7 +114,6 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
       dotsShown: 300,
       reloadIdleSec: 3,
       reloadMinViewportPct: 20,
-      minRating: 4,
     },
     name: {
       ...live.name,
@@ -123,7 +121,6 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
       idleSec: 2.5,
       deep: { ...live.name.deep, autoCount: 9 },
       admin: { ...live.name.admin, textCount: 3 },
-      popularityFloor: 6,
     },
     general: {
       ...live.general,
@@ -190,18 +187,6 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     }
   });
 
-  it("Search bars writes the Popularity root, never the stars power or a recipe key (MESITA-6210)", async () => {
-    const srv = server(storedBlob());
-    const before = coerceConfig(srv.stored);
-    const edited = editedEverywhere(before);
-    const r = await updateDiscoveryConfig(edited, [...BOX_SLICES.searchbars], srv.updatedAt);
-    expect(r.ok).toBe(true);
-    const after = coerceConfig(srv.stored);
-    expect(after.params.popularity).toEqual({ ...before.params.popularity, root: 0.5 });
-    expect(after.params.recipes).toEqual(before.params.recipes);
-    expect(after.params.mix).toEqual(before.params.mix);
-  });
-
   it("Feeds writes the mix and the Map's pins and marks, never a recipe key or the reload timing (MESITA-5151, MESITA-5262, MESITA-5276)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
@@ -241,7 +226,7 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
     expect(after.params.mix).toEqual(edited.params.mix);
   });
 
-  it("Map display writes the reload timing and the place floors, never the pins, the page size or the root (MESITA-5267, MESITA-7327)", async () => {
+  it("Map display writes the reload timing, never the pins, the page size or the root (MESITA-5267)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
     await updateDiscoveryConfig(editedEverywhere(before), [...BOX_SLICES.mapDisplay], srv.updatedAt);
@@ -250,7 +235,6 @@ describe("each card writes its own slice and nothing else (MESITA-4454)", () => 
       ...before.map,
       reloadIdleSec: 3,
       reloadMinViewportPct: 20,
-      minRating: 4,
     });
     expect({ ...after, map: before.map }).toEqual(before);
   });
@@ -415,7 +399,7 @@ describe("the Name boxes", () => {
     expect(after.name.idleSec).toBe(live.name.idleSec);
   });
 
-  it("the Searchbars card writes both bars and not general, map or params but the Popularity root (MESITA-4463, MESITA-6210)", async () => {
+  it("the Searchbars card writes both bars and not general, map or params (MESITA-4463)", async () => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
     await updateDiscoveryConfig(editedEverywhere(live), [...BOX_SLICES.searchbars], srv.updatedAt);
@@ -425,7 +409,7 @@ describe("the Name boxes", () => {
     expect(after.name.admin.textCount).toBe(3);
     expect(after.general).toEqual(live.general);
     expect(after.map).toEqual(live.map);
-    expect(after.params).toEqual({ ...live.params, popularity: { ...live.params.popularity, root: 0.5 } });
+    expect(after.params).toEqual(live.params);
   });
 
   it("Name by Admin writes its caps and nothing the guest's bar reads", async () => {
@@ -476,7 +460,7 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
     });
     // Nothing outside `social` moved.
     expect(coerceConfig(srv.stored).chat.prompt).toBe("live prompt");
-    expect(coerceConfig(srv.stored).name.popularityFloor).toBe(live.name.popularityFloor);
+    expect(coerceConfig(srv.stored).name).toEqual(live.name);
   });
 
   it.each([
@@ -522,16 +506,4 @@ describe("the Social card saves the likes ranking parameters (MESITA-5693)", () 
       expect(social(srv.stored)).toEqual(stored);
     },
   );
-});
-
-describe("Minimum Popularity lives on Name and only the Searchbars card writes it (MESITA-3086)", () => {
-  it.each(Object.entries(BOX_SLICES))("the %s card", async (box, slices) => {
-    const srv = server(storedBlob());
-    const live = coerceConfig(srv.stored);
-    await updateDiscoveryConfig(editedEverywhere(live), [...slices], srv.updatedAt);
-    const want = box === "searchbars" ? 6 : live.name.popularityFloor;
-    expect(coerceConfig(srv.stored).name.popularityFloor).toBe(want);
-    // No card writes the Map's retired root any more.
-    expect(map(srv.stored).popularityRoot).toBe(0.2);
-  });
 });

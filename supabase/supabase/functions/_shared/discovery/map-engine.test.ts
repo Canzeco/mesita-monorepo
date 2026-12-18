@@ -1,119 +1,41 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { GOOGLE_TYPE_SUPER } from "../integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "./sourcing.ts";
 import {
   evaluatePlaceForMap,
-  listedClearsMapPopularity,
   primaryTypeClearsMapTypes,
 } from "./map-engine.ts";
 
-const MAP = DISCOVERY_DEFAULTS.map;
 
-
-Deno.test("defaults admit everything above the floors", () => {
-  assertEquals(
-    listedClearsMapPopularity({
-      google_stars_overall: null,
-      google_review_count: null,
-    }, MAP),
-    true,
-  );
-});
-
-Deno.test("minPopularity reads the Area pipeline's Popularity — unrated scores 0 (MESITA-2328)", () => {
-  // (4.8 ÷ 5) × 200 ÷ (200 + 100) = 0.64 at the default K (MESITA-2347);
-  // an unrated row scores 0, so any floor above 0 drops it.
-  const high = { ...MAP, minPopularity: 0.6 };
-  assertEquals(
-    listedClearsMapPopularity({
-      google_stars_overall: null,
-      google_review_count: 0,
-    }, high),
-    false,
-  );
-  assertEquals(
-    listedClearsMapPopularity({
-      google_stars_overall: 4.8,
-      google_review_count: 200,
-    }, high),
-    true,
-  );
-  assertEquals(
-    listedClearsMapPopularity({
-      google_stars_overall: null,
-      google_review_count: null,
-    }, { ...MAP, minPopularity: 0.01 }),
-    false,
-  );
-  // The operator's K moves the score: 4.5★ × 100 is 0.9 × 100/(100+K) —
-  // 0.45 at K = 100 (the default), 0.82 at K = 10 (MESITA-2347).
-  assertEquals(
-    listedClearsMapPopularity(
-      { google_stars_overall: 4.5, google_review_count: 100 },
-      { ...MAP, minPopularity: 0.8 },
-    ),
-    false,
-  );
-  assertEquals(
-    listedClearsMapPopularity(
-      { google_stars_overall: 4.5, google_review_count: 100 },
-      { ...MAP, minPopularity: 0.8 },
-      { halfReviews: 10 },
-    ),
-    true,
-  );
+// MESITA-7415 (Pato): money turned away otherwise. The rule takes a type and
+// nothing else, so no star or review count can ever refuse a place.
+Deno.test("the place rule reads the type alone, and Creation's switch lets any type through", () => {
+  assertEquals(evaluatePlaceForMap.length, 1);
+  assertEquals(evaluatePlaceForMap("restaurant"), { eligible: true });
+  assertEquals(evaluatePlaceForMap("hotel", { anyType: true }), { eligible: true });
 });
 
 Deno.test("evaluatePlaceForMap admits a dinner place when Dinner is on", () => {
-  const ok = evaluatePlaceForMap(MAP, {
-    primaryType: "thai_restaurant",
-    rating: 4.2,
-    reviewCount: 80,
-  });
+  const ok = evaluatePlaceForMap("thai_restaurant");
   assertEquals(ok.eligible, true);
 });
 
 Deno.test("evaluatePlaceForMap rejects spas and hotels (Spa left the catalog, MESITA-4571)", () => {
-  const spa = evaluatePlaceForMap(MAP, {
-    primaryType: "spa",
-    rating: 4.8,
-    reviewCount: 200,
-  });
+  const spa = evaluatePlaceForMap("spa");
   assertEquals(spa.eligible, false);
-  const hotel = evaluatePlaceForMap(MAP, {
-    primaryType: "hotel",
-    rating: 4.8,
-    reviewCount: 200,
-  });
+  const hotel = evaluatePlaceForMap("hotel");
   assertEquals(hotel.eligible, false);
 });
 
-Deno.test("evaluatePlaceForMap admits every family and still applies floors", () => {
+Deno.test("evaluatePlaceForMap admits every family", () => {
   assertEquals(
-    evaluatePlaceForMap(MAP, {
-      primaryType: "night_club",
-      rating: 4.5,
-      reviewCount: 10,
-    }).eligible,
+    evaluatePlaceForMap("night_club").eligible,
     true,
   );
   assertEquals(
-    evaluatePlaceForMap(MAP, {
-      primaryType: "mexican_restaurant",
-      rating: 4.5,
-      reviewCount: 10,
-    }).eligible,
+    evaluatePlaceForMap("mexican_restaurant").eligible,
     true,
   );
-  const floored = { ...MAP, minRating: 4, minReviews: 50 };
-  const low = evaluatePlaceForMap(floored, {
-    primaryType: "restaurant",
-    rating: 3.5,
-    reviewCount: 200,
-  });
-  assertEquals(low.eligible, false);
-  if (!low.eligible) assertEquals(low.code, "below_min_rating");
 });
 
 Deno.test("Map types admit F&B and bars, and drop spas and hotels (MESITA-4571)", () => {
@@ -133,7 +55,7 @@ Deno.test("Map types refuse every Undefined type: salons, gyms, parks", () => {
       .filter(admits),
     [],
   );
-  const salon = evaluatePlaceForMap(MAP, { primaryType: "beauty_salon", rating: 4.9, reviewCount: 500 });
+  const salon = evaluatePlaceForMap("beauty_salon");
   assertEquals(salon.eligible, false);
   if (!salon.eligible) assertEquals(salon.code, "family_not_eligible");
 });

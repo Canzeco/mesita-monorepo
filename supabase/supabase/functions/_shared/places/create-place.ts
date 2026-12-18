@@ -53,8 +53,7 @@ import { runPlaceEmbeddingsOnUpdate } from "./place-embeddings.ts";
 import { synthesizeDoorProfile } from "./create-door-profile.ts";
 import { writePlace } from "./place-doc.ts";
 import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
-import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
-import { evaluatePlaceForMap, floorOf } from "../discovery/map-engine.ts";
+import { evaluatePlaceForMap } from "../discovery/map-engine.ts";
 import { omitReviewsTileColumns } from "./reviews-state.ts";
 import { googleTypesPrimaryFirst } from "../integrations/google/google-table-b.ts";
 import { googlePlacesKeyOrNull } from "../integrations/google/google-places.ts";
@@ -263,31 +262,21 @@ export async function createMinimalPlace(opts: {
       },
     };
   }
-  // ── Discovery › Map gate. Same allowlist as Search: type batteries +
-  // rating/review/popularity floors. After Google, before persist. One ID, one 422
-  // — a batch of creates never aborts as a unit. Config-read failure falls
-  // back to discovery defaults rather than failing open.
+  // ── The type gate, the same as Search's. After Google, before persist. One ID, one 422
+  // — a batch of creates never aborts as a unit. No minimum stars, reviews or
+  // Popularity (MESITA-7415).
   // Creation › "Allow places outside the allowed Google categories" (MESITA-4681,
   // every app, off by default; a failed read is off): on, both type gates
   // below are skipped and the place lands on `undefined` when none of its
-  // Google types is allowed. The floors still apply.
-  const [map, creation] = await Promise.all([
-    loadDiscoveryConfig(admin).then((c) => c.map),
-    loadEnrichmentConfig(admin),
-  ]);
+  // Google types is allowed.
+  const creation = await loadEnrichmentConfig(admin);
   const anyType = creation.enrichAllowAnyGoogleCategory;
-  const verdict = evaluatePlaceForMap(map, {
-    primaryType: basicsRes.primaryType,
-    rating: basicsRes.basics.google_stars_overall,
-    reviewCount: basicsRes.basics.google_review_count,
-  }, { anyType });
+  const verdict = evaluatePlaceForMap(basicsRes.primaryType, { anyType });
   if (!verdict.eligible) {
     return {
       ok: false,
       status: 422,
-      // MESITA-5899: the floor's number rides beside the words, so a
-      // guest's app writes the refusal in the guest's language.
-      body: { ok: false, code: verdict.code, error: verdict.reason, values: floorOf(map, verdict.code) },
+      body: { ok: false, code: verdict.code, error: verdict.reason },
     };
   }
 

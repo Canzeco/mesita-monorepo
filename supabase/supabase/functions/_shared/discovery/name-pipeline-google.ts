@@ -19,7 +19,6 @@ import {
   applyPlacesTextSearchRegion,
 } from "./sourcing.ts";
 import type { GeneralConfig } from "./discovery-config.ts";
-import type { MapConfig } from "./discovery-map-config.ts";
 import { clearsGeneralGate } from "./discovery-general-gate.ts";
 import { evaluatePlaceForMap } from "./map-engine.ts";
 import {
@@ -81,8 +80,8 @@ export function classifyPredictionKind(
 }
 
 /**
- * What a Google-only row becomes after the Map gate: a Place when it
- * clears, a Location when it fails on its type alone and the caller takes
+ * What a Google-only row becomes after the type gate: a Place when it
+ * clears, a Location when its type is not Mesita's and the caller takes
  * Locations (MESITA-2778), else nothing.
  */
 export function gatedGoogleKind(
@@ -277,7 +276,6 @@ export async function fetchAutocomplete(
 export async function fetchTextSearch(
   input: string,
   apiKey: string,
-  gate: MapConfig,
   origin: { lat: number; lng: number } | null,
   limit: number,
   locations = false,
@@ -331,11 +329,7 @@ export async function fetchTextSearch(
     if (!hit.placeId || !hit.name) continue;
     seen?.set(hit.placeId, hit);
     const kind = gatedGoogleKind(
-      evaluatePlaceForMap(gate, {
-        primaryType: hit.primaryType,
-        rating: hit.rating,
-        reviewCount: hit.reviewCount,
-      }),
+      evaluatePlaceForMap(hit.primaryType),
       locations,
     );
     if (!kind) continue;
@@ -403,7 +397,6 @@ export async function stampGoogleAgainstCatalog(
   items: LaneItem[],
   admin: SupabaseClient,
   apiKey: string,
-  gate: MapConfig,
   general: GeneralConfig,
   opts: {
     alreadyHasSignals?: boolean;
@@ -463,11 +456,7 @@ export async function stampGoogleAgainstCatalog(
     const hit = listingById.get(p.placeId);
     if (!hit) return false;
     const kind = gatedGoogleKind(
-      evaluatePlaceForMap(gate, {
-        primaryType: hit.primaryType,
-        rating: hit.rating,
-        reviewCount: hit.reviewCount,
-      }),
+      evaluatePlaceForMap(hit.primaryType),
       opts.locations === true,
     );
     if (!kind || !clearsGeneralGate(general, { businessStatus: hit.businessStatus })) {

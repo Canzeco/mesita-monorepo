@@ -10,12 +10,10 @@ import { num } from "../core/config-coerce.ts";
  * and shows the top `placesShown`; the Catalog ranks the whole catalog by
  * Proximity × Popularity × the factor, in weaves sized by each lane's `batch`.
  * Mesita's places only (Google Nearby retired in MESITA-2872). Operator
- * numbers since MESITA-1699. Floors still exclude; 0 = off.
+ * numbers since MESITA-1699. No minimum stars, reviews or Popularity
+ * (MESITA-7415): every place shows.
  */
 export type MapConfig = {
-  minRating: number;
-  minReviews: number;
-  minPopularity: number;
   /**
    * The Map reloads when it comes to rest, at most once every this many
    * seconds counted from the last reload (MESITA-2440, MESITA-2451), sent by
@@ -58,18 +56,9 @@ export type MapConfig = {
    * `placesShown` there are no dots.
    */
   dotsShown: number;
-  // `popularityFloor` moved to `name.popularityFloor` (MESITA-3086, Pato:
-  // "Minimum popularity must go to the Name Search, not to the catalog nor
-  // map"): Home, the Map and Chat no longer hide a place for its
-  // Popularity. Dropped on the next Save.
   // `selectedFactor` (the Selected boost, MESITA-2717) retired with
   // Selected in MESITA-2925: dropped on the next Save.
 };
-
-/** Google stars top out at 5: the ceiling of `map.minRating`. */
-export const MIN_RATING_MAX = 5;
-
-export const MAP_MIN_POPULARITY_MAX = 1;
 
 /** The radius (km) when there is no screen to measure: the Map's fallback,
  *  Chat's read and the Social feed's "near you" circle. A constant since
@@ -97,9 +86,6 @@ export const MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT = 15;
 /** How many pins is the GUEST's question (How many, on the Filters sheet),
  *  never a knob here — the operator only decides IF Google may be called. */
 export const DEFAULT_MAP: MapConfig = {
-  minRating: 0,
-  minReviews: 0,
-  minPopularity: 0,
   reloadIdleSec: MAP_RELOAD_IDLE_SEC_DEFAULT,
   reloadMinViewportPct: MAP_RELOAD_MIN_VIEWPORT_PCT_DEFAULT,
   placesShown: MAP_PLACES_SHOWN_DEFAULT,
@@ -109,20 +95,6 @@ export const DEFAULT_MAP: MapConfig = {
 export function normalizeMapConfig(raw: unknown): MapConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    minRating: Math.round(
-      num(r.minRating, DEFAULT_MAP.minRating, 0, MIN_RATING_MAX) * 10,
-    ) / 10,
-    minReviews: Math.round(
-      num(r.minReviews, DEFAULT_MAP.minReviews, 0, 100_000),
-    ),
-    minPopularity: Math.round(
-      num(
-        r.minPopularity,
-        DEFAULT_MAP.minPopularity,
-        0,
-        MAP_MIN_POPULARITY_MAX,
-      ) * 100,
-    ) / 100,
     reloadIdleSec: Math.round(
       num(
         r.reloadIdleSec,
@@ -142,7 +114,7 @@ export function normalizeMapConfig(raw: unknown): MapConfig {
     // Rebuilt key by key: a retired key (`googlePull`, `pinCount`, `supers`,
     // the reload km/sec pair, the 20/40/60 stops, `googleFill`, the four
     // source switches, `catalogPlacesShown`, `selectedFactor`, and since
-    // MESITA-3086 `radiusKm` and `popularityFloor`) is dropped on
+    // MESITA-3086 `radiusKm`) is dropped on
     // the next save.
     placesShown: Math.round(
       num(r.placesShown, DEFAULT_MAP.placesShown, MAP_PLACES_SHOWN_MIN, MAP_PLACES_SHOWN_MAX),

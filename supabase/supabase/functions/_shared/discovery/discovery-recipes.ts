@@ -5,9 +5,6 @@
 // (MESITA-7032); the normalizers are discovery-recipes-normalize.ts.
 
 import {
-  POPULARITY_ROOT_DEFAULT,
-  POPULARITY_ROOT_MAX,
-  POPULARITY_ROOT_MIN,
   PROXIMITY_EXPONENT_MAX,
   PROXIMITY_EXPONENT_MIN,
   PROXIMITY_HALF_KM_MAX,
@@ -40,15 +37,9 @@ import { FEEDS, homeFeedKey } from "./discovery-feeds.ts";
 
 /**
  * The stored signal numbers: the recipe rows and the mix, which the Map,
- * Home and Chat rank with (MESITA-4454), and Popularity's root, which the
- * Name floor reads (discovery-config.ts). Proximity's own pair, the stars
- * weight and Home's old shuffle were stored and read by nothing, so they
- * left with MESITA-7153.
+ * Home and Chat rank with (MESITA-4454).
  */
 export type SignalParams = {
-  /** `root`: Popularity is (1 + reviews × stars)^root, 0.33 = the cube
-   *  root, read by the Name floor. */
-  popularity: { root: number };
   /** The recipe rows (MESITA-4454, MESITA-4517, MESITA-4548). */
   recipes: Recipes;
   /** Home's mix (MESITA-4454): per-mode Temperature, ad floor, ad cadence. */
@@ -166,19 +157,10 @@ export const MIX_BOUNDS = {
 
 /** The signal numbers. A blob with no `params` reads these. */
 export const DEFAULT_SIGNAL_PARAMS: SignalParams = {
-  popularity: { root: POPULARITY_ROOT_DEFAULT },
   recipes: DEFAULT_RECIPES,
   mix: DEFAULT_MIX,
 };
 
-/** Legal ranges for the signal numbers. */
-export const SIGNAL_PARAM_BOUNDS = {
-  root: {
-    min: POPULARITY_ROOT_MIN,
-    max: POPULARITY_ROOT_MAX,
-    decimals: 2,
-  },
-} as const;
 /** The recipe row a screen, mode and lane read (M-f, MESITA-5162,
  *  MESITA-5176, MESITA-5181, MESITA-5202). The Map reads its own two lanes
  *  (`map`, `mapPremier`). While Home is one list (`HOME_SPLIT` false,

@@ -1,7 +1,7 @@
 "use client";
 
-// On Google: one search per line, or Google Place IDs. The quality floors are
-// Discovery's place rules; this form never sends its own.
+// On Google: one search per line, or Google Place IDs. The place-type rule is
+// the server's; there is no minimum of stars or reviews.
 
 import { useMemo, useState } from "react";
 import Link from "next/link";

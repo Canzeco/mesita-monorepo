@@ -8,8 +8,6 @@ import {
   NAME_IDLE_SEC_MAX,
   NAME_IDLE_SEC_MIN,
   NAME_LANE_COUNT_MAX,
-  NAME_POPULARITY_FLOOR_MAX,
-  NAME_POPULARITY_FLOOR_MIN,
   type DiscoveryConfig,
 } from "./catalog";
 import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
@@ -18,14 +16,6 @@ import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./Pi
 // into one box"). The guest's Search bar and the Business bar
 // (Business › Places) share one Save that writes both
 // Name slices and nothing else.
-/** "12×", "1,250×", "≈9.8M×": a ratio, readable at any size. */
-function timesFmt(x: number): string {
-  if (!Number.isFinite(x) || x < 0) return "—";
-  if (x >= 1_000_000) {
-    return `≈${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x)}×`;
-  }
-  return `${Math.round(x).toLocaleString("en-US")}×`;
-}
 
 export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.searchbars);
@@ -48,21 +38,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
     !same(cfg.name.deep, saved.name.deep) ||
     !same(cfg.name.admin, saved.name.admin) ||
     cfg.name.locations !== saved.name.locations ||
-    cfg.name.idleSec !== saved.name.idleSec ||
-    cfg.name.popularityFloor !== saved.name.popularityFloor;
-  // The guest bar compares each Google place at the Popularity root
-  // (`params.popularity.root`), edited in the field beside the floor
-  // (MESITA-6210).
-  const floor = cfg.name.popularityFloor;
-  const floorExp = cfg.params.popularity.root;
-  const floorReviews = Math.max(0, (Math.pow(floor, 1 / floorExp) - 1) / 4);
-  // The field's one line, computed from its current value.
-  const floorHint =
-    floor <= 0
-      ? "Off: Google's order."
-      : Math.round(floorReviews) < 1
-        ? "Only places with no reviews sort last."
-        : `Places under about ${timesFmt(floorReviews).replace("×", "")} reviews at 4★ sort last.`;
+    cfg.name.idleSec !== saved.name.idleSec;
   return (
     <SectionCard
       id="s-name"
@@ -109,16 +85,6 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               pending={off}
               hint="Cities and regions in the results."
               onCheckedChange={(locations) => name({ locations })}
-            />
-            <NumberField
-              label="Minimum Google"
-              value={cfg.name.popularityFloor}
-              min={NAME_POPULARITY_FLOOR_MIN}
-              max={NAME_POPULARITY_FLOOR_MAX}
-              decimals
-              disabled={off}
-              hint={`${floorHint} Google score = (1 + reviews × stars)^${floorExp}.`}
-              onChange={(popularityFloor) => name({ popularityFloor })}
             />
           </div>
         </Group>

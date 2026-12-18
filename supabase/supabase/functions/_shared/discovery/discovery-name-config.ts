@@ -34,14 +34,6 @@ export type NameConfig = {
   idleSec: number;
   /** Word by Admin: Single Place › Find's own caps (MESITA-2322). */
   admin: NameAdminConfig;
-  /**
-   * MINIMUM POPULARITY (MESITA-2714; Name-only since MESITA-3086): on the
-   * guest Search bar, Google-only places whose Popularity, read at the
-   * Popularity root (`params.popularity.root`), is under it sort after the
-   * rest; none are removed. `NAME_POPULARITY_FLOOR_MIN`..`MAX`, one
-   * decimal, default 2.7 (≈ 4★ × 5 reviews at the cube root); 0 is off.
-   */
-  popularityFloor: number;
 };
 
 export type NameAdminConfig = {
@@ -55,12 +47,6 @@ export type NameAdminConfig = {
 export const NAME_LANE_COUNT_MAX = 20;
 export const NAME_FAST_COUNT_DEFAULT = 5;
 export const NAME_GOOGLE_COUNT_DEFAULT = 3;
-/** `name.popularityFloor` bounds, in Popularity's own units (the Catalog
- *  root's, MESITA-3083: at the cube root 2.7 ≈ reviews × stars of 19).
- *  It was `map.popularityFloor` until MESITA-3086. */
-export const NAME_POPULARITY_FLOOR_MIN = 0;
-export const NAME_POPULARITY_FLOOR_MAX = 20;
-export const NAME_POPULARITY_FLOOR_DEFAULT = 2.7;
 export const DEFAULT_NAME_FAST: NameFastConfig = {
   googleCount: NAME_FAST_COUNT_DEFAULT,
   count: NAME_FAST_COUNT_DEFAULT,
@@ -91,7 +77,6 @@ export const DEFAULT_NAME: NameConfig = {
   locations: true,
   idleSec: 1,
   admin: DEFAULT_NAME_ADMIN,
-  popularityFloor: NAME_POPULARITY_FLOOR_DEFAULT,
 };
 export function normalizeNameConfig(raw: unknown): NameConfig {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -135,14 +120,6 @@ export function normalizeNameConfig(raw: unknown): NameConfig {
       num(r.idleSec, DEFAULT_NAME.idleSec, NAME_IDLE_SEC_MIN, NAME_IDLE_SEC_MAX) * 10,
     ) / 10,
     admin: normalizeNameAdmin(r.admin),
-    popularityFloor: Math.round(
-      num(
-        r.popularityFloor,
-        DEFAULT_NAME.popularityFloor,
-        NAME_POPULARITY_FLOOR_MIN,
-        NAME_POPULARITY_FLOOR_MAX,
-      ) * 10,
-    ) / 10,
   };
 }
 
