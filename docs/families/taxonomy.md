@@ -18,7 +18,7 @@ Google categories are explained in [Google categories](google-categories.md) and
 
 ## Mesita tags
 
-A tag is a fine fact about a place that is not a mood a guest browses by: outdoor seating, live music, pet friendly. The catalog is `public.place_tags`; each row has a `slug`, English and Spanish labels and a facet (the group it belongs to). Settings › Atlas › Mesita Tags lists the whole catalog grouped by facet, read-only. The facet display labels and emoji are code (`TAG_FACETS` in `_shared/places/tags.ts`).
+A tag is a fine fact about a place that is not a mood a guest browses by: outdoor seating, live music, pet friendly. The catalog is `public.place_tags`; each row has a `slug`, English and Spanish labels and a facet (the group it belongs to). Settings › Places › Categories › Mesita Tags lists the whole catalog grouped by facet, read-only. The facet display labels and emoji are code (`TAG_FACETS` in `_shared/places/tags.ts`).
 
 **How a place gets them.** The Description step picks up to the stage's limit from the live catalog, on Create's door and on every Enrich (`pickVocabularyTags`). Twenty is the hard cap (`ENRICH_FIELD_LIMITS.tagsPerPlace`). Google's own atmosphere facts that were true (`place_google.google_tags`) stay stored and feed the tag prompt as evidence.
 

@@ -1,10 +1,12 @@
 import { Wallet, Receipt } from "lucide-react";
 import Link from "next/link";
-import { CardGroup, ConfigPageLayout, Notice, SectionCard, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { Suspense } from "react";
+import { CardGroup, ConfigPageLayout, Notice, SectionCard, Spinner, Stat, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import { getAtlasSettings, type RunSpend } from "../enricher-config/actions";
 import { viewsLine } from "../enricher-config/crenup-steps";
 import { UPRICH_PARENT } from "../enricher-config/nav";
+import { CallCostCard, CallCostShell } from "./CallCostCard";
 import {
   DEFAULT_SCHEDULE,
   first300Viewers,
@@ -15,7 +17,7 @@ import {
   type ViewSchedule,
 } from "./prices";
 
-// Settings › Cost (MESITA-4518). Static published rates; when each variable job
+// Analysis › Cost (MESITA-4518). Static published rates; when each variable job
 // runs is Updation's live schedule, read through admin-config-get, so the
 // cadences and the 300-viewer counts follow whatever Updation saved.
 
@@ -169,7 +171,7 @@ export default async function CostPage() {
   return (
     <ConfigPageLayout
       title="Cost"
-      description="US dollars per place, after Google’s free cap. These are the published rates for the next call, not this month’s invoice."
+      description="What a place costs to build and keep fresh, and what a reservation call costs."
     >
       <div className="flex flex-col gap-6">
         {error ? (
@@ -193,6 +195,19 @@ export default async function CostPage() {
           {usd(first300.deepUpdate)} of Deep Update ({times(first300.runs.deepUpdate)}), and{" "}
           {usd(first300.enrich)} of Rebuild on a place with no owner ({times(first300.runs.enrich)}). Create stays in Fixed.
         </Notice>
+        <CardGroup id="cost-reservations" title="Reservations" lede="Paid per phone call the voice agent makes or answers.">
+          <Suspense
+            fallback={
+              <CallCostShell>
+                <div className="mt-2">
+                  <Spinner label="Reading ElevenLabs" />
+                </div>
+              </CallCostShell>
+            }
+          >
+            <CallCostCard />
+          </Suspense>
+        </CardGroup>
       </div>
     </ConfigPageLayout>
   );

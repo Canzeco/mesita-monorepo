@@ -1,6 +1,6 @@
 # Payouts
 
-One place where staff send people money: the **Refunds** tab of Logs (`/logs?tab=refunds`; `/payouts/refunds` redirects there, and Payouts was its own rail group until MESITA-7316), the credit guests held at a restaurant whose Commerce account ended. It is a list of who can be paid, with a Pay button. Nothing is ever paid by itself. Payouts › Referrals left the console with the program (Pato, 2026-12-17, MESITA-7269); `admin-payouts-get` and `admin-payouts-pay` still take `page: referrals`, and no page sends it.
+One place where staff send people money: the **Refunds** tab of Logs (`/tickets?tab=refunds`; `/payouts/refunds` redirects there, and Payouts was its own rail group until MESITA-7316), the credit guests held at a restaurant whose Commerce account ended. It is a list of who can be paid, with a Pay button. Nothing is ever paid by itself. Payouts › Referrals left the console with the program (Pato, 2026-12-17, MESITA-7269); `admin-payouts-get` and `admin-payouts-pay` still take `page: referrals`, and no page sends it.
 
 **It is built and closed.** The flag `global_payouts` is off, so the list shows who is owed, the top of the page says payouts are not open yet, and Pay is disabled. What opens them is in [Paying people in their bank](../disputes-and-refunds/paying-people.md).
 

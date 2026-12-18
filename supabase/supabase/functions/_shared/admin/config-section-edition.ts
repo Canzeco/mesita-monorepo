@@ -1,6 +1,6 @@
 // _shared/admin/config-section-edition.ts — the `edition` section (MESITA-6908).
 //
-// app_config.edition_config, edited on Admin › Configurations › Edition: the
+// app_config.edition_config, edited on Admin › Settings › Places › Edition: the
 // two safety checks on hand edits, the moderation categories that refuse an
 // edit, and the photo limits. The keys, defaults and ranges live beside the
 // one reader the doors obey, _shared/edition/edition-config.ts, so the number

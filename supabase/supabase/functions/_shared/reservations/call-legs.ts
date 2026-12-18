@@ -56,7 +56,7 @@ export async function runIntents(input: {
   reservationId: string;
   /** How many calls this round gets (callsAllowed). */
   attemptsPlanned: number;
-  /** Admin › Configurations › Reservations, read at this wake. */
+  /** Admin › Settings › Reservations, read at this wake. */
   retry: RetryConfig;
   /** Attempts already burned by earlier runs — this run resumes after them. */
   attemptsDone: number;

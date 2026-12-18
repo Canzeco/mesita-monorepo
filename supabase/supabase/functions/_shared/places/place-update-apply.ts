@@ -4,7 +4,7 @@
 // operator-field marks, embedding refresh and ledger row. The profile is read
 // back through readPlaces, which joins the five place tables.
 //
-// A hand save obeys Admin › Configurations › Edition (MESITA-6908): the
+// A hand save obeys Admin › Settings › Places › Edition (MESITA-6908): the
 // gallery holds at most its number of photos, and the text a person typed
 // (the Presentation, the menu names) passes OpenAI's moderation before
 // anything is written. This is the only place save that runs the check;

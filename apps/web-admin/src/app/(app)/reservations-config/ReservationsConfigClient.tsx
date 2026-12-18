@@ -55,7 +55,7 @@ export function ReservationsConfigClient({
   /** The inbound line's daily cap per caller number (MESITA-6305); null
    *  when the limits could not be read. */
   inboundCap: InboundCap | null;
-  /** Call cost, a server card that streams in between Save and the FAQs. */
+  /** Server cards drawn between Save and the FAQs. */
   children?: React.ReactNode;
 }) {
   const {

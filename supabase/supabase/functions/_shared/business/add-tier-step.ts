@@ -2,7 +2,7 @@
 // claim's "Add place" (US$20) / "Add place with Premier" before payment,
 // through the consumer door's paid-add code with door "business". It does
 // not wait on Premier subscriptions (MESITA-6697, Pato, 2026-12-11): adding
-// is paid wherever Configurations › Creation charges. The
+// is paid wherever Settings › Places › Creation charges. The
 // actions and their answers are documented in business-place-create/index.ts
 // and docs/premier/at-add.md#the-business-door.
 

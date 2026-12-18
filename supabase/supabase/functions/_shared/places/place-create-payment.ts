@@ -29,7 +29,7 @@
 // Three products, one payment (MESITA-5712, Genesis H1; behind the
 // `genesis_premier_plans` flag): the place only, the place + a year of
 // Premier Pro, the place + a year of Premier Max. The server prices both
-// parts (the place from Configurations › Creation, the plan from
+// parts (the place from Settings › Places › Creation, the plan from
 // REFILL_PACK_CENTS) and the row stores them; one Checkout carries one line
 // per part. Once the row is `created`, its plan moves on its own track:
 //

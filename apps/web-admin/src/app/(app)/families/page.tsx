@@ -1,6 +1,7 @@
-import { ConfigPageLayout, FaqCard, Notice } from "@/components/admin-ui";
+import { ConfigPageLayout, FaqCard, Notice, PageTabs } from "@/components/admin-ui";
 import { ATLAS_FAQS } from "./faqs";
 import { getFamiliesMap } from "./actions";
+import { PLACE_SETTINGS_TABS, PLACE_SETTINGS_TITLE } from "./nav";
 import { FamiliesExplorer } from "./FamiliesExplorer";
 import { FieldLimitsCard } from "./FieldLimitsCard";
 
@@ -10,7 +11,8 @@ export default async function FamiliesPage() {
   const map = await getFamiliesMap();
   return (
     <ConfigPageLayout
-      title="Atlas"
+      title={PLACE_SETTINGS_TITLE}
+      subnav={<PageTabs label="Place settings" tabs={PLACE_SETTINGS_TABS} current="/families" />}
       description="The Mesita Families, the Google categories Mesita allows, and the Mesita Tags. A place's families are inferred by the Description step, within the Limits below, or set by hand in the Business app. Places are not listed."
     >
       {map.ok ? (

@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-closures-list
 //
-// MESITA-7097: Admin › Credit Lines › Closures, in this server's Stripe mode.
+// MESITA-7097: Admin › Commerce › Closures, in this server's Stripe mode.
 //
 // Body:     {}
 // Response: { ok: true, check: [], closed: [] } (admin_closures):

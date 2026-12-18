@@ -1,6 +1,6 @@
 # Description (step 7)
 
-The step that owns the Mesita words, inferred on Create's door and on every Enrich (`_shared/enrich/synthesize-profile.ts` over `_shared/enrich/enrich-synthesis.ts`; the Enricher model, [models](channels-sources-models.md)). It grounds only on gathered material — the spine, the reviews, the Scout's read, the Instagram bio; never the website or the menu. Each field's stage limit is on Settings › Atlas › Limits ([where a profile is managed](../atlas/profile-management.md)).
+The step that owns the Mesita words, inferred on Create's door and on every Enrich (`_shared/enrich/synthesize-profile.ts` over `_shared/enrich/enrich-synthesis.ts`; the Enricher model, [models](channels-sources-models.md)). It grounds only on gathered material — the spine, the reviews, the Scout's read, the Instagram bio; never the website or the menu. Each field's stage limit is on Settings › Places › Categories › Limits ([where a profile is managed](../atlas/profile-management.md)).
 
 - **Presentation** (`places.description`) — several paragraphs in English, aimed at three quarters of the stage's limit and never above 1,500 characters, shorter only when the sources cannot fill it, never padded. Stored text is capped at the limit by `capPresentation` (`_shared/discovery/presentation-cap.ts`), cut at a sentence.
 - **Mesita tags** (`tags`) — up to the stage limit (20 at most) of `place_tags` slugs; a failed call keeps the stored tags, an empty list is written.

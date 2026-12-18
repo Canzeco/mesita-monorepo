@@ -11,7 +11,7 @@
 // the place and an admin approves the claim in business-verification-decide.
 //
 // `onOpen: true` marks a create that an OPEN caused (a Google-only row's
-// name on Single Place › Find, MESITA-2298): Configurations › Creation ›
+// name on Single Place › Find, MESITA-2298): Settings › Places › Creation ›
 // "Create the profile on open · admin app" gates it with 403
 // `create_on_open_off`. The explicit Create button sends no flag and is
 // never gated.

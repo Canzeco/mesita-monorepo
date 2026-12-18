@@ -64,11 +64,11 @@ A guest's balance, the place's outstanding, its limit, its live lines, its live 
 - **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
 - **Welcome is once per guest per place,** not per account: a new Commerce account is not a new restaurant.
 
-An old account is readable by staff: its lines stay under History on Admin › Credit Lines.
+An old account is readable by staff: its lines stay under History on Admin › Commerce.
 
 ## Opening another account
 
-Staff open it, never the owner. On Admin › Places › Credit Lines › All places, a place whose last account is Settled shows **Open a new account**, with a confirm and a required note. `admin-commerce-account-open` (super admins only) calls `commerce_account_open(place, admin, note)`, which takes the place's locks and refuses with a code:
+Staff open it, never the owner. On Admin › Revisions › Commerce › All places, a place whose last account is Settled shows **Open a new account**, with a confirm and a required note. `admin-commerce-account-open` (super admins only) calls `commerce_account_open(place, admin, note)`, which takes the place's locks and refuses with a code:
 
 | Code | Meaning |
 | --- | --- |

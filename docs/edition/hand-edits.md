@@ -1,6 +1,6 @@
 # Every hand edit and its limits
 
-Each field a person changes by hand, who may change it, the rules it must pass, and where each rule lives. **Edition** marks a rule set on Admin › Settings › Edition; **constant** marks a rule in code, with the reason it stays there.
+Each field a person changes by hand, who may change it, the rules it must pass, and where each rule lives. **Edition** marks a rule set on Admin › Settings › Places › Edition; **constant** marks a rule in code, with the reason it stays there.
 
 ## Who edits what
 

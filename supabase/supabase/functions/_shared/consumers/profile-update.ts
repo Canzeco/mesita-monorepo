@@ -2,7 +2,7 @@
 // (MESITA-5448): the guest's own onboarding details, the consumer row created
 // on first call, and the Instagram photo copy.
 //
-// A guest's hand edits obey Admin › Configurations › Edition (MESITA-6908):
+// A guest's hand edits obey Admin › Settings › Places › Edition (MESITA-6908):
 // a typed name passes OpenAI's moderation before anything is written, and a
 // new profile photo (uploaded by the app straight to consumer-avatars, shown
 // nowhere until this save) is read back from the bucket and checked before

@@ -1,6 +1,6 @@
 # Access and navigation
 
-Only super admins get into the admin console. They sign in with Google, the console checks their account against the `super_admins` list, and every `admin-*` Edge Function checks again on each call. Once in, they move through a rail of four groups. This page covers who the operators are, how sign-in and the checks work, the Admins page that manages the list, and the rail.
+Only super admins get into the admin console. They sign in with Google, the console checks their account against the `super_admins` list, and every `admin-*` Edge Function checks again on each call. Once in, they move through a rail of six groups. This page covers who the operators are, how sign-in and the checks work, the Admins page that manages the list, and the rail.
 
 ## Who the operators are
 
@@ -21,7 +21,7 @@ The sign-in page (`/`) is the Mesita logo, "Mesita Admin", and one Google button
 
 ## Admins
 
-**Admins** (`/admin-config`, under People) lists who has access and adds or removes people.
+**Admins** (`/admin-config`, under Objects) lists who has access and adds or removes people.
 
 - **Add an admin** takes an email and an optional note and calls `admin-admin-grant`. Adding an email already on the list refreshes its note.
 - **Who has access** lists each admin with their note and the date added, and marks your own row "You".
@@ -32,14 +32,14 @@ The sign-in page (`/`) is the Mesita logo, "Mesita Admin", and one Google button
 
 After sign-in you land on Multiple Places; the Mesita name at the top of the rail goes there too, and `/central` redirects there. The console uses the Business app's frame with a dark rail, a white header band on each page and full-width content. Below 1024 px the rail becomes a drawer. **Account** (`/account`, the signed-in email and user id, and Sign out) sits at the foot of the rail.
 
-The four groups (Places, People, Settings, Activity) and their rows are code (`PLACES_NAV`, `PEOPLE_NAV`, `CONFIGURATIONS_NAV`, whose heading reads Settings, and `ACTIVITY_NAV` in `apps/web-admin/src/components/Sidebar.tsx`); the [README](README.md) maps every page. A rail label never repeats its group's heading, and renaming a label never renames its route, config section or Edge Function. That is why several routes keep older names: Admins is `/admin-config`, Limits is `/security`, Discovery is `/filters-config`, Ping is `/billing-test`, Prices is `/payments`.
+The six groups (Objects, Settings, Revisions, Activity, Analysis, Database) and their rows are code (`OBJECTS_NAV`, `SETTINGS_NAV`, `REVISIONS_NAV`, `ACTIVITY_NAV`, `ANALYSIS_NAV` and `DATABASE_NAV` in `apps/web-admin/src/components/Sidebar.tsx`); the [README](README.md) maps every page. A rail label never repeats its group's heading, and renaming a label never renames its route, config section or Edge Function. Settings › Places is one row for four pages, and lights on all of them. That is why several routes keep older names: Commerce is `/credit-lines`, Admins is `/admin-config`, Limits is `/security`, Discovery is `/filters-config`, Ping is `/billing-test`, Prices is `/payments`.
 
-Credit Lines carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route. [Reports](reports.md) carries how many reports are open, the same way, from `/api/reports-badge`.
+Commerce carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route. [Reports](reports.md) carries how many reports are open, the same way, from `/api/reports-badge`.
 
 ## Off the rail
 
 - `/brand` shows the shipped brand colors and logos; it is reachable by address only.
-- Old addresses forward to their current page: bare `/enricher-config` to Creation; retired Discovery sub-pages to Discovery; `/money-issues` to the Money issues card on Logs › Sales; `/payouts/refunds` to Logs › Refunds; `/payments-config` and `/pricing` to Prices; `/payments-config/credits-limit` to Credit Lines' All places tab.
+- Old addresses forward to their current page: bare `/enricher-config` to Creation; retired Discovery sub-pages to Discovery; `/money-issues` to the Money issues card on Tickets › Sales; `/payouts/refunds` to Tickets › Refunds; `/payments-config` and `/pricing` to Prices; `/payments-config/credits-limit` to Credit Lines' All places tab.
 
 ## Admin functions outside the console
 

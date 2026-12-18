@@ -7,7 +7,7 @@
 // THE PREVIEW METER. The Add sheet's preview (consumer-places-suggest) is one
 // Google Details call before any add, so a signed-in guest's previews are
 // metered here over public.place_creation_attempts: a rolling 24 h window,
-// Configurations › Creation › "Guest previews per day"
+// Settings › Places › Creation › "Guest previews per day"
 // (`enrichConsumerCreatesPerDay`). It counts previews, not adds.
 // Insert-then-count makes a burst see itself; a refused attempt deletes its
 // own row so retries don't extend the lockout.

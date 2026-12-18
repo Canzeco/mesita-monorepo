@@ -15,7 +15,7 @@ Every page under `src/app/(app)/` is one template, `ConfigPageLayout` (MESITA-73
 1. **A page that saves** keeps each save scope's ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
 2. **A page that lists** puts search and filters in the card's top row and the `Table` inside the card. Wide `Table`s are allowed.
 
-Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`, the Logs tabs), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
+Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`; tabs are `PageTabs`), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
 
 A config skeleton:
 
@@ -39,7 +39,7 @@ A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard i
 - **Single Place** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
 - **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
 
-**Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Single Place, Reservations) add their own `loading.tsx` with the table variant; card pages (Credit Lines, Payments at `/payments`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.
+**Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Single Place, Reservations) add their own `loading.tsx` with the table variant; card pages (Commerce, Payments at `/payments`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.
 
 ## The one skin
 
@@ -79,7 +79,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 `components/AppShell.tsx` and `components/Sidebar.tsx`:
 
 - From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
-- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Places, People, Payouts, Configurations, System, Activity, with Account at the foot. Only the groups scroll. There is no collapse.
+- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Objects, Settings, Revisions, Activity, Analysis, Database, with Account at the foot. Only the groups scroll. There is no collapse.
 - On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
 - Other shared piece: `GoogleSignInButton`.
 

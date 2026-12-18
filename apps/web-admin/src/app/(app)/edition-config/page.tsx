@@ -1,5 +1,7 @@
-import { ConfigPageLayout } from "@/components/admin-ui";
+import { ConfigPageLayout, PageTabs } from "@/components/admin-ui";
+import { PLACE_SETTINGS_TABS, PLACE_SETTINGS_TITLE } from "../families/nav";
 import { getEditionConfig } from "./actions";
+import { EDITION_PARENT } from "./nav";
 import { DEFAULT_CONFIG, DEFAULT_LIMITS } from "./catalog";
 import { EditionClient } from "./EditionClient";
 
@@ -11,7 +13,8 @@ export default async function EditionConfigPage() {
   const res = await getEditionConfig();
   return (
     <ConfigPageLayout
-      title="Edition"
+      title={PLACE_SETTINGS_TITLE}
+      subnav={<PageTabs label="Place settings" tabs={PLACE_SETTINGS_TABS} current={EDITION_PARENT.href} />}
       description="The rules for what a person changes by hand."
     >
       <EditionClient

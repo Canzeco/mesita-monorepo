@@ -10,7 +10,7 @@
 // Each upload then sweeps the place's folder of uploads nothing shows any
 // more, a day old or older (MESITA-6030, _shared/places/business-photo-sweep.ts).
 //
-// Before it is stored the photo passes Admin › Configurations › Edition
+// Before it is stored the photo passes Admin › Settings › Places › Edition
 // (MESITA-6908, _shared/places/business-photo-store.ts): its largest size,
 // then OpenAI's moderation. A flagged photo answers 422 `photo_refused` and
 // stores nothing; a check that could not run answers 503

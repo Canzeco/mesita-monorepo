@@ -1,6 +1,6 @@
 "use server";
 
-// People › Reports (MESITA-7148): thin wrappers over admin-reports-list and
+// Revisions › Reports (MESITA-7148): thin wrappers over admin-reports-list and
 // admin-report-resolve. Types mirror the SQL function admin_reports.
 
 import { efInvoke } from "@/lib/supabase-ef";

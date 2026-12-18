@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-families-get
 //
-// Read-only taxonomy for Configurations › Atlas. One caller: that page.
+// Read-only taxonomy for Settings › Places › Categories. One caller: that page.
 // The Mesita Families, the Google categories Mesita allows (MESITA-4576),
 // and the tag catalog — all live tables (MESITA-2891) — plus the field limits
 // Atlas edits (MESITA-4581): Create's, Enrich's and the hard maximum for

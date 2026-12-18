@@ -4,13 +4,13 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
 
 ## Where each setting is edited
 
-- **Settings › Creation** — the build's settings, under the Create card (Create runs the build and Rebuild repeats it), then the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)). The build's settings (`PipelineSettings.tsx`):
+- **Settings › Places › Creation** — the build's settings, under the Create card (Create runs the build and Rebuild repeats it), then the Create knobs: the create-on-open switches, the paid add, guest previews, categories outside Atlas ([the Creation page](../creation/creation-page.md)). The build's settings (`PipelineSettings.tsx`):
   - **Links**: how many candidates each Firecrawl search may return for the website, Instagram, Facebook, OpenTable and Uber Eats (0 skips that source, 10 at most), plus the Resolver's prompt.
   - **Reviews**: the 100 newest Google reviews, fixed in code, not a knob.
   - **Images**: the image funnel (how many Google photos and Instagram posts to gather and analyze, vision on or off, mirror to storage on or off, how many to keep, ten at most) and the two editable prompts ([Images](ladder-images.md)).
   - **Models and prompts**: links to the model choices and the read-only prompts.
-- **Settings › Updation** — the view schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M views ([the Updation page](../updation/updation-page.md)).
-- **Admin › Settings › Creation › Models**: the Enricher's web-search preset (`enrichPerplexityPreset`), saved with Creation's Save through the same section (MESITA-7319; it sat on its own Models page before). The Enricher's OpenAI model is fixed in code.
+- **Settings › Places › Updation** — the view schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M views ([the Updation page](../updation/updation-page.md)).
+- **Admin › Settings › Places › Creation › Models**: the Enricher's web-search preset (`enrichPerplexityPreset`), saved with Creation's Save through the same section (MESITA-7319; it sat on its own Models page before). The Enricher's OpenAI model is fixed in code.
 
 The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no console ([triggers and pins](triggers-and-pins.md)).
 

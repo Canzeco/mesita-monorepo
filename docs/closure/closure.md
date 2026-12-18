@@ -8,7 +8,7 @@ A place is **disabled** automatically when Google stops reporting it as operatin
 
 ## Close
 
-Admin › Places › Credit Lines shows **Close place** on each open row of All places and of Closures › Places to check, behind a confirm that names what the place owes today, with a required note.
+Admin › Revisions › Commerce shows **Close place** on each open row of All places and of Closures › Places to check, behind a confirm that names what the place owes today, with a required note.
 
 `admin-place-close` calls `admin_close_place` (`_shared/business/place-closure.ts`), which in one transaction:
 

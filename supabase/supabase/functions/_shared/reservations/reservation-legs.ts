@@ -43,7 +43,7 @@ export type ReservationLegVars = {
   seatingEs?: string;
   /** The place's IANA zone; today_local reads the clock there. Absent = Mexico City. */
   zone?: string;
-  /** The longest this call may last (Admin › Configurations › Reservations).
+  /** The longest this call may last (Admin › Settings › Reservations).
    *  Not spoken: the runners hand it to the line (callLengthOverride). */
   maxCallMinutes?: number;
   /** Old slot when this run MOVES a confirmed booking (else null). */

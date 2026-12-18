@@ -35,7 +35,7 @@
 //   { action: "pricing"[, flow_id] } → placeCreatePricing's answer
 //       (price_cents, options: the place only, MESITA-7219,
 //       no_refund, flow_id) and `tiers: paid`, where `paid` is
-//       Configurations › Creation's charging switch (off: the free create
+//       Settings › Places › Creation's charging switch (off: the free create
 //       still serves).
 //   { action: "start", google_place_id, plan: 0, return_url[, name,
 //       flow_id, partner_code] } → startPlaceCreateCheckout's answers (url + row_id;

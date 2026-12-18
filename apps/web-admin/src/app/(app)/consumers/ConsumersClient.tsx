@@ -1,6 +1,6 @@
 "use client";
 
-// People › Consumers (MESITA-5386). One card: every guest (email, phone,
+// Objects › Consumers (MESITA-5386). One card: every guest (email, phone,
 // how they sign in, the month's reservations, places managed; closed
 // accounts carry a Closed chip, MESITA-7323), searchable here because the list is whole.
 // Design pass (MESITA-5689): below md each guest is one stacked row with its
@@ -47,7 +47,7 @@ const signInLabel = (c: Consumer) => (c.signIn ?? []).map((m) => SIGN_IN[m] ?? m
 const reservationsLabel = (c: Consumer) =>
   c.reservationCap == null ? formatCount(c.reservationsUsed ?? 0) : `${formatCount(c.reservationsUsed ?? 0)} of ${formatCount(c.reservationCap)}`;
 
-/** The guest's tickets on Places › Reservations (MESITA-7325). */
+/** The guest's tickets on Activity › Reservations (MESITA-7325). */
 function ReservationsLink({ c }: { c: Consumer }) {
   return (
     <a href={`/manage-reservations?guest=${c.id}`} className="underline underline-offset-4" aria-label={`Reservations of ${c.name}`}>

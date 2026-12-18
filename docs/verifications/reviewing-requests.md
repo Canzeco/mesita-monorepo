@@ -1,6 +1,6 @@
 # Reviewing requests
 
-Mesita staff work the hand checks in two places. **Admin › People › Verifications** in the admin console lists every waiting request across places, with the WhatsApp number to write to; it only lists. The decision is made on the place's own **Admin** page in Mesita Business, in its Verification card: Approve, or Reject with a note to the person. Both read the same queue, and a decided request leaves both on their next load.
+Mesita staff work the hand checks in two places. **Admin › Revisions › Verifications** in the admin console lists every waiting request across places, with the WhatsApp number to write to; it only lists. The decision is made on the place's own **Admin** page in Mesita Business, in its Verification card: Approve, or Reject with a note to the person. Both read the same queue, and a decided request leaves both on their next load.
 
 ## The cross-place queue: Admin › Verifications
 

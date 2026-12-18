@@ -1,8 +1,8 @@
 # Admin and testing
 
-How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Places › Reservations**, a read-only record of every ticket and its calls, and **Admin › Settings › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Logs › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
+How an operator watches reservations, sets their policy, and tests the whole flow without ringing a real place. Two admin pages cover it: **Admin › Activity › Reservations**, a read-only record of every ticket and its calls, and **Admin › Settings › Reservations**, the policy (testing, retries, the kill switch, call cost). Failures that need a human show on Admin › Logs › Needs attention. The admin console as a whole: [Admins](../admins/README.md).
 
-## Admin › Places › Reservations
+## Admin › Activity › Reservations
 
 `/manage-reservations` (`apps/web-admin/src/app/(app)/manage-reservations/`, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, at most 500 rows (`ROW_CAP`; the page says when more exist). Columns: when (the place's wall clock), place (opens it in the Business app), the name the table is under with the guest's member number and notes, party, status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden), reference, and when it was asked.
 
@@ -16,7 +16,7 @@ Under each ticket a fold lists its calls by kind: booking and notice. Each shows
 - **Testing**: who the agent phones when a guest books (below).
 - **Retries**: four numbers for when nobody answers: **Calls per reservation** (3 when the place was closed at the first call; an open one gets one fewer), **Minutes between calls** (15), **Minutes after opening** (30) and **Give up · minutes before the table** (120). All are live, within fixed bounds: [The retry protocol](../voice-agent/retry-protocol.md).
 - **Save** for the two cards above.
-- **Call cost** (`admin-call-cost-get`, `_shared/reservations/call-cost.ts` and `call-cost-math.ts`): what ElevenLabs charges for the reservation agents' calls over the last 30 days. Pesos first (per minute, per call, the 30-day spend), dollars as the hint, plus credits left this period (with auto top-up off, ElevenLabs stops calls there), calls, and credits per minute. Dollars per credit come from the next invoice divided by the credit limit, else the plan's list price. Pesos use Mesita's stored USD→MXN rate; without one the card reads in dollars. Twilio's phone line is billed apart and is not included.
+- **Call cost**, on Analysis › Cost since MESITA-7364 (`admin-call-cost-get`, `_shared/reservations/call-cost.ts` and `call-cost-math.ts`): what ElevenLabs charges for the reservation agents' calls over the last 30 days. Pesos first (per minute, per call, the 30-day spend), dollars as the hint, plus credits left this period (with auto top-up off, ElevenLabs stops calls there), calls, and credits per minute. Dollars per credit come from the next invoice divided by the credit limit, else the plan's list price. Pesos use Mesita's stored USD→MXN rate; without one the card reads in dollars. Twilio's phone line is billed apart and is not included.
 - **FAQs** about the page.
 
 The limit of calls per place per day lives in the same stored config without a console control.

@@ -1,6 +1,6 @@
 "use client";
 
-// The list on People › Reports (MESITA-7148): a category, Open or Resolved,
+// The list on Revisions › Reports (MESITA-7148): a category, Open or Resolved,
 // then one row per report: what it is, who sent it and how to write to them,
 // what it is about, and Resolve with a note. Counts are the server's, read
 // with every list.

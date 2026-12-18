@@ -8,7 +8,7 @@ No account goes to collection by itself, and no number of days is set. The state
 
 ## Send, and take back
 
-On Admin › Places › Credit Lines › All places, an ended account has **Collection**, which opens everything below under its row (`CollectionPanel.tsx`). Super admins only.
+On Admin › Revisions › Commerce › All places, an ended account has **Collection**, which opens everything below under its row (`CollectionPanel.tsx`). Super admins only.
 
 | Action | From | To | Needs |
 | --- | --- | --- | --- |
