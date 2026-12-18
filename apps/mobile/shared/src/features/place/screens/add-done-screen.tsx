@@ -18,7 +18,7 @@ import { BUILD_POLL_MS, getPlaceCreate, placeCreateReadFailureView, placeCreateR
 // still going after 30 s says it will be on Mesita in a few minutes. A
 // cancel rides every ask until one lands. A failed read keeps asking; only a
 // definite 4xx says it went wrong. A made place builds for about two minutes
-// (MESITA-6926): "Building the profile…", asked every 3 s for up to 5
+// (MESITA-6926): "Adding it to Mesita…", asked every 3 s for up to 5
 // minutes, then it opens, or says it will be on Mesita shortly.
 
 type Shown = ReturnView | { kind: "failed" };

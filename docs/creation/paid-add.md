@@ -42,7 +42,7 @@ The place is created only from a paid row, in the background, by `createMinimalP
 
 There is no receipt line.
 
-The created place is **building** for about two minutes while its first build runs ([Create](create.md)). The return poll answers `place: { id, slug, building: true }` until the place is live, so the add screen shows "Building the profile…" and opens the place when `building` goes away; a start for a place another guest is still building answers `exists: true` with the same flag. A build that fails still publishes the place on its quick profile, so a paid add never ends on a hidden place and never refunds for a failed build.
+The created place is **building** for about two minutes while its first build runs ([Create](create.md)). The return poll answers `place: { id, slug, building: true }` until the place is live, so the add screen shows "Adding it to Mesita…" (a guest never reads that a place is building, MESITA-7433) and opens the place when `building` goes away; a start for a place another guest is still building answers `exists: true` with the same flag. A build that fails still publishes the place on its quick profile, so a paid add never ends on a hidden place and never refunds for a failed build.
 
 ## Refunds
 

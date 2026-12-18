@@ -19,7 +19,7 @@ The answer carries the place (`id`, `slug`, `name`, `state`: `building`, or `act
 
 ## Building, then live
 
-While building, the place is hidden from every guest read: guests see only `active` places (the RLS policy `places_select_public_visible` and `readPlaces(…, { guestVisible: true })`), so Discovery, Search, the Map, the place screen and the guest web skip it without a filter of their own. The person who added it waits on the add screen ("Building the profile…", about two minutes), which polls until the place is `active` ([the doors](doors.md), [the paid add](paid-add.md)).
+While building, the place is hidden from every guest read: guests see only `active` places (the RLS policy `places_select_public_visible` and `readPlaces(…, { guestVisible: true })`), so Discovery, Search, the Map, the place screen and the guest web skip it without a filter of their own. The person who added it waits on the add screen (a guest reads "Adding it to Mesita…", an owner "Building the profile…", about two minutes), which polls until the place is `active` ([the doors](doors.md), [the paid add](paid-add.md)).
 
 Every way a build ends publishes the place (`publishBuiltPlace`, `_shared/enrich/publish.ts`):
 
