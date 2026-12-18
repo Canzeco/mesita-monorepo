@@ -282,7 +282,7 @@ export function SearchTab({
             <PlacesMap places={result.uniquePlaces} />
           )}
 
-          <SectionCard title="By query">
+          <SectionCard icon={<Search />} title="By query">
             <ul className="divide-border mt-3 divide-y">
               {result.queries.map((q) => (
                 <QueryRow

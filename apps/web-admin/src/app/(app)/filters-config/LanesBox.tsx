@@ -156,7 +156,7 @@ export function LanesBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <code className="bg-muted w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
           Score = Premier × Google × Foursquare × Payments × Timing × Proximity
         </code>

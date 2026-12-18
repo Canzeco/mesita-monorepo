@@ -79,7 +79,7 @@ export function AllPlacesTab({
 
   return (
     <SectionCard icon={<StorefrontIcon aria-hidden />} title="All places" subtitle="Every place with a Stripe account in this mode: its limit (the sum of its live lines), the credit its guests hold (what it owes Mesita if it closes), Mesita's switches over its vouchers and Pay Bill (off stops new sales whatever the owner set; credit already sold stays honoured), Close place and its statement.">
-      <div className="mt-4">
+      <div>
         {places.length === 0 ? (
           <EmptyState>No place has a Stripe account in this mode.</EmptyState>
         ) : (

@@ -194,7 +194,7 @@ export function ConsumersClient({
           : undefined
       }
     >
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <SearchField
           label="Search"
           value={q}

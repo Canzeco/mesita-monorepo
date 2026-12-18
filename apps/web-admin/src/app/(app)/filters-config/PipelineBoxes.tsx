@@ -223,11 +223,11 @@ export function Save({ editor, dirty }: { editor: Editor; dirty: boolean }) {
     stamp?.markDirty(card, dirty);
     return () => stamp?.markDirty(card, false);
   }, [stamp, card, dirty]);
-  // The card's foot (MESITA-5711): a hairline, then what went wrong, Save, and
+  // The card's foot (MESITA-5711): what went wrong, then the kit's SaveRow, and
   // one status line under it. A failed load says so here too: Save stays off
   // and the numbers above are the defaults, never the live ones (MESITA-737).
   return (
-    <div className="border-border mt-6 border-t">
+    <div>
       {error ? (
         <Notice tone="error" className="mt-4">
           {loadBlocked ? (

@@ -183,7 +183,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-body">
           <span className="text-muted-foreground">Batch sizes are in Lanes</span>
           <span aria-hidden className="bg-border hidden h-5 w-px sm:block" />

@@ -73,7 +73,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="mt-4 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <Group title="Guest Search bar">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <NumberField

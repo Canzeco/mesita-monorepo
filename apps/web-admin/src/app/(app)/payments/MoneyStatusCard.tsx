@@ -54,7 +54,8 @@ export function MoneyStatusCard({ status, loadError }: { status: MoneyStatus | n
       id="switches"
       icon={<ToggleLeft />}
       title="Switches"
-      subtitle="Read-only. Each of these changes by a database migration, not from this page."
+      subtitle="Each of these changes by a database migration, not from this page."
+      readOnly
     >
       {!status ? (
         <Notice tone={loadError ? "error" : "warning"} className="mt-4">

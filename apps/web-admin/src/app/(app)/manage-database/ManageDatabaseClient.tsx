@@ -1,8 +1,9 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { useState } from "react";
 import { AlertTriangle, Store, UserX } from "lucide-react";
-import { Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
+import { CardGroup, Button, Chip, ConfirmDialog, Notice, SectionCard, TextField } from "@/components/admin-ui";
 import { continueStoragePurge, resetDatabase, type PurgeStatus } from "./actions";
 import { JobsCards } from "./JobsCards";
 
@@ -27,23 +28,18 @@ export function ManageDatabaseClient({ purge }: { purge: PurgeStatus | null }) {
     <>
       <ResetCard purge={purge} />
       <JobsCards />
-      <section aria-labelledby="db-coming-later" className="flex flex-col gap-3">
-        <h2 id="db-coming-later" className="type-eyebrow text-muted-foreground">
-          Coming later
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <SoonCard
-            icon={UserX}
-            title="Delete consumer"
-            line="Remove one guest and everything that is theirs, without resetting the rest."
-          />
-          <SoonCard
-            icon={Store}
-            title="Delete place"
-            line="Remove one place and everything that hangs off it, without resetting the rest."
-          />
-        </div>
-      </section>
+      <CardGroup id="db-coming-later" title="Coming later" columns={2}>
+        <SoonCard
+          icon={UserX}
+          title="Delete consumer"
+          line="Remove one guest and everything that is theirs, without resetting the rest."
+        />
+        <SoonCard
+          icon={Store}
+          title="Delete place"
+          line="Remove one place and everything that hangs off it, without resetting the rest."
+        />
+      </CardGroup>
     </>
   );
 }
@@ -73,7 +69,7 @@ function SoonCard({
 }) {
   return (
     <SectionCard icon={<Icon />} title={title} subtitle={line} right={<Chip>Soon</Chip>}>
-      <div className="mt-4">
+      <div>
         <Button tone="secondary" disabled className="w-full sm:w-auto">
           Delete
         </Button>
@@ -85,7 +81,7 @@ function SoonCard({
 // One inner well of the reset card: a group label over a short list.
 function ScopeList({ label, items }: { label: string; items: string[] }) {
   return (
-    <div className="border-border bg-background flex min-w-0 flex-col gap-2 rounded-xl border p-4">
+    <div className={`${INSET_CLASS} flex min-w-0 flex-col gap-2`}>
       <h3 className="type-eyebrow text-muted-foreground">{label}</h3>
       <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed">
         {items.map((item) => (
@@ -274,7 +270,7 @@ function ResetCard({ purge }: { purge: PurgeStatus | null }) {
       title="Reset database"
       subtitle="Irreversible. Wipes operational data — admin configs stay."
     >
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {/* What goes and what stays, side by side from sm: the operator
             reads both before typing the phrase. */}
         <div className="grid gap-3 sm:grid-cols-2">

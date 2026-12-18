@@ -30,8 +30,8 @@ export function RulesCard({
     ],
   ];
   return (
-    <SectionCard icon={<ListChecks />} title="Rules" subtitle="Fixed in the code. The monthly limit is set on Limits.">
-      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
+    <SectionCard readOnly icon={<ListChecks />} title="Rules" subtitle="Fixed in the code. The monthly limit is set on Limits.">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>

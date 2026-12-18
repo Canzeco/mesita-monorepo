@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Copy, Download, SlidersHorizontal } from "lucide-react";
+import { ListChecks, Check, Copy, Download, SlidersHorizontal } from "lucide-react";
 
 import { Button, SectionCard, Stat } from "@/components/admin-ui";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
@@ -28,6 +28,7 @@ export function ResultSummary({
     result.minRating > 0 || result.minUserRatingCount > 0;
   return (
     <SectionCard
+      icon={<ListChecks />}
       title="Result"
       right={
         <>

@@ -5,6 +5,7 @@
 // other row in the section it stands in. The server says who can be paid, how
 // much and what each row allows; nothing here decides it.
 
+import { Landmark } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { BankIcon } from "@phosphor-icons/react";
 import { Button, ConfirmDialog, EmptyState, Notice, SectionCard, Stat } from "@/components/admin-ui";
@@ -104,7 +105,7 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
           </>
         }
       >
-        <div className="mt-4 mb-4 flex flex-wrap gap-x-10 gap-y-4">
+        <div className="mb-4 flex flex-wrap gap-x-10 gap-y-4">
           {data.ready.map((t) => (
             <Stat key={t.currency} label={`Ready in ${t.currency.toUpperCase()}`} value={money(t.cents, t.currency)} hint={formatCountOf(t.people, "person", "people")} />
           ))}
@@ -119,8 +120,8 @@ export function PayoutsClient({ page, initial, loadError }: { page: PayoutsPage;
         if (rows.length === 0) return null;
         const more = section === "paid" && data.paid_count > rows.length ? `The last ${rows.length} of ${data.paid_count}` : undefined;
         return (
-          <SectionCard key={section} title={SECTION[section]} subtitle={more}>
-            <div className="mt-4">
+          <SectionCard icon={<Landmark />} key={section} title={SECTION[section]} subtitle={more}>
+            <div>
               <Rows rows={rows} act={act} />
             </div>
           </SectionCard>

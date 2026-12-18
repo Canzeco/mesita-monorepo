@@ -2,6 +2,7 @@
 // card, the misuse card, the token caption, the AA verdict and the written
 // wordmark with its Beta tag.
 
+import { Palette } from "lucide-react";
 import { Chip, type ChipTone, SectionCard } from "@/components/admin-ui";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { BRAND_TYPE } from "@/components/brand/brand-data";
@@ -18,8 +19,8 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <SectionCard title={title} subtitle={hint}>
-      <div className="mt-5">{children}</div>
+    <SectionCard icon={<Palette />} title={title} subtitle={hint}>
+      <div>{children}</div>
     </SectionCard>
   );
 }

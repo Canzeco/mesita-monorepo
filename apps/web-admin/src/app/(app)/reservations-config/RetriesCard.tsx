@@ -30,7 +30,7 @@ export function RetriesCard({
       title="Retries"
       subtitle="When nobody answers, the agent calls again. A closed place is called once now, and then only after it opens."
     >
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <RetryField
           name="maxAttempts"
           label="Calls per reservation"

@@ -1,8 +1,9 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { useState } from "react";
-import { Play } from "lucide-react";
-import { Button, Chip, type ChipTone, Notice, SectionCard } from "@/components/admin-ui";
+import { Activity, Plug, Play } from "lucide-react";
+import { CardGroup, Button, Chip, type ChipTone, Notice, SectionCard } from "@/components/admin-ui";
 import { formatDateTime } from "@/lib/format";
 import { runApiHealthProbes } from "./actions";
 import { KNOWN_PROBES, type ProbeResult, type Verdict } from "./catalog";
@@ -34,6 +35,7 @@ function ProbeCard({
 }) {
   return (
     <SectionCard
+      icon={<Plug />}
       title={label}
       subtitle={impact}
       right={
@@ -46,9 +48,9 @@ function ProbeCard({
         )
       }
     >
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {result ? (
-          <div className="border-border/60 bg-muted/30 rounded-xl border p-3 sm:p-4">
+          <div className={INSET_CLASS}>
             <p className="text-foreground text-sm leading-relaxed break-words">{result.detail}</p>
             <div className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 type-meta">
               {result.httpStatus !== null ? <span>HTTP {result.httpStatus}</span> : null}
@@ -123,6 +125,7 @@ export function BillingTestClient() {
   return (
     <div className="flex flex-col gap-6">
       <SectionCard
+        icon={<Activity />}
         title="Run every probe"
         subtitle={
           <>
@@ -147,25 +150,20 @@ export function BillingTestClient() {
 
       {error ? <Notice tone="error">{error}</Notice> : null}
 
-      <section>
-        <h2 className="text-muted-foreground type-eyebrow">
-          Vendors
-        </h2>
+      <CardGroup id="ping-vendors" title="Vendors" columns={2}>
         {/* Per-card Run stays: attributing an outage to one vendor is the whole
             point of the page, and after a key fix you want to retest that one. */}
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {cards.map((p) => (
-            <ProbeCard
-              key={p.id}
-              label={p.label}
-              impact={results[p.id]?.impact || p.impact}
-              result={results[p.id]}
-              busy={running.has(p.id)}
-              onRun={() => run(p.id)}
-            />
-          ))}
-        </div>
-      </section>
+        {cards.map((p) => (
+          <ProbeCard
+            key={p.id}
+            label={p.label}
+            impact={results[p.id]?.impact || p.impact}
+            result={results[p.id]}
+            busy={running.has(p.id)}
+            onRun={() => run(p.id)}
+          />
+        ))}
+      </CardGroup>
     </div>
   );
 }

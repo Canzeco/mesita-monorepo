@@ -1,5 +1,6 @@
 "use client";
 
+import { INSET_CLASS } from "@/components/admin-ui/classes";
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Image as ImageIcon } from "lucide-react";
 import { Instagram } from "@/components/shared/SocialIcons";
@@ -91,7 +92,7 @@ export function ImageFunnel({
         />
       </SourceRow>
 
-      <div className="border-border bg-background flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4">
+      <div className={`${INSET_CLASS} flex flex-wrap items-center gap-x-4 gap-y-3`}>
         <FunnelNum
           label="Keep"
           suffix="on profile"
@@ -132,7 +133,7 @@ function SourceRow({
   children: ReactNode;
 }) {
   return (
-    <div className="border-border bg-background rounded-xl border p-4">
+    <div className={INSET_CLASS}>
       <p className="flex items-center gap-2 text-sm font-semibold">
         <span className="text-muted-foreground">{icon}</span>
         {name}
