@@ -1,11 +1,12 @@
 "use client";
 
-// The one list: a checkbox, the place, its one state, and what it has (or
+// The places in Actions: the place, its one state, and what it has (or
 // Google's rating). After a run the last column says what happened instead.
+// No checkboxes since MESITA-7378: the IDs box above decides what is here.
 
 import { businessPlaceHref } from "@/lib/business-url";
 import { PlaceDoor } from "@/components/PlaceDoor";
-import { Checkbox, Chip, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { Chip, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { BatchRow } from "./batch-throw";
 import { hasLine, placeWord, STATE_TONE, type ListRow } from "./list-rows";
 import { StateIcon } from "./StateIcon";
@@ -29,35 +30,17 @@ function LastCell({ row, result }: { row: ListRow; result: BatchRow | undefined 
 export function PlacesTable({
   rows,
   lastHead,
-  picked,
   results,
-  locked,
-  onPick,
-  onPickPage,
 }: {
   rows: readonly ListRow[];
   lastHead: string;
-  picked: ReadonlySet<string>;
   results: Readonly<Record<string, BatchRow>>;
-  locked: boolean;
-  onPick: (key: string) => void;
-  /** Picks every row shown, or drops them all when they are all picked. */
-  onPickPage: () => void;
 }) {
-  const pickable = rows.filter((r) => r.googleId);
   return (
     <Table className="table-fixed">
       <THead>
         <Tr>
-          <Th className="w-12 pl-4 sm:pl-6">
-            <Checkbox
-              label="Pick every place shown"
-              checked={pickable.length > 0 && pickable.every((r) => picked.has(r.key))}
-              disabled={locked || pickable.length === 0}
-              onCheckedChange={onPickPage}
-            />
-          </Th>
-          <Th>Place</Th>
+          <Th className="pl-6">Place</Th>
           <Th className="w-32">State</Th>
           <Th className="hidden w-2/5 pr-6 md:table-cell">{lastHead}</Th>
         </Tr>
@@ -67,16 +50,8 @@ export function PlacesTable({
           const word = placeWord(row);
           const result = results[row.key];
           return (
-            <Tr key={row.key} className={picked.has(row.key) ? "bg-muted/40" : undefined}>
-              <Td className="pl-4 sm:pl-6">
-                <Checkbox
-                  label={row.googleId ? `Pick ${row.name}` : `${row.name} has no Google ID, so it cannot be picked`}
-                  checked={picked.has(row.key)}
-                  disabled={locked || !row.googleId}
-                  onCheckedChange={() => onPick(row.key)}
-                />
-              </Td>
-              <Td>
+            <Tr key={row.key}>
+              <Td className="pl-6">
                 {row.hit ? (
                   <PlaceDoor
                     href={businessPlaceHref(row.hit.id, "admin")}

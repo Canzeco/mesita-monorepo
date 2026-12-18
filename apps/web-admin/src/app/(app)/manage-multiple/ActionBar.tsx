@@ -1,6 +1,6 @@
 "use client";
 
-// What can be done to the picked places. A button asks its question in this
+// What can be done to the places in Actions (250 a run at most). A button asks its question in this
 // same bar; only Fast Update, which is free, runs at once.
 
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { Button, TextField } from "@/components/admin-ui";
 import { MAX_GOOGLE_PLACE_IDS } from "./google-place-ids";
 import type { ListRow } from "./list-rows";
 import { ACTION_LABEL, actionsFor, targetsOf, type CrenupAction } from "./pipeline";
-import { mayRun, runConfirm } from "./run-places";
+import { mayRun, placesWord, runConfirm } from "./run-places";
 
 export function ActionBar({
   picked,
@@ -69,7 +69,7 @@ export function ActionBar({
   const mixed = actions.includes("create") && actions.length > 1;
   return (
     <>
-      <span className="text-sm font-semibold tabular-nums">{picked.length} picked</span>
+      <span className="text-sm font-semibold tabular-nums">{placesWord(picked.length)}</span>
       <Button tone="ghost" size="sm" disabled={running !== null} onClick={onClear}>
         Clear
       </Button>
