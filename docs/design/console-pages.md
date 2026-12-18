@@ -29,7 +29,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Places, People,
 | `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform, the prepay preview and the money rules |
 | `/manage-database` | Database (Settings) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database |
 | `/notifications` | Notifications (Settings) | `(app)/notifications` | page | The push switches |
-| `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits, suspended guests, the last closed tickets |
+| `/security` | Limits (Settings) | `(app)/security` | page | The abuse limits and their hits |
 | `/logs` | Logs (Activity) | `(app)/logs` | page | Three tabs: the activity feed, sales and money issues, refunds |
 | `/billing-test` | Ping (Activity) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
 | `/cost` | Cost (Settings) | `(app)/cost` | page | US dollars per place after Google's free cap |

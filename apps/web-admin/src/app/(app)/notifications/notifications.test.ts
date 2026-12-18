@@ -17,19 +17,19 @@ const mockInvoke = vi.mocked(efInvoke);
 
 const KNOWN = [
   { name: "reservation_made", label: "Reservation made", default: true },
-  { name: "bid_team", label: "Bids: the team", default: false },
+  { name: "bonus_credited", label: "Bonus credited", default: false },
 ];
 
 describe("pushSwitchRows: the server's answer as the page's switches", () => {
   it("draws one row per known event type, in the server's order, with its state", () => {
-    expect(pushSwitchRows({ config: { bid_team: false, reservation_made: true }, known: KNOWN })).toEqual([
+    expect(pushSwitchRows({ config: { bonus_credited: false, reservation_made: true }, known: KNOWN })).toEqual([
       { name: "reservation_made", label: "Reservation made", default: true, on: true },
-      { name: "bid_team", label: "Bids: the team", default: false, on: false },
+      { name: "bonus_credited", label: "Bonus credited", default: false, on: false },
     ]);
   });
 
   it("reads on only for the boolean true", () => {
-    const rows = pushSwitchRows({ config: { reservation_made: "true", bid_team: 1 }, known: KNOWN });
+    const rows = pushSwitchRows({ config: { reservation_made: "true", bonus_credited: 1 }, known: KNOWN });
     expect(rows.map((r) => r.on)).toEqual([false, false]);
   });
 
@@ -38,14 +38,19 @@ describe("pushSwitchRows: the server's answer as the page's switches", () => {
       config: { retired_event: true, reservation_made: true },
       known: [null, { label: "nameless" }, { name: "" }, ...KNOWN],
     });
-    expect(rows.map((r) => r.name)).toEqual(["reservation_made", "bid_team"]);
+    expect(rows.map((r) => r.name)).toEqual(["reservation_made", "bonus_credited"]);
+  });
+
+  it("leaves out the events of switched-off features", () => {
+    const rows = pushSwitchRows({ config: { bid_team: true }, known: [...KNOWN, { name: "bid_team", label: "Bids", default: true }] });
+    expect(rows.map((r) => r.name)).toEqual(["reservation_made", "bonus_credited"]);
   });
 
   it("labels an event the server gave no words by its name, and draws nothing with no list", () => {
     expect(pushSwitchRows({ config: {}, known: [{ name: "x" }] })).toEqual([
       { name: "x", label: "x", default: false, on: false },
     ]);
-    expect(pushSwitchRows({ config: { bid_team: true } })).toEqual([]);
+    expect(pushSwitchRows({ config: { bonus_credited: true } })).toEqual([]);
   });
 });
 
@@ -56,13 +61,13 @@ describe("getNotifications: the page reads the live switches", () => {
     mockInvoke.mockResolvedValue({
       ok: true,
       status: 200,
-      data: { config: { reservation_made: false, bid_team: false }, known: KNOWN, updatedAt: "2026-12-04T10:00:00.000Z" },
+      data: { config: { reservation_made: false, bonus_credited: false }, known: KNOWN, updatedAt: "2026-12-04T10:00:00.000Z" },
     });
     const r = await getNotifications();
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-get", { section: "notifications" });
     expect(r).toEqual({
       ok: true,
-      config: pushSwitchRows({ config: { reservation_made: false, bid_team: false }, known: KNOWN }),
+      config: pushSwitchRows({ config: { reservation_made: false, bonus_credited: false }, known: KNOWN }),
       updatedAt: "2026-12-04T10:00:00.000Z",
     });
   });
@@ -75,7 +80,7 @@ describe("updateNotification: one switch, saved against the stamp the page last 
     mockInvoke.mockResolvedValue({
       ok: true,
       status: 200,
-      data: { config: { reservation_made: false, bid_team: false }, known: KNOWN, updatedAt: "2026-12-04T10:00:01.000Z" },
+      data: { config: { reservation_made: false, bonus_credited: false }, known: KNOWN, updatedAt: "2026-12-04T10:00:01.000Z" },
     });
     const r = await updateNotification("reservation_made", false, "2026-12-04T10:00:00.000Z");
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
@@ -96,7 +101,7 @@ describe("updateNotification: one switch, saved against the stamp the page last 
       error: "config changed, reload",
       data: null,
     });
-    const r = await updateNotification("bid_team", true, "2026-12-04T09:00:00.000Z");
+    const r = await updateNotification("bonus_credited", true, "2026-12-04T09:00:00.000Z");
     expect(r.ok).toBe(false);
     expect(!r.ok && r.error).toMatch(/Reload the page/);
   });
@@ -110,10 +115,10 @@ describe("updateNotification: one switch, saved against the stamp the page last 
       error: "expectedUpdatedAt is required: reload, then save",
       data: null,
     });
-    const r = await updateNotification("bid_team", true, null);
+    const r = await updateNotification("bonus_credited", true, null);
     expect(mockInvoke).toHaveBeenCalledWith("admin-config-update", {
       section: "notifications",
-      config: { bid_team: true },
+      config: { bonus_credited: true },
       expectedUpdatedAt: null,
     });
     expect(!r.ok && r.error).toMatch(/Reload the page/);
