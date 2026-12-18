@@ -42,8 +42,6 @@ type NavItem = {
   href: string;
   label: string;
   Icon: Icon;
-  /** Other routes the row lights on: pages that are its tabs. */
-  also?: readonly string[];
 };
 
 // Labels never repeat their section heading, so no item ends in "Config"
@@ -71,7 +69,7 @@ export const OBJECTS_NAV: NavItem[] = [
   DB_PARENT,
 ];
 
-// Settings: Places is one row for four pages (families/nav.ts), then a
+// Settings: Places is one page of four sections (families/nav.ts), then a
 // guest's night. Memo left the rail while its chat is off (MESITA-7306); its
 // page stays at /memo-config. Prices is at /payments.
 export const SETTINGS_NAV: NavItem[] = [
@@ -239,7 +237,7 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
                 <NavLink
                   key={item.href}
                   {...item}
-                  active={[item.href, ...(item.also ?? [])].some((href) => isNavActive(pathname, href))}
+                  active={isNavActive(pathname, item.href)}
                   onNavigate={onNavigate}
                   badge={
                     item.href === CREDIT_LINES_PARENT.href

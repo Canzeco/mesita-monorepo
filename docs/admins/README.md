@@ -18,11 +18,11 @@ The rail has five groups, defined in code in `apps/web-admin/src/components/Side
 
 **Settings**
 
-- Places: one row, four pages that share the title Places and a tab row. [Settings](configurations.md)
-  - Categories (`/families`): Mesita families, Google categories and tags.
-  - Creation (`/enricher-config/creation`): how a new place is created.
-  - Updation (`/enricher-config/uprich`): when Fast Update, Deep Update and Rebuild run.
-  - Edition (`/edition-config`): the safety checks on hand-uploaded photos and typed text, and the photo limits.
+- Places (`/families`): one page of four sections with a jump row and one Save (MESITA-7366). [Settings](configurations.md)
+  - Categories: Mesita families, Google categories and tags.
+  - Creation: how a new place is created.
+  - Updation: when Fast Update, Deep Update and Rebuild run.
+  - Edition: the safety checks on hand-uploaded photos and typed text, and the photo limits.
 - Discovery (`/filters-config`): the score, lanes, feeds, map and search bars. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
 - Prices (`/payments`): every price on the platform, the money switches and checkout copy. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)

@@ -97,7 +97,13 @@ const nextConfig: NextConfig = {
       { source: "/payments-config/credits-limit", destination: "/credit-lines?tab=all", permanent: false },
       { source: "/payments-config", destination: "/payments", permanent: false },
       { source: "/payments-config/:path*", destination: "/payments", permanent: false },
-      { source: "/models-config", destination: "/enricher-config/creation#s-models", permanent: false },
+      // Settings › Places is one page (MESITA-7366): its four tabs' addresses
+      // land on their section.
+      { source: "/models-config", destination: "/families#s-models", permanent: false },
+      { source: "/enricher-config/uprich", destination: "/families#s-updation", permanent: false },
+      { source: "/enricher-config", destination: "/families#s-creation", permanent: false },
+      { source: "/enricher-config/:path*", destination: "/families#s-creation", permanent: false },
+      { source: "/edition-config", destination: "/families#s-edition", permanent: false },
       { source: "/pricing", destination: "/payments", permanent: false },
       { source: "/pricing/:path*", destination: "/payments", permanent: false },
       ...retired.flatMap((source) => [

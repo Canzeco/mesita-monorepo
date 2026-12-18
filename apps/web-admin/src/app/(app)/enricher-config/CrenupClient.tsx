@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import {
   Gauge,
   Sparkles,
@@ -10,17 +10,14 @@ import {
 import Link from "next/link";
 import {
   Chip,
-  Notice,
   NumberField,
-  SaveBar,
   SectionCard,
   SelectField,
   SwitchRow,
 } from "@/components/admin-ui";
 import { chipsFor } from "./crenup-steps";
-import { computeEnrichTickCost } from "./cost-model";
+import { computeEnrichTickCost, type CostEstimate } from "./cost-model";
 import { PipelineSettings } from "./PipelineSettings";
-import { UpdationView } from "./UpdationView";
 import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
   updateEnrichConfig,
@@ -32,7 +29,6 @@ import {
   FlowEstimate,
   FlowPanel,
 } from "./blocks";
-import { SectionStrip, type CrenupView } from "./SectionStrip";
 import {
   CREATE_STARTS_PER_IP_HOUR_MAX,
   CREATE_STARTS_PER_IP_HOUR_MIN,
@@ -45,54 +41,31 @@ import {
 /** Multiple Places on its Google search — where Create actually runs. */
 const CREATE_BOX_HREF = "/manage-multiple?find=google";
 
-// THE CRENUP PAGES (MESITA-2083: two rail rows, two pages, one client).
+// CREATION AND UPDATION, on Settings › Places (MESITA-7366: one page).
 //   Creation    Models (the Enricher's web-search preset) · Create, which runs the
 //               whole pipeline and holds its step settings (MESITA-6926)
 //   Updation    Fast Update · Deep Update · Rebuild (UpdationView.tsx, MESITA-3939)
-// Discovery-shaped. One Save for atlas_* on both. What Create and Google
-// Search may admit lives on Discovery › Search bars. The steps follow one
-// ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8 Vectors
-// (crenup-steps.ts).
+// One editor for both (`useCrenupEditor`), saved by the page's one Save. What
+// Create and Google Search may admit lives on Discovery › Search bars. The
+// steps follow one ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8
+// Vectors (crenup-steps.ts).
 
+/** What a section's save answers the page: the row's new stamp, or a refusal
+ *  the section already shows. */
+export type SectionSaved = { ok: true; updatedAt: string | null } | { ok: false };
 
-export function CrenupClient({
-  view,
-  initialSettings,
-  settingsUpdatedAt,
-  settingsLoadError,
-  prompts,
-  models,
-}: {
-  view: CrenupView;
-  initialSettings: CrenupSettings;
-  settingsUpdatedAt: string | null;
-  settingsLoadError: string | null;
-  /**
-   * What each model is TOLD, straight from the backend. Read-only, and empty
-   * when the GET failed — a prompt disclosure that invents its own text would
-   * be worse than an absent one.
-   */
-  prompts: CrenupPrompt[];
-  /** Every model Mesita runs, read-only (MESITA-7327); empty when the read failed. */
-  models: ModelRow[];
-}) {
+export function useCrenupEditor(initialSettings: CrenupSettings, loadError: string | null) {
   const [settings, setSettings] = useState(initialSettings);
   const [savedSettings, setSavedSettings] = useState(initialSettings);
-  const [settingsStamp, setSettingsStamp] = useState(settingsUpdatedAt);
-
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
 
+  // A failed GET disables Save: defaults must not overwrite live (MESITA-737).
   const dirty = useMemo(
-    () => JSON.stringify(settings) !== JSON.stringify(savedSettings),
-    [settings, savedSettings],
+    () => !loadError && JSON.stringify(settings) !== JSON.stringify(savedSettings),
+    [settings, savedSettings, loadError],
   );
-
-  // A failed GET disables Save — defaults must not overwrite live (MESITA-737).
-  const blocked = settingsLoadError;
-  // Creation's controls lock with Save, as Updation's do: no editing defaults.
-  const off = pending || !!blocked;
 
   const patch = (next: Partial<CrenupSettings>) => {
     // The funnel settles when a field is left and on Save, never per key: "2"
@@ -101,23 +74,27 @@ export function CrenupClient({
     setOk(false);
   };
 
-  const save = () => {
-    if (blocked) return;
+  /** `stamp` is the row's `updatedAt` as the page last knew it. */
+  const save = async (stamp: string | null): Promise<SectionSaved> => {
+    if (loadError) return { ok: false };
     setError(null);
-    startTransition(async () => {
-      const next = clampFunnel(settings);
-      setSettings(next);
-      const changed = changedPayload(next, savedSettings);
-      if (Object.keys(changed).length === 0) return;
-      const r = await updateEnrichConfig(changed, settingsStamp);
-      if (r.ok) {
-        setSavedSettings(next);
-        setSettingsStamp(r.data.updatedAt);
-        setOk(true);
-      } else {
-        setError(r.error);
-      }
-    });
+    const next = clampFunnel(settings);
+    setSettings(next);
+    const changed = changedPayload(next, savedSettings);
+    if (Object.keys(changed).length === 0) return { ok: true, updatedAt: stamp };
+    setPending(true);
+    const r = await updateEnrichConfig(changed, stamp).catch((e) => ({
+      ok: false as const,
+      error: e instanceof Error ? e.message : String(e),
+    }));
+    setPending(false);
+    if (!r.ok) {
+      setError(r.error);
+      return { ok: false };
+    }
+    setSavedSettings(next);
+    setOk(true);
+    return { ok: true, updatedAt: r.data.updatedAt };
   };
 
   const discard = () => {
@@ -128,27 +105,35 @@ export function CrenupClient({
 
   // Create and Rebuild run the same pipeline (MESITA-6926), so one estimate
   // serves both cards.
-  const pipelineCost = useMemo(
-    () => computeEnrichTickCost(settings),
-    [settings],
-  );
+  const pipelineCost = useMemo(() => computeEnrichTickCost(settings), [settings]);
 
+  return { settings, patch, save, discard, dirty, pending, error, ok, blocked: loadError, pipelineCost };
+}
+
+export function CreationCards({
+  settings,
+  patch,
+  off,
+  prompts,
+  models,
+  pipelineCost,
+}: {
+  settings: CrenupSettings;
+  patch: (next: Partial<CrenupSettings>) => void;
+  /** Saving, or the settings did not load: no editing defaults. */
+  off: boolean;
+  /**
+   * What each model is TOLD, straight from the backend. Read-only, and empty
+   * when the GET failed: a prompt disclosure that invents its own text would
+   * be worse than an absent one.
+   */
+  prompts: CrenupPrompt[];
+  /** Every model Mesita runs, read-only (MESITA-7327); empty when the read failed. */
+  models: ModelRow[];
+  pipelineCost: CostEstimate;
+}) {
   return (
     <>
-      <SectionStrip view={view} />
-
-      {/* pb-24 keeps the last module clear of the sticky SaveBar. */}
-      <div className="flex flex-col gap-6 pb-24">
-        {/* The error state says why at the top, not only in the SaveBar's
-            one line at the bottom: the values below are the defaults. */}
-        {blocked ? (
-          <Notice tone="error">
-            The settings did not load, so the values below are defaults and Save
-            is off. {blocked}
-          </Notice>
-        ) : null}
-        {view === "creation" && (
-        <>
         <div id="s-models" className="scroll-mt-16">
           <SectionCard
             icon={<Gauge />}
@@ -349,30 +334,6 @@ export function CrenupClient({
           </SectionCard>
         </div>
 
-        </>
-        )}
-
-        {view === "uprich" && (
-          <UpdationView
-            settings={settings}
-            patch={patch}
-            pending={pending}
-            blocked={!!blocked}
-            rebuildCost={pipelineCost}
-          />
-        )}
-      </div>
-
-      <SaveBar
-        loadError={blocked}
-        dirty={dirty}
-        ok={ok}
-        pending={pending}
-        lastChanged={settingsStamp}
-        error={error}
-        onDiscard={discard}
-        onSave={save}
-      />
     </>
   );
 }

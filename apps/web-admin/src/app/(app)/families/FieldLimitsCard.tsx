@@ -9,7 +9,7 @@
 import { Ruler } from "lucide-react";
 import { useState } from "react";
 import { Notice, NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
-import { SaveRow } from "@/components/admin-ui/config";
+import type { SectionSaved } from "../enricher-config/CrenupClient";
 import { saveFieldLimits, type FieldLimitsPatch } from "./actions";
 import type { FieldLimitRow, FieldLimits } from "./highlight";
 
@@ -21,11 +21,8 @@ const ROWS: { field: Field; label: string; unit: string; create: keyof FieldLimi
   { field: "tags", label: "Tags per place", unit: "tags", create: "createTagsMax", enrich: "enrichTagsMax" },
 ];
 
-export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; updatedAt: string | null }) {
+export function useFieldLimits(limits: FieldLimits) {
   const [saved, setSaved] = useState<FieldLimits>(limits);
-  // The row's stamp the limits were read at; each save sends it back and
-  // adopts the one it answers (MESITA-5979).
-  const [stamp, setStamp] = useState<string | null>(updatedAt);
   const [draft, setDraft] = useState<FieldLimits>(limits);
   const [pending, setPending] = useState(false);
   const [ok, setOk] = useState(false);
@@ -40,7 +37,9 @@ export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; up
     setDraft((d) => ({ ...d, [field]: { ...d[field], [stage]: value } }));
   }
 
-  async function save() {
+  /** `stamp` is the row's `updatedAt` as the page last knew it; the answer
+   *  carries the one this save wrote (MESITA-5979). */
+  async function save(stamp: string | null): Promise<SectionSaved> {
     setPending(true);
     setError(null);
     const patch: FieldLimitsPatch = {};
@@ -52,12 +51,24 @@ export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; up
     setPending(false);
     if (!res.ok) {
       setError(res.error);
-      return;
+      return { ok: false };
     }
-    setStamp(res.updatedAt);
     setSaved(draft);
     setOk(true);
+    return { ok: true, updatedAt: res.updatedAt };
   }
+
+  function discard() {
+    setDraft(saved);
+    setError(null);
+    setOk(false);
+  }
+
+  return { draft, set, dirty, pending, ok, error, save, discard };
+}
+
+export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useFieldLimits> }) {
+  const { draft, set, pending, error } = editor;
 
   return (
     <SectionCard
@@ -113,7 +124,6 @@ export function FieldLimitsCard({ limits, updatedAt }: { limits: FieldLimits; up
           {error}
         </Notice>
       )}
-      <SaveRow pending={pending} dirty={dirty} ok={ok} onClick={save} />
     </SectionCard>
   );
 }

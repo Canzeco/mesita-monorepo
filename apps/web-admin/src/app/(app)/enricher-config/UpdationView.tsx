@@ -26,7 +26,6 @@ import {
   type UpdationLevel,
   type UpdationLevelId,
 } from "./crenup-steps";
-import { CREATION_PARENT } from "./nav";
 
 const ICON: Record<UpdationLevelId, React.ReactNode> = {
   "fast-update": <Zap />,
@@ -229,7 +228,7 @@ export function UpdationView({
       <LevelCard level={rebuild}>
         {/* Full width, as on Create: one estimate shape on both pages. */}
         <div className="mt-5">
-          <FlowEstimate caption="Settings on Creation. One place." estimate={rebuildCost} />
+          <FlowEstimate caption="Settings under Create. One place." estimate={rebuildCost} />
         </div>
 
         <EverySchedule
@@ -240,11 +239,11 @@ export function UpdationView({
 
         <div className="border-border mt-5 border-t pt-5">
           <Label>Steps</Label>
-          <StepChips steps={chipsFor("enrich", CREATION_PARENT.href)} />
+          <StepChips steps={chipsFor("enrich")} />
           <p className="text-muted-foreground mt-3 text-sm">
-            The same steps as Create, with the same settings. Change them on{" "}
-            <a href={CREATION_PARENT.href} className="text-foreground underline underline-offset-2">
-              Creation ›
+            The same steps as Create, with the same settings. Change them under{" "}
+            <a href="#s-create" className="text-foreground underline underline-offset-2">
+              Create ›
             </a>
           </p>
         </div>

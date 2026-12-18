@@ -20,7 +20,7 @@ The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no c
 
 ## Saving
 
-The Creation and Updation pages share one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) and one Save per page. A Save calls `admin-config-update` with `section: "enricher"`, the knobs flat on the body, and `expectedUpdatedAt`, the stamp the page loaded.
+Creation and Updation are sections of Settings › Places and share one editor (`useCrenupEditor` in `apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`), saved by the page's one Save. That save calls `admin-config-update` with `section: "enricher"`, the knobs flat on the body, and `expectedUpdatedAt`, the stamp the page loaded.
 
 - It sends only the keys this page changed (`changedPayload`), so an open tab never writes back knobs another tab saved since. The image funnel's six counts travel together, because the EF checks them as one chain. The full set of keys a page can send is `savePayload`, pinned by an exact key test. Model tiers are never sent from here.
 - Every admin config section refuses a save with no stamp (409, `stampRequired`), a malformed one (400) and a stale one (409: reload, then save). `writeAppConfig` in `_shared/admin/write-config.ts` has no unconditional write. All sections share one `app_config.updated_at`, so a save in any section makes another open admin page's stamp stale.

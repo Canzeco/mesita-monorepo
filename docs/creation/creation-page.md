@@ -1,6 +1,6 @@
 # The Creation page
 
-Admin › Settings › **Creation** (`/enricher-config/creation`; bare `/enricher-config` and any unknown path under it land here) configures Create; it does not run it. Creates run from Multiple Places › Create and Single Place › Find, and the page's last line links there ("Create a place ›"). The page and its sibling, Settings › [Updation](../updation/updation-page.md), are one client (`apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`) with one Save each.
+Admin › Settings › Places › **Creation** (`/families#s-creation`, a section of the Places page; `/enricher-config` and any path under it forward here) configures Create; it does not run it. Creates run from Multiple Places › Create and Single Place › Find, and the page's last line links there ("Create a place ›"). It and the section under it, [Updation](../updation/updation-page.md), share one editor (`useCrenupEditor` in `apps/web-admin/src/app/(app)/enricher-config/CrenupClient.tsx`), saved by the Places page's one Save.
 
 ## What the page holds
 

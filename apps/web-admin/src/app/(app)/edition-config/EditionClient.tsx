@@ -1,8 +1,8 @@
 "use client";
 
 // Edition (MESITA-6908, cut down in MESITA-6947): the rules for what a person
-// changes by hand. Two cards and one Save: the two safety checks and the
-// limits. The Refused kinds card left (MESITA-7319): the stored kinds, or the
+// changes by hand. Two cards, the two safety checks and the limits, saved by
+// the one Save of Settings › Places (MESITA-7366). The Refused kinds card left (MESITA-7319): the stored kinds, or the
 // server's four defaults, keep being refused. No log of any kind: a Settings page holds
 // settings only (Pato, 2026-12-14). The save sends only the keys that changed
 // with the stamp the page loaded; a stale stamp is refused 409 and nothing is
@@ -11,8 +11,7 @@
 
 import { useMemo, useState } from "react";
 import { Ruler, ShieldCheck } from "lucide-react";
-import { FaqCard, Notice, NumberField, SectionCard, SwitchRow } from "@/components/admin-ui";
-import { SaveRow } from "@/components/admin-ui/config";
+import { Notice, NumberField, SectionCard, SwitchRow } from "@/components/admin-ui";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
 import { getEditionConfig, updateEditionConfig } from "./actions";
 import {
@@ -21,9 +20,9 @@ import {
   type EditionLimits,
   type NumberKey,
 } from "./catalog";
-import { EDITION_FAQS } from "./faqs";
+import type { SectionSaved } from "../enricher-config/CrenupClient";
 
-export function EditionClient({
+export function useEditionEditor({
   initialConfig,
   initialUpdatedAt,
   loadError,
@@ -44,44 +43,66 @@ export function EditionClient({
   });
 
   const changes = useMemo(() => changedKeys(cfg, saved), [cfg, saved]);
-  const dirty = Object.keys(changes).length > 0;
+  const dirty = !loadBlocked && Object.keys(changes).length > 0;
   const patch = (next: Partial<EditionConfig>) => {
     setCfg((c) => ({ ...c, ...next }));
     setOk(false);
   };
+  /** `stamp` is the row's `updatedAt` as the page last knew it; a seed that
+   *  failed and was read again knows a newer one. */
+  const save = async (stamp: string | null): Promise<SectionSaved> => {
+    const r = await saveWith(() => updateEditionConfig(changes, stamp ?? updatedAt));
+    return r?.ok ? { ok: true, updatedAt: r.updatedAt ?? null } : { ok: false };
+  };
+  const discard = () => {
+    setCfg(saved);
+    setOk(false);
+  };
+
+  return { cfg, limits, patch, save, discard, dirty, pending, ok, error, loadBlocked };
+}
+
+export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionEditor> }) {
+  const { cfg, limits, patch, pending, error, loadBlocked } = editor;
+  const off = pending || loadBlocked;
   const number = (key: NumberKey, label: string) => (
     <NumberField
       label={label}
       value={cfg[key]}
       min={limits[key].min}
       max={limits[key].max}
-      disabled={pending}
+      disabled={off}
       onChange={(v) => patch({ [key]: v } as Partial<EditionConfig>)}
     />
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      {error ? (
+        <Notice tone="error">
+          {loadBlocked ? `The Edition settings did not load, so the values below are defaults and cannot be saved. ${error}` : error}
+        </Notice>
+      ) : null}
       <SectionCard icon={<ShieldCheck />} title="Safety checks" subtitle="OpenAI checks a hand edit before it is saved.">
         <div className="grid gap-3 sm:grid-cols-2">
           <SwitchRow
             label="Check photos"
             hint="A place's photos and a guest's profile photo."
             checked={cfg.check_photos}
-            pending={pending}
+            pending={off}
             onCheckedChange={(check_photos) => patch({ check_photos })}
           />
           <SwitchRow
             label="Check text"
             hint="A place's Presentation and menu names, and a guest's name."
             checked={cfg.check_text}
-            pending={pending}
+            pending={off}
             onCheckedChange={(check_text) => patch({ check_text })}
           />
         </div>
       </SectionCard>
 
-      <SectionCard icon={<Ruler />} title="Limits" subtitle="A hand save over a limit is refused.">
+      <SectionCard icon={<Ruler />} title="Hand-edit limits" subtitle="A hand save over a limit is refused.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {number("max_photo_mb", "Photo size · MB")}
           {number("max_gallery_photos", "Gallery photos")}
@@ -92,17 +113,6 @@ export function EditionClient({
           {number("instagram_photo_gap_minutes", "Instagram photo wait · minutes")}
         </div>
       </SectionCard>
-
-      <SaveRow
-        pending={pending}
-        dirty={dirty}
-        ok={ok}
-        onClick={() => saveWith(() => updateEditionConfig(changes, updatedAt))}
-        loadError={loadBlocked ? (error ?? "Failed to load Edition settings") : null}
-      />
-      {error && <Notice>{error}</Notice>}
-
-      <FaqCard items={EDITION_FAQS} />
-    </div>
+    </>
   );
 }
