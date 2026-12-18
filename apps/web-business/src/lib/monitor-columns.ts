@@ -22,8 +22,11 @@ import {
 } from "@/lib/monitor";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
+import { word } from "@/i18n/word";
 
 export type Column<R> = {
+  /** What the code knows the column by; its label is a text an admin can change. */
+  id?: "when" | "id" | "to" | "status" | "credit" | "lastSeen";
   label: string;
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
@@ -62,8 +65,8 @@ export function csvText<R>(c: Column<R>, row: R, timezone: string): string {
 }
 
 /** A date column: the screen's short time, the CSV's ISO instant. */
-function whenColumn<R>(label: string, at: (row: R) => string): Column<R> {
-  return { label, phone: "sub", text: (r, tz, lng) => when(at(r), tz, lng), csv: (r, tz) => isoLocal(at(r), tz) };
+function whenColumn<R>(id: "when" | "lastSeen", key: string, at: (row: R) => string): Column<R> {
+  return { id, get label() { return word(key); }, phone: "sub", text: (r, tz, lng) => when(at(r), tz, lng), csv: (r, tz) => isoLocal(at(r), tz) };
 }
 
 const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
@@ -72,7 +75,7 @@ const tone = (kind: MonitorKind) => (row: MonitorRow) => rowTicket(kind, row)?.c
 
 /** The guest cell's words, for the CSV (the screen draws face and name). */
 export function guestText(row: MonitorRow): string {
-  return row.guest ?? "Deleted guest";
+  return row.guest ?? word("monitor.label.deletedGuest");
 }
 
 export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
@@ -80,16 +83,16 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   // in z … the tip is another type of payment"): outside Mesita, or in Mesita
   // by card or credit (MESITA-7272), read from the bill row (MESITA-4682); the tip stands apart.
   visits: [
-    whenColumn<MonitorRow>("When", (r) => r.at),
+    whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
     // Pato, 2026-12-17: "outside mesita, inside mesita with card or with
     // credits … describe things as they are". Outside is cash or the place's own
     // card terminal: Mesita never knows which.
-    { label: "Outside Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "outside_cents"), r.currency)) },
-    { label: "Card", group: "In Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "card_cents"), r.currency)) },
-    { label: "Credit", group: "In Mesita", numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "credit_cents"), r.currency)) },
-    { label: "Tip", numeric: true, text: (r) => dash(payloadNumber(r, "tip_cents"), r.currency) },
+    { get label() { return word("monitor.label.outsideMesita"); }, numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "outside_cents"), r.currency)) },
+    { get label() { return word("monitor.label.card"); }, get group() { return word("monitor.label.inMesita"); }, numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "card_cents"), r.currency)) },
+    { get label() { return word("monitor.label.credit"); }, get group() { return word("monitor.label.inMesita"); }, numeric: true, text: (r) => (isSplit(r) ? "—" : dash(payloadNumber(r, "credit_cents"), r.currency)) },
+    { get label() { return word("monitor.label.tip"); }, numeric: true, text: (r) => dash(payloadNumber(r, "tip_cents"), r.currency) },
     {
-      label: "Total",
+      get label() { return word("monitor.label.total"); },
       numeric: true,
       phone: "main",
       text: (r) =>
@@ -102,56 +105,56 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
     // The CSV keeps it (MESITA-6032); the Visits screen is VisitRows, whose
     // modal shows it only on a visit that earned one (MESITA-6065).
-    { label: "Cashback", numeric: true, csvOnly: true, text: (r) => dash(payloadNumber(r, "cashback_cents"), r.currency) },
-    { label: "Ticket", csvOnly: true, text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
-    { label: "ID", text: (r) => shortId(r.id) },
+    { get label() { return word("monitor.label.cashback"); }, numeric: true, csvOnly: true, text: (r) => dash(payloadNumber(r, "cashback_cents"), r.currency) },
+    { get label() { return word("monitor.label.ticket2"); }, csvOnly: true, text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
+    { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
     // The one status box, at the right of every table (MESITA-6549).
-    { label: "Status", text: (r) => (isSplit(r) ? `Split · ${payloadNumber(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
+    { id: "status", get label() { return word("common.label.status"); }, text: (r) => (isSplit(r) ? word("monitor.label.split", { shares: payloadNumber(r, "shares") }) : rowStatus("visits", r)), tone: tone("visits") },
     COMMERCE_ACCOUNT,
     STRIPE_ACCOUNT,
   ],
   vouchers: [
-    { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
-    whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Paid", numeric: true, phone: "main", text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
-    { label: "Bonus", numeric: true, text: (r) => dash(payloadNumber(r, "bonus_cents"), r.currency) },
-    { label: "Refunded", numeric: true, text: (r) => dash(payloadNumber(r, "refunded_cents"), r.currency) },
-    { label: "ID", text: (r) => shortId(r.id) },
-    { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
+    { get label() { return word("monitor.label.voucher"); }, text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
+    whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
+    { get label() { return word("monitor.label.paid"); }, numeric: true, phone: "main", text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
+    { get label() { return word("monitor.label.bonus"); }, numeric: true, text: (r) => dash(payloadNumber(r, "bonus_cents"), r.currency) },
+    { get label() { return word("monitor.label.refunded"); }, numeric: true, text: (r) => dash(payloadNumber(r, "refunded_cents"), r.currency) },
+    { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
+    { id: "status", get label() { return word("common.label.status"); }, text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
     COMMERCE_ACCOUNT,
     STRIPE_ACCOUNT,
   ],
   gifts: [
     // On a phone the row reads "Ana to Luis Mora" (MESITA-6550), so no To line.
-    { label: "To", phone: "hide", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
-    whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Amount", numeric: true, text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
-    { label: "ID", text: (r) => shortId(r.id) },
-    { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
+    { id: "to", get label() { return word("monitor.label.to"); }, phone: "hide", text: (r) => r.other ?? (r.payload.status === "open" ? word("monitor.label.notTakenYet") : "—") },
+    whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
+    { get label() { return word("common.label.amount"); }, numeric: true, text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
+    { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
+    { id: "status", get label() { return word("common.label.status"); }, text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     COMMERCE_ACCOUNT,
     STRIPE_ACCOUNT,
   ],
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe
   // Payments events"): no refund columns.
   payments: [
-    whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Amount", numeric: true, text: (r) => money(paymentCents(r), r.currency) },
-    { label: "Visit", text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
-    { label: "ID", text: (r) => shortId(r.id) },
+    whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
+    { get label() { return word("common.label.amount"); }, numeric: true, text: (r) => money(paymentCents(r), r.currency) },
+    { get label() { return word("monitor.label.visit"); }, text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
+    { id: "id", get label() { return word("monitor.label.id"); }, text: (r) => shortId(r.id) },
     // A card payment is not a ticket: its status is a word, not a box.
-    { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
+    { id: "status", get label() { return word("common.label.status"); }, text: (r) => (r.payload.status === "paid" ? word("monitor.label.paid") : rowStatus("payments", r)) },
     COMMERCE_ACCOUNT,
     STRIPE_ACCOUNT,
   ],
 };
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
-  { label: "Liked", text: (c) => (c.saved ? "Yes" : "—") },
-  { label: "Visits", numeric: true, text: (c) => String(c.visits) },
-  { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
-  { label: "Credit", numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
-  { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers) },
-  whenColumn<CustomerRow>("Last seen", (c) => c.last_seen),
+  { get label() { return word("monitor.label.liked"); }, text: (c) => (c.saved ? word("monitor.label.yes") : "—") },
+  { get label() { return word("common.label.visits"); }, numeric: true, text: (c) => String(c.visits) },
+  { get label() { return word("monitor.label.spent"); }, numeric: true, text: (c) => money(c.spent_cents, c.currency) },
+  { id: "credit", get label() { return word("monitor.label.credit"); }, numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
+  { get label() { return word("common.label.vouchers"); }, numeric: true, text: (c) => String(c.vouchers) },
+  whenColumn<CustomerRow>("lastSeen", "monitor.label.lastSeen", (c) => c.last_seen),
 ];
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete

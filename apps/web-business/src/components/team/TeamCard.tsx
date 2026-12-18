@@ -100,7 +100,8 @@ function Initial({ text, dashed = false }: { text: string; dashed?: boolean }) {
 }
 
 function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; children?: React.ReactNode }) {
-  const label = m.name ?? m.email ?? "Unnamed";
+  const t = useT();
+  const label = m.name ?? m.email ?? t("general.label.unnamed");
   return (
     <li className={ROW}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -108,12 +109,12 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">
             {label}
-            {m.me ? <span className="text-muted-foreground font-normal"> · You</span> : null}
+            {m.me ? <span className="text-muted-foreground font-normal">{" "}{t("general.label.you")}</span> : null}
           </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
           {m.live ? null : (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <StatusBox label="Verification ended" color="amber" />
+              <StatusBox label={t("general.label.verificationEnded")} color="amber" />
             </div>
           )}
         </div>
@@ -158,7 +159,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   }, [placeId]);
 
   const errorText = (r: { error?: string; code?: string | null }) =>
-    (r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || "Something went wrong";
+    (r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || t("general.label.somethingWentWrong");
 
   async function run(key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) {
     setBusy(key);
@@ -243,7 +244,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
     : "general.teamYouEditor";
 
   return (
-    <SettingsCard title="Team" sub={team ? t(you) : t("general.teamAbout")}>
+    <SettingsCard title={t("general.label.team")} sub={team ? t(you) : t("general.teamAbout")}>
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
@@ -282,7 +283,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                 onBlur={disarm(`revoke:${owner.id}`)}
                 className={cn(QUIET, confirm === `revoke:${owner.id}` && ARMED_DANGER)}
               >
-                {confirm === `revoke:${owner.id}` ? "Tap to confirm" : "Revoke"}
+                {confirm === `revoke:${owner.id}` ? t("general.label.tapToConfirm") : t("general.label.revoke")}
               </button>
             ) : null}
           </Person>
@@ -296,7 +297,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
               role={
                 manage ? (
                   <select
-                    aria-label={`${name}'s role`}
+                    aria-label={t("general.label.sRole", { name })}
                     value={m.role}
                     disabled={busy !== null}
                     onChange={(e) => void run(`role:${m.id}`, () => setMemberRole(placeId, m.id, e.target.value as InviteRole))}
@@ -322,17 +323,17 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                     onBlur={disarm(`own:${m.id}`)}
                     className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
                   >
-                    {confirm === `own:${m.id}` ? "Tap to confirm" : "Make owner"}
+                    {confirm === `own:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.makeOwner")}
                   </button>
                   <button
                     type="button"
-                    aria-label={`Remove ${name}`}
+                    aria-label={t("general.label.remove", { name })}
                     disabled={busy !== null}
                     onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
                     onBlur={disarm(`rm:${m.id}`)}
                     className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
                   >
-                    {confirm === `rm:${m.id}` ? "Tap to confirm" : "Remove"}
+                    {confirm === `rm:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.remove2")}
                   </button>
                 </>
               ) : null}
@@ -350,12 +351,12 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
             </div>
             <div className={ACTIONS}>
               <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>
-              <StatusBox label="Invited" color="amber" />
+              <StatusBox label={t("general.label.invited")} color="amber" />
               {manage ? (
                 <>
                   <button
                     type="button"
-                    aria-label={`Send the invite to ${i.email} again`}
+                    aria-label={t("general.label.sendTheInviteToAgain", { email: i.email })}
                     disabled={busy !== null}
                     onClick={async () => {
                       if (await run(`resend:${i.id}`, () => inviteMember(placeId, i.email, i.role, true))) {
@@ -364,17 +365,17 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                     }}
                     className={QUIET}
                   >
-                    {busy === `resend:${i.id}` ? "Sending…" : "Resend"}
+                    {busy === `resend:${i.id}` ? t("common.label.sending") : t("general.label.resend")}
                   </button>
                   <button
                     type="button"
-                    aria-label={`Cancel the invite for ${i.email}`}
+                    aria-label={t("general.label.cancelTheInviteFor", { email: i.email })}
                     disabled={busy !== null}
                     onClick={() => twoTap(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
                     onBlur={disarm(`inv:${i.id}`)}
                     className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
                   >
-                    {confirm === `inv:${i.id}` ? "Tap to confirm" : "Cancel"}
+                    {confirm === `inv:${i.id}` ? t("general.label.tapToConfirm") : t("common.label.cancel")}
                   </button>
                 </>
               ) : null}
@@ -383,11 +384,11 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
         ))}
         {team ? (
           <SettingsRow
-            label="Members"
+            label={t("general.label.members")}
             action={
               manage && !inviting ? (
                 <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => setInviting(true)}>
-                  Add member
+                  {t("general.label.addMember")}
                 </button>
               ) : null
             }
@@ -412,11 +413,11 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                   // The field opens on the owner's own tap: take the focus.
                   ref={(el) => el?.focus()}
                   placeholder={t("general.teamEmailsPlaceholder")}
-                  aria-label="Their Google emails"
+                  aria-label={t("general.label.theirGoogleEmails")}
                   // 16 px on a phone, so iOS does not zoom into the field.
                   className={cn(INPUT_BASE, "h-10 w-full min-w-0 px-4 text-base sm:text-sm")}
                 />
-                <div role="radiogroup" aria-label="Role" className="flex flex-col gap-2 sm:flex-row">
+                <div role="radiogroup" aria-label={t("general.label.role")} className="flex flex-col gap-2 sm:flex-row">
                   {INVITE_ROLES.map((r) => (
                     <label
                       key={r}
@@ -443,10 +444,10 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="submit" pending={busy === "invite"} disabled={busy !== null || splitEmails(emails).length === 0}>
                     {busy === "invite"
-                      ? "Sending…"
+                      ? t("common.label.sending")
                       : splitEmails(emails).length > 1
-                        ? `Send ${splitEmails(emails).length} invites`
-                        : "Send invite"}
+                        ? t("general.label.sendInvites", { number: splitEmails(emails).length })
+                        : t("general.label.sendInvite")}
                   </Button>
                   <button
                     type="button"
@@ -457,7 +458,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                       setEmails("");
                     }}
                   >
-                    Cancel
+                    {t("common.label.cancel")}
                   </button>
                   <span className="text-muted-foreground text-[0.8125rem]">{t("general.teamLinkDays")}</span>
                 </div>

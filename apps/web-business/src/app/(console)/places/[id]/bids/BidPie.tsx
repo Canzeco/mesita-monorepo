@@ -5,6 +5,7 @@
 // drawing only. The picture has one label that says all three numbers.
 
 import { bidMoney, pieFractions } from "@/lib/bids";
+import { word } from "@/i18n/word";
 
 const R = 42;
 const C = 2 * Math.PI * R;
@@ -44,7 +45,7 @@ export function BidPie({
         ) : null}
       </svg>
       <figcaption aria-hidden className="col-start-1 row-start-1 flex flex-col items-center leading-tight">
-        <span className="text-muted-foreground text-xs">Credits</span>
+        <span className="text-muted-foreground text-xs">{word("bids.label.credits")}</span>
         <span className="font-display text-lg font-semibold tabular-nums">{bidMoney(creditCents, currency)}</span>
       </figcaption>
     </figure>

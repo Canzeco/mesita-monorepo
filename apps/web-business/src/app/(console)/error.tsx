@@ -24,7 +24,7 @@ export default function ConsoleError({ reset }: { reset: () => void }) {
           })
         }
       >
-        Try again
+        {t("common.label.tryAgain")}
       </button>
     </div>
   );

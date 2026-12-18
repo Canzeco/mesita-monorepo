@@ -283,7 +283,7 @@ export function PaymentsPanel({
                 {cashDue.map((row) => (
                   <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6">
                     <span className="min-w-0">
-                      <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`}</span>
+                      <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("commerce.label.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) })}</span>
                       <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, initial.timezone, language)}</span>
                     </span>
                     <button
@@ -304,7 +304,7 @@ export function PaymentsPanel({
                         });
                       }}
                     >
-                      {receiving === row.attempt_id ? t("offers.saving") : "Received"}
+                      {receiving === row.attempt_id ? t("offers.saving") : t("commerce.label.received")}
                     </button>
                   </li>
                 ))}
@@ -334,7 +334,7 @@ export function PaymentsPanel({
             <p className="text-muted-foreground mt-2">{askingOff === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher")}</p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus onClick={() => setAskingOff(null)}>
-                Cancel
+                {t("common.label.cancel")}
               </button>
               <button
                 type="button"
@@ -345,7 +345,7 @@ export function PaymentsPanel({
                   void setOffer(key, false);
                 }}
               >
-                Turn off
+                {t("commerce.label.turnOff")}
               </button>
             </div>
           </div>

@@ -5,5 +5,11 @@
   "errorOauthFailed": "Google sign-in didn't finish. Try again.",
   "errorGoogleOnly": "Mesita Business signs in with a Google account. Sign in with Google to continue.",
   "googleOnly": "Google accounts only",
-  "startFailed": "Couldn't start Google sign-in. Try again."
+  "startFailed": "Couldn't start Google sign-in. Try again.",
+  "label": {
+    "legal": "Legal",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "signInWithGoogle": "Sign in with Google"
+  }
 }

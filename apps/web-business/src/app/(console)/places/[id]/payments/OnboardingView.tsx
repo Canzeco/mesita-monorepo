@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { getPlacePayments, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
+import { word } from "@/i18n/word";
 
 /** The board's wine (#940543), the one colour on the page. */
 const BUTTON = cn(
@@ -54,11 +55,11 @@ const BUTTON = cn(
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
 
 const STEPS = [
-  { key: "account", title: "Accept the terms" },
-  { key: "guarantor", title: "Your guarantor signs" },
-  { key: "stripe", title: "Connect Stripe" },
-  { key: "request", title: "Request your balance limit" },
-  { key: "approval", title: "Mesita approves" },
+  { key: "account", get title() { return word("commerce.label.acceptTheTerms"); } },
+  { key: "guarantor", get title() { return word("commerce.label.yourGuarantorSigns"); } },
+  { key: "stripe", get title() { return word("commerce.label.connectStripe"); } },
+  { key: "request", get title() { return word("commerce.label.requestYourBalanceLimit"); } },
+  { key: "approval", get title() { return word("commerce.label.mesitaApproves"); } },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 
@@ -212,7 +213,7 @@ export function OnboardingView({
   const action: Record<StepKey, ReactNode> = {
     account: (
       <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-        Read and accept
+        {t("commerce.label.readAndAccept")}
       </button>
     ),
     guarantor:
@@ -229,13 +230,13 @@ export function OnboardingView({
           </button>
         ) : null}
         <button type="button" className={BUTTON} disabled={!canEdit || opening} onClick={() => void stripe(stripeCopy.act)}>
-          {opening ? "Opening…" : (stripeCopy.button ?? "Connect Stripe")}
+          {opening ? t("commerce.label.opening") : (stripeCopy.button ?? t("commerce.label.connectStripe"))}
         </button>
       </span>
     ),
     request: (
       <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
-        Request
+        {t("commerce.label.request")}
       </button>
     ),
     approval: null,
@@ -274,12 +275,12 @@ export function OnboardingView({
                 </span>
                 <div className={cn("min-w-0", now ? "flex-[1_1_220px]" : "flex-1")}>
                   <h3 className="font-sans text-[1.0625rem] font-semibold">
-                    <span className="sr-only">Step {n}: </span>
+                    <span className="sr-only">{t("commerce.label.step")}{" "}{n}: </span>
                     {title}
                   </h3>
                   <p className="text-muted-foreground mt-1 text-sm leading-normal">{say[key]}</p>
                 </div>
-                {done ? <StatusBox label="Done" color="green" /> : now ? action[key] : null}
+                {done ? <StatusBox label={t("commerce.label.done")} color="green" /> : now ? action[key] : null}
               </li>
             );
           })}

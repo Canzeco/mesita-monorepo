@@ -75,5 +75,8 @@
   "decisionLive": "Está activo en cuanto tu cuenta de Stripe reciba pagos.",
   "requestAbout": "Lo máximo de saldo prepagado que tus clientes pueden tener aquí al mismo tiempo. Puede crecer después, nunca bajar.",
   "raiseAbout": "Elige el nuevo total. Hoy tu límite es de {{from}} y se queda así mientras Mesita revisa.",
-  "notHigher": "Tu límite ya es así de alto. Elige uno mayor."
+  "notHigher": "Tu límite ya es así de alto. Elige uno mayor.",
+  "label": {
+    "contactMesita": "Contact Mesita"
+  }
 }

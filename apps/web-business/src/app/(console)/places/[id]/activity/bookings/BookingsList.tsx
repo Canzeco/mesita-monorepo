@@ -56,7 +56,7 @@ export function BookingsList({ placeId, period, initial }: { placeId: string; pe
 
   return (
     <MonitorCard>
-      <TableHead title="Reservations" total={total} />
+      <TableHead title={t("general.label.reservations")} total={total} />
       <p className="text-muted-foreground -mt-2 px-4 pb-3.5 text-sm sm:px-6">{t("monitor.reservationsNote")}</p>
       {rows.length === 0 ? (
         <MonitorEmpty text={t("monitor.reservationsEmpty")} />

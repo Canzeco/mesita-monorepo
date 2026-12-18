@@ -31,7 +31,7 @@ export function AppBar({ className }: { className?: string }) {
   // The app is later (MESITA-7225): no bar, the code stays.
   if (!BUSINESS_APP_OPEN) return null;
   return (
-    <div role="region" aria-label="Mesita app" className={cn("bg-[#2563eb] text-white", className)}>
+    <div role="region" aria-label={t("tabs.label.mesitaApp")} className={cn("bg-[#2563eb] text-white", className)}>
       <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-8 lg:px-12">
         <DeviceMobileIcon size={18} className="hidden shrink-0 sm:block" aria-hidden />
         <p className="min-w-0 flex-1 text-xs leading-snug font-medium sm:text-sm">{t("appbar.line")}</p>
@@ -41,7 +41,7 @@ export function AppBar({ className }: { className?: string }) {
           rel="noopener noreferrer"
           className="bg-card text-foreground hover:bg-card/90 inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
         >
-          Get the app
+          {t("tabs.label.getTheApp")}
         </a>
       </div>
     </div>

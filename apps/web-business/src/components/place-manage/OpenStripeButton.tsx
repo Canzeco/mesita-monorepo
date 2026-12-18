@@ -13,8 +13,10 @@ import { openPaymentDashboard } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 
 export function OpenStripeButton({ placeId }: { placeId: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -37,7 +39,7 @@ export function OpenStripeButton({ placeId }: { placeId: string }) {
         }}
       >
         <StripeLogoIcon size={18} weight="bold" aria-hidden />
-        {busy ? "Opening…" : "Open Stripe"}
+        {busy ? t("commerce.label.opening") : t("commerce.label.openStripe")}
         <ArrowSquareOutIcon size={16} weight="bold" aria-hidden />
       </button>
       {error ? (

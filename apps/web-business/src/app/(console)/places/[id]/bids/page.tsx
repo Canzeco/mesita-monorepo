@@ -4,9 +4,10 @@ import { flagOn, getIdentityCached } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
 import { MonitorError } from "@/components/place-manage/MonitorList";
 import { BidsPanel } from "./BidsPanel";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Bids" };
+export const metadata = { get title() { return word("bids.label.bids"); } };
 
 // Bids (MESITA-6544; its own menu row): guests' live bids for
 // credits at this place, and Accept. Behind the `bids` flag: off, this address is a

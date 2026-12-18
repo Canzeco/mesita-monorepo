@@ -186,9 +186,9 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
           aria-describedby={mayAccept ? undefined : `owner-only-${b.id}`}
           onClick={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
           className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS, "h-14 min-w-28 text-base")}
-          aria-label={`Accept ${guestName(b.guest)}'s bid of ${bidMoney(b.amount_cents, b.currency)}`}
+          aria-label={t("bids.label.acceptSBidOf", { guest: guestName(b.guest), amount: bidMoney(b.amount_cents, b.currency) })}
         >
-          Accept
+          {t("bids.label.accept")}
         </button>
         {!mayAccept ? (
           <span id={`owner-only-${b.id}`} className="text-muted-foreground text-xs font-semibold">
@@ -212,7 +212,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
       <MonitorCard>
         <div className="px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5">
           <h2 className={CARD_TITLE_CLASS}>
-            Live bids <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{live.length}</span>
+            {t("bids.label.liveBids")}{" "}<span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{live.length}</span>
           </h2>
           <p className="text-muted-foreground mt-1 text-sm">
             <Trans i18nKey="bids.payBack" components={{ b: <strong className={RED} /> }} />
@@ -229,7 +229,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
                   {guest(b)}
                   {clock(b, true)}
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
-                    {([["Guest pays", pays], ["Bonus, falling", bonus], ["You receive now", receive], ["You owe in food", owe]] as const).map(([label, draw]) => (
+                    {([[t("bids.label.guestPays"), pays], [t("bids.label.bonusFalling"), bonus], [t("bids.label.youReceiveNow"), receive], [t("bids.label.youOweInFood"), owe]] as const).map(([label, draw]) => (
                       <div key={label} className="flex flex-col gap-1.5">
                         <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
                         <dd>{draw(b)}</dd>
@@ -244,13 +244,13 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
             <table className="hidden w-full border-collapse xl:table">
               <thead className="bg-thead border-hairline text-muted-foreground border-t">
                 <tr>
-                  {["Guest", "Time left", "Guest pays", "Bonus, falling", "You receive now", "You owe in food"].map((h) => (
+                  {[t("common.label.guest"), t("bids.label.timeLeft"), t("bids.label.guestPays"), t("bids.label.bonusFalling"), t("bids.label.youReceiveNow"), t("bids.label.youOweInFood")].map((h) => (
                     <th key={h} scope="col" className={HEAD}>
                       {h}
                     </th>
                   ))}
                   <th scope="col" className={HEAD}>
-                    <span className="sr-only">Accept</span>
+                    <span className="sr-only">{t("bids.label.accept")}</span>
                   </th>
                 </tr>
               </thead>
@@ -276,13 +276,13 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
             {credit ? t("bids.creditAvailable", { available: bidMoney(credit.available_cents, cur), limit: bidMoney(credit.limit_cents, cur) }) : null}
           </p>
           <Link href={placeTabHref(placeId, "past-bids")} className={QUIET_PILL_CLASS}>
-            See past bids
+            {t("bids.label.seePastBids")}
           </Link>
         </div>
       </MonitorCard>
 
       <MonitorCard>
-        <h2 className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-4 sm:px-6 sm:pt-5")}>How it works</h2>
+        <h2 className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-4 sm:px-6 sm:pt-5")}>{t("bids.label.howItWorks")}</h2>
         <ol className="grid gap-4.5 px-4 pb-5 sm:grid-cols-2 sm:gap-6 sm:px-6 sm:pb-6 xl:grid-cols-4">
           {([1, 2, 3, 4] as const).map((n) => (
             <li key={n} className="flex gap-3 sm:flex-col">

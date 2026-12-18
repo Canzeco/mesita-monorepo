@@ -13,5 +13,8 @@
   "reportSending": "Enviando…",
   "reportBack": "Volver",
   "reportSent": "Reporte enviado. Mesita lo va a revisar.",
-  "reportTooMany": "Demasiados reportes. Intenta de nuevo en una hora."
+  "reportTooMany": "Demasiados reportes. Intenta de nuevo en una hora.",
+  "label": {
+    "creditYouOwe": "Credit (you owe)"
+  }
 }

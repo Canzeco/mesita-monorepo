@@ -11,5 +11,8 @@
   "joinSwitch": "Cerrar sesión",
   "joinEndedTitle": "Esta invitación terminó",
   "joinEndedBody": "Se canceló, ya se usó o tiene más de 14 días. Pide al dueño que envíe otra.",
-  "joinPlaces": "Ir a Lugares"
+  "joinPlaces": "Ir a Lugares",
+  "label": {
+    "loadingAccount": "Loading Account"
+  }
 }

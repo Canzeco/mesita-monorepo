@@ -5,9 +5,10 @@
 import type { PremierPack } from "@/lib/api/premier";
 import type { useT } from "@/i18n/useT";
 import { day } from "@/lib/format";
+import { word } from "@/i18n/word";
 
-/** The level's name, index = Premier level. A product name: English always. */
-export const LEVEL_NAME = ["No Premier", "Premier", "Max"] as const;
+/** The level's name, by Premier level. */
+export const levelName = (n: 0 | 1 | 2) => word(n === 0 ? "premier.label.noPremier" : n === 1 ? "premier.label.premier" : "premier.label.max");
 
 export const levelOf = (n: number) => (n === 1 || n === 2 ? n : 0);
 
@@ -34,16 +35,16 @@ type T = ReturnType<typeof useT>;
  *  kind: a new plan reads "per year" (or its days), an upgrade "the
  *  difference" with the same end date, a renewal its new end date. */
 export function packLabel(t: T, p: PremierPack, lng?: string): { action: string; period: string; until: string | null } {
-  const name = LEVEL_NAME[p.tier];
+  const name = levelName(p.tier);
   const until = p.ends_at ? day(p.ends_at, undefined, lng) : null;
   switch (p.kind) {
     case "upgrade":
-      return { action: `Upgrade to ${name}`, period: t("premier.periodUpgrade"), until };
+      return { action: t("premier.label.upgradeTo", { name }), period: t("premier.periodUpgrade"), until };
     case "renew":
-      return { action: `Renew ${name}`, period: t("premier.periodRenew"), until };
+      return { action: t("premier.label.renew", { name }), period: t("premier.periodRenew"), until };
     default:
       return {
-        action: `Buy ${name}`,
+        action: t("premier.label.buy", { name }),
         period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }),
         until,
       };

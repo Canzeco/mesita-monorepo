@@ -45,14 +45,14 @@ export function ProfileHoursCard({
 }) {
   const t = useT();
   return (
-    <PlainCard title="Hours" sub={hoursSubtitle(timezone, t)}>
+    <PlainCard title={t("profile.label.hours")} sub={hoursSubtitle(timezone, t)}>
       <div aria-hidden className={cn(HOURS_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium md:grid")}>
-        <span>Day</span>
+        <span>{t("profile.label.day")}</span>
         <span className="grid grid-cols-2 gap-3">
-          <span>Opens</span>
-          <span>Closes</span>
+          <span>{t("profile.label.opens")}</span>
+          <span>{t("profile.label.closes")}</span>
         </span>
-        <span className="text-right">Open</span>
+        <span className="text-right">{t("common.label.open")}</span>
       </div>
       <div className="divide-hairline border-hairline divide-y border-t">
         {DAYS.map((d) => {
@@ -65,7 +65,7 @@ export function ProfileHoursCard({
               <span className="text-[0.9375rem] font-semibold">{weekdayName(d, "en")}</span>
               <span className="col-span-2 row-start-2 flex flex-col gap-2 md:col-span-1 md:row-start-auto">
                 {h.closed ? (
-                  <span className="text-muted-foreground flex h-10 items-center text-sm">Closed</span>
+                  <span className="text-muted-foreground flex h-10 items-center text-sm">{t("profile.label.closed")}</span>
                 ) : (
                   ranges.map((r, i) => (
                     <span key={i} className="grid grid-cols-2 gap-3">
@@ -83,11 +83,11 @@ export function ProfileHoursCard({
                             <button
                               type="button"
                               disabled={anyPending}
-                              aria-label={`Remove ${d} shift ${i + 1}`}
+                              aria-label={t("profile.label.removeShift", { day: d, number: i + 1 })}
                               onClick={() => setDay(d, { more: h.more.filter((_, j) => j !== i - 1) })}
                               className="text-muted-foreground hover:text-foreground text-xs font-medium disabled:opacity-50"
                             >
-                              Remove
+                              {t("profile.label.remove")}
                             </button>
                           ) : null}
                         </span>

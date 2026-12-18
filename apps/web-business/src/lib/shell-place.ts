@@ -13,6 +13,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { placeIdFromPathname } from "@/lib/routes";
 import { shellPlaceStatus } from "@/lib/shell-place-check";
+import { word } from "@/i18n/word";
 
 type NamedPlace = { id: string; name: string | null; photo: string | null };
 
@@ -162,7 +163,7 @@ export function markStripeReady(id: string) {
 export function creditDecisionDot(placeId: string | null): string | null {
   const d = creditDecisionFor;
   if (!placeId || !d || d.placeId !== placeId || creditDecisionShown.has(d.lineId)) return null;
-  return d.decision === "approved" ? "Balance limit approved" : "Balance limit not approved";
+  return d.decision === "approved" ? word("common.label.balanceLimitApproved") : word("common.label.balanceLimitNotApproved");
 }
 
 function setCreditDecision(next: typeof creditDecisionFor) {

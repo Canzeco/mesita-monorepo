@@ -1,5 +1,6 @@
 import { Card } from "@/components/shell/Page";
 import { cn } from "@/lib/utils";
+import { word } from "@/i18n/word";
 
 // The bones of Vouchers and Gifts while their read is out (MESITA-5787): the
 // page's own shape, so nothing jumps when it lands. The Analytics grid on top
@@ -26,7 +27,7 @@ export function CreditListBones({
 }) {
   const cells = counts + wides;
   return (
-    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={`Loading ${label}`}>
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={word("monitor.label.loading", { label })}>
       <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
         <div className={cn("-mr-px -mb-px grid grid-cols-2", cells % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
           {Array.from({ length: cells }, (_, i) => (

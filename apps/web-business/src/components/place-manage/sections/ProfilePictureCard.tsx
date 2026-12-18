@@ -93,7 +93,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
   };
 
   return (
-    <PlainCard title="Profile picture" sub={t("profile.pictureSubtitle")}>
+    <PlainCard title={t("profile.label.profilePicture")} sub={t("profile.pictureSubtitle")}>
       <div className="border-hairline border-t px-4 py-4 sm:px-6">
       <input
         ref={input}
@@ -117,7 +117,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
           onClick={() => setChoosing((c) => !c)}
           disabled={busy}
           aria-expanded={choosing}
-          aria-label="Change the profile picture"
+          aria-label={t("profile.label.changeTheProfilePicture")}
           className="bg-muted border-border hover:ring-foreground/20 size-20 shrink-0 overflow-hidden rounded-full border transition hover:ring-4 disabled:opacity-50"
         >
           {shown ? (
@@ -127,7 +127,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
               onError={(e) => {
                 if (e.currentTarget.src !== shown) e.currentTarget.src = shown;
               }}
-              alt="Profile picture"
+              alt={t("profile.label.profilePicture")}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -137,13 +137,13 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
           )}
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{pick ? "Your pick" : shown ? "Your cover photo" : "No photo yet"}</p>
+          <p className="text-sm font-medium">{pick ? t("profile.label.yourPick") : shown ? t("profile.label.yourCoverPhoto") : t("profile.label.noPhotoYet")}</p>
           <p className="text-muted-foreground text-xs">
             {pick ? t("profile.pictureKeeps") : t("profile.pictureFollows")}
           </p>
         </div>
         <button type="button" onClick={() => setChoosing((c) => !c)} disabled={busy} className={ROW_ACTION_CLASS}>
-          {choosing ? "Close" : "Change"}
+          {choosing ? t("common.label.close") : t("profile.label.change")}
         </button>
       </div>
 
@@ -157,7 +157,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
                 type="button"
                 disabled={busy}
                 onClick={() => setPick(i === 0 ? null : src)}
-                aria-label={i === 0 ? "Use the cover" : `Use photo ${i + 1}`}
+                aria-label={i === 0 ? t("profile.label.useTheCover") : t("profile.label.usePhoto", { number: i + 1 })}
                 aria-pressed={selected}
                 className={
                   "bg-muted relative aspect-square overflow-hidden rounded-full border transition disabled:opacity-50 " +
@@ -178,7 +178,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
             type="button"
             onClick={() => input.current?.click()}
             disabled={busy}
-            aria-label="Upload a photo"
+            aria-label={t("profile.label.uploadAPhoto")}
             className="border-border text-muted-foreground hover:bg-muted/60 flex aspect-square items-center justify-center rounded-full border border-dashed transition disabled:opacity-60"
           >
             {uploading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}

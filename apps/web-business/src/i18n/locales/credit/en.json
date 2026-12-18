@@ -75,5 +75,8 @@
   "decisionLive": "It is live as soon as your Stripe account takes payments.",
   "requestAbout": "The most prepaid balance your guests can hold here at once. It can grow later, never go down.",
   "raiseAbout": "Pick the new total. Today your limit is {{from}}, and it stays while Mesita reviews this.",
-  "notHigher": "Your limit is already that high. Pick a higher one."
+  "notHigher": "Your limit is already that high. Pick a higher one.",
+  "label": {
+    "contactMesita": "Contact Mesita"
+  }
 }

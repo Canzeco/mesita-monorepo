@@ -43,11 +43,11 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
       sub={`${customerLabel(c.customer)} · ${t("customers.lastSeen", { when: when(c.last_seen, timezone, language) })}`}
       big={reporting ? null : money(c.spent_cents, c.currency)}
       actions={reporting ? [] : [
-        { key: "visits", href: go("visits"), label: "Visits", icon: ReceiptIcon },
-        { key: "vouchers", href: go("vouchers"), label: "Vouchers", icon: TicketIcon },
-        { key: "views", href: go("views"), label: "Views", icon: EyeIcon },
-        { key: "gifts", href: go("gifts"), label: "Gifts", icon: GiftIcon },
-        { key: "money", href: go("money"), label: "Card payments", icon: CreditCardIcon },
+        { key: "visits", href: go("visits"), label: t("common.label.visits"), icon: ReceiptIcon },
+        { key: "vouchers", href: go("vouchers"), label: t("common.label.vouchers"), icon: TicketIcon },
+        { key: "views", href: go("views"), label: t("common.label.views"), icon: EyeIcon },
+        { key: "gifts", href: go("gifts"), label: t("common.label.gifts"), icon: GiftIcon },
+        { key: "money", href: go("money"), label: t("common.label.cardPayments"), icon: CreditCardIcon },
         { key: "report", onClick: () => setReporting(true), label: t("customers.report"), icon: FlagIcon },
       ]}
       onClose={onClose}
@@ -56,8 +56,8 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
         <ReportGuest placeId={placeId} customer={c.customer} onBack={() => setReporting(false)} />
       ) : (
         <dl className="flex flex-col">
-          {CUSTOMER_COLUMNS.filter((col) => col.label !== "Last seen").map((col) => (
-            <Line key={col.label} label={col.label === "Credit" ? "Credit (you owe)" : col.label} value={col.text(c, timezone)} />
+          {CUSTOMER_COLUMNS.filter((col) => col.id !== "lastSeen").map((col) => (
+            <Line key={col.label} label={col.id === "credit" ? t("customers.label.creditYouOwe") : col.label} value={col.text(c, timezone)} />
           ))}
         </dl>
       )}
@@ -104,7 +104,7 @@ export function CustomersList({
   const total = knownTotal(page.count, page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
-      <TableHead title="Customers" total={total} />
+      <TableHead title={t("common.label.customers")} total={total} />
       {customer ? (
         <FilterBanner
           text={t("customers.showing", { guest: page.rows[0]?.guest ?? t("customers.oneGuest") })}

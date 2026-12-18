@@ -9,9 +9,10 @@ import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { VisitRows } from "@/components/place-manage/VisitRows";
 import { LiveRefresh } from "@/lib/realtime/live-page";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Visits" };
+export const metadata = { get title() { return word("common.label.visits"); } };
 
 // Visits (MESITA-4538): every bill, one list, each linked to the payments that
 // paid it. Rows, not a table (MESITA-4732); a

@@ -67,24 +67,24 @@ export function ReservationsPanel() {
 
   return (
     <>
-      <SettingsCard title="Reservations">
+      <SettingsCard title={t("general.label.reservations")}>
         <SettingsRow
-          label="Table requests"
+          label={t("general.label.tableRequests")}
           data-place-state="reservations"
-          action={<Switch on={on} pending={pending !== null} onClick={() => void save("switch", reservationsPatch(place))} label={`Reservations: ${on ? "on" : "off"}`} />}
+          action={<Switch on={on} pending={pending !== null} onClick={() => void save("switch", reservationsPatch(place))} label={t("general.label.reservations2", { state: on ? "on" : "off" })} />}
         >
           <p className="font-medium" aria-live="polite">
-            {pending === "switch" ? "Saving…" : on ? "On" : "Off"}
+            {pending === "switch" ? t("general.label.saving") : on ? t("general.label.on") : t("general.label.off")}
           </p>
           <p className="text-muted-foreground mt-0.5">{on ? t("general.reservationsAbout") : t("general.reservationsOffAbout")}</p>
         </SettingsRow>
         <SettingsRow
-          label="Booking phone"
+          label={t("general.label.bookingPhone")}
           data-place-state="reservation_target"
           action={
             editing ? null : (
               <button type="button" className={ROW_ACTION_CLASS} disabled={pending !== null} onClick={() => setEditing(true)}>
-                {number ? "Change" : "Add"}
+                {number ? t("general.label.change") : t("general.label.add")}
               </button>
             )
           }
@@ -103,13 +103,13 @@ export function ReservationsPanel() {
                   ref={(el) => el?.focus()}
                   inputMode="tel"
                   autoComplete="off"
-                  placeholder="New number, with country code"
-                  aria-label="Booking phone"
+                  placeholder={t("general.label.newNumberWithCountryCode")}
+                  aria-label={t("general.label.bookingPhone")}
                   // 16 px on a phone, so iOS does not zoom into the field.
                   className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-72 sm:text-sm")}
                 />
                 <button type="button" className={cn(ROW_ACTION_CLASS, "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business/90")} disabled={!draft.trim() || pending !== null} onClick={savePhone}>
-                  {pending === "phone" ? "Saving…" : "Save"}
+                  {pending === "phone" ? t("general.label.saving") : t("general.label.save")}
                 </button>
                 <button
                   type="button"
@@ -120,7 +120,7 @@ export function ReservationsPanel() {
                     setDraft("");
                   }}
                 >
-                  Cancel
+                  {t("common.label.cancel")}
                 </button>
               </div>
               {own ? (
@@ -130,13 +130,13 @@ export function ReservationsPanel() {
                   disabled={pending !== null}
                   onClick={() => void save("phone", { id: place.id, reservation_target: null })}
                 >
-                  Use Google&apos;s number{google ? ` (${google})` : ""}
+                  {t("general.label.useGooglesNumber")}{google ? ` (${google})` : ""}
                 </button>
               ) : null}
             </div>
           ) : (
             <>
-              <p className={cn("font-medium tabular-nums", !number && "text-muted-foreground")}>{number || "None"}</p>
+              <p className={cn("font-medium tabular-nums", !number && "text-muted-foreground")}>{number || t("general.label.none")}</p>
               <p className="text-muted-foreground mt-0.5">
                 {t("general.phoneAbout")} {own ? t("general.phoneOwn") : google ? t("general.phoneGoogle") : t("general.phoneNone")}
               </p>
@@ -144,8 +144,8 @@ export function ReservationsPanel() {
           )}
         </SettingsRow>
       </SettingsCard>
-      <SettingsCard title="Visibility">
-        <SettingsRow label="On Mesita" data-place-state="listed">
+      <SettingsCard title={t("general.label.visibility")}>
+        <SettingsRow label={t("general.label.onMesita")} data-place-state="listed">
           <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
         </SettingsRow>
       </SettingsCard>

@@ -8,6 +8,7 @@
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { word } from "@/i18n/word";
 
 /** The quiet outlined pill a row's action wears (Change, Invite editor). */
 export const ROW_ACTION_CLASS = cn(
@@ -88,5 +89,5 @@ export function SettingsRow({
 
 /** A value Mesita reads from elsewhere and the owner can't edit: whose it is. */
 export function FromNote({ whose = "Google" }: { whose?: "Google" | "Mesita" | "Foursquare" }) {
-  return <span className="text-muted-foreground text-[0.8125rem]">From {whose}</span>;
+  return <span className="text-muted-foreground text-[0.8125rem]">{word("profile.label.from")}{" "}{whose}</span>;
 }

@@ -36,6 +36,7 @@ import { AccountLines, Line, RowModal, useOpenRow } from "./RowModal";
 import { withAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
+import { word } from "@/i18n/word";
 
 const BANK = (size: number) => (
   <span className="bg-muted text-muted-foreground grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size }}>
@@ -66,10 +67,10 @@ function arrival(p: Payout, t: TFunction, lng: string): string | null {
  *  the status box at the right. A failed amount is struck in its modal. */
 const PAYOUT_COLUMNS: Column<Payout>[] = [
   // On a phone row both dates are the bank's grey line (phoneSub), not lines.
-  { label: "Started", phone: "hide", text: (p, tz, lng) => (p.created ? when(p.created, tz, lng) : "—") },
-  { label: "Arrives", phone: "hide", text: (p, _tz, lng) => (p.arrival_date ? day(p.arrival_date, "UTC", lng) : "—") },
-  { label: "Amount", numeric: true, text: (p) => money(p.amount_cents, p.currency) },
-  { label: "Status", text: (p) => payoutStatus(p.status), tone: (p) => PAYOUT_TONE[p.status] ?? "grey" },
+  { get label() { return word("payouts.label.started"); }, phone: "hide", text: (p, tz, lng) => (p.created ? when(p.created, tz, lng) : "—") },
+  { get label() { return word("payouts.label.arrives"); }, phone: "hide", text: (p, _tz, lng) => (p.arrival_date ? day(p.arrival_date, "UTC", lng) : "—") },
+  { get label() { return word("common.label.amount"); }, numeric: true, text: (p) => money(p.amount_cents, p.currency) },
+  { get label() { return word("common.label.status"); }, text: (p) => payoutStatus(p.status), tone: (p) => PAYOUT_TONE[p.status] ?? "grey" },
 ];
 
 /** The phone row's grey line (MESITA-6550): "Started 9 Dec · arrives 11 Dec",
@@ -99,8 +100,9 @@ function BankCell({ p, sub }: { p: Payout; sub?: string | null }) {
 
 /** The list's bones while Stripe answers: three rows in the payout row's shape. */
 function PayoutBones() {
+  const t = useT();
   return (
-    <ul className="divide-border divide-y" aria-busy="true" aria-label="Loading payouts">
+    <ul className="divide-border divide-y" aria-busy="true" aria-label={t("payouts.label.loadingPayouts")}>
       {[0, 1, 2].map((i) => (
         <li key={i} className={cn(ROW, "min-h-14 py-3")}>
           <span className="bg-muted size-8 animate-pulse rounded-full" />
@@ -140,7 +142,7 @@ function PayoutsNoAccount({ placeId }: { placeId: string }) {
           FOCUS_RING_CLASS,
         )}
       >
-        Commerce
+        {t("common.label.commerce")}
       </Link>
     </div>
   );
@@ -161,10 +163,10 @@ function PayoutModal({ p, timezone, onClose }: { p: Payout; timezone: string; on
       onClose={onClose}
     >
       <dl className="flex flex-col">
-        <Line label="Status" value={payoutStatus(p.status)} />
-        {p.created ? <Line label="Started" value={when(p.created, timezone, language)} /> : null}
-        {p.arrival_date ? <Line label={p.status === "paid" ? "Arrived" : "Arrives"} value={day(p.arrival_date, "UTC", language)} /> : null}
-        {p.failure_message ? <Line label="Why" value={p.failure_message} /> : null}
+        <Line label={t("common.label.status")} value={payoutStatus(p.status)} />
+        {p.created ? <Line label={t("payouts.label.started")} value={when(p.created, timezone, language)} /> : null}
+        {p.arrival_date ? <Line label={p.status === "paid" ? t("payouts.label.arrived") : t("payouts.label.arrives")} value={day(p.arrival_date, "UTC", language)} /> : null}
+        {p.failure_message ? <Line label={t("payouts.label.why")} value={p.failure_message} /> : null}
       </dl>
       <AccountLines account={p.account} />
     </RowModal>
@@ -214,9 +216,9 @@ export function Payouts({ placeId, timezone, period = null }: { placeId: string;
     <>
       {analytics ? <PayoutsAnalyticsCard a={analytics} /> : null}
       <MonitorCard>
-        <section className="flex min-w-0 flex-col" aria-label="Payouts">
+        <section className="flex min-w-0 flex-col" aria-label={t("payouts.label.payouts")}>
           <TableHead
-            title="Payouts"
+            title={t("payouts.label.payouts")}
             total={answer?.state === "ok" ? knownTotal(answer.analytics?.listed, rows.length, Boolean(answer.next)) : null}
           />
           {answer === null && !error ? <PayoutBones /> : null}

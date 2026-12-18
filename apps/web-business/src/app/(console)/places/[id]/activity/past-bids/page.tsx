@@ -8,9 +8,10 @@ import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { PastBidsPanel } from "./PastBidsPanel";
+import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Bids" };
+export const metadata = { get title() { return word("bids.label.bids"); } };
 
 // Activity › Bids (MESITA-6781): every bid sent here and what the accepted
 // ones brought in. Behind the `bids` flag, as the Bids page: off, a 404. The
