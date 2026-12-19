@@ -9,19 +9,21 @@ import { BOX_SLICES, Meta, same, Save, unsaved, useDiscoveryEditor } from "./Pip
 
 // Feeds ───────────────────────────────────────────────────────────────────
 // One table (MESITA-7432, Pato: "Build the table"): a row per list a guest
-// sees, the same ten numbers on every row, and every cell acts. It replaced
+// sees, the same eleven numbers on every row, and every cell acts. It replaced
 // the Lanes and Feeds cards. One Save sends the whole table.
+// The names are Pato's, in full (2026-12-18, MESITA-7448).
 const COLUMNS: readonly { key: FeedField; label: string }[] = [
-  { key: "halfKm", label: "Half distance (km)" },
-  { key: "distance", label: "Distance" },
-  { key: "timing", label: "Timing" },
-  { key: "google", label: "Google" },
-  { key: "foursquare", label: "Foursquare" },
-  { key: "commerce", label: "Commerce" },
-  { key: "premier", label: "Premier ×" },
-  { key: "premierEvery", label: "Premier every" },
-  { key: "temperature", label: "Temperature" },
-  { key: "batch", label: "Batch" },
+  { key: "halfKm", label: "Half Distance (km)" },
+  { key: "distance", label: "Distance Exponent" },
+  { key: "timing", label: "Timing Exponent" },
+  { key: "google", label: "Google Exponent" },
+  { key: "googleStars", label: "Google Stars Exponent" },
+  { key: "foursquare", label: "Foursquare Exponent" },
+  { key: "commerce", label: "Commerce Factor" },
+  { key: "premier", label: "Premier Factor" },
+  { key: "premierEvery", label: "Premier Every" },
+  { key: "temperature", label: "Mixing Temperature" },
+  { key: "batch", label: "Batch Size" },
 ];
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
@@ -86,7 +88,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
         <Meta>
-          0 turns a number off, and Premier × 1 is off too. Half distance counts only when Distance is above 0.
+          0 turns a number off, and a Premier Factor of 1 is off too. Half Distance counts only when Distance Exponent is above 0.
         </Meta>
       </div>
       <Save editor={editor} dirty={dirty} />

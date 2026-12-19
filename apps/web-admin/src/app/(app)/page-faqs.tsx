@@ -2,7 +2,7 @@ import type { Faq } from "@/components/admin-ui";
 
 // FAQs for the pages that are not Settings pages (MESITA-7374, Pato,
 // 2026-12-18: "all pages in admin must have FAQs"). The Settings pages keep
-// their own `faqs.tsx`. They are the page's footer (MESITA-7431); answers are
+// their own `faqs.tsx`. They are the page's last card (MESITA-7448); answers are
 // short and say what the page does, never how the code does it.
 
 const qa = (q: string, a: string): Faq => ({ q, a: <p>{a}</p> });
@@ -88,10 +88,10 @@ export const PAGE_FAQS = {
     qa("How far back does it go?", "The raw lines cover the last day. Older history is on Tickets."),
   ],
   tickets: [
-    qa("What is on this page?", "What happened at every place, one list at a time: views, likes, visits, vouchers, gifts, reservations and payouts. A place's own lists are on Activity in Mesita Business."),
+    qa("What is on this page?", "What happened at every place, one list at a time: views, likes, visits, reservations, vouchers, gifts and payouts. A place's own lists are on Activity in Mesita Business."),
     qa("What is a visit?", "A bill a guest paid through Mesita, or one that ended unpaid. A guest who only walked in is not here."),
     qa("Which reservations are here?", "Only the ones made through Mesita, with the calls the agent made. A table booked by phone or in another system is not visible to us."),
-    qa("Where do I fix a stuck payment or pay a refund?", "On Revisions › Issues."),
+    qa("Where do I fix a stuck payment or pay a refund?", "On the Issues page. It is off the menu: open admin.mesita.ai/issues."),
     qa("Where do payouts come from?", "Stripe, read live: the money it sends to each place's bank."),
   ],
   issues: [

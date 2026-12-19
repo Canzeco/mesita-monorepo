@@ -40,11 +40,11 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
 - Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
 - Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
-- Issues (`/issues`): two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
+- Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448). The page is still at its address, with two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
 
 **Activity**
 
-- Tickets (`/tickets`): what happened at every place, in seven tabs: Views, Likes, Visits, Vouchers, Gifts, Reservations, Payouts. [System and Activity](system-and-activity.md#tickets)
+- Tickets (`/tickets`): what happened at every place, in seven tabs: Views, Likes, Visits, Reservations, Vouchers, Gifts, Payouts. [System and Activity](system-and-activity.md#tickets)
 - Logs (`/logs`) left the menu for the moment (Pato, 2026-12-18, MESITA-7412). The page is still at its address.
 
 **Analysis**

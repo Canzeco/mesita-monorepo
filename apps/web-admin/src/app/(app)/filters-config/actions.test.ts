@@ -364,8 +364,8 @@ describe("the cards' slices", () => {
 describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
   const social = (b: Blob) => rec(b.social);
 
-  it("an Event half-life of 48 is read back as 48 after a reload, and the rest of `social` is unchanged", async () => {
-    const srv = server({ ...storedBlob(), social: { latestEvents: 80, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 } });
+  it("a Half Time of 48 is read back as 48 after a reload, and the rest of `social` is unchanged", async () => {
+    const srv = server({ ...storedBlob(), social: { feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 80 } });
     const live = coerceConfig(srv.stored);
     const r = await updateDiscoveryConfig(
       { ...editedEverywhere(live), social: { ...live.social, feedHalfLifeHours: 48 } },
@@ -373,13 +373,14 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
       srv.updatedAt,
     );
     expect(r.ok).toBe(true);
-    expect(social(srv.stored)).toEqual({ latestEvents: 80, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 48 });
+    expect(social(srv.stored)).toEqual({ feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 48, batch: 80 });
     const reloaded = await getDiscoveryConfig();
     expect(reloaded.ok && reloaded.config.social).toEqual({
-      latestEvents: 80,
+      feedRelevanceExp: 2,
       feedHalfKm: 10,
       feedDistanceExp: 3,
       feedHalfLifeHours: 48,
+      batch: 80,
     });
     // Nothing outside `social` moved.
     expect(coerceConfig(srv.stored).chat.prompt).toBe("live prompt");
@@ -387,10 +388,11 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
   });
 
   it.each([
-    [{ feedHalfLifeHours: 0 }, "Event half-life (h) must be a whole number from 1 to 8760"],
-    [{ feedHalfLifeHours: 24.5 }, "Event half-life (h) must be a whole number from 1 to 8760"],
-    [{ feedHalfKm: 101 }, "Half distance (km) must be from 0.1 to 100, at most 2 decimals"],
-    [{ feedDistanceExp: -1 }, "Distance exponent must be from 0 to 10, at most 1 decimal"],
+    [{ feedHalfLifeHours: 0 }, "Half Time (h) must be a whole number from 1 to 8760"],
+    [{ feedHalfLifeHours: 24.5 }, "Half Time (h) must be a whole number from 1 to 8760"],
+    [{ feedHalfKm: 101 }, "Half Distance (km) must be from 0.1 to 100, at most 2 decimals"],
+    [{ batch: 201 }, "Batch Size must be a whole number from 1 to 200"],
+    [{ feedDistanceExp: -1 }, "Distance Exponent must be from 0 to 10, at most 1 decimal"],
   ])("an out-of-range %o is refused before the save, with the range", async (patch, message) => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
@@ -415,13 +417,13 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
   it.each(Object.entries(BOX_SLICES).filter(([box]) => box !== "social"))(
     "the %s card leaves the Social numbers as stored",
     async (_box, slices) => {
-      const stored = { latestEvents: 80, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 };
+      const stored = { feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 80 };
       const srv = server({ ...storedBlob(), social: stored });
       const live = coerceConfig(srv.stored);
       await updateDiscoveryConfig(
         {
           ...editedEverywhere(live),
-          social: { ...live.social, latestEvents: 9, feedHalfKm: 9, feedDistanceExp: 9, feedHalfLifeHours: 99 },
+          social: { ...live.social, feedRelevanceExp: 9, feedHalfKm: 9, feedDistanceExp: 9, feedHalfLifeHours: 99, batch: 9 },
         },
         [...slices],
         srv.updatedAt,

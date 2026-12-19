@@ -14,7 +14,7 @@ import { SocialDiscoveryBox } from "./SocialDiscoveryBox";
 // MESITA-4694 (Pato: "make it cleaner … simpler"): a pinned jump row, the
 // page's "Config last saved" line, then four cards in this order:
 // Feeds, Map, Search bars, Social (the last card, MESITA-5693),
-// and the FAQs in the footer. Timing periods, read only, left (MESITA-7271): the
+// and the FAQs, the last card. Timing periods, read only, left (MESITA-7271): the
 // periods are fixed in code and the FAQ explains them.
 // Consumer Deep (Soon) and Premier Prices left the page (MESITA-3828); their
 // stored settings stay on the config blob.

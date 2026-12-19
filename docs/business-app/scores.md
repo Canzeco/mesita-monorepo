@@ -55,7 +55,7 @@ The score arrives only through Foursquare's Places API: Create and Deep Update m
 
 ### Premier boost
 
-What the paid plan does on Home: **Premier ×** of the Proximity row for a place with a plan (Admin › Discovery › Feeds, default 2), 1× with none. It counts only in Home's Premier slots, never in a regular spot, and the line says so ([The feed table › Premier slots](../discovery/lanes-and-feeds.md#premier-slots)). The plan comes from `places.premier_tier`; what the plans sell is [Premier](../premier/README.md).
+What the paid plan does on Home: **Premier Factor** of the Proximity row for a place with a plan (Admin › Discovery › Feeds, default 2), 1× with none. It counts only in Home's Premier slots, never in a regular spot, and the line says so ([The feed table › Premier slots](../discovery/lanes-and-feeds.md#premier-slots)). The plan comes from `places.premier_tier`; what the plans sell is [Premier](../premier/README.md).
 
 ### Distance
 

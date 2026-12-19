@@ -4,9 +4,9 @@ How an operator watches reservations, sets their policy, and tests the whole flo
 
 ## Admin › Tickets › Reservations
 
-`/tickets?tab=reservations` (`ReservationsTable.tsx` in `apps/web-admin/src/app/(app)/tickets/`; `/manage-reservations` forwards, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, at most 500 rows (`ROW_CAP`; the page says when more exist). Columns: when (the place's wall clock), place (opens it in the Business app), the name the table is under with the guest's member number and notes, party, status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden), reference, and when it was asked.
+`/tickets?tab=reservations` (`ReservationsTable.tsx` in `apps/web-admin/src/app/(app)/tickets/`; `/manage-reservations` forwards, reading `admin-reservations-list`, built by `_shared/admin/reservations-list.ts`): every reservation ticket in one read-only table, newest first, 500 a page (`ROW_CAP`), Load older for the rest, no search and no filter. Columns: place (opens it in the Business app), when it was asked, guest, the time booked (the place's wall clock), party and status (the catalog chip, plus a **Test** chip on test tickets, which are shown, never hidden).
 
-Under each ticket a fold lists its calls by kind: booking and notice. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
+**Open** shows the ticket's reference, member number and notes, then its calls by kind: booking and notice. Each shows its state and its own last note, then one row per call placed: when it started and ended (place time; UTC, labelled, when the place has no usable zone), how long it lasted, its result, the outcome and ElevenLabs' summary of the transcript. Nothing on this page changes a ticket.
 
 ## Admin › Settings › Reservations
 

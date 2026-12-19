@@ -260,20 +260,21 @@ Deno.test("the deck's param bags and numbers are not typed params", () => {
 
 // The tentative Social engine's box had no reader (MESITA-2144): its knobs
 // never survive a normalize. `social` is back since MESITA-4572 with
-// latestEvents (1–500, default 100) and since MESITA-6938 the feed's ranking.
+// the feed's ranking (MESITA-6938) and its page size (MESITA-7448).
 // The likes preview's three numbers are retired too (MESITA-7428).
-Deno.test("social keeps latestEvents and the feed's ranking; the retired engine's knobs drop", () => {
+Deno.test("social keeps the feed's ranking and batch; the retired engine's knobs drop", () => {
   const cfg = normalizeDiscoveryConfig({
     social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
   });
   assertEquals(cfg.social, {
-    latestEvents: 100,
+    feedRelevanceExp: 1,
     feedHalfKm: 10,
     feedDistanceExp: 3,
     feedHalfLifeHours: 24,
+    batch: 20,
   });
-  assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 0 } }).social.latestEvents, 1);
-  assertEquals(normalizeDiscoveryConfig({ social: { latestEvents: 30.4 } }).social.latestEvents, 30);
+  assertEquals(normalizeDiscoveryConfig({ social: { batch: 0 } }).social.batch, 1);
+  assertEquals(normalizeDiscoveryConfig({ social: { batch: 30.4 } }).social.batch, 30);
 });
 
 Deno.test("chat.prompt round-trips, truncates, and garbage becomes blank", () => {
@@ -436,10 +437,10 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
 
 // MESITA-7428: the likes preview is the three newest likes. Its three retired
 // numbers never survive a normalize.
-Deno.test("social: the retired likes numbers drop; latestEvents is untouched", () => {
+Deno.test("social: the retired likes numbers and latestEvents drop", () => {
   assertEquals(
     normalizeDiscoveryConfig({ social: { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    { latestEvents: 30, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24 },
+    { feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 20 },
   );
 });
 
@@ -456,6 +457,8 @@ Deno.test("social: a stored ranking number outside its bounds reads clamped, a n
 Deno.test("social: a save's ranking numbers are refused outside their bounds, and only when sent", () => {
   assertEquals(socialConfigError(undefined), null);
   assertEquals(socialConfigError({ latestEvents: 9999 }), null);
+  assertEquals(socialConfigError({ batch: 201 }), "social.batch must be an integer 1-200");
+  assertEquals(socialConfigError({ feedRelevanceExp: 11 }) !== null, true);
   assertEquals(socialConfigError({ feedHalfKm: 0.25, feedDistanceExp: 0, feedHalfLifeHours: 1 }), null);
   assertEquals(socialConfigError({ feedHalfLifeHours: 0 }), "social.feedHalfLifeHours must be an integer 1-8760");
   assertEquals(socialConfigError({ feedHalfLifeHours: 1.5 }), "social.feedHalfLifeHours must be an integer 1-8760");

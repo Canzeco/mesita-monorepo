@@ -1,44 +1,20 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { NumberField, SectionCard, SwitchRow } from "@/components/admin-ui";
+import { NumberField, SectionCard } from "@/components/admin-ui";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
-import {
-  NAME_ADMIN_TEXT_MAX,
-  NAME_IDLE_SEC_MAX,
-  NAME_IDLE_SEC_MIN,
-  NAME_LANE_COUNT_MAX,
-  type DiscoveryConfig,
-} from "./catalog";
-import { BOX_SLICES, Group, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { NAME_IDLE_SEC_MAX, NAME_IDLE_SEC_MIN, type DiscoveryConfig } from "./catalog";
+import { BOX_SLICES, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
-// 5 ─ Searchbars: one card, two bars (MESITA-4463, Pato: "merge all searchbars
-// into one box"). The guest's Search bar and the Business bar
-// (Business › Places) share one Save that writes both
-// Name slices and nothing else.
+// Search bars: one number, the guest bar's wait. The row caps, locations and
+// the empty Business search are obvious, so they are not offered (Pato,
+// 2026-12-18, MESITA-7448); the stored `name` values still apply, and a save
+// sends them back as loaded.
 
 export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.searchbars);
   const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
-  const name = (p: Partial<DiscoveryConfig["name"]>) => {
-    setOk(false);
-    setCfg((c) => ({ ...c, name: { ...c.name, ...p } }));
-  };
-  const deep = (p: Partial<DiscoveryConfig["name"]["deep"]>) => {
-    setOk(false);
-    setCfg((c) => ({ ...c, name: { ...c.name, deep: { ...c.name.deep, ...p } } }));
-  };
-  const admin = (p: Partial<DiscoveryConfig["name"]["admin"]>) => {
-    setOk(false);
-    setCfg((c) => ({ ...c, name: { ...c.name, admin: { ...c.name.admin, ...p } } }));
-  };
-  const a = cfg.name.admin;
-  const dirty =
-    !same(cfg.name.deep, saved.name.deep) ||
-    !same(cfg.name.admin, saved.name.admin) ||
-    cfg.name.locations !== saved.name.locations ||
-    cfg.name.idleSec !== saved.name.idleSec;
+  const dirty = cfg.name.idleSec !== saved.name.idleSec;
   return (
     <SectionCard
       id="s-name"
@@ -48,75 +24,20 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
-      <div className="flex flex-col gap-6">
-        <Group title="Guest Search bar">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberField
-              label="Wait before searching (s)"
-              value={cfg.name.idleSec}
-              min={NAME_IDLE_SEC_MIN}
-              max={NAME_IDLE_SEC_MAX}
-              decimals
-              disabled={off}
-              hint="Seconds without typing."
-              onChange={(idleSec) => name({ idleSec })}
-            />
-            <NumberField
-              label="Max Autocomplete rows"
-              value={cfg.name.deep.autoCount}
-              min={0}
-              max={NAME_LANE_COUNT_MAX}
-              disabled={off}
-              hint="0 turns Autocomplete off."
-              onChange={(autoCount) => deep({ autoCount })}
-            />
-            <NumberField
-              label="Max Text Search rows"
-              value={cfg.name.deep.googleCount}
-              min={0}
-              max={NAME_LANE_COUNT_MAX}
-              disabled={off}
-              hint="0 turns Text Search off."
-              onChange={(googleCount) => deep({ googleCount })}
-            />
-            <SwitchRow
-              label="Show Locations"
-              checked={cfg.name.locations}
-              pending={off}
-              hint="Cities and regions in the results."
-              onCheckedChange={(locations) => name({ locations })}
-            />
-          </div>
-        </Group>
-        <Group title="Business search">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberField
-              label="Max Autocomplete rows"
-              value={a.autoCount}
-              min={0}
-              max={NAME_LANE_COUNT_MAX}
-              disabled={off}
-              hint="0 turns Autocomplete off in Find."
-              onChange={(autoCount) => admin({ autoCount })}
-            />
-            <NumberField
-              label="Max Text Search rows"
-              value={a.textCount}
-              min={1}
-              max={NAME_ADMIN_TEXT_MAX}
-              disabled={off}
-              hint="At least 1: Find always runs Text Search."
-              onChange={(textCount) => admin({ textCount })}
-            />
-            <SwitchRow
-              label="Show results on an empty query"
-              checked={a.emptyQuery}
-              pending={off}
-              hint="On: Find opens on every Mesita place. Off: it waits for a query."
-              onCheckedChange={(emptyQuery) => admin({ emptyQuery })}
-            />
-          </div>
-        </Group>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <NumberField
+          label="Wait before searching (s)"
+          value={cfg.name.idleSec}
+          min={NAME_IDLE_SEC_MIN}
+          max={NAME_IDLE_SEC_MAX}
+          decimals
+          disabled={pending || loadBlocked}
+          hint="Seconds without typing, in the guest's bar."
+          onChange={(idleSec) => {
+            setOk(false);
+            setCfg((c) => ({ ...c, name: { ...c.name, idleSec } }));
+          }}
+        />
       </div>
       <Save editor={editor} dirty={dirty} />
     </SectionCard>

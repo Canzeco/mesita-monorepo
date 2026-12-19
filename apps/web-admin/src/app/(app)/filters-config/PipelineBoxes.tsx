@@ -5,7 +5,7 @@
 // of help per field, a status line and Save; anything longer is a question in
 // the page's FAQs (MESITA-7414). Four cards, in render order (page.tsx):
 //
-//   Feeds               one row of ten numbers per list → `params.feeds` (MESITA-7432)
+//   Feeds               one row of eleven numbers per list → `params.feeds` (MESITA-7432)
 //   Map                 pins, marks and reload timing → four `map` keys
 //   Search bars         the guest bar and the Business bar, one Save
 //   Social              Home › Social's length and order → `social`
@@ -18,8 +18,7 @@
 // scope also reads the config once for every card, shows the page's one
 // "Config last saved" line, and asks before an in-app link leaves unsaved
 // edits (MESITA-6000).
-// Labels follow Pato's table: Half distance, Distance, Timing, Google,
-// Foursquare, Commerce, Premier, Premier every, Temperature, Batch.
+// The feed table's labels are Pato's full names (FeedsBox.tsx, MESITA-7448).
 //
 // This file is what every card shares: the save scope, the editor, Save, the
 // small layout pieces. Each card is its own file (MESITA-7020): FeedsBox,

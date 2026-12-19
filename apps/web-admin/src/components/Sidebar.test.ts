@@ -30,7 +30,7 @@ describe.each(Object.entries(RAILS))("%s rail", (_name, rail) => {
 });
 
 // Pato, 2026-12-04 (MESITA-5706): Money issues is a card, not a page (on
-// Revisions › Issues since MESITA-7412); its old address redirects there.
+// /issues since MESITA-7412); its old address redirects there.
 describe("rail", () => {
   it("has no Money issues row or page", () => {
     const all = Object.values(RAILS).flat().map((i) => i.href);

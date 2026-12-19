@@ -11,7 +11,6 @@ import { DB_PARENT } from "@/app/(app)/manage-database/nav";
 import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
 import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
-import { ISSUES_PARENT } from "@/app/(app)/issues/nav";
 import { SALES_PARENT } from "@/app/(app)/sales/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
@@ -90,11 +89,12 @@ export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_BU
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
 // a balance limit or due to be stopped or closed, what guests and places report
-// (MESITA-7148), each with a badge, then what got stuck (MESITA-7412).
-export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT, ISSUES_PARENT];
+// (MESITA-7148), each with a badge. Issues left the rail (Pato, 2026-12-18,
+// MESITA-7448); stuck money and refunds are still worked at /issues.
+export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT];
 
-// Activity: one page, every place's views, likes, visits, vouchers, gifts,
-// reservations and payouts (Pato, 2026-12-18, MESITA-7412). Logs left the rail
+// Activity: one page, every place's views, likes, visits, reservations,
+// vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412). Logs left the rail
 // "for the moment"; its page stays at /logs.
 export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT];
 
@@ -224,8 +224,10 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
   const pathname = usePathname();
 
   // Width is the shell's call, so the rail fills its column. Only the groups
-  // scroll, so Account stays reachable on a short window; `-mx-1 px-1` keeps
-  // the rows' focus rings from clipping against the scroller.
+  // scroll, so Account stays reachable on a short window. The scrollbar is on
+  // the rail's left edge, thin and without a track (Pato, 2026-12-18,
+  // MESITA-7448): `rtl` puts it there, `-ml-3 pl-3` gives it the rail's own
+  // margin, so it never covers a row, and each group reads `ltr` again.
   return (
     <aside className="border-background/10 bg-foreground text-background pb-safe flex h-full w-full flex-col overflow-hidden border-r px-3 pt-5 scheme-dark lg:pb-3">
       <Link
@@ -238,9 +240,9 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
       </Link>
 
       <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col">
-        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-1 py-0.5">
+        <div dir="rtl" className="-mr-1 -ml-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-0.5 pr-1 pl-3 [scrollbar-color:color-mix(in_srgb,var(--background)_25%,transparent)_transparent] [scrollbar-width:thin]">
           {SIDEBAR_SECTIONS.map((section) => (
-            <div key={section.id} role="group" aria-label={section.label} className="flex flex-col gap-0.5">
+            <div key={section.id} role="group" dir="ltr" aria-label={section.label} className="flex flex-col gap-0.5">
               <p className="text-background/55 flex h-7 shrink-0 items-center px-3 text-xs font-semibold">
                 {section.label}
               </p>

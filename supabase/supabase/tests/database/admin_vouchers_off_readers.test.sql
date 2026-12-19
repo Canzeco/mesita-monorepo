@@ -38,14 +38,14 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 update public.place_settings set voucher_200 = true, prepayments = true
  where place_id in ('00000000-0000-4000-8000-000000564701', '00000000-0000-4000-8000-000000564702');
 
--- Both lanes with the Offers exponent p_offers_exp.
-create or replace function pg_temp.lanes(p_offers_exp double precision)
+-- Both lanes with the Commerce Factor p_factor.
+create or replace function pg_temp.lanes(p_factor double precision)
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
     p_lat => 25.670, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos'], p_require_active => false,
     p_config => jsonb_build_object(
-      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_offers_exp),
-      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_offers_exp),
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
       'premier1', 2,
       'premier2', 3))
 $$;
@@ -75,11 +75,11 @@ update public.place_settings set admin_vouchers_off = true
  where place_id = '00000000-0000-4000-8000-000000564701';
 
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'ids'), '21',
-  'Organic: the place Mesita switched off has no commerce points, reads (1 + 0)^1 = 1 against the other''s 2, and falls behind');
+  'Organic: the place Mesita switched off has no commerce points, reads 1 + 1 × 0 = 1 against the other''s 2, and falls behind');
 select is(pg_temp.digits(pg_temp.lanes(1) -> 'inorganic'), '21',
   'Inorganic: the same');
 select is(pg_temp.digits(pg_temp.lanes(0) -> 'ids'), '12',
-  'with the Offers exponent at 0 the switch moves nothing in the ranking');
+  'with the Commerce Factor at 0 the switch moves nothing in the ranking');
 select is(
   (select array[voucher_200, prepayments] from public.place_settings
     where place_id = '00000000-0000-4000-8000-000000564701'),

@@ -17,7 +17,7 @@
 // listing's phone with a code, or Mesita checks by hand. Before anything is
 // typed it shows preliminary results (MESITA-3147, as admin's Find opens):
 // Mesita places, most reviewed first, when Discovery's Admin & Business
-// Searchbar box has "Show results on an empty query" on.
+// discovery config has `name.admin.emptyQuery` on.
 //
 // MESITA-6642: restyled to the "Mesita Business — Add a place" canvas; no
 // card, the field is the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on Switch

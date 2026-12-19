@@ -199,7 +199,7 @@ export async function listCatalog(
     const adIds = readAdIds(body.adIds);
     const laneOf = readLaneOf(body.laneOf);
     if (ids === null || adIds === null || laneOf === null) {
-      return refuse("fill_invalid", "fill takes 1 to 100 place ids; adIds takes place ids; laneOf maps place ids to lanes", {
+      return refuse("fill_invalid", `fill takes 1 to ${CATALOG_PAGE_SIZE_MAX} place ids; adIds takes place ids; laneOf maps place ids to lanes`, {
         n: fill.length,
       });
     }
