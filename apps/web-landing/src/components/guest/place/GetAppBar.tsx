@@ -20,7 +20,7 @@ export function GetAppBar() {
       className="flex shrink-0 items-center gap-3 border-t border-[#ebebeb] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       data-get-app-bar
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[11px] bg-[var(--brand-pink-900)]">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[11px] bg-[#191116]">
         <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
       </span>
       <p className="flex min-w-0 flex-1 flex-col">

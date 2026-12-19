@@ -78,7 +78,7 @@ export function ReferralsPage() {
             <li key={k} className="flex items-center gap-3">
               <span
                 aria-hidden
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-extrabold text-[#940543] md:size-7 md:text-sm"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-extrabold text-[#191116] md:size-7 md:text-sm"
               >
                 {i + 1}
               </span>
@@ -90,7 +90,7 @@ export function ReferralsPage() {
         </ol>
         <Link
           href={routeHref("consumerApp")}
-          className="flex h-14 items-center justify-center rounded-full bg-[#940543] px-8 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
+          className="flex h-14 items-center justify-center rounded-full bg-[#ff5c97] px-8 text-base font-bold text-[#191116] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
         >
           {t("guest.referralsPage.get")}
         </Link>
