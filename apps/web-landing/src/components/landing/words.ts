@@ -26,26 +26,26 @@ export type LandingLang = "en" | "es";
 const GUEST_SOLUTIONS_ES: Solution[] = [
   {
     name: "Place Discovery",
-    body: "Decide a dónde salir. Mesita tiene un catálogo de cada restaurante, café y bar de la ciudad, armado con fuentes públicas y al día, así que un lugar está ahí aunque no se haya registrado. Mira lo que está cerca o es popular, filtra por el tipo de lugar que buscas, usa el mapa o busca por nombre. Cada lugar tiene el mismo perfil: fotos, horarios, precios, reseñas de toda la web y lo que otros invitados cerca están viendo y dando me gusta. Los lugares que pagan por aparecer más arriba siempre dicen Premier.",
+    body: "Decide a dónde salir. Mesita tiene un catálogo de cada restaurante, café y bar de la ciudad, armado con fuentes públicas y al día, así que un lugar está ahí aunque no se haya registrado. Mira lo que está cerca o es popular, filtra por el tipo de lugar que buscas, usa el mapa o busca por nombre. Cada lugar tiene el mismo perfil: fotos, horarios, precios, reseñas de toda la web y lo que otros comensales cerca están viendo y dando me gusta. Los lugares que pagan por aparecer más arriba siempre dicen Premier.",
   },
   {
     name: "Reservations Agent",
-    body: "Consigue mesa sin hacer la llamada. Da una fecha, una hora y cuántas personas, y el agente de voz de Mesita llama al lugar, pide la mesa y te avisa: confirmada, otras horas que ofreció el lugar o un no claro. Funciona con cualquier lugar que conteste el teléfono, así que el lugar no necesita software ni cuenta. Cada invitado tiene 10 solicitudes al mes gratis.",
+    body: "Consigue mesa sin hacer la llamada. Da una fecha, una hora y cuántas personas, y el agente de voz de Mesita llama al lugar, pide la mesa y te avisa: confirmada, otras horas que ofreció el lugar o un no claro. Funciona con cualquier lugar que conteste el teléfono, así que el lugar no necesita software ni cuenta. Cada comensal tiene 10 solicitudes al mes gratis.",
   },
   {
     name: "Créditos con Descuento",
-    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits, muy pronto: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start}, baja de forma constante hasta ${BID.floor} en ${BID.fall} minutos. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
+    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits, muy pronto: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start}, baja de forma constante hasta ${BID.floor} en ${BID.fall} minutos. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer comensal con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
   },
 ];
 
 const PLACE_SOLUTIONS_ES: Solution[] = [
   {
     name: "Place Discovery",
-    body: "Llena más mesas, con invitados nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, con la etiqueta Premier. Los invitados que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al invitado una razón para volver, o para mandar a un amigo con un regalo.",
+    body: "Llena más mesas, con comensales nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, con la etiqueta Premier. Los comensales que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al comensal una razón para volver, o para mandar a un amigo con un regalo.",
   },
   {
     name: "Prepaid Sales",
-    body: "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. El lugar elige qué vouchers vender, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
+    body: "Cobra antes de la comida. Los comensales, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos comensales regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. El lugar elige qué vouchers vender, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
   },
 ];
 
@@ -56,7 +56,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, con la etiqueta Premier: por ${usd("premier_pro_cents", "es-MX")} al año (${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
+    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, con la etiqueta Premier: por ${usd("premier_pro_cents", "es-MX")} al año (${usdMonthly("premier_pro_cents", "es-MX")} al mes, cobrado al año) aparece más arriba. Premier solo ordena; los comensales ven el lugar solo cuando coincide con lo que buscaron.`,
   },
   {
     name: "Reservations",
@@ -68,15 +68,15 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Credits",
-    body: "El crédito que los invitados tienen en el lugar. Guarda el acuerdo de crédito, el saldo pendiente y el límite de cuánto crédito puede emitir el lugar.",
+    body: "El crédito que los comensales tienen en el lugar. Guarda el acuerdo de crédito, el saldo pendiente y el límite de cuánto crédito puede emitir el lugar.",
   },
   {
     name: "Vouchers",
-    body: "Los productos que un invitado compra por adelantado, con las mismas tasas en todos los lugares, fijadas por Mesita. El lugar prende o apaga cada oferta.",
+    body: "Los productos que un comensal compra por adelantado, con las mismas tasas en todos los lugares, fijadas por Mesita. El lugar prende o apaga cada oferta.",
   },
   {
     name: "Checkout",
-    body: "Cerrar la cuenta de una visita, guiado por el mesero. El invitado muestra un QR; el mesero lo escanea para abrir la cuenta, escribe el monto y la manda, y el invitado la confirma en la app. Primero paga el crédito del invitado, y lo que falta se paga en el lugar, en efectivo o en su propia terminal.",
+    body: "Cerrar la cuenta de una visita, guiado por el mesero. El comensal muestra un QR; el mesero lo escanea para abrir la cuenta, escribe el monto y la manda, y el comensal la confirma en la app. Primero paga el crédito del comensal, y lo que falta se paga en el lugar, en efectivo o en su propia terminal.",
   },
   {
     name: "Customers",
@@ -194,7 +194,7 @@ type LandingWords = typeof EN;
 
 const ES: LandingWords = {
   nav: {
-    guests: "Invitados",
+    guests: "Comensales",
     restaurants: "Restaurantes",
     modules: "Módulos",
     offers: "Offers",
@@ -205,7 +205,7 @@ const ES: LandingWords = {
     badge: "Llegando a Monterrey",
     titleA: "La app para",
     titleB: "salir.",
-    lede: "Los invitados la usan para encontrar un lugar, reservar una mesa, ahorrar pagando por adelantado y regalar crédito a sus amigos. Los restaurantes la usan para que los descubran, hacer que los invitados regresen y cobrar antes de la comida.",
+    lede: "Los comensales la usan para encontrar un lugar, reservar una mesa, ahorrar pagando por adelantado y regalar crédito a sus amigos. Los restaurantes la usan para que los descubran, hacer que los comensales regresen y cobrar antes de la comida.",
     catalog:
       "Mesita lista los restaurantes, cafés y bares de la ciudad a partir de fuentes públicas, así que un lugar aparece antes de registrarse. Los restaurantes reclaman su perfil gratis y pueden pagar Premier para aparecer más arriba. Los lugares pagados siempre dicen Premier.",
     families: ["Restaurants", "Tacos", "Dinner"],
@@ -216,9 +216,9 @@ const ES: LandingWords = {
     highest: "Aparece más arriba",
   },
   guests: {
-    eyebrow: "Soluciones para invitados",
+    eyebrow: "Soluciones para comensales",
     title: "Encuentra un lugar, reserva una mesa, paga por adelantado, regala crédito.",
-    count: (n: string) => `${n} cosas que un invitado recibe de Mesita, todas en una app.`,
+    count: (n: string) => `${n} cosas que un comensal recibe de Mesita, todas en una app.`,
   },
   places: {
     eyebrow: "Soluciones para restaurantes",
@@ -245,11 +245,11 @@ const ES: LandingWords = {
     rules: [
       {
         title: "Úsalo ya, el bono en 3 horas.",
-        body: "El invitado puede usar lo que pagó de inmediato; el bono llega 3 horas después. Una comida dura menos que eso, así que el bono siempre paga una visita de regreso.",
+        body: "El comensal puede usar lo que pagó de inmediato; el bono llega 3 horas después. Una comida dura menos que eso, así que el bono siempre paga una visita de regreso.",
       },
       {
         title: "Todo el crédito funciona igual.",
-        body: "Solo se usa en ese lugar, nunca caduca y se puede enviar a otro invitado. Las transferencias son gratis.",
+        body: "Solo se usa en ese lugar, nunca caduca y se puede enviar a otro comensal. Las transferencias son gratis.",
       },
       {
         title: "El lugar cobra cuando se vende el voucher.",
@@ -274,7 +274,7 @@ const ES: LandingWords = {
         ],
       },
       {
-        who: "Para invitados",
+        who: "Para comensales",
         plans: [
           { name: "Free", price: "US$0", what: "10 solicitudes de reservación al mes." },
         ],

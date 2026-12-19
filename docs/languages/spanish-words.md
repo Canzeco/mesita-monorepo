@@ -13,7 +13,7 @@ Mesita's Spanish is Mexican (`es-MX`) and informal. Every Spanish phone, whateve
 | Idea (English) | Spanish in the catalogs | Notes |
 |---|---|---|
 | place | lugar, lugares | The word for a restaurant or bar everywhere; "restaurante" only where a legal line means the business ("Pídela directamente al restaurante"). |
-| guest (as others see them) | invitado, invitados; persona | Guest app: "Otros invitados pueden ver tu foto"; a limit per guest is "Solo uno por persona". |
+| guest | comensal, comensales (who eats at a place); usuario, usuarios (another person in the app); persona | Never "invitado": that is someone invited to a party (Pato, MESITA-7462); it stays only for a real invitation ("Ese correo ya está invitado"). "Los comensales cercanos ven tu lugar"; "Otros usuarios pueden ver tu foto"; a limit per guest is "Solo uno por persona". |
 | customer (a place's guest, in Business) | cliente, clientes | The Business Console's Customers page: "{{n}} clientes". |
 | owner | dueño | Business Console. |
 | table | mesa | Reservations: "Confirmó tu mesa". |

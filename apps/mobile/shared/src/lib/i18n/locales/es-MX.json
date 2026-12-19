@@ -1172,7 +1172,7 @@
       "ask": {
         "0": "Copiamos la foto de perfil pública de @{{handle}} y la hacemos tu foto de Mesita.",
         "1": "Reemplaza la foto que tienes ahora. Puedes cambiarla cuando quieras en Me › Profile.",
-        "2": "Otros invitados pueden ver tu foto.",
+        "2": "Otros usuarios pueden ver tu foto.",
         "3": "Puedes hacerlo una vez por hora."
       },
       "askTitle": "¿Usar tu foto de Instagram?",
@@ -1384,9 +1384,9 @@
       "helpSub": "Reporta un problema o haz una pregunta"
     },
     "privacy": {
-      "minor": "Los perfiles de invitados menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
+      "minor": "Los perfiles de usuarios menores de 18 siempre son privados y no ven Social. Esto no se puede cambiar.",
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve y para ver Social.",
-      "private": "Otros invitados nunca te ven a ti ni tu actividad, y tú no ves la suya.",
+      "private": "Otros usuarios nunca te ven a ti ni tu actividad, y tú no ves la suya.",
       "public": "Tu actividad aparece con tu nombre, edad y sexo. Sin foto ni Instagram."
     },
     "notifications": {
