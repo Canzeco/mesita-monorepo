@@ -17,8 +17,7 @@
 -- Rollback: re-create place_member_leave (20270126095200), place_verification_approve (20261103210000, on
 --           place_members), place_code_spend_and_approve (20270126095600) and
 --           place_verification_decide (20270201150000); take
---           "or internal.place_closing(c.place_id)" back out of the three
---           functions patched below; drop the functions, the columns and the
+--           what the second patch below adds back out of its five functions; drop the functions, the columns and the
 --           table.
 
 -- ── Asking to join ─────────────────────────────────────────────────────────
@@ -333,6 +332,8 @@ begin
   if v_to is null or v_to = o.owner_id or not exists (
     select 1 from public.place_members
      where consumer_id = v_to and place_id = any (v_places) and revoked_at is null and expires_at > now()
+       -- Off the team and back since the offer: it was for the old seat.
+       and (p_action <> 'accept' or created_at <= o.handover_at)
   ) then
     return jsonb_build_object('ok', false, 'code', 'not_member');
   end if;
@@ -399,26 +400,59 @@ revoke all on function internal.place_closing(uuid) from public, anon, authentic
 comment on function internal.place_closing(uuid) is
   'MESITA-7447: the owner is taking this place out of their organization, so it sells no new credit. Read where a missing signature is.';
 
+-- Closing is asked on its own, beside the signature: a place whose balance
+-- limit staff granted may sell with no contract row at all.
 do $patch$
 declare
-  f regprocedure;
+  r record;
   v_def text;
-  v_old constant text := '(not c.owner_current or internal.commerce_guarantor_missing(c.id))';
 begin
-  foreach f in array array[
-    'public.wallet_open_purchase(jsonb, jsonb, bigint)'::regprocedure,
-    'public.place_credit_room_batch(uuid[], boolean)'::regprocedure,
-    'public.places_awaiting_signature(uuid[])'::regprocedure
-  ] loop
-    v_def := pg_get_functiondef(f);
-    if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
-      raise exception 'MESITA-7447: % no longer reads the known way', f;
+  for r in
+    select * from (values
+      ('public.wallet_open_purchase(jsonb, jsonb, bigint)'::regprocedure,
+       E'  if exists (select 1 from public.loyalty_cards_contracts c\n              where c.commerce_account_id = v_account',
+       E'  if internal.place_closing(v_place) or exists (select 1 from public.loyalty_cards_contracts c\n              where c.commerce_account_id = v_account'),
+      ('public.place_credit_room_batch(uuid[], boolean)'::regprocedure,
+       'case when exists (select 1 from public.loyalty_cards_contracts c',
+       'case when internal.place_closing(p.id) or exists (select 1 from public.loyalty_cards_contracts c'),
+      ('public.places_awaiting_signature(uuid[])'::regprocedure,
+       '(not c.owner_current or internal.commerce_guarantor_missing(c.id));',
+       E'(not c.owner_current or internal.commerce_guarantor_missing(c.id))\n  union\n  select op.place_id from public.organization_places op\n   where op.place_id = any(coalesce(p_place_ids, ''{}''::uuid[])) and op.closing_at is not null;'),
+      -- One order for the place locks, the one organization_lock takes.
+      ('public.place_invite_accept(text, uuid)'::regprocedure,
+       E'       and p.status is distinct from ''archived''\n  loop\n',
+       E'       and p.status is distinct from ''archived''\n     order by i.place_id\n  loop\n'),
+      -- An offer ends with the seat of the person it was made to.
+      ('public.organization_member_set(uuid, uuid, text, text)'::regprocedure,
+       E'  perform internal.organization_seats_write(p_organization_id, p_consumer_id, p_role, p_by);\n',
+       E'  perform internal.organization_seats_write(p_organization_id, p_consumer_id, p_role, p_by);\n  if p_role is null then\n    update public.organizations set handover_to = null, handover_at = null, updated_at = now()\n     where id = p_organization_id and handover_to = p_consumer_id;\n  end if;\n')
+    ) as t (f, v_old, v_new)
+  loop
+    v_def := pg_get_functiondef(r.f);
+    if (length(v_def) - length(replace(v_def, r.v_old, ''))) <> length(r.v_old) then
+      raise exception 'MESITA-7447: % no longer reads the known way', r.f;
     end if;
-    execute replace(v_def, v_old,
-      '(not c.owner_current or internal.commerce_guarantor_missing(c.id) or internal.place_closing(c.place_id))');
+    execute replace(v_def, r.v_old, r.v_new);
   end loop;
 end
 $patch$;
+
+-- The person was offered the places there were: one more ends the offer.
+create or replace function internal.organization_places_end_offer()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'pg_catalog', 'public', 'pg_temp'
+as $function$
+begin
+  update public.organizations set handover_to = null, handover_at = null, updated_at = now()
+   where id = new.organization_id and handover_to is not null;
+  return null;
+end;
+$function$;
+revoke all on function internal.organization_places_end_offer() from public, anon, authenticated;
+create trigger organization_places_end_offer after insert on public.organization_places
+  for each row execute function internal.organization_places_end_offer();
 
 -- close: out at once when guests hold no credit and no money is moving there;
 -- else the place starts Closing and sells no new credit, and the same call
@@ -436,6 +470,7 @@ declare
   v_places uuid[];
   v_state jsonb;
   v_owed bigint;
+  v_currency text;
   r record;
 begin
   if p_action is null or p_action not in ('close', 'cancel') or p_livemode is null then
@@ -476,10 +511,22 @@ begin
   v_state := public.commerce_account_state(p_place_id, p_livemode);
   v_owed := case when coalesce(v_state ->> 'status', 'settled') = 'settled' then 0
                  else coalesce((v_state ->> 'owed_cents')::bigint, 0) end;
+  v_currency := v_state ->> 'currency';
+  -- The state reads the place's currency of today. Credit sold in another one
+  -- is owed just the same (commerce_account_terminate: other_currency).
+  if v_owed = 0 then
+    select e.currency, sum(e.amount_cents) into v_currency, v_owed
+      from public.wallet_entries e
+     where e.commerce_account_id = internal.commerce_account_open_id(p_place_id) and e.livemode = p_livemode
+     group by e.currency having sum(e.amount_cents) > 0
+     order by e.currency limit 1;
+    v_owed := coalesce(v_owed, 0);
+    v_currency := coalesce(v_currency, v_state ->> 'currency');
+  end if;
   if v_owed > 0 or v_state ->> 'in_flight' is not null
      or v_state ->> 'status' in ('payment_due', 'in_collection', 'clearing') then
     update public.organization_places set closing_at = coalesce(closing_at, now()) where place_id = p_place_id;
-    return jsonb_build_object('ok', true, 'code', 'closing', 'owed_cents', v_owed, 'currency', v_state ->> 'currency');
+    return jsonb_build_object('ok', true, 'code', 'closing', 'owed_cents', v_owed, 'currency', v_currency);
   end if;
 
   update public.place_invites set revoked_at = now()

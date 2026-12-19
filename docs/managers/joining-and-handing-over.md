@@ -15,7 +15,7 @@ A place in no organization works the same; accepting then needs its owner to nam
 
 ## Handing it over
 
-The whole organization or nothing. **Make owner** on a member's row asks once and says how many places will pause; `business-organization-handover` with `offer` stores it. Nothing else changes: the owner is still the owner and can `cancel`. The member reads the offer in an email and on the Organization page, whose row in the menu wears an Offer box, and may `accept` or `decline`. An offer ends after 30 days.
+The whole organization or nothing. **Make owner** on a member's row asks once and says how many places will pause; `business-organization-handover` with `offer` stores it. Nothing else changes: the owner is still the owner and can `cancel`. The member reads the offer in an email and on the Organization page, whose row in the menu wears an Offer box, and may `accept` or `decline`. An offer ends after 30 days, when the person is taken off the team, or when one more place joins the organization: the owner offers it again.
 
 Accepting makes them the owner at every place in one transaction (`organization_handover`), and the old owner stays as an editor. Every open invite stays. Each place whose Commerce is open stops selling credit until the new owner confirms Stripe and signs ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); guests keep spending what they hold.
 

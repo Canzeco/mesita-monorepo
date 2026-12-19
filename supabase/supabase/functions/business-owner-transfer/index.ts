@@ -1,13 +1,15 @@
 // Supabase Edge Function — business-owner-transfer
 //
-// MESITA-3120. The owner (or Mesita staff) makes one of the place's live
+// MESITA-3120. Mesita staff make one of the place's live
 // editors or viewers (MESITA-6944) its owner; the old owner stays on as an
 // editor. One owner per place
 // holds throughout (place_transfer_owner, under the place lock).
 //
 // Body: { place_id: uuid, manager_id: uuid }
 // Response: { ok: true }   400 a bad place_id or manager_id · 409 not_an_editor
-//   (not a live member of this place's team) · 403 owner_only · 404 not_found
+//   (not a live member of this place's team) · 403 owner_only, or staff_only for
+//   an owner: they hand over the whole organization, and the other person
+//   accepts (business-organization-handover, MESITA-7447) · 404 not_found
 //   (no access to the place) · 500 the transfer failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -31,6 +33,9 @@ serveJson("business-owner-transfer", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
+  if (access.role !== "superadmin") {
+    return json({ ok: false, code: "staff_only", error: "Hand over the whole organization on the Mesita Business website" }, 403);
+  }
 
   const { data, error } = await admin.rpc("place_transfer_owner", { p_place_id: placeId, p_to_manager_id: managerId });
   if (error) return json({ ok: false, error: error.message }, 500);

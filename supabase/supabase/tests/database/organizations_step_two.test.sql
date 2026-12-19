@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(32);
+select plan(39);
 
 -- Ana (a) owns places 1 and 2 in one organization; Beto (b) edits both; Caro
 -- (c) proves place 1 too; Dani (d) is a stranger.
@@ -14,7 +14,7 @@ insert into auth.users (id) select ('00000000-0000-4000-8000-0000000' || x || '7
 insert into public.consumers (id) select ('00000000-0000-4000-8000-0000000' || x || '7447')::uuid from unnest(array['a', 'b', 'c', 'd']) x;
 insert into public.places (id, slug, status, content_status, currency, name)
 select ('00000000-0000-4000-8000-00000001747' || n)::uuid, 'mesita-7447-' || n, 'active', 'generating', 'MXN', 'Probe ' || n
-  from generate_series(1, 2) n;
+  from generate_series(1, 3) n;
 
 create function pg_temp.who(x text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-0000000' || x || '7447')::uuid $$;
 create function pg_temp.place(n int) returns uuid language sql as $$ select ('00000000-0000-4000-8000-00000001747' || n)::uuid $$;
@@ -71,9 +71,23 @@ select is(pg_temp.hand('offer', 'a', 'd'), 'not_member', 'only to someone on the
 select is(pg_temp.hand('offer', 'a', 'b'), 'ok', 'the owner offers it to a member');
 select is(pg_temp.seats('a'), '1:owner 2:owner', 'nothing changes until they accept');
 select is(pg_temp.hand('accept', 'c'), 'no_offer', 'nobody else can accept');
-select pg_temp.hand('cancel', 'a');
+do $$ begin perform pg_temp.hand('cancel', 'a'); end $$;
 select is(pg_temp.hand('accept', 'b'), 'no_offer', 'a cancelled offer is gone');
-select pg_temp.hand('offer', 'a', 'b');
+do $$ begin perform pg_temp.hand('offer', 'a', 'c'); end $$;
+select public.organization_member_set(pg_temp.org(), pg_temp.who('c'), null, 'test');
+select ok((select handover_to is null from public.organizations where id = pg_temp.org()), 'taking the person off the team ends their offer');
+insert into public.place_members (place_id, consumer_id, method, expires_at, role)
+select pg_temp.place(n), pg_temp.who('c'), 'invite', 'infinity', 'viewer' from generate_series(1, 2) n;
+update public.organizations set handover_to = pg_temp.who('c'), handover_at = now() - interval '1 day' where id = pg_temp.org();
+select is(pg_temp.hand('accept', 'c'), 'not_member', 'an offer older than the seat is not accepted');
+do $$ begin perform pg_temp.hand('offer', 'a', 'b'); end $$;
+select pg_temp.prove('a', 3);
+select public.organization_save(pg_temp.who('a'), pg_temp.org(), 'Probe group', array[pg_temp.place(3)],
+  jsonb_build_array(jsonb_build_object('consumer_id', pg_temp.who('b'), 'role', 'editor'),
+                    jsonb_build_object('consumer_id', pg_temp.who('c'), 'role', 'viewer')), 'test');
+select is(pg_temp.hand('accept', 'b'), 'no_offer', 'one more place ends the offer');
+select public.organization_place_close(pg_temp.org(), pg_temp.place(3), pg_temp.who('a'), 'close', false, 'test');
+do $$ begin perform pg_temp.hand('offer', 'a', 'b'); end $$;
 select is(pg_temp.hand('accept', 'b'), 'ok', 'they accept');
 select is(pg_temp.seats('a') || ' / ' || pg_temp.seats('b'), '1:editor 2:editor / 1:owner 2:owner', 'every owner seat moves and the old owner stays as an editor');
 select is((select count(*)::int from public.organization_places where organization_id = pg_temp.org()), 2, 'and every place stays in the organization');
@@ -92,6 +106,12 @@ select is(
   '{"code": "closing", "owed_cents": 22000, "currency": "mxn"}'::jsonb,
   'a place whose guests hold credit starts closing and keeps its team'
 );
+select ok(not exists (select 1 from public.loyalty_cards_contracts where place_id = pg_temp.place(1)), 'with no Commerce signature on file');
+select is((select limit_cents from public.place_credit_room_batch(array[pg_temp.place(1)], false)), 0::bigint, 'it still has no room to sell');
+select is((select count(*)::int from public.places_awaiting_signature(array[pg_temp.place(1)])), 1, 'and it is listed as not selling');
+update public.places set currency = 'USD' where id = pg_temp.place(1);
+select is(public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('b'), 'close', false, 'test') ->> 'code', 'closing', 'credit sold in another currency keeps it too');
+update public.places set currency = 'MXN' where id = pg_temp.place(1);
 select ok(internal.place_closing(pg_temp.place(1)) and pg_temp.seats('b') = '1:owner 2:owner', 'it is still theirs while it closes');
 select is(public.place_member_leave(pg_temp.place(1), pg_temp.who('b')), 'take_out', 'the owner cannot walk away from it instead');
 select public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('b'), 'cancel', false, 'test');
