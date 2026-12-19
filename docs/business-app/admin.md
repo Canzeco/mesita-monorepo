@@ -54,7 +54,7 @@ The five staff writes, one button each, under "What Mesita runs on this place." 
 - **Enrich**: the whole Enricher run, `business-place-enrich`: links, reviews, photos and the presentation; it replaces what it finds. Confirmed first. See [Enrichment](../enrichment/README.md).
 - **Fast Update**: Google's facts, `business-place-google-update`: the name, hours, address, links, stars and review count, and Google's business status. It never touches the photos or Mesita's own description and categories, and it keeps pinned fields. Each run also records the review count the Scores card's recent popularity is measured from. See [Fast Update](../updation/fast-update.md).
 - **Deep Update**: `admin-place-reviews-reload`: Google stars, up to 100 Google reviews (through Apify), Instagram and Facebook followers, the Foursquare details and score, and the Rush table. See [Deep Update](../updation/deep-update.md).
-- **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Disable is confirmed, hides the place at once and deletes nothing.
+- **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Disable is confirmed, hides the place at once and deletes nothing.
 
 Fast and Deep Update also run by themselves every N views, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
 

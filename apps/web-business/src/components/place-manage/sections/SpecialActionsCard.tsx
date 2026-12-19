@@ -14,8 +14,12 @@
 //                   Instagram and Facebook followers
 //                   (admin-place-reviews-reload, source "sync"); also
 //                   every N views, far less often
-//   Enable/Disable  guest visibility, places.state (business-place-listed-set);
-//                   Disable is confirmed
+//   Enable          guests see the place, places.state (business-place-listed-set)
+//   Disable         guests do not; confirmed first
+//
+// Enable and Disable are two actions, never one toggle (Pato, MESITA-7464):
+// a row and a button each, neither greyed out by the place's state. The
+// server writes nothing when the place is already there.
 //
 // No Upgrade row: Mesita gives no Premier (MESITA-3938, Pato: "They do need
 // to pay"). Premier comes from the place's plan or a guest's bought Upgrade.
@@ -81,7 +85,6 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   // until the card remounts, whatever the refreshed place says (MESITA-6030).
   const [enrichStarted, setEnrichStarted] = useState(false);
 
-  const listed = listedFromState(place.state);
   const rebuilding =
     enrichStarted ||
     isRebuilding({ content_state: typeof place.content_state === "string" ? place.content_state : null, last_enriched_at: null });
@@ -121,6 +124,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
 
   function setListed(next: boolean) {
     const key: Key = next ? "enable" : "disable";
+    const already = listedFromState(place.state) === next;
     setBusy(key);
     setNote(null);
     void attempt(setPlaceListed(place.id, next)).then((r) => {
@@ -128,7 +132,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
       setConfirmDisable(false);
       if (!r.ok) return setNote({ key, ok: false, text: r.error });
       setPlace((prev) => ({ ...prev, ...r.data }));
-      setNote({ key, ok: true, text: next ? "Enabled. Guests can find it again." : "Disabled. Guests no longer see it." });
+      setNote({ key, ok: true, text: already ? `Already ${next ? "enabled" : "disabled"}.` : next ? "Enabled. Guests can find it again." : "Disabled. Guests no longer see it." });
     });
   }
 
@@ -173,21 +177,13 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
             {label("reviews", "Deep Update", "Updating…")}
           </button>
         </Row>
-        <Row
-          name="Enable · Disable"
-          detail={
-            listed === "unknown"
-              ? "Couldn't read whether guests can see this place."
-              : listed
-                ? "Enabled: guests find it everywhere. Disable hides it at once; nothing is deleted."
-                : "Disabled: no guest surface shows it. Enable brings it back."
-          }
-          note={noteFor("enable") ?? noteFor("disable")}
-        >
-          <button type="button" disabled={busy !== null || listed !== false} onClick={() => setListed(true)} className={QUIET}>
+        <Row name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>
+          <button type="button" disabled={busy !== null} onClick={() => setListed(true)} className={QUIET}>
             {label("enable", "Enable", "Enabling…")}
           </button>
-          <button type="button" disabled={busy !== null || listed !== true} onClick={() => setConfirmDisable(true)} className={QUIET}>
+        </Row>
+        <Row name="Disable" detail="Hides the place from guests at once. Nothing is deleted." note={noteFor("disable")}>
+          <button type="button" disabled={busy !== null} onClick={() => setConfirmDisable(true)} className={QUIET}>
             {label("disable", "Disable", "Disabling…")}
           </button>
         </Row>
