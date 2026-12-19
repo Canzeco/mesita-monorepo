@@ -14,6 +14,21 @@
       "qr": "Código QR a mesita.ai/consumer-app",
       "scan": "Escanéalo con tu teléfono."
     },
+    "contact": {
+      "title": "Escríbele a Mesita",
+      "line": "Respondemos por correo.",
+      "name": "Tu nombre",
+      "email": "Tu correo",
+      "message": "Tu mensaje",
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "sent": "Mensaje enviado",
+      "sentLine": "Gracias. Te respondemos a {{email}}.",
+      "badEmail": "Escribe un correo al que podamos responder.",
+      "empty": "Primero escribe tu mensaje.",
+      "limit": "Demasiados mensajes por ahora. Intenta más tarde.",
+      "failed": "No pudimos enviar tu mensaje. Intenta de nuevo."
+    },
     "guarantor": {
       "asksBy": "{{name}} te pide firmar por {{place}}",
       "asks": "{{place}} te pide firmar",

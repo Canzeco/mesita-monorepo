@@ -1,6 +1,6 @@
 # System and Activity
 
-Database is the last row of Objects; Activity is where operators watch what happened (Tickets); Issues, off the rail, is what needs a person; Analysis is what sold, what things cost and whether the vendors answer (Sales, Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
+Database is the last row of Objects; Activity is where operators watch what happened (Tickets) and what sold (Sales); Issues, off the rail, is what needs a person; Analysis is what things cost and whether the vendors answer (Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
 
 ## Database
 
@@ -39,18 +39,18 @@ Statuses are the [ticket catalog's](../tickets/the-catalog.md); a payout's is St
 
 ## Issues
 
-**Issues** (`/issues`) is what only a person can put right. It left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address. These cards sat on Tickets and Logs until MESITA-7412. The **To fix** tab holds, in order:
+**Issues** (`/issues`) is what only a person can put right. It left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address. These cards sat on Tickets and Logs until MESITA-7412. It holds, in order:
 
 - **Voucher disputes**, an alert that shows only when there is one.
 - **Money issues** (`MoneyIssuesCard.tsx`, `/issues#money-issues`; `/money-issues` redirects here): the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
 - **Reservations that need attention**: tickets that failed in a way that will not fix itself (a notice never delivered, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
 - **Google IDs to look at**: places guests see whose Google Place ID Google changed and Mesita could not settle by itself, newest first, at most 100 (`admin-place-google-ids-list`). Each opens on the place's Admin tab, whose [Google ID card](../business-app/admin.md#google-id) sets the right one. Nothing to look at, no card; a failed read is shown.
 
-The **Refunds** tab (`/issues?tab=refunds`) pays the guests of a restaurant whose Commerce account ended; see [Payouts](payouts.md).
+Refunds are their own page, [Revisions › Refunds](payouts.md).
 
 ## Sales
 
-**Sales** (`/sales`, Analysis) is Mesita's view of the money: **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. It was a tab of Tickets until MESITA-7412.
+**Sales** (`/sales`, Activity since MESITA-7449) is Mesita's view of the money: **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. It was a tab of Tickets until MESITA-7412.
 
 ## Logs
 

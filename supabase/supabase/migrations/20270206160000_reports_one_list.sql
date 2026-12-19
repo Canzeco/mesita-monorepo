@@ -1,11 +1,11 @@
 -- MESITA-7449 (Pato, 2026-12-18: "there is no open or resolved"): Admin ›
 -- Reports is one list, so admin_reports answers every report when no status is
--- asked for. The body is main's own (20270202210000); only the status test and
+-- asked for. The body is main's own (20270206140000); only the status test and
 -- its default changed. resolved_at stays: Closures still answers a place's
 -- closed reports with it.
 
 create or replace function public.admin_reports(p_category text default null, p_status text default null,
-                                     p_before jsonb default null, p_limit integer default 50)
+                                                p_before jsonb default null, p_limit integer default 50)
  returns jsonb
  language sql
  stable security definer
@@ -36,6 +36,8 @@ as $function$
         'id', f.id, 'category', f.category, 'status', case when f.resolved_at is null then 'open' else 'resolved' end,
         'created_at', f.created_at, 'reason', f.reason, 'note', f.note,
         'sender', f.sender, 'guest', g.person, 'member_email', mu.email,
+        'contact', case when f.contact_email is null then null
+                        else jsonb_build_object('name', f.contact_name, 'email', f.contact_email) end,
         'place', case when p.id is null then null else jsonb_build_object('id', p.id, 'name', p.name) end,
         'reported', rp.person, 'ticket_type', f.ticket_type, 'ticket_id', f.ticket_id,
         'resolved_at', f.resolved_at, 'resolved_by_email', ru.email,

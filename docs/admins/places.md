@@ -36,8 +36,6 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 - Rebuild sends lists longer than 50 in chunks of 50, all at once; Render queues them. A place the function skips (it has an owner, or a run already holds it) reads **skipped**, never failed. A chunk refused whole with 409 `blocked` (`owned` or `enriching`) reads skipped for every place in it.
 - Settings › Places › Creation links to `/manage-multiple`; `?find=` is no longer read.
 
-**Re-pick families.** The button in the page's header re-runs the family prompt on every place, five at a time, through `admin-families-repick`. A dry run first says what a run would touch. The run walks the catalogue by cursor, retries a failed batch once, can resume after a reload, and writes through an RPC that keeps an undo row per place. Its progress shows in a card above the list. Families are explained in [Families](../families/README.md).
-
 ## Places
 
 **Places** (`/manage-single`, Objects) is every place Mesita holds, by name, in the Objects table (Pato, 2026-12-18, MESITA-7416): Place · State · Address · Views · Likes. The name opens the place in Mesita Business, on its Admin tab.

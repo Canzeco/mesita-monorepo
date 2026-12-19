@@ -5,7 +5,7 @@
 
 import { efInvoke } from "@/lib/supabase-ef";
 
-export type ReportCategory = "place_closed" | "place_problem" | "credits_not_accepted" | "person_reported" | "guest_reported_by_business" | "feedback";
+export type ReportCategory = "place_closed" | "place_problem" | "credits_not_accepted" | "person_reported" | "guest_reported_by_business" | "feedback" | "contact";
 
 export type ReportPerson = { id: string; name: string | null; code: string | null; phone: string | null; deleted: boolean };
 
@@ -15,11 +15,13 @@ export type Report = {
   created_at: string;
   reason: string | null;
   note: string | null;
-  sender: "guest" | "business";
+  sender: "guest" | "business" | "visitor";
   /** The consumer who sent it; null when a place did. */
   guest: ReportPerson | null;
   /** Who sent it for the place; null once the account is gone. */
   member_email: string | null;
+  /** A visitor of mesita.ai who wrote on its Contact form (MESITA-7445). */
+  contact: { name: string | null; email: string } | null;
   place: { id: string; name: string | null } | null;
   /** The consumer it is about. */
   reported: ReportPerson | null;

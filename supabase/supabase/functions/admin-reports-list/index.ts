@@ -5,13 +5,13 @@
 // each category, counted from the rows on every read (admin_reports).
 //
 // Body:     { category?: place_closed | place_problem | credits_not_accepted | person_reported |
-//               guest_reported_by_business | feedback (default all),
+//               guest_reported_by_business | feedback | contact (default all),
 //             status?: open | resolved (default both),
 //             before?: { created_at, id } (the last answer's `next`),
 //             limit?: 1–100 (default 50) }
 // Response: { ok: true, counts: { [category]: open reports }, reports: [{ id,
-//   category, status, created_at, reason, note, sender: guest | business,
-//   guest, member_email, place: { id, name }, reported, ticket_type, ticket_id,
+//   category, status, created_at, reason, note, sender: guest | business | visitor,
+//   guest, member_email, contact: { name, email } (a visitor's Contact message), place: { id, name }, reported, ticket_type, ticket_id,
 //   resolved_at, resolved_by_email, resolution: closed | still_open,
 //   resolution_note }], next }
 //   `guest` (who sent it) and `reported` (who it is about):

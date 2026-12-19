@@ -14,6 +14,21 @@
       "qr": "QR code to mesita.ai/consumer-app",
       "scan": "Scan with your phone."
     },
+    "contact": {
+      "title": "Write to Mesita",
+      "line": "We answer by email.",
+      "name": "Your name",
+      "email": "Your email",
+      "message": "Your message",
+      "send": "Send",
+      "sending": "Sending…",
+      "sent": "Message sent",
+      "sentLine": "Thank you. We'll answer at {{email}}.",
+      "badEmail": "Write an email we can answer.",
+      "empty": "Write your message first.",
+      "limit": "Too many messages right now. Try again later.",
+      "failed": "Couldn't send your message. Try again."
+    },
     "guarantor": {
       "asksBy": "{{name}} asks you to sign for {{place}}",
       "asks": "{{place}} asks you to sign",

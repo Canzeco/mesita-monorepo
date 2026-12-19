@@ -35,7 +35,7 @@ export function Switch({
   );
 }
 
-/** One labelled switch in a well: label, optional hint, optional KnobState slot. */
+/** One labelled switch in a well: label, optional hint, optional slot. */
 export function SwitchRow({
   label,
   hint,
@@ -51,7 +51,7 @@ export function SwitchRow({
   hint?: React.ReactNode;
   /** The hint stays closed until the label is clicked (MESITA-7370). */
   quiet?: boolean;
-  /** A KnobState (Enforced / Fallback / Not wired). */
+  /** A chip beside the label. */
   state?: React.ReactNode;
   checked: boolean;
   onCheckedChange: (next: boolean) => void;

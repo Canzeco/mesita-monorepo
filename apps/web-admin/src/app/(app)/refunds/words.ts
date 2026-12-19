@@ -1,20 +1,9 @@
-// Payouts (MESITA-7133): the words the two pages read for each server state.
+// Refunds (MESITA-7133): the words the page reads for each server state.
 // Pure. No raw code is ever shown alone: an unknown one says so in words.
 
-import { formatCountOf, formatShortDate, formatUtcDay, money } from "@/lib/format";
-import type { PayoutItem, PayoutsData, PayoutSection } from "./actions";
+import { formatShortDate, formatUtcDay, money } from "@/lib/format";
+import type { PayoutItem, PayoutsData } from "./actions";
 import type { RowOutcome } from "./press";
-
-export const SECTION: Record<Exclude<PayoutSection, "ready">, string> = {
-  problem: "Problems",
-  needs_bank: "Needs bank account",
-  clearing: "Clearing",
-  on_hold: "On hold",
-  waiting: "Waiting for the restaurant",
-  not_recovered: "Not recovered",
-  on_its_way: "On its way",
-  paid: "Paid",
-};
 
 /** Why nothing can be paid yet, in one line. */
 export const CLOSED: Record<"not_available" | "stripe_off" | "not_set_up", string> = {
@@ -67,12 +56,9 @@ export function rowNote(r: PayoutItem): string {
     case "waits_for_payout":
       return "Waits for the payment in Problems";
   }
-  if (r.stands === "clearing") return r.at ? `Clears ${formatUtcDay(r.at)}` : "No date yet";
-  if (r.stands === "not_recovered") return r.at ? `Given up ${formatShortDate(r.at)}. Mesita does not pay it.` : "Mesita does not pay it.";
   if (r.stands === "on_its_way") return r.at ? `Sent ${formatShortDate(r.at)}` : "";
-  if (r.stands === "paid") return r.at ? formatShortDate(r.at) : "";
+  if (r.stands === "paid") return r.at ? `Paid ${formatShortDate(r.at)}` : "";
   if (r.stands === "problem") return `${failure(r.why)}.`;
-  if (r.stands === "needs_bank" && r.why) return `${failure(r.why)}. They add another one.`;
   if (r.owed_back_cents > 0) return `${money(r.owed_back_cents, r.currency)} they owe back is taken off`;
   return "";
 }
@@ -118,19 +104,6 @@ export function outcomeWords({ row, result: r }: RowOutcome): string {
     default:
       return `Not sent (${r.code ?? "no reason given"}).`;
   }
-}
-
-/** What a press will send, one line per currency, from the rows picked. */
-export function pickedTotals(rows: PayoutItem[]): { people: number; lines: string[] } {
-  const people = (some: PayoutItem[]) => new Set(some.map((r) => r.consumer_id)).size;
-  const currencies = [...new Set(rows.map((r) => r.currency))].sort();
-  return {
-    people: people(rows),
-    lines: currencies.map((c) => {
-      const mine = rows.filter((r) => r.currency === c);
-      return `${money(mine.reduce((t, r) => t + r.amount_cents, 0), c)} to ${formatCountOf(people(mine), "person", "people")}`;
-    }),
-  };
 }
 
 /** What is short in the Stripe account, or null. */

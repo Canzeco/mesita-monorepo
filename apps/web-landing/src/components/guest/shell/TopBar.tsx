@@ -1,14 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { chooseLanguage, useGuestLanguage } from "@/i18n/GuestLanguageProvider";
 import { APP_LANGUAGES } from "@/i18n/language";
 import { useT } from "@/i18n/useT";
-import { LEGAL_SUPPORT_EMAIL } from "@/components/landing/legal";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "../nav-items";
 import { routeHref } from "../routes";
 import { useLitTab } from "../use-lit-tab";
+import { ContactDialog } from "./ContactDialog";
 
 // THE WIDE TOP BAR (MESITA-7434, Pato 2026-12-18: "move sidebar menu to the
 // top … when wide, put [it] on the top"; the wine side bar of MESITA-7100 is
@@ -17,7 +18,8 @@ import { useLitTab } from "../use-lit-tab";
 // white band of MESITA-7441 is gone): the white Mesita mark and the word at
 // the left, the phone bar's items (nav-items.ts), in its order, as words
 // centred in the band, and at the right the languages (EN / ES, a choice kept
-// in a cookie) and a pink Contact (an email to support; the place page's word, so no new catalog key). The page you are
+// in a cookie) and a pink Contact, which opens the contact form
+// (ContactDialog.tsx, MESITA-7445). The page you are
 // on is pink and semibold on a plum pill; the rest are pale.
 //
 // Below lg the phone header and the bottom bar, never this bar
@@ -26,6 +28,7 @@ export function TopBar() {
   const t = useT();
   const lit = useLitTab();
   const { active } = useGuestLanguage();
+  const [contact, setContact] = useState(false);
   return (
     <header
       className="guest-web sticky top-0 z-40 hidden h-16 w-full shrink-0 items-center justify-between border-b border-[#3a2a33] bg-[#191116] px-6 text-[#d4c9cf] lg:flex xl:px-10"
@@ -76,14 +79,16 @@ export function TopBar() {
             </span>
           ))}
         </div>
-        <a
-          href={`mailto:${LEGAL_SUPPORT_EMAIL}`}
-          className="flex h-10 items-center rounded-full bg-[#ff5c97] px-5 text-[15px] font-bold whitespace-nowrap text-[#191116] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white"
+        <button
+          type="button"
+          onClick={() => setContact(true)}
+          className="flex h-10 cursor-pointer items-center rounded-full bg-[#ff5c97] px-5 text-[15px] font-bold whitespace-nowrap text-[#191116] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white"
           data-top-bar-contact
         >
           {t("place.page.contact")}
-        </a>
+        </button>
       </div>
+      <ContactDialog open={contact} onClose={() => setContact(false)} />
     </header>
   );
 }

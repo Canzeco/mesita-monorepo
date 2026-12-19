@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { ConfirmCopy } from "./confirm-core";
+import type { ReviewProps } from "./review-radix";
 
 // The destructive confirm (MESITA-3948). Radix loads only when a dialog first
 // opens (confirm-radix.tsx): the barrel reaches every page, and a closed
@@ -26,4 +27,11 @@ export function ConfirmDialog(
   },
 ) {
   return props.open ? <ConfirmDialogRadix {...props} /> : null;
+}
+
+const ReviewRadix = dynamic(() => import("./review-radix").then((m) => m.ReviewDialogRadix), { ssr: false });
+
+/** A row's facts with several decisions (MESITA-7449): mount it to open it. */
+export function ReviewDialog(props: ReviewProps) {
+  return <ReviewRadix {...props} />;
 }

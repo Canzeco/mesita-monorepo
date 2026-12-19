@@ -22,7 +22,7 @@ export { Notice } from "./notice";
 export { Table, THead, TBody, Tr, Th, Td } from "./table";
 export { PageErrorState } from "./PageErrorState";
 export { Spinner, Skeleton, PageSkeleton, EmptyState } from "./states";
-export { ConfirmDialog } from "./dialog";
+export { ConfirmDialog, ReviewDialog } from "./dialog";
 export { type Faq } from "./faq";
 export { SaveBar } from "./save";
 export { Checkbox, Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";

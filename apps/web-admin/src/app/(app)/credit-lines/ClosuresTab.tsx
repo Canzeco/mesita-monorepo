@@ -1,25 +1,19 @@
 "use client";
 
-// Revisions › Approvals › Closures (MESITA-7097):
-//
-//   Places to check  guests reported them closed, or Google calls them
-//                    closed. Staff look, then Close place or Still open.
-//   Closed places    hidden and selling nothing, with the credit guests still
-//                    hold at each. Mesita refunds none of it (MESITA-7114).
+// Revisions › Approvals › Closures (MESITA-7097), one table (MESITA-7449):
+// places to check first (guests reported them closed, or Google calls them
+// closed), then closed ones, with the credit guests still hold at each.
+// Mesita refunds none of it (MESITA-7114). Review answers one: Still open or
+// Close place. A closed place is reopened under All places.
 
 import { useEffect, useState } from "react";
-import { DoorIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Notice,
-  SectionCard,
-  Spinner,
-} from "@/components/admin-ui";
+import { DoorIcon } from "@phosphor-icons/react";
+import { Button, Chip, EmptyState, Notice, ReviewDialog, Spinner, TextAreaField } from "@/components/admin-ui";
+import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
+import { PlaceName } from "@/components/PlaceName";
 import { formatShortDate, money } from "@/lib/format";
-import { dismissClosedReports, listClosures, type Closures, type PlaceToCheck } from "./actions";
-import { ClosePlace } from "./PlaceActions";
+import { closePlace, dismissClosedReports, listClosures, type Closures, type PlaceToCheck } from "./actions";
+import { CLOSE_DOES, closeNoteRefusal, closeOwesText } from "./PlaceActions";
 
 /** Why a place is on the list: "2 guest reports since Dec 4, 2026 · Google: closed for good". */
 function whyText(p: PlaceToCheck): string {
@@ -30,12 +24,22 @@ function whyText(p: PlaceToCheck): string {
   return [reports, google].filter(Boolean).join(" · ");
 }
 
+type Row = ({ state: "check" } & PlaceToCheck) | ({ state: "closed" } & Closures["closed"][number]);
+
+const COLUMNS: readonly ObjectColumn<Row>[] = [
+  { label: "Place", cell: (p) => <PlaceName id={p.place_id}>{p.place_name || p.place_id}</PlaceName> },
+  { label: "State", cell: (p) => (p.state === "check" ? <Chip tone="warning">To check</Chip> : <Chip>Closed</Chip>) },
+  { label: "Why", wrap: true, cell: (p) => (p.state === "check" ? whyText(p) : p.closed_note) },
+  { label: "Guests hold", numeric: true, cell: (p) => money(p.owed_cents, p.currency) },
+  { label: "Closed", cell: (p) => (p.state === "closed" ? formatShortDate(p.closed_at) : null) },
+];
+
+const words = (p: Row) => [p.place_name, p.state === "check" ? "To check" : "Closed"];
+
 export function ClosuresTab() {
   const [state, setState] = useState<{ data: Closures } | { error: string } | null>(null);
   const [reads, setReads] = useState(0);
-  const [asking, setAsking] = useState<PlaceToCheck | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<PlaceToCheck | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,32 +50,6 @@ export function ClosuresTab() {
     );
     return () => { on = false; };
   }, [reads]);
-
-  const ask = (place: PlaceToCheck) => {
-    setError(null);
-    setDone(null);
-    setAsking(place);
-  };
-  const changed = async (message: string) => {
-    setDone(message);
-    setReads((n) => n + 1);
-  };
-
-  const confirm = async () => {
-    if (!asking) return;
-    setError(null);
-    setBusy(true);
-    try {
-      const r = await dismissClosedReports(asking.place_id);
-      if (!r.ok) return setError(r.error);
-      setAsking(null);
-      await changed(`${asking.place_name} stays open. Its reports are answered.`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (!state) return <Spinner label="Reading closures" />;
   if ("error" in state) {
@@ -84,62 +62,70 @@ export function ClosuresTab() {
       </>
     );
   }
-  const { check, closed } = state.data;
+  const rows: Row[] = [...state.data.check.map((p) => ({ state: "check" as const, ...p })), ...state.data.closed.map((p) => ({ state: "closed" as const, ...p }))];
 
   return (
     <>
       {done ? <Notice tone="success">{done}</Notice> : null}
-
-      <SectionCard icon={<MagnifyingGlassIcon aria-hidden />} title="Places to check" subtitle="Guests reported them closed, or Google says so. Call the place before you close it: a report alone changes nothing.">
-        <div>
-          {check.length === 0 ? <EmptyState>No place to check.</EmptyState> : (
-            <ul className="divide-border flex flex-col divide-y">
-              {check.map((p) => (
-                <li key={p.place_id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 text-sm">
-                    <div className="font-semibold break-words">{p.place_name || p.place_id}</div>
-                    <div className="text-muted-foreground">{whyText(p)}</div>
-                    <div className="text-muted-foreground">{`Guests hold ${money(p.owed_cents, p.currency)} there.`}</div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {p.reports > 0 ? <Button tone="ghost" size="sm" onClick={() => ask(p)}>Still open</Button> : null}
-                    <ClosePlace placeId={p.place_id} placeName={p.place_name || p.place_id} outstandingCents={p.owed_cents} currency={p.currency} closed={null} onChanged={changed} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </SectionCard>
-
-      <SectionCard icon={<DoorIcon aria-hidden />} title="Closed places" subtitle="Hidden from guests, selling nothing. One that ever signed its Commerce account stays closed: it can't be deleted.">
-        <div>
-          {closed.length === 0 ? <EmptyState>No closed places.</EmptyState> : (
-            <ul className="divide-border flex flex-col divide-y">
-              {closed.map((p) => (
-                <li key={p.place_id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 text-sm">
-                    <div className="font-semibold break-words">{p.place_name || p.place_id}</div>
-                    <div className="text-muted-foreground break-words">{[`Closed ${formatShortDate(p.closed_at)}`, p.closed_note].filter(Boolean).join(" · ")}</div>
-                  </div>
-                  <span className="text-muted-foreground text-sm tabular-nums">{p.owed_cents > 0 ? `Guests hold ${money(p.owed_cents, p.currency)}` : "No guest holds credit"}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </SectionCard>
-
-      <ConfirmDialog
-        open={asking !== null}
-        busy={busy}
-        error={error}
-        title="Still open?"
-        body={asking ? <p className="text-sm">{`Guests reported ${asking.place_name} closed. You checked and it is open: the reports leave this list and nothing changes for the place.`}</p> : null}
-        confirmLabel="Still open"
-        onConfirm={confirm}
-        onCancel={() => setAsking(null)}
+      <ObjectTable
+        icon={<DoorIcon aria-hidden />}
+        title="Closures"
+        rows={rows}
+        rowKey={(p) => `${p.state}:${p.place_id}`}
+        columns={COLUMNS}
+        action={(p) =>
+          p.state === "check" ? (
+            <Button size="sm" onClick={() => { setDone(null); setOpen(p); }}>
+              Review
+            </Button>
+          ) : null
+        }
+        words={words}
+        placeholder="Place or state"
+        empty="No place to check, and none closed."
+        loadError={null}
       />
+      {open ? (
+        <ClosureDialog
+          key={open.place_id}
+          p={open}
+          onClose={() => setOpen(null)}
+          onDone={(message) => {
+            setOpen(null);
+            setDone(message);
+            setReads((n) => n + 1);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+function ClosureDialog({ p, onClose, onDone }: { p: PlaceToCheck; onClose: () => void; onDone: (message: string) => void }) {
+  const [note, setNote] = useState("");
+  const name = p.place_name || p.place_id;
+  const stillOpen = async () => {
+    const r = await dismissClosedReports(p.place_id);
+    if (!r.ok) throw new Error(r.error);
+    onDone(`${name} stays open. Its reports are answered.`);
+  };
+  const close = async () => {
+    const refusal = closeNoteRefusal(note);
+    if (refusal) throw new Error(refusal);
+    const r = await closePlace(p.place_id, note.trim());
+    if (!r.ok) throw new Error(r.error);
+    onDone(`${name} is closed and hidden. Voucher sales and Pay Bill stopped.`);
+  };
+  return (
+    <ReviewDialog
+      title={`Did ${name} close?`}
+      onClose={onClose}
+      actions={[...(p.reports > 0 ? [{ label: "Still open", tone: "secondary" as const, run: stillOpen }] : []), { label: "Close place", tone: "danger", run: close }]}
+    >
+      <p>{`${whyText(p)}. Call the place first.`}</p>
+      <p>{closeOwesText(name, p.owed_cents, p.currency)}</p>
+      <p>{CLOSE_DOES}</p>
+      <TextAreaField label="Note, if you close it (why Mesita closes the place)" rows={2} maxLength={500} value={note} onChange={setNote} />
+    </ReviewDialog>
   );
 }

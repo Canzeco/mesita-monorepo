@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // business activity but of all the places"): Business › Activity's lists, for
 // every place at once, plus the reservations Mesita made. Each pill is a link
 // and reads only its own list. What needs a person is on /issues,
-// the weekly numbers on Analysis › Sales.
+// the weekly numbers on Activity › Sales.
 const TABS = TICKET_TABS.map((t, i) => ({ href: i === 0 ? "/tickets" : `/tickets?tab=${t.key}`, label: t.label }));
 
 export default async function TicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {

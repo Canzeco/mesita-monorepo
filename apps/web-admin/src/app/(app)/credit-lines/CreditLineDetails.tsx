@@ -5,7 +5,7 @@
 import { Chip, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import type { AdminCreditLine } from "./actions";
-import { ageDays, decisionLog, earlierLines, logText, pct } from "./credit-lines-model";
+import { ageDays, decisionLog, earlierLines, logText, pct, source } from "./credit-lines-model";
 
 
 const group = (title: string, children: React.ReactNode) => (
@@ -113,11 +113,12 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
     ["Fee range shown", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} on the request`],
     ["Terms", l.terms_version],
     ["Requested by", l.signed_by_email ?? "—"],
+    ["Rate (date)", source(l)],
   ];
   return (
     <>
       <div className="type-eyebrow text-muted-foreground">Risk</div>
-      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         {signals.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-muted-foreground">{k}</dt>
@@ -163,14 +164,3 @@ const guarantors = (l: AdminCreditLine) =>
         </ul>,
       )
     : null;
-
-export const meta = (pairs: [string, React.ReactNode][]) => (
-  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-    {pairs.map(([k, v]) => (
-      <div key={k} className="min-w-0">
-        <dt className="type-label text-muted-foreground">{k}</dt>
-        <dd className="break-words tabular-nums">{v}</dd>
-      </div>
-    ))}
-  </dl>
-);

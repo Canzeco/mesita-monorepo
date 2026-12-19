@@ -90,3 +90,23 @@ export function noteRefusal(action: "approve" | "reject", note: string): string 
   if (action === "reject") return "Write the reason for the rejection. The place sees it.";
   return null;
 }
+
+/** A request of a Commerce account that is not open is over (MESITA-7123). */
+const past = (l: Pick<AdminCreditLine, "commerce_account_status">) => (l.commerce_account_status ?? "open") !== "open";
+
+/** The State column: one word for where a request stands. */
+export function requestState(l: AdminCreditLine): { word: string; tone: "warning" | "success" | "danger" | "neutral" } {
+  if (l.status === "rejected") return { word: "Rejected", tone: "danger" };
+  if (l.status === "withdrawn") return { word: "Withdrawn", tone: "neutral" };
+  if (l.ended_at || past(l)) return { word: "Ended", tone: "neutral" };
+  if (l.status === "pending") return { word: "Waiting", tone: "warning" };
+  return awaitingStripe(l) ? { word: "Waiting for Stripe", tone: "warning" } : { word: "Live", tone: "success" };
+}
+
+/** Waiting ones first, oldest first; then the rest, newest first. */
+export function requestsInOrder(lines: AdminCreditLine[]): AdminCreditLine[] {
+  const waiting = (l: AdminCreditLine) => requestState(l).word === "Waiting";
+  return [...lines].sort((a, b) =>
+    waiting(a) !== waiting(b) ? (waiting(a) ? -1 : 1) : waiting(a) ? a.signed_at.localeCompare(b.signed_at) : b.signed_at.localeCompare(a.signed_at),
+  );
+}

@@ -1,0 +1,63 @@
+"use client";
+
+// Approvals › All places › Grant balance limit: any amount in the place's own
+// currency, live at once, with a required note. The escape hatch for what the
+// catalog does not cover (admin-credit-line-grant).
+
+import { useState } from "react";
+import { PlusCircleIcon } from "@phosphor-icons/react";
+import { Button, ConfirmDialog, SectionCard, SelectField, TextField } from "@/components/admin-ui";
+import { money } from "@/lib/format";
+import { grantCreditLine, type AdminCreditPlace } from "./actions";
+
+export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void> }) {
+  const [placeId, setPlaceId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [asking, setAsking] = useState(false);
+  const place = places.find((p) => p.place_id === placeId) ?? null;
+  const cents = Math.round(Number(amount.replace(/,/g, "")) * 100);
+  const valid = !!place && Number.isFinite(cents) && cents > 0 && note.trim().length > 0;
+
+  const grant = async () => {
+    if (!place) return;
+    const r = await grantCreditLine(place.place_id, cents, note.trim());
+    if (!r.ok) throw new Error(r.error);
+    setAsking(false);
+    setAmount("");
+    setNote("");
+    await changed(`Granted. ${place.place_name}'s limit is ${money(r.limit_after_cents, place.currency)}.`);
+  };
+
+  return (
+    <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant balance limit">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <SelectField label="Place" value={placeId} onChange={setPlaceId}>
+          <option value="">Choose a place</option>
+          {places.map((p) => (
+            <option key={p.place_id} value={p.place_id}>{`${p.place_name || p.place_id} (${p.currency})`}</option>
+          ))}
+        </SelectField>
+        <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
+        <TextField label="Note" value={note} onChange={setNote} maxLength={500} placeholder="Why" />
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Button disabled={!valid} onClick={() => setAsking(true)}>
+          Grant
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title="Grant this balance limit?"
+        body={
+          place
+            ? `${place.place_name}: ${money(cents, place.currency)} more, live at once. The limit goes from ${money(place.limit_cents, place.currency)} to ${money((place.limit_cents ?? 0) + cents, place.currency)}. It never changes the place's fee.`
+            : ""
+        }
+        confirmLabel="Grant"
+        onConfirm={grant}
+        onCancel={() => setAsking(false)}
+      />
+    </SectionCard>
+  );
+}

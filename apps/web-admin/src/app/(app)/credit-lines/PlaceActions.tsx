@@ -84,10 +84,10 @@ function offStampText(offers: PlaceOffers): string {
 }
 
 /** What closing does, as the confirm says it (the issue's words). */
-const CLOSE_DOES = "The place is hidden from guests, and voucher sales and Pay Bill stop at once. Guests keep their credits, and nothing is charged or refunded.";
+export const CLOSE_DOES = "The place is hidden from guests, and voucher sales and Pay Bill stop at once. Guests keep their credits, and nothing is charged or refunded.";
 
 /** The close confirm's first line: the place and what it owes today. */
-function closeOwesText(placeName: string, outstandingCents: number, currency: string): string {
+export function closeOwesText(placeName: string, outstandingCents: number, currency: string): string {
   return `${placeName} owes Mesita ${money(outstandingCents, currency)} today: the credit its guests hold there, at face value.`;
 }
 

@@ -3,7 +3,9 @@
 // The one page of Objects (Pato, 2026-12-18, MESITA-7416: "one size fits all
 // … just a table with a searchbar"): a search over one plain table. Admins,
 // Consumers, Managers, Places and Commerces each pass their rows and columns
-// and nothing else, so no list can look different from the next. Every list
+// and nothing else, so no list can look different from the next. Revisions'
+// pages use it too, with a State column and one button at the end of a row
+// (MESITA-7449). Every list
 // is whole, so the search runs here. On a phone the table scrolls sideways
 // under its pinned first column, as every admin table does.
 
@@ -28,6 +30,7 @@ export function ObjectTable<R>({
   rows,
   rowKey,
   columns,
+  action,
   words,
   placeholder,
   empty,
@@ -40,6 +43,8 @@ export function ObjectTable<R>({
   rowKey: (row: R) => string;
   /** The first one is the row's name and stays pinned. */
   columns: readonly ObjectColumn<R>[];
+  /** The one button at the end of a row, when the table has any. */
+  action?: (row: R) => React.ReactNode;
   /** What the search reads. */
   words: (row: R) => readonly (string | null | undefined)[];
   placeholder: string;
@@ -95,6 +100,11 @@ export function ObjectTable<R>({
                       {c.label}
                     </Th>
                   ))}
+                  {action ? (
+                    <Th numeric>
+                      <span className="sr-only">Action</span>
+                    </Th>
+                  ) : null}
                 </Tr>
               </THead>
               <TBody>
@@ -108,6 +118,7 @@ export function ObjectTable<R>({
                         {c.cell(row) ?? "—"}
                       </Td>
                     ))}
+                    {action ? <Td numeric>{action(row)}</Td> : null}
                   </Tr>
                 ))}
               </TBody>

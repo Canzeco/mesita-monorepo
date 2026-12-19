@@ -19,6 +19,7 @@ import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
+import { REFUNDS_PARENT } from "@/app/(app)/refunds/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
@@ -84,19 +85,19 @@ export const SETTINGS_NAV: NavItem[] = [
 export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_BUSINESS];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
-// a balance limit or due to be stopped or closed, what guests and places report
-// (MESITA-7148), each with a badge. Issues left the rail (Pato, 2026-12-18,
-// MESITA-7448); stuck money and refunds are still worked at /issues.
-export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT];
+// a balance limit or due to be stopped or closed, each with a badge; the refunds
+// staff can pay (MESITA-7449); and what consumers and places report
+// (MESITA-7148). Issues left the rail (MESITA-7448); stuck money is at /issues.
+export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REFUNDS_PARENT, REPORTS_PARENT];
 
-// Activity: one page, every place's views, likes, visits, reservations,
-// vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412). Logs left the rail
+// Activity: Tickets, every place's views, likes, visits, reservations,
+// vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412), then Sales, what
+// sold by week (MESITA-7449). Logs left the rail
 // "for the moment"; its page stays at /logs.
-export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT];
+export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT];
 
-// Analysis: what sold, what a place and a call cost, and Ping, which probes the
-// vendors.
-export const ANALYSIS_NAV: NavItem[] = [SALES_PARENT, COST_PARENT, BILLING_TEST_PARENT];
+// Analysis: what a place and a call cost, and Ping, which probes the vendors.
+export const ANALYSIS_NAV: NavItem[] = [COST_PARENT, BILLING_TEST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;
