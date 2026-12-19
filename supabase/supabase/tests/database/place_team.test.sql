@@ -27,7 +27,8 @@ select ok(
   'invites are EF-only and the team RPCs are service-role only'
 );
 
--- The first approved claim is the owner; the next one joins as an editor.
+-- The first approved claim is the owner; the next one asks the owner and gets
+-- no seat (MESITA-7447). The rest of this file needs them on the team.
 select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120', 'review', 365);
 select place_verification_approve('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120', 'review', 365);
 
@@ -36,9 +37,11 @@ select is(
   'owner', 'the first approved claim becomes the owner'
 );
 select is(
-  (select role from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null),
-  'editor', 'a later approved claim joins as an editor'
+  (select count(*)::int from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120'),
+  0, 'a later approved claim takes no seat'
 );
+insert into public.place_members (place_id, consumer_id, method, expires_at, role)
+values ('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120', 'review', 'infinity', 'editor');
 
 select throws_ok(
   $$update public.place_members set role = 'owner' where consumer_id = '00000000-0000-4000-8000-0000000b3120'$$,
