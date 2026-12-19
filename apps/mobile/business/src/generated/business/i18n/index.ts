@@ -36,22 +36,24 @@ import c32 from "./onboard/en.json";
 import c33 from "./onboard/es-MX.json";
 import c34 from "./onboarding/en.json";
 import c35 from "./onboarding/es-MX.json";
-import c36 from "./payouts/en.json";
-import c37 from "./payouts/es-MX.json";
-import c38 from "./places/en.json";
-import c39 from "./places/es-MX.json";
-import c40 from "./premier/en.json";
-import c41 from "./premier/es-MX.json";
-import c42 from "./profile/en.json";
-import c43 from "./profile/es-MX.json";
-import c44 from "./search/en.json";
-import c45 from "./search/es-MX.json";
-import c46 from "./signin/en.json";
-import c47 from "./signin/es-MX.json";
-import c48 from "./tabs/en.json";
-import c49 from "./tabs/es-MX.json";
-import c50 from "./views/en.json";
-import c51 from "./views/es-MX.json";
+import c36 from "./organization/en.json";
+import c37 from "./organization/es-MX.json";
+import c38 from "./payouts/en.json";
+import c39 from "./payouts/es-MX.json";
+import c40 from "./places/en.json";
+import c41 from "./places/es-MX.json";
+import c42 from "./premier/en.json";
+import c43 from "./premier/es-MX.json";
+import c44 from "./profile/en.json";
+import c45 from "./profile/es-MX.json";
+import c46 from "./search/en.json";
+import c47 from "./search/es-MX.json";
+import c48 from "./signin/en.json";
+import c49 from "./signin/es-MX.json";
+import c50 from "./tabs/en.json";
+import c51 from "./tabs/es-MX.json";
+import c52 from "./views/en.json";
+import c53 from "./views/es-MX.json";
 
 export const BUSINESS_CATALOGS = {
   "en": {
@@ -73,14 +75,15 @@ export const BUSINESS_CATALOGS = {
     "offers": c30,
     "onboard": c32,
     "onboarding": c34,
-    "payouts": c36,
-    "places": c38,
-    "premier": c40,
-    "profile": c42,
-    "search": c44,
-    "signin": c46,
-    "tabs": c48,
-    "views": c50,
+    "organization": c36,
+    "payouts": c38,
+    "places": c40,
+    "premier": c42,
+    "profile": c44,
+    "search": c46,
+    "signin": c48,
+    "tabs": c50,
+    "views": c52,
   },
   "es-MX": {
     "account": c1,
@@ -101,13 +104,14 @@ export const BUSINESS_CATALOGS = {
     "offers": c31,
     "onboard": c33,
     "onboarding": c35,
-    "payouts": c37,
-    "places": c39,
-    "premier": c41,
-    "profile": c43,
-    "search": c45,
-    "signin": c47,
-    "tabs": c49,
-    "views": c51,
+    "organization": c37,
+    "payouts": c39,
+    "places": c41,
+    "premier": c43,
+    "profile": c45,
+    "search": c47,
+    "signin": c49,
+    "tabs": c51,
+    "views": c53,
   },
 } as const;

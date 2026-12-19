@@ -18,14 +18,13 @@
   "teamLoadFailed": "El equipo no cargó.",
   "teamError_already_invited": "Ese correo ya está invitado.",
   "teamError_bad_email": "Escribe un correo válido.",
-  "teamError_self": "Ya estás en el equipo de este lugar.",
+  "teamError_self": "Ya estás en este equipo.",
   "teamError_owner_only": "Solo el dueño puede manejar el equipo.",
   "teamError_cannot_remove_owner": "Primero haz dueño a alguien más.",
   "teamError_not_an_editor": "Solo alguien del equipo puede ser el dueño.",
-  "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
-  "leaveOwnerAbout": "Un dueño primero hace dueño a un editor.",
+  "leaveOwnerAbout": "Para pasar un lugar a otra persona, pídeselo a Mesita.",
   "leaveConfirm": "Dejarás de ver y de cambiar este lugar en Mesita Business. Su dueño puede volver a invitarte.",
-  "leaveTransferFirst": "Haz dueño a otra persona del equipo antes de salir.",
+  "leaveTransferFirst": "Eres el dueño de este lugar. Pide primero a Mesita que lo pase a su nuevo dueño.",
   "leaveTitle": "¿Dejar este lugar?",
   "notificationsAboutPhone": "En este teléfono. Solo tú las recibes.",
   "notificationsAllowed": "Permitidas",
@@ -35,7 +34,7 @@
   "notify_voucher_sold": "Un cliente compra un voucher.",
   "notify_table_request": "Un cliente pide una mesa.",
   "notify_payout": "Un depósito llega a tu banco, o falla.",
-  "teamYouViewer": "Eres lector. Ves este lugar; el dueño y los editores lo cambian.",
+  "teamYouViewer": "Eres lector. El dueño y los editores hacen los cambios.",
   "teamError_bad_emails": "Estos no son correos: {{emails}}",
   "teamError_bad_role": "Elige Editor o Viewer.",
   "teamError_cannot_change_owner": "Primero haz dueño a alguien más.",
@@ -47,6 +46,9 @@
   "teamRole_editor": "Edita el perfil, ve clientes, acepta pujas. Sin ajustes de dinero.",
   "teamRole_viewer": "Ve el perfil, las vistas y las visitas. No cambia nada.",
   "teamLinkDays": "El enlace dura 14 días.",
+  "teamError_changed": "Los lugares cambiaron. Recarga e intenta de nuevo.",
+  "teamError_already_member": "Esa persona ya está en el equipo.",
+  "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
   "label": {
     "reservations": "Reservations",
     "tableRequests": "Table requests",
@@ -63,7 +65,6 @@
     "none": "None",
     "visibility": "Visibility",
     "onMesita": "On Mesita",
-    "loadingReservations": "Loading Reservations",
     "leavePlace": "Leave place",
     "unnamed": "Unnamed",
     "you": "· You",
@@ -90,6 +91,7 @@
     "people": "People",
     "asked": "Asked",
     "reference": "Reference",
-    "notes": "Notes"
+    "notes": "Notes",
+    "leave": "Leave"
   }
 }

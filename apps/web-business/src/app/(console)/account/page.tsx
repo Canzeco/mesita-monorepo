@@ -9,8 +9,8 @@ import { word } from "@/i18n/word";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.account"); } };
 
-// The account (MESITA-3123): one person's Google sign-in. Places and accounts
-// are the only layers; each place's team lives on that place's General page.
+// The account (MESITA-3123): one person's Google sign-in. Its places'
+// team lives on the Organization page (MESITA-7443); leaving one is here.
 // Nothing here is billed: Mesita never charges a place (MESITA-5423).
 //
 // Full width, the console's settings rows (MESITA-6781). A failed identity read still

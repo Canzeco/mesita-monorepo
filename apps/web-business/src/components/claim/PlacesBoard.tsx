@@ -19,7 +19,7 @@
 
 import Link from "next/link";
 import { CheckCircle2, Clock, Store } from "lucide-react";
-import type { MyPlace, MyPlaceState } from "@/lib/api/identity";
+import type { MyOrganization, MyPlace, MyPlaceState } from "@/lib/api/identity";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
 import { claimHref, placeTabHref } from "@/lib/routes";
@@ -49,7 +49,7 @@ function Thumb({ photo, size = "size-14", radius = "rounded-2xl" }: { photo: str
 }
 
 /** The page header's one button: Add a place, in the brand's pink. */
-export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSuperAdmin: boolean }) {
+export function PlacesBoard({ places, isSuperAdmin, organizations }: { places: MyPlace[]; isSuperAdmin: boolean; organizations: MyOrganization[] }) {
   const t = useT();
   const run = places.filter((p) => p.state === "owner");
   // The same choice the side menu makes: your pick while you still run it
@@ -103,7 +103,8 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
                     <p className="truncate text-base font-semibold">{p.name ?? t("places.unnamed")}</p>
                     <p className="text-muted-foreground text-sm">
                       {p.state === "pending" ? <Clock className="mr-1 inline size-3.5 align-[-2px]" aria-hidden /> : null}
-                      {t(STATE_KEY[p.state])}
+                      {/* Which business it is in, once there are two (MESITA-7443). */}
+                      {(organizations.length > 1 && p.state === "owner" && organizations.find((o) => o.id === p.organization_id)?.name) || t(STATE_KEY[p.state])}
                     </p>
                     {p.state === "rejected" && p.decision_note ? (
                       <p className="text-muted-foreground mt-1 text-sm">{t("places.rejectedNote", { note: p.decision_note })}</p>

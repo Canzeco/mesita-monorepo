@@ -13,9 +13,6 @@
   "premier": "Muestra tu lugar más arriba en Home y Search, con la etiqueta Premier.",
   "onboard": "Cuatro pasos antes de que los clientes puedan prepagar aquí: los términos, Stripe, tu límite de saldo y la aprobación de Mesita.",
   "payments": "Tus cuentas y lo que te pueden pagar tus clientes.",
-  "general": "Reservas, visibilidad y tu equipo.",
-  "reservations": "Si los clientes pueden pedir una mesa aquí.",
-  "settings": "El lugar y el equipo.",
   "admin": "Solo para el equipo de Mesita.",
   "past-bids": "Montos que los clientes ofrecieron pagar por adelantado.",
   "label": {
@@ -50,8 +47,6 @@
     "payouts": "Payouts",
     "profile": "Profile",
     "premier": "Premier",
-    "general": "General",
-    "settings": "Settings",
     "admin": "Admin"
   }
 }

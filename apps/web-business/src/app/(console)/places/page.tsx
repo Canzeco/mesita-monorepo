@@ -21,7 +21,7 @@ export default async function PlacesPage() {
       </>
     );
   }
-  const { places, isSuperAdmin, inviteError } = identity.data;
+  const { places, organizations, isSuperAdmin, inviteError } = identity.data;
 
   // Switch place (MESITA-6720, Pato: "add a place and select … must be the
   // same page … the feed also has list of your places"): the search (on
@@ -40,7 +40,7 @@ export default async function PlacesPage() {
         <div id="find" className="scroll-mt-24">
           <ClaimSearch />
         </div>
-        {places.length > 0 || isSuperAdmin ? <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} /> : null}
+        {places.length > 0 || isSuperAdmin ? <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} organizations={organizations ?? []} /> : null}
       </div>
     </>
   );

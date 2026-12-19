@@ -3,7 +3,8 @@
 // Team (MESITA-3120; Settings' one box for it since
 // MESITA-3157, Pato: "who runs this place is in settings… with a more
 // friendly UI. One place can only have one owner, and multiple editors").
-// One owner and its editors, per place (no organization layer). Everyone on
+// One owner and its editors: an organization's team, the same at every place
+// (MESITA-7443), or, for Mesita staff on Admin, one place's (team-api.ts). Everyone on
 // the team sees it; the owner (and Mesita staff) invite editors by Google
 // email, remove them, cancel invites and hand the place to an editor. Staff
 // alone can revoke the owner (business-verification-decide), the door
@@ -32,14 +33,15 @@
 // role box.
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
 import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { getTeam, type InviteRole, inviteMember, removeMember, setMemberRole, transferOwner, type Team, type TeamMember } from "@/lib/api/team";
+import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
+import { teamApi } from "./team-api";
 import { decideVerification } from "@/lib/api/verifications";
 import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
@@ -57,6 +59,8 @@ const ERROR_CODES = new Set([
   "cannot_change_owner",
   "member_changed",
   "not_an_editor",
+  "already_member",
+  "changed",
 ]);
 
 const ROW = cn("flex flex-col gap-3 text-sm sm:flex-row sm:items-center", ROW_PAD);
@@ -112,6 +116,7 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
             {m.me ? <span className="text-muted-foreground font-normal">{" "}{t("general.label.you")}</span> : null}
           </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
+          {m.partly ? <p className="text-muted-foreground">{t("organization.somePlaces", m.partly)}</p> : null}
           {m.live ? null : (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <StatusBox label={t("general.label.verificationEnded")} color="amber" />
@@ -127,7 +132,17 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
   );
 }
 
-export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; revokeOwner?: boolean }) {
+export function TeamCard({
+  placeId,
+  organizationId,
+  revokeOwner = false,
+  canInvite = true,
+}: (({ placeId: string; organizationId?: undefined }) | ({ organizationId: string; placeId?: undefined })) & {
+  revokeOwner?: boolean;
+  /** An organization with no place yet has nowhere to invite anyone to. */
+  canInvite?: boolean;
+}) {
+  const api = useMemo(() => teamApi(placeId !== undefined ? { placeId } : { organizationId }), [placeId, organizationId]);
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -141,14 +156,14 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const r = await attempt(getTeam(placeId));
+    const r = await attempt(api.load());
     if (r.ok) setTeam(r.data);
     else setError(r.error);
-  }, [placeId]);
+  }, [api]);
 
   useEffect(() => {
     let live = true;
-    attempt(getTeam(placeId)).then((r) => {
+    attempt(api.load()).then((r) => {
       if (!live) return;
       if (r.ok) setTeam(r.data);
       else setError(r.error);
@@ -156,7 +171,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
     return () => {
       live = false;
     };
-  }, [placeId]);
+  }, [api]);
 
   const errorText = (r: { error?: string; code?: string | null }) =>
     (r.code && ERROR_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error || t("general.label.somethingWentWrong");
@@ -195,7 +210,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
     const reasons: string[] = [];
     let skipped = 0;
     for (const email of list) {
-      const r = await attempt(inviteMember(placeId, email, inviteRole));
+      const r = await attempt(api.invite(email, inviteRole));
       if (!r.ok) {
         failed.push(email);
         reasons.push(`${email}: ${errorText(r)}`);
@@ -233,6 +248,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
     confirm === key ? void run(key, fn) : setConfirm(key);
 
+  const { makeOwner } = api;
   const manage = team?.role === "owner" || team?.role === "superadmin";
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
@@ -300,7 +316,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                     aria-label={t("general.label.sRole", { name })}
                     value={m.role}
                     disabled={busy !== null}
-                    onChange={(e) => void run(`role:${m.id}`, () => setMemberRole(placeId, m.id, e.target.value as InviteRole))}
+                    onChange={(e) => void run(`role:${m.id}`, () => api.setRole(m.id, e.target.value as InviteRole))}
                     className={ROLE_SELECT}
                   >
                     {INVITE_ROLES.map((r) => (
@@ -316,20 +332,27 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
             >
               {manage ? (
                 <>
-                  <button
-                    type="button"
-                    disabled={busy !== null || !m.live}
-                    onClick={() => twoTap(`own:${m.id}`, () => transferOwner(placeId, m.id))}
-                    onBlur={disarm(`own:${m.id}`)}
-                    className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
-                  >
-                    {confirm === `own:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.makeOwner")}
-                  </button>
+                  {m.partly ? (
+                    <button type="button" disabled={busy !== null} onClick={() => void run(`all:${m.id}`, () => api.setRole(m.id, m.role as InviteRole))} className={QUIET}>
+                      {t("organization.label.giveEveryPlace")}
+                    </button>
+                  ) : null}
+                  {makeOwner ? (
+                    <button
+                      type="button"
+                      disabled={busy !== null || !m.live}
+                      onClick={() => twoTap(`own:${m.id}`, () => makeOwner(m.id))}
+                      onBlur={disarm(`own:${m.id}`)}
+                      className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
+                    >
+                      {confirm === `own:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.makeOwner")}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     aria-label={t("general.label.remove", { name })}
                     disabled={busy !== null}
-                    onClick={() => twoTap(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))}
+                    onClick={() => twoTap(`rm:${m.id}`, () => api.remove(m.id))}
                     onBlur={disarm(`rm:${m.id}`)}
                     className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
                   >
@@ -359,7 +382,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                     aria-label={t("general.label.sendTheInviteToAgain", { email: i.email })}
                     disabled={busy !== null}
                     onClick={async () => {
-                      if (await run(`resend:${i.id}`, () => inviteMember(placeId, i.email, i.role, true))) {
+                      if (await run(`resend:${i.id}`, () => api.invite(i.email, i.role, true))) {
                         setNotice(t("general.teamResent", { email: i.email }));
                       }
                     }}
@@ -371,7 +394,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
                     type="button"
                     aria-label={t("general.label.cancelTheInviteFor", { email: i.email })}
                     disabled={busy !== null}
-                    onClick={() => twoTap(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))}
+                    onClick={() => twoTap(`inv:${i.id}`, () => api.cancelInvite(i.id))}
                     onBlur={disarm(`inv:${i.id}`)}
                     className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
                   >
@@ -386,7 +409,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
           <SettingsRow
             label={t("general.label.members")}
             action={
-              manage && !inviting ? (
+              manage && canInvite && !inviting ? (
                 <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => setInviting(true)}>
                   {t("general.label.addMember")}
                 </button>
@@ -465,7 +488,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
               </form>
             ) : (
               <span className="text-muted-foreground">
-                {others.length + team.invites.length === 0
+                {!canInvite ? t("organization.addPlaceFirst") : others.length + team.invites.length === 0
                   ? t("general.teamNoEditors")
                   : t("general.teamEditorsCount", { n: others.length + team.invites.length })}
               </span>

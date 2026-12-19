@@ -1,6 +1,6 @@
 # The place
 
-A **place** is one entity: the restaurant, café or bar, whole. Everything else hangs on it, and there is no organization, venue or project above or beside it. The data model and who edits each field are in [Places](../places/README.md).
+A **place** is one entity: the restaurant, café or bar, whole. Everything else hangs on it, and there is no venue or project beside it. An owner's places sit under an organization, which is only a name and a team ([Organizations](../managers/organizations.md)): no money, plan or page of a place hangs on it. The data model and who edits each field are in [Places](../places/README.md).
 
 - **place** — the restaurant, whole: the page a guest reads, the row an operator opens. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Commerce account, the balance limit and the credit ledger all hang on the place; an owner with several places holds several places.
 - **the place's tables** — five, strictly one-to-one on one UUID:

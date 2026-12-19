@@ -47,3 +47,16 @@ The **Links** box has one row per link, in this order: Website, Instagram, Faceb
 ## Building
 
 A new place is built before anyone sees it ([Create](../creation/create.md)); there is no in-progress tag on the page. How a profile is filled is [Enrichment](../enrichment/README.md).
+
+## Settings
+
+The last pill, at `#settings` (`components/place-manage/sections/ReservationsPanel.tsx`; General's until MESITA-7443). Its rows save on their own tap, not with the form's Save.
+
+**Reservations:**
+
+- **Table requests**: the word On or Off over one grey line, with a switch. It saves the moment it flips, as the operator's answer, so a later Enrich cannot reopen or close bookings.
+- **Booking phone**: the number the Reservationist dials and where it comes from, with **Change** (or **Add** when there is none). The field opens on that tap with Save, Cancel and, for a number of the place's own, **Use Google's number**. The server stores it as E.164. How booking works is [Reservations](../reservations/README.md) and [Voice agent](../voice-agent/README.md).
+
+**Visibility**, in its own card (MESITA-6693): a status box, green "Visible to guests" or amber "Hidden from guests by Mesita". Only staff change it, on [Admin](admin.md).
+
+There is no Notifications card (MESITA-7231): the website sends a place's team nothing. The member's switches still exist on the server ([Switches](../notifications/switches.md#a-team-members-own-switches)) for the deprecated phone app.
