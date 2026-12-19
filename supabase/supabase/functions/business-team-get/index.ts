@@ -3,7 +3,7 @@
 // MESITA-3120, MESITA-6944. A place's team for the Team card: the owner, the
 // editors, the viewers and (for the owner and Mesita staff) the open invites
 // with the role each becomes. Any member may read it.
-// Teams are per place; there is no organization layer above places.
+// One place's seats; an organization's team is business-organization-get.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, role, members: [{ id, name, email, role, live,
@@ -17,6 +17,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
+import { memberEmails } from "../_shared/business/member-emails.ts";
 import { canManage, MANAGER_COLUMNS, type ManagerRow, requirePlaceAccess, shapeOwners } from "../_shared/business/place-access.ts";
 
 const ROLE_ORDER: Record<string, number> = { owner: 0, editor: 1, viewer: 2 };
@@ -41,14 +42,12 @@ serveJson("business-team-get", async (req) => {
   const { owners } = await shapeOwners(admin, managers, []);
 
   // Google emails come from auth (consumers rows carry none).
-  const emails = new Map<string, string | null>();
-  const lookups = await Promise.all(managers.map(async (m) => {
-    const u = await admin.auth.admin.getUserById(m.consumer_id);
-    if (!u.error) emails.set(m.consumer_id, u.data.user?.email ?? null);
-    return u.error?.message ?? null;
-  }));
-  const lookupError = lookups.find((e) => e !== null);
-  if (lookupError) return json({ ok: false, error: `member_email: ${lookupError}` }, 500);
+  let emails: Map<string, string | null>;
+  try {
+    emails = await memberEmails(admin, managers.map((m) => m.consumer_id));
+  } catch (err) {
+    return json({ ok: false, error: err instanceof Error ? err.message : "member_email" }, 500);
+  }
 
   let invites: Array<{ id: string; email: string; role: "editor" | "viewer"; created_at: string }> = [];
   if (canManage(access.role)) {

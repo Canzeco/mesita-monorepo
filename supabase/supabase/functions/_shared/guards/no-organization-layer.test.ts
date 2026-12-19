@@ -1,4 +1,10 @@
-// MESITA-1892 — the organization layer does not come back.
+// MESITA-1892 — the old organization layer does not come back.
+//
+// MESITA-7443 brought back a NAME over places, on Pato's word: `organizations`
+// and `organization_places`. This guard now holds the half that stays true:
+// an organization has no money, no members table and no access of its own, and
+// only the doors in MAY_NAME_ONE speak of one. Every place guard still reads
+// place_members alone.
 //
 // The issue's acceptance criterion is a NEGATIVE: "the active schema contains
 // no organization entity or organization-based ownership", and "organizations
@@ -102,6 +108,21 @@ const SELF = [
   "dropped-table-refs.test.ts",
 ];
 
+/** The concept's own files (MESITA-7443): the name, the page and the team. */
+const MAY_NAME_ONE = [
+  "_shared/business/organization-save.ts",
+  "_shared/business/organization-team.ts",
+  "_shared/business/organizations.ts",
+  "_shared/business/team-audit.ts",
+  "_shared/consumers/delete-history-free.ts",
+  "business-identity-get/index.ts",
+  "business-organization-get/index.ts",
+  "business-organization-set/index.ts",
+  "business-organization-team-set/index.ts",
+];
+/** The words of the new layer; the rest of FORBIDDEN stays banned even there. */
+const NEW_WORDS: readonly string[] = ["organizations", "organization_id", "organizationId"];
+
 Deno.test("no Edge Function code carries the organization layer", () => {
   const offenders: string[] = [];
 
@@ -113,6 +134,7 @@ Deno.test("no Edge Function code carries the organization layer", () => {
     const code = codeOnly(raw);
 
     for (const name of FORBIDDEN) {
+      if (NEW_WORDS.includes(name) && MAY_NAME_ONE.includes(rel)) continue;
       // A word-boundary match on stripped code: prose is already gone, so a
       // hit here is an identifier, a property or a key.
       if (new RegExp(`\\b${name}\\b`).test(code)) {
@@ -129,9 +151,9 @@ Deno.test("no Edge Function code carries the organization layer", () => {
   assertEquals(
     offenders,
     [],
-    `The organization layer was removed by MESITA-1892. These still carry it:\n  ${
+    `An organization is a name over places (MESITA-7443), never money or access. These carry it where it does not belong:\n  ${
       offenders.join("\n  ")
-    }\n\nThe place is the tenant: a record belongs to a place, and nothing sits above it.\nIf you are reintroducing organizations deliberately, that is a schema decision and an\nissue of its own — not an edit to this list.`,
+    }\n\nThe place is the tenant: money, guests and access belong to a place, and every\nguard reads place_members. Widening that is a schema decision and an issue of its own.`,
   );
 });
 

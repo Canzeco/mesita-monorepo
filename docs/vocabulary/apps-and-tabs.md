@@ -11,7 +11,8 @@ The apps by the names people use, and the tab and menu words inside each. How ea
   - **Business side** — the phone app's own Mesita Business, opened from Me's Business cell ([Mobile app](../mobile-app/README.md)).
 - **Mesita Business** — `business.mesita.ai` (`apps/web-business`), the place's console, one place at a time, for owners, editors and viewers. Its side menu (`BusinessShell.tsx`, names in `place-tab-meta.ts`):
   - **Activity** — one row and one page; its sub-pages, pills under the header, are **Customers · Views · Likes · Reservations · Visits · Vouchers · Bids · Gifts · Payouts** (Bids, the past bids, with the `bids` flag on; the live Bids page is then its own row above Activity). **Card payments** (Stripe card charges) is a sub-page at `/activity/money` with no pill.
-  - **Profile · Premier · Commerce · General**, and **Admin** for Mesita staff only, in the same list with no heading. Reservations, Settings and **All** (every module, current and future) sit under General; `/credits` and `/onboard` lead to Commerce.
+  - **Organization** — the row over the place card, and its page: the business's name, its one team and its places.
+  - **Profile · Premier · Commerce**, and **Admin** for Mesita staff only, in the same list with no heading. Reservations and visibility are Profile's **Settings** pill; `/credits` and `/onboard` lead to Commerce.
   Never "business console" in copy.
 - **Admin console** — `admin.mesita.ai` (`apps/web-admin`, titled Mesita Admin), Mesita's own, for Mesita staff. [Admins](../admins/README.md).
 - **Waiter page** — `service.mesita.ai` (`apps/web-service`, titled Mesita Service), opened by scanning a guest's QR ([Tickets and visits](tickets-and-visits.md)).

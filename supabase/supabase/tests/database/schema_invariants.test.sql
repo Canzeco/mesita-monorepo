@@ -1194,6 +1194,10 @@ select is_empty(
 -- Extension-owned objects are excluded on purpose: pgTAP itself installs into
 -- `public` here, and the claim is about the schema this repo writes.
 --
+-- MESITA-7443 brought back a NAME over places, deliberately: two tables and
+-- two functions, named one by one in the sweeps below. It holds no money, no
+-- members and no access; anything else that says organization still fails.
+--
 -- THE PATTERN, AND WHY IT IS NOT `%organization%` AND NOT `%org%` EITHER.
 -- These three sweeps matched the literal substring `organization` until an
 -- audit pointed out that FOUR of the layer's own names sail straight through
@@ -1230,19 +1234,21 @@ select is_empty(
      where n.nspname = 'public'
        and c.relkind in ('r', 'p', 'v', 'm', 'f')
        and c.relname ~* '(^|[^A-Za-z0-9\u0080-\uffff])orgs?([^A-Za-z0-9\u0080-\uffff]|$)|organization'
+       and c.relname not in ('organizations', 'organization_places')
        and not exists (
          select 1 from pg_depend d
           where d.objid = c.oid and d.deptype = 'e'
        )$$,
-  'no organization table, view or matview survives in public, abbreviated or not (MESITA-1892 removed the layer, it did not rename it)'
+  'no organization table, view or matview in public beyond the two of MESITA-7443, abbreviated or not'
 );
 
 select is_empty(
   $$select c.table_name || '.' || c.column_name
       from information_schema.columns c
      where c.table_schema = 'public'
-       and c.column_name ~* '(^|[^A-Za-z0-9\u0080-\uffff])orgs?([^A-Za-z0-9\u0080-\uffff]|$)|organization'$$,
-  'no organization column survives in public, abbreviated or not (an unused FK is the layer growing back)'
+       and c.column_name ~* '(^|[^A-Za-z0-9\u0080-\uffff])orgs?([^A-Za-z0-9\u0080-\uffff]|$)|organization'
+       and (c.table_name, c.column_name) <> ('organization_places', 'organization_id')$$,
+  'no other table in public carries an organization column (money, guests and access belong to the place)'
 );
 
 -- The tables are gone; a function body that still SAYS organization is the
@@ -1258,25 +1264,26 @@ select is_empty(
      where n.nspname = 'public'
        and p.prokind = 'f'
        and p.prosrc ~* '(^|[^A-Za-z0-9\u0080-\uffff])orgs?([^A-Za-z0-9\u0080-\uffff]|$)|organization'
+       and p.proname not in ('organization_save', 'organization_member_set')
        and not exists (
          select 1 from pg_depend d
           where d.objid = p.oid and d.deptype = 'e'
        )$$,
-  'no function body in public still mentions an organization, abbreviated or not'
+  'no function body in public mentions an organization beyond the two of MESITA-7443'
 );
 
--- The same five, named. The sweep above would catch any of them, but it fails
+-- The old layer's other four, named. The sweep above would catch any of them, but it fails
 -- saying "one organization relation survived"; this one fails saying WHICH,
 -- and it is also the only place in the repo that writes down what the layer
 -- consisted of, for whoever reads this file after the migration scrolls away.
 select is_empty(
   $$select t from unnest(array[
-      'public.organizations', 'public.organization_members',
+      'public.organization_members',
       'public.organization_invites', 'public.organization_guest_customers',
       'public.organization_payment_accounts'
     ]) t
     where to_regclass(t) is not null$$,
-  'every table of the organization layer is dropped'
+  'the old organization layer''s members, invites, guests and payment accounts stay dropped'
 );
 
 -- WHAT THE ORGANIZATION TABLES WERE PROVING went with them. MESITA-1892

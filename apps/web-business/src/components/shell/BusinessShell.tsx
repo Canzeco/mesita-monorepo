@@ -4,6 +4,8 @@
 // the phone's dark menu, MESITA-6555, mirroring MESITA-6536):
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
+//   <organization> — its name and square mark, a small row: its page, or the
+//            list of them when you have two (MESITA-7443)
 //   [<photo> <place> ⇅]  — the place card, one step lighter than the menu and
 //            <role>          itself the switch (MESITA-6852, no pill): a 40px
 //                            photo, the name on one line, the role, an up-down
@@ -11,8 +13,9 @@
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine dot
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are pills under its header (ActivityTabs)
-//   Profile · Premier · Payments · General · Admin — the same list, no title
-//            over them (Pato, 2026-12-16, MESITA-7177)
+//   Profile · Premier · Payments · Admin — the same list, no title over them
+//            (Pato, 2026-12-16, MESITA-7177), under the place they belong to:
+//            indented, with a line down their left (MESITA-7443)
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Activate" box until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
@@ -57,18 +60,22 @@ import { PlusIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { AppBar } from "./AppBar";
+import { OrganizationCard, type ShellOrganization } from "./OrganizationCard";
 import { PlaceCard } from "./PlaceCard";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { MENU_ID, type AccountFace, type Row, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
+import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
   MONITOR_TABS,
+  ORGANIZATIONS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
+  organizationIdFromPathname,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -81,9 +88,6 @@ import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
-
-/** The pages General gathers (MESITA-4528): its row lights on any of them. */
-const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings"];
 
 function menu(
   pathname: string,
@@ -145,7 +149,6 @@ function menu(
         ...tab("payments"),
         ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
       },
-      lit("general", UNDER_GENERAL),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? [tab("admin")] : []),
     ],
@@ -154,12 +157,15 @@ function menu(
 export function BusinessShell({
   places,
   isSuperAdmin,
+  organizations = null,
   bids = false,
   face = null,
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
+  /** MESITA-7443; null: not known, so nothing is asked and no row shows. */
+  organizations?: (ShellOrganization & { owner: boolean })[] | null;
   /** The signed-in account's face on the Account row (MESITA-6846). */
   face?: AccountFace | null;
   /** The `bids` flag, as the server answered (MESITA-6544). */
@@ -174,7 +180,11 @@ export function BusinessShell({
   // opens (MESITA-3590: after a Reset it named a deleted place).
   const named = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.id));
   // The URL's place, else the last one opened this visit, else the first you run.
-  const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
+  // On an organization's page, one of its places (MESITA-7443).
+  const inOrganization = organizationIdFromPathname(pathname);
+  const held = inOrganization && places.some((p) => p.organizationId === inOrganization) ? places.filter((p) => p.organizationId === inOrganization) : places;
+  const remembered = held === places || held.some((p) => p.id === named?.id) ? named?.id : null;
+  const placeId = placeIdFromPathname(pathname) ?? remembered ?? held[0]?.id ?? null;
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
@@ -197,11 +207,25 @@ export function BusinessShell({
     face,
   );
 
+  // The organization: the one whose page is open, else the open place's. A
+  // place the caller does not run (Mesita staff) names none.
+  const organization =
+    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : organizations[0]?.id))) ?? null;
+  // An owner whose places have no business yet names it first; so does a new
+  // account (MESITA-7443). Mesita staff are never stopped, nor is anyone on
+  // someone else's team; Account and a team invite always open.
+  const unnamed = places.filter((p) => p.role === "owner" && !p.organizationId);
+  const asks = organizations !== null && (unnamed.length > 0 || (!isSuperAdmin && places.length === 0 && organizations.length === 0));
+  const stopped = asks && !isSuperAdmin && pathname !== ACCOUNT && !pathname.startsWith("/join/");
+  const showOrganization = organization !== null || (asks && (mine === null || mine.role === "owner"));
+
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
   const title =
-    switcher.active || add.active
+    pathname === ORGANIZATIONS || inOrganization
+      ? t("organization.label.organization")
+      : switcher.active || add.active
       ? t("common.label.places")
       : account.active
         ? t("common.label.account")
@@ -255,11 +279,17 @@ export function BusinessShell({
               and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
-            {/* The place card carries no visible label, as on the phone. */}
+            {showOrganization ? (
+              <div role="group" aria-label={t("organization.label.organization")} className="mb-3">
+                <p className="text-muted-foreground px-3 pb-1 text-xs" aria-hidden>{t("organization.label.organization")}</p>
+                <OrganizationCard organizations={organizations ?? []} current={organization} active={pathname === ORGANIZATIONS || inOrganization !== null} />
+              </div>
+            ) : null}
+            {showOrganization ? <p className="text-muted-foreground px-3 pb-1 text-xs" aria-hidden>{t("common.label.place")}</p> : null}
             <div role="group" aria-label={t("common.label.place")}>
               <PlaceCard s={switcher} />
             </div>
-            <div role="group" aria-label={t("tabs.label.pages")} className="mt-5 flex flex-col gap-0.5">
+            <div role="group" aria-label={t("tabs.label.pages")} className="border-border mt-3 ml-5 flex flex-col gap-0.5 border-l-2 pl-2">
               {rows.map((r) => <RailRow key={r.key} row={r} />)}
             </div>
           </div>
@@ -297,7 +327,7 @@ export function BusinessShell({
         <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
-            <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
+            <PlaceTabFlagsProvider value={flags}>{stopped ? <OrganizationSetup key={unnamed.map((p) => p.id).join()} /> : children}</PlaceTabFlagsProvider>
           </main>
         </div>
       </div>

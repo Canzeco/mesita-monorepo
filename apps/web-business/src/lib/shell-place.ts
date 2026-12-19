@@ -101,6 +101,12 @@ export function selectShellPlace(place: NamedPlace) {
   set(place);
 }
 
+/** Moves the menu's place into this list when it is not in it: the places of
+ *  the organization whose page is open (MESITA-7443). */
+export function keepShellPlaceIn(places: readonly NamedPlace[]) {
+  if (places.length > 0 && !places.some((p) => p.id === current?.id)) set(places[0]);
+}
+
 /** Drops the remembered pick if it is this place (MESITA-3590: it 404'd). */
 export function forgetShellPlace(id: string) {
   if (current?.id !== id) return;

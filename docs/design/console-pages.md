@@ -72,12 +72,14 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
 | `/places/[id]/payments` | Commerce | `(console)/places/[id]/payments` | page | Stripe, the Commerce account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Commerce › Account · Payments, and Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
-| `/places/[id]/general` | General | `(console)/places/[id]/general` | page | Reservations, Visibility, Team and Leave place |
+| `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#settings`; the page is gone (MESITA-7443) |
+| `/organizations` | Organization | `(console)/organizations` | page | Name a business: its places and who reaches them |
+| `/organizations/[id]` | Organization (menu) | `(console)/organizations/[id]` | page | The business's name, its one team and its places |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
-| `/places/[id]/all` | — | `next.config.ts` | redirect | to `general`; the page is gone (MESITA-7236) |
+| `/places/[id]/all` | — | `next.config.ts` | redirect | to `profile`; the page is gone (MESITA-7236) |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
-| `/places/[id]/reservations` | — | `(console)/places/[id]/reservations` | redirect | to `general#reservations` |
-| `/places/[id]/settings` | — | `(console)/places/[id]/settings` | redirect | to `general#settings` |
+| `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#settings` |
+| `/places/[id]/settings` | — | `next.config.ts` | redirect | to `profile#settings` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |
 | `/places/[id]/inbox` | — | `(console)/places/[id]/inbox` | redirect | to the place's first page, for old links |

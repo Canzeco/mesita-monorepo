@@ -236,6 +236,16 @@ function isCrenupIdentifierPath(relPath: string): boolean {
     relPath.includes("filters-config/catalog.ts");
 }
 
+/** Mesita Business, where an owner's places sit under an organization
+ *  (MESITA-7443): its console, its phone catalogs, the copy of every app's
+ *  texts (each app's own files are scanned), its Edge Functions, and the one
+ *  list that names the table. */
+function isOrganizationPath(relPath: string): boolean {
+  return relPath.startsWith("apps/web-business/") ||
+    relPath.startsWith("apps/mobile/business/src/generated/business/i18n/") ||
+    /functions\/(business-|_shared\/(business\/|texts\/catalogs\.ts|consumers\/delete-history-free\.ts))/.test(relPath);
+}
+
 function scanFile(repoRoot: string, relPath: string): Violation[] {
   if (SKIP_FILE.test(relPath) || RATCHET_SELF.test(relPath)) return [];
   const abs = join(repoRoot, relPath);
@@ -284,7 +294,7 @@ function scanStrings(
       pushIf("Crenup", /\bCrenup\b/, text, index);
     }
     pushIf("business console", /business console/i, text, index);
-    pushIf("organization", /\borganization(s)?\b/i, text, index);
+    if (!isOrganizationPath(relPath)) pushIf("organization", /\borganization(s)?\b/i, text, index);
     pushIf("guest account", /guest account/i, text, index);
     pushIf("member code", /member code/i, text, index);
     pushIf("ambiance", /\bambiance\b/i, text, index);

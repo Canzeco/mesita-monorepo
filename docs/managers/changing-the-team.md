@@ -1,6 +1,6 @@
 # Changing the team
 
-Once a place has a team, six things change it: the owner changes a member's role, removes a member, or hands the place to a member; a member leaves; Mesita staff revoke a seat; or the place is deleted. The ones that end seats set `revoked_at`, never delete rows, and each keeps two promises: a place has at most one owner, and a team is never left with members but no owner.
+On the website the owner changes the team of the whole [organization](organizations.md), every place at once; the doors below change one place, for Mesita staff on Admin and the deprecated phone app. Six things change a place's team: a member's role changes, a member is removed, or the place is handed to a member; a member leaves; Mesita staff revoke a seat; or the place is deleted. The ones that end seats set `revoked_at`, never delete rows, and each keeps two promises: a place has at most one owner, and a team is never left with members but no owner.
 
 ## The place lock
 
@@ -28,22 +28,24 @@ The removed person can be invited again, or claim the place again through [Verif
 
 ## Handing the place over
 
+The website offers this to Mesita staff only, on the place's Admin page; an owner asks Mesita (MESITA-7443). Handing a place over takes it out of its old owner's organization.
+
 `business-owner-transfer` with `{ place_id, manager_id }`, owner or staff only. It calls `place_transfer_owner`, which under the lock checks that `manager_id` is a live editor or viewer of this place (else 409 `not_an_editor`, "Only a member of the team can become the owner"), turns the current owner into an editor, then makes the chosen member the owner. The old owner keeps their seat as an editor. The new owner now holds the team and the money. Card payments and credit sales pause until the new owner confirms or connects Stripe and signs the Commerce account ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); the same holds for every other way a place changes owner. Audit action `owner_transfer`.
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is the Leave place card at the foot of General ("Takes this place off your account"); on the phone it is the same card on General. Both ask first. `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the place's row of Account › Your places, for an editor or a viewer; an owner's row has none, and a line says to ask Mesita to hand a place over. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
 - An **owner** with any other live member → `transfer_first`, 409 "Make someone else on the team the owner before you leave".
 - An owner alone on the place leaves, and every open invite of the place is revoked with them.
 - An editor or a viewer leaves.
 
-The seat is revoked with `revoked_by` `self`. Audit action `place_leave`, labelled with the role the caller held. After leaving, the console forgets the place in its side menu and goes to Places. The person can claim the place again or be invited again. Mesita staff have no seat and no Leave card.
+The seat is revoked with `revoked_by` `self`. Audit action `place_leave`, labelled with the role the caller held. After leaving, the console forgets the place in its side menu. The person can claim the place again or be invited again. Mesita staff have no seat and no Leave card.
 
 ## Mesita staff revoke a seat
 
-Staff revoke through `business-verification-decide` with `{ manager_id, decision: "revoke", successor_id?, note? }`, which only `super_admins` may call. In the apps it is the two-tap Revoke on the owner's row of the Team card shown on the place's **Admin** page, never on General ([The Team card](the-team-card.md)). `place_verification_decide`, under the lock:
+Staff revoke through `business-verification-decide` with `{ manager_id, decision: "revoke", successor_id?, note? }`, which only `super_admins` may call. In the apps it is the two-tap Revoke on the owner's row of the Team card shown on the place's **Admin** page, never on the Organization page ([The Team card](the-team-card.md)). `place_verification_decide`, under the lock:
 
 - Revokes the seat, writing the staff member's email in `revoked_by` and the note, if any, on the row.
 - When the seat was the **owner's**: promotes `successor_id` if given (it must be a live editor or viewer of the place, else 400 `bad_successor`), otherwise the oldest live editor, else the oldest live viewer; with no member left the place has no owner. All open invites of the place are revoked.

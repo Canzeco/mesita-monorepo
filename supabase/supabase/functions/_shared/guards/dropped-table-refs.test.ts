@@ -52,6 +52,9 @@
 // MESITA-5451: `reservation_tickets` -> `reservations`. The old name goes IN;
 // `reservations`, dropped long ago, is recycled and joins LIVE_AGAIN.
 //
+// MESITA-7443: `organizations` is a table again, deliberately: a name over
+// places, with no money and no access. The other four stay dropped.
+//
 // MESITA-2144 — the residue cut. `place_name_history` goes IN ahead of its
 // drop: admin-places-search lost its free-text mode, the only reader, so
 // the table can leave the schema once that Edge Function has redeployed.
@@ -100,7 +103,6 @@ const DROPPED_TABLES = [
   "organization_invites",
   "organization_members",
   "organization_payment_accounts",
-  "organizations",
   "partner_memberships",
   "pay_guest_codes",
   "pay_tabs",
@@ -209,7 +211,7 @@ const MUST_COVER = [
 /** Recycled: vacated once, then recreated. Must never re-enter the list.
  *  `place_payment_accounts` is back a second time (MESITA-3296: Business ›
  *  Payments connects the place's Stripe account). */
-const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations"] as const;
+const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations", "organizations"] as const;
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 
