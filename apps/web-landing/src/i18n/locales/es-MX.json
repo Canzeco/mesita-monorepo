@@ -229,20 +229,20 @@
         "find": {
           "title": "Global Discovery",
           "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
-          "fact": "Incluso lugares que nunca se registraron",
-          "long": "Todos los restaurantes, cafés y bares cerca de ti en un mapa, con fotos, menú, horarios y reseñas."
+          "word": "Encuentra",
+          "say": "Todos los restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
         "book": {
           "title": "Reservations Agent",
           "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa.",
-          "fact": "Tú nunca haces la llamada",
-          "long": "Elige día y hora. Nuestra IA llama al lugar, reserva tu mesa y te avisa cuando está confirmada."
+          "word": "Reserva",
+          "say": "Nuestra IA llama al lugar y consigue tu mesa."
         },
         "save": {
           "title": "Prepaid Discounts",
           "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
-          "fact": "Los Credits nunca vencen",
-          "long": "Compra crédito en un lugar antes de ir y recibe hasta 20% más para gastar ahí. Regala una parte a un amigo con un enlace."
+          "word": "Ahorra",
+          "say": "Paga por adelantado y recibe hasta 20% extra para gastar."
         },
         "gift": {
           "title": "Gift Credits",
@@ -251,20 +251,15 @@
         "discovery": {
           "title": "Place Discovery",
           "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis.",
-          "fact": "Hacer Claim es gratis",
-          "long": "Los invitados cercanos ven tu lugar cuando eligen dónde comer. Su página ya está hecha: fotos, menú, horarios y reseñas."
+          "word": "Que te encuentren",
+          "say": "Los invitados cercanos ven tu lugar cuando eligen dónde comer. Gratis."
         },
         "prepaid": {
           "title": "Prepaid Sales",
           "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
-          "fact": "Sin banco, sin préstamo",
-          "long": "Los invitados te pagan hoy por comidas que comerán después. Dinero por adelantado, y cada venta es un cliente que regresa."
+          "word": "Cobra primero",
+          "say": "Los invitados compran crédito hoy y lo gastan en tus mesas después."
         },
-        "consumerOn": "iPhone y Android",
-        "businessOn": "Cualquier computadora o teléfono",
-        "businessOnAll": "iPhone, Android y web",
-        "consumerSub": "Una app para todos los restaurantes, cafés y bares de tu ciudad: encuéntralo, resérvalo y paga menos.",
-        "businessSub": "Tu lugar ya está en el mapa. Haz Claim y deja que tus clientes frecuentes paguen por adelantado.",
         "scanShort": "Escanea con tu teléfono"
       },
       "businessIphone": "Mesita Business para iPhone",

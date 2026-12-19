@@ -229,20 +229,20 @@
         "find": {
           "title": "Global Discovery",
           "line": "Every restaurant, café and bar near you, with photos and reviews.",
-          "fact": "Even places that never signed up",
-          "long": "Every restaurant, café and bar near you on one map, with photos, menu, hours and reviews."
+          "word": "Find",
+          "say": "Every restaurant, café and bar around you, on one map."
         },
         "book": {
           "title": "Reservations Agent",
           "line": "Skip the phone call. Our AI phones the place and books your table.",
-          "fact": "You never make the call",
-          "long": "Pick a day and a time. Our AI phones the place, books your table and tells you when it is confirmed."
+          "word": "Book",
+          "say": "Our AI calls the place and gets your table."
         },
         "save": {
           "title": "Prepaid Discounts",
           "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend.",
-          "fact": "Credits never expire",
-          "long": "Buy credit at a place before you go and get up to 20% more to spend there. Gift part of it to a friend with one link."
+          "word": "Save",
+          "say": "Buy ahead and get up to 20% extra to spend."
         },
         "gift": {
           "title": "Gift Credits",
@@ -251,20 +251,15 @@
         "discovery": {
           "title": "Place Discovery",
           "line": "Guests nearby find your place when they choose where to eat. Claiming it is free.",
-          "fact": "Claiming it is free",
-          "long": "Guests nearby see your place when they choose where to eat. Its page is already built: photos, menu, hours and reviews."
+          "word": "Get found",
+          "say": "Guests nearby see your place when they pick where to eat. Free."
         },
         "prepaid": {
           "title": "Prepaid Sales",
           "line": "Regulars pay you today for meals they eat later. No bank, no loan.",
-          "fact": "No bank, no loan",
-          "long": "Guests pay you today for meals they eat later. Money up front, and every sale is a customer who comes back."
+          "word": "Get paid first",
+          "say": "Guests buy credit today and spend it at your tables later."
         },
-        "consumerOn": "iPhone and Android",
-        "businessOn": "Any computer or phone",
-        "businessOnAll": "iPhone, Android and web",
-        "consumerSub": "One app for every restaurant, café and bar in your city: find it, book it, pay less for it.",
-        "businessSub": "Your place is already on the map. Claim it, and let your regulars pay ahead.",
         "scanShort": "Scan with your phone"
       },
       "businessIphone": "Mesita Business for iPhone",
