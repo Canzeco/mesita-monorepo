@@ -19,6 +19,9 @@ export type ShellPlace = {
   organizationId?: string | null;
 };
 
+/** MESITA-7443; drawn by its initials, never a logo (MESITA-7453). */
+export type ShellOrganization = { id: string; name: string; offered?: boolean };
+
 /** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
 export type AccountFace = { photo: string | null; initials: string };
 
@@ -28,4 +31,4 @@ export type AccountFace = { photo: string | null; initials: string };
 export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: AccountFace };
 
 /** The Places row: the current place, or plain Places without one. */
-export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
+export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; /** Its organization's name, the card's second line (MESITA-7453). */ organization?: string | null };

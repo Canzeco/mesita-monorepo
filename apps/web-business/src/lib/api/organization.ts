@@ -128,12 +128,6 @@ export async function removeOrganizationPlace(
   return r.ok ? { ok: true, data: { outcome: r.data.outcome } } : fail(r);
 }
 
-/** `form`: organization_id, and the file; no file takes the logo away. */
-export async function setOrganizationLogo(form: FormData): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-organization-logo-set", form);
-  return r.ok ? { ok: true, data: null } : fail(r);
-}
-
 export async function deleteOrganization(id: string): Promise<Result<null>> {
   const r = await efInvoke<{ ok: true }>("business-organization-set", { organization_id: id, delete: true });
   return r.ok ? { ok: true, data: null } : fail(r);

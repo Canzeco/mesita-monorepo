@@ -1,6 +1,8 @@
 "use client";
 
-// "What is your business called?" (MESITA-7443, Pato 2026-12-18: "no me gusta
+// "What is your organization called?" (MESITA-7453: organization, never
+// business; full width, no centered column)
+// Was "What is your business called?" (MESITA-7443, Pato 2026-12-18: "no me gusta
 // que la organización se cree sola"). One step for three moments:
 //   a new account         → the name, then Places
 //   an owner of places    → the name, which places are in it, and who will
@@ -71,7 +73,7 @@ export function OrganizationSetup() {
         }}
       />
     ) : (
-      <div aria-busy="true" aria-label={t("common.label.loading")} className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <div aria-busy="true" aria-label={t("common.label.loading")} className="flex w-full flex-col gap-4">
         <div className={cn(BONE_CLASS, "h-9 w-80 max-w-full")} />
         <div className={cn(BONE_CLASS, "h-40 rounded-2xl")} />
       </div>
@@ -123,17 +125,17 @@ export function OrganizationSetup() {
         e.preventDefault();
         void save();
       }}
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:gap-6"
+      className="flex w-full flex-col gap-4 sm:gap-6"
     >
       <div>
-        <h2 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-4xl">
+        <h2 className="font-display text-2xl leading-tight font-semibold tracking-tight">
           {setup.organizations.length > 0 && setup.places.length > 0 
             ? setup.places.length === 1
               ? t("organization.askWhichOne", { name: setup.places[0].name ?? t("places.unnamed") })
               : t("organization.askWhich")
             : t("organization.askName")}
         </h2>
-        <p className="text-muted-foreground mt-2 text-base">
+        <p className="text-muted-foreground mt-1 text-sm">
           {setup.places.length > 0 ? t("organization.askOwnerAbout") : t("organization.askNewAbout")}
         </p>
       </div>
@@ -150,18 +152,20 @@ export function OrganizationSetup() {
       ) : null}
 
       {joining === null ? (
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">{t("organization.label.businessName")}</span>
+        <PlainCard title={t("organization.label.organization")}>
+        <label className={cn(ROW, "flex-wrap gap-y-1.5")}>
+          <span className="text-muted-foreground w-44 shrink-0">{t("organization.label.businessName")}</span>
           <input
             value={name}
             onChange={(e) => setTyped(e.target.value)}
             maxLength={80}
             autoComplete="organization"
             placeholder={t("organization.namePlaceholder")}
-            className={cn(INPUT_BASE, "h-12 px-4 text-base")}
+            className={cn(INPUT_BASE, "h-8 min-w-0 flex-1 basis-56 px-3 text-base sm:max-w-96 sm:text-sm")}
           />
-          <span className="text-muted-foreground text-sm">{t("organization.nameAbout")}</span>
+          <span className="text-muted-foreground basis-full text-[0.8125rem]">{t("organization.nameAbout")}</span>
         </label>
+        </PlainCard>
       ) : null}
 
       {setup.places.length > 0 ? (
@@ -208,7 +212,7 @@ export function OrganizationSetup() {
                     setRoles({ ...roles, [p.consumer_id]: e.target.value as InviteRole | "remove" });
                     setAgreed(false);
                   }}
-                  className={cn(INPUT_BASE, "h-10 w-36 cursor-pointer rounded-full px-4 text-sm font-semibold")}
+                  className={cn(INPUT_BASE, "h-8 w-32 cursor-pointer rounded-lg px-2 text-[0.8125rem] font-medium")}
                 >
                   <option value="editor">{ROLE_LABEL.editor}</option>
                   <option value="viewer">{ROLE_LABEL.viewer}</option>

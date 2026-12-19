@@ -4,8 +4,6 @@
 // the phone's dark menu, MESITA-6555, mirroring MESITA-6536):
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
-//   <organization> — its name and square mark, a small row: its page, or the
-//            list of them when you have two (MESITA-7443)
 //   [<photo> <place> ⇅]  — the place card, one step lighter than the menu and
 //            <role>          itself the switch (MESITA-6852, no pill): a 40px
 //                            photo, the name on one line, the role, an up-down
@@ -14,16 +12,18 @@
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are pills under its header (ActivityTabs)
 //   Profile · Premier · Payments · Admin — the same list, no title over them
-//            (Pato, 2026-12-16, MESITA-7177), under the place they belong to:
-//            indented, with a line down their left (MESITA-7443)
+//            (Pato, 2026-12-16, MESITA-7177), flat under the switcher: no
+//            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Activate" box until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
+//   Organization — at the foot, over Account (MESITA-7453): its page. The
+//            switcher's second line says its name.
 //   Account — at the foot, one row under a hairline (MESITA-6720), wearing
-//            the Google photo or the initials (MESITA-6846): /account holds
-//            the email, Sign out and Open Mesita
+//            the initials (MESITA-7453, no photo): /account holds the email,
+//            Sign out, your organizations and Open Mesita
 //
 // The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -56,15 +56,14 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PlusIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { BuildingsIcon, PlusIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { AppBar } from "./AppBar";
-import { OrganizationCard, type ShellOrganization } from "./OrganizationCard";
 import { PlaceCard } from "./PlaceCard";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
-import { MENU_ID, type AccountFace, type Row, type ShellPlace, type Switcher } from "./shell-menu";
+import { MENU_ID, type AccountFace, type Row, type ShellOrganization, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
@@ -75,6 +74,7 @@ import {
   ORGANIZATIONS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
+  organizationHref,
   organizationIdFromPathname,
   placeIdFromPathname,
   placeTabFromPathname,
@@ -219,6 +219,22 @@ export function BusinessShell({
   const stopped = asks && !isSuperAdmin && pathname !== ACCOUNT && !pathname.startsWith("/join/");
   const showOrganization = organization !== null || (asks && (mine === null || mine.role === "owner"));
 
+  // The one switcher's second line: the organization, unless it only repeats
+  // the place's own name (a one-place owner), then the role (MESITA-7453).
+  const card: Switcher = { ...switcher, organization: organization && organization.name !== switcher.name ? organization.name : null };
+  // Organization, a row at the foot over Account; with two or more, Account
+  // lists them.
+  const organizationRow: Row | null = showOrganization
+    ? {
+        key: "organization",
+        label: organization ? t("organization.label.organization") : t("organization.label.nameIt"),
+        icon: BuildingsIcon,
+        href: organization ? organizationHref(organization.id) : ORGANIZATIONS,
+        active: pathname === ORGANIZATIONS || inOrganization !== null,
+        ...(organization?.offered ? { badge: t("organization.label.offer") } : {}),
+      }
+    : null;
+
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
@@ -279,17 +295,11 @@ export function BusinessShell({
               and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
-            {showOrganization ? (
-              <div role="group" aria-label={t("organization.label.organization")} className="mb-3">
-                <p className="text-muted-foreground px-3 pb-1 text-xs" aria-hidden>{t("organization.label.organization")}</p>
-                <OrganizationCard organizations={organizations ?? []} current={organization} active={pathname === ORGANIZATIONS || inOrganization !== null} />
-              </div>
-            ) : null}
-            {showOrganization ? <p className="text-muted-foreground px-3 pb-1 text-xs" aria-hidden>{t("common.label.place")}</p> : null}
             <div role="group" aria-label={t("common.label.place")}>
-              <PlaceCard s={switcher} />
+              <PlaceCard s={card} />
             </div>
-            <div role="group" aria-label={t("tabs.label.pages")} className="border-border mt-3 ml-5 flex flex-col gap-0.5 border-l-2 pl-2">
+            {/* Flat: no indent, no line (Pato, 2026-12-18, MESITA-7453). */}
+            <div role="group" aria-label={t("tabs.label.pages")} className="mt-2 flex flex-col gap-0.5">
               {rows.map((r) => <RailRow key={r.key} row={r} />)}
             </div>
           </div>
@@ -297,6 +307,7 @@ export function BusinessShell({
               and just call it Account"): one menu row, Account, above a
               hairline. Open Mesita lives on the Account page. */}
           <div className="border-border mt-2 flex shrink-0 flex-col border-t pt-2">
+            {organizationRow ? <RailRow row={organizationRow} /> : null}
             <RailRow row={account} />
           </div>
         </nav>
@@ -322,7 +333,7 @@ export function BusinessShell({
           <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-72">
             <AppBar />
           </div>
-          <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
+          <PhoneTop title={title} s={card} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
         </div>
         <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}

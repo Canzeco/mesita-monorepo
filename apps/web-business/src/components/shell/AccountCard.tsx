@@ -7,10 +7,11 @@ import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { LeavePlace } from "@/components/team/LeavePlace";
-import type { MyPlace } from "@/lib/api/identity";
-import { placeHomeHref } from "@/lib/routes";
+import type { MyOrganization, MyPlace } from "@/lib/api/identity";
+import { initialsOf } from "@/lib/initials";
+import { organizationHref, placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
-import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
+import { ROLE_LABEL, ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
 
 // The signed-in Google account, on the Account page (MESITA-3120). An
 // account is one person; places belong to an organization (MESITA-7443). Its
@@ -66,65 +67,72 @@ export function SwitchToGuestCard() {
   );
 }
 
-/** The places this account runs (MESITA-6720, Pato: "account page must
- *  mention which places of yours are actually yours"): one row each, Owner
- *  (yours), Editor or Viewer (on someone's team, MESITA-6944). A claim still waiting is not
- *  yours yet and shows only on Switch place. */
-export function AccountPlaces({ places }: { places: MyPlace[] }) {
+/** The organizations this account is in (Pato, 2026-12-18, MESITA-7453: "is
+ *  not your places. you don't directly manage places"; it was a table of
+ *  places, MESITA-6720): one row each, by its initials, with how many places
+ *  it holds, your role and Open. A place in no organization yet is a row by
+ *  its own name. An editor or a viewer leaves here, every place of it at once. */
+export function AccountOrganizations({ places, organizations }: { places: MyPlace[]; organizations: MyOrganization[] }) {
   const t = useT();
   const { bids } = usePlaceTabFlags();
-  // Owner first, then editor, then viewer (MESITA-6944).
-  const mine = places.filter((p) => p.state === "owner").sort((a, b) => ROLE_ORDER[a.role ?? "viewer"] - ROLE_ORDER[b.role ?? "viewer"]);
+  const mine = places.filter((p) => p.state === "owner");
+  const best = (held: MyPlace[]): SeatRole => held.map((p) => p.role ?? "viewer").sort((x, y) => ROLE_ORDER[x] - ROLE_ORDER[y])[0] ?? "viewer";
+  const rows = [
+    ...organizations.map((o) => {
+      const held = mine.filter((p) => p.organization_id === o.id);
+      return { id: o.id, name: o.name, href: organizationHref(o.id), held, role: o.owner ? ("owner" as SeatRole) : best(held) };
+    }),
+    ...mine
+      .filter((p) => !organizations.some((o) => o.id === p.organization_id))
+      .map((p) => ({ id: p.place_id, name: p.name ?? t("places.unnamed"), href: placeHomeHref(p.place_id, bids), held: [p], role: best([p]) })),
+    // Owner first, then editor, then viewer (MESITA-6944).
+  ].sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
   return (
     <PlainCard
       title={
         <>
-          {t("account.placesTitle")} <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{mine.length}</span>
+          {t("account.organizationsTitle")} <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{rows.length}</span>
         </>
       }
-      sub={mine.some((p) => p.role === "owner") ? t("general.leaveOwnerAbout") : undefined}
+      sub={t("account.organizationsAbout")}
     >
-      {mine.length === 0 ? (
-        <p className="text-muted-foreground border-hairline border-t px-4 py-4 text-sm sm:px-6">{t("account.placesNone")}</p>
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground border-hairline border-t px-4 py-4 text-sm sm:px-6">{t("account.organizationsNone")}</p>
       ) : (
         <table className="border-hairline w-full table-fixed border-collapse border-t text-sm">
           <thead className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium sm:px-6">{t("common.label.place")}</th>
-              <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">{t("tabs.label.role")}</th>
-              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/4 sm:px-6">{t("common.label.open")}</th>
+              <th scope="col" className="px-4 py-2.5 font-medium sm:px-6">{t("organization.label.organization")}</th>
+              <th scope="col" className="w-16 px-1 py-2.5 font-medium sm:w-1/6 sm:px-3">{t("common.label.places")}</th>
+              <th scope="col" className="w-18 px-1 py-2.5 font-medium sm:w-1/6 sm:px-3">{t("tabs.label.role")}</th>
+              <th scope="col" className="w-26 px-4 py-2.5 text-right font-medium sm:w-1/4 sm:px-6">{t("common.label.open")}</th>
             </tr>
           </thead>
           <tbody className="divide-hairline border-hairline divide-y border-t">
-            {mine.map((p) => {
-              const name = p.name ?? t("places.unnamed");
-              return (
-                <tr key={p.place_id}>
-                  <th scope="row" className="px-4 py-3.5 text-left sm:px-6">
-                    <span className="flex min-w-0 items-center gap-3">
-                      {p.photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={p.photo} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
-                      ) : (
-                        <span className="bg-muted size-10 shrink-0 rounded-xl" aria-hidden />
-                      )}
-                      <span className="line-clamp-2 min-w-0 font-semibold break-words">{name}</span>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row" className="px-4 py-2.5 text-left sm:px-6">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden className="bg-muted text-foreground grid size-8 shrink-0 place-items-center rounded-lg text-[0.6875rem] font-bold">
+                      {initialsOf(r.name, null)}
                     </span>
-                  </th>
-                  <td className="px-1 py-3.5 sm:px-3">
-                    <TagBox>{roleLabel(p.role) ?? ROLE_LABEL.viewer}</TagBox>
-                  </td>
-                  <td className="px-4 py-3.5 sm:px-6">
-                    <span className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
-                    {p.role !== "owner" ? <LeavePlace placeId={p.place_id} name={name} /> : null}
-                    <Link href={placeHomeHref(p.place_id, bids)} aria-label={t("tabs.label.open", { name })} className={ROW_ACTION_CLASS}>
+                    <span className="line-clamp-2 min-w-0 font-semibold break-words">{r.name}</span>
+                  </span>
+                </th>
+                <td className="px-1 py-2.5 tabular-nums sm:px-3">{r.held.length}</td>
+                <td className="px-1 py-2.5 sm:px-3">
+                  <TagBox>{roleLabel(r.role) ?? ROLE_LABEL.viewer}</TagBox>
+                </td>
+                <td className="px-4 py-2.5 sm:px-6">
+                  <span className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
+                    {r.role !== "owner" && r.held.length > 0 ? <LeavePlace placeIds={r.held.map((p) => p.place_id)} name={r.name} /> : null}
+                    <Link href={r.href} aria-label={t("tabs.label.open", { name: r.name })} className={ROW_ACTION_CLASS}>
                       {t("common.label.open")}
                     </Link>
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       )}

@@ -37,14 +37,14 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded, organizationId: p.organization_id }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
-  // The Account row's face (MESITA-6846): Google's photo, else the initials
-  // of Google's name or of the email.
+  // The Account row's face: the initials of Google's name or of the email,
+  // never the photo (Pato, 2026-12-18, MESITA-7453: "keep it boring").
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const text = (k: string) => {
     const v = meta[k];
     return typeof v === "string" && v ? v : null;
   };
-  const face = { photo: text("avatar_url") ?? text("picture"), initials: initialsOf(text("full_name") ?? text("name"), user.email ?? null) };
+  const face = { photo: null, initials: initialsOf(text("full_name") ?? text("name"), user.email ?? null) };
 
   // MESITA-5825/5898: the console's language, read here and only here, so
   // the public routes stay static; each new answer (a router.refresh) moves
