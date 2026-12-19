@@ -228,8 +228,8 @@
         "businessWeb": "From any computer or phone.",
         "find": {
           "title": "Place Discovery",
-          "line": "Every restaurant, café and bar near you, with photos and reviews.",
-          "say": "Every restaurant, café and bar around you, on one map."
+          "line": "Restaurants, cafés and bars near you, with photos and reviews.",
+          "say": "Restaurants, cafés and bars around you, on one map."
         },
         "book": {
           "title": "Reservations Agent",
@@ -247,8 +247,8 @@
         },
         "discovery": {
           "title": "Place Discovery",
-          "line": "Guests nearby find your place when they choose where to eat. Claiming it is free.",
-          "say": "Guests nearby see your place when they pick where to eat. Free."
+          "line": "Guests nearby find your place when they choose where to eat.",
+          "say": "Guests nearby see your place when they pick where to eat."
         },
         "prepaid": {
           "title": "Prepaid Sales",
