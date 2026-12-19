@@ -8,7 +8,7 @@ import { routeHref } from "../routes";
 
 // THE REFERRALS PILL ON ADD (MESITA-6888, slimmed in MESITA-6898, Pato
 // 2026-12-14: "make this page cleaner"): one white pill (MESITA-7450, on the
-// white veil; it was dark glass) at the top of Add's photo, a wine gift, "Know restaurants not on Mesita?" and "Earn 50%". It
+// white veil; it was dark glass) at the top of Add's photo, a pink gift, "Know restaurants not on Mesita?" and "Earn 50%". It
 // links the Referrals page (MESITA-7099). On a phone
 // the words are 13px and there is no chevron, so the line fits (MESITA-6899).
 export function ReferralsCard() {
@@ -21,7 +21,7 @@ export function ReferralsCard() {
       className="inline-flex max-w-full items-center gap-2 rounded-full border border-black/10 bg-white py-1.5 pr-3 pl-1.5 text-left text-[#191116] transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2 focus-visible:ring-[#ff5c97] md:gap-3 md:pr-4"
       data-create-referrals
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#940543] text-white md:size-9">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#ff5c97] text-[#191116] md:size-9">
         <Gift className="size-4 md:size-[18px]" strokeWidth={2.2} aria-hidden />
       </span>
       <span className="min-w-0 truncate text-[13px] text-[#3a3238] md:text-[15px]">{t("home.banner.refLine")}</span>

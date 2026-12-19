@@ -45,8 +45,8 @@ const DEEP_REST_MS = 1000;
 // centered": "remove photos hours location reviews prices, contact and all
 // that"; "order and mention visible to everyone").
 const STEPS = ["name", "build", "find"] as const;
-const WINE = "#940543";
-// The guest web's pink, with ink on it (the Add button, MESITA-7450).
+// ONE ACCENT ON THE GUEST WEB (MESITA-7454, Pato 2026-12-18: "standarize
+// colors. why wine and pink colors??? kill wine"): pink, with ink on it.
 const PINK = "#ff5c97";
 
 export function CreatePage() {
@@ -202,12 +202,11 @@ export function CreatePage() {
               <li key={k} className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#fde6ef] text-[13px] font-extrabold md:size-7 md:text-sm"
-                  style={{ color: WINE }}
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#ff5c97] text-[13px] font-extrabold text-[#191116] md:size-7 md:text-sm"
                 >
                   {i + 1}
                 </span>
-                <span className="text-[17px] leading-6 font-medium tracking-[-0.01em] text-[#3a3238] md:text-lg lg:text-xl">
+                <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-[#191116] md:text-lg lg:text-xl">
                   {t(`guest.create.steps.${k}`)}
                 </span>
               </li>
@@ -216,7 +215,7 @@ export function CreatePage() {
           {/* One white pill at every width (MESITA-6941): the field and Add
               no longer stack on a phone. */}
           <form
-            className="mt-1.5 flex w-full items-center gap-2 rounded-full border border-black/10 bg-white p-1.5 pl-5 text-[#141414] shadow-[0_1px_2px_rgb(0_0_0/0.06)] md:mt-2 md:p-2 md:pl-6"
+            className="mt-1.5 flex w-full items-center gap-2 rounded-full border border-black/15 bg-white p-1.5 pl-5 text-[#141414] shadow-[0_2px_12px_rgb(0_0_0/0.12)] md:mt-2 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
@@ -238,13 +237,13 @@ export function CreatePage() {
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
                 ref={field}
-                className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#8a8a8a] md:h-14 md:text-xl"
+                className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#5d5d5d] md:h-14 md:text-xl"
               />
             </div>
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-[#191116] transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 md:h-14 md:text-lg"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-[#191116] transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-lg"
               style={{ background: PINK }}
             >
               <Sparkles className="h-4 w-4 md:h-5 md:w-5" strokeWidth={2.2} aria-hidden />
@@ -253,7 +252,7 @@ export function CreatePage() {
           </form>
           {showList ? (
             <div
-              className="w-full overflow-hidden rounded-[20px] border border-black/10 bg-white text-left text-[#141414] shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
+              className="w-full overflow-hidden rounded-[20px] border border-black/15 bg-white text-left text-[#141414] shadow-[0_2px_12px_rgb(0_0_0/0.12)]"
               data-create-results
             >
               {busy && rows.length === 0 ? (
@@ -303,8 +302,8 @@ export function CreatePage() {
                           </span>
                         ) : (
                           <span
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold text-white"
-                            style={{ background: WINE }}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold text-[#191116]"
+                            style={{ background: PINK }}
                           >
                             <Sparkles
                               className="h-3.5 w-3.5"

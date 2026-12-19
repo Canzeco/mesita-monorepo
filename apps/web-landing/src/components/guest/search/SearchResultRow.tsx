@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 //
 // The body and the button are siblings, never nested.
 
-const WINE = "#940543";
+const PINK = "#ff5c97";
 
 export function SearchResultRow({
   mark,
@@ -73,9 +73,9 @@ export function SearchResultRow({
           aria-label={action.spoken}
           className={cn(
             "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition active:scale-[0.97]",
-            action.kind === "open" ? "bg-muted text-foreground" : "text-white",
+            action.kind === "open" ? "bg-muted text-foreground" : "text-[#191116]",
           )}
-          style={action.kind === "add" ? { background: WINE } : undefined}
+          style={action.kind === "add" ? { background: PINK } : undefined}
           data-place-row-action={action.kind}
         >
           {action.kind === "add" ? (
