@@ -247,13 +247,13 @@
         },
         "discovery": {
           "title": "Place Discovery",
-          "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer.",
-          "say": "Los invitados cercanos ven tu lugar cuando eligen dónde comer."
+          "line": "Los comensales cercanos encuentran tu lugar cuando eligen dónde comer.",
+          "say": "Los comensales cercanos ven tu lugar cuando eligen dónde comer."
         },
         "prepaid": {
           "title": "Prepaid Sales",
           "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
-          "say": "Los invitados compran crédito hoy y lo gastan en tus mesas después."
+          "say": "Los comensales compran crédito hoy y lo gastan en tus mesas después."
         },
         "scanShort": "Escanea con tu teléfono"
       },
@@ -264,7 +264,7 @@
       "title": "Agrega un lugar a Mesita",
       "close": "Cerrar",
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
-      "pay": "Ponlo en Mesita · {{price}}",
+      "pay": "Agrégalo a Mesita · {{price}}",
       "payNoPrice": "Continuar",
       "backTitle": "Pagado. Agregando {{name}}",
       "backLine": "Su página se abre aquí cuando esté lista.",
@@ -288,13 +288,13 @@
       "likeLine": "Tus likes viven en la app de Mesita, con los lugares que quieres probar."
     },
     "create": {
-      "title": "Pon un lugar en Mesita.",
+      "title": "Agrega un lugar a Mesita.",
       "steps": {
         "name": "Elige cualquier restaurante, café o bar.",
         "build": "Nuestra IA arma su página en minutos.",
-        "find": "La gente cerca lo encuentra y va a comer."
+        "find": "Los usuarios de Mesita lo encuentran y van a comer."
       },
-      "placeholder": "Restaurante, café o bar",
+      "placeholder": "Escribe el nombre de un restaurante, café o bar",
       "go": "Agregar",
       "results": {
         "searching": "Buscando…",

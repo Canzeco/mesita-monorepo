@@ -264,7 +264,7 @@
       "title": "Add a place to Mesita",
       "close": "Close",
       "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
-      "pay": "Put it on Mesita · {{price}}",
+      "pay": "Add it to Mesita · {{price}}",
       "payNoPrice": "Continue",
       "backTitle": "Paid. Adding {{name}}",
       "backLine": "Its page opens here when it is ready.",
@@ -288,13 +288,13 @@
       "likeLine": "Your likes live in the Mesita app, with the places you want to try next."
     },
     "create": {
-      "title": "Put a place on Mesita.",
+      "title": "Add a place to Mesita.",
       "steps": {
         "name": "Pick any restaurant, café or bar.",
         "build": "Our AI builds its full page in minutes.",
-        "find": "Diners nearby find it and walk in."
+        "find": "Mesita users find it and walk in."
       },
-      "placeholder": "Restaurant, café or bar",
+      "placeholder": "Type the name of a restaurant, café or bar",
       "go": "Add",
       "results": {
         "searching": "Searching…",

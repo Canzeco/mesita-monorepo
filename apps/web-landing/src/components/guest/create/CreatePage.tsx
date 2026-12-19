@@ -237,7 +237,7 @@ export function CreatePage() {
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
                 ref={field}
-                className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#5d5d5d] md:h-14 md:text-xl"
+                className="h-11 min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none placeholder:text-[#5d5d5d] md:h-14 md:text-xl"
               />
             </div>
             <button

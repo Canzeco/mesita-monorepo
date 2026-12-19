@@ -12,6 +12,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **member code** *(ratchet)* → nothing.
 - **membership** *(ratchet)* **· partnership · Passport · Diamond · coupon · promo** → nothing. A family's members are the one allowed membership.
 - **Class · VIP** → nothing. Every guest is the same.
+- **invitado · invitados** (Spanish, for a guest) → comensal, or usuario for another person in the app ([The Spanish the product uses](../languages/spanish-words.md)).
 
 ## Screens and labels
 
