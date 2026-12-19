@@ -28,7 +28,6 @@ export function RetriesCard({
     <SectionCard
       icon={<PhoneCall />}
       title="Retries"
-      subtitle="When nobody answers, the agent calls again. A closed place is called once now, and then only after it opens."
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <RetryField
@@ -38,7 +37,6 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("maxAttempts")}
           unit="calls"
-          reason="The most one booking gets, when the place is closed at the first call. A place that is open gets one fewer."
         />
         <RetryField
           name="betweenMinutes"
@@ -47,7 +45,6 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("betweenMinutes")}
           unit="min"
-          reason="How long it waits after a call nobody answered."
         />
         <RetryField
           name="afterOpeningMinutes"
@@ -56,7 +53,6 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("afterOpeningMinutes")}
           unit="min"
-          reason="A closed place is called again this long after it opens."
         />
         <RetryField
           name="expireBeforeMinutes"
@@ -65,7 +61,6 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("expireBeforeMinutes")}
           unit="min"
-          reason="After two calls, the agent stops this long before the table and the guest is told."
         />
       </div>
     </SectionCard>
@@ -85,7 +80,6 @@ export function RetryField({
   disabled,
   onChange,
   unit,
-  reason,
 }: {
   name: RetryKey;
   label: string;
@@ -94,7 +88,6 @@ export function RetryField({
   onChange: (v: number) => void;
   /** The number's unit, read beside its range: "1–10 calls". */
   unit: string;
-  reason: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const bounds = RETRY_BOUNDS[name];
@@ -128,13 +121,7 @@ export function RetryField({
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
       }}
-      hint={
-        error ? (
-          <span className="text-warning">{error}</span>
-        ) : (
-          <span className="min-w-0 break-words">{reason}</span>
-        )
-      }
+      hint={error ? <span className="text-warning">{error}</span> : undefined}
     />
   );
 }

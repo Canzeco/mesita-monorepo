@@ -4,7 +4,7 @@
 //
 // A paid bill earns credit at the place at ONE rate, the first bill here
 // like every later one. The rate and the four voucher bonuses live once, in
-// the cashback_defaults row, which Admin › Prices edits for every place at
+// the cashback_defaults row, which Admin › Pricing edits for every place at
 // once (admin-pricing-save); every reader here reads that row
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers

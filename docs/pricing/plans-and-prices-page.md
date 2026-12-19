@@ -32,6 +32,6 @@ Always said:
 
 Prices are in US dollars, paid by card. No converted price is shown, and every amount carries "US$", with commas between thousands ("US$1,000").
 
-The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents` = Premier, and `premier_max_cents`, kept as a twin but shown nowhere) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Prices change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
+The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents` = Premier, and `premier_max_cents`, kept as a twin but shown nowhere) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Pricing change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
 
 Mesita's fee is not an Admin setting but server constants ([Mesita's fee](mesitas-fee.md)). No page prints a fee percentage, so `platform-prices.ts` carries no twin of them.

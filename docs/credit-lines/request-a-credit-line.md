@@ -10,7 +10,7 @@ The owner asks Mesita for a [balance limit](README.md) from Business › Commerc
 
 ## The sizes
 
-The catalog is US$1,000, US$10,000 and US$100,000 (`CREDIT_LINE_CATALOG_USD_CENTS`, in code; shown on Admin › Prices). A size is the **new total**, never an amount to add.
+The catalog is US$1,000, US$10,000 and US$100,000 (`CREDIT_LINE_CATALOG_USD_CENTS`, in code; shown on Admin › Pricing). A size is the **new total**, never an amount to add.
 
 - With no limit yet: US$1,000 or US$10,000.
 - With US$1,000 live: US$10,000. **US$100,000 opens only once the limit is US$10,000** (`size_locked`, with `needs_usd_cents`).

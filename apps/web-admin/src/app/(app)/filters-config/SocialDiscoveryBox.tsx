@@ -40,7 +40,6 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="How the Social feed on Home is ordered. User Relevance has no effect until Mesita has Instagram follower counts."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >

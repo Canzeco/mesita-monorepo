@@ -1,9 +1,9 @@
 import { ConfigPageLayout } from "@/components/admin-ui";
-import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 import { CheckoutCopyCard } from "../payments/CheckoutCopyCard";
 import { getCheckoutCopy } from "../payments/checkout-copy";
 import { getMoneyConfig } from "../payments/money-config";
 import { listLimits } from "./actions";
+import { etceteraFaqs } from "./faqs";
 import { FeaturesCard } from "./FeaturesCard";
 import { SecurityClient } from "./SecurityClient";
 
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function SecurityPage() {
   const [limits, money, copy] = await Promise.all([listLimits(), getMoneyConfig(), getCheckoutCopy()]);
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.etcetera} title="Etcetera" description="The settings with no page of their own.">
+    <ConfigPageLayout faqs={etceteraFaqs(money.ok ? (money.status?.flags ?? []) : [])} title="Etcetera" description="The settings with no page of their own.">
       <SecurityClient
         initialLimits={limits.ok ? { limits: limits.limits, hits: limits.hits, hitsCap: limits.hitsCap } : null}
         limitsError={limits.ok ? null : limits.error}

@@ -27,7 +27,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
   - Edition: the safety checks on hand-uploaded photos and typed text, and the photo limits.
 - Discovery (`/filters-config`): the feed table, the Map, the search bars and Social. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
-- Prices (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
+- Pricing (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
 - Etcetera (`/security`): the last row, for settings with no page of their own. Today: every rate limit, the feature flags (read-only) and the checkout copy. [Limits](limits.md)
 
 **Translation**
@@ -38,7 +38,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
 - Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
-- Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
+- Reports (`/reports`): what consumers and places report, one list, newest first. [Reports](reports.md)
 - Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448). The page is still at its address, with two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
 
 **Activity**

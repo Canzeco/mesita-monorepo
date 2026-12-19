@@ -21,10 +21,10 @@ A config skeleton:
 
 ```tsx
 import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
-import { KnobState, SaveRow } from "@/components/admin-ui/config";
+import { SaveRow } from "@/components/admin-ui/config";
 
 <ConfigPageLayout title="Models" description="…">
-  <SectionCard icon={<Cpu />} title="…" right={<KnobState … />}>
+  <SectionCard icon={<Cpu />} title="…" right={<Chip>…</Chip>}>
     …
     <SaveRow … loadError={loadError} />
   </SectionCard>
@@ -66,7 +66,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
 - **FAQs:** the last card. **save:** `SaveBar` (sticky, ink Save; states blocked, dirty, saved, clean).
 - **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
-- **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow` (the card's footer: a hairline, Save on the left, Saved beside it; `bare` where one Save sits under several cards, Reservations).
+- **config** (imported from `admin-ui/config`): `SaveRow` (the card's footer: a hairline, Save on the left, Saved beside it; `bare` where one Save sits under several cards, Reservations).
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
 - **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).
 
@@ -104,7 +104,6 @@ The kit's tones wear the brand's [status colours](../brand/colour.md#status-colo
 - Clean: Save disabled. Dirty: enabled. Pending: controls disabled, Save loading.
 - **Load error: Save stays disabled.** `SaveRow` and `SaveBar` honour `loadError`, pinned by `admin-ui/kit.test.tsx`.
 - An error is `Notice tone="error"`. An empty list is `EmptyState`.
-- A knob not wired: `KnobState` beside the control (Enforced is a neutral chip with a dot, Fallback is warning, Not wired is neutral).
 - A destructive act goes through `ConfirmDialog`. The database reset is `SectionCard tone="danger"` with `Button tone="danger"`.
 
 ## On a phone

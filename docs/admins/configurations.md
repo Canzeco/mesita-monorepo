@@ -7,7 +7,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 - The list of pages is code: `SETTINGS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`. Never copy it into another list.
 - A page reads its settings on the server (most through `admin-config-get`, which answers one section of `app_config`), edits them in a client form, and saves through its section's function (most through `admin-config-update`). Save stays off while the settings failed to load.
 - A save sends only what changed, with the time the page loaded the settings (`expectedUpdatedAt`). If anyone saved since, or the stamp is missing, the server answers 409 `config_conflict`, writes nothing, and the page says to reload.
-- A control the server obeys is marked **Enforced**; one that saves but no code reads yet is marked **Not wired**.
+- **Settings explain nothing in place** (Pato, 2026-12-18, MESITA-7449: "overexplanations … must go to FAQs"): no text under a card's title, no hint under a field, no "Enforced" chip and no read-only card of facts. Each explanation is an answer in the page's FAQs; a fact the server holds is printed there live. What stays beside a control is an error, a refusal, a range, or a warning about the state it is in now.
 - A configuration page shows settings only, never a log, feed or event list. Those live on Activity › Tickets and `/logs`. No exception (Pato, 2026-12-14, MESITA-6947).
 - Every page's **FAQs** are its last card (Pato, 2026-12-18, MESITA-7448: "normal boxes, not as hidden footers"): one box a question, the answer always showing, two columns from 1024 px. Questions live in each route's `faqs.tsx`. Answers explain how a setting works and never restate its value. Every other console page has the same card (MESITA-7374; `(app)/page-faqs.tsx`).
 
@@ -37,11 +37,11 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 ## Payments
 
-**Prices** (`/payments`; the row read Payments until MESITA-7316) is the money settings page for every place: `/payments-config` and `/pricing` redirect here. Three groups:
+**Pricing** (`/payments`) is the money settings page for every place: `/payments-config` and `/pricing` redirect here. Three groups:
 
 - **Prices**: the price boxes (below).
 - The **Prepay preview** order left the page (MESITA-7319). The stored order (`cashback_defaults.preview_order`) still decides which one voucher Home's card, Search, the Wallet and the place screen show Changing it takes SQL: its save door left with the card (MESITA-7334).
-- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), and the read-only **Switches** card (the fee, gifts, the purchase caps, the Bids interest, MESITA-7322).
+- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)).
 
 Not here: [Sales](system-and-activity.md#sales) and [money issues](system-and-activity.md#issues).
 
@@ -49,10 +49,10 @@ Not here: [Sales](system-and-activity.md#sales) and [money issues](system-and-ac
 
 ## Prices
 
-The **Prices** group of the Prices page sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
+The **Prices** group of the Pricing page sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
 
 - **Small** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. The two boxes share one stamp. Medium is off sale and has no box: a save that does not name it moves its stored price and bonus between Small's and Big's, so the ladder Small ≤ Medium ≤ Big never refuses a save (`mergeVoucherInput`, MESITA-7271).
-- **Price to add a place** and **Premier · US$ a year**: one US$ price each, the same in every country. Premier is the one plan (stored as `premier_pro_cents`). A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; each box shows the Price it charges, and a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).
+- **Price to add a place** and **Premier · US$ a year**: one US$ price each, the same in every country. Premier is the one plan (stored as `premier_pro_cents`). A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).
 - **Max** is retired and has no box. `premier_max_cents` stays stored for places that still hold Max days, and a save that names it is refused 400 `plan_retired`. Premier may cost any allowed price: it no longer has to stay under Max.
 
 A stale or missing stamp answers 409 `config_conflict`. When a bought voucher's bonus lands is a code constant, not on the page.

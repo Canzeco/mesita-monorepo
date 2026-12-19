@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Etcetera › Checkout copy (on Prices until MESITA-7374) (MESITA-5653, Pato 2026-12-04, Genesis B6:
+// Admin › Etcetera › Checkout copy (MESITA-5653, Pato 2026-12-04, Genesis B6:
 // "legal copy lives in configuration so the lawyer's wording goes in without
 // a deploy"). The `checkout_copy` section of admin-config-get /
 // admin-config-update, for every place at once:
@@ -29,7 +29,7 @@
 import { useState, useTransition } from "react";
 import { ScalesIcon } from "@phosphor-icons/react";
 import { Button, Notice, SectionCard, TextAreaField } from "@/components/admin-ui";
-import { KnobState, SaveRow } from "@/components/admin-ui/config";
+import { SaveRow } from "@/components/admin-ui/config";
 import { updateCheckoutCopy, type CheckoutCopyLoaded } from "./checkout-copy";
 import {
   COPY_LANGS,
@@ -45,29 +45,11 @@ import {
   type CopyLine,
 } from "./checkout-copy-rules";
 
-const PRINTED = "Buy Credits, the place screen's vouchers and the Credit screen print it.";
-
-const LINES: Record<CopyLine, { title: string; where: string; state: React.ReactNode }> = {
-  no_refund: {
-    title: "No-refund statement",
-    where: "Says that credits are not refundable. For Buy Credits and the voucher ticket.",
-    state: <KnobState kind="enforced" reason={PRINTED} />,
-  },
-  invoice: {
-    title: "Invoice line",
-    where: "Tells a guest who to ask for an invoice. For Buy Credits and the voucher ticket.",
-    state: <KnobState kind="enforced" reason={PRINTED} />,
-  },
-  staff_refund: {
-    title: "Owner's refund line",
-    where: "What a place's owner reads where a refund of a voucher purchase would be.",
-    state: <KnobState kind="enforced" reason="The Business app's voucher row and its refund refusal read it." />,
-  },
-  place_no_refund: {
-    title: "No-refund line for places",
-    where: "Says there are no refunds once a place is added or a Premier plan starts. For the add-a-place checkout and the Upgrade page.",
-    state: <KnobState kind="enforced" reason="The add-a-place checkout and the Upgrade page print it." />,
-  },
+const LINE_TITLE: Record<CopyLine, string> = {
+  no_refund: "No-refund statement",
+  invoice: "Invoice line",
+  staff_refund: "Owner's refund line",
+  place_no_refund: "No-refund line for places",
 };
 
 const LANG_NAME: Record<CopyLang, string> = { en: "English", es: "Spanish" };
@@ -144,7 +126,6 @@ export function CheckoutCopyCard({ initial, loadError }: { initial: CheckoutCopy
     <SectionCard
       icon={<ScalesIcon aria-hidden />}
       title="Checkout copy"
-      subtitle="The legal lines about refunds and invoices, the same at every place, in English and Spanish. A saved line is the one answered at the next read."
       id="checkout-copy"
     >
       {!draft || !saved ? (
@@ -153,11 +134,7 @@ export function CheckoutCopyCard({ initial, loadError }: { initial: CheckoutCopy
         <div className="mt-5 flex flex-col gap-6" data-admin-checkout-copy>
           {COPY_LINES.map((line) => (
             <div key={line} className="flex flex-col gap-3" data-copy-line={line}>
-              <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold">{LINES[line].title}</p>
-                <p className="text-muted-foreground text-sm">{LINES[line].where}</p>
-                {LINES[line].state}
-              </div>
+              <p className="text-sm font-semibold">{LINE_TITLE[line]}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {COPY_LANGS.map((lang) => {
                   const field: CopyField = `${line}.${lang}`;
@@ -203,10 +180,6 @@ export function CheckoutCopyCard({ initial, loadError }: { initial: CheckoutCopy
             </div>
           ))}
           <div>
-            <p className="text-muted-foreground text-sm">
-              One line each{maxChars ? `, 1 to ${maxChars} characters` : ""}, with no line breaks and no hidden or text-direction characters. The server
-              checks a save and refuses the whole save when one line breaks a rule.
-            </p>
             <SaveRow pending={pending} dirty={dirty} ok={done} onClick={save} />
             {error ? (
               <Notice className="mt-4">

@@ -46,13 +46,6 @@ export const PAGE_FAQS = {
     qa("Can a reset be undone?", "No. It wipes operational data. The settings on the Settings pages and the admin list stay."),
     qa("What if a reset stops halfway?", "The page offers Finish clearing files. Press that; do not reset again."),
   ],
-  etcetera: [
-    qa("What is this page for?", "Settings with no page of their own: the limits, the features that are switched on, and the legal lines at checkout."),
-    qa("What is a limit?", "How often an action may happen inside its window. Past the number the app refuses the action."),
-    qa("When does a new number apply?", "From the next action. Switching a limit off stops it refusing anything."),
-    qa("Can I switch a feature here?", "No. Features are read-only here; each one changes by a database migration."),
-    qa("Who reads the checkout copy?", "Guests at checkout and on their ticket, and owners in Mesita Business. A saved line is the one shown from the next read."),
-  ],
   translation: [
     qa("What is on this page?", "Every text these apps show, by the part of the app it is in. Change one, press Save, and the app shows it the next time it loads. No release is needed."),
     qa("What does Translate do?", "It writes a Spanish draft with AI. Nothing is saved until you read it and press Save."),
@@ -74,8 +67,9 @@ export const PAGE_FAQS = {
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
   ],
   reports: [
-    qa("What arrives here?", "What guests and places tell Mesita is wrong, newest first."),
-    qa("How is a report closed?", "Look into it, then resolve it with a note. The note stays with the report."),
+    qa("What arrives here?", "What consumers and places tell Mesita is wrong, newest first. A report alone changes nothing."),
+    qa("Who can report a consumer?", "A place, from its Customers, or another consumer, from Social. Each row says who."),
+    qa("What do I do with a report?", "Look into it and act where it belongs. A report stays in the list."),
   ],
   logs: [
     qa("What is on this page?", "The raw feed of what happened. It is off the menu for now."),

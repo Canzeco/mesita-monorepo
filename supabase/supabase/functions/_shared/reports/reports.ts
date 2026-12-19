@@ -72,28 +72,3 @@ export async function resolveStillOpen(
     .select("id");
   return error ? { ok: false, detail: error.message } : { ok: true, dismissed: (data ?? []).length };
 }
-
-type ResolveResult = { ok: true; resolved: number } | { ok: false; code: "not_found" | "already_resolved" | "failed"; detail?: string };
-
-/** Staff answered a report. A closed place's report answers as Closures'
- *  "Still open": every open one of that place, since the answer is the same. */
-export async function resolveReport(admin: SupabaseClient, adminId: string, reportId: string, note: string): Promise<ResolveResult> {
-  const read = await admin.from("reports").select("category, place_id, resolved_at").eq("id", reportId).maybeSingle();
-  if (read.error) return { ok: false, code: "failed", detail: `read: ${read.error.message}` };
-  const row = read.data as { category: ReportCategory; place_id: string | null; resolved_at: string | null } | null;
-  if (!row) return { ok: false, code: "not_found" };
-  if (row.resolved_at) return { ok: false, code: "already_resolved" };
-  if (row.category === "place_closed" && row.place_id) {
-    const res = await resolveStillOpen(admin, adminId, row.place_id, note);
-    if (!res.ok) return { ok: false, code: "failed", detail: res.detail };
-    return res.dismissed > 0 ? { ok: true, resolved: res.dismissed } : { ok: false, code: "already_resolved" };
-  }
-  const { data, error } = await admin
-    .from("reports")
-    .update({ resolved_at: new Date().toISOString(), resolved_by: adminId, resolution_note: note })
-    .eq("id", reportId)
-    .is("resolved_at", null)
-    .select("id");
-  if (error) return { ok: false, code: "failed", detail: `update: ${error.message}` };
-  return (data ?? []).length > 0 ? { ok: true, resolved: 1 } : { ok: false, code: "already_resolved" };
-}

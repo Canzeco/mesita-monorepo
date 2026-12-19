@@ -5,7 +5,7 @@ import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/comp
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { FEED_BOUNDS, type DiscoveryConfig, type FeedField, type FeedParams } from "./catalog";
 import { FEED_KEYS, FEEDS, type FeedKey } from "./discovery-feeds";
-import { BOX_SLICES, Meta, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // Feeds ───────────────────────────────────────────────────────────────────
 // One table (MESITA-7432, Pato: "Build the table"): a row per list a guest
@@ -43,7 +43,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-feeds"
       icon={<ListOrdered />}
       title="Feeds"
-      subtitle="How each list of places is ordered, one row per list."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -87,9 +86,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             ))}
           </TBody>
         </Table>
-        <Meta>
-          0 turns a number off, and a Premier Factor of 1 is off too. Half Distance counts only when Distance Exponent is above 0.
-        </Meta>
       </div>
       <Save editor={editor} dirty={dirty} />
     </SectionCard>

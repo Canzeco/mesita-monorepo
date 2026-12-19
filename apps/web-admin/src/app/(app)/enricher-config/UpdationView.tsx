@@ -115,7 +115,6 @@ function LevelCard({
       <SectionCard
         icon={ICON[level.id]}
         title={level.title}
-        subtitle={level.purpose}
         right={<Chip>{level.cost.split(" · ")[0]}</Chip>}
       >
         {level.refreshes.length > 0 && (

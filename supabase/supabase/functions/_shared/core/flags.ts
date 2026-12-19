@@ -22,7 +22,7 @@ type FlagInfo = {
   /** What turning it on shows, in the console's words. */
   about: string;
   /** The server path that reads it, or null while nothing does yet.
-   *  Admin › Prices lists each flag's `about` and state, read-only
+   *  Admin › Pricing lists each flag's `about` and state, read-only
    *  (MESITA-7322); no screen shows `reader`. */
   reader: string | null;
 };

@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000a7148', null), ('00000000-0000-4000-8000-0000000b7148', null),
@@ -56,6 +56,7 @@ select is(public.admin_reports(null, 'open', public.admin_reports(null, 'open', 
 update public.reports set resolved_at = now(), resolved_by = '00000000-0000-4000-8000-0000000f7148', resolution_note = 'Warned'
  where id = '00000000-0000-4000-8000-000000c17148';
 select is((select count(*)::int from jsonb_array_elements(public.admin_reports('person_reported', 'resolved') -> 'reports')), 1, 'a resolved report moves to Resolved');
+select is((select count(*)::int from jsonb_array_elements(public.admin_reports() -> 'reports')), 4, 'with no status the list holds every report, answered or not');
 select lives_ok($$insert into public.reports (category, sender, consumer_id, reported_id, reason) values
   ('person_reported', 'guest', '00000000-0000-4000-8000-0000000a7148', '00000000-0000-4000-8000-0000000b7148', 'spam')$$, 'and can be sent again');
 

@@ -34,7 +34,7 @@ After sign-in you land on Multiple Places; the Mesita name at the top of the rai
 
 The six groups (Objects, Settings, Translation, Revisions, Activity, Analysis) and their rows are code (`OBJECTS_NAV`, `SETTINGS_NAV`, `TRANSLATION_NAV`, `REVISIONS_NAV`, `ACTIVITY_NAV` and `ANALYSIS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`); the [README](README.md) maps every page. A rail label never repeats its group's heading, and renaming a label never renames its route, config section or Edge Function. Settings › Places is one page at `/families`. That is why several routes keep older names: Approvals is `/credit-lines`, Admins is `/admin-config`, Etcetera is `/security`, Discovery is `/filters-config`, Ping is `/billing-test`, Prices is `/payments`.
 
-Approvals carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route. [Reports](reports.md) carries how many reports are open, the same way, from `/api/reports-badge`.
+Approvals carries a badge while requests wait, such as "3 · oldest 2d" (capped at "9+"), read once per navigation from the app's `/api/credit-lines-badge` route.
 
 ## Off the rail
 

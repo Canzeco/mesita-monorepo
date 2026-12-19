@@ -20,7 +20,6 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-name"
       icon={<Search />}
       title="Search bars"
-      subtitle="Finding a place by its name, through Google."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -32,7 +31,6 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
           max={NAME_IDLE_SEC_MAX}
           decimals
           disabled={pending || loadBlocked}
-          hint="Seconds without typing, in the guest's bar."
           onChange={(idleSec) => {
             setOk(false);
             setCfg((c) => ({ ...c, name: { ...c.name, idleSec } }));

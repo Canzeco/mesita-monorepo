@@ -93,7 +93,6 @@ export function LimitsCard({
       <SectionCard
         icon={<GaugeIcon aria-hidden />}
         title="Limits"
-        subtitle="Each one counts an action inside its window. Past the number, the app refuses the action. A saved number counts from the next action."
         right={
           data && data.limits.length > 0 ? (
             <Chip>{count(data.limits.length, "limit", "limits")}</Chip>

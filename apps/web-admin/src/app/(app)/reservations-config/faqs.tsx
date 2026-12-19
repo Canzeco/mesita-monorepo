@@ -1,8 +1,9 @@
 import type { Faq } from "@/components/admin-ui";
+import type { ReservationRules } from "./actions";
 
 // Reservations' FAQs (MESITA-5232). They name the Give up setting and never
 // state its number, which would go stale on a save (MESITA-5641).
-export const RESERVATIONS_FAQS: readonly Faq[] = [
+const CALL_FAQS: readonly Faq[] = [
   {
     q: "How does a reservation get booked?",
     a: (
@@ -23,10 +24,29 @@ export const RESERVATIONS_FAQS: readonly Faq[] = [
     ),
   },
   {
+    q: "What does stopping the calls do?",
+    a: (
+      <p>
+        Every call Mesita makes waits, to places and to guests, and goes out within a minute of turning it back on.
+        People who call Mesita still reach the agent.
+      </p>
+    ),
+  },
+  {
+    q: "When does a call end?",
+    a: (
+      <p>
+        After 30 seconds of silence, or at Longest call. A call a place makes to Mesita ends at 5 minutes. One number can
+        call Mesita only so many times a day; past that the agent says one line and hangs up.
+      </p>
+    ),
+  },
+  {
     q: "What happens when the place does not answer?",
     a: (
       <p>
-        If the place is open, the agent calls once more after Minutes between calls. If it is closed, it calls
+        Calls per reservation is the most one booking gets, when the place is closed at the first call; an open place gets one
+        fewer. If the place is open, the agent calls once more after Minutes between calls. If it is closed, it calls
         again at Minutes after opening, and once more after Minutes between calls. An answering machine, a phone
         menu, a silent line or a hold where nobody comes back counts as no answer. If nobody ever answers, the
         guest reads Cancelled and that the place did not answer. After two
@@ -45,3 +65,40 @@ export const RESERVATIONS_FAQS: readonly Faq[] = [
     ),
   },
 ];
+
+const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
+/** The rules no setting changes, printed from the server's own constants
+ *  (MESITA-7327, a card until MESITA-7449), then the questions. */
+export function reservationsFaqs(
+  read: {
+    rules: ReservationRules;
+    placeCallsPerPlacePerDay: number;
+    /** The monthly limit as Limits holds it; null when it could not be read. */
+    monthly: { max: number; enabled: boolean } | null;
+  } | null,
+): readonly Faq[] {
+  if (!read) return CALL_FAQS;
+  const { rules, placeCallsPerPlacePerDay, monthly } = read;
+  return [
+    ...CALL_FAQS,
+    {
+      q: "Why was a booking refused?",
+      a: (
+        <>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>The largest party is {rules.max_party_size} people.</li>
+            <li>A table can be booked {rules.horizon_months === 1 ? "one month" : `${rules.horizon_months} months`} ahead.</li>
+            <li>No tables between 00:00 and {clock(rules.no_reservations_before_minute)}, on the place&apos;s clock.</li>
+            <li>The last table is {rules.last_table_minutes} minutes before closing.</li>
+            <li>One place gets at most {placeCallsPerPlacePerDay} calls a day, bookings and notices together.</li>
+            {monthly?.enabled ? (
+              <li>A guest can make {monthly.max} reservations a month; a change counts as one.</li>
+            ) : null}
+          </ul>
+          <p>These are fixed in code, except the monthly limit, which is on Etcetera.</p>
+        </>
+      ),
+    },
+  ];
+}

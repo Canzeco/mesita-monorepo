@@ -21,7 +21,7 @@ The guest web has no sign-in on a place, so it has no report row.
 
 Places to check (`admin-closures-list`) lists every place not closed and not deleted that a guest reported or Google calls closed: how many reports and since when, Google's word, and what its guests hold there. For each one, look at Google Maps and call or message the owner.
 
-- **Still open.** Press **Still open** (`admin-closed-reports-dismiss`): the waiting reports are answered and leave the list. **Still open** on Admin › [Reports](../admins/reports.md) does the same, with a note. If Google disabled the place, enable it from Multiple Places or the place's Admin tab (`admin-place-listed-set`). A place Google still calls closed stays on the list until Google changes its word.
+- **Still open.** Press **Still open** (`admin-closed-reports-dismiss`): the waiting reports are answered and leave the list. If Google disabled the place, enable it from Multiple Places or the place's Admin tab (`admin-place-listed-set`). A place Google still calls closed stays on the list until Google changes its word.
 - **Closed for a while.** Leave it disabled. Its guests' credit stays valid.
 - **Closed for good.** Press **Close place** and follow [Closing a place](closure.md). Closing answers its waiting reports.
 

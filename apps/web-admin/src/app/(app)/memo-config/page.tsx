@@ -23,7 +23,7 @@ export default async function MemoConfigPage() {
     <ConfigPageLayout
       faqs={MEMO_FAQS}
       title="Memo"
-      description="The AI agent guests chat with, in the app and on mesita.ai. Each section saves on its own."
+      description="The AI agent guests chat with, in the app and on mesita.ai."
     >
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">

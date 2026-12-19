@@ -18,7 +18,6 @@ import {
 } from "@/components/admin-ui";
 import { computeEnrichTickCost, type CostEstimate } from "./cost-model";
 import { PipelineSettings } from "./PipelineSettings";
-import { DISCOVERY_SEARCH_BARS_HREF } from "@/app/(app)/filters-config/nav";
 import {
   updateEnrichConfig,
   type CrenupPrompt,
@@ -194,7 +193,6 @@ export function CreationCards({
               <div className="border-border mt-5 flex flex-col gap-3 border-t pt-5">
                 <SwitchRow
                   label="Create the profile on open · consumer app"
-                  hint="A guest opens a Google-only place from Home, Search, or a place link."
                   checked={settings.createOnOpenConsumer}
                   pending={off}
                   quiet
@@ -204,7 +202,6 @@ export function CreationCards({
                     Stripe Checkout; opening one already on Mesita is free. */}
                 <SwitchRow
                   label="Charge to add a place"
-                  hint="Guests pay to add a new place. Opening a place already on Mesita stays free."
                   checked={settings.consumerCreatePaid}
                   pending={off}
                   quiet
@@ -232,42 +229,12 @@ export function CreationCards({
                 </Fields>
                 <SwitchRow
                   label="Allow any Google category"
-                  hint="Off: Create refuses a place whose main Google category is not allowed. On: it lands on Undefined."
                   checked={settings.allowAnyGoogleCategory}
                   pending={off}
                   quiet
                   onCheckedChange={(next) => patch({ allowAnyGoogleCategory: next })}
                 />
               </div>
-              <Collapsible summary="How adding a place works">
-                <div className="text-muted-foreground flex max-w-3xl flex-col gap-2 text-sm leading-relaxed">
-                  <p>
-                      A person adds a place.{" "}
-                      <Link
-                        href={DISCOVERY_SEARCH_BARS_HREF}
-                        className="text-foreground underline underline-offset-2"
-                      >
-                        Discovery&apos;s place rules
-                      </Link>{" "}
-                      decide whether the add is allowed: only Mesita&apos;s place types.
-                  </p>
-                  <p>
-                    Create writes a quick basic profile first, keeps the place hidden while the full build runs (about
-                    one to two minutes), and shows it when the build lands. If the build fails, the basic profile goes
-                    live and the next view tries again. A place Google marks permanently closed is refused.
-                  </p>
-                  <p>
-                    Browsing a list never creates a profile; opening the full profile does, when that app&apos;s switch
-                    is on. Anonymous visitors never add a place.
-                  </p>
-                  <p>
-                    The price to add a place is set on{" "}
-                    <a href="/payments" className="text-foreground underline underline-offset-2">Prices</a>. Starts per
-                    hour caps how many checkouts one IP may open. Guest previews per day counts previews on the Add
-                    sheet (one Google call each), never adds; lower it before launch.
-                  </p>
-                </div>
-              </Collapsible>
               {/* This page CONFIGURES Create; it does not run it. The door is
                   Multiple Places › Create, same idiom as the Models section's jump. */}
               <p className="text-muted-foreground mt-3 text-sm">

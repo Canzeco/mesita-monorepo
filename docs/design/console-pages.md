@@ -23,7 +23,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
-| `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
+| `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
 | `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits, the feature flags and the checkout copy |
 | `/logs` | none (unlisted since MESITA-7412) | `(app)/logs` | page | The raw activity feed |

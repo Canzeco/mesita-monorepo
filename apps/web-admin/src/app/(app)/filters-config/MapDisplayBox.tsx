@@ -35,7 +35,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-map"
       icon={<MapPin />}
       title="Map"
-      subtitle="How many places the Search map marks, and when it reloads."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -48,7 +47,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               min={MAP_PLACES_SHOWN_MIN}
               max={MAP_PLACES_SHOWN_MAX}
               disabled={off}
-              hint="Full pins, each with a card in the carousel."
               onChange={(placesShown) => map({ placesShown })}
             />
             <NumberField
@@ -57,7 +55,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               min={MAP_DOTS_SHOWN_MIN}
               max={MAP_DOTS_SHOWN_MAX}
               disabled={off}
-              hint="Past the pins, the next places are small dots with no card."
               onChange={(dotsShown) => map({ dotsShown })}
             />
           </div>
@@ -71,7 +68,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               max={MAP_RELOAD_IDLE_SEC_MAX}
               decimals
               disabled={off}
-              hint="At most one reload in this many seconds."
               onChange={(reloadIdleSec) => map({ reloadIdleSec })}
             />
             <NumberField
@@ -81,7 +77,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
               max={MAP_RELOAD_MIN_VIEWPORT_PCT_MAX}
               decimals
               disabled={off}
-              hint="0 = any move reloads."
               onChange={(reloadMinViewportPct) => map({ reloadMinViewportPct })}
             />
           </div>

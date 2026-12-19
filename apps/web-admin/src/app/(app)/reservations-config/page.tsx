@@ -3,8 +3,7 @@ import { listLimits } from "../security/actions";
 import { getReservationsConfig } from "./actions";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
 import { DEFAULT_CONFIG } from "./catalog";
-import { RESERVATIONS_FAQS } from "./faqs";
-import { RulesCard } from "./RulesCard";
+import { reservationsFaqs } from "./faqs";
 
 // Reservations — Calls (the stop switch and the longest call), Testing and Retries.
 // Call cost is on Analysis › Cost (MESITA-7364). MESITA-2122 cut the
@@ -22,23 +21,23 @@ export default async function ReservationsConfigPage() {
   return (
     <ConfigPageLayout
       title="Reservations"
-      faqs={RESERVATIONS_FAQS}
-      description="Mesita's voice agent books tables by phone. Keep it on the test number until a real run."
+      faqs={reservationsFaqs(
+        res.ok && res.rules
+          ? {
+              rules: res.rules,
+              placeCallsPerPlacePerDay: res.config.limits.placeCallsPerPlacePerDay,
+              monthly: monthly && monthly.max !== null ? { max: monthly.max, enabled: monthly.enabled === true } : null,
+            }
+          : null,
+      )}
+      description="Mesita's voice agent books tables by phone."
     >
       <ReservationsConfigClient
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
         initialUpdatedAt={res.ok ? res.updatedAt : null}
         loadError={res.ok ? null : res.error}
         inboundCap={inbound ? { max: inbound.max, enabled: inbound.enabled } : null}
-      >
-        {res.ok && res.rules ? (
-          <RulesCard
-            rules={res.rules}
-            placeCallsPerPlacePerDay={res.config.limits.placeCallsPerPlacePerDay}
-            monthly={monthly && monthly.max !== null ? { max: monthly.max, enabled: monthly.enabled === true } : null}
-          />
-        ) : null}
-      </ReservationsConfigClient>
+      />
     </ConfigPageLayout>
   );
 }

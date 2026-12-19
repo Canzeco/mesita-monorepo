@@ -7,7 +7,7 @@ export const CATEGORIES_FAQS: readonly Faq[] = [
     a: (
       <p>
         One of the twenty-five kinds of place Mesita sorts by, such as the chips guests tap on Home. Each place
-        has one or more families.
+        has one or more families. Click one to read what it means.
       </p>
     ),
   },
@@ -20,6 +20,10 @@ export const CATEGORIES_FAQS: readonly Faq[] = [
         owner or admin can also set them by hand in the Business app.
       </p>
     ),
+  },
+  {
+    q: "What do the Limits do?",
+    a: <p>They are how much the AI keeps per place: at Create, at each Enrich, and the most ever.</p>,
   },
   {
     q: "What do Allowed and Not allowed mean for Google categories?",

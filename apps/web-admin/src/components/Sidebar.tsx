@@ -33,8 +33,6 @@ type SidebarProps = {
    *  (useRailBadges) and hands the same value to both rail copies, so
    *  the always-mounted drawer does not double the request (MESITA-6013). */
   creditBadge?: string | null;
-  /** How many reports are open (MESITA-7148), read the same way. */
-  reportsBadge?: string | null;
   /** How many verification requests wait (MESITA-7323), read the same way. */
   verificationsBadge?: string | null;
 };
@@ -183,7 +181,7 @@ const BADGE_UNKNOWN = "?";
 type BadgeAnswer = { ok?: boolean; count?: number; oldest_signed_at?: string | null };
 
 const creditBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null);
-const reportsBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, null);
+const countBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, null);
 
 /**
  * A rail row's badge, re-read on every navigation (MESITA-5409).
@@ -211,14 +209,13 @@ function useRailBadge(url: string, read: (b: BadgeAnswer) => string | null, path
 }
 
 /** The rail's three badges. One caller: AppShell, once for both rails (MESITA-6013). */
-export function useRailBadges(pathname: string): { creditBadge: string | null; reportsBadge: string | null; verificationsBadge: string | null } {
+export function useRailBadges(pathname: string): { creditBadge: string | null; verificationsBadge: string | null } {
   const creditBadge = useRailBadge("/api/credit-lines-badge", creditBadgeOf, pathname);
-  const reportsBadge = useRailBadge("/api/reports-badge", reportsBadgeOf, pathname);
-  const verificationsBadge = useRailBadge("/api/verifications-badge", reportsBadgeOf, pathname);
-  return { creditBadge, reportsBadge, verificationsBadge };
+  const verificationsBadge = useRailBadge("/api/verifications-badge", countBadgeOf, pathname);
+  return { creditBadge, verificationsBadge };
 }
 
-export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, verificationsBadge = null }: SidebarProps) {
+export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = null }: SidebarProps) {
   const pathname = usePathname();
 
   // Width is the shell's call, so the rail fills its column. Only the groups
@@ -253,8 +250,6 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
                   badge={
                     item.href === CREDIT_LINES_PARENT.href
                       ? creditBadge
-                      : item.href === REPORTS_PARENT.href
-                        ? reportsBadge
                         : item.href === VERIFICATIONS_PARENT.href
                           ? verificationsBadge
                           : null
