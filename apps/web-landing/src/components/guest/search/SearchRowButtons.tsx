@@ -13,8 +13,8 @@ import { Skeleton } from "../home/Skeleton";
 // A DISCOVER CARD'S TWO BUTTONS (MESITA-6690; MESITA-6706, Pato 2026-12-11:
 // "don't use button to save not even to share, just Reserve (red) Discounts
 // (Green)"), side by side:
-// - Reserve is red and Discounts green when the place offers them ("the red
-//   and green must ask you to use the app in an special modal"): each opens
+// - Reserve is wine with white words, Discounts pale pink with wine words
+//   (MESITA-7441, Pato 2026-12-18: no black): each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
 // - Never locked (MESITA-6738): a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
@@ -82,7 +82,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
         aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(CELL, LIVE, "bg-[#141414] text-white", big && BIG)}
+        className={cn(CELL, LIVE, "bg-[#940543] text-white", big && BIG)}
         data-tile-reserve
       >
         <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
@@ -92,7 +92,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("discounts", place.name)}
         aria-label={t("home.card.creditsInApp", { words, place: place.name })}
-        className={cn(CELL, LIVE, "bg-[#141414] text-white", big && BIG)}
+        className={cn(CELL, LIVE, "bg-[#fbe7ef] text-[#85043c]", big && BIG)}
         data-tile-bonus
       >
         <BadgePercent aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
