@@ -60,9 +60,10 @@ At the city stored on the device by an earlier visit (`localStorage` `mesita:gue
 
 `consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load says so, with Try again. How the server ranks the map is [Map](../map/README.md).
 
-- **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move; both tunables come back from the server with each answer. Only the visitor's own moves reload; a resize or a move the page made does not.
+- **The first load never waits on the map** (MESITA-7451): its first rest, else 1.2s after its bounds, else 3s.
+- **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move (both server tunables). Only the visitor's own moves reload.
 - **The camera never teleports.** It moves only on an explicit ask: a city pick, a picked search result or Location, or a pin.
-- **A pin takes three taps:** select, fly to it, open it.
+- **A pin takes three taps:** select, fly, open.
 
 ## Typing
 

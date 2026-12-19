@@ -42,6 +42,10 @@ import {
 } from "./SearchMap";
 
 
+/** No map by now (it never drew, so it reported no view and no failure):
+ *  the places load from the visitor's point anyway (MESITA-7451). */
+const NO_MAP_WAIT_MS = 3000;
+
 /** A due reload under a resting finger checks again this often. */
 const FINGER_RECHECK_MS = 250;
 
@@ -185,6 +189,17 @@ export function useCatalogLoad({
     if (lastFetchedCenter.current) return;
     void loadAt(chosen ?? locationRef.current ?? DISTRITO_TEC_POINT, null);
   }, [chosen, loadAt]);
+
+  // NEVER LEFT ON THE PLACEHOLDERS (MESITA-7451): a map that neither reports
+  // a view nor fails still gets its places, from the same point.
+  const onMapFailedRef = useRef(onMapFailed);
+  useEffect(() => {
+    onMapFailedRef.current = onMapFailed;
+  }, [onMapFailed]);
+  useEffect(() => {
+    const wait = setTimeout(() => onMapFailedRef.current(), NO_MAP_WAIT_MS);
+    return () => clearTimeout(wait);
+  }, []);
 
   // Try again after a failed load.
   const retryCatalog = () => {
