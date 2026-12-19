@@ -36,7 +36,6 @@ export type ReservationsConfig = {
    * outbound place calls per place per day (booking + notices share the
    * meter), and the kill switch — a hard stop on ALL outbound reservation
    * calls, parked (not dropped) so flipping it back resumes within a minute.
-   * NO CONTROLS since MESITA-2122 — carried at the seeds, still read by the EFs.
    */
   limits: {
     placeCallsPerPlacePerDay: number;
@@ -122,6 +121,9 @@ export type NeedsAttentionRow = {
   is_test: boolean | null;
 };
 
+/** The most calls a day to one place the save EF takes (reservations-config-normalize.ts). */
+export const PLACE_CALLS_MAX = 1000;
+
 const LIMITS_SEED = {
   placeCallsPerPlacePerDay: 10,
   killSwitch: false,
@@ -145,7 +147,7 @@ const TEST_CALL_SEED = {
  */
 export type TestCallTarget = "number" | "guest";
 
-/** The three call modes the Testing card offers; production = test mode off. */
+/** The three call modes the page offers; production = test mode off. */
 export type CallMode = "number" | "guest" | "production";
 
 export function callMode(t: ReservationsConfig["testCall"]): CallMode {

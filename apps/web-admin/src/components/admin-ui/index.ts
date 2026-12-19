@@ -24,7 +24,7 @@ export { PageErrorState } from "./PageErrorState";
 export { Spinner, Skeleton, PageSkeleton, EmptyState } from "./states";
 export { ConfirmDialog, ReviewDialog } from "./dialog";
 export { type Faq } from "./faq";
-export { SaveBar } from "./save";
+export { usePageSave } from "./page-save";
 export { Checkbox, Switch, SwitchRow, ChoicePill, Collapsible, CopyIdButton } from "./controls";
 export {
   FOCUS_RING_CLASS,

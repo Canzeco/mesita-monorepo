@@ -635,10 +635,12 @@ Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and wr
   const ok = await save({ feedHalfKm: 5, feedDistanceExp: 2, feedHalfLifeHours: 12 });
   assertEquals(ok.status, 200);
   const landed = {
+    feedHalfFollowers: 1000,
     feedRelevanceExp: 1,
     feedHalfKm: 5,
     feedDistanceExp: 2,
     feedHalfLifeHours: 12,
+    feedTimeExp: 2,
     batch: 30,
   };
   assertEquals((row.discovery_config as Row).social, landed);

@@ -1,18 +1,18 @@
 "use client";
 
-// Admin › Pricing's boxes (MESITA-6354). Each box saves on its own through
-// admin-pricing-save; the voucher boxes share one stamp and the two
-// price boxes another, so a save in one box never makes its neighbours
-// stale on this page, while another admin's save does (409, reload).
+// Admin › Pricing's boxes (MESITA-6354), under the page's one Save
+// (MESITA-7452), through admin-pricing-save. Small and Big save together, in
+// one call: the server refuses a Small above the Big, so raising both one at a
+// time would be refused. The two price boxes share a stamp; another admin's
+// save makes it stale (409, reload).
 // Only what can change has a box (MESITA-7271): Small and Big, which sell
 // (Medium is off sale and follows them on the server), the price to add a
 // place and Premier. Mesita's fee and the balance limit sizes are fixed in code.
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { type RefObject, useRef, useState } from "react";
 import { CoinsIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Button, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
+import { SectionCard, Table, TBody, Td, TextField, Th, THead, Tr, usePageSave } from "@/components/admin-ui";
 import { savePlatformPrice, saveVoucher } from "./pricing-actions";
 import {
   bonusCents,
@@ -29,212 +29,166 @@ import {
 } from "./pricing-rules";
 
 export function PricingClient({ initial }: { initial: Pricing }) {
-  const [vouchers, setVouchers] = useState(initial.vouchers);
-  const [voucherStamp, setVoucherStamp] = useState(initial.voucher_stamp);
   const [platform, setPlatform] = useState(initial.platform);
-  const [platformStamp, setPlatformStamp] = useState(initial.platform_stamp);
+  const platformStamp = useRef(initial.platform_stamp);
+  const shared = { pricing: initial, saved: platform, stampRef: platformStamp, onSaved: setPlatform };
 
   return (
     <>
-      {SOLD_VOUCHERS.map((k) => (
-        <VoucherBox
-          key={k}
-          voucher={k}
-          pricing={initial}
-          saved={vouchers}
-          stamp={voucherStamp}
-          onSaved={(v, s) => {
-            setVouchers(v);
-            setVoucherStamp(s);
-          }}
-        />
-      ))}
-
-      <PriceBox
-        k="place_create_cents"
-        title="Price to add a place · US$"
-        icon={<StorefrontIcon aria-hidden />}
-        pricing={initial}
-        saved={platform}
-        stamp={platformStamp}
-        onSaved={(p, s) => {
-          setPlatform(p);
-          setPlatformStamp(s);
-        }}
-      />
+      <VoucherBoxes pricing={initial} />
+      <PriceBox k="place_create_cents" title="Price to add a place · US$" name="Add a place" icon={<StorefrontIcon aria-hidden />} {...shared} />
       {/* MESITA-6818: Premier is one plan (MESITA-6696), stored in
           premier_pro_cents. Max is retired: no box, and admin-pricing-save
           refuses premier_max_cents. */}
-      <PriceBox
-        k="premier_pro_cents"
-        title="Premier · US$ a year"
-        icon={<TrendUpIcon aria-hidden />}
-        pricing={initial}
-        saved={platform}
-        stamp={platformStamp}
-        onSaved={(p, s) => {
-          setPlatform(p);
-          setPlatformStamp(s);
-        }}
-      />
+      <PriceBox k="premier_pro_cents" title="Premier · US$ a year" name="Premier" icon={<TrendUpIcon aria-hidden />} {...shared} />
     </>
   );
 }
 
-// ── A voucher ───────────────────────────────────────────────────────
+// ── The vouchers ────────────────────────────────────────────────────
 
-function VoucherBox({
-  voucher,
-  pricing,
-  saved,
-  stamp,
-  onSaved,
-}: {
-  voucher: PricedVoucher;
-  pricing: Pricing;
-  saved: Pricing["vouchers"];
-  stamp: string;
-  onSaved: (v: Pricing["vouchers"], stamp: string) => void;
-}) {
-  const router = useRouter();
+type Draft = { prices: Record<string, string>; bonus: string };
+
+function draftOf(saved: Pricing["vouchers"], voucher: PricedVoucher, currencies: readonly string[]): Draft {
+  return {
+    prices: Object.fromEntries(currencies.map((c) => [c, centsText(saved.prices[c]?.[voucher] ?? 0)])),
+    bonus: pctText(saved.bonus_bps[voucher]),
+  };
+}
+
+function voucherProblem(draft: Draft, currencies: readonly string[], limits: Pricing["limits"]): string | null {
+  for (const c of currencies) {
+    const v = toCents(draft.prices[c] ?? "");
+    const name = c.toUpperCase();
+    if (v === null) return `Write the ${name} price as a number, like 1000 or 1000.50.`;
+    const min = limits.voucher_price_min_cents[c] ?? 1;
+    if (v < min) return `The ${name} price must be at least ${moneyLabel(min, c)}, Stripe's minimum charge.`;
+    if (v > limits.voucher_price_max_cents) return `The ${name} price must be at most ${moneyLabel(limits.voucher_price_max_cents, c)}.`;
+  }
+  const bonus = toBps(draft.bonus);
+  if (bonus === null) return "Write the bonus as a percent, like 15.";
+  if (bonus > limits.bonus_max_bps) return `The bonus must be at most ${pctText(limits.bonus_max_bps)}%.`;
+  return null;
+}
+
+function VoucherBoxes({ pricing }: { pricing: Pricing }) {
   const currencies = pricing.currencies.map((c) => c.code);
-  const [prices, setPrices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(currencies.map((c) => [c, centsText(saved.prices[c]?.[voucher] ?? 0)])),
-  );
-  const [bonus, setBonus] = useState(pctText(saved.bonus_bps[voucher]));
-  const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [pending, start] = useTransition();
+  const [saved, setSaved] = useState(pricing.vouchers);
+  const stamp = useRef(pricing.voucher_stamp);
+  const all = (from: Pricing["vouchers"]) => Object.fromEntries(SOLD_VOUCHERS.map((k) => [k, draftOf(from, k, currencies)])) as Record<PricedVoucher, Draft>;
+  const [drafts, setDrafts] = useState(() => all(pricing.vouchers));
 
-  const nextPrices = Object.fromEntries(currencies.map((c) => [c, toCents(prices[c] ?? "")])) as Record<string, number | null>;
-  const nextBonus = toBps(bonus);
-  const problem = (() => {
-    for (const c of currencies) {
-      const v = nextPrices[c];
-      const name = c.toUpperCase();
-      if (v === null) return `Write the ${name} price as a number, like 1000 or 1000.50.`;
-      const min = pricing.limits.voucher_price_min_cents[c] ?? 1;
-      if (v < min) return `The ${name} price must be at least ${moneyLabel(min, c)}, Stripe's minimum charge.`;
-      if (v > pricing.limits.voucher_price_max_cents) return `The ${name} price must be at most ${moneyLabel(pricing.limits.voucher_price_max_cents, c)}.`;
-    }
-    if (nextBonus === null) return "Write the bonus as a percent, like 15.";
-    if (nextBonus > pricing.limits.bonus_max_bps) return `The bonus must be at most ${pctText(pricing.limits.bonus_max_bps)}%.`;
-    return null;
-  })();
-  const dirty =
-    nextBonus !== saved.bonus_bps[voucher] || currencies.some((c) => nextPrices[c] !== (saved.prices[c]?.[voucher] ?? null));
+  const changed = SOLD_VOUCHERS.map((k) => {
+    const d = drafts[k];
+    const prices = currencies
+      .map((c) => ({ c, from: saved.prices[c]?.[k] ?? 0, to: toCents(d.prices[c] ?? "") }))
+      .filter((p) => p.to !== p.from);
+    const bonus = toBps(d.bonus);
+    return { k, prices, bonus: bonus === saved.bonus_bps[k] ? null : { from: saved.bonus_bps[k], to: bonus } };
+  }).filter((v) => v.prices.length > 0 || v.bonus);
+  const problems = SOLD_VOUCHERS.map((k) => ({ k, problem: voucherProblem(drafts[k], currencies, pricing.limits) }));
+  const bad = problems.find((p) => p.problem);
 
-  const save = () =>
-    start(async () => {
-      if (problem || nextBonus === null) return;
-      setError(null);
+  const saving = usePageSave("Vouchers", {
+    dirty: changed.length > 0,
+    problem: bad ? `${VOUCHER_NAME[bad.k]}. ${bad.problem}` : null,
+    confirm:
+      changed.length > 0 ? (
+        <div className="space-y-2 text-sm">
+          <ul className="list-disc pl-5 tabular-nums">
+            {changed.flatMap(({ k, prices, bonus }) => [
+              ...prices.map(({ c, from, to }) => (
+                <li key={`${k}-${c}`}>
+                  {VOUCHER_NAME[k]}, {c.toUpperCase()}: {moneyLabel(from, c)} → {to === null ? "—" : moneyLabel(to, c)}
+                </li>
+              )),
+              ...(bonus
+                ? [
+                    <li key={`${k}-bonus`}>
+                      {VOUCHER_NAME[k]}, bonus: {pctText(bonus.from)}% → {bonus.to === null ? "—" : pctText(bonus.to)}%
+                    </li>,
+                  ]
+                : []),
+            ])}
+          </ul>
+          <p>Every place sells them at this price from the next purchase; vouchers already bought keep theirs.</p>
+        </div>
+      ) : null,
+    save: async () => {
+      const sent = changed.map(({ k }) => k);
       const r = await saveVoucher(
         {
-          prices: Object.fromEntries(currencies.map((c) => [c, { [voucher]: nextPrices[c] as number }])),
-          bonus_bps: { [voucher]: nextBonus },
+          prices: Object.fromEntries(currencies.map((c) => [c, Object.fromEntries(sent.map((k) => [k, toCents(drafts[k].prices[c] ?? "") as number]))])),
+          bonus_bps: Object.fromEntries(sent.map((k) => [k, toBps(drafts[k].bonus) as number])),
         },
-        stamp,
+        stamp.current,
       );
-      if (!r.ok) return setError(r.error);
-      onSaved(r.vouchers, r.voucher_stamp);
-      setAsking(false);
-      setDone(true);
-      router.refresh();
-    });
+      if (!r.ok) return r;
+      stamp.current = r.voucher_stamp;
+      setSaved(r.vouchers);
+      setDrafts(all(r.vouchers));
+      return { ok: true };
+    },
+    discard: () => setDrafts(all(saved)),
+  });
 
-  const name = VOUCHER_NAME[voucher];
-  return (
-    <SectionCard
-      icon={<CoinsIcon aria-hidden />}
-      title={`${name} voucher`}
-    >
-      <Table>
-        <THead>
-          <Tr>
-            <Th>Currency</Th>
-            <Th>Price</Th>
-            <Th>Bonus</Th>
-            <Th>Guest gets</Th>
-          </Tr>
-        </THead>
-        <TBody>
-          {pricing.currencies.map(({ code, country }) => {
-            const p = nextPrices[code];
-            const b = p !== null && nextBonus !== null ? bonusCents(p, nextBonus) : null;
-            return (
-              <Tr key={code}>
-                <Td>
-                  {code.toUpperCase()} <span className="text-muted-foreground">· {country}</span>
-                </Td>
-                <Td>
-                  <TextField
-                    aria-label={`${name} price in ${code.toUpperCase()}`}
-                    inputMode="decimal"
-                    className="max-w-40"
-                    value={prices[code] ?? ""}
-                    onChange={(v) => {
-                      setPrices((s) => ({ ...s, [code]: v }));
-                      setDone(false);
-                    }}
-                  />
-                </Td>
-                <Td className="tabular-nums">{b === null ? "—" : moneyLabel(b, code)}</Td>
-                <Td className="tabular-nums">{p === null || b === null ? "—" : moneyLabel(p + b, code)}</Td>
-              </Tr>
-            );
-          })}
-        </TBody>
-      </Table>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-        <TextField
-          label="Bonus (%)"
-          inputMode="decimal"
-          className="max-w-40"
-          value={bonus}
-          onChange={(v) => {
-            setBonus(v);
-            setDone(false);
-          }}
-        />
-        <div className="flex items-center gap-3">
-          {done ? <span className="text-muted-foreground text-sm">Saved.</span> : null}
-          <Button disabled={!dirty || !!problem} pending={pending} onClick={() => { setError(null); setAsking(true); }}>
-            Save {name}
-          </Button>
+  const edit = (k: PricedVoucher, next: Partial<Draft>) => setDrafts((d) => ({ ...d, [k]: { ...d[k], ...next } }));
+  return SOLD_VOUCHERS.map((k) => {
+    const name = VOUCHER_NAME[k];
+    const draft = drafts[k];
+    const bonus = toBps(draft.bonus);
+    const problem = problems.find((p) => p.k === k)?.problem;
+    return (
+      <SectionCard key={k} icon={<CoinsIcon aria-hidden />} title={`${name} voucher`}>
+        <Table>
+          <THead>
+            <Tr>
+              <Th>Currency</Th>
+              <Th>Price</Th>
+              <Th>Bonus</Th>
+              <Th>Guest gets</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {pricing.currencies.map(({ code, country }) => {
+              const p = toCents(draft.prices[code] ?? "");
+              const b = p !== null && bonus !== null ? bonusCents(p, bonus) : null;
+              return (
+                <Tr key={code}>
+                  <Td>
+                    {code.toUpperCase()} <span className="text-muted-foreground">· {country}</span>
+                  </Td>
+                  <Td>
+                    <TextField
+                      aria-label={`${name} price in ${code.toUpperCase()}`}
+                      inputMode="decimal"
+                      className="max-w-40"
+                      value={draft.prices[code] ?? ""}
+                      disabled={saving}
+                      onChange={(v) => edit(k, { prices: { ...draft.prices, [code]: v } })}
+                    />
+                  </Td>
+                  <Td className="tabular-nums">{b === null ? "—" : moneyLabel(b, code)}</Td>
+                  <Td className="tabular-nums">{p === null || b === null ? "—" : moneyLabel(p + b, code)}</Td>
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+        <div className="mt-4">
+          <TextField
+            label="Bonus (%)"
+            inputMode="decimal"
+            className="max-w-40"
+            value={draft.bonus}
+            disabled={saving}
+            onChange={(v) => edit(k, { bonus: v })}
+          />
         </div>
-      </div>
-      {dirty && problem ? <p className="text-destructive mt-2 text-sm">{problem}</p> : null}
-      <ConfirmDialog
-        open={asking}
-        busy={pending}
-        error={error}
-        title={`Change the ${name} voucher?`}
-        body={
-          <div className="space-y-2 text-sm">
-            <ul className="list-disc pl-5 tabular-nums">
-              {currencies
-                .filter((c) => nextPrices[c] !== null && nextPrices[c] !== (saved.prices[c]?.[voucher] ?? null))
-                .map((c) => (
-                  <li key={c}>
-                    {c.toUpperCase()} price: {moneyLabel(saved.prices[c]?.[voucher] ?? 0, c)} → {moneyLabel(nextPrices[c] as number, c)}
-                  </li>
-                ))}
-              {nextBonus !== null && nextBonus !== saved.bonus_bps[voucher] ? (
-                <li>
-                  Bonus: {pctText(saved.bonus_bps[voucher])}% → {pctText(nextBonus)}%
-                </li>
-              ) : null}
-            </ul>
-            <p>Every place that sells {name} sells it at this price from the next purchase; vouchers already bought keep theirs.</p>
-          </div>
-        }
-        confirmLabel={`Save ${name}`}
-        onConfirm={save}
-        onCancel={() => setAsking(false)}
-      />
-    </SectionCard>
-  );
+        {problem ? <p className="text-destructive mt-2 text-sm">{problem}</p> : null}
+      </SectionCard>
+    );
+  });
 }
 
 // ── One price per product (MESITA-6388) ─────────────────────────────
@@ -242,26 +196,25 @@ function VoucherBox({
 function PriceBox({
   k,
   title,
+  name,
   icon,
   pricing,
   saved,
-  stamp,
+  stampRef,
   onSaved,
 }: {
   k: PlatformKey;
   title: string;
+  /** How the page's Save calls it. */
+  name: string;
   icon: React.ReactNode;
   pricing: Pricing;
   saved: Pricing["platform"];
-  stamp: string;
-  onSaved: (p: Pricing["platform"], stamp: string) => void;
+  /** Both price boxes save against one stamp, read when a save goes out. */
+  stampRef: RefObject<string>;
+  onSaved: (p: Pricing["platform"]) => void;
 }) {
-  const router = useRouter();
   const [text, setText] = useState(centsText(saved[k].default));
-  const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [pending, start] = useTransition();
   // MESITA-6460: the Stripe Price this price charges; a save makes it.
   const [stripePrice, setStripePrice] = useState(pricing.stripe_prices?.[k] ?? null);
   const { platform_price_min_cents: min, platform_price_max_cents: max } = pricing.limits;
@@ -272,75 +225,47 @@ function PriceBox({
     if (v < min || v > max) return { problem: `The price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
     return { prices: { default: v } };
   })();
-  // A stored price with a country of its own (before MESITA-6388) is dirty:
-  // saving it writes the one price.
-  // A price with no Stripe Price for its amount is dirty too: saving it
-  // as it stands makes the Price the next Checkout charges (MESITA-6460).
+  const dirty = built.prices?.default !== saved[k].default;
+  // Left to save with no edit: a stored price with a country of its own
+  // (before MESITA-6388), which a save writes as the one price, and a price
+  // with no Stripe Price for its amount, which a save makes (MESITA-6460).
   // An unread list (null) offers nothing.
   const stripeMissing = pricing.stripe_prices != null && stripePrice?.unit_amount_cents !== saved[k].default;
-  const dirty = !built.prices || built.prices.default !== saved[k].default || Object.keys(saved[k]).length !== 1 || stripeMissing;
+  const due = !dirty && (Object.keys(saved[k]).length !== 1 || stripeMissing);
   const stripeMode = pricing.stripe_livemode ? "live" : "test";
 
-  const save = () =>
-    start(async () => {
-      if (!built.prices) return;
-      setError(null);
-      const r = await savePlatformPrice(k, built.prices, stamp);
-      if (!r.ok) return setError(r.error);
-      onSaved(r.platform, r.platform_stamp);
+  const saving = usePageSave(name, {
+    dirty,
+    due,
+    problem: built.problem,
+    confirm: dirty && built.prices ? (
+      <div className="space-y-2 text-sm">
+        <p className="tabular-nums">
+          {name}: {moneyLabel(saved[k].default, "usd")} → {moneyLabel(built.prices.default, "usd")}, in every country.
+        </p>
+        <p>The next checkout charges this; one already started keeps its own. Saving makes this price in Stripe.</p>
+      </div>
+    ) : null,
+    save: async () => {
+      if (!built.prices) return { ok: false, error: built.problem };
+      const r = await savePlatformPrice(k, built.prices, stampRef.current);
+      if (!r.ok) return r;
+      stampRef.current = r.platform_stamp;
+      onSaved(r.platform);
+      setText(centsText(r.platform[k].default));
       if (r.stripe_prices[k]) setStripePrice(r.stripe_prices[k] ?? null);
-      setAsking(false);
-      setDone(true);
-      router.refresh();
-    });
+      return { ok: true };
+    },
+    discard: () => setText(centsText(saved[k].default)),
+  });
 
   return (
     <SectionCard icon={icon} title={title}>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <TextField
-          aria-label={title}
-          inputMode="decimal"
-          className="max-w-40"
-          value={text}
-          onChange={(v) => {
-            setText(v);
-            setDone(false);
-          }}
-        />
-        <div className="flex items-center gap-3">
-          {done ? <span className="text-muted-foreground text-sm">Saved.</span> : null}
-          <Button disabled={!dirty || !built.prices} pending={pending} onClick={() => { setError(null); setAsking(true); }}>
-            Save
-          </Button>
-        </div>
-      </div>
-      {built.problem && dirty ? <p className="text-destructive mt-2 text-sm">{built.problem}</p> : null}
+      <TextField aria-label={title} inputMode="decimal" className="max-w-40" value={text} disabled={saving} onChange={setText} />
+      {built.problem ? <p className="text-destructive mt-2 text-sm">{built.problem}</p> : null}
       {stripeMissing ? (
-        <p className="text-warning mt-2 text-sm">
-          {`Stripe (${stripeMode}) has no price for this amount yet. Save makes it.`}
-        </p>
+        <p className="text-warning mt-2 text-sm">{`Stripe (${stripeMode}) has no price for this amount yet. Save makes it.`}</p>
       ) : null}
-      <ConfirmDialog
-        open={asking}
-        busy={pending}
-        error={error}
-        title={`Change: ${title.toLowerCase()}?`}
-        body={
-          built.prices ? (
-            <div className="space-y-2 text-sm">
-              <p className="tabular-nums">
-                {moneyLabel(saved[k].default, "usd")} → {moneyLabel(built.prices.default, "usd")}, in every country.
-              </p>
-              <p>The next checkout charges this; one already started keeps its own. Saving makes this price in Stripe.</p>
-            </div>
-          ) : (
-            <p className="text-sm">{built.problem}</p>
-          )
-        }
-        confirmLabel="Save"
-        onConfirm={save}
-        onCancel={() => setAsking(false)}
-      />
     </SectionCard>
   );
 }

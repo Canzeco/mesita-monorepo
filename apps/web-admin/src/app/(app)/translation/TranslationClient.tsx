@@ -4,14 +4,13 @@
 // row per text, one column per language, one Save. The model only drafts: a
 // draft sits in its box unsaved until somebody reads it and saves.
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { TranslateIcon } from "@phosphor-icons/react";
 import {
   Button,
   ChoicePill,
   EmptyState,
   Notice,
-  SaveBar,
   SearchField,
   SectionCard,
   SelectField,
@@ -22,6 +21,7 @@ import {
   Th,
   THead,
   Tr,
+  usePageSave,
 } from "@/components/admin-ui";
 import { formatCount } from "@/lib/format";
 import { saveTexts, translateTexts, type listTexts } from "./actions";
@@ -54,9 +54,6 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
   const [filter, setFilter] = useState<TextFilter>("all");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
-  const [saving, setSaving] = useState(false);
-  const [ok, setOk] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [drafting, setDrafting] = useState<{ done: number; of: number } | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const stop = useRef(false);
@@ -74,31 +71,37 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
   );
   const found = inSection.filter(TEXT_FILTERS.find((f) => f.key === filter)!.has);
   const changes = changesOf(rows, edits);
-  const dirty = changes.length > 0;
+
+  const saving = usePageSave("Texts", {
+    dirty: changes.length > 0,
+    blocked: !initial.ok,
+    problem: drafting ? "the translation is still running. Wait for it, or press Stop." : null,
+    save: async () => {
+      const res = await saveTexts(audience, changes);
+      if (!res.ok) return res;
+      setRows(res.rows);
+      setEdits({});
+      setProblems({});
+      return { ok: true };
+    },
+    discard: () => {
+      setEdits({});
+      setProblems({});
+    },
+  });
   const busy = saving || drafting !== null;
 
-  // Leaving with unsaved texts asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   const edit = (r: TextRow, language: Language, value: string | null) => {
-    setOk(false);
     setEdits((e) => withEdit(e, r, language, value));
     setProblems((p) => ({ ...p, [editId(r, language)]: "" }));
   };
   /** The Spanish still fits its new English: save it as it is. */
   const keep = (r: TextRow) => {
-    setOk(false);
     setEdits((e) => ({ ...e, [editId(r, "es-MX")]: shownText(r, "es-MX", e) }));
   };
 
   const translate = async (wanted: readonly TextRow[]) => {
     setDraftError(null);
-    setOk(false);
     stop.current = false;
     setDrafting({ done: 0, of: wanted.length });
     try {
@@ -127,24 +130,6 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
       setDraftError(e instanceof Error ? e.message : String(e));
     } finally {
       setDrafting(null);
-    }
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await saveTexts(audience, changes);
-      if (res.ok) {
-        setRows(res.rows);
-        setEdits({});
-        setProblems({});
-        setOk(true);
-      } else setError(res.error);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -257,22 +242,6 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
           ) : null}
         </div>
       </SectionCard>
-      <SaveBar
-        loadError={null}
-        dirty={dirty}
-        ok={ok}
-        pending={saving}
-        lastChanged={null}
-        error={error}
-        onDiscard={() => {
-          setEdits({});
-          setProblems({});
-          setError(null);
-        }}
-        onSave={() => {
-          if (!busy) void save();
-        }}
-      />
     </>
   );
 }

@@ -16,6 +16,7 @@ import {
   SwitchRow,
   Collapsible,
 } from "@/components/admin-ui";
+import { DROPPED } from "@/components/admin-ui/save-run";
 import { computeEnrichTickCost, type CostEstimate } from "./cost-model";
 import { PipelineSettings } from "./PipelineSettings";
 import {
@@ -48,16 +49,13 @@ const CREATE_BOX_HREF = "/manage-multiple";
 // steps follow one ladder, 0 Seed → 1 Details → 2 Serp → 3 Links → … → 8
 // Vectors (crenup-steps.ts).
 
-/** What a section's save answers the page: the row's new stamp, or a refusal
- *  the section already shows. */
-export type SectionSaved = { ok: true; updatedAt: string | null } | { ok: false };
+/** What a section's save answers the page: the row's new stamp, or why not. */
+export type SectionSaved = { ok: true; updatedAt: string | null } | { ok: false; error: string };
 
 export function useCrenupEditor(initialSettings: CrenupSettings, loadError: string | null) {
   const [settings, setSettings] = useState(initialSettings);
   const [savedSettings, setSavedSettings] = useState(initialSettings);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
 
   // A failed GET disables Save: defaults must not overwrite live (MESITA-737).
   const dirty = useMemo(
@@ -69,43 +67,34 @@ export function useCrenupEditor(initialSettings: CrenupSettings, loadError: stri
     // The funnel settles when a field is left and on Save, never per key: "2"
     // on the way to "25" must not cut the counts below it.
     setSettings((s) => ({ ...s, ...next }));
-    setOk(false);
   };
 
   /** `stamp` is the row's `updatedAt` as the page last knew it. */
   const save = async (stamp: string | null): Promise<SectionSaved> => {
-    if (loadError) return { ok: false };
-    setError(null);
+    if (loadError) return { ok: false, error: loadError };
     const next = clampFunnel(settings);
     setSettings(next);
     const changed = changedPayload(next, savedSettings);
     if (Object.keys(changed).length === 0) return { ok: true, updatedAt: stamp };
     setPending(true);
-    const r = await updateEnrichConfig(changed, stamp).catch((e) => ({
-      ok: false as const,
-      error: e instanceof Error ? e.message : String(e),
-    }));
+    const r = await updateEnrichConfig(changed, stamp).catch(() => ({ ok: false as const, error: DROPPED }));
     setPending(false);
     if (!r.ok) {
-      setError(r.error);
-      return { ok: false };
+      return { ok: false, error: r.error };
     }
     setSavedSettings(next);
-    setOk(true);
     return { ok: true, updatedAt: r.data.updatedAt };
   };
 
   const discard = () => {
     setSettings(savedSettings);
-    setError(null);
-    setOk(false);
   };
 
   // Create and Rebuild run the same pipeline (MESITA-6926), so one estimate
   // serves both cards.
   const pipelineCost = useMemo(() => computeEnrichTickCost(settings), [settings]);
 
-  return { settings, patch, save, discard, dirty, pending, error, ok, blocked: loadError, pipelineCost };
+  return { settings, patch, save, discard, dirty, pending, blocked: loadError, pipelineCost };
 }
 
 export function CreationCards({

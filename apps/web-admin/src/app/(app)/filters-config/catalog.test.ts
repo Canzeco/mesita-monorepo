@@ -110,7 +110,7 @@ describe("coerceConfig", () => {
     expect(coerceConfig({ map: { reloadMinViewportPct: 12.26 } }).map.reloadMinViewportPct).toBe(12.3);
   });
 
-  it("coerceConfig keeps social's four keys; the retired engine's knobs drop (MESITA-2144, MESITA-4572, MESITA-7428)", () => {
+  it("coerceConfig keeps social's seven keys; the retired engine's knobs drop (MESITA-2144, MESITA-4572, MESITA-7428)", () => {
     // The tentative Social engine's knobs had no reader. A blob that still
     // carries them comes back without them, so a whole-blob Save stops
     // writing them. Social holds the feed's ranking (MESITA-6938)
@@ -119,7 +119,7 @@ describe("coerceConfig", () => {
     const cfg = coerceConfig({
       social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
     });
-    expect(cfg.social).toEqual({ feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 20 });
+    expect(cfg.social).toEqual({ feedHalfFollowers: 1000, feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 20 });
     expect(coerceConfig({ social: { batch: 9999 } }).social.batch).toBe(200);
     expect(
       coerceConfig({ social: { latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,

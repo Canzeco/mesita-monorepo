@@ -1,32 +1,27 @@
 import { ConfigPageLayout } from "@/components/admin-ui";
 import { listLimits } from "../security/actions";
+import { RESERVATION_LIMITS } from "../security/security-format";
 import { getReservationsConfig } from "./actions";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
 import { DEFAULT_CONFIG } from "./catalog";
 import { reservationsFaqs } from "./faqs";
 
-// Reservations — Calls (the stop switch and the longest call), Testing and Retries.
-// Call cost is on Analysis › Cost (MESITA-7364). MESITA-2122 cut the
-// old Calls card (caps, reminder, enrich override) and the fleet strip; those
-// knobs live on in the stored row.
+// Reservations: Calls, Tries and Limits (ReservationsConfigClient.tsx). Call
+// cost is on Analysis › Cost (MESITA-7364).
 export const dynamic = "force-dynamic";
 
 export default async function ReservationsConfigPage() {
   const [res, limits] = await Promise.all([getReservationsConfig(), listLimits()]);
-  // MESITA-6305: the Calls card says the inbound cap as Limits holds it.
-  const inbound = limits.ok
-    ? limits.limits.find((l) => l.key === "inbound_calls_per_caller_day")
-    : undefined;
-  const monthly = limits.ok ? limits.limits.find((l) => l.key === "reservations_per_guest_month") : undefined;
+  const own = limits.ok ? limits.limits.filter((l) => RESERVATION_LIMITS.includes(l.key)) : [];
   return (
     <ConfigPageLayout
+      save
       title="Reservations"
       faqs={reservationsFaqs(
         res.ok && res.rules
           ? {
               rules: res.rules,
-              placeCallsPerPlacePerDay: res.config.limits.placeCallsPerPlacePerDay,
-              monthly: monthly && monthly.max !== null ? { max: monthly.max, enabled: monthly.enabled === true } : null,
+              afterOpeningMinutes: res.config.retry.afterOpeningMinutes,
             }
           : null,
       )}
@@ -36,7 +31,8 @@ export default async function ReservationsConfigPage() {
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
         initialUpdatedAt={res.ok ? res.updatedAt : null}
         loadError={res.ok ? null : res.error}
-        inboundCap={inbound ? { max: inbound.max, enabled: inbound.enabled } : null}
+        limits={own}
+        limitsError={limits.ok ? null : limits.error}
       />
     </ConfigPageLayout>
   );

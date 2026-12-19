@@ -34,7 +34,7 @@ export function useEditionEditor({
   initialLimits: EditionLimits;
 }) {
   const [limits, setLimits] = useState(initialLimits);
-  const { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith } = useConfigEditor({
+  const { cfg, setCfg, saved, pending, error, loadBlocked, readStamp, saveWith } = useConfigEditor({
     initialConfig,
     initialUpdatedAt,
     loadError,
@@ -44,22 +44,16 @@ export function useEditionEditor({
 
   const changes = useMemo(() => changedKeys(cfg, saved), [cfg, saved]);
   const dirty = !loadBlocked && Object.keys(changes).length > 0;
-  const patch = (next: Partial<EditionConfig>) => {
-    setCfg((c) => ({ ...c, ...next }));
-    setOk(false);
-  };
+  const patch = (next: Partial<EditionConfig>) => setCfg((c) => ({ ...c, ...next }));
   /** `stamp` is the row's `updatedAt` as the page last knew it; a seed that
    *  failed and was read again knows a newer one. */
   const save = async (stamp: string | null): Promise<SectionSaved> => {
-    const r = await saveWith(() => updateEditionConfig(changes, stamp ?? updatedAt));
-    return r?.ok ? { ok: true, updatedAt: r.updatedAt ?? null } : { ok: false };
+    const r = await saveWith(() => updateEditionConfig(changes, stamp ?? readStamp()));
+    return r.ok ? { ok: true, updatedAt: r.updatedAt ?? null } : r;
   };
-  const discard = () => {
-    setCfg(saved);
-    setOk(false);
-  };
+  const discard = () => setCfg(saved);
 
-  return { cfg, limits, patch, save, discard, dirty, pending, ok, error, loadBlocked };
+  return { cfg, limits, patch, save, discard, dirty, pending, error, loadBlocked };
 }
 
 export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionEditor> }) {
@@ -78,10 +72,8 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
 
   return (
     <>
-      {error ? (
-        <Notice tone="error">
-          {loadBlocked ? `The Edition settings did not load, so the values below are defaults and cannot be saved. ${error}` : error}
-        </Notice>
+      {loadBlocked ? (
+        <Notice tone="error">{`The Edition settings did not load, so the values below are defaults and cannot be saved. ${error ?? ""}`}</Notice>
       ) : null}
       <SectionCard icon={<ShieldCheck />} title="Safety checks">
         <div className="grid gap-3 sm:grid-cols-2">

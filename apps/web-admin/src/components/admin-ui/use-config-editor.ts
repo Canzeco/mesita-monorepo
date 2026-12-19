@@ -6,8 +6,9 @@
 // succeeds, and that re-fetch runs only then. Dirty checks, patchers and
 // payload shaping stay with each page.
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
+import { DROPPED } from "./save-run";
 
 /** What a config page's server component seeds its client with. */
 export type ConfigSeed<C> = {
@@ -36,8 +37,9 @@ export function useConfigEditor<C, R extends Loaded<C>>({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(loadError);
   const [loadBlocked, setLoadBlocked] = useState(!!loadError);
-  const [ok, setOk] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(initialUpdatedAt);
+  // A ref, not state: a page's one Save writes several parts in a row, and
+  // each must send the stamp the part before it was answered (MESITA-7452).
+  const stamp = useRef<string | null>(initialUpdatedAt);
 
   useEffect(() => {
     // Only a failed seed re-fetches; while it is blocked, edits wait on it.
@@ -53,7 +55,7 @@ export function useConfigEditor<C, R extends Loaded<C>>({
       setCfg(r.config);
       setSaved(r.config);
       onLoaded?.(r as Extract<R, { ok: true }>);
-      setUpdatedAt(r.updatedAt ?? null);
+      stamp.current = r.updatedAt ?? null;
       setError(null);
       setLoadBlocked(false);
     })();
@@ -63,19 +65,17 @@ export function useConfigEditor<C, R extends Loaded<C>>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once on mount
   }, []);
 
-  /** Answers what the write answered, or null when a failed load blocks it:
-   *  a page that saves several sections in a row waits on it (MESITA-7366). */
+  /** Answers what the write answered; a failed load never reaches the write. */
   const saveWith = (write: (cfg: C) => Promise<Loaded<C>>) =>
-    new Promise<Loaded<C> | null>((resolve) => {
-      if (loadBlocked) return resolve(null);
+    new Promise<Loaded<C>>((resolve) => {
+      if (loadBlocked) return resolve({ ok: false, error: "The live settings did not load." });
       setError(null);
       startTransition(async () => {
-        const r = await write(cfg);
+        const r = await write(cfg).catch((): Loaded<C> => ({ ok: false, error: DROPPED }));
         if (r.ok) {
           setSaved(r.config);
           setCfg(r.config);
-          setUpdatedAt(r.updatedAt ?? null);
-          setOk(true);
+          stamp.current = r.updatedAt ?? null;
         } else {
           setError(r.error);
         }
@@ -83,5 +83,13 @@ export function useConfigEditor<C, R extends Loaded<C>>({
       });
     });
 
-  return { cfg, setCfg, saved, setOk, pending, error, loadBlocked, ok, updatedAt, saveWith };
+  /** The stamp to save against, as it is now. */
+  const readStamp = useCallback(() => stamp.current, []);
+  /** Takes what a save of one part stored, and leaves the edits alone. */
+  const adopt = (stored: C, updatedAt: string | null) => {
+    setSaved(stored);
+    stamp.current = updatedAt;
+  };
+
+  return { cfg, setCfg, saved, pending, error, loadBlocked, readStamp, adopt, saveWith };
 }

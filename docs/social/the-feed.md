@@ -7,9 +7,10 @@ The feed is Home's **Social** chip: every shown member's likes and views, one ev
 - **One person, one place, one verb per row.** Nothing collapses and there are no day headings. The guest's own events appear like anyone's, in the third person.
 - **The pool:** the newest 500 events the guest may see (`POOL_MAX`). Then the feed ends. A place's own Social tab has no such end, no ranking and no circle; it stays newest first ([On the place profile](on-the-place-profile.md)).
 - **The order: Score = Relevance × Distance × Time** (`socialScore`; Pato, 2026-12-18, MESITA-7448: "consider time and distance and the relevance of user"), highest first. Equal scores keep the newest first. The numbers are Admin › Discovery › Social's (`discovery_config.social`).
-  - **Relevance** = log10(10 + Instagram followers)^User Relevance Exponent (`feedRelevanceExp`, default 1; 0 is off). No count is 1, about 1,000 followers 3, about 100,000 5. Mesita reads no follower counts from Instagram yet ([Instagram](../consumers/instagram.md)), so today it is 1 for everyone. The count only ranks: a hidden one is never read, and for a signed-out visitor it is always 1.
+  - Each of the three has a half and an exponent; exponent 0 turns it off (Pato, 2026-12-18, MESITA-7452).
+  - **Relevance** = 1 + 1 ÷ (1 + (Half User Relevance ÷ Instagram followers)^User Relevance Exponent) (`feedHalfFollowers` 1,000, `feedRelevanceExp` 1). No count is 1, the half 1½, never past 2. Mesita reads no follower counts from Instagram yet ([Instagram](../consumers/instagram.md)), so today it is 1 for everyone. The count only ranks: a hidden one is never read, and for a signed-out visitor it is always 1.
   - **Distance** = 1 ÷ (1 + (km ÷ Half Distance)^Distance Exponent) (`feedHalfKm` 10, `feedDistanceExp` 3), the lanes' own curve, only **at a point** (Current location, a saved address), with no radius: a far event sinks and is never cut. A place with no coordinates scores 0 there.
-  - **Time** = (1/2)^(age in hours ÷ Half Time) (`feedHalfLifeHours` 24).
+  - **Time** = 1 ÷ (1 + (age in hours ÷ Half Time)^Time Exponent) (`feedHalfLifeHours` 24, `feedTimeExp` 2), the same curve as Distance.
 - **In a picked city** the phone sends the city's centre and its circle's `radiusKm`, the same circle Home's Places reads. Only events at places inside it count, ranked without distance, and the rows carry none.
 - **With no point**, ranked without distance.
 - The feed draws no fixed 15 km circle (`NO_SCREEN_RADIUS_KM` is not read).

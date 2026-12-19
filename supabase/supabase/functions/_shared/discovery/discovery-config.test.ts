@@ -267,10 +267,12 @@ Deno.test("social keeps the feed's ranking and batch; the retired engine's knobs
     social: { seedCount: 6, generatedCount: 6, eventsPerRail: 8, minSeedEvents: 1, horizonDays: 14 },
   });
   assertEquals(cfg.social, {
+    feedHalfFollowers: 1000,
     feedRelevanceExp: 1,
     feedHalfKm: 10,
     feedDistanceExp: 3,
     feedHalfLifeHours: 24,
+    feedTimeExp: 2,
     batch: 20,
   });
   assertEquals(normalizeDiscoveryConfig({ social: { batch: 0 } }).social.batch, 1);
@@ -440,7 +442,7 @@ Deno.test("unknown keys under params and map survive a normalize and a round tri
 Deno.test("social: the retired likes numbers and latestEvents drop", () => {
   assertEquals(
     normalizeDiscoveryConfig({ social: { latestEvents: 30, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    { feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 20 },
+    { feedHalfFollowers: 1000, feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 20 },
   );
 });
 

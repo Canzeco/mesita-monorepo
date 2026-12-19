@@ -1,5 +1,4 @@
 import { CheckCircle2 } from "lucide-react";
-import { formatShortDate } from "@/lib/format";
 import { Button } from "./button";
 import { Notice } from "./notice";
 
@@ -17,17 +16,17 @@ function canSave({
 }
 
 /**
- * The sticky save strip for a page with one save across many cards (Crenup).
+ * The strip at the foot of every settings page (PageSave renders it).
  * Sticky, not fixed: a fixed footer is measured against the window, so it ran
- * under the desktop rail. The host page reserves `pb-24` so the strip never
- * covers the last card. Four states: blocked, dirty, saved, clean.
+ * under the desktop rail. It is the page's last element, so it never covers a
+ * card. Four states: blocked, changed, saved, clean.
  */
 export function SaveBar({
   loadError,
   dirty,
+  due = false,
   ok,
   pending,
-  lastChanged,
   error,
   onDiscard,
   onSave,
@@ -35,17 +34,17 @@ export function SaveBar({
   /** When set, Save stays disabled: never overwrite a config that failed to load (MESITA-737). */
   loadError: string | null;
   dirty: boolean;
+  /** Nothing was edited, yet a save has work to do (a price Stripe lacks). */
+  due?: boolean;
   ok: boolean;
   pending: boolean;
-  /** ISO stamp of the last save, for the clean state. */
-  lastChanged: string | null;
   error: string | null;
   onDiscard?: () => void;
   onSave: () => void;
 }) {
-  const allowed = canSave({ dirty, pending, loadError });
+  const allowed = canSave({ dirty: dirty || due, pending, loadError });
   return (
-    <div className="border-border bg-card/90 pb-safe sticky bottom-0 z-20 -mx-4 border-t backdrop-blur sm:-mx-6 sm:pb-0 lg:-mx-8">
+    <div className="border-border bg-card/90 pb-safe sticky bottom-0 z-30 -mx-4 mt-auto -mb-10 border-t backdrop-blur sm:-mx-6 sm:-mb-14 sm:pb-0 lg:-mx-8">
       <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6 lg:px-8">
         <div className="min-w-0">
           {loadError ? (
@@ -63,9 +62,7 @@ export function SaveBar({
               Saved
             </p>
           ) : (
-            <p className="text-muted-foreground m-0 text-sm">
-              {lastChanged ? `Last changed ${formatShortDate(lastChanged)}` : "Nothing to save"}
-            </p>
+            <p className="text-muted-foreground m-0 text-sm">{due ? "Something is left to save" : "Nothing to save"}</p>
           )}
         </div>
         <span className="hidden flex-1 sm:block" />
@@ -79,7 +76,7 @@ export function SaveBar({
             pending={pending}
             disabled={!allowed}
             onClick={() => {
-              if (canSave({ dirty, pending, loadError })) onSave();
+              if (canSave({ dirty: dirty || due, pending, loadError })) onSave();
             }}
           >
             {pending ? "Saving…" : "Save"}
@@ -88,7 +85,17 @@ export function SaveBar({
       </div>
       {error ? (
         <div className="px-4 pb-3 sm:px-6 lg:px-8">
-          <Notice>{error}</Notice>
+          <Notice>
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 break-words">{error}</span>
+              {/* A stale page (409) says "reload" in its own words. */}
+              {/reload/i.test(error) ? (
+                <Button size="sm" tone="secondary" onClick={() => window.location.reload()}>
+                  Reload
+                </Button>
+              ) : null}
+            </span>
+          </Notice>
         </div>
       ) : null}
     </div>

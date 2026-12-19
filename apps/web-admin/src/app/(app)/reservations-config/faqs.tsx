@@ -1,8 +1,8 @@
 import type { Faq } from "@/components/admin-ui";
 import type { ReservationRules } from "./actions";
 
-// Reservations' FAQs (MESITA-5232). They name the Give up setting and never
-// state its number, which would go stale on a save (MESITA-5641).
+// Reservations' FAQs (MESITA-5232). They name a setting on the page and
+// never state its number, which would go stale on a save (MESITA-5641).
 const CALL_FAQS: readonly Faq[] = [
   {
     q: "How does a reservation get booked?",
@@ -17,9 +17,9 @@ const CALL_FAQS: readonly Faq[] = [
     q: "Who does the agent call?",
     a: (
       <p>
-        It depends on the mode under Testing. Test number: it calls the test number, never the place.
-        Guest&apos;s phone: it calls the guest who booked, or the test number if that guest has no phone, never the place. Production: it calls the real
-        business. Stay on a test mode until a real run.
+        Test number: it calls the test number, never the place.
+        Guest&apos;s phone: it calls the guest who booked, or the test number if that guest has no phone, never the place. The place: it calls the real
+        business. Stay on one of the first two until a real run.
       </p>
     ),
   },
@@ -47,11 +47,20 @@ const CALL_FAQS: readonly Faq[] = [
       <p>
         Calls per reservation is the most one booking gets, when the place is closed at the first call; an open place gets one
         fewer. If the place is open, the agent calls once more after Minutes between calls. If it is closed, it calls
-        again at Minutes after opening, and once more after Minutes between calls. An answering machine, a phone
+        again after it opens, and once more after Minutes between calls. An answering machine, a phone
         menu, a silent line or a hold where nobody comes back counts as no answer. If nobody ever answers, the
         guest reads Cancelled and that the place did not answer. After two
-        calls, a reservation still not confirmed the Give up number of minutes before its time ends and the
-        guest is told.
+        calls, a reservation still not confirmed at Give up ends and the guest is told.
+      </p>
+    ),
+  },
+  {
+    q: "What does each limit count?",
+    a: (
+      <p>
+        The reservations a guest makes in a calendar month, where a change counts as one. The calls one phone number
+        makes to Mesita&apos;s line in a day. The calls Mesita makes to one place in a day, bookings and notices
+        together. Off, the first two refuse nobody.
       </p>
     ),
   },
@@ -73,13 +82,12 @@ const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2,
 export function reservationsFaqs(
   read: {
     rules: ReservationRules;
-    placeCallsPerPlacePerDay: number;
-    /** The monthly limit as Limits holds it; null when it could not be read. */
-    monthly: { max: number; enabled: boolean } | null;
+    /** Stored, and changed by no box: how long after opening a closed place is called again. */
+    afterOpeningMinutes: number;
   } | null,
 ): readonly Faq[] {
   if (!read) return CALL_FAQS;
-  const { rules, placeCallsPerPlacePerDay, monthly } = read;
+  const { rules, afterOpeningMinutes } = read;
   return [
     ...CALL_FAQS,
     {
@@ -91,14 +99,15 @@ export function reservationsFaqs(
             <li>A table can be booked {rules.horizon_months === 1 ? "one month" : `${rules.horizon_months} months`} ahead.</li>
             <li>No tables between 00:00 and {clock(rules.no_reservations_before_minute)}, on the place&apos;s clock.</li>
             <li>The last table is {rules.last_table_minutes} minutes before closing.</li>
-            <li>One place gets at most {placeCallsPerPlacePerDay} calls a day, bookings and notices together.</li>
-            {monthly?.enabled ? (
-              <li>A guest can make {monthly.max} reservations a month; a change counts as one.</li>
-            ) : null}
+            <li>The guest used up their month (Limits).</li>
           </ul>
-          <p>These are fixed in code, except the monthly limit, which is on Etcetera.</p>
+          <p>All but the last are the same in every app and fixed in code.</p>
         </>
       ),
+    },
+    {
+      q: "When is a closed place called again?",
+      a: <p>{afterOpeningMinutes} minutes after it opens.</p>,
     },
   ];
 }

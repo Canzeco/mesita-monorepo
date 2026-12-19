@@ -14,7 +14,7 @@ import {
   MAP_RELOAD_MIN_VIEWPORT_PCT_MIN,
   type DiscoveryConfig,
 } from "./catalog";
-import { BOX_SLICES, Group, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { BOX_SLICES, Group, LoadNotice, useDiscoveryBox } from "./PipelineBoxes";
 
 // Map ──────────────────────────────────────────────────────────────────────
 // How many places the map marks and when it reloads (MESITA-7432: the pins
@@ -22,22 +22,18 @@ import { BOX_SLICES, Group, Save, unsaved, useDiscoveryEditor } from "./Pipeline
 const MAP_KEYS = ["placesShown", "dotsShown", "reloadIdleSec", "reloadMinViewportPct"] as const;
 
 export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed, BOX_SLICES.map);
-  const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
+  const { cfg, setCfg, off, loadError } = useDiscoveryBox("Map", seed, BOX_SLICES.map, (cfg, saved) => MAP_KEYS.some((k) => cfg.map[k] !== saved.map[k]));
   const map = (p: Partial<DiscoveryConfig["map"]>) => {
-    setOk(false);
     setCfg((c) => ({ ...c, map: { ...c.map, ...p } }));
   };
-  const dirty = MAP_KEYS.some((k) => cfg.map[k] !== saved.map[k]);
   return (
     <SectionCard
       id="s-map"
       icon={<MapPin />}
       title="Map"
-      right={unsaved(dirty)}
       className="scroll-mt-20"
     >
+      <LoadNotice error={loadError} />
       <div className="flex flex-col gap-6">
         <Group title="Places">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -82,7 +78,6 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
           </div>
         </Group>
       </div>
-      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }

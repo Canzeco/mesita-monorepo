@@ -1,167 +1,198 @@
 "use client";
 
-// Reservations Config — the Reservationist's operating limits.
+// Settings › Reservations: three boxes under the page's one Save (Pato,
+// 2026-12-18, MESITA-7452: "think if you are asking the right params").
 //
-// MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
-// clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
-// stuff"). THREE boxes: Calls (the stop switch, MESITA-6303, and
-// the longest call, MESITA-7159), Testing, and Retries (the retry protocol's
-// numbers, MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs
-// on a Settings page). No Calls card, no fleet strip, no workflow diagram.
+//   Calls    stop them all · who Mesita calls · the test number
+//   Tries    how many calls, how far apart, when to give up, how long a call is
+//   Limits   per guest, per caller and per place. The first two are
+//            app_limits rows; the third is `limits` on this config.
 //
-// STOP RENDERING, NEVER STOP CARRYING: `limits.killSwitch` is the Calls
-// card's switch (MESITA-6303); the rest of `limits` (daily caps) has no
-// controls — the Edge Functions still read it at its seeds — and save
-// spreads the whole object so it survives a write.
+// What has no box and is carried on every save: `retry.afterOpeningMinutes`
+// (the FAQs print it). The rules the code holds (party size, how far ahead,
+// the last table) are in the FAQs too.
 //
-// WHOLE-BLOB save; `dirty` gates on loadError so a failed read can never
-// overwrite the live singleton (MESITA-737).
-//
-// A SAVE THAT RINGS REAL BUSINESSES ASKS FIRST (MESITA-6007): turning
-// Production on, or turning the monthly cap off, compared with the saved
-// config, opens a confirm naming what changes; any other save goes at once.
-// Resuming stopped calls asks too: the parked calls ring within a minute.
+// STOPPING COMES FIRST. It saves before anything else on the page, as the
+// stored config with only the switch changed, so a wrong phone number never
+// holds it back. What rings real businesses is asked about first (MESITA-6007):
+// calling the places, and resuming calls that waited.
 
-import { useMemo, useState } from "react";
-import { ConfirmDialog, Notice } from "@/components/admin-ui";
-import { SaveRow } from "@/components/admin-ui/config";
+import { PhoneIcon, GaugeIcon, RepeatIcon } from "@phosphor-icons/react";
+import { ChoicePill, Notice, SectionCard, SwitchRow, TextField, usePageSave } from "@/components/admin-ui";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
+import type { AdminLimit } from "../security/actions";
+import { LimitRows, perOf } from "../security/LimitRows";
+import { useLimits } from "../security/use-limits";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
 import {
+  type CallMode,
   callMode,
+  PLACE_CALLS_MAX,
   type ReservationsConfig,
+  type RetryKey,
   retryInvalid,
   testNumberInvalid,
+  withCallMode,
 } from "./catalog";
-import { RetriesCard } from "./RetriesCard";
-import { type InboundCap, StopCard } from "./StopCard";
-import { TestingCard } from "./TestingCard";
+import { RetryField } from "./RetryField";
+
+const MODES: readonly [CallMode, string][] = [
+  ["number", "Test number"],
+  ["guest", "Guest's phone"],
+  ["production", "The place"],
+];
+
+const TRIES: readonly { name: RetryKey; label: string; unit: string }[] = [
+  { name: "maxAttempts", label: "Calls per reservation", unit: "calls" },
+  { name: "betweenMinutes", label: "Minutes between calls", unit: "min" },
+  { name: "expireBeforeMinutes", label: "Give up, minutes before the table", unit: "min" },
+  { name: "maxCallMinutes", label: "Longest call", unit: "min" },
+];
 
 export function ReservationsConfigClient({
   initialConfig,
   initialUpdatedAt,
   loadError,
-  inboundCap,
+  limits,
+  limitsError,
 }: {
   initialConfig: ReservationsConfig;
-  /** The row's stamp at load: the save sends it back (MESITA-5979). */
   initialUpdatedAt: string | null;
   loadError: string | null;
-  /** The inbound line's daily cap per caller number (MESITA-6305); null
-   *  when the limits could not be read. */
-  inboundCap: InboundCap | null;
+  /** The two app_limits rows this page owns (RESERVATION_LIMITS). */
+  limits: readonly AdminLimit[];
+  limitsError: string | null;
 }) {
-  const {
-    cfg,
-    setCfg,
-    saved,
-    setOk,
-    pending,
-    error,
-    loadBlocked,
-    ok,
-    updatedAt,
-    saveWith,
-  } = useConfigEditor({
+  const { cfg, setCfg, saved, pending, error, loadBlocked, readStamp, adopt, saveWith } = useConfigEditor({
     initialConfig,
     initialUpdatedAt,
     loadError,
     load: getReservationsConfig,
   });
+  const patch = (next: Partial<ReservationsConfig>) => setCfg((c) => ({ ...c, ...next }));
 
-  const testInvalid = testNumberInvalid(cfg.testCall);
-  // A retry number the save EF would refuse holds Save; its field says why
-  // (MESITA-5641).
-  const blocked = testInvalid || retryInvalid(cfg.retry);
-
-  const dirty = useMemo(
-    () => JSON.stringify(cfg) !== JSON.stringify(saved),
-    [cfg, saved],
-  );
-
-  const patch = (next: Partial<ReservationsConfig>) => {
-    setCfg((c) => ({ ...c, ...next }));
-    setOk(false);
-  };
-
-  // What this save turns on that rings real businesses, against the saved config.
-  const goesLive =
-    callMode(cfg.testCall) === "production" &&
-    callMode(saved.testCall) !== "production";
+  const stopping = cfg.limits.killSwitch && !saved.limits.killSwitch;
   const resumes = !cfg.limits.killSwitch && saved.limits.killSwitch;
-  const [asking, setAsking] = useState(false);
+  const goesLive = callMode(cfg.testCall) === "production" && callMode(saved.testCall) !== "production";
+  const testInvalid = testNumberInvalid(cfg.testCall);
+  // Everything but a stop, which is a part of its own.
+  const rest = stopping ? { ...cfg, limits: { ...cfg.limits, killSwitch: false } } : cfg;
 
-  const write = () => {
-    if (blocked) return;
-    saveWith(async (c) => {
-      const payload: ReservationsConfig = {
-        ...c,
-        testCall: { ...c.testCall, number: c.testCall.number.trim() },
-      };
-      return updateReservationsConfig(payload, updatedAt);
-    });
-  };
-
-  const save = () => {
-    if (blocked) return;
-    if (goesLive || resumes) return setAsking(true);
-    write();
-  };
+  usePageSave("Stop all calls", {
+    dirty: stopping,
+    blocked: loadBlocked,
+    first: true,
+    save: async () => {
+      const r = await updateReservationsConfig({ ...saved, limits: { ...saved.limits, killSwitch: true } }, readStamp(), saved);
+      if (r.ok) adopt(r.config, r.updatedAt);
+      return r;
+    },
+    discard: () => setCfg(saved),
+  });
+  const saving = usePageSave("Reservations", {
+    dirty: JSON.stringify(rest) !== JSON.stringify(saved),
+    blocked: loadBlocked,
+    problem: testInvalid
+      ? "the test number needs a leading + and the country code."
+      : retryInvalid(cfg.retry)
+        ? "a number under Tries is out of its range."
+        : null,
+    confirm:
+      goesLive || resumes ? (
+        <ul className="flex flex-col gap-1 text-sm">
+          {goesLive ? <li>Mesita calls the real place for every reservation, not a test phone.</li> : null}
+          {resumes ? <li>Calls resume: every call that waited goes out within a minute.</li> : null}
+        </ul>
+      ) : null,
+    save: () =>
+      saveWith((c) => updateReservationsConfig({ ...c, testCall: { ...c.testCall, number: c.testCall.number.trim() } }, readStamp(), saved)),
+    discard: () => setCfg(saved),
+  });
+  const limitRows = useLimits(limits);
+  const off = saving || pending || loadBlocked;
+  const mode = callMode(cfg.testCall);
 
   return (
-    <div className="flex flex-col gap-6">
-      <StopCard cfg={cfg} pending={pending} patch={patch} inboundCap={inboundCap} />
-      <TestingCard
-        cfg={cfg}
-        live={loadBlocked ? null : saved}
-        pending={pending}
-        testInvalid={testInvalid}
-        patch={patch}
-      />
-      <RetriesCard cfg={cfg} pending={pending} patch={patch} />
-      <SaveRow
-        bare
-        pending={pending}
-        dirty={dirty && !blocked}
-        ok={ok}
-        onClick={save}
-        loadError={
-          loadBlocked ? (error ?? "Failed to load Reservations config") : null
-        }
-      />
-      {/* The column's gap spaces it; a margin of its own doubled the gap. */}
-      {error && <Notice>{error}</Notice>}
-      <ConfirmDialog
-        open={asking}
-        danger
-        title={
-          goesLive
-            ? "Call real businesses?"
-            : "Resume reservation calls?"
-        }
-        confirmLabel="Save"
-        busy={pending}
-        onCancel={() => setAsking(false)}
-        onConfirm={() => {
-          setAsking(false);
-          write();
-        }}
-        body={
-          <ul className="flex flex-col gap-1">
-            {goesLive ? (
-              <li>
-                Production: the agent calls the real business for every
-                reservation, not a test phone.
-              </li>
-            ) : null}
-            {resumes ? (
-              <li>
-                Calls resume: every call that waited goes out within a minute.
-              </li>
-            ) : null}
-          </ul>
-        }
-      />
-    </div>
+    <>
+      {loadBlocked ? (
+        <Notice tone="error">{`The live settings did not load, so the values below are defaults and cannot be saved. ${error ?? ""}`}</Notice>
+      ) : null}
+      <SectionCard icon={<PhoneIcon aria-hidden />} title="Calls">
+        <div className="flex flex-col gap-5">
+          <SwitchRow
+            label="Stop all calls"
+            checked={cfg.limits.killSwitch}
+            pending={off}
+            onCheckedChange={(killSwitch) => patch({ limits: { ...cfg.limits, killSwitch } })}
+          />
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-semibold">Who Mesita calls</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Who Mesita calls">
+              {MODES.map(([m, label]) => (
+                <ChoicePill key={m} active={mode === m} disabled={off} onClick={() => patch({ testCall: withCallMode(cfg.testCall, m) })}>
+                  {label}
+                </ChoicePill>
+              ))}
+            </div>
+          </div>
+          {/* A guest with no phone is called at the test number too. */}
+          {mode !== "production" ? (
+            <TextField
+              className="sm:max-w-sm"
+              label="Test number"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+524445499597"
+              value={cfg.testCall.number}
+              disabled={off}
+              aria-invalid={testInvalid || undefined}
+              onChange={(number) => patch({ testCall: { ...cfg.testCall, number } })}
+              hint={testInvalid ? <span className="text-warning">Needs a leading + and the country code.</span> : undefined}
+            />
+          ) : null}
+        </div>
+      </SectionCard>
+
+      <SectionCard icon={<RepeatIcon aria-hidden />} title="Tries">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {TRIES.map((t) => (
+            <RetryField
+              key={t.name}
+              {...t}
+              value={cfg.retry[t.name]}
+              disabled={off}
+              onChange={(v) => patch({ retry: { ...cfg.retry, [t.name]: v } })}
+            />
+          ))}
+        </div>
+      </SectionCard>
+
+      <SectionCard icon={<GaugeIcon aria-hidden />} title="Limits">
+        {limitsError ? (
+          <Notice tone="error" className="mb-4">{`Couldn't load the two limits per person: ${limitsError}. Reload the page to try again.`}</Notice>
+        ) : null}
+        <LimitRows
+          off={off}
+          rows={[
+            ...limitRows.rows.map((l) => ({
+              ...l,
+              per: perOf(l),
+              onMax: (max: number) => limitRows.edit(l.key, { max }),
+              onEnabled: (enabled: boolean) => limitRows.edit(l.key, { enabled }),
+            })),
+            {
+              key: "place_calls",
+              name: "Calls to one place",
+              max: cfg.limits.placeCallsPerPlacePerDay,
+              ceiling: PLACE_CALLS_MAX,
+              per: "1 day",
+              enabled: null,
+              onMax: (placeCallsPerPlacePerDay: number) => patch({ limits: { ...cfg.limits, placeCallsPerPlacePerDay } }),
+            },
+          ]}
+        />
+      </SectionCard>
+    </>
   );
 }

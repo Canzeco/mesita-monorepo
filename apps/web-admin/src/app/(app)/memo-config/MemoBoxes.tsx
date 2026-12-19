@@ -10,7 +10,7 @@ import {
   DEEP_LIMIT_MIN,
   type DiscoveryConfig,
 } from "../filters-config/catalog";
-import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "../filters-config/PipelineBoxes";
+import { BOX_SLICES, same, LoadNotice, useDiscoveryBox } from "../filters-config/PipelineBoxes";
 
 /** Who Memo is and how it talks (`chat.prompt`). Empty = the voice in code,
  *  which the server sends so the page keeps no copy of it. */
@@ -18,13 +18,9 @@ export function MemoVoiceBox({
   defaultVoice,
   ...seed
 }: ConfigSeed<DiscoveryConfig> & { defaultVoice: string | null }) {
-  const editor = useDiscoveryEditor(seed, BOX_SLICES.memoVoice);
-  const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
-  const dirty = !same(cfg.chat, saved.chat);
+  const { cfg, setCfg, off, loadError } = useDiscoveryBox("Voice", seed, BOX_SLICES.memoVoice, (cfg, saved) => !same(cfg.chat, saved.chat));
   const prompt = cfg.chat.prompt;
   const set = (next: string) => {
-    setOk(false);
     setCfg((c) => ({ ...c, chat: { prompt: next } }));
   };
   return (
@@ -32,9 +28,9 @@ export function MemoVoiceBox({
       id="s-voice"
       icon={<MessageCircle />}
       title="Voice"
-      right={unsaved(dirty)}
       className="scroll-mt-20"
     >
+      <LoadNotice error={loadError} />
       <div className="flex flex-col gap-4">
         <TextAreaField
           label="Memo's voice"
@@ -56,19 +52,14 @@ export function MemoVoiceBox({
           </Collapsible>
         ) : null}
       </div>
-      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }
 
 /** What a search hands Memo (`deep`). */
 export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed, BOX_SLICES.memoSearch);
-  const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
-  const dirty = !same(cfg.deep, saved.deep);
+  const { cfg, setCfg, off, loadError } = useDiscoveryBox("Search", seed, BOX_SLICES.memoSearch, (cfg, saved) => !same(cfg.deep, saved.deep));
   const set = (patch: Partial<DiscoveryConfig["deep"]>) => {
-    setOk(false);
     setCfg((c) => ({ ...c, deep: { ...c.deep, ...patch } }));
   };
   return (
@@ -76,9 +67,9 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-search"
       icon={<MapPin />}
       title="Search"
-      right={unsaved(dirty)}
       className="scroll-mt-20"
     >
+      <LoadNotice error={loadError} />
       <div className="grid gap-3 sm:grid-cols-2">
         <NumberField
           label="Places per search"
@@ -98,7 +89,6 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
           onChange={(minSimilarity) => set({ minSimilarity })}
         />
       </div>
-      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }

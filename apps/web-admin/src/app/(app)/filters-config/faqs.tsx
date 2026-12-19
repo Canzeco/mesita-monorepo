@@ -179,18 +179,21 @@ const CARD_FAQS: readonly Faq[] = [
     a: (
       <>
         <Formula>Score = User Relevance × Distance × Time</Formula>
-        <p>The highest score comes first. Three things count:</p>
-        <Formula>User Relevance = log10(10 + Instagram followers) ^ User Relevance Exponent</Formula>
         <p>
-          Someone with no follower count is 1, 1,000 followers about 3, 100,000 about 5. An exponent of 0 turns it off.
-          Mesita does not read followers from Instagram yet, so today everyone is 1.
+          The highest score comes first. Each of the three has a Half and an Exponent. The Half is where it reaches
+          half its strength, the Exponent is how sharply it changes there, and an Exponent of 0 turns it off.
+        </p>
+        <Formula>User Relevance = 1 + 1 ÷ (1 + (Half User Relevance ÷ Instagram followers) ^ User Relevance Exponent)</Formula>
+        <p>
+          From 1 with no followers to 2 at most, 1½ at the Half. Mesita does not read followers from Instagram yet, so
+          today everyone is 1.
         </p>
         <Formula>Distance = 1 ÷ (1 + (km ÷ Half Distance) ^ Distance Exponent)</Formula>
         <p>
           ½ at the Half Distance, with no radius: a far event only sinks. It counts only near a point. In a picked city
           only that city&apos;s events show, and distance does not count.
         </p>
-        <Formula>Time = (1/2) ^ (age in hours ÷ Half Time)</Formula>
+        <Formula>Time = 1 ÷ (1 + (age in hours ÷ Half Time) ^ Time Exponent)</Formula>
         <p>An event as old as the Half Time counts half as much as a new one.</p>
         <p>Batch Size is how many events one load brings. The feed ranks the newest 500 events, then it ends.</p>
       </>

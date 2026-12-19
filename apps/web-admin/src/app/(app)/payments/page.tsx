@@ -25,6 +25,7 @@ export default async function PaymentsPage() {
   // are on Activity › Sales. The anchor (#money) is stable.
   return (
     <ConfigPageLayout
+      save
         faqs={pricingFaqs(money.ok ? money : null)}
         title="Pricing"
         description="What Mesita sells and for how much, the same at every place."
