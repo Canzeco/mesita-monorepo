@@ -1,6 +1,7 @@
 // WHICH LANGUAGE THE GUEST WEB READS IN (MESITA-6435, imported from the old
-// guest web's i18n/language.ts, MESITA-5734). The web has no account, so no
-// saved choice and no picker: the device decides.
+// guest web's i18n/language.ts, MESITA-5734). The web has no account: the
+// device decides, unless the visitor picked EN or ES in the top bar
+// (MESITA-7442), a choice kept in the LANGUAGE_COOKIE for a year.
 //
 //   1. On the server, the request's Accept-Language.
 //   2. In the browser, its first language that has a catalog: en-* is
@@ -13,6 +14,10 @@
 /** The catalogs. The codes are the ones the phone app and consumers.locale
  *  use. */
 export const APP_LANGUAGES = ["en", "es-MX"] as const;
+
+/** The top bar's choice (MESITA-7442): a catalog code, read by the server
+ *  render and the browser alike. */
+export const LANGUAGE_COOKIE = "mesita_lang";
 
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuestShell } from "@/components/guest/GuestShell";
 import { GUEST_THEME_COLOR } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
-import { acceptLanguage } from "@/i18n/language";
+import { acceptLanguage, isAppLanguage, LANGUAGE_COOKIE } from "@/i18n/language";
 import { guestTexts } from "@/i18n/server-texts";
 import { guestWebOn } from "@/lib/guest-web";
 
@@ -31,8 +31,10 @@ export const viewport: Viewport = {
 export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
   if (!guestWebOn()) notFound();
   const device = acceptLanguage((await headers()).get("accept-language"));
+  const picked = (await cookies()).get(LANGUAGE_COOKIE)?.value;
+  const chosen = isAppLanguage(picked) ? picked : null;
   return (
-    <GuestLanguageProvider device={device} texts={await guestTexts()}>
+    <GuestLanguageProvider device={device} chosen={chosen} texts={await guestTexts()}>
       <GuestShell place={place}>{children}</GuestShell>
     </GuestLanguageProvider>
   );

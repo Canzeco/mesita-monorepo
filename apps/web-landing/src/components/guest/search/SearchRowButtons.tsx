@@ -13,8 +13,9 @@ import { Skeleton } from "../home/Skeleton";
 // A DISCOVER CARD'S TWO BUTTONS (MESITA-6690; MESITA-6706, Pato 2026-12-11:
 // "don't use button to save not even to share, just Reserve (red) Discounts
 // (Green)"), side by side:
-// - Reserve is wine with white words, Discounts pale pink with wine words
-//   (MESITA-7441, Pato 2026-12-18: no black): each opens
+// - THE SAME COLOUR AND THE SAME WIDTH (MESITA-7442, Pato 2026-12-18:
+//   "must be same background and both 50%"): pink with plum words in the
+//   dark places column (.guest-dark), wine with white words elsewhere; each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
 // - Never locked (MESITA-6738): a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
@@ -51,7 +52,9 @@ function searchRowOffers(place: Place): {
 }
 
 /** The places column's size, 40px (MESITA-6711, MESITA-7403). */
-const BIG = "h-10 gap-1.5 text-sm";
+const BIG = "h-10 gap-1 text-[12px] max-lg:px-1 lg:text-[13px]";
+/** Both buttons' colour: the dark column's pink, else wine. */
+const TONE = "bg-[var(--btn-bg,#940543)] text-[var(--btn-fg,#fff)]";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 /** The icon: 14px, 16 in the places column. */
@@ -82,7 +85,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
         aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(CELL, LIVE, "bg-[#940543] text-white", big && BIG)}
+        className={cn(CELL, LIVE, TONE, big && BIG)}
         data-tile-reserve
       >
         <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
@@ -92,7 +95,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("discounts", place.name)}
         aria-label={t("home.card.creditsInApp", { words, place: place.name })}
-        className={cn(CELL, LIVE, "bg-[#fbe7ef] text-[#85043c]", big && BIG)}
+        className={cn(CELL, LIVE, TONE, big && BIG)}
         data-tile-bonus
       >
         <BadgePercent aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />

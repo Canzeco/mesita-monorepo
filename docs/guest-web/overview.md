@@ -45,7 +45,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 ## Language
 
-The web speaks the device's language and saves nothing: there is no picker. `src/i18n/` holds two catalogs, `en` and `es-MX`. On the server the `(guest)` layout reads the request's `Accept-Language` and passes it to `GuestLanguageProvider`, so the first paint is already translated; in the browser the provider follows `navigator.languages`. How the language is chosen across Mesita is [Languages](../languages/README.md).
+The web speaks the device's language unless the visitor picks **EN / ES** in the wide top bar (MESITA-7442): that choice is kept a year in the `mesita_lang` cookie, which the server reads too, and wins over the device. `src/i18n/` holds two catalogs, `en` and `es-MX`. On the server the `(guest)` layout reads the request's `Accept-Language` and passes it to `GuestLanguageProvider`, so the first paint is already translated; in the browser the provider follows `navigator.languages`. How the language is chosen across Mesita is [Languages](../languages/README.md).
 
 - `<html lang>`, the default title and description, and each guest page's `<title>` follow the request (`lib/request-language.ts`, the `guest.title.*` keys); the tab on Discover reads "Discover · Mesita". The root layout reads the request only with the switch on.
 - The share card (`openGraph`) stays English, for crawlers. `/terms` and `/privacy` say `lang="en"` on their own wrapper: they have no translation.

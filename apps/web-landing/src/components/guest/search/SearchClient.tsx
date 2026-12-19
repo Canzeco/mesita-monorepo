@@ -635,7 +635,7 @@ export function SearchClient({
         {wide && (
           <aside
             aria-label={t("guest.search.listLabel")}
-            className="border-hairline flex min-h-0 w-[400px] shrink-0 flex-col border-l bg-[#f7f6f9] lg:w-[520px]"
+            className="guest-dark border-hairline flex min-h-0 w-[420px] shrink-0 flex-col border-l bg-[#191116] lg:w-[540px]"
             data-search-places-column
           >
             {memoPanel}

@@ -23,7 +23,7 @@ import {
 } from "react";
 import { PlaceProfileI18nProvider } from "@mesita/place-profile";
 import i18n from "./config";
-import { deviceLanguage, type AppLanguage } from "./language";
+import { deviceLanguage, isAppLanguage, LANGUAGE_COOKIE, type AppLanguage } from "./language";
 import { showTexts, type GuestTexts } from "./texts";
 
 type GuestLanguage = {
@@ -62,22 +62,48 @@ function useDeviceLanguage(server: AppLanguage | null): AppLanguage | null {
   );
 }
 
+// THE VISITOR'S OWN CHOICE (MESITA-7442): the top bar's EN / ES, kept in a
+// cookie so the server render says it too. It wins over the device.
+const choiceListeners = new Set<() => void>();
+
+function subscribeChoice(onChange: () => void): () => void {
+  choiceListeners.add(onChange);
+  return () => choiceListeners.delete(onChange);
+}
+
+function readChoice(): AppLanguage | null {
+  const found = document.cookie.split("; ").find((c) => c.startsWith(`${LANGUAGE_COOKIE}=`));
+  const value = found ? decodeURIComponent(found.slice(LANGUAGE_COOKIE.length + 1)) : null;
+  return isAppLanguage(value) ? value : null;
+}
+
+/** Read the guest web in this language from now on. */
+export function chooseLanguage(language: AppLanguage): void {
+  document.cookie = `${LANGUAGE_COOKIE}=${encodeURIComponent(language)}; path=/; max-age=31536000; samesite=lax`;
+  for (const tell of choiceListeners) tell();
+}
+
 // useLayoutEffect warns on the server; the server has no <html> to set.
 const useClientLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function GuestLanguageProvider({
   device = null,
+  chosen = null,
   texts,
   children,
 }: {
   /** The request's Accept-Language, read on the server (language.ts). */
   device?: AppLanguage | null;
+  /** The visitor's own choice, read from its cookie on the server. */
+  chosen?: AppLanguage | null;
   /** What an admin changed, read on the server (server-texts.ts). */
   texts: GuestTexts;
   children: ReactNode;
 }) {
-  const active = useDeviceLanguage(device) ?? "en";
+  const deviceNow = useDeviceLanguage(device);
+  const choice = useSyncExternalStore(subscribeChoice, readChoice, () => chosen);
+  const active = choice ?? deviceNow ?? "en";
 
   // Before any child reads a word, on the server and in the browser alike, so
   // the first paint already says them (MESITA-7422).

@@ -68,13 +68,13 @@ function AskInApp({
   return (
     <>
       <CloseButton onClick={onClose} dark />
-      <div className="relative h-[104px] shrink-0 bg-[#171717]">
+      <div className="relative h-[104px] shrink-0 bg-[#191116]">
         {place ? (
-          <span className="absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full bg-black/25 px-3 py-1.5 text-[13px] font-bold text-white">
+          <span className="absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white">
             {place}
           </span>
         ) : null}
-        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#171717] text-white">
+        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#ff5c97] text-[#191116]">
           <Icon aria-hidden className="size-6" strokeWidth={2} />
         </span>
       </div>
