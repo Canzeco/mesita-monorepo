@@ -45,7 +45,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 Not here: [Sales](system-and-activity.md#sales) and [money issues](system-and-activity.md#issues).
 
-**Checkout copy** is on Settings › Etcetera since MESITA-7374 (`payments/CheckoutCopyCard.tsx`, `checkout-copy.ts`). It edits `checkout_copy`: the legal lines on refunds and invoices at checkout, in English and Spanish, each box with its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
+**Checkout copy**, the legal lines on refunds and invoices, has no card (Pato, 2026-12-18, MESITA-7449): it left Etcetera for Translation, which takes it in next. Until then the saved lines stay as they are, through the `checkout_copy` config section.
 
 ## Prices
 

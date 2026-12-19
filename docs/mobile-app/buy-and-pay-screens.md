@@ -23,7 +23,7 @@ Buy Credits, Pay Bill (`/pay/places?door=prepay` or `pay`, `places-screen.tsx`) 
 - **One pick, one button.** A tap picks a row; another tap replaces the pick. One button at the bottom reads the picked offer and is the only way to buy; with nothing picked it reads "Select an offer", disabled. Rows lock while a charge is out.
 - **How many.** A minus and plus over the button take 1 to 5 of the pick (`payPick` in `features/place/pay-pick.ts`), capped by the offer's `stock.max_qty`; the button and the checkout show the totals.
 - **A voucher that cannot be bought** keeps its row, grey, with one word that says why (`offerLockWord` in the shared `lib/offers.ts`, English in every language): **Sold out** when its face value is over the place's available credit · **Not available** when the owner switched it off or Mesita's override is on · **Paused for now** under Mesita's buying pause or while Stripe is not charging, including a place with no Stripe account · **Not at this place yet** when the place cannot sell at all. A link that asks for a voucher opens with that row picked only when it can be bought.
-- **Two legal lines** under the button print the stored no-refund statement and invoice line from the offer read's `checkout_copy` (edited in Admin); an answer without them falls back to default wording.
+- **Two legal lines** under the button print the stored no-refund statement and invoice line from the offer read's `checkout_copy`; an answer without them falls back to default wording.
 
 ## The checkout
 

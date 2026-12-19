@@ -37,32 +37,5 @@ export function etceteraFaqs(flags: MoneyStatus["flags"]): readonly Faq[] {
           },
         ]
       : []),
-    {
-      q: "Where does each checkout line show?",
-      a: (
-        <ul className="space-y-1">
-          <li>
-            <strong>No-refund statement</strong> and <strong>Invoice line:</strong> guests read them on Buy Credits, a
-            place&apos;s vouchers and the Credit screen.
-          </li>
-          <li>
-            <strong>Owner&apos;s refund line:</strong> an owner reads it on a voucher sale in Mesita Business, where a
-            refund would be.
-          </li>
-          <li>
-            <strong>No-refund line for places:</strong> the checkout to add a place, and the Upgrade page for Premier.
-          </li>
-        </ul>
-      ),
-    },
-    {
-      q: "What can a checkout line hold?",
-      a: (
-        <p>
-          One line, with no line breaks and no hidden characters. If one line breaks a rule, nothing is saved and the box
-          says why. A saved line shows from the next read.
-        </p>
-      ),
-    },
   ];
 }

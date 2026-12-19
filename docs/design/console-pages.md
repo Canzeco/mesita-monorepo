@@ -26,7 +26,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
 | `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
-| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits, the feature flags and the checkout copy |
+| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and the feature flags |
 | `/logs` | none (unlisted since MESITA-7412) | `(app)/logs` | page | The raw activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's views, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
 | `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
