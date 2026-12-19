@@ -32,7 +32,7 @@ function AddYours() {
       className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[var(--tile-line,#ebebeb)] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
       data-search-add-yours
     >
-      <span className="flex size-9 bg-[var(--btn-bg,#940543)] text-[var(--btn-fg,#fff)] shrink-0 items-center justify-center rounded-full">
+      <span className="flex size-9 bg-[var(--btn-bg,#ff5c97)] text-[var(--btn-fg,#191116)] shrink-0 items-center justify-center rounded-full">
         <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
@@ -95,12 +95,27 @@ export function SearchListPanel({
       ) : places.length === 0 ? (
         failed ? null : (
           <>
-            <p className="text-muted-foreground px-2.5 py-6 text-[15px]">
-              {filterLabel
-                ? t("guest.search.add.nothingFor", { family: filterLabel })
-                : t("guest.search.add.nothing")}
-            </p>
-            <AddYours />
+            {/* NOTHING HERE: one big card that asks for the place (MESITA-7444,
+                Pato 2026-12-18: "make that shit bigger"). */}
+            <Link
+              href="/add"
+              className="focus-visible:ring-primary my-4 flex shrink-0 flex-col items-center gap-4 rounded-[24px] border border-[var(--tile-line,#ebebeb)] bg-[#fff5f9] px-6 py-10 text-center transition outline-none hover:bg-[#ffedf4] focus-visible:ring-2"
+              data-search-add-yours
+            >
+              <span className="flex size-16 items-center justify-center rounded-full bg-[#ff5c97] text-[#191116]">
+                <Plus className="size-8" strokeWidth={2.4} aria-hidden />
+              </span>
+              <span className="text-foreground text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+                {filterLabel
+                  ? t("guest.search.add.nothingFor", { family: filterLabel })
+                  : t("guest.search.add.nothing")}
+              </span>
+              <span className="text-muted-foreground text-base leading-6">{t("guest.addYours.ask")}</span>
+              <span className="flex h-12 items-center gap-2 rounded-full bg-[#ff5c97] px-7 text-base font-bold text-[#191116]">
+                {t("guest.addYours.act")}
+                <ChevronRight className="size-4" strokeWidth={2.6} aria-hidden />
+              </span>
+            </Link>
           </>
         )
       ) : (

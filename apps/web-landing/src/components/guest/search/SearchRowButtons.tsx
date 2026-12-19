@@ -14,8 +14,8 @@ import { Skeleton } from "../home/Skeleton";
 // "don't use button to save not even to share, just Reserve (red) Discounts
 // (Green)"), side by side:
 // - THE SAME COLOUR AND THE SAME WIDTH (MESITA-7442, Pato 2026-12-18:
-//   "must be same background and both 50%"): pink with plum words in the
-//   dark places column (.guest-dark), wine with white words elsewhere; each opens
+//   "must be same background and both 50%"): pink with plum words, the guest
+//   web's own (MESITA-7444); each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
 // - Never locked (MESITA-6738): a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
@@ -54,7 +54,7 @@ function searchRowOffers(place: Place): {
 /** The places column's size, 40px (MESITA-6711, MESITA-7403). */
 const BIG = "h-10 gap-1 text-[12px] max-lg:px-1 lg:text-[13px]";
 /** Both buttons' colour: the dark column's pink, else wine. */
-const TONE = "bg-[var(--btn-bg,#940543)] text-[var(--btn-fg,#fff)]";
+const TONE = "bg-[var(--btn-bg,#ff5c97)] text-[var(--btn-fg,#191116)]";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 /** The icon: 14px, 16 in the places column. */
