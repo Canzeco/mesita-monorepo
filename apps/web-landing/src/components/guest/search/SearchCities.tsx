@@ -100,7 +100,7 @@ export function SearchCities({
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span>{label}</span>
         <ChevronDown
-          className={cn("h-4 w-4 shrink-0 text-white transition-transform", open && "rotate-180")}
+          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
           strokeWidth={2.4}
           aria-hidden
         />

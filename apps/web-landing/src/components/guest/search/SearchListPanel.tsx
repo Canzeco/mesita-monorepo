@@ -21,7 +21,7 @@ import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 // the phone app's results do. The phone's web keeps the carousel.
 
 /** The count's box, 48px, one of the column's white cards (Pato, MESITA-7403). */
-const COUNT_BOX = "bg-card text-muted-foreground my-4 flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] border border-[var(--tile-line,#ebebeb)] px-4 text-[15px] leading-5";
+const COUNT_BOX = "bg-card font-medium text-[#2b2b2b] my-4 flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] border border-[var(--tile-line,#ebebeb)] px-4 text-[15px] leading-5";
 
 /** "Your place isn't on Mesita? Add it": opens the Add page (MESITA-7174). */
 function AddYours() {
@@ -36,7 +36,7 @@ function AddYours() {
         <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="text-muted-foreground">{t("guest.addYours.ask")}</span>{" "}
+        <span className="font-medium text-[#2b2b2b]">{t("guest.addYours.ask")}</span>{" "}
         <span className="text-foreground font-bold">{t("guest.addYours.act")}</span>
       </span>
       <ChevronRight className="text-muted-foreground size-4 shrink-0" strokeWidth={2.4} aria-hidden />

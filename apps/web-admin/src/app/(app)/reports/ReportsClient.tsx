@@ -33,6 +33,7 @@ const CATEGORIES: { key: ReportCategory; label: string }[] = [
   { key: "guest_reported_by_business", label: "Guest reported by a place" },
   { key: "person_reported", label: "Person reported" },
   { key: "feedback", label: "Feedback" },
+  { key: "contact", label: "Contact" },
 ];
 const LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])) as Record<ReportCategory, string>;
 
@@ -77,7 +78,16 @@ function Row({ r, onResolve }: { r: Report; onResolve: () => void }) {
         {r.reported ? <Person label="About" person={r.reported} /> : null}
         {r.note ? <p className="border-border border-l-2 pl-3 break-words whitespace-pre-line">{r.note}</p> : null}
         <span className="text-muted-foreground">
-          {r.guest ? <Person label="From" person={r.guest} /> : `From ${r.member_email ?? "someone at the place"}`}
+          {r.contact ? (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="break-words">{`From ${r.contact.name ?? "a visitor of mesita.ai"}`}</span>
+              <a href={`mailto:${r.contact.email}`} className={`break-all ${LINK_CLASS}`}>{r.contact.email}</a>
+            </span>
+          ) : r.guest ? (
+            <Person label="From" person={r.guest} />
+          ) : (
+            `From ${r.member_email ?? "someone at the place"}`
+          )}
         </span>
         {r.ticket_type && r.ticket_id ? (
           <span className="text-muted-foreground flex flex-wrap items-center gap-x-2">
