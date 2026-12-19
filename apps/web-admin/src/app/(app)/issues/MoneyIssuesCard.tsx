@@ -1,7 +1,7 @@
 "use client";
 
 // MONEY ISSUES (MESITA-5413, Pato 2026-12-01: "a failed transaction fixable
-// from the admin without touching the database"), a card on Revisions › Issues.
+// from the admin without touching the database"), a card on /issues.
 // `/money-issues` redirects to `/issues#money-issues` (next.config.ts).
 //
 // Order: the nightly check first (a check that failed to run, then open

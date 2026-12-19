@@ -34,17 +34,15 @@
 // (anonymousPerson) and every time to its day (coarseAt). A broken session
 // is a 401, never the anonymous view.
 //
-// LATEST EVENTS (MESITA-4572, Pato: "display number of latest events"): the
-// all-places feed shows at most `discovery_config.social.latestEvents` events
-// (Admin › Discovery › Social discovery, default 100), then ends. The app
-// sends `shown`, how many it already holds. A place's own feed is not capped.
-// A signed-out visitor's `next` is the same sealed cursor, so no exact
-// time leaves for them (MESITA-4750, MESITA-6190); the cap counts the events
-// the cursor says were delivered, not the `shown` the app sends.
+// THE ALL-PLACES FEED is ranked by the person's followers, the distance and the
+// time (`socialScore`, MESITA-7448), `discovery_config.social.batch` events a
+// load (Admin › Discovery › Social), over the newest 500, then ends. A place's
+// own feed is not ranked. A signed-out visitor's `next` is the same sealed
+// cursor, so no exact time leaves for them (MESITA-4750, MESITA-6190).
 //
 // Body: { lat?, lng?, radiusKm?, before?, place_id?, shown? }
 //   radiusKm counts only with a point and > 0 (capped at 200 km): a city.
-//   A page holds at most 20 items.
+//   A place's page holds at most 20 items.
 //   → { ok: true, viewer: "member"|"anonymous", items: [{ placeId, kind, at, person, distanceKm, place }], next,
 //       blocked?: "private"|"minor"|"no_birth_year" }   (the viewer is private: no items, MESITA-4854)
 //   distanceKm is the guest to the PLACE (it draws the circle and is the

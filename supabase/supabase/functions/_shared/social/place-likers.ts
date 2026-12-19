@@ -1,7 +1,7 @@
 // Home's likes preview (MESITA-5226; ranked and stored, MESITA-5601,
 // Genesis J2-J4: "Ana and 7,012 others like this").
 //
-// One read per catalog page (place_recent_likers, service_role): per place its
+// One read per 100 places of a catalog page (place_recent_likers, service_role): per place its
 // three newest shown likes (place_like_preview, MESITA-7428) and the stored total (place_like_counts). Only
 // members who are not private and not deleted come back. Each face is the
 // photo when there is one, else initials, with age and sex for the face's
@@ -9,9 +9,12 @@
 // but the lead's. A failed read is logged and the page ships with
 // `likes: null` everywhere: the bar is decoration, never a reason to fail Home.
 
+import { chunked } from "../core/postgrest.ts";
 import { shownAge, type ShownSex, shownSex } from "./social-level.ts";
 
 const LIKE_FACES = 3;
+/** `place_recent_likers` reads at most this many places a call. */
+const LIKERS_CALL_MAX = 100;
 
 type LikeFace = {
   avatarUrl: string | null;
@@ -79,16 +82,20 @@ export async function readRecentLikers(
   /** A signed-in viewer: a member they blocked, or who blocked them, is no face (MESITA-6190). */
   viewerId: string | null = null,
 ): Promise<Map<string, PlaceLikes> | null> {
-  const ids = [...new Set(placeIds)].slice(0, 100);
+  const ids = [...new Set(placeIds)];
   if (ids.length === 0) return new Map();
   try {
-    const { data, error } = await admin.rpc("place_recent_likers", {
-      p_place_ids: ids,
-      p_limit: LIKE_FACES,
-      ...(viewerId ? { p_viewer: viewerId } : {}),
-    });
-    if (error) throw new Error(error.message);
-    return likesByPlace((data ?? []) as LikerRow[]);
+    const reads = await Promise.all(chunked(ids, LIKERS_CALL_MAX).map((some) =>
+      admin.rpc("place_recent_likers", {
+        p_place_ids: some,
+        p_limit: LIKE_FACES,
+        ...(viewerId ? { p_viewer: viewerId } : {}),
+      })
+    ));
+    return likesByPlace(reads.flatMap(({ data, error }) => {
+      if (error) throw new Error(error.message);
+      return (data ?? []) as LikerRow[];
+    }));
   } catch (err) {
     console.error(JSON.stringify({
       fn: "consumer-catalog-list",

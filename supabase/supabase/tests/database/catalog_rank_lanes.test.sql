@@ -91,12 +91,12 @@ select is(
   pg_temp.letters(public.catalog_rank_lanes(
     p_lat => 25.67, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos', 'coffee', 'dinner'], p_require_active => false,
     p_config => jsonb_build_object(
-      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', 1),
-      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', 1),
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 1),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'commerceFactor', 1),
       'premier1', 2,
       'premier2', 3)) -> 'ids'),
   'ADEFBC',
-  'Commerce exponent 1 and no commerce points is (1 + 0)^1 = 1 for every place, so the order does not move (MESITA-6911)');
+  'Commerce Factor 1 and no commerce points is 1 + 1 × 0 = 1 for every place, so the order does not move (MESITA-7448)');
 
 -- ━━━ Timing (MESITA-5250) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

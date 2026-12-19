@@ -14,7 +14,7 @@
 // business?" deep link).
 //
 // An empty `q` (MESITA-3147): with Discovery's Admin & Business Searchbar
-// box set to "Show results on an empty query" (`name.admin.emptyQuery`), the
+// config `name.admin.emptyQuery` on, the
 // preliminary results — Mesita places, most reviewed first, MAX_ROWS — read
 // from Mesita only: no Google call, no search budget. Off, it answers none.
 //

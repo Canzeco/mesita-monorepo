@@ -10,7 +10,7 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 - **signal** — a continuous score. Three (`_shared/discovery/pipeline-signals.ts`): **Description** (the request's embedding against the place's summary embedding; Deep) · **Proximity** (closer scores higher; Map and Catalog) · **Google** (key `popularity`: stars, review count and review growth, times a Foursquare boost).
 - **gate** — a yes-or-no check. Two: **Family** (the place is in a requested family) · **Radius** (the place is inside the visible map). A place a gate closes is dropped, never ranked at zero; the Catalog has no radius, so a far place is lowered, never cut.
 - **factor** — a multiplier on the score: it orders, never excludes. One: **Premier**, the feed's Premier number for a Premier place (`premierFactorOf` in `_shared/premier/boost.ts`), read only by Premier slots.
-- **feed** — one list a guest sees and its row of ten numbers on Admin › Discovery: **Proximity · Map · City · Credits · Pay** ([The feed table](../discovery/lanes-and-feeds.md)).
+- **feed** — one list a guest sees and its row of eleven numbers on Admin › Discovery: **Proximity · Map · City · Credits · Pay** ([The feed table](../discovery/lanes-and-feeds.md)).
 - **Premier slot** — the spot after every few places of a feed that a Premier place can win; a Premier place there counts as an ad. Never Organic, Inorganic or lane.
 - The feeds' numbers are live settings on Admin › Discovery; they are not copied here.
 

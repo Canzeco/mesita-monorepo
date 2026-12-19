@@ -34,7 +34,7 @@ function laneConfig(r: Recipe) {
     starsExp: r.starsExp ?? 1,
     premierExp: r.premierExp,
     foursquareExponent: r.foursquareExponent,
-    offersExp: r.offersExp,
+    commerceFactor: r.commerceFactor,
     timingExp: r.timingExp ?? 0,
   };
 }

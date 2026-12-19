@@ -3,7 +3,7 @@
 // under a key derived from the service key. The client holds an opaque
 // string: no time, no member id leaves (a signed-out visitor's times are
 // coarsened to the day, MESITA-4246), and a forged or edited cursor does not
-// open, so the latest-events cap counts on the server's own number
+// open, so the next ranked page starts from the server's own number
 // (`n`), never on what the client says it holds.
 
 export type FeedCursor = {

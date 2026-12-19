@@ -1,9 +1,7 @@
 // Discovery config — the console's twin of `_shared/discovery/discovery-config.ts`.
 //
 // Live HTML: ONE page of cards (MESITA-2327): Feeds, Map, Search bars,
-// Social. Source,
-// pipeline, signal and gate facts live in discovery-surface.ts, a tested copy
-// of the Edge Function model. Family membership stays on Categories.
+// Social. Family membership stays on Categories.
 //
 // `coerceConfig` mirrors `normalizeDiscoveryConfig` key for key. Under
 // `params` and `map` it spreads the raw object and overlays the typed keys
@@ -24,8 +22,6 @@ import { bounds, coerceFeeds, DEFAULT_FEEDS, type Feeds } from "./catalog-feeds"
 import {
   DEFAULT_SOCIAL,
   SOCIAL_FEED_BOUNDS,
-  SOCIAL_LATEST_EVENTS_MAX,
-  SOCIAL_LATEST_EVENTS_MIN,
   type SocialConfig,
 } from "./catalog-social";
 
@@ -239,14 +235,11 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
 function coerceSocial(raw: unknown): SocialConfig {
   const s = asRecord(raw);
   return {
-    latestEvents: bounds(s.latestEvents, DEFAULT_SOCIAL.latestEvents, {
-      min: SOCIAL_LATEST_EVENTS_MIN,
-      max: SOCIAL_LATEST_EVENTS_MAX,
-      decimals: 0,
-    }),
+    feedRelevanceExp: bounds(s.feedRelevanceExp, DEFAULT_SOCIAL.feedRelevanceExp, SOCIAL_FEED_BOUNDS.feedRelevanceExp),
     feedHalfKm: bounds(s.feedHalfKm, DEFAULT_SOCIAL.feedHalfKm, SOCIAL_FEED_BOUNDS.feedHalfKm),
     feedDistanceExp: bounds(s.feedDistanceExp, DEFAULT_SOCIAL.feedDistanceExp, SOCIAL_FEED_BOUNDS.feedDistanceExp),
     feedHalfLifeHours: bounds(s.feedHalfLifeHours, DEFAULT_SOCIAL.feedHalfLifeHours, SOCIAL_FEED_BOUNDS.feedHalfLifeHours),
+    batch: bounds(s.batch, DEFAULT_SOCIAL.batch, SOCIAL_FEED_BOUNDS.batch),
   };
 }
 

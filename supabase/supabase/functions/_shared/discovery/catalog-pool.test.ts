@@ -11,7 +11,7 @@ import { type CatalogRankRpc, CatalogReadError, type PoolBuilder } from "./area-
 import type { PoolRow } from "./area-pool-shape.ts";
 import { mapRankLimit, resolveAreaLocation, selectMapPool } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
-import { GOOGLE_STARS_EXP } from "./discovery-feed-params.ts";
+import { DEFAULT_FEEDS } from "./discovery-feed-params.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "./catalog-request.ts";
 import { shuffleWeaves } from "./pipeline-signals-weave.ts";
 
@@ -197,9 +197,9 @@ Deno.test("catalog_rank_lanes' arguments are the gates and the Proximity row, Pr
     halfKm: r.halfKm,
     distanceExp: r.distance,
     googleExp: r.google,
-    starsExp: GOOGLE_STARS_EXP,
+    starsExp: DEFAULT_FEEDS.map.googleStars,
     foursquareExponent: r.foursquare,
-    offersExp: r.commerce,
+    commerceFactor: r.commerce,
     timingExp: r.timing,
   };
   assertEquals(near.p_config, {

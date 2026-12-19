@@ -5,43 +5,26 @@ import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/comp
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import {
   SOCIAL_FEED_BOUNDS,
+  SOCIAL_FEED_KEYS,
   SOCIAL_FEED_LABELS,
-  SOCIAL_LATEST_EVENTS_MAX,
-  SOCIAL_LATEST_EVENTS_MIN,
   type DiscoveryConfig,
   type SocialConfig,
-  type SocialFeedKey,
 } from "./catalog";
 import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
 
 // Social ───────────────────────────────────────────────────────────────
 // One row, one column a number (MESITA-7417, Pato: "ponlos en un row, con
-// columnas"): the Social feed's length and ranking. A place's card names its
+// columnas"): the Social feed's ranking and Batch Size. A place's card names its
 // three newest likes, with no number (MESITA-7428). What each number does
 // is in the FAQs. One Save sends `social` whole; the server merges it and
 // refuses a number outside its bounds.
-type Column = { key: keyof SocialConfig; label: string; min: number; max: number; decimals: boolean };
-
-const feed = (key: SocialFeedKey): Column => ({
+const COLUMNS = SOCIAL_FEED_KEYS.map((key) => ({
   key,
   label: SOCIAL_FEED_LABELS[key],
   min: SOCIAL_FEED_BOUNDS[key].min,
   max: SOCIAL_FEED_BOUNDS[key].max,
   decimals: SOCIAL_FEED_BOUNDS[key].decimals > 0,
-});
-
-const COLUMNS: readonly Column[] = [
-  {
-    key: "latestEvents",
-    label: "Latest events shown",
-    min: SOCIAL_LATEST_EVENTS_MIN,
-    max: SOCIAL_LATEST_EVENTS_MAX,
-    decimals: false,
-  },
-  feed("feedHalfKm"),
-  feed("feedDistanceExp"),
-  feed("feedHalfLifeHours"),
-];
+}));
 
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.social);
@@ -57,7 +40,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      subtitle="How many events the Social feed on Home holds, and their order."
+      subtitle="How the Social feed on Home is ordered. User Relevance has no effect until Mesita has Instagram follower counts."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >

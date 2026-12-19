@@ -47,14 +47,22 @@ import {
 } from "./config-section-base.ts";
 
 /** The stored blob with the incoming one laid over it: top-level keys
- *  replace, `params`, `map` and `social` merge one level down. */
+ *  replace, `params`, `map` and `social` merge one level down, and a feed's
+ *  row number by number, so a console tab older than a number keeps it. */
 export function mergeDiscoveryWrite(stored: unknown, incoming: unknown): Record<string, unknown> {
   const s = asRecord(stored);
   const i = asRecord(incoming);
+  const params = { ...asRecord(s.params), ...asRecord(i.params) };
+  const sentFeeds = asRecord(asRecord(i.params).feeds);
+  if (Object.keys(sentFeeds).length > 0) {
+    const feeds = { ...asRecord(asRecord(s.params).feeds) };
+    for (const [feed, row] of Object.entries(sentFeeds)) feeds[feed] = { ...asRecord(feeds[feed]), ...asRecord(row) };
+    params.feeds = feeds;
+  }
   return {
     ...s,
     ...i,
-    params: { ...asRecord(s.params), ...asRecord(i.params) },
+    params,
     map: { ...asRecord(s.map), ...asRecord(i.map) },
     social: { ...asRecord(s.social), ...asRecord(i.social) },
   };

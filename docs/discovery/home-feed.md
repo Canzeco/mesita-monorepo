@@ -37,7 +37,7 @@ A city is not a point (Pato, 2026-12-14, MESITA-6912): measuring distance to a c
 
 ## A fill
 
-As the guest nears the end of the list, the app sends `fill`: the next page's ids from `order` (1 to 100 ids, with their `adIds` and `laneOf`). It gets only those cards back, read through the same gates and scored from the point the order was ranked at, never from a newer location. Nothing is ranked again on scroll. A fill never adds or removes an ad. Ids that have since closed or been gated drop out.
+As the guest nears the end of the list, the app sends `fill`: the next page's ids from `order` (1 to 200 ids, with their `adIds` and `laneOf`). It gets only those cards back, read through the same gates and scored from the point the order was ranked at, never from a newer location. Nothing is ranked again on scroll. A fill never adds or removes an ad. Ids that have since closed or been gated drop out.
 
 ## Errors
 

@@ -4,9 +4,9 @@ export const TICKET_TABS = [
   { key: "views", label: "Views" },
   { key: "likes", label: "Likes" },
   { key: "visits", label: "Visits" },
+  { key: "reservations", label: "Reservations" },
   { key: "vouchers", label: "Vouchers" },
   { key: "gifts", label: "Gifts" },
-  { key: "reservations", label: "Reservations" },
   { key: "payouts", label: "Payouts" },
 ] as const;
 

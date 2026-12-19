@@ -10,7 +10,7 @@ A guest's Instagram is just a handle they typed. It is saved Not verified and ne
 - **Shown by default:** `consumer_instagram_set_handle` saves `instagram_handle_shown` true. Whether other guests see it is still the privacy level's call: a Private guest, a minor or a guest with no year of birth never shows it. A handle another account has proved is saved hidden.
 - **Two guests may save the same handle.** Only a proof takes it off the other account: the `consumer_instagram_reset` trigger makes a new handle lose its proof, its photo yes and any pending code, and keeps a handle someone else proved from ever showing.
 - **`instagram_verified_at`** is when the handle was saved (a CHECK requires it for every handle). The proof is `instagram_proved_at`.
-- **Followers are never read from Instagram.** `instagram_followers_count` exists only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`), so a handle saved now has none; the only counts are old ones. Social reads none of them ([The likes preview on Home](../social/likes-preview-on-home.md)).
+- **Followers are never read from Instagram.** `instagram_followers_count` exists only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`), so a handle saved now has none; the only counts are old ones. The Social feed ranks by them when there are any ([The feed](../social/the-feed.md)); the likes preview does not.
 - **`disconnect`** (Remove) takes the handle, its pending code and its proof off the account.
 
 ## The mark: Verified or Not verified

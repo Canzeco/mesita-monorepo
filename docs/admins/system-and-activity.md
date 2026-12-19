@@ -1,6 +1,6 @@
 # System and Activity
 
-Database is the last row of Objects; Activity is where operators watch what happened (Tickets); Issues, a row of Revisions, is what needs a person; Analysis is what sold, what things cost and whether the vendors answer (Sales, Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
+Database is the last row of Objects; Activity is where operators watch what happened (Tickets); Issues, off the rail, is what needs a person; Analysis is what sold, what things cost and whether the vendors answer (Sales, Cost and Ping). Settings are changed on Settings; outcomes are watched here (Pato, 2026-12-18, MESITA-7364). Limits in [Limits](limits.md) and Reservations in [Places](places.md); this page covers the rest.
 
 ## Database
 
@@ -21,9 +21,9 @@ Deleting one guest or one place is not built; the disabled cards left with MESIT
 
 ## Tickets
 
-**Tickets** (`/tickets`, Activity) is what happened at every place, newest first (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the business activity but of all the places"). Seven tabs, each a link that reads only its own list: **Views** (the default), **Likes**, **Visits**, **Vouchers**, **Gifts**, **Reservations**, **Payouts** (`?tab=<name>`). One place's own lists are Business › Activity.
+**Tickets** (`/tickets`, Activity) is what happened at every place, newest first (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the business activity but of all the places"). Seven tabs, each a link that reads only its own list: **Views** (the default), **Likes**, **Visits**, **Reservations**, **Vouchers**, **Gifts**, **Payouts** (`?tab=<name>`). One place's own lists are Business › Activity.
 
-Six of them share one table and one read, `admin-tickets-list` (`{ list, before? }`, super-admins only, read-only; `_shared/admin/tickets-list.ts`). Each place opens in Mesita Business. The search narrows what is loaded; **Load older** brings the next page.
+Six of them share one table and one read, `admin-tickets-list` (`{ list, before? }`, super-admins only, read-only; `_shared/admin/tickets-list.ts`). Each place opens in Mesita Business. There is no search and no filter (Pato, 2026-12-18, MESITA-7448); **Load older** brings the next page.
 
 | List | What a row is | Read from |
 |---|---|---|
@@ -35,11 +35,11 @@ Six of them share one table and one read, `admin-tickets-list` (`{ list, before?
 
 Statuses are the [ticket catalog's](../tickets/the-catalog.md); a payout's is Stripe's own word. Money lists show the mode payments run in (`PAYMENTS_STRIPE_MODE`). When Stripe does not answer for one account, the Payouts tab says payouts are missing.
 
-**Reservations** is [its own table](places.md#reservations) with the call log. It holds only reservations made through Mesita: a table booked by phone or in another system is not visible to us.
+**Reservations** is [its own read](places.md#reservations), drawn as the same table, with the call log behind Open. It holds only reservations made through Mesita: a table booked by phone or in another system is not visible to us.
 
 ## Issues
 
-**Issues** (`/issues`, Revisions) is what only a person can put right. These cards sat on Tickets and Logs until MESITA-7412. The **To fix** tab holds, in order:
+**Issues** (`/issues`) is what only a person can put right. It left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address. These cards sat on Tickets and Logs until MESITA-7412. The **To fix** tab holds, in order:
 
 - **Voucher disputes**, an alert that shows only when there is one.
 - **Money issues** (`MoneyIssuesCard.tsx`, `/issues#money-issues`; `/money-issues` redirects here): the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle** and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).

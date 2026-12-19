@@ -134,19 +134,19 @@ select ok(
 
 -- ━━━ Ranking counts only what a place offers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-create or replace function pg_temp.order_with(p_exp double precision)
+create or replace function pg_temp.order_with(p_factor double precision)
 returns text language sql as $$
   select string_agg(case e #>> '{}' when '00000000-0000-4000-8000-000000015134' then 'on' else 'off' end, ',' order by o)
     from jsonb_array_elements(public.catalog_rank_lanes(
     p_lat => 25.670, p_lng => -100.30, p_families => null, p_known_families => array['tacos'], p_require_active => false,
     p_config => jsonb_build_object(
-      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_exp),
-      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'offersExp', p_exp),
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 1, 'commerceFactor', p_factor),
       'premier1', 2,
       'premier2', 5)) -> 'ids') with ordinality as t(e, o)
 $$;
 select is(pg_temp.order_with(0), 'off,on', 'without the offers factor the nearer place leads');
-select is(pg_temp.order_with(10), 'on,off', 'with it, the place that sells a voucher leads from 3 km away: (1 + 1)^10 against (1 + 0)^10 = 1 (MESITA-6911)');
+select is(pg_temp.order_with(20), 'on,off', 'with it, the place that sells a voucher leads from 3 km away: 1 + 20 × 1 against 1 + 20 × 0 = 1 (MESITA-7448)');
 
 -- ━━━ The Credits Limit counts money in flight, under one lock ━━━━━━━━━━━━━━
 
