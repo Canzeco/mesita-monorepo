@@ -8,7 +8,8 @@
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin,
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
-//                        onboarding: { ever_approved_line } }],
+//                        onboarding: { ever_approved_line }, organization_id }],
+//             organizations: [{ id, name, owner }] | null,
 //             flags: { <flag>: boolean } }
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
@@ -17,6 +18,9 @@
 //   onboarding.ever_approved_line (MESITA-5865): the place ever held a credit
 //          line approved in the payments mode, ended or not; null when the
 //          read failed. The Business menu's Onboard gate, from the first frame.
+//   organizations (MESITA-7443): the ones the caller owns, and the ones that
+//          hold a place they can open; each place's organization_id is null in
+//          none. null when the read failed: the console then asks nothing.
 //   flags: every feature flag's state (MESITA-5537), read on each call. The
 //          Business app shows unfinished work only where its flag is true;
 //          it never decides one itself.
@@ -30,6 +34,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { callerIdentity } from "../_shared/core/identity.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
+import { listOrganizations } from "../_shared/business/organizations.ts";
 import { readFlags } from "../_shared/core/flags.ts";
 
 serveJson("business-identity-get", async (req) => {
@@ -47,13 +52,18 @@ serveJson("business-identity-get", async (req) => {
   const listed = await listBusinessPlaces(admin, user, consumer.consumerId);
   if (listed instanceof Response) return listed;
   const { places, inviteError } = listed;
+  const held = await listOrganizations(admin, user.id, places.filter((p) => p.state === "owner").map((p) => p.place_id)).catch((err) => {
+    console.error("[business-identity-get] organizations:", err instanceof Error ? err.message : err);
+    return null;
+  });
 
   return json({
     ok: true,
     email: user.email,
     phone: user.phone,
     isSuperAdmin,
-    places,
+    places: places.map((p) => ({ ...p, organization_id: held?.byPlace.get(p.place_id) ?? null })),
+    organizations: held?.organizations ?? null,
     ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
   });

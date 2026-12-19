@@ -957,6 +957,15 @@ verify_jwt = true
 [functions.business-place-create]
 verify_jwt = true
 
+[functions.business-organization-get]
+verify_jwt = true
+
+[functions.business-organization-set]
+verify_jwt = true
+
+[functions.business-organization-team-set]
+verify_jwt = true
+
 [functions.business-team-get]
 verify_jwt = true
 
