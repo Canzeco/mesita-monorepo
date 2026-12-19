@@ -33,10 +33,10 @@ export function BottomBar() {
       aria-label={t("guest.nav.label")}
       hidden={typing}
       className={cn(
-        // Wine on the web (MESITA-6891, Pato 2026-12-14; the phone app's bar
-        // stays white): white words, the lit item a white circle with a wine
-        // icon.
-        "guest-web fixed border-t-[#940543] bg-[#940543] text-white inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden",
+        // White on the web (MESITA-7442, Pato 2026-12-18, as the wide top
+        // bar; the wine bar of MESITA-6891 is gone): grey words, the lit item
+        // a wine circle with a white icon.
+        "guest-web fixed border-t-[#e9e8ee] bg-white text-[#4a4550] inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden",
         // A place owns the whole phone screen (routes.ts says where the bar
         // shows); from md it is a modal, so the bar stays under its dim.
         !barShowsOn(pathname) && "max-md:hidden",
@@ -49,13 +49,13 @@ export function BottomBar() {
           const { Icon } = item;
           const label = t(item.labelKey);
           const active = litTab === item.tab;
-          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid white circle
-          // with a wine icon, a semibold white label and a 4px bar on top.
+          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid wine circle
+          // with a white icon, a semibold wine label and a 4px bar on top.
           // Each item is as wide as its word, so "For Businesses" fits on a
           // small phone (MESITA-7264).
           const className = cn(
             "type-meta relative flex min-w-0 flex-auto flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
-            active ? "text-white" : "text-white/75 hover:text-white",
+            active ? "text-[#85043c]" : "text-[#4a4550] hover:text-[#1d1a20]",
           );
           const here = pathname === item.href;
           const modified = (event: PointerEvent | MouseEvent) =>
@@ -82,12 +82,12 @@ export function BottomBar() {
               className={className}
             >
               {active && (
-                <span className="absolute -top-2 bg-white left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
+                <span className="absolute -top-2 bg-[#940543] left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
               )}
               <span
                 className={cn(
                   "relative flex h-8 w-8 items-center justify-center rounded-full transition",
-                  active && "bg-white text-[#940543]",
+                  active && "bg-[#940543] text-white",
                 )}
               >
                 <Icon

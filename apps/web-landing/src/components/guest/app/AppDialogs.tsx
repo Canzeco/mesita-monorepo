@@ -67,14 +67,14 @@ function AskInApp({
   const { Icon, feature, FeatureIcon } = ASK[kind];
   return (
     <>
-      <CloseButton onClick={onClose} dark />
-      <div className="relative h-[104px] shrink-0 bg-[#171717]">
+      <CloseButton onClick={onClose} className="bg-white" />
+      <div className="relative h-[104px] shrink-0 bg-[#fbe7ef]">
         {place ? (
-          <span className="absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full bg-black/25 px-3 py-1.5 text-[13px] font-bold text-white">
+          <span className="absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full bg-white px-3 py-1.5 text-[13px] font-bold text-[#85043c]">
             {place}
           </span>
         ) : null}
-        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#171717] text-white">
+        <span className="absolute -bottom-6 left-6 flex size-[52px] items-center justify-center rounded-2xl border-[3px] border-white bg-[#940543] text-white">
           <Icon aria-hidden className="size-6" strokeWidth={2} />
         </span>
       </div>
