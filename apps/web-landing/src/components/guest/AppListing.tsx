@@ -194,7 +194,7 @@ export function AppListing({ kind }: { kind: Kind }) {
         {/* THE APP'S NAME, from md only (a phone's header carries it,
             MESITA-6984): the wine Mesita tile, the name, where it runs. */}
         <div className="hidden items-center gap-4 md:flex">
-          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#940543] md:size-16 md:rounded-[17px]">
+          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#191116] md:size-16 md:rounded-[17px]">
             <Image src="/brand/mark-white.svg" alt="" width={30} height={30} className="size-[30px] md:size-9" />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -215,7 +215,7 @@ export function AppListing({ kind }: { kind: Kind }) {
               key={key}
               className={`flex gap-3 py-2.5 md:gap-4 md:py-4 md:[@media(max-height:860px)]:py-3 ${i ? "border-t border-[#ececea]" : ""}`}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#fef2f4] text-[#940543] md:size-11 md:rounded-[13px]">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ffe1ec] text-[#191116] md:size-11 md:rounded-[13px]">
                 <Icon aria-hidden className="size-[19px] md:size-[22px]" strokeWidth={2} />
               </span>
               <span className="flex min-w-0 flex-col">

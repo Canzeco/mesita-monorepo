@@ -150,7 +150,7 @@ export function MemoPanel({
       data-memo-panel
     >
       <header className="flex h-[60px] shrink-0 items-center pr-2 pl-4">
-        <span className="mr-2.5 flex size-[30px] items-center justify-center rounded-full bg-[var(--brand-pink-800)] text-white" aria-hidden>
+        <span className="mr-2.5 flex size-[30px] items-center justify-center rounded-full bg-[#ff5c97] text-[#191116]" aria-hidden>
           <Sparkles className="size-[17px]" strokeWidth={2} />
         </span>
         <h2 className="flex-1 text-lg leading-6 font-bold">Memo</h2>
@@ -229,7 +229,7 @@ export function MemoPanel({
             type="submit"
             disabled={!ready}
             aria-label={t("guest.memo.send")}
-            className={cn("flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[var(--brand-pink-800)] text-white transition disabled:opacity-40", RING)}
+            className={cn("flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#ff5c97] text-[#191116] transition disabled:opacity-40", RING)}
           >
             <ArrowUp className="size-[21px]" strokeWidth={2.25} aria-hidden />
           </button>
