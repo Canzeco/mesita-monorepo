@@ -70,6 +70,16 @@ export function mapFingerIsDown(): boolean {
   return fingerOnMap;
 }
 
+/** THE FIRST VIEW DOES NOT WAIT FOR THE MAP TO REST (MESITA-7451, Pato
+ *  2026-12-18: "when I refresh page or just load page, you must automatically
+ *  get and load feed"). The first load used to leave on the map's first
+ *  `idle`, and a map that never rests (one tile that hangs) left the column
+ *  on its grey placeholders until the visitor moved it. Once the map knows
+ *  its bounds and this long has passed with no `idle`, the first view is
+ *  reported anyway. */
+const FIRST_VIEW_WAIT_MS = 1200;
+const FIRST_VIEW_CHECK_MS = 300;
+
 export function ViewportReporter({
   onFirst,
   onUser,
@@ -84,6 +94,9 @@ export function ViewportReporter({
   // The camera at the last idle: an idle that finds it unchanged is a
   // resize, never the guest's move (MESITA-2510).
   const lastCamera = useRef<CameraState | null>(null);
+  // The first view was reported before any idle (FIRST_VIEW_WAIT_MS): the
+  // idle that finally comes reports it again if the camera moved meanwhile.
+  const firstWasEarly = useRef(false);
 
   useEffect(() => {
     if (!map) return;
@@ -94,6 +107,23 @@ export function ViewportReporter({
         ? { lat: c.lat(), lng: c.lng(), zoom }
         : null;
     };
+    const mountedAt = Date.now();
+    const early = first.current
+      ? setInterval(() => {
+          if (!first.current) {
+            clearInterval(early);
+            return;
+          }
+          if (Date.now() - mountedAt < FIRST_VIEW_WAIT_MS) return;
+          const box = readViewportBox(map);
+          if (!box) return;
+          clearInterval(early);
+          first.current = false;
+          firstWasEarly.current = true;
+          lastCamera.current = readCamera();
+          onFirst?.(box);
+        }, FIRST_VIEW_CHECK_MS)
+      : undefined;
     const drag = map.addListener("dragstart", () => {
       noteUserMapDrag();
       onMoveStart?.();
@@ -114,6 +144,15 @@ export function ViewportReporter({
         takeProgrammaticIdle();
         onFirst?.(box);
         return;
+      }
+      if (firstWasEarly.current) {
+        firstWasEarly.current = false;
+        if (!unmoved) {
+          // The camera settled somewhere else than the early report said.
+          takeProgrammaticIdle();
+          onFirst?.(box);
+          return;
+        }
       }
       // A resize (the band under the map changed height) leaves the camera
       // where it was: it is not the guest's move — counting it as one looped
@@ -137,6 +176,7 @@ export function ViewportReporter({
     window.addEventListener("pointerup", up, true);
     window.addEventListener("pointercancel", up, true);
     return () => {
+      clearInterval(early);
       drag.remove();
       moving.remove();
       listener.remove();
