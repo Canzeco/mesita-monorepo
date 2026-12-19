@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { CaretDownIcon, CheckIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
+import { cn } from "@/lib/utils";
+import type { PlaceGroup, Switcher } from "./shell-menu";
+import { POPOVER, POPOVER_ROW, usePopover } from "./use-popover";
+import { word } from "@/i18n/word";
+
+function Photo({ src }: { src: string | null }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+  ) : (
+    <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+      <StorefrontIcon size={14} aria-hidden />
+    </span>
+  );
+}
+
+const ROW = "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors";
+
+/** The place switcher (Pato, 2026-12-19, MESITA-7465: a plain row, no card):
+ *  the open place by a 28px photo, its name, its organization under it and a
+ *  caret. It opens a list of every place you run, grouped by organization,
+ *  then Add a place. With no place it is one link: add your first, or for
+ *  Mesita staff, choose one. */
+export function PlaceSwitcher({
+  s,
+  pathname,
+  groups,
+  addHref,
+  allHref,
+}: {
+  s: Switcher;
+  pathname: string;
+  groups: PlaceGroup[];
+  addHref: string;
+  /** Mesita staff open any place from the Places page. */
+  allHref: string | null;
+}) {
+  const { open, box, toggle, close } = usePopover(pathname);
+  if (!s.hasPlace) {
+    return (
+      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "bg-muted" : "hover:bg-muted/60")}>
+        <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+          <PlusIcon size={14} weight="bold" aria-hidden />
+        </span>
+        <span className="text-foreground min-w-0 flex-1 truncate text-base font-bold">{s.name}</span>
+      </Link>
+    );
+  }
+  const sub = s.organization ?? s.role;
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-label={word("profile.label.switchPlace2", { name: s.name })}
+        className={cn(ROW, open || s.active ? "bg-muted" : "hover:bg-muted/60")}
+      >
+        <Photo src={s.photo} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-foreground truncate text-base leading-tight font-bold">{s.name}</span>
+          {sub ? <span className="text-muted-foreground truncate text-xs">{sub}</span> : null}
+        </span>
+        <CaretDownIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />
+      </button>
+      {open ? (
+        <div className={cn(POPOVER, "top-full mt-1 max-h-[70dvh] overflow-y-auto overscroll-contain")}>
+          {groups.map((g) => (
+            <div key={g.key} role="group" aria-label={g.name ?? word("common.label.places")} className="flex flex-col">
+              {g.name ? (
+                <p className="text-muted-foreground flex items-baseline gap-2 px-3 pt-2 pb-1 text-xs">
+                  <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                  {g.tag ? <span className="shrink-0">{g.tag}</span> : null}
+                </p>
+              ) : null}
+              {g.places.map((p) => (
+                <Link key={p.id} href={p.href} onClick={close} aria-current={p.current ? "true" : undefined} className={cn(POPOVER_ROW, p.current && "font-bold")}>
+                  <Photo src={p.photo} />
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  {p.current ? <CheckIcon size={16} weight="bold" className="shrink-0" aria-hidden /> : null}
+                </Link>
+              ))}
+            </div>
+          ))}
+          <div className="border-border mt-2 flex flex-col border-t pt-2">
+            <Link href={addHref} onClick={close} className={POPOVER_ROW}>
+              <span className="flex size-7 shrink-0 items-center justify-center">
+                <PlusIcon size={18} aria-hidden />
+              </span>
+              {word("tabs.label.addAPlace")}
+            </Link>
+            {allHref ? (
+              <Link href={allHref} onClick={close} className={POPOVER_ROW}>
+                <span className="flex size-7 shrink-0 items-center justify-center">
+                  <StorefrontIcon size={18} aria-hidden />
+                </span>
+                {word("common.label.places")}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 // The side menu's shapes, shared by BusinessShell's `menu()` and the pieces
-// that draw it (PlaceCard, RailRow, PhoneTop).
+// that draw it (PlaceSwitcher, RailRow, MoreMenu, PhoneTop).
 
 import type { Icon } from "@phosphor-icons/react";
 import type { SeatRole } from "@/lib/roles";
@@ -22,13 +22,18 @@ export type ShellPlace = {
 /** MESITA-7443; drawn by its initials, never a logo (MESITA-7453). */
 export type ShellOrganization = { id: string; name: string; offered?: boolean };
 
-/** The signed-in account's face (MESITA-6846): Google's photo, else initials. */
-export type AccountFace = { photo: string | null; initials: string };
+/** Who is signed in, on top of More (MESITA-7465): Google's name and the email. */
+export type ShellPerson = { name: string | null; email: string | null };
+
+/** One organization's places in the switcher's list (MESITA-7465). `name`
+ *  null: places in no organization, listed with no heading. `tag`: Yours, or
+ *  your role there. */
+export type PlaceGroup = { key: string; name: string | null; tag: string | null; places: { id: string; name: string; photo: string | null; href: string; current: boolean }[] };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link.
  *  `locked` (MESITA-7102): the page waits for payments, so the row wears a
  *  padlock; it stays a link, to the page that says how to open it. */
-export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: AccountFace };
+export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean };
 
 /** The Places row: the current place, or plain Places without one. */
-export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; /** Its organization's name, the card's second line (MESITA-7453). */ organization?: string | null };
+export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; /** Its organization's name, the second line (MESITA-7453). */ organization?: string | null };

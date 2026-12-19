@@ -25,6 +25,8 @@
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
+/** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
+export const CONSUMER_URL = "https://mesita.ai";
 /** Name a business and say which places are in it (MESITA-7443). */
 export const ORGANIZATIONS = "/organizations";
 

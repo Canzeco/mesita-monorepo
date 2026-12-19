@@ -391,17 +391,22 @@
    pink MESITA-6644, ink before): white words, the open page a white-20%
    pill. Only the tokens the rail draws with change, and only inside it. The
    place card is one step lighter (#27272a), and the Mesita app tile turns
-   white with dark words, so it still stands out on the dark. */
+   white with dark words, so it still stands out on the dark.
+   Near-black #0f0f0f since MESITA-7465 (Pato, 2026-12-19: "keep bar dark, but
+   more Instagram-ish than enterprise"): the open page and a floating menu are
+   #262626, a row inside a floating menu lights #3a3a3a, the second line is
+   grey #a8a8a8 and a row's word of news (Activate) is light blue. */
 .business-rail {
-  --card: #141414;
+  --card: #0f0f0f;
   --foreground: #ffffff;
-  --muted: #333333;
-  --muted-foreground: rgb(255 255 255 / 0.85);
-  --border: #4a4a4a;
+  --muted: #262626;
+  --muted-foreground: #a8a8a8;
+  --border: #3a3a3a;
   --ring: #ffffff;
-  --background: #141414;
-  --rail-card: #222222;
-  --rail-pill: #3d3d3d;
+  --background: #0f0f0f;
+  --rail-card: #262626;
+  --rail-pill: #3a3a3a;
+  --rail-link: #8fb4ff;
   --rail-mesita: #ffffff;
   --rail-mesita-hover: rgb(255 255 255 / 0.9);
   --rail-mesita-foreground: #141414;
