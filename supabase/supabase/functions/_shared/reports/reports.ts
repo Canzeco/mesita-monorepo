@@ -13,6 +13,8 @@ export const REPORT_CATEGORIES = [
   "person_reported",
   "guest_reported_by_business",
   "feedback",
+  // MESITA-7445: a message from mesita.ai's Contact form.
+  "contact",
 ] as const;
 type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
@@ -21,8 +23,20 @@ export const REPORT_NOTE_MAX = 1000;
 /** Reports one person may send in an hour, every category together. */
 const HOURLY_CAP = 20;
 
-/** Who sent it. A guest is `consumer_id`; someone who works the place, `member_id`. */
-type ReportSender = { sender: "guest"; consumer_id: string } | { sender: "business"; member_id: string };
+/** A name on the Contact form, after trimming. */
+export const CONTACT_NAME_MAX = 120;
+
+/** An address Mesita can answer: one @, a dot after it, no spaces, 254 at most. */
+export function isContactEmail(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Who sent it. A guest is `consumer_id`; someone who works the place,
+ *  `member_id`; a visitor of mesita.ai has no account, only where to answer. */
+type ReportSender =
+  | { sender: "guest"; consumer_id: string }
+  | { sender: "business"; member_id: string }
+  | { sender: "visitor"; contact_email: string; contact_name: string | null };
 
 type NewReport = ReportSender & {
   category: ReportCategory;
@@ -39,6 +53,9 @@ type SendResult = { ok: true } | { ok: false; code: "too_many_reports" | "failed
 /** Stores one report. An open report the table keeps once (a closed place by
  *  one guest; a person for one reason) answers ok and adds nothing. */
 export async function sendReport(admin: SupabaseClient, report: NewReport, nowMs: number = Date.now()): Promise<SendResult> {
+  // A visitor has no id to count by: its door takes a slot of
+  // contact_messages_per_caller_hour before it gets here.
+  if (report.sender === "visitor") return await insertReport(admin, report);
   const [column, id] = report.sender === "guest" ? ["consumer_id", report.consumer_id] : ["member_id", report.member_id];
   const recent = await admin
     .from("reports")
@@ -47,6 +64,10 @@ export async function sendReport(admin: SupabaseClient, report: NewReport, nowMs
     .gte("created_at", new Date(nowMs - 60 * 60_000).toISOString());
   if (recent.error) return { ok: false, code: "failed", detail: `report_count: ${recent.error.message}` };
   if ((recent.count ?? 0) >= HOURLY_CAP) return { ok: false, code: "too_many_reports" };
+  return await insertReport(admin, report);
+}
+
+async function insertReport(admin: SupabaseClient, report: NewReport): Promise<SendResult> {
   const { error } = await admin.from("reports").insert(report as Record<string, unknown>);
   if (error && error.code !== "23505") return { ok: false, code: "failed", detail: `insert: ${error.message}` };
   return { ok: true };
