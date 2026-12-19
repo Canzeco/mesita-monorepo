@@ -87,7 +87,7 @@ function inviteEmail(a: {
  *  send. Never throws. */
 export async function sendInviteEmail(
   admin: SupabaseClient,
-  a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number },
+  a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number; /** What the email invites to; none: the place (MESITA-7443). */ toName?: string },
   deps: EmailDeps = {},
 ): Promise<EmailResult> {
   const r = await sendInviteEmailOnce(admin, a, deps);
@@ -98,7 +98,7 @@ export async function sendInviteEmail(
 
 async function sendInviteEmailOnce(
   admin: SupabaseClient,
-  a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number },
+  a: { inviteId: string; placeId: string; email: string; role: InviteRole; inviter: string; createdAt: string; days: number; /** What the email invites to; none: the place (MESITA-7443). */ toName?: string },
   deps: EmailDeps = {},
 ): Promise<EmailResult> {
   try {
@@ -108,7 +108,7 @@ async function sendInviteEmailOnce(
     if (error) return { status: "failed", error: `place: ${error.message}` };
     const lang = emailLanguage(data?.currency ?? "USD");
     const until = new Date(Date.parse(a.createdAt) + a.days * 86_400_000);
-    const mail = inviteEmail({ lang, place: data?.name ?? "Mesita", inviter: a.inviter, role: a.role, inviteId: a.inviteId, until });
+    const mail = inviteEmail({ lang, place: a.toName ?? data?.name ?? "Mesita", inviter: a.inviter, role: a.role, inviteId: a.inviteId, until });
     // One key per invite row: a Resend makes a new row, so a new email.
     return await sendEmail({ to: a.email, ...mail, idempotencyKey: `place-invite-${a.inviteId}` }, deps);
   } catch (err) {

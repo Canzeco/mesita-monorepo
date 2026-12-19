@@ -100,6 +100,8 @@ export const PERSONAL = [
   // MESITA-7148: what the guest reported or wrote to Mesita.
   ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
+  // MESITA-7443: a close is refused while they run a place, so it holds none.
+  ["organizations", "owner_id"],
   ["consumer_stripe_customers", "consumer_id"],
 ] as const;
 

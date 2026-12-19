@@ -1,6 +1,6 @@
 "use server";
 
-// A place's team (General › Team): members, invites, roles,
+// One place's team (Admin › Team): members, invites, roles,
 // the owner seat, leaving.
 // Server actions over business-* Edge Functions; the shared core is
 // lib/api/core.ts.
@@ -19,6 +19,8 @@ export type TeamMember = {
   live: boolean;
   expires_at: string;
   me: boolean;
+  /** An organization's member who is not yet at all of its places (MESITA-7443). */
+  partly?: { places: number; total: number };
 };
 
 export type InviteRole = "editor" | "viewer";

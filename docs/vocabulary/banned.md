@@ -4,7 +4,8 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Entities and people
 
-- **unit · venue** *(ratchet)* **· organization** *(ratchet)* **· business** (as an entity) → place. "Business" is only the name of Mesita Business.
+- **unit · venue** *(ratchet)* **· business** (as an entity) → place. "Business" names Mesita Business, and, in the question an owner answers, the name over their places.
+- **organization** *(ratchet, outside Mesita Business)* → place, unless it is the [organization](../managers/organizations.md) that holds an owner's places. Never shown to a guest.
 - **business console** *(ratchet)* → Mesita Business.
 - **user · guest account** *(ratchet)* → consumer (code) / guest (copy). Exempt: an LLM's `role: "user"`, icon names.
 - **manager** *(ratchet)*, in copy → owner or editor. The admin page for both is **Managers**.

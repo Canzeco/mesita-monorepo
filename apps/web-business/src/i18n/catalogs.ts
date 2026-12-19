@@ -28,6 +28,7 @@ import monitor from "./locales/monitor";
 import offers from "./locales/offers";
 import onboard from "./locales/onboard";
 import onboarding from "./locales/onboarding";
+import organization from "./locales/organization";
 import payouts from "./locales/payouts";
 import places from "./locales/places";
 import premier from "./locales/premier";
@@ -56,6 +57,7 @@ const NAMESPACES = {
   offers,
   onboard,
   onboarding,
+  organization,
   payouts,
   places,
   premier,

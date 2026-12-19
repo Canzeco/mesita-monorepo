@@ -14,6 +14,33 @@ type TeamAction =
   | "invite_resend"
   | "place_leave";
 
+/** An organization's changes (MESITA-7443) on the same ledger: the row names
+ *  no place, its detail names the organization. */
+export async function recordOrganizationChange(
+  admin: SupabaseClient,
+  rec: {
+    source: string;
+    action:
+      | "organization_create"
+      | "organization_update"
+      | "organization_role"
+      | "organization_remove"
+      | "organization_invite"
+      | "organization_invite_cancel";
+    actorId: string;
+    organizationId: string;
+    target: Record<string, unknown>;
+  },
+): Promise<void> {
+  await recordAdminOperatorEvent(admin, {
+    verb: "edit",
+    outcome: "succeeded",
+    actorUserId: rec.actorId,
+    source: rec.source,
+    detail: { action: rec.action, organization_id: rec.organizationId, ...rec.target },
+  });
+}
+
 export async function recordTeamChange(
   admin: SupabaseClient,
   rec: {
