@@ -10,7 +10,7 @@ import {
   googleStarsFactor,
   foursquareBoost,
   googlePopularity,
-  offersMultiplier,
+  commerceMultiplier,
   commercePoints,
   premierBoost,
   recipeScore,
@@ -91,7 +91,7 @@ Deno.test("proximity: an unplaceable distance scores 0, never 1", () => {
 // Organic {1 km, 2, 2, 0.5, 0}, Inorganic {1 km, 2, 2, 0.5, 1}, so
 // Popularity = stars × √reviews and Proximity = 1 ÷ (1 + km²).
 
-const ORG = { halfKm: 1, distanceExp: 2, googleExp: 0.5, foursquareExponent: 20, premierExp: 0, offersExp: 0 };
+const ORG = { halfKm: 1, distanceExp: 2, googleExp: 0.5, foursquareExponent: 20, premierExp: 0, commerceFactor: 0 };
 const INORG = { ...ORG, premierExp: 1 };
 
 Deno.test("v2 score: Proximity × (stars × reviews)^GoogleExp × premierFactor^PremierExp, by hand", () => {
@@ -118,18 +118,18 @@ Deno.test("commerce points are 0 to 4: one each for Pay Bill, Small, Big and Bid
   assertEquals(commercePoints({ payBill: true, small: true, big: true, bids: true }), 4);
 });
 
-Deno.test("Commerce = (1 + points) ^ exponent: exponent 0 is 1, and a place that offers nothing still scores", () => {
-  assertEquals(offersMultiplier(0, 0), 1);
-  assertEquals(offersMultiplier(3, 0), 1);
-  assertEquals(offersMultiplier(0, 1), 1);
-  assertEquals(offersMultiplier(3, 1), 4);
-  assertEquals(offersMultiplier(3, 10), 1048576);
-  assertEquals(offersMultiplier(4, 10), 9765625);
-  assertAlmostEquals(offersMultiplier(3, 0.5), 2, 1e-9);
-  const row = { ...ORG, halfKm: null, distanceExp: null, offersExp: 1 };
+Deno.test("Commerce = 1 + factor × points: factor 0 is 1, and a place that offers nothing still scores", () => {
+  assertEquals(commerceMultiplier(0, 0), 1);
+  assertEquals(commerceMultiplier(3, 0), 1);
+  assertEquals(commerceMultiplier(0, 1), 1);
+  assertEquals(commerceMultiplier(3, 1), 4);
+  assertEquals(commerceMultiplier(3, 10), 31);
+  assertEquals(commerceMultiplier(4, 10), 41);
+  assertAlmostEquals(commerceMultiplier(3, 0.5), 2.5, 1e-9);
+  const row = { ...ORG, halfKm: null, distanceExp: null, commerceFactor: 1 };
   assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 0 }, 0, true, 1, row).final, 20);
   assertEquals(recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 0, true, 1, row).final, 80);
-  // Home and the Map send exponent 0: the points move nothing there.
+  // Home and the Map send factor 0: the points move nothing there.
   for (const lane of [ORG, INORG]) {
     assertEquals(
       recipeScore({ rating: 4, reviewCount: 100, offerPoints: 3 }, 2, true, 2, lane).final,
@@ -139,14 +139,14 @@ Deno.test("Commerce = (1 + points) ^ exponent: exponent 0 is 1, and a place that
 });
 
 Deno.test("0 turns a factor off for every place: no reviews, no Foursquare score, no coordinates (MESITA-7432)", () => {
-  const off = { halfKm: null, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 0, premierExp: 0, offersExp: 0, timingExp: 0 };
+  const off = { halfKm: null, distanceExp: 0, googleExp: 0, starsExp: 2, foursquareExponent: 0, premierExp: 0, commerceFactor: 0, timingExp: 0 };
   for (const place of [{ rating: 4.8, reviewCount: 900, foursquarePopularity: 0.97 }, { rating: null, reviewCount: null }]) {
     assertEquals(recipeScore(place, 2, true, 2, off).final, 1);
     assertEquals(recipeScore(place, null, true, 2, off).final, 1);
   }
   // The money rows: Commerce × Proximity, and a place with no reviews still scores.
-  const pay = { ...off, halfKm: 0.5, distanceExp: 5, offersExp: 10 };
-  assertEquals(recipeScore({ rating: null, reviewCount: null, offerPoints: 3 }, 0, true, 1, pay).final, 1048576);
+  const pay = { ...off, halfKm: 0.5, distanceExp: 5, commerceFactor: 10 };
+  assertEquals(recipeScore({ rating: null, reviewCount: null, offerPoints: 3 }, 0, true, 1, pay).final, 31);
   assertAlmostEquals(recipeScore({ rating: null, reviewCount: null, offerPoints: 0 }, 0.5, true, 1, pay).final, 0.5, 1e-12);
 });
 
@@ -262,7 +262,7 @@ Deno.test("the Google Stars exponent is the power of stars inside Google (MESITA
   assertEquals(googleStarsFactor(0, 0), 0);
   // Above 5 reads 5.
   assertEquals(googleStarsFactor(7, 2), 5);
-  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 2, foursquareExponent: 0, premierExp: 0, offersExp: 0 };
+  const recipe = { halfKm: null, distanceExp: null, googleExp: 0.33, starsExp: 2, foursquareExponent: 0, premierExp: 0, commerceFactor: 0 };
   // Google = (stars^2 × reviews)^0.33, and no other stars term.
   const one = recipeScore({ rating: 4.8, reviewCount: 1600 }, null, false, 1, recipe).final;
   assertAlmostEquals(one, Math.pow(4.8 * 4.8 * 1600, 0.33), 1e-9);

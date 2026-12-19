@@ -1,5 +1,4 @@
 import type { Faq } from "@/components/admin-ui";
-import { HowItWorks } from "./PipelineBox";
 import { Formula } from "./Formula";
 
 // Discovery's FAQs (MESITA-5232). Every number here is the code's:
@@ -62,76 +61,61 @@ const RANKING_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What do Half distance and Distance do?",
+    q: "What do Half Distance and Distance Exponent do?",
     a: (
       <>
-        <Formula>Distance factor = 1 ÷ (1 + (km ÷ Half distance) ^ Distance)</Formula>
+        <Formula>Distance factor = 1 ÷ (1 + (km ÷ Half Distance) ^ Distance Exponent)</Formula>
         <p>
-          It is 1 at the guest and ½ at the Half distance. Distance is how fast it falls past that; at 0 distance does
-          not count, and neither does Half distance. On the Map and in a city it is measured from the centre of the
+          It is 1 at the guest and ½ at the Half Distance. Distance Exponent is how fast it falls past that; at 0
+          distance does not count, and neither does Half Distance. On the Map and in a city it is measured from the centre of the
           circle. With no location it counts as 1.
         </p>
       </>
     ),
   },
   {
-    q: "What does Commerce do?",
+    q: "What does Commerce Factor do?",
     a: (
-      <p>
-        Commerce factor = (1 + commerce points) ^ Commerce. A place earns one point for each thing it offers: Pay Bill,
-        the Small voucher, the Big voucher and Bids, so 0 to 4. Bids count only while Bids are switched on for guests. A
-        place that offers nothing is always × 1. The higher the number, the more a place that offers more leads.
-      </p>
+      <>
+        <Formula>Commerce = 1 + Commerce Factor × commerce points</Formula>
+        <p>
+          A place earns one point for each thing it offers: Pay Bill, the Small voucher, the Big voucher and Bids, so 0
+          to 4. Bids count only while Bids are switched on for guests. At a factor of 10, one point is × 11 and four are
+          × 41. A place that offers nothing is always × 1.
+        </p>
+      </>
     ),
   },
   {
-    q: "What do Premier × and Premier every do?",
+    q: "What do Premier Factor and Premier Every do?",
     a: (
       <>
         <p>
-          Premier every is how many regular places come before each Premier slot: 1 is one slot after every place, 3 is
-          one after every three, 0 is no slots. A slot takes the place with the best score × Premier ×. Only a Premier
+          Premier Every is how many regular places come before each Premier slot: 1 is one slot after every place, 3 is
+          one after every three, 0 is no slots. A slot takes the place with the best score × Premier Factor. Only a Premier
           place gets the multiplier, so when none is good enough the slot goes to the next regular place.
         </p>
         <p>
-          Premier × 1 turns the slots off. A regular spot never counts Premier. Guests see &ldquo;Ad&rdquo; only on a
+          A Premier Factor of 1 turns the slots off. A regular spot never counts Premier. Guests see &ldquo;Ad&rdquo; only on a
           Premier place in a slot.
         </p>
       </>
     ),
   },
   {
-    q: "What do Temperature and Batch do?",
+    q: "What do Mixing Temperature and Batch Size do?",
     a: (
       <>
         <p>
-          Batch is how many places one load brings, Premier slots included. Temperature shuffles the places inside each
+          Batch Size is how many places one load brings, Premier slots included. Mixing Temperature shuffles the places inside each
           batch: 0 keeps the order, 0.1 moves little, 0.5 mixes the top, 3 or more is close to random. Regular places
           change places with regular ones and Premier with Premier, so the slots stay where they are.
         </p>
         <p>
           Home gets a new shuffle on every reload, and on its first batch the places the guest has already been shown go
           last. The Map, Credits and Pay keep one shuffle for the day, so a list does not jump while the guest uses it.
-          On the Map, Batch is only the group Temperature shuffles within: how many places it marks is in the Map card.
+          On the Map, Batch Size is only the group Mixing Temperature shuffles within: how many places it marks is in the Map card.
         </p>
-      </>
-    ),
-  },
-  {
-    q: "How does Home rank, in full?",
-    a: (
-      <>
-        <p>There is no radius: a far place is never cut, only lowered.</p>
-        <HowItWorks pipeline="catalog" summary="Sources, signals and gates" explanation="Home and Chat, from the model." />
-      </>
-    ),
-  },
-  {
-    q: "How does the Search map rank, in full?",
-    a: (
-      <>
-        <p>Every Mesita place inside the visible circle, ranked by the Map row.</p>
-        <HowItWorks pipeline="map" summary="Sources, signals and gates" explanation="The Search map, from the model." />
       </>
     ),
   },
@@ -168,7 +152,6 @@ const CARD_FAQS: readonly Faq[] = [
           Mesita holds shows as that Mesita place, and a place neither source returns is not found. Closed places
           never show, and a result must be one of Mesita&apos;s place types.
         </p>
-        <HowItWorks pipeline="name" summary="Sources, signals and gates" explanation="Search by name, from the model." />
       </>
     ),
   },
@@ -183,8 +166,8 @@ const CARD_FAQS: readonly Faq[] = [
         </p>
         <p>
           The <strong>Admin &amp; Business bar</strong> is Admin › Places, and Business › Places when an owner claims
-          their place. It keeps Google&apos;s own order, with no locations. With
-          &ldquo;Show results on an empty query&rdquo; on, it opens on Mesita&apos;s places. A place only Google has is
+          their place. It keeps Google&apos;s own order, with no locations, and
+          with nothing typed it opens on Mesita&apos;s places. A place only Google has is
           added to Mesita when the owner taps Add and claim.
         </p>
       </>
@@ -194,18 +177,21 @@ const CARD_FAQS: readonly Faq[] = [
     q: "Social: how is the feed ordered?",
     a: (
       <>
+        <Formula>Score = User Relevance × Distance × Time</Formula>
+        <p>The highest score comes first. Three things count:</p>
+        <Formula>User Relevance = log10(10 + Instagram followers) ^ User Relevance Exponent</Formula>
         <p>
-          It holds the newest likes and views, up to Latest events shown, and then it ends. Near a point, newer and
-          closer events come first, with no radius: a far one only sinks. In a picked city only that city&apos;s
-          events show, newest first. With no location, newest first.
+          Someone with no follower count is 1, 1,000 followers about 3, 100,000 about 5. An exponent of 0 turns it off.
+          Mesita does not read followers from Instagram yet, so today everyone is 1.
         </p>
-        <Formula>
-          Score = (1/2) ^ (age in hours ÷ Event half-life) × 1 ÷ (1 + (distance ÷ Half distance) ^ Distance exponent)
-        </Formula>
+        <Formula>Distance = 1 ÷ (1 + (km ÷ Half Distance) ^ Distance Exponent)</Formula>
         <p>
-          At the Half distance an event counts half; the Distance exponent is how fast it falls past that, and 0
-          leaves distance out. An event as old as the Event half-life counts half as much as a new one.
+          ½ at the Half Distance, with no radius: a far event only sinks. It counts only near a point. In a picked city
+          only that city&apos;s events show, and distance does not count.
         </p>
+        <Formula>Time = (1/2) ^ (age in hours ÷ Half Time)</Formula>
+        <p>An event as old as the Half Time counts half as much as a new one.</p>
+        <p>Batch Size is how many events one load brings. The feed ranks the newest 500 events, then it ends.</p>
       </>
     ),
   },
@@ -227,12 +213,12 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          It mixes two numbers. <strong>Lifetime</strong> is stars squared × reviews: everything the place has ever earned. <strong>Recent</strong> is how fast it
+          It mixes two numbers. <strong>Lifetime</strong> is stars ^ Google Stars Exponent × reviews: everything the place has ever earned. <strong>Recent</strong> is how fast it
           is getting new reviews now, scaled by the same stars. Stars act only here; there is no separate Stars
           factor. The mix is
         </p>
         <Formula>
-          Google = ((1 − w) × lifetime + w × recent) ^ Google
+          Google = ((1 − w) × lifetime + w × recent) ^ Google Exponent
         </Formula>
         <p>
           w is the recent share. It grows with how many days of review history we have: 20% plus 2% for every
@@ -303,7 +289,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     a: (
       <>
         <Formula>
-          Foursquare factor = 1 + Foursquare raw score ^ Foursquare
+          Foursquare factor = 1 + Foursquare raw score ^ Foursquare Exponent
         </Formula>
         <p>
           The Foursquare raw score (Foursquare&apos;s own number) runs from 0 to 1. The factor is at most 2×. A high
@@ -314,7 +300,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What does the Google number do?",
+    q: "What does Google Exponent do?",
     a: (
       <p>
         It flattens the Google score. At 1, a place with ten times the reviews scores ten times higher. Lower
@@ -346,7 +332,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           <li>A place with no opening hours reads as always closed and ranks last.</li>
         </ul>
         <Formula>
-          Timing factor = Rush now ^ Timing
+          Timing factor = Rush now ^ Timing Exponent
         </Formula>
         <p>
           Rush now is the average of the five periods. The power is applied once, at the end. Rush now 1 is × 1. A typical place reads about 1.3 while it is open and about 0.7
@@ -379,7 +365,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What does the Timing number do?",
+    q: "What does Timing Exponent do?",
     a: (
       <>
         <p>

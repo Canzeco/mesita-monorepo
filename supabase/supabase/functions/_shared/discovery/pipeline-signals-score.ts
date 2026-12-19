@@ -17,7 +17,7 @@ import {
 //   Timing    = max(0.01, Rush) ^ exp
 //   Google    = (((1 − w) × stars × reviews + w × growthBase) × stars) ^ exp
 //   Foursquare = 1 + raw ^ exp        (missing or 0 raw → 1×)
-//   Commerce  = (1 + commerce points) ^ exp
+//   Commerce  = 1 + factor × commerce points
 //   A Premier slot multiplies by the feed's Premier number (premierExp 1).
 //   w = 0 with no usable review history
 //
@@ -64,8 +64,8 @@ export type Recipe = {
   foursquareExponent: number;
   /** 1 for a Premier slot's pick, else 0. */
   premierExp: number;
-  /** The Commerce exponent: (1 + commerce points) ^ this. */
-  offersExp: number;
+  /** The Commerce Factor: 1 + this × commerce points. */
+  commerceFactor: number;
   /** Timing exponent (MESITA-5250): max(0.01, Rush) ^ this. Absent = 0. */
   timingExp?: number;
 };
@@ -124,14 +124,13 @@ export function commercePoints(offers: { payBill: boolean; small: boolean; big: 
   return (offers.payBill ? 1 : 0) + (offers.small ? 1 : 0) + (offers.big ? 1 : 0) + (offers.bids ? 1 : 0);
 }
 
-/** Commerce = (1 + commerce points) ^ Commerce exponent (MESITA-6911). A
- *  place that offers nothing reads 1, never 0, so it keeps a score; exponent 0
- *  is 1 for every place. The stored key and the name keep "offers". */
-export function offersMultiplier(points: number | null | undefined, offersExp: number): number {
-  const e = Number.isFinite(offersExp) && offersExp > 0 ? offersExp : 0;
-  if (e === 0) return 1;
+/** Commerce = 1 + Commerce Factor × commerce points (Pato, MESITA-7448:
+ *  "commerce is not exponent but factor"). A place that offers nothing reads
+ *  1, never 0, so it keeps a score; factor 0 is 1 for every place. */
+export function commerceMultiplier(points: number | null | undefined, commerceFactor: number): number {
+  const f = Number.isFinite(commerceFactor) && commerceFactor > 0 ? commerceFactor : 0;
   const p = typeof points === "number" && Number.isFinite(points) && points > 0 ? points : 0;
-  return Math.pow(1 + p, e);
+  return 1 + f * p;
 }
 
 /** Timing (MESITA-5250, MESITA-5364, MESITA-5421): R^exp, R = Rush now
@@ -188,7 +187,7 @@ export function recipeScore(
     recipe.foursquareExponent,
   );
   const boost = premierBoost(premierFactor, recipe.premierExp);
-  const offers = offersMultiplier(candidate.offerPoints, recipe.offersExp ?? 0);
+  const offers = commerceMultiplier(candidate.offerPoints, recipe.commerceFactor ?? 0);
   const timing = timingMultiplier(candidate.timingX, recipe.timingExp);
   let prox: number | null = null;
   if (recipe.halfKm !== null && recipe.distanceExp !== 0 && hasAnchor) {

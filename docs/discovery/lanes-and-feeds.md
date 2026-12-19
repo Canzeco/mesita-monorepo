@@ -1,6 +1,6 @@
 # The feed table
 
-A **feed** is one list a guest sees, and one row of ten numbers (Pato, 2026-12-18, MESITA-7432). Every feed runs the same rules with its own row: score each place, put a Premier slot after every few places, cut pages, shuffle a little. Nothing is shared between rows and no number is locked: 0 turns a factor off. The operator edits the rows in [Admin Discovery](admin-discovery.md). Code, in `_shared/discovery/`: `discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`), `discovery-feed-params.ts` (`params.feeds`, `DEFAULT_FEEDS`, `FEED_BOUNDS`, `normalizeSignalParams`, `feedRow`, `feedRecipe`) and `feed-order.ts` (`orderFeed`).
+A **feed** is one list a guest sees, and one row of eleven numbers (Pato, 2026-12-18, MESITA-7432). Every feed runs the same rules with its own row: score each place, put a Premier slot after every few places, cut pages, shuffle a little. Nothing is shared between rows and no number is locked: 0 turns a factor off. The operator edits the rows in [Admin Discovery](admin-discovery.md). Code, in `_shared/discovery/`: `discovery-feeds.ts` (`FEEDS`, with an admin twin pinned equal by `discovery-surface.contract.test.ts`), `discovery-feed-params.ts` (`params.feeds`, `DEFAULT_FEEDS`, `FEED_BOUNDS`, `normalizeSignalParams`, `feedRow`, `feedRecipe`) and `feed-order.ts` (`orderFeed`).
 
 ## The five feeds
 
@@ -14,42 +14,43 @@ A **feed** is one list a guest sees, and one row of ten numbers (Pato, 2026-12-1
 
 A family chip narrows a feed through the Family gate; it is not a feed of its own.
 
-## The ten numbers
+## The eleven numbers
 
 The starting values, Pato's table; the live ones are in the console.
 
 | Number (stored key) | Proximity | Map | City | Credits | Pay | Bounds |
 |---|---|---|---|---|---|---|
-| Half distance in km (`halfKm`) | 3 | 3 | 3 | 0.5 | 0.5 | 0.1–100 |
-| Distance (`distance`) | 2 | 0 | 0 | 5 | 5 | 0–10 |
-| Timing (`timing`) | 2 | 0.5 | 0.5 | 0 | 0 | 0–10 |
-| Google (`google`) | 0.33 | 0.33 | 0.33 | 0 | 0 | 0–1 |
-| Foursquare (`foursquare`) | 20 | 20 | 20 | 0 | 0 | 0–40 |
-| Commerce (`commerce`) | 0 | 0 | 0 | 5 | 10 | 0–10 |
-| Premier × (`premier`) | 2 | 2 | 2 | 1 | 1 | 1–10 |
-| Premier every (`premierEvery`) | 1 | 1 | 1 | 0 | 0 | 0–10 |
-| Temperature (`temperature`) | 0.5 | 0 | 0 | 0 | 0 | 0–5 |
-| Batch (`batch`) | 20 | 20 | 20 | 20 | 20 | 1–50 |
+| Half Distance in km (`halfKm`) | 3 | 3 | 3 | 0.5 | 0.5 | 0.1–100 |
+| Distance Exponent (`distance`) | 2 | 0 | 0 | 5 | 5 | 0–10 |
+| Timing Exponent (`timing`) | 2 | 0.5 | 0.5 | 0 | 0 | 0–10 |
+| Google Exponent (`google`) | 0.33 | 0.33 | 0.33 | 0 | 0 | 0–1 |
+| Google Stars Exponent (`googleStars`) | 2 | 2 | 2 | 2 | 2 | 0–5 |
+| Foursquare Exponent (`foursquare`) | 20 | 20 | 20 | 0 | 0 | 0–40 |
+| Commerce Factor (`commerce`) | 0 | 0 | 0 | 5 | 10 | 0–10 |
+| Premier Factor (`premier`) | 2 | 2 | 2 | 1 | 1 | 1–10 |
+| Premier Every (`premierEvery`) | 1 | 1 | 1 | 0 | 0 | 0–10 |
+| Mixing Temperature (`temperature`) | 0.5 | 0 | 0 | 0 | 0 | 0–5 |
+| Batch Size (`batch`) | 20 | 20 | 20 | 20 | 20 | 1–200 |
 
-- Distance, Timing, Google, Foursquare and Commerce are the powers in [the score](the-score.md). **0 is off**: the factor is 1 for every place. Half distance counts only while Distance is above 0.
-- A missing row or number reads its default; a number outside its bounds reads clamped. Batch stops at 50 so one page stays inside one 100-id fill.
-- The power of stars inside Google is 2 on every feed, fixed in code (`GOOGLE_STARS_EXP`).
+- The Distance, Timing, Google and Foursquare Exponents are the powers in [the score](the-score.md); Commerce Factor multiplies the commerce points. **0 is off**: the factor is 1 for every place. Half Distance counts only while Distance Exponent is above 0.
+- A missing row or number reads its default; a number outside its bounds reads clamped. Batch Size stops at 200 (Pato, 2026-12-18, MESITA-7448), the most ids one fill takes, so a page is always one fill.
+- Google Stars Exponent is the power of stars inside Google. It starts at 2 on every feed and was fixed in code until MESITA-7448.
 - **Why these.** At 3 km and Distance 2 a place keeps 90% of its score at 1 km, 50% at 3 km, 20% at 6 km and 8% at 10 km, so a place about five times better still wins from 6 km. The Map and a city start with no distance and light Timing, so quality leads. Credits and Pay start close and steep with Commerce on, so a nearby place that offers more leads; guests often pay right before closing, so Timing starts off there. These were reasoned from the formula, not measured on live places.
 
 ## Premier slots
 
-A regular spot never counts Premier. After every **Premier every** regular places comes one slot (`weaveFeed` in `pipeline-signals-weave.ts`), and the rhythm runs through the whole list, across pages.
+A regular spot never counts Premier. After every **Premier Every** regular places comes one slot (`weaveFeed` in `pipeline-signals-weave.ts`), and the rhythm runs through the whole list, across pages.
 
-- The slot takes the best place left by score × **Premier ×**, where only a Premier place gets the multiplier (`premierFactorOf`; old Max days count as Premier).
+- The slot takes the best place left by score × **Premier Factor**, where only a Premier place gets the multiplier (`premierFactorOf`; old Max days count as Premier).
 - When a regular place wins that comparison, the slot goes to the next regular place, so no slot is empty and a weak Premier place is not forced in.
 - When only Premier places are left, they take the slots in order. A place appears once: a Premier place that already earned a regular spot keeps it.
-- Premier every 0, or Premier × 1, is no slots.
+- Premier Every 0, or Premier Factor 1, is no slots.
 - Only a Premier place in a slot carries `ad: true`, which drives the ad counters (`consumer-premier-ad-record`) and the blue seal. Every Premier place reads **Premier** wherever it shows; on `PremierBadge` a slot wears the seal in blue and a regular spot in red.
 
 ## Pages and Temperature
 
-- **A page is Batch places**, slots included; the last one is shorter. Home fills one page at a time; Credits and Pay answer one page per request. The Map draws Most pins shown and Most marks shown instead ([Admin Discovery](admin-discovery.md)), so there Batch is only the group Temperature shuffles within.
-- **Temperature** shuffles each page in place after the slots are in (`shuffleWeaves`): regular places among the regular positions, Premier places among the slots. It is keyed noise on rank, weight 1 ÷ position^(1/T), from a hash of the seed and the place id, so one seed gives one list. 0 keeps the order exactly, 0.1 moves little, 0.5 mixes the top, 3 or more is close to random.
+- **A page is Batch Size places**, slots included; the last one is shorter. Home fills one page at a time; Credits and Pay answer one page per request. The Map draws Most pins shown and Most marks shown instead ([Admin Discovery](admin-discovery.md)), so there Batch Size is only the group Mixing Temperature shuffles within.
+- **Mixing Temperature** shuffles each page in place after the slots are in (`shuffleWeaves`): regular places among the regular positions, Premier places among the slots. It is keyed noise on rank, weight 1 ÷ position^(1/T), from a hash of the seed and the place id, so one seed gives one list. 0 keeps the order exactly, 0.1 moves little, 0.5 mixes the top, 3 or more is close to random.
 - **The seed.** Home's is new on every reload, and on the first page the places this guest has been shown go last, whatever the Temperature ([The Home feed](home-feed.md#a-new-feed-on-every-reload)). The Map, Credits and Pay use a seed that lasts one day (`daySeed`), so a pan or the next page never reshuffles what the guest is looking at.
 - The order stops at 1,000 ids on Home (`CATALOG_ORDER_CAP`), cut on a page boundary.
 

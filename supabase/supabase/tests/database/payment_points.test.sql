@@ -1,6 +1,6 @@
 -- MESITA-7373 (MESITA-6911 before it) — commerce points are 0 to 4 (Pay Bill
 -- on, the Small voucher on sale, the Big voucher on sale, Bids on), and
--- Commerce = (1 + points) ^ Commerce exponent in catalog_rank_lanes and
+-- Commerce = 1 + Commerce Factor × points (MESITA-7448) in catalog_rank_lanes and
 -- map_rank_lanes. The last block gives place 4 Pay Bill.
 --
 -- Four fixture places on one line north of the point, the same in everything
@@ -58,14 +58,14 @@ returns text language sql as $$
    where (e #>> '{}') like '00000000-0000-4000-8000-0000006911%'
 $$;
 
--- Home's rank from the point, both lanes with the Commerce exponent p_exp.
-create or replace function pg_temp.lanes(p_exp double precision)
+-- Home's rank from the point, both lanes with the Commerce Factor p_factor.
+create or replace function pg_temp.lanes(p_factor double precision)
 returns jsonb language sql as $$
   select public.catalog_rank_lanes(
     p_lat => 25.670, p_lng => -100.30, p_families => array[]::text[], p_known_families => array['tacos'], p_require_active => false,
     p_config => jsonb_build_object(
-      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_exp),
-      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'offersExp', p_exp),
+      'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
+      'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
       'premier1', 2,
       'premier2', 3))
 $$;
@@ -99,18 +99,18 @@ select ok(
                    and position('place_payment_points' in p.prosrc) = 0
                    and position('ps.admin_pay_off' in p.prosrc) > 0
                    and position('place_vouchers_on' in p.prosrc) = 0
-                   and position('power(1 + x.offer_points' in p.prosrc) > 0)
+                   and position('commerce_factor * x.offer_points' in p.prosrc) > 0)
           and count(*) = 2
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in ('catalog_rank_lanes', 'map_rank_lanes')),
-  'both ranks count commerce points, Pay Bill among them, and score (1 + points) ^ exponent');
+  'both ranks count commerce points, Pay Bill among them, and score 1 + factor × points');
 
 -- ━━━ Home and the Map send 0: nothing moves ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.digits(pg_temp.lanes(0) -> 'ids') || ':' || pg_temp.digits(pg_temp.lanes(0) -> 'inorganic'), '1234:1234',
-  'Commerce exponent 0: distance alone orders both lanes, whatever a place sells');
+  'Commerce Factor 0: distance alone orders both lanes, whatever a place sells');
 
--- ━━━ The exponent lifts the place that sells more ━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ The factor lifts the place that sells more ━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '3421',
   'flag off: Bids earn nothing, so 3 and 4 both have 2 points and the nearer leads; then 1 point, then none');
@@ -121,8 +121,8 @@ select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '4321',
   'flag on: Small + Big + Bids is 3 points and leads; 2, 1 and 0 points follow');
 select is(pg_temp.digits(pg_temp.lanes(10) -> 'inorganic'), '4321',
   'the Inorganic lane the same');
-select is(pg_temp.digits(pg_temp.lanes(0.05) -> 'ids'), '2314',
-  'a low exponent lifts less: 330 m of distance costs the 3-point place more than its points give');
+select is(pg_temp.digits(pg_temp.lanes(0.03) -> 'ids'), '2314',
+  'a low factor lifts less: 330 m of distance costs the 3-point place more than its points give');
 
 -- ━━━ What "on" means ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -149,8 +149,8 @@ select is(
     p_south => 25.60, p_north => 25.75, p_west => -100.40, p_east => -100.20,
     p_families => array[]::text[], p_known_families => array['tacos'], p_require_active => false,
     p_config => jsonb_build_object(
-      'organic', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'offersExp', 10),
-      'ad', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'offersExp', 10),
+      'organic', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 10),
+      'ad', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 10),
       'premier1', 2,
       'premier2', 3),
     p_limit => 1000) -> 'ids'),

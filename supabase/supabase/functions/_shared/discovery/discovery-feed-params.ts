@@ -1,4 +1,4 @@
-// THE FEED TABLE — `params.feeds` (MESITA-7432): five rows, the same ten
+// THE FEED TABLE — `params.feeds` (MESITA-7432): five rows, the same eleven
 // numbers on each. Every number acts on every row, and 0 turns a factor off
 // (Premier ×1 and Premier every 0 are off too).
 //
@@ -21,7 +21,10 @@ export type FeedParams = {
   distance: number;
   timing: number;
   google: number;
+  /** The power of stars inside Google, stars ^ this × reviews. */
+  googleStars: number;
   foursquare: number;
+  /** Commerce = 1 + this × commerce points; 0 = off. */
   commerce: number;
   /** What a Premier slot multiplies a Premier place's score by; 1 = off. */
   premier: number;
@@ -40,11 +43,11 @@ export type SignalParams = { feeds: Feeds };
 
 /** Pato's table, 2026-12-18. */
 export const DEFAULT_FEEDS: Feeds = {
-  proximity: { halfKm: 3, distance: 2, timing: 2, google: 0.33, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0.5, batch: 20 },
-  map: { halfKm: 3, distance: 0, timing: 0.5, google: 0.33, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0, batch: 20 },
-  city: { halfKm: 3, distance: 0, timing: 0.5, google: 0.33, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0, batch: 20 },
-  credits: { halfKm: 0.5, distance: 5, timing: 0, google: 0, foursquare: 0, commerce: 5, premier: 1, premierEvery: 0, temperature: 0, batch: 20 },
-  pay: { halfKm: 0.5, distance: 5, timing: 0, google: 0, foursquare: 0, commerce: 10, premier: 1, premierEvery: 0, temperature: 0, batch: 20 },
+  proximity: { halfKm: 3, distance: 2, timing: 2, google: 0.33, googleStars: 2, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0.5, batch: 20 },
+  map: { halfKm: 3, distance: 0, timing: 0.5, google: 0.33, googleStars: 2, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0, batch: 20 },
+  city: { halfKm: 3, distance: 0, timing: 0.5, google: 0.33, googleStars: 2, foursquare: 20, commerce: 0, premier: 2, premierEvery: 1, temperature: 0, batch: 20 },
+  credits: { halfKm: 0.5, distance: 5, timing: 0, google: 0, googleStars: 2, foursquare: 0, commerce: 5, premier: 1, premierEvery: 0, temperature: 0, batch: 20 },
+  pay: { halfKm: 0.5, distance: 5, timing: 0, google: 0, googleStars: 2, foursquare: 0, commerce: 10, premier: 1, premierEvery: 0, temperature: 0, batch: 20 },
 };
 
 export const FEED_BOUNDS: Record<FeedField, { min: number; max: number; decimals: number }> = {
@@ -52,17 +55,14 @@ export const FEED_BOUNDS: Record<FeedField, { min: number; max: number; decimals
   distance: { min: 0, max: 10, decimals: 1 },
   timing: { min: 0, max: 10, decimals: 2 },
   google: { min: 0, max: 1, decimals: 2 },
+  googleStars: { min: 0, max: 5, decimals: 1 },
   foursquare: { min: 0, max: 40, decimals: 2 },
   commerce: { min: 0, max: 10, decimals: 1 },
   premier: { min: 1, max: 10, decimals: 2 },
   premierEvery: { min: 0, max: 10, decimals: 0 },
   temperature: { min: 0, max: 5, decimals: 2 },
-  batch: { min: 1, max: 50, decimals: 0 },
+  batch: { min: 1, max: 200, decimals: 0 },
 };
-
-/** The power of stars inside Google, stars² × reviews: fixed (Pato,
- *  MESITA-6911: "squared is enough"). */
-export const GOOGLE_STARS_EXP = 2;
 
 export const DEFAULT_SIGNAL_PARAMS: SignalParams = { feeds: DEFAULT_FEEDS };
 
@@ -84,10 +84,10 @@ export function feedRecipe(feed: FeedKey, slot: FeedSlot, cfg: HasFeeds): Recipe
     halfKm: r.distance > 0 ? r.halfKm : null,
     distanceExp: r.distance,
     googleExp: r.google,
-    starsExp: GOOGLE_STARS_EXP,
+    starsExp: r.googleStars,
     foursquareExponent: r.foursquare,
     premierExp: slot === "premier" ? 1 : 0,
-    offersExp: r.commerce,
+    commerceFactor: r.commerce,
     timingExp: r.timing,
   };
 }

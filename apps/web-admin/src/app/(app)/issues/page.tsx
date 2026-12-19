@@ -19,7 +19,7 @@ export const maxDuration = 300;
 // fix holds the cards that were on Tickets › Sales and Logs; Refunds pays the
 // guests of a place whose Commerce account ended. Each tab reads only its own
 // data. `/money-issues`, `/payouts/refunds` and `/tickets?tab=refunds`
-// redirect here (next.config.ts).
+// redirect here (next.config.ts). Off the rail since MESITA-7448.
 const TABS = [
   { href: "/issues", label: "To fix" },
   { href: "/issues?tab=refunds", label: "Refunds" },

@@ -14,7 +14,7 @@ A place's profile carries Social in two spots: the **Like** tile, where the gues
 
 The tabs are **Overview · Reviews · Social · Menu**. Social (`features/place/screens/social.tsx`) reads `consumer-activity-list` with the place's id:
 
-- **This place's events only**, newest first, with no 15 km circle and no Latest events cap. Who is named, and how a row looks, follow [the feed](the-feed.md)'s rules: same faces, same sentence, same privacy and block filters.
+- **This place's events only**, newest first, with no 15 km circle, no ranking and no end. Who is named, and how a row looks, follow [the feed](the-feed.md)'s rules: same faces, same sentence, same privacy and block filters.
 - **Live, without moving.** While the tab is on screen, each like of this place announced on `feed:all` raises "N new posts" as the first row; a tap reads the list again from the newest page. The tab never polls.
 - **A Private viewer** sees the same notice as on the feed instead of rows.
 - **Paging** works like the feed: a sealed cursor and a button for the next page.

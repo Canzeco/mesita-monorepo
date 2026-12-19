@@ -7,6 +7,3 @@ export const TICKETS_PARENT = {
   label: "Tickets",
   Icon: ReceiptIcon,
 } as const;
-
-/** One guest's reservations, the link Consumers prints (MESITA-7325). */
-export const RESERVATIONS_TAB = "/tickets?tab=reservations";

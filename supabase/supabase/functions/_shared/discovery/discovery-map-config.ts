@@ -72,8 +72,9 @@ export const MAP_PLACES_SHOWN_DEFAULT = 50;
 export const MAP_DOTS_SHOWN_MIN = 0;
 export const MAP_DOTS_SHOWN_MAX = 1000;
 export const MAP_DOTS_SHOWN_DEFAULT = 200;
-/** The most cards one Home fill may ask for. */
-export const CATALOG_PAGE_SIZE_MAX = 100;
+/** The most cards one Home fill may ask for. A fill is one page, so this is
+ *  never below a feed's largest Batch (`FEED_BOUNDS.batch`, MESITA-7448). */
+export const CATALOG_PAGE_SIZE_MAX = 200;
 /** The Map's reload throttle (s): the consumer clamps to the same 0.5–10. */
 export const MAP_RELOAD_IDLE_SEC_MIN = 0.5;
 export const MAP_RELOAD_IDLE_SEC_MAX = 10;

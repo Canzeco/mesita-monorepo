@@ -1,5 +1,5 @@
 // `social` — Home › Social (MESITA-4572, MESITA-6938): the
-// feed's length and ranking, their bounds, defaults, normalizer and save
+// feed's ranking and page size, their bounds, defaults, normalizer and save
 // check. Split from discovery-config.ts (MESITA-7032).
 
 import { num } from "../core/config-coerce.ts";
@@ -10,37 +10,38 @@ import {
   PROXIMITY_HALF_KM_MIN,
 } from "./pipeline-signals.ts";
 
-/** `latestEvents` is the Social feed's length; the other three rank it. A
- *  place's likes preview takes no number: it is the three newest likes
+/** The Social feed's ranking and its page size (MESITA-7448). A place's likes preview takes no number: it is the three newest likes
  *  (MESITA-7428). */
 export type SocialConfig = {
-  latestEvents: number;
-  /** Home › Social's ranking at a point (MESITA-6938):
-   *  score = (1/2)^(ageHours / feedHalfLifeHours) × Proximity, Proximity the
-   *  lanes' own curve 1 ÷ (1 + (d ÷ feedHalfKm)^feedDistanceExp) with no
-   *  radius. A city keeps its circle and orders by time alone. */
+  /** Home › Social's ranking (MESITA-6938, MESITA-7448): score = Relevance ×
+   *  Distance × Time, worked out in `socialScore`. Distance is the lanes' own
+   *  curve with no radius, and counts only at a point. */
+  feedRelevanceExp: number;
   feedHalfKm: number;
   feedDistanceExp: number;
   feedHalfLifeHours: number;
+  /** Events one load brings. */
+  batch: number;
 };
-export const SOCIAL_LATEST_EVENTS_MIN = 1;
-export const SOCIAL_LATEST_EVENTS_MAX = 500;
-/** The feed's three ranking numbers (MESITA-6938): the lanes' half
- *  distance and exponent bounds, and an hour to a year of half-life. */
+/** The lanes' half distance and exponent bounds, an hour to a year of
+ *  half-life, and the feed table's Batch Size bounds. */
 export const SOCIAL_FEED_BOUNDS = {
+  feedRelevanceExp: { min: 0, max: 10, decimals: 1 },
   feedHalfKm: { min: PROXIMITY_HALF_KM_MIN, max: PROXIMITY_HALF_KM_MAX, decimals: 2 },
   feedDistanceExp: { min: PROXIMITY_EXPONENT_MIN, max: PROXIMITY_EXPONENT_MAX, decimals: 1 },
   feedHalfLifeHours: { min: 1, max: 8760, decimals: 0 },
+  batch: { min: 1, max: 200, decimals: 0 },
 } as const;
 export type SocialFeedKey = keyof typeof SOCIAL_FEED_BOUNDS;
 export const SOCIAL_FEED_KEYS = Object.keys(SOCIAL_FEED_BOUNDS) as SocialFeedKey[];
 export const DEFAULT_SOCIAL: SocialConfig = {
-  latestEvents: 100,
+  feedRelevanceExp: 1,
   // Pato 2026-12-14: "half distance de 10 y distance exponent de 3 sin
   // límite de radio"; the half-life starts at a day.
   feedHalfKm: 10,
   feedDistanceExp: 3,
   feedHalfLifeHours: 24,
+  batch: 20,
 };
 
 const roundTo = (v: number, decimals: number) => {
@@ -55,18 +56,16 @@ export function normalizeSocialConfig(raw: unknown): SocialConfig {
     return roundTo(num(r[k], DEFAULT_SOCIAL[k], b.min, b.max), b.decimals);
   };
   return {
-    latestEvents: Math.round(
-      num(r.latestEvents, DEFAULT_SOCIAL.latestEvents, SOCIAL_LATEST_EVENTS_MIN, SOCIAL_LATEST_EVENTS_MAX),
-    ),
+    feedRelevanceExp: feed("feedRelevanceExp"),
     feedHalfKm: feed("feedHalfKm"),
     feedDistanceExp: feed("feedDistanceExp"),
     feedHalfLifeHours: feed("feedHalfLifeHours"),
+    batch: feed("batch"),
   };
 }
 
-/** Why a save's `social` is refused, or null. Only the feed's three ranking
- *  numbers are judged, and only when sent: each a number inside its bounds,
- *  at most its decimals (the half-life a whole number of hours). The
+/** Why a save's `social` is refused, or null. Each number is
+ *  judged only when sent: inside its bounds, at most its decimals. The
  *  normalizer clamps a stored value; a save that asks for an out-of-range one
  *  is told so instead. */
 export function socialConfigError(social: unknown): string | null {

@@ -20,6 +20,7 @@
 // pinned here explicitly: they are the two behaviours the collapse was most
 // able to lose, and neither had a test that ran the handler before.
 
+import { mergeDiscoveryWrite } from "./config-section-discovery.ts";
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { DEFAULT_FEEDS } from "../discovery/discovery-feed-params.ts";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -406,6 +407,14 @@ Deno.test("every section declares an app_config column and a normalizer", () => 
 // ── MESITA-4454: the Discovery write keeps what it did not send, and a stale
 // page cannot overwrite a newer save ─────────────────────────────────────────
 
+Deno.test("discovery: a feed save without a number keeps the stored one (MESITA-7448)", () => {
+  const merged = mergeDiscoveryWrite(
+    { params: { feeds: { map: { googleStars: 3, batch: 50 }, city: { batch: 12 } } } },
+    { params: { feeds: { map: { batch: 80 } } } },
+  );
+  assertEquals((merged.params as Row).feeds, { map: { googleStars: 3, batch: 80 }, city: { batch: 12 } });
+});
+
 Deno.test("discovery: an old-shape save keeps params.feeds, the old rows and retired keys (H-2)", async () => {
   const row = seedRow();
   row.discovery_config = {
@@ -642,9 +651,9 @@ Deno.test("the door itself refuses a stamp that is not a timestamp before any wr
 // ── The Social feed's ranking numbers are saved or refused, and a save of one
 // key never erases another ──
 
-Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and writes nothing, latestEvents is untouched", async () => {
+Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and writes nothing, the batch is untouched", async () => {
   const row = seedRow();
-  row.discovery_config = { social: { latestEvents: 30 } };
+  row.discovery_config = { social: { batch: 30 } };
   const admin = fakeAdmin(row);
   const save = (social: Row) =>
     writeConfigSection(
@@ -655,10 +664,11 @@ Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and wr
   const ok = await save({ feedHalfKm: 5, feedDistanceExp: 2, feedHalfLifeHours: 12 });
   assertEquals(ok.status, 200);
   const landed = {
-    latestEvents: 30,
+    feedRelevanceExp: 1,
     feedHalfKm: 5,
     feedDistanceExp: 2,
     feedHalfLifeHours: 12,
+    batch: 30,
   };
   assertEquals((row.discovery_config as Row).social, landed);
   assertEquals(((await body(ok)).config as Row).social, landed);
@@ -677,10 +687,10 @@ Deno.test("discovery: valid feed numbers land, an out-of-range one is 400 and wr
     assertEquals((row.discovery_config as Row).social, landed);
   }
 
-  // A save that sends latestEvents alone: the three stay.
-  const box = await save({ latestEvents: 80 });
+  // A save that sends the batch alone: the rest stays.
+  const box = await save({ batch: 80 });
   assertEquals(box.status, 200);
-  assertEquals((row.discovery_config as Row).social, { ...landed, latestEvents: 80 });
+  assertEquals((row.discovery_config as Row).social, { ...landed, batch: 80 });
 });
 
 // ── MESITA-5614: a Pay Bill grace under the floor is refused, never stored ──

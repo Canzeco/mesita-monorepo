@@ -1,4 +1,4 @@
-import { Collapsible, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { AdminReservationCallEntry, AdminReservationCallLeg } from "./reservations-actions";
 
 // One reservation's calls (MESITA-5562): a row per call on each of its two
@@ -137,7 +137,7 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
   if (calls === 0 && noted.length === 0) return null;
   const rows = rowsOf(legs);
   return (
-    <Collapsible summary={calls === 0 ? "Call notes" : calls === 1 ? "1 call" : `${calls} calls`}>
+    <>
       {calls > 0 ? (
         <>
           <CallList rows={rows} zone={zone} />
@@ -154,6 +154,6 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
           ))}
         </dl>
       ) : null}
-    </Collapsible>
+    </>
   );
 }

@@ -64,7 +64,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
 - **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `PageErrorState`.
 - **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
-- **footer:** `ConfigPageLayout` `faqs`. **save:** `SaveBar` (sticky, card surface, ink Save; states blocked, dirty, saved, clean).
+- **FAQs:** the last card. **save:** `SaveBar` (sticky, ink Save; states blocked, dirty, saved, clean).
 - **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
 - **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow` (the card's footer: a hairline, Save on the left, Saved beside it; `bare` where one Save sits under several cards, Reservations).
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
@@ -79,7 +79,7 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 `components/AppShell.tsx` and `components/Sidebar.tsx`:
 
 - From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
-- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Objects, Settings, Revisions, Activity, Analysis, with Account at the foot. Only the groups scroll. There is no collapse.
+- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Objects, Settings, Revisions, Activity, Analysis, with Account at the foot. Only the groups scroll, with a thin scrollbar at the left.
 - On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
 - Other shared piece: `GoogleSignInButton`.
 

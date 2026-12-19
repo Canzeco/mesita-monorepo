@@ -7,9 +7,9 @@ Every list orders its places by one product of five factors; only the numbers of
 | Part | Formula | Where it is defined |
 |---|---|---|
 | Premier | the feed's Premier number for a Premier place, else 1; in slots only | [Signals](signals.md#the-premier-factor) |
-| Google | the Google mix, ((1 − w) × stars² × reviews + w × stars × growth)^Google | [Signals](signals.md#google) |
+| Google | the Google mix, ((1 − w) × stars^S × reviews + w × stars^(S − 1) × growth)^Google, S the Google Stars Exponent (default 2) | [Signals](signals.md#google) |
 | Foursquare | 1 + raw^Foursquare | [Signals](signals.md#google) |
-| Commerce | (1 + commerce points)^Commerce | below |
+| Commerce | 1 + Commerce Factor × commerce points | below |
 | Timing | Rush now^Timing | below |
 | Proximity | 1 ÷ (1 + (d ÷ Half distance)^Distance) | [Signals](signals.md#proximity) |
 
@@ -20,12 +20,12 @@ Every list orders its places by one product of five factors; only the numbers of
 
 ## Commerce
 
-**Commerce = (1 + commerce points)^Commerce**, and 1 whenever the number is 0. The factor read Payments until 2026-12-18 (Pato, MESITA-7373). SQL and the score code still say offers (`offersExp`, `offer_points`).
+**Commerce = 1 + Commerce Factor × commerce points**, and 1 whenever the factor is 0. It was the power (1 + points)^Commerce until MESITA-7448 (Pato, 2026-12-18: "commerce is not exponent but factor"). The factor read Payments until 2026-12-18 (Pato, MESITA-7373). SQL still calls the points `offer_points`.
 
 - **Commerce points** are 0 to 4, one for each thing the place offers: Pay Bill, the Small voucher, the Big voucher, Bids. Nothing else counts (`commercePoints` in `_shared/discovery/pipeline-signals-score.ts`; SQL `place_commerce_points`).
 - **Pay Bill counts** while a bill can be opened there: neither Mesita nor the owner switched Pay Bill off, and the place's open Commerce account holds a live balance limit (`checkoutOk`; the SQL ranks read the same facts, live mode only).
 - **A voucher counts** while it is on sale: the place's Prepayments switch on, Mesita has not switched the place's vouchers off, and the voucher's own switch on. **Bids count** while the launch flag `bids` is on, the place's Bids switch is on and its Stripe account can charge. While the flag is off no place earns the Bids point.
-- A place that offers nothing reads (1 + 0) = 1, so it keeps its score; offering one, two, three or four things multiplies it by 2, 3, 4 or 5 to the exponent. At exponent 10 that is ×1,024, ×59,049, ×1,048,576 and ×9,765,625.
+- A place that offers nothing reads (1 + 0) = 1, so it keeps its score; each thing it offers adds the factor once. At a factor of 10, one to four things are ×11, ×21, ×31 and ×41.
 - **Who reads it.** Any feed whose Commerce is above 0. Credits starts at 5 and Pay at 10; Proximity, Map and City start at 0, so what a place offers does not move them, and the SQL ranks skip the count.
 - What Pay Bill is is [Pay bill](../pay-bill/README.md); what vouchers are is [Vouchers](../vouchers/README.md); what Bids are is [Bids](../bids/README.md).
 

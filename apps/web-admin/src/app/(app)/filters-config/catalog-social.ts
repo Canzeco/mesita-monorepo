@@ -3,38 +3,42 @@
 // refusal. catalog.ts re-exports every one, so importers read it there.
 
 /** Mirrors SocialConfig and its bounds in _shared/discovery/discovery-social-config.ts.
- *  `latestEvents` is the Social feed's length; the other three rank it. A
- *  place's likes preview is its three newest likes, with no number
+ *  The Social feed's ranking and its page size (MESITA-7448). A place's likes preview is its three newest likes, with no number
  *  (MESITA-7428). */
 export type SocialConfig = {
-  latestEvents: number;
-  /** Home › Social's ranking at a point (MESITA-6938):
-   *  score = (1/2)^(age hours / feedHalfLifeHours) × Proximity. */
+  /** Home › Social's ranking (MESITA-6938, MESITA-7448): score = Relevance ×
+   *  Distance × Time. */
+  feedRelevanceExp: number;
   feedHalfKm: number;
   feedDistanceExp: number;
   feedHalfLifeHours: number;
+  /** Events one load brings. */
+  batch: number;
 };
-export const SOCIAL_LATEST_EVENTS_MIN = 1;
-export const SOCIAL_LATEST_EVENTS_MAX = 500;
 /** The server's `SOCIAL_FEED_BOUNDS` (MESITA-6938): the lanes' Proximity
- *  bounds and a whole number of hours. */
+ *  bounds, a whole number of hours, and the feed table's Batch Size bounds. */
 export const SOCIAL_FEED_BOUNDS = {
+  feedRelevanceExp: { min: 0, max: 10, decimals: 1 },
   feedHalfKm: { min: 0.1, max: 100, decimals: 2 },
   feedDistanceExp: { min: 0, max: 10, decimals: 1 },
   feedHalfLifeHours: { min: 1, max: 8760, decimals: 0 },
+  batch: { min: 1, max: 200, decimals: 0 },
 } as const;
 export type SocialFeedKey = keyof typeof SOCIAL_FEED_BOUNDS;
 export const SOCIAL_FEED_KEYS = Object.keys(SOCIAL_FEED_BOUNDS) as SocialFeedKey[];
 export const SOCIAL_FEED_LABELS: Record<SocialFeedKey, string> = {
-  feedHalfKm: "Half distance (km)",
-  feedDistanceExp: "Distance exponent",
-  feedHalfLifeHours: "Event half-life (h)",
+  feedRelevanceExp: "User Relevance Exponent",
+  feedHalfKm: "Half Distance (km)",
+  feedDistanceExp: "Distance Exponent",
+  feedHalfLifeHours: "Half Time (h)",
+  batch: "Batch Size",
 };
 export const DEFAULT_SOCIAL: SocialConfig = {
-  latestEvents: 100,
+  feedRelevanceExp: 1,
   feedHalfKm: 10,
   feedDistanceExp: 3,
   feedHalfLifeHours: 24,
+  batch: 20,
 };
 
 /** Why a Social save is refused before it is sent, or null: each ranking

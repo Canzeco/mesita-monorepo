@@ -69,7 +69,7 @@ Deno.test("premier: both paid tiers earn the one number; a Google stub is never 
 // MESITA-6694: Premier's rank multiplier is Pato's one admin number,
 // Premier on each row of the feed table (MESITA-7432), default 2.
 Deno.test("Premier multiplier: 1 ranks Premier like no plan, 2 doubles its score; default 2, bounds 1–10 (MESITA-6694)", () => {
-  const recipe: Recipe = { halfKm: null, distanceExp: null, googleExp: 0.5, foursquareExponent: 20, premierExp: 1, offersExp: 0 };
+  const recipe: Recipe = { halfKm: null, distanceExp: null, googleExp: 0.5, foursquareExponent: 20, premierExp: 1, commerceFactor: 0 };
   const place = (premierTier: number): AreaCandidate => ({
     id: `p${premierTier}`,
     lat: null,

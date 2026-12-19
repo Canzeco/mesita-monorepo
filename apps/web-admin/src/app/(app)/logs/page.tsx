@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // LOGS: the raw feed. Off the rail for now (Pato, 2026-12-18, MESITA-7412:
 // "I would say remove logs for the moment"); the page stays at /logs. What
-// needs a person is on Revisions › Issues.
+// needs a person is on /issues.
 export default async function LogsPage() {
   const [initialLogs, initialSummary] = await Promise.all([listLogs(), getActivitySummary()]);
   return (
