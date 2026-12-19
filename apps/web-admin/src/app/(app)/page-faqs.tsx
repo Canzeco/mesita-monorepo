@@ -36,6 +36,12 @@ export const PAGE_FAQS = {
     qa("How does someone get here?", "They claim a place in Mesita Business and are approved on Revisions › Verifications, or prove it by a phone call code."),
     qa("Where do I remove someone?", "Open the place: its name leads to Mesita Business, where the team is managed."),
   ],
+  organizations: [
+    qa("What is an organization?", "A business's name over the places one owner runs, with one team for all of them. It holds no money: each place keeps its own Commerce account. Guests never see it."),
+    qa("Two have the same name. Which is which?", "Read the owner's email and the places."),
+    qa("Who makes one?", "The owner, by naming their business in Mesita Business. None is ever made by itself."),
+    qa("The owner can't be reached. What do I do?", "Open it, find the person who should own it in its team, and press Make owner. From staff it happens at once, and places that sell balance pause until the new owner signs."),
+  ],
   admins: [
     qa("Who can use this console?", "Only the people on this list, signing in with Google. Everyone on it can operate the whole console."),
     qa("Does the person need an account first?", "No. Add the email; the first Google sign-in with it takes the seat."),
@@ -64,7 +70,7 @@ export const PAGE_FAQS = {
   verifications: [
     qa("Who is waiting here?", "People who say they run a place and have not been confirmed, oldest first."),
     qa("How do I decide?", "Write to them on WhatsApp, then open the place to approve or reject with a note."),
-    qa("What if the place already has an owner?", "Approving makes the new person an editor, not a second owner."),
+    qa("What if the place already has an owner?", "Approving asks that owner to let the person in. They get no access until the owner accepts."),
   ],
   commerce: [
     qa("What is a balance limit?", "The most prepaid balance a place's guests can hold at one moment. It frees up as they spend it."),

@@ -11,7 +11,7 @@ The page is `apps/web-admin/src/app/(app)/verifications/` (People group of the s
 
 The answer's shape is one type, `PendingVerification`, in `_shared/business/pending-verification.ts`. That file imports nothing, so the admin console imports it by path and never copies its fields.
 
-Each row reads top to bottom: the place's name (a link to its Admin page in Business), the role the person gave, a chip "Already has an owner: approving makes them an editor" when that is so, and how long it has waited ("12m", "5h", "3d"). Then the person: name · phone · @handle · Member number. Then their note. Then two links: **WhatsApp <number>**, which opens the chat where staff write to the person by hand, and **Open the place to approve or reject**. A request whose number has no country shows the number with "(no country code, so no link)"; one with no number says so. A failed read shows the error and Try again.
+Each row reads top to bottom: the place's name (a link to its Admin page in Business), the role the person gave, a chip "Already has an owner: approving asks that owner" when that is so, and how long it has waited ("12m", "5h", "3d"). Then the person: name · phone · @handle · Member number. Then their note. Then two links: **WhatsApp <number>**, which opens the chat where staff write to the person by hand, and **Open the place to approve or reject**. A request whose number has no country shows the number with "(no country code, so no link)"; one with no number says so. A failed read shows the error and Try again.
 
 ## Deciding: the place's Admin page
 
@@ -19,7 +19,7 @@ The Admin page is staff only: `apps/web-business/src/app/(console)/places/[id]/a
 
 Each request is one card: the name and role, "Asked <date>", the person's phone, handle and member number, a WhatsApp link, the note in a quiet box, a field "Note to the guest (shown if you reject)", then **Approve** and **Reject**.
 
-- **Approve** asks first: "Approve this request? <name> (<role>) is verified for <place> and can manage it. Admin › Team can revoke it later." On the web this is the kit's confirm dialog, which keeps a refused approval inside the dialog; on the phone it is a system alert. No note goes with an approval.
+- **Approve** asks first: "Approve this request? <name> (<role>) works at <place> and becomes its owner. If it already has one, that owner is asked instead and nobody joins yet." On the web this is the kit's confirm dialog, which keeps a refused approval inside the dialog; on the phone it is a system alert. No note goes with an approval.
 - **Reject** sends the typed note at once.
 
 The same page holds the Team card with the staff-only Revoke on the owner ([Managers › The Team card](../managers/the-team-card.md)).
@@ -28,7 +28,7 @@ The same page holds the Team card with the staff-only Revoke on the owner ([Mana
 
 `business-verification-decide` is super-admin only (`requireBusinessSuperAdmin`). For a request it takes `{ request_id, decision: "approve" | "reject", note? }`; the note is at most 500 characters. (Its third use, revoking a seat, is [Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat).) It calls one SQL function, `place_verification_decide`, through `decideVerificationRpc` (`_shared/business/place-managers.ts`), which under the place lock:
 
-- **Approve:** calls `place_verification_approve` with method `review`, the reviewer's email and the note. That closes the request as `approved` and writes the seat ([What an approval writes](approval.md)). The answer is `{ ok: true, role }`: `owner`, or `editor` when the place already had an owner.
+- **Approve:** calls `place_verification_approve` with method `review`, the reviewer's email and the note. That closes the request as `approved` and writes the seat ([What an approval writes](approval.md)). The answer is `{ ok: true, role }`, or `{ ok: true, role: null, ask }` when the place already had an owner: they get a request and an email, never a new editor.
 - **Reject:** sets the request `rejected` with `decided_at`, the reviewer's email and the note as `decision_note`.
 - **Either:** writes one `admin_operator_events` row in the same transaction (`verb` `update`, `source` `business-verification-decide`, `detail` with the decision, request, person, role and note).
 

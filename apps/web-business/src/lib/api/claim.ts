@@ -176,7 +176,8 @@ export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<
   return { ok: true, data: { status, placeId, building, name: typeof r.data.name === "string" ? r.data.name : null } };
 }
 
-export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
+/** `asked` (MESITA-7447): the place has an owner, who was asked to let them in. */
+export type ClaimOutcome = "asked" | "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
 
 export async function requestVerification(input: {
   placeId: string;
@@ -204,10 +205,11 @@ export async function requestVerification(input: {
 export async function callPlaceCode(
   placeId: string,
   flowId?: string | null,
-): Promise<Result<{ outcome: "calling" | "already_owner"; maskedPhone: string | null; minutes: number; test: boolean }>> {
-  const r = await efInvoke<{ outcome: "calling" | "already_owner"; masked_phone?: string | null; minutes?: number; test?: boolean }>(
+  join = false,
+): Promise<Result<{ outcome: "calling" | "already_owner" | "asked"; maskedPhone: string | null; minutes: number; test: boolean }>> {
+  const r = await efInvoke<{ outcome: "calling" | "already_owner" | "asked"; masked_phone?: string | null; minutes?: number; test?: boolean }>(
     "business-place-code-call",
-    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}) },
+    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}), ...(join ? { join } : {}) },
   );
   if (!r.ok) return fail(r);
   return {
@@ -217,8 +219,8 @@ export async function callPlaceCode(
 }
 
 /** The code the call said. `tries_left` comes back on a wrong code. */
-export async function checkPlaceCode(placeId: string, code: string): Promise<Result<"verified">> {
-  const r = await efInvoke<{ outcome: "verified" }>("business-place-code-check", { place_id: placeId, code });
+export async function checkPlaceCode(placeId: string, code: string): Promise<Result<"verified" | "asked">> {
+  const r = await efInvoke<{ outcome: "verified" | "asked" }>("business-place-code-check", { place_id: placeId, code });
   if (!r.ok) return fail(r);
-  return { ok: true, data: "verified" };
+  return { ok: true, data: r.data.outcome === "asked" ? "asked" : "verified" };
 }

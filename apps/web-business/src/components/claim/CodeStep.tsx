@@ -64,7 +64,7 @@ export function CodeStep({
 }: {
   place: ClaimablePlace;
   test: boolean;
-  onVerified: () => void;
+  onVerified: (outcome: "verified" | "asked") => void;
   onCallAgain: () => void;
   calling: boolean;
 }) {
@@ -86,7 +86,7 @@ export function CodeStep({
     setError(null);
     const r = await attempt(checkPlaceCode(place.id, value));
     setBusy(false);
-    if (r.ok) return onVerified();
+    if (r.ok) return onVerified(r.data);
     setCode("");
     setError(r.error);
   }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
+import { LogoRow } from "./LogoRow";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { saveOrganization } from "@/lib/api/organization";
@@ -10,9 +11,9 @@ import { attempt } from "@/lib/attempt";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-/** The organization's name (MESITA-7443): a value with Change, as every
- *  settings row. Guests never see it. */
-export function OrganizationNameCard({ id, name, canEdit }: { id: string; name: string; canEdit: boolean }) {
+/** The organization's name (MESITA-7443), a value with Change as every
+ *  settings row, and its logo. Guests never see either. */
+export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; name: string; logo: string | null; canEdit: boolean }) {
   const t = useT();
   const router = useRouter();
   const [draft, setDraft] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export function OrganizationNameCard({ id, name, canEdit }: { id: string; name: 
         )}
         {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mt-2")}>{error}</p> : null}
       </SettingsRow>
+      <LogoRow id={id} name={name} logo={logo} canEdit={canEdit} />
     </SettingsCard>
   );
 }

@@ -10,6 +10,10 @@
   "rejectedNote": "Mesita's note: {{note}}",
   "workingOn": "Working on",
   "current": "Working on it",
+  "join_waiting": "You asked to join. {{name}} has 30 days to answer.",
+  "join_declined": "{{name}} declined your request to join.",
+  "join_expired": "{{name}} didn't answer your request to join.",
+  "joinOwner": "The owner",
   "label": {
     "switchPlace": "Switch place"
   }

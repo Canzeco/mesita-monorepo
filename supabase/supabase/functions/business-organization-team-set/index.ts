@@ -9,14 +9,16 @@
 //   "remove"  consumer_id. Off every place.
 //   "invite"  email, role, resend?: true. One invite per place, one email.
 //   "cancel"  email. Every open invite to it.
+//   "accept"  request_id, role. Someone who asked to join, let into every place.
+//   "decline" request_id. They can ask again after 30 days.
 // Response: { ok: true } · invite adds `emailed`: "sent" | "skipped" | "failed"
 //   400 bad_action | bad_role | bad_email | self | no_places (or a bad id, no
 //   code) · 403 owner_only · 404 not_found (no such organization or person, or
 //   no access) · 409 cannot_change_owner | changed | already_member |
 //   already_invited · 500 with a request_id
 //
-// The owner never changes here: handing a place over is business-owner-transfer,
-// and the place then leaves the organization.
+// The owner never changes here: handing the organization over is
+// business-organization-handover.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

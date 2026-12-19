@@ -8,8 +8,8 @@
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin,
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
-//                        onboarding: { ever_approved_line }, organization_id }],
-//             organizations: [{ id, name, owner }] | null,
+//                        onboarding: { ever_approved_line }, organization_id, join }],
+//             organizations: [{ id, name, owner, logo_url, offered }] | null,
 //             flags: { <flag>: boolean } }
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
@@ -21,6 +21,9 @@
 //   organizations (MESITA-7443): the ones the caller owns, and the ones that
 //          hold a place they can open; each place's organization_id is null in
 //          none. null when the read failed: the console then asks nothing.
+//   join (MESITA-7447): { status: waiting | declined | expired, organization,
+//          asked_at } when they asked its owner to join; its state is then
+//          pending or rejected. `offered`: that organization was offered to them.
 //   flags: every feature flag's state (MESITA-5537), read on each call. The
 //          Business app shows unfinished work only where its flag is true;
 //          it never decides one itself.

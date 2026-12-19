@@ -8,7 +8,7 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 | --- | --- | --- |
 | Setting up | Stripe, the signature, the guarantor once the text asks for one, or a live balance limit is missing | `open` |
 | Active | It sells | `open` |
-| Paused | It sold before and cannot now: a Stripe problem, a new owner, a guarantor who has not signed yet, or Mesita stopped its sales | `open` |
+| Paused | It sold before and cannot now: a Stripe problem, a new owner, a guarantor who has not signed yet, its owner is taking the place out (Closing), or Mesita stopped its sales | `open` |
 | Payment due | Terminated; the restaurant owes what its guests held | `payment_due` |
 | In collection | Terminated; it did not pay and staff gave the case to an agency or a law firm | `in_collection` |
 | Clearing | Terminated; it paid by card and Stripe has not released the money | `clearing` |

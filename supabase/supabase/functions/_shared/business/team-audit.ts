@@ -26,7 +26,18 @@ export async function recordOrganizationChange(
       | "organization_role"
       | "organization_remove"
       | "organization_invite"
-      | "organization_invite_cancel";
+      | "organization_invite_cancel"
+      | "organization_delete"
+      | "organization_logo"
+      | "organization_join_accept"
+      | "organization_join_decline"
+      | "organization_handover_offer"
+      | "organization_handover_cancel"
+      | "organization_handover_accept"
+      | "organization_handover_decline"
+      | "organization_handover_assign"
+      | "organization_place_close"
+      | "organization_place_cancel";
     actorId: string;
     organizationId: string;
     target: Record<string, unknown>;

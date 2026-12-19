@@ -54,11 +54,11 @@ export async function listVerifications(placeId?: string): Promise<Result<{ owne
 
 export async function decideVerification(
   input: { requestId: string; decision: "approve" | "reject"; note?: string } | { managerId: string; decision: "revoke"; note?: string },
-): Promise<Result<null>> {
+): Promise<Result<{ ask: string | null }>> {
   const body = "managerId" in input
     ? { manager_id: input.managerId, decision: "revoke", note: input.note }
     : { request_id: input.requestId, decision: input.decision, note: input.note };
-  const r = await efInvoke<{ ok: true }>("business-verification-decide", body);
+  const r = await efInvoke<{ ok: true; ask?: string }>("business-verification-decide", body);
   if (!r.ok) return fail(r);
-  return { ok: true, data: null };
+  return { ok: true, data: { ask: r.data.ask ?? null } };
 }

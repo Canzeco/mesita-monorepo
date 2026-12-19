@@ -10,6 +10,8 @@ The place is the big box. Inside it sits a second box, its **Commerce account**:
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
+A place has one owner. A second person who proves they run it asks that owner, and has no access until they accept. An owner may hand over a whole organization, and takes a place out only once guests hold no credit there ([Joining, handing over, taking a place out](../managers/joining-and-handing-over.md)).
+
 ## Every state, part by part
 
 | Part | States |
@@ -18,7 +20,7 @@ Selling needs each step before it; being seen needs only the build. Anyone can b
 | Google's word (`business_status`) | Operating · Closed for a while · Closed for good · Unknown |
 | Profile | Building · Pulsing (Fast Update) · Rebuilding (Deep Update) · Built · Failed |
 | Plan | Free · Premier |
-| Owner | Unclaimed · Claim pending · Owned |
+| Owner | Unclaimed · Claim pending · Owned · Closing (its owner is taking it out) |
 | Commerce account | None · Open · Terminated (built, and off until the contract text is published) |
 | Stripe account, in the Commerce account | None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted · New owner |
 | Commerce account's signature | Not signed · Signed · New owner |

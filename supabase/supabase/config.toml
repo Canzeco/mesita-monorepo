@@ -873,6 +873,9 @@ verify_jwt = true
 [functions.admin-consumers-list]
 verify_jwt = true
 
+[functions.admin-organizations-list]
+verify_jwt = true
+
 [functions.admin-members-list]
 verify_jwt = true
 
@@ -964,6 +967,15 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-organization-team-set]
+verify_jwt = true
+
+[functions.business-organization-handover]
+verify_jwt = true
+
+[functions.business-organization-logo-set]
+verify_jwt = true
+
+[functions.business-organization-place-remove]
 verify_jwt = true
 
 [functions.business-team-get]

@@ -22,6 +22,8 @@ const ERROR_KEY: Record<string, string> = {
   too_many_requests: "claim.tooManyRequests",
   too_many_calls: "claim.tooManyCalls",
   claimed: "claim.claimed",
+  join_declined: "claim.joinDeclined",
+  join_limit: "claim.joinLimit",
 };
 const NO_CALL_KEY = { no_phone: "claim.noPhone", call_failed: "claim.callFailed" } as const;
 type NoCall = keyof typeof NO_CALL_KEY;
@@ -75,6 +77,26 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
       </Panel>
     );
   }
+  const report = () => {
+    setOutcome(null);
+    setError(null);
+    setFields((f) => ({ ...f, note: t("claim.reportNote") }));
+    setMode("manual");
+  };
+  // MESITA-7447: a right code at a place with an owner asks them; it opens nothing.
+  if (outcome === "asked") {
+    return (
+      <Panel icon="clock" title={t("claim.askedTitle")}>
+        <Line>{t("claim.askedBodyOwner")}</Line>
+        <Big secondary label="Back to Places" onPress={() => go(PLACES)} />
+        <Pressable accessibilityRole="button" onPress={report} style={styles.quiet}>
+          <Text role="small" tone="muted" style={styles.center}>
+            {t("claim.askedStuck")} <Text role="label">Ask Mesita to check</Text>
+          </Text>
+        </Pressable>
+      </Panel>
+    );
+  }
   if (outcome === "pending" || outcome === "already_pending") {
     return (
       <Panel icon="clock" title={t("claim.pendingTitle")}>
@@ -94,9 +116,9 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
     setBusy(true);
     setError(null);
     try {
-      const r = await callPlaceCode(place.id, flowId);
-      if (r.outcome === "already_owner") {
-        setOutcome("already_owner");
+      const r = await callPlaceCode(place.id, flowId, claimed);
+      if (r.outcome !== "calling") {
+        setOutcome(r.outcome);
         refresh();
         return;
       }
@@ -124,14 +146,8 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
       {mode === "claimed" ? (
         <Panel icon="shield-alert" tone="warn" title={t("claim.claimedTitle")}>
           <Line>{`${claimedBy ? t("claim.claimedBy", { who: claimedBy }) : t("claim.claimedUnknown")} ${t("claim.claimedAsk")}`}</Line>
-          <Big
-            label="Report to Mesita"
-            onPress={() => {
-              setError(null);
-              setFields((f) => ({ ...f, note: t("claim.reportNote") }));
-              setMode("manual");
-            }}
-          />
+          {canCall && noCall !== "no_phone" ? <Big label={busy ? "Calling…" : "Ask to join"} disabled={busy} onPress={() => void call()} /> : null}
+          <Big secondary label="Report to Mesita" onPress={report} />
         </Panel>
       ) : null}
 
@@ -149,8 +165,8 @@ export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; 
           t={t}
           calling={busy}
           onCallAgain={() => void call()}
-          onVerified={() => {
-            setOutcome("verified");
+          onVerified={(done) => {
+            setOutcome(done);
             refresh();
           }}
         />
@@ -215,7 +231,7 @@ function CodeStep({
   t: BusinessT;
   calling: boolean;
   onCallAgain: () => void;
-  onVerified: () => void;
+  onVerified: (outcome: "verified" | "asked") => void;
 }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -233,8 +249,7 @@ function CodeStep({
     setBusy(true);
     setError(null);
     try {
-      await checkPlaceCode(place.id, value);
-      onVerified();
+      onVerified(await checkPlaceCode(place.id, value));
     } catch (e) {
       setCode("");
       setError(messageOf(e));
