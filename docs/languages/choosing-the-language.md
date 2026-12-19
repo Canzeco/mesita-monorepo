@@ -63,7 +63,7 @@ The place screen preview inside the console gets the console's language through 
 
 ## The guest web
 
-mesita.ai's guest pages (`apps/web-landing`) have no picker and save nothing; the device decides (`src/i18n/language.ts`). The `(guest)` layout and the root page read the request's Accept-Language on the server and pass it to `GuestLanguageProvider` (`src/i18n/GuestLanguageProvider.tsx`), so the server render is already in the visitor's language. After hydration the provider reads `navigator.languages` and follows its `languagechange` events. It drives three things at once: i18next, the place screen's `PlaceProfileI18nProvider`, and `<html lang>`. Leaving the guest web (into the English pages such as pricing, privacy and terms) puts both back to English. See [Guest web](../guest-web/README.md).
+mesita.ai's guest pages (`apps/web-landing`) follow the device (`src/i18n/language.ts`) unless the visitor picks EN / ES in the wide top bar, a choice kept in the `mesita_lang` cookie (MESITA-7442). The `(guest)` layout and the root page read the request's Accept-Language on the server and pass it to `GuestLanguageProvider` (`src/i18n/GuestLanguageProvider.tsx`), so the server render is already in the visitor's language. After hydration the provider reads `navigator.languages` and follows its `languagechange` events. It drives three things at once: i18next, the place screen's `PlaceProfileI18nProvider`, and `<html lang>`. Leaving the guest web (into the English pages such as pricing, privacy and terms) puts both back to English. See [Guest web](../guest-web/README.md).
 
 ## The waiter page
 
