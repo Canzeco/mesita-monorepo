@@ -12,7 +12,8 @@ import { type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/
 import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
 import { cashbackOffer, listRowMoney } from "../business/payments-list-row.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
-import { guestCheckoutCopy, readCheckoutCopy } from "./checkout-copy.ts";
+import { guestCheckoutCopy } from "./checkout-copy.ts";
+import { readCheckoutCopy } from "./checkout-copy-read.ts";
 import { readRefunds, refundTickets } from "../refunds/refund.ts";
 import { lockedByPlace, withLocked } from "./locked-credit.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";

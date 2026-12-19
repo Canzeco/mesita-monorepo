@@ -322,6 +322,10 @@
      stays everywhere else. */
   --reserve: #ff5c97;
   --reserve-foreground: #191116;
+  /* The place profile's Buy Credits button too (MESITA-7455): pink here,
+     the brand's green everywhere else. */
+  --buy-credits: #ff5c97;
+  --buy-credits-foreground: #191116;
   --border: #dbdbdb;
   --input: var(--fill);
   --ring: #171717;

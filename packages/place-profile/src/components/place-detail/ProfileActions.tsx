@@ -362,10 +362,13 @@ export function MesitaActions({
 }
 
 /** The three colours (MESITA-6548): Reserve red, Buy Credits green, Bid
- *  Credits blue. */
-const RESERVE_BUTTON = "bg-[#DA3743] text-white";
+ *  Credits blue. Reserve and Buy Credits read a variable an app may set
+ *  (MESITA-7455: the guest web sets both pink, Pato 2026-12-18: "do reserve
+ *  and discounts buttons pink. just here on guest app"); unset, the brand's
+ *  red and green. */
+const RESERVE_BUTTON = "bg-[var(--reserve,#DA3743)] text-[var(--reserve-foreground,#ffffff)]";
 // Stripe Link green, the offers' one green (MESITA-4210).
-const BUY_BUTTON = "bg-[#00D66F] text-neutral-950";
+const BUY_BUTTON = "bg-[var(--buy-credits,#00D66F)] text-[var(--buy-credits-foreground,#0a0a0a)]";
 const BID_BUTTON = "bg-[#2563EB] text-white";
 
 /** One of the row's solid buttons: 52px, the glyph beside the word. */
