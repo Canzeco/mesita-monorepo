@@ -21,7 +21,7 @@ import type { AdminView } from "@/lib/routes";
 //              Disabled; no step ladder) · Place States (Owned · Stripe
 //              Account · Reservations · Commerce · Pay Bill · Vouchers,
 //              MESITA-3588, docs/places/place-states.md) · Special actions
-//              (Enrich · Fast Update · Deep Update · Enable · Disable,
+//              (Enrich · Fast Update · Deep Update · Enable, Disable,
 //              the five staff writes, MESITA-3159)
 //   Sources  Links Found (yes or no, MESITA-4551, MESITA-4569) · Google ID ·
 //              Foursquare
@@ -54,7 +54,7 @@ export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCa
           <StateCard place={place} />
           {/* key remounts the reads when the operator switches places. */}
           <PlaceStatesCard key={`place-states-${place.id}`} place={place} />
-          {/* Enrich · Fast Update · Deep Update · Enable · Disable (MESITA-3159, MESITA-3934). */}
+          {/* Enrich · Fast Update · Deep Update · Enable, Disable (MESITA-3159, MESITA-3934). */}
           <SpecialActionsCard place={place} />
         </>
       ) : view === "sources" ? (

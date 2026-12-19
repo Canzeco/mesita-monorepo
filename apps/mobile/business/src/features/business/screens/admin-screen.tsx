@@ -34,7 +34,7 @@ import { attempt } from "../payments/rules";
 // 6301; the phone's MESITA-6378 and 6393): Mesita staff only; anyone else
 // lands on Profile, as on the web. The web's order (AdminSection.tsx):
 // Scores, Profile States, Place States, Special actions (Enrich, Fast
-// Update, Deep Update, Enable · Disable), Links Found, Google ID, Foursquare, the Rush
+// Update, Deep Update, Enable, Disable), Links Found, Google ID, Foursquare, the Rush
 // table, then the page's own Verification (the claim requests, Approve asks
 // first, Reject carries a note) and Team with the staff-only Revoke on the
 // owner, then Vectors and Metadata.
@@ -225,7 +225,7 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
   const rebuilding = enrichStarted || place.content_state === "generating";
   const enriched = typeof place.enriched === "boolean" ? place.enriched : typeof place.enriched_at === "string" && place.enriched_at.trim() !== "";
   const hasGoogle = typeof place.google_place_id === "string" && place.google_place_id.trim() !== "";
-  const noteFor = (...keys: Key[]) => (note && keys.includes(note.key) ? note : null);
+  const noteFor = (key: Key) => (note?.key === key ? note : null);
 
   async function run(key: Key, fn: () => Promise<void>, done: string) {
     setBusy(key);
@@ -264,28 +264,20 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
       <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N views, less often." note={noteFor("reviews")}>
         <Pill label={label("reviews", "Deep Update", "Updating…")} onPress={() => !off && void run("reviews", () => deepUpdatePlace(place.id), "Reviews updated.")} />
       </ActionRow>
-      <ActionRow
-        name="Enable · Disable"
-        detail={
-          listed === "unknown"
-            ? "Couldn't read whether guests can see this place."
-            : listed
-              ? "Enabled: guests find it everywhere. Disable hides it at once; nothing is deleted."
-              : "Disabled: no guest surface shows it. Enable brings it back."
-        }
-        note={noteFor("enable", "disable")}
-      >
-        <Pill label={label("enable", "Enable", "Enabling…")} onPress={() => !off && listed === false && void run("enable", () => setPlaceListed(place.id, true), "Enabled. Guests can find it again.")} />
+      <ActionRow name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>
+        <Pill label={label("enable", "Enable", "Enabling…")} onPress={() => !off && void run("enable", () => setPlaceListed(place.id, true), listed === true ? "Already enabled." : "Enabled. Guests can find it again.")} />
+      </ActionRow>
+      <ActionRow name="Disable" detail="Hides the place from guests at once. Nothing is deleted." note={noteFor("disable")}>
         <Pill
           label={label("disable", "Disable", "Disabling…")}
           onPress={() => {
-            if (off || listed !== true) return;
+            if (off) return;
             Alert.alert(
               "Disable this place?",
               `Guests stop finding ${place.name ?? "this place"} everywhere at once — browse, search, and any link already shared. Tickets and history are untouched, and you can enable it again whenever you want.`,
               [
                 { text: "Cancel", style: "cancel" },
-                { text: "Disable", style: "destructive", onPress: () => void run("disable", () => setPlaceListed(place.id, false), "Disabled. Guests no longer see it.") },
+                { text: "Disable", style: "destructive", onPress: () => void run("disable", () => setPlaceListed(place.id, false), listed === false ? "Already disabled." : "Disabled. Guests no longer see it.") },
               ],
             );
           }}
