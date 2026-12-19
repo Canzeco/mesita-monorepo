@@ -1,41 +1,17 @@
 import { ConfigPageLayout, Notice } from "@/components/admin-ui";
-import { getBillOfferStats, getVoucherSales, getVoucherTicket } from "../payments/actions";
-import { getPricing } from "../payments/pricing-actions";
-import { AddsPerWeekCard } from "./AddsPerWeekCard";
-import { BillOfferStatsCard } from "./BillOfferStatsCard";
-import { getPricingFunnel } from "./funnel";
-import { FunnelCard } from "./FunnelCard";
-import { VoucherSalesCard } from "./VoucherSalesCard";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
+import { listStripeEntries } from "./actions";
+import { EntriesTable } from "./EntriesTable";
 
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// SALES (MESITA-7412): the numbers that were Tickets › Sales: vouchers by
-// week, the Pay Bill offer, places added per week and the two funnels.
-// MESITA-5603: `?ticket=` opens one voucher purchase's ticket, with Stripe's
-// fee and Mesita's net; Tickets › Vouchers links each row to it.
-export default async function SalesPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
-  const { ticket: param } = await searchParams;
-  const ticketId = typeof param === "string" && UUID.test(param) ? param : null;
-  const [sales, stats, pricing, funnel, ticket] = await Promise.all([
-    getVoucherSales(),
-    getBillOfferStats(),
-    getPricing(),
-    getPricingFunnel(),
-    ticketId ? getVoucherTicket(ticketId) : null,
-  ]);
+// SALES (Pato, 2026-12-18, MESITA-7452): Stripe's entries as a plain table,
+// read live, and the way into Stripe. The weekly numbers are Analysis › Trends.
+export default async function SalesPage() {
+  const r = await listStripeEntries();
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.sales} title="Sales" description="What sold each week, and how places get added.">
-      {sales.ok ? (
-        <VoucherSalesCard capped={sales.capped} weeks={sales.weeks} windowWeeks={sales.window_weeks} purchases={sales.purchases} ticket={ticket} />
-      ) : (
-        <Notice>Couldn&apos;t load voucher sales: {sales.error}</Notice>
-      )}
-      <BillOfferStatsCard stats={stats} />
-      {pricing.ok ? <AddsPerWeekCard funnel={pricing.pricing.add_funnel ?? null} /> : null}
-      <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
+    <ConfigPageLayout faqs={PAGE_FAQS.sales} title="Sales" description="Every entry in Stripe, newest first.">
+      {r.ok ? <EntriesTable initial={r.page} /> : <Notice tone="error">{`Couldn't read Stripe: ${r.error}. Reload the page to try again.`}</Notice>}
     </ConfigPageLayout>
   );
 }

@@ -101,8 +101,15 @@ export const PAGE_FAQS = {
     qa("Why is someone missing?", "Their place still owes money, or they have not added a bank account. They see which on their ticket."),
   ],
   sales: [
+    qa("What is this list?", "Every entry that moved a balance in Stripe: charges, fees, refunds and payouts, on Mesita's own Stripe account and on each place's. It is read from Stripe when the page opens; Mesita keeps no copy."),
+    qa("Whose money is each row?", "Account says it. Mesita is Mesita's money. A place's name is that place's money: a voucher or a bill is charged on the place's own account, and Mesita's fee for it is a row of Mesita's."),
+    qa("What are Fee and Net?", "Fee is what left the entry on the way: Stripe's fee and, on a place's charge, Mesita's. Net is what reached the balance."),
+    qa("What does Pending mean?", "The money is on its way. Available means it can be paid out."),
+    qa("How do I search or export?", "In Stripe: press Open Stripe."),
+  ],
+  trends: [
     qa("What does this page show?", "Vouchers sold each week, the Pay Bill offer, places added per week, and where people stop on the way to adding or upgrading a place."),
-    qa("Where is every single voucher?", "On Tickets › Vouchers. Open one there to see its ticket here, with Stripe's fee and Mesita's net."),
+    qa("Where is every single voucher?", "On Tickets › Vouchers. Open one to see its ticket, with Stripe's fee and Mesita's net."),
   ],
   cost: [
     qa("What does this page show?", "What a place costs to build and keep fresh, and what a reservation call costs."),

@@ -86,14 +86,22 @@ const nextConfig: NextConfig = {
       // The empty landing page is gone (MESITA-3261); old bookmarks still land.
       { source: "/central", destination: "/manage-multiple", permanent: false },
       // Tickets is every place's activity (MESITA-7412): money issues and
-      // refunds went to Refunds, a voucher's ticket to Sales, and reservations
+      // refunds went to Refunds, and reservations
       // are one of its lists. The old addresses land.
       { source: "/money-issues", destination: "/issues#money-issues", permanent: false },
       { source: "/money-issues/:path*", destination: "/issues#money-issues", permanent: false },
       { source: "/payouts/refunds", destination: "/refunds", permanent: false },
       { source: "/issues", has: [{ type: "query", key: "tab", value: "refunds" }], destination: "/refunds", permanent: false },
       { source: "/tickets", has: [{ type: "query", key: "tab", value: "refunds" }], destination: "/refunds", permanent: false },
-      { source: "/tickets", has: [{ type: "query", key: "ticket" }], destination: "/sales", permanent: false },
+      // A voucher's ticket opens on its own list; the query travels along.
+      { source: "/sales", has: [{ type: "query", key: "ticket" }], destination: "/tickets?tab=vouchers", permanent: false },
+      {
+        source: "/tickets",
+        has: [{ type: "query", key: "ticket" }],
+        missing: [{ type: "query", key: "tab", value: "vouchers" }],
+        destination: "/tickets?tab=vouchers",
+        permanent: false,
+      },
       { source: "/logs", has: [{ type: "query", key: "tab", value: "sales" }], destination: "/sales", permanent: false },
       { source: "/logs", has: [{ type: "query", key: "tab", value: "refunds" }], destination: "/refunds", permanent: false },
       { source: "/manage-reservations", destination: "/tickets?tab=reservations", permanent: false },

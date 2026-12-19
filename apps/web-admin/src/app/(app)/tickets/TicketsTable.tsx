@@ -38,7 +38,7 @@ const COLUMNS: Record<TicketList, readonly Column[]> = {
     {
       label: "Ticket",
       cell: (r) => (
-        <Link href={`/sales?ticket=${r.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
+        <Link href={`/tickets?tab=vouchers&ticket=${r.id}#voucher-ticket`} className={buttonClass({ tone: "secondary", size: "sm" })}>
           Open
         </Link>
       ),

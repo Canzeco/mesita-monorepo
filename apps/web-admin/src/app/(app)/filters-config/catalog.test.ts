@@ -123,7 +123,7 @@ describe("coerceConfig", () => {
     expect(coerceConfig({ social: { batch: 9999 } }).social.batch).toBe(200);
     expect(
       coerceConfig({ social: { latestEvents: 80, halfLifeHours: 24, followerCap: 5000, unknownFollowers: 0 } }).social,
-    ).toEqual({ feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 20 });
+    ).toEqual({ feedHalfFollowers: 1000, feedRelevanceExp: 1, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 20 });
   });
 
   it("coerceConfig drops the retired Search-bar family switches (MESITA-2767)", () => {
