@@ -80,7 +80,7 @@ export const PAGE_FAQS = {
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
   ],
   reports: [
-    qa("What arrives here?", "What guests and places tell Mesita is wrong, newest first."),
+    qa("What arrives here?", "What guests and places tell Mesita is wrong, newest first, and the messages visitors send from Contact on mesita.ai."),
     qa("How is a report closed?", "Look into it, then resolve it with a note. The note stays with the report."),
   ],
   logs: [

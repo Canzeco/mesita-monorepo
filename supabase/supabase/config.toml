@@ -1151,6 +1151,11 @@ verify_jwt = true
 [functions.consumer-share-code-get]
 verify_jwt = true
 
+# MESITA-7445: mesita.ai's Contact form. Any caller with the publishable key;
+# bounded per address (contact_messages_per_caller_hour).
+[functions.consumer-contact-send]
+verify_jwt = true
+
 # MESITA-5060: a share link was opened. Public: the friend has no account yet.
 [functions.consumer-share-open-track]
 verify_jwt = false

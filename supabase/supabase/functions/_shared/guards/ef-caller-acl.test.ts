@@ -262,6 +262,8 @@ const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
   "consumer-premier-anonymous-start",
   // MESITA-7422: the web's own words, read on its server.
   "consumer-texts-get",
+  // MESITA-7445: the Contact form, sent with no sign-in.
+  "consumer-contact-send",
 ]);
 
 function gateSet(source: string, name: string): Set<string> {

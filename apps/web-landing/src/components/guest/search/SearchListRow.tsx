@@ -139,7 +139,7 @@ export function SearchListRow({
         )}
       </span>
       <span className={CARD_BODY}>
-        <span className={cn(CARD_LINES, "text-muted-foreground text-sm leading-5")}>
+        <span className={cn(CARD_LINES, "text-[15px] leading-5 font-medium text-[#2b2b2b]")}>
           <Link
             href={target}
             onClick={() => onSelect(place)}

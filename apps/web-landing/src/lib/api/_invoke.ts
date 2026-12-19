@@ -94,6 +94,17 @@ export function invokeAddEF<T>(
   return callEF<T>(client, fn, body, fallback);
 }
 
+/** The Contact form's send (MESITA-7445): the publishable key, no session,
+ *  past the gate. `ef-caller-acl.test.ts` names it. */
+export function invokeOpenEF<T>(
+  client: SupabaseClient,
+  fn: "consumer-contact-send",
+  body: Record<string, unknown>,
+  fallback = `${fn} failed`,
+): Promise<T> {
+  return callEF<T>(client, fn, body, fallback);
+}
+
 async function callEF<T>(
   client: SupabaseClient,
   fn: string,
