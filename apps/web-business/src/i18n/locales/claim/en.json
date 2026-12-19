@@ -11,7 +11,7 @@
   "claimedTitle": "Someone else runs this place",
   "claimedBy": "This place is run on Mesita by {{who}}.",
   "claimedUnknown": "Someone else already runs this place on Mesita.",
-  "claimedAsk": "If that isn't you or your team, tell us and a person at Mesita checks.",
+  "claimedAsk": "If you work here, ask to join: we call the place with a code, then its owner decides. If that isn't your team, tell us.",
   "callTitle": "Get a call at the place",
   "callBody": "We'll call {{phone}} and say a 6-digit code. Be at the place to answer, then type the code here.",
   "listingPhone": "the phone on its listing",
@@ -38,6 +38,13 @@
   "tooManyRequests": "You can send three requests a day. Try again tomorrow.",
   "tooManyCalls": "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand.",
   "claimed": "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita.",
+  "askedTitle": "You asked to join",
+  "askedBody": "{{name}} has 30 days to answer. We'll email you when they accept. Until then you can't open the place.",
+  "askedBodyOwner": "The owner has 30 days to answer. We'll email you when they accept. Until then you can't open the place.",
+  "askedStuck": "Is it really your place?",
+  "joinDeclined": "The owner declined your request. You can ask again 30 days after that.",
+  "joinExpired": "The owner didn't answer in 30 days. You can ask again.",
+  "joinLimit": "This place has too many requests this month. Ask Mesita to check.",
   "label": {
     "claimYourPlace": "Claim your place",
     "joinATeam": "Join a team",
@@ -69,6 +76,7 @@
     "claimAgain": "Claim again",
     "findYourPlace": "Find your place",
     "theCodeCouldNotBeChecked": "The code could not be checked",
-    "thePaymentDidntStart": "The payment didn't start."
+    "thePaymentDidntStart": "The payment didn't start.",
+    "askToJoin": "Ask to join"
   }
 }

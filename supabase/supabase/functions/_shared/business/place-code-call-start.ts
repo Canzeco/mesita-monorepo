@@ -14,6 +14,8 @@ export async function callPlaceCode(
   admin: SupabaseClient,
   user: { id: string },
   placeId: string,
+  /** MESITA-7447: the caller knows the place has an owner and asks to join. */
+  join = false,
 ): Promise<Response> {
   const { data: place, error: placeErr } = await readPlaces(admin, "id, state, phone")
     .eq("id", placeId)
@@ -31,8 +33,8 @@ export async function callPlaceCode(
     return json({ ok: false, error: String(err) }, 500);
   }
 
-  // Someone else holds the owner seat (MESITA-3155): no code, no call. The
-  // claim modal shows their masked email and offers Report to Mesita.
+  // Someone else holds the owner seat (MESITA-3155): no code and no call,
+  // unless the caller asks to join. The right code then asks the owner.
   const { data: seats, error: seatErr } = await admin
     .from("place_members")
     .select(MANAGER_COLUMNS)
@@ -42,7 +44,17 @@ export async function callPlaceCode(
     .neq("consumer_id", user.id);
   if (seatErr) return json({ ok: false, error: seatErr.message }, 500);
   if (((seats ?? []) as ManagerRow[]).some((r) => isLiveManager(r))) {
-    return json({ ok: false, code: "claimed", error: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita." }, 409);
+    if (join) {
+      const { data: asked, error: askErr } = await admin.from("place_join_requests").select("status, created_at, decided_at")
+        .eq("place_id", placeId).eq("consumer_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (askErr) return json({ ok: false, error: askErr.message }, 500);
+      const recent = (iso: string | null) => iso !== null && Date.parse(iso) > Date.now() - 30 * 86_400_000;
+      // Already asked: the request stands, and a second proof adds nothing.
+      if (asked?.status === "waiting" && recent(asked.created_at)) return json({ ok: true, outcome: "asked" });
+      if (asked?.status === "declined" && recent(asked.decided_at)) {
+        return json({ ok: false, code: "join_declined", error: "The owner declined your request. You can ask again 30 days after that." }, 409);
+      }
+    } else return json({ ok: false, code: "claimed", error: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita." }, 409);
   }
 
   // Real calls are the claim_calls_live flag, read now (MESITA-5688). The

@@ -45,7 +45,7 @@ function Row({ r, now }: { r: PendingVerification; now: number }) {
           {r.place_name ?? "Unnamed place"}
         </PlaceDoor>
         <Chip>{humanizeCode(r.role)}</Chip>
-        {r.place_has_owner ? <Chip>Already has an owner: approving makes them an editor</Chip> : null}
+        {r.place_has_owner ? <Chip>Already has an owner: approving asks that owner</Chip> : null}
         <span className="text-muted-foreground type-label whitespace-nowrap" title={formatAbsoluteUtc(r.created_at)}>
           waiting {waited(r.created_at, now)}
         </span>

@@ -104,7 +104,7 @@ export function PlacesBoard({ places, isSuperAdmin, organizations }: { places: M
                     <p className="text-muted-foreground text-sm">
                       {p.state === "pending" ? <Clock className="mr-1 inline size-3.5 align-[-2px]" aria-hidden /> : null}
                       {/* Which business it is in, once there are two (MESITA-7443). */}
-                      {(organizations.length > 1 && p.state === "owner" && organizations.find((o) => o.id === p.organization_id)?.name) || t(STATE_KEY[p.state])}
+                      {(organizations.length > 1 && p.state === "owner" && organizations.find((o) => o.id === p.organization_id)?.name) || (p.join ? t(`places.join_${p.join.status}`, { name: p.join.organization ?? t("places.joinOwner") }) : t(STATE_KEY[p.state]))}
                     </p>
                     {p.state === "rejected" && p.decision_note ? (
                       <p className="text-muted-foreground mt-1 text-sm">{t("places.rejectedNote", { note: p.decision_note })}</p>
@@ -129,7 +129,7 @@ export function PlacesBoard({ places, isSuperAdmin, organizations }: { places: M
                         {t("common.label.open")}
                       </Link>
                     </div>
-                  ) : p.state === "pending" ? (
+                  ) : p.state === "pending" || p.join?.status === "declined" ? (
                     <Link href={claimHref(p.place_id)} className={SECONDARY}>
                       {t("claim.label.view")}
                     </Link>

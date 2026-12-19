@@ -6,6 +6,7 @@ import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
+import { getIdentityCached } from "@/lib/identity";
 import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
@@ -28,7 +29,7 @@ export default async function ClaimPlacePage({
   // MESITA-6467: Upgrade's claim carries its flow, so a verified claim
   // continues to the tier (the place's Premier page) on the same flow.
   const flowId = typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;
-  const [found, t] = await Promise.all([findPlaces({ placeId }), getServerT()]);
+  const [found, t, identity] = await Promise.all([findPlaces({ placeId }), getServerT(), getIdentityCached()]);
   if (!found.ok) throw new Error(found.error);
   const hit = found.data[0];
   if (!hit?.id) notFound();
@@ -50,7 +51,7 @@ export default async function ClaimPlacePage({
             {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
           </p>
         ) : null}
-        <ClaimForm place={place} flowId={flowId} />
+        <ClaimForm place={place} flowId={flowId} join={(identity.ok && identity.data.places.find((p) => p.place_id === place.id)?.join) || null} />
       </div>
     </>
   );

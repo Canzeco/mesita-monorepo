@@ -8,16 +8,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CaretUpDownIcon } from "@phosphor-icons/react/dist/ssr";
+import { photoUrl } from "@mesita/place-profile";
 import { initialsOf } from "@/lib/initials";
 import { ORGANIZATIONS, organizationHref } from "@/lib/routes";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
-export type ShellOrganization = { id: string; name: string };
+export type ShellOrganization = { id: string; name: string; logo_url?: string | null; offered?: boolean };
 
 const ROW = "flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[0.9375rem] transition-colors hover:bg-muted/60";
 
-function Mark({ name }: { name: string }) {
+function Mark({ name, logo }: { name: string; logo?: string | null }) {
+  if (logo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={photoUrl(logo, "thumb")} alt="" className="size-7 shrink-0 rounded-lg object-cover" />;
+  }
   return (
     <span aria-hidden className="bg-(--rail-pill) text-foreground grid size-7 shrink-0 place-items-center rounded-lg text-[0.625rem] font-bold">
       {initialsOf(name, null)}
@@ -40,7 +45,7 @@ export function OrganizationCard({
   const label = current?.name ?? t("organization.label.nameIt");
   const inner = (
     <>
-      <Mark name={current?.name ?? "+"} />
+      <Mark name={current?.name ?? "+"} logo={current?.logo_url} />
       <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{label}</span>
     </>
   );
@@ -84,7 +89,7 @@ export function OrganizationCard({
                 onClick={() => setOpen(false)}
                 className={cn(ROW, "px-2", o.id === current.id && "font-semibold")}
               >
-                <Mark name={o.name} />
+                <Mark name={o.name} logo={o.logo_url} />
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
               </Link>
             </li>

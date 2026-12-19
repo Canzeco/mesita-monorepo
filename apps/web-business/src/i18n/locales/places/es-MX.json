@@ -10,6 +10,10 @@
   "rejectedNote": "La nota de Mesita: {{note}}",
   "workingOn": "Trabajando en",
   "current": "En uso",
+  "join_waiting": "Pediste unirte. {{name}} tiene 30 días para responder.",
+  "join_declined": "{{name}} rechazó tu solicitud para unirte.",
+  "join_expired": "{{name}} no respondió tu solicitud para unirte.",
+  "joinOwner": "El dueño",
   "label": {
     "switchPlace": "Switch place"
   }

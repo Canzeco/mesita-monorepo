@@ -1,9 +1,9 @@
 "use client";
 
 // "I run this place" requests, for Mesita staff (MESITA-3103), reports from
-// the claim window included (MESITA-3155). Approve makes the guest the owner
-// (an editor when the place already has a live owner, MESITA-6170) and
-// closes the request in one call; Reject keeps a note the guest sees. The
+// the claim window included (MESITA-3155). Approve makes the guest the owner,
+// or, when the place already has one, asks that owner to let them in
+// (MESITA-7447), and closes the request in one call; Reject keeps a note the guest sees. The
 // owner and editors (and Revoke) live in Settings' Team
 // (MESITA-3157).
 //
@@ -139,8 +139,8 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
         body={
           asking ? (
             <>
-              <span className="text-foreground font-semibold">{asking.name}</span> ({asking.role}) is verified for{" "}
-              <span className="text-foreground font-semibold">{asking.place_name ?? "this place"}</span> and can manage it. Admin › Team can revoke it later.
+              <span className="text-foreground font-semibold">{asking.name}</span> ({asking.role}) works at{" "}
+              <span className="text-foreground font-semibold">{asking.place_name ?? "this place"}</span> and becomes its owner. If it already has one, that owner is asked instead and nobody joins yet.
             </>
           ) : null
         }
