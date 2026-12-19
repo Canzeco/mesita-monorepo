@@ -228,8 +228,8 @@
         "businessWeb": "Desde cualquier computadora o teléfono.",
         "find": {
           "title": "Place Discovery",
-          "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
-          "say": "Todos los restaurantes, cafés y bares a tu alrededor, en un mapa."
+          "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
+          "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
         "book": {
           "title": "Reservations Agent",
@@ -247,8 +247,8 @@
         },
         "discovery": {
           "title": "Place Discovery",
-          "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis.",
-          "say": "Los invitados cercanos ven tu lugar cuando eligen dónde comer. Gratis."
+          "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer.",
+          "say": "Los invitados cercanos ven tu lugar cuando eligen dónde comer."
         },
         "prepaid": {
           "title": "Prepaid Sales",
