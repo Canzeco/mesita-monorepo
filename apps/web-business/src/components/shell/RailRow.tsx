@@ -14,8 +14,15 @@ export function RailRow({ row }: { row: Row }) {
   const inner = (
     <>
       <span className="flex w-6 shrink-0 justify-center">
-        {/* Solid on the open page (Pato, MESITA-3235). */}
-        <RowIcon size={24} weight={row.active ? "fill" : "regular"} aria-hidden />
+        {row.face ? (
+          // The account by its initials, never its photo (MESITA-7453).
+          <span className="bg-(--rail-pill) grid size-7 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold" aria-hidden>
+            {row.face}
+          </span>
+        ) : (
+          // Solid on the open page (Pato, MESITA-3235).
+          <RowIcon size={24} weight={row.active ? "fill" : "regular"} aria-hidden />
+        )}
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
