@@ -44,13 +44,14 @@ import { APP_URL, AppQr } from "./AppQr";
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
 //
-// DESIGN B (MESITA-7456, Pato 2026-12-18: "fix details. maybe say more on
-// the uvps. and use a more modern design … keep it super simple. but
-// clean", then "Build B" on the canvas), from md only: the photo carries no
-// words; the right half is an eyebrow (the app's name, where it runs), the
-// slogan as the headline, one line under it, each point as a pink icon, its
-// name, one short fact and a fuller line, then the buttons with a small QR
-// beside them. A phone keeps its sheet and its short lines.
+// DESIGN D (MESITA-7457, Pato 2026-12-18 on design B, live for an hour: "I
+// don't like the text said, generate better options, also the layout", then
+// "Build D" on the canvas), from md only: the photo carries no words; the
+// right half is the slogan as a big headline, each point as ONE big word
+// (Find, Book, Save) and one short sentence beside it, between hairlines,
+// then the buttons with a small QR beside them. No label row, no line under
+// the headline, no icon tiles. A phone keeps its sheet, its icons, the
+// products' names and its short lines.
 //
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
@@ -198,64 +199,49 @@ export function AppListing({ kind }: { kind: Kind }) {
       </section>
 
       {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
-      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-5 lg:gap-[22px] md:[@media(max-height:860px)]:gap-3.5 md:rounded-none md:bg-transparent md:p-0">
-        {/* FROM MD (design B): the eyebrow, the slogan as the headline, one
-            line under it. A phone's header and photo carry these. */}
-        <p className="hidden items-center gap-2.5 text-[13px] font-bold tracking-[0.12em] text-[#191116] uppercase md:flex">
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#ff5c97]" />
-          <span className="truncate">{t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}</span>
-          <span className="truncate border-l border-[#e6e3e7] pl-2.5 font-medium text-[#6b6068]">
-            {t(consumer ? "guest.apps.listing.consumerOn" : stores ? "guest.apps.listing.businessOnAll" : "guest.apps.listing.businessOn")}
-          </span>
-        </p>
+      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-7 lg:gap-9 md:[@media(max-height:800px)]:gap-6 md:rounded-none md:bg-transparent md:p-0">
+        {/* FROM MD (design D): the slogan as the headline. A phone's photo
+            carries it. */}
         <p
           role="heading"
           aria-level={1}
-          className="hidden text-[40px] leading-[1.03] font-bold tracking-[-0.04em] text-balance text-[#191116] md:block lg:text-[52px] xl:text-[58px] md:[@media(max-height:860px)]:text-[40px] xl:[@media(max-height:860px)]:text-[44px]"
+          className="hidden text-[44px] leading-none font-bold tracking-[-0.045em] text-balance text-[#191116] md:block lg:text-[60px] xl:text-[68px] md:[@media(max-height:800px)]:text-[40px] xl:[@media(max-height:800px)]:text-[52px]"
         >
           <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
         </p>
-        <p className="hidden text-[17px] leading-6 text-[#3a3238] md:block lg:text-[19px] lg:leading-[27px]">
-          {t(consumer ? "guest.apps.listing.consumerSub" : "guest.apps.listing.businessSub")}
-        </p>
 
-        {/* WHAT IT DOES: rows split by hairlines (MESITA-6984, the canvas;
-            joined grey tiles since MESITA-6897 before it). */}
-        <ul className="flex flex-col md:mt-1 md:border-y md:border-[#e6e3e7]">
+        {/* WHAT IT DOES: rows split by hairlines (MESITA-6984). A phone: an
+            icon, the product's name, a short line. From md: one big word and
+            one sentence, the words in one column (a subgrid). */}
+        <ul className="flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-6 md:border-y md:border-[#e6e3e7] lg:gap-x-8">
           {FEATURES[kind].map(({ key, Icon }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-2.5 md:gap-[18px] md:py-[18px] md:[@media(max-height:860px)]:py-3 ${i ? "border-t border-[#ececea] md:border-[#e6e3e7]" : ""}`}
+              className={`flex gap-3 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-baseline md:gap-x-6 lg:gap-x-8 md:py-[22px] md:[@media(max-height:800px)]:py-4 ${i ? "border-t border-[#ececea] md:border-[#e6e3e7]" : ""}`}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ff5c97] text-[#191116] md:size-[46px] md:rounded-[14px]">
-                <Icon aria-hidden className="size-[19px] md:size-[22px]" strokeWidth={2} />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ff5c97] text-[#191116] md:hidden">
+                <Icon aria-hidden className="size-[19px]" strokeWidth={2} />
               </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="flex flex-wrap items-baseline gap-x-3 text-[15px] leading-5 font-bold md:text-[21px] md:leading-7 md:tracking-[-0.015em]">
-                  {t(`guest.apps.listing.${key}.title`)}
-                  <span className="hidden text-sm font-semibold tracking-normal text-[#6b6068] md:inline">
-                    {t(`guest.apps.listing.${key}.fact`)}
-                  </span>
-                </span>
-                {/* A phone keeps the short line (three lines at 375px). */}
-                <span className="text-[13.5px] leading-[19px] text-[#5c5c5c] md:hidden">
-                  {t(`guest.apps.listing.${key}.line`)}
-                </span>
-                <span className="hidden text-base leading-[23px] text-[#3a3238] md:block">
-                  {t(`guest.apps.listing.${key}.long`)}
-                </span>
+              <span className="flex min-w-0 flex-col md:hidden">
+                <span className="text-[15px] leading-5 font-bold">{t(`guest.apps.listing.${key}.title`)}</span>
+                <span className="text-[13.5px] leading-[19px] text-[#5c5c5c]">{t(`guest.apps.listing.${key}.line`)}</span>
+              </span>
+              <span className="hidden text-[24px] leading-[1.1] font-bold tracking-[-0.03em] text-[#191116] md:block lg:text-[30px] xl:text-[34px]">
+                {t(`guest.apps.listing.${key}.word`)}
+              </span>
+              <span className="hidden text-[17px] leading-[1.4] text-[#3a3238] md:block lg:text-[19px] xl:text-xl">
+                {t(`guest.apps.listing.${key}.say`)}
               </span>
             </li>
           ))}
         </ul>
 
-
         {/* THE STORES, over a hairline on a phone ("a line also dividing").
             Three do not fit one row until 2xl: Web takes
             its own. */}
-        <div className="md:flex md:items-center md:gap-6">
+        <div className="md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-4">
         <div
-          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:min-w-0 md:flex-1 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
+          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:min-w-[300px] md:flex-1 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
         >
           {stores ? (
             <>
@@ -281,7 +267,7 @@ export function AppListing({ kind }: { kind: Kind }) {
         </div>
 
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
-            a small QR to this page beside the buttons (design B; a grey box
+            a small QR to this page beside the buttons (design B, kept in D; a grey box
             under them before). No Terms or Privacy (MESITA-6915). */}
         <div className="hidden shrink-0 items-center gap-3 md:flex">
           <AppQr
