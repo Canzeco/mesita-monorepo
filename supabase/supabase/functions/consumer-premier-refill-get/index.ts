@@ -24,7 +24,7 @@
 //                       kind?, ends_at? }],
 //             no_refund: { en, es },
 //             purchase?: { status, line, tier, ends_at } | null }
-// no_refund (MESITA-5670) is money_config.checkout_copy.place_no_refund, the
+// no_refund (MESITA-5670) is the checkout lines' place_no_refund, the
 // no-refunds line for what a place pays Mesita; its default with none stored.
 // purchase.status: open · expired · paid · granted · refunded · refund_needed · disputed.
 // With genesis_premier_plans on (MESITA-5703) each pack says what the server

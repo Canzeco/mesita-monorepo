@@ -45,7 +45,7 @@ Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `
 
 Not here: [Sales](system-and-activity.md#sales) and [money issues](system-and-activity.md#issues).
 
-**Checkout copy**, the legal lines on refunds and invoices, has no card (Pato, 2026-12-18, MESITA-7449): it left Etcetera for Translation, which takes it in next. Until then the saved lines stay as they are, through the `checkout_copy` config section.
+**The checkout's legal lines** on refunds and invoices are not a setting (Pato, 2026-12-18, MESITA-7449): they are texts, edited in Translation › Consumer, section Checkout ([Texts from the backend](../languages/backend-texts.md)).
 
 ## Prices
 

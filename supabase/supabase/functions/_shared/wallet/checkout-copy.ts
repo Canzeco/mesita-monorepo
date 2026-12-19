@@ -1,27 +1,23 @@
-// _shared/wallet/checkout-copy.ts — the two legal lines on Buy Credits
-// (MESITA-5600, Genesis B6): the no-refund statement and the invoice line,
-// each in English and Spanish, stored under money_config.checkout_copy.
-// Beside them (MESITA-5649) sits `staff_refund`: the sentence a place's owner
-// reads where a refund of a voucher purchase would be, on the Business
-// Console's voucher row. And
-// `place_no_refund` (MESITA-5670): the line for what a place pays Mesita
-// (adding a place, a year of Premier, a renewal), answered by
-// consumer-place-create-get and consumer-premier-refill-get. The guest's
-// Buy Credits offer carries neither (guestCheckoutCopy).
+// _shared/wallet/checkout-copy.ts — the checkout's legal lines (MESITA-5600,
+// Genesis B6), each in English and Spanish: `no_refund` and `invoice` on Buy
+// Credits and the guest's ticket; `staff_refund` (MESITA-5649), what a place's
+// owner reads where a refund of a voucher purchase would be; and
+// `place_no_refund` (MESITA-5670), the line for what a place pays Mesita. The
+// guest's offer carries only the first two (guestCheckoutCopy).
 //
 // The wording is the lawyer's to change (MESITA-3274), so it is data: the
-// admin console saves it through the `checkout_copy` config section and the
-// offer read carries it to the page and the ticket. A leaf with no imports:
-// the section module validates with it and the wallet's reader reads with it.
+// `checkout` app of Admin › Translation (MESITA-7449), saved in app_texts over
+// the defaults here.
 //
-// READ never refuses: a line that is missing, not text, empty, over-long or
-// holding a character a line may not hold (lineProblem) reads its default, so
-// the checkout always has a sentence to print.
-// WRITE never coerces: validateCheckoutCopyChanges refuses the same values.
+// READ never refuses: a line that is missing or holding a character a line may
+// not hold (lineProblem) reads its default, so the checkout always has a
+// sentence to print. A SAVE refuses the same values (texts/rules.ts).
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
-export type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
-export const CHECKOUT_COPY_LANGS = ["en", "es"] as const;
+type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
+const CHECKOUT_COPY_LANGS = ["en", "es"] as const;
 type CheckoutCopyLang = (typeof CHECKOUT_COPY_LANGS)[number];
 
 export type CheckoutCopy = Record<CheckoutCopyLine, Record<CheckoutCopyLang, string>>;
@@ -125,83 +121,45 @@ function hiddenProblem(c: number): string {
  *  way a reader does (code points), after trimming. The trim drops the white
  *  space around the text (a pasted trailing break, a leading byte-order
  *  mark); what is left is refused if it holds any of the characters above. */
-function lineProblem(v: unknown): string | null {
+export function lineProblem(v: unknown): string | null {
   if (typeof v !== "string") return "must be text";
   const text = v.trim();
   if (text.length === 0) return "must not be empty";
   const points = [...text].map((ch) => ch.codePointAt(0) ?? 0);
   if (points.length > CHECKOUT_COPY_MAX_CHARS) return `must be at most ${CHECKOUT_COPY_MAX_CHARS} characters`;
-  // One line each: a break would be the page's layout decided in a config box.
+  // One line each: a break would be the page's layout decided in a text box.
   if (points.some(isBreakOrControl)) return "must be one line, with no line breaks or control characters";
   const hidden = points.find(isHiddenOrDirectional);
   if (hidden !== undefined) return hiddenProblem(hidden);
   return null;
 }
 
-const asObject = (raw: unknown): Record<string, unknown> =>
-  raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-
 /** The stored copy as every reader sees it: each line in each language, its
  *  default where nothing usable is stored. */
-export function checkoutCopyFrom(raw: unknown): CheckoutCopy {
-  const o = asObject(raw);
+export function checkoutCopyFrom(rows: readonly { key: string; language: string; value: string }[]): CheckoutCopy {
   const out = structuredClone(CHECKOUT_COPY_DEFAULTS);
-  for (const line of CHECKOUT_COPY_LINES) {
-    const stored = asObject(o[line]);
-    for (const lang of CHECKOUT_COPY_LANGS) {
-      const v = stored[lang];
-      if (lineProblem(v) === null) out[line][lang] = (v as string).trim();
-    }
+  for (const r of rows) {
+    const line = CHECKOUT_COPY_LINES.find((l) => l === r.key);
+    if (line && lineProblem(r.value) === null) out[line][r.language === "en" ? "en" : "es"] = r.value.trim();
   }
   return out;
 }
 
-export type CheckoutCopyChanges =
-  | { ok: true; changes: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> }
-  | { ok: false; error: string };
-
-/** The lines a save sent, checked and trimmed. Pure. Refuses, never coerces:
- *  one bad line refuses the whole save. A line or language this section does
- *  not own is ignored, sent or not. */
-export function validateCheckoutCopyChanges(sent: unknown): CheckoutCopyChanges {
-  if (!sent || typeof sent !== "object" || Array.isArray(sent)) {
-    return { ok: false, error: "config must be an object of no_refund, invoice, staff_refund and place_no_refund, each { en, es }" };
+/** The four lines in force. Never fails: a read that does not come back
+ *  answers the defaults. */
+export async function readCheckoutCopy(admin: SupabaseClient): Promise<CheckoutCopy> {
+  try {
+    const { data, error } = await admin.from("app_texts").select("key, language, value").eq("app", "checkout");
+    if (!error) return checkoutCopyFrom(data ?? []);
+    console.error("[checkout-copy] read failed; printing the default lines", error.message);
+  } catch (e) {
+    console.error("[checkout-copy] read failed; printing the default lines", e instanceof Error ? e.message : String(e));
   }
-  const o = sent as Record<string, unknown>;
-  const changes: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> = {};
-  for (const line of CHECKOUT_COPY_LINES) {
-    if (!Object.hasOwn(o, line)) continue;
-    const langs = o[line];
-    if (!langs || typeof langs !== "object" || Array.isArray(langs)) {
-      return { ok: false, error: `${line} must be an object of en and es` };
-    }
-    const l = langs as Record<string, unknown>;
-    for (const lang of CHECKOUT_COPY_LANGS) {
-      if (!Object.hasOwn(l, lang)) continue;
-      const problem = lineProblem(l[lang]);
-      if (problem) return { ok: false, error: `${line}.${lang} ${problem}` };
-      (changes[line] ??= {})[lang] = (l[lang] as string).trim();
-    }
-  }
-  return { ok: true, changes };
+  return structuredClone(CHECKOUT_COPY_DEFAULTS);
 }
 
-/** The stored copy with a save's lines laid over it: what the write persists.
- *  Only usable stored lines are kept, so a hand-edited bad value is not
- *  written back. A line never saved stays absent and keeps reading its default
- *  (a later change of the default reaches it). */
-export function mergeCheckoutCopy(
-  storedRaw: unknown,
-  changes: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>>,
-): Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> {
-  const o = asObject(storedRaw);
-  const next: Partial<Record<CheckoutCopyLine, Partial<Record<CheckoutCopyLang, string>>>> = {};
-  for (const line of CHECKOUT_COPY_LINES) {
-    const stored = asObject(o[line]);
-    for (const lang of CHECKOUT_COPY_LANGS) {
-      const v = changes[line]?.[lang] ?? (lineProblem(stored[lang]) === null ? (stored[lang] as string).trim() : undefined);
-      if (v !== undefined) (next[line] ??= {})[lang] = v;
-    }
-  }
-  return next;
+/** MESITA-5670: the no-refunds line for what a place pays Mesita (adding a
+ *  place, Premier), both languages. Never fails. */
+export async function readPlaceNoRefund(admin: SupabaseClient): Promise<CheckoutCopy["place_no_refund"]> {
+  return (await readCheckoutCopy(admin)).place_no_refund;
 }

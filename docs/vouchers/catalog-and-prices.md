@@ -29,7 +29,7 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 
 Prices and bonuses are edited in the price boxes of **Admin › Pricing** (`/payments`). Each voucher box saves its price per currency and its bonus percent through `admin-pricing-save`. `admin-pricing-get` answers one stamp for the vouchers (`voucher_stamp`) and one for the place and Premier prices (`platform_stamp`); a save must send its section's stamp back, and a missing or stale stamp answers 409 `config_conflict` and writes nothing, so two admins never overwrite each other. Each save judges the whole section first (`voucherPricesRuleBroken`, `packageRuleBroken`), then writes one UPDATE conditional on the read's `updated_at`.
 
-The same page keeps the rest of the money configuration: the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), the checkout copy, voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
+The same page keeps the rest of the money configuration: the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
 
 Until a place sells, the numbers are a guess: Admin › Pricing shows what sells and changes it without code.
 
@@ -42,7 +42,7 @@ Until a place sells, the numbers are a guess: Admin › Pricing shows what sells
 
 ## The checkout copy
 
-`money_config.checkout_copy` holds four lines, each in English and Spanish, validated by one leaf (`_shared/wallet/checkout-copy.ts`):
+Four lines, each in English and Spanish, edited in Admin › Translation › Consumer, section Checkout, with one leaf for their defaults and rules (`_shared/wallet/checkout-copy.ts`):
 
 | Line | Default (English) | Where it shows |
 | --- | --- | --- |

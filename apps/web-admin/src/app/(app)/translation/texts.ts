@@ -1,6 +1,6 @@
 // The rows of Translation and what the page does with them (MESITA-7421).
 
-export type Audience = "consumers" | "business";
+export type Audience = "consumers" | "business" | "service";
 export type Language = "en" | "es-MX";
 /** The text on screen, the one the app shipped with, and when an admin saved over it. */
 type TextCell = { value: string | null; original: string | null; savedAt: string | null };
@@ -58,7 +58,7 @@ export const TEXT_FILTERS: readonly { key: TextFilter; label: string; has: (r: T
   { key: "edited", label: "Edited", has: (r) => (r.ownEnglish && r.en.savedAt !== null) || r.es.savedAt !== null },
 ];
 
-const APP_LABEL: Record<string, string> = { phone: "Phone app", web: "Guest web", place: "Place page", business: "Business app" };
+const APP_LABEL: Record<string, string> = { phone: "Phone app", web: "Guest web", place: "Place page", business: "Business app", service: "Waiter page", checkout: "Checkout" };
 
 type TextSection = { id: string; app: string; label: string };
 

@@ -1216,6 +1216,9 @@ verify_jwt = false
 [functions.business-texts-get]
 verify_jwt = false
 
+[functions.service-texts-get]
+verify_jwt = false
+
 # Admin › Translation: lists the texts, saves them, drafts translations.
 [functions.admin-texts-get]
 verify_jwt = true

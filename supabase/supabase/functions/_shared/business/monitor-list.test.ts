@@ -72,7 +72,7 @@ Deno.test("a page of 500 vouchers reads its money at most 100 ids a query, and e
 });
 
 // MESITA-5876: the Vouchers page carries the ticket's invoice line as saved in
-// Admin › Offers › Checkout copy (legal copy, B6), and with nothing stored, its
+// Admin › Translation (legal copy, B6), and with nothing stored, its
 // default; the owner's staff_refund line stays refund_note, never the invoice.
 for (const stored of [true, false]) {
   Deno.test(`a Vouchers page carries the invoice line ${stored ? "as stored" : "as its default when nothing is stored"}`, async () => {
@@ -81,7 +81,9 @@ for (const stored of [true, false]) {
       rpc: () => ({ data: { rows: [], next: null } }),
       table: (op: FakeOp): FakeResult => {
         if (op.table === "places") return { data: { id: PLACE, name: "La Terraza", state: "live", boost_tier: 0, timezone: "America/Mexico_City" } };
-        if (op.table === "app_config") return { data: stored ? { money_config: { checkout_copy: { invoice } } } : null };
+        if (op.table === "app_texts" && stored) {
+          return { data: [{ key: "invoice", language: "en", value: invoice.en }, { key: "invoice", language: "es-MX", value: invoice.es }] };
+        }
         return { data: [] };
       },
     });

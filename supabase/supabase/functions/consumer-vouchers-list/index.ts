@@ -19,7 +19,7 @@
 //   failed. money.stock says plenty or sold_out per voucher, never "few".
 //   MESITA-5600 (Genesis B6): money.checkout_copy = { no_refund: { en, es },
 //   invoice: { en, es } }, the two legal lines Buy Credits and the voucher
-//   ticket print, from money_config.checkout_copy; a line never saved reads
+//   ticket print, from Admin › Translation; a line never saved reads
 //   its default.
 //   MESITA-4698: the place's two cashback lines (MESITA-4709), null where Loyalty Cards
 //   is Off (no cashback is earned there); `line` is the one this caller's

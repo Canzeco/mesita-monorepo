@@ -4,10 +4,21 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json, jsonError } from "../core/http.ts";
-import { CATALOGS } from "./catalogs.ts";
+import { CHECKOUT_COPY_DEFAULTS } from "../wallet/checkout-copy.ts";
+import { CATALOGS as APP_CATALOGS } from "./catalogs.ts";
 import { slotsFit } from "./rules.ts";
 
-export const TEXT_APPS = ["phone", "web", "place", "business"] as const;
+/** Every text: the apps' catalogs, and the checkout's legal lines, which no
+ *  app holds (MESITA-7449). */
+export const CATALOGS: typeof APP_CATALOGS = {
+  ...APP_CATALOGS,
+  checkout: {
+    en: Object.fromEntries(Object.entries(CHECKOUT_COPY_DEFAULTS).map(([line, t]) => [line, t.en])),
+    "es-MX": Object.fromEntries(Object.entries(CHECKOUT_COPY_DEFAULTS).map(([line, t]) => [line, t.es])),
+  },
+};
+
+export const TEXT_APPS = ["phone", "web", "place", "business", "service", "checkout"] as const;
 export type TextApp = (typeof TEXT_APPS)[number];
 export const TEXT_LANGUAGES = ["en", "es-MX"] as const;
 export type TextLanguage = (typeof TEXT_LANGUAGES)[number];
@@ -82,7 +93,7 @@ async function versionOf(texts: ResolvedTexts): Promise<string> {
   return Array.from(new Uint8Array(hash).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The answer of consumer-texts-get and business-texts-get. `have` is the
+/** The answer of consumer-, business- and service-texts-get. `have` is the
  *  version the caller already holds. */
 export async function textsAnswer(admin: SupabaseClient, apps: readonly TextApp[], have: unknown): Promise<Response> {
   let saved: SavedText[];

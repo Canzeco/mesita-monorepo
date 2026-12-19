@@ -12,7 +12,7 @@ import { type PaymentKey, SETTINGS_COLUMNS, settingsFromRow } from "../business/
 import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
 import { cashbackOffer, listRowMoney } from "../business/payments-list-row.ts";
 import { readMoneyConfig, sendingOn } from "./money-config.ts";
-import { guestCheckoutCopy } from "./checkout-copy.ts";
+import { guestCheckoutCopy, readCheckoutCopy } from "./checkout-copy.ts";
 import { readRefunds, refundTickets } from "../refunds/refund.ts";
 import { lockedByPlace, withLocked } from "./locked-credit.ts";
 import { readPins, withPins } from "./loyalty-cards.ts";
@@ -172,7 +172,7 @@ export async function readWallet(
   const payMethodRead = input.withCards ? readPayMethod(admin, userId) : null;
 
   // ── Wave 1: everything that needs only the guest ──────────────────────
-  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, refundsRes] = await Promise.all([
+  const [openRes, ledger, pinsRes, giftRes, moneyConfig, previewOrder, cashbackDefaults, refundsRes, checkoutCopy] = await Promise.all([
     admin
       .from("wallet_purchases")
       .select("id, stripe_checkout_session_id, stripe_account_id, created_at, voucher, stripe_payment_intent_id")
@@ -205,6 +205,7 @@ export async function readWallet(
     // MESITA-7131: what Mesita owes the guest for places whose Commerce
     // account ended. Until it is sent it is also their credit locked there.
     readRefunds(admin, { livemode, consumerId: userId }).catch((err) => ({ error: errorMessage(err) })),
+    readCheckoutCopy(admin),
   ]);
 
   // ── Settle what is still open ──────────────────────────────────────────
@@ -393,9 +394,9 @@ export async function readWallet(
     refunds: refunds.map((r) => ({ ...r, place: places.get(r.place_id) ?? null })),
     can_send: sendingOn(moneyConfig, livemode),
     // MESITA-5655: the voucher ticket's two legal lines, the same
-    // money_config.checkout_copy Buy Credits prints (consumer-vouchers-list),
+    // lines Buy Credits prints (consumer-vouchers-list),
     // so a saved wording reaches the ticket at the next read with no deploy.
-    checkout_copy: guestCheckoutCopy(moneyConfig.checkout_copy),
+    checkout_copy: guestCheckoutCopy(checkoutCopy),
     ...(outcome === undefined ? {} : { outcome }),
     ...(settling.length > 0 ? { settling: true, pending_purchases: settling } : {}),
   });

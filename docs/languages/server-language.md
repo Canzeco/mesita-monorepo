@@ -35,7 +35,7 @@ This is `pickPushLocale`. The message is built once per language, and one Expo r
 
 ## Legal lines from config
 
-Some sentences belong to a lawyer, not to the catalogs, so they are data. `money_config.checkout_copy` holds four lines, each in English (`en`) and Spanish (`es`), defined with their defaults in `_shared/wallet/checkout-copy.ts` and edited in Admin through the `checkout_copy` config section:
+Some sentences belong to a lawyer, not to the catalogs, so they are data: the `checkout` app of [Texts from the backend](backend-texts.md), edited in Admin › Translation › Consumer. It holds four lines, each in English and Spanish, with their defaults in `_shared/wallet/checkout-copy.ts`:
 
 - `no_refund` and `invoice`: the two lines a guest reads on Buy Credits and on the voucher ticket. The offer reads (`consumer-vouchers-list`, `consumer-place-get`) and `consumer-wallet-get` carry them.
 - `staff_refund`: what an owner reads where a voucher refund would be, on the Business voucher row.

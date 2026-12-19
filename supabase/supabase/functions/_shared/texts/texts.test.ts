@@ -4,9 +4,8 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type FakeOp, fakeAdmin } from "../testing/fake-admin.ts";
 import { listTextsForAdmin, saveTextsForAdmin } from "./admin-texts.ts";
-import { CATALOGS } from "./catalogs.ts";
 import { textProblem } from "./rules.ts";
-import { repoText, resolveTexts, type SavedText, textsAnswer } from "./texts.ts";
+import { CATALOGS, repoText, resolveTexts, type SavedText, textsAnswer } from "./texts.ts";
 import { draftTexts } from "./translate.ts";
 
 const EN = { app: "phone", key: "pay.reconnecting", language: "en" } as const;

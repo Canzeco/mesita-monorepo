@@ -12,7 +12,7 @@
 //                                google_place_id is accepted and ignored,
 //                                MESITA-6405)
 //                                no_refund: { en, es } }: no_refund is
-//                                money_config.checkout_copy.place_no_refund
+//                                the checkout lines' place_no_refund
 //                                (MESITA-5670), its default with none stored.
 //                                Always options: [{ plan: 0, place_cents,
 //                                plan_cents: 0, total_cents, currency,

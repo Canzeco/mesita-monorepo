@@ -9,7 +9,7 @@ Pato, 2026-12-18 (MESITA-7420): the text of an app is not fixed inside it. It co
 
 What an app shows is the first with the second on top. A saved text wins over a later change of the same key in the repo, until somebody presses Reset. A saved text is left out, and the repo's shown, when its key is gone or its slots no longer match the ones the code fills, so nobody ever reads a raw `{{slot}}`.
 
-There are four apps of texts: `phone`, `web` (the guest web), `business` (the Business Console, and the phone's Business side) and `place`, the place screen every app draws, which is edited once. The waiter page and Admin itself are not in the system.
+There are six apps of texts: `phone`, `web` (the guest web), `business` (the Business Console, and the phone's Business side), `service` (the waiter page, MESITA-7449), `place`, the place screen every app draws, which is edited once, and `checkout`, the four legal lines no app's catalog holds ([The server's language](server-language.md)). Admin itself is not in the system.
 
 ## The functions
 
@@ -17,11 +17,12 @@ There are four apps of texts: `phone`, `web` (the guest web), `business` (the Bu
 |---|---|---|
 | `consumer-texts-get` | the phone and the guest web | that app's texts and the place screen's, in both languages |
 | `business-texts-get` | the Business Console | its texts and the place screen's |
+| `service-texts-get` | the waiter page | its texts |
 | `admin-texts-get` | Admin | every text of one side with its original and when it was changed |
 | `admin-texts-save` | Admin | saves a batch, all or nothing |
 | `admin-texts-translate` | Admin | drafts Spanish with the model; saves nothing |
 
-The two reads ask nobody to sign in, because a sign-in screen has text too, and they name no guest and no place. Each answer carries a `version`; a caller that sends the version it holds gets `unchanged: true` instead of the texts. A read that fails is an error, never an empty answer, so the app keeps the texts it has.
+The three reads ask nobody to sign in, because a sign-in screen has text too, and they name no guest and no place. Each answer carries a `version`; a caller that sends the version it holds gets `unchanged: true` instead of the texts. A read that fails is an error, never an empty answer, so the app keeps the texts it has.
 
 ## How an app shows them
 
@@ -31,11 +32,13 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 **The Business Console** (MESITA-7424; `apps/web-business/src/i18n/server-texts.ts`) does the same as the guest web with `business-texts-get`: its own words, the place screen's in the preview, and the sentences its server writes. The sign-in page stays static and is built again at most once a minute, so a change there shows a minute later, at the second load.
 
+**The waiter page** (`apps/web-service/src/i18n/server-texts.ts`) does the same with `service-texts-get`.
+
 **The phone** (the guest app, MESITA-7423; `apps/mobile/shared/src/lib/i18n/served-texts.ts`) keeps the last answer on the device. At launch it shows that copy, with or without a connection, then asks with the version it holds, and again when it comes back to the front after five minutes. A newer answer is drawn at once and kept. A call that fails changes nothing. The first build that can do this is the first one made after MESITA-7423; older installs keep the words they were built with. Mesita Business on the phone is deprecated and reads only its own.
 
 ## The page
 
-Translation has two pages, **Consumer** (phone, guest web, place screen) and **Business**. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
+Translation has three pages, **Business**, **Service** (the waiter page) and **Consumer** (phone, guest web, place screen, and the checkout's legal lines). Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
 
 - **Missing**: no Spanish yet.
 - **English changed**: the English is not the one the Spanish was written from. **Keep** confirms the Spanish as it is; Translate writes a new one.
@@ -52,5 +55,7 @@ Nothing of a save lands when one of its texts (`_shared/texts/rules.ts`):
 - loses, renames or adds a slot or a tag (`{{time}}`, `{amount}`, `<b>`), or loses its MX$ or US$;
 - is a translation that changes a glossary word or a ticket status its English has, unless the glossary lists that key as an exception;
 - was changed by somebody else since the page read it (409, reload).
+
+A `checkout` line is a lawyer's sentence, so it keeps no product word in English; instead it is one line of at most 300 characters with no hidden character.
 
 The same rules judge a draft, and the model gets one more try at one that breaks them.

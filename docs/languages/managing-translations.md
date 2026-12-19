@@ -55,7 +55,7 @@ A third language touches every place that lists the two codes. None of it is aut
 - **Sentences beside the code**: the place page's extra words (`apps/web-landing/src/components/guest/place/copy.ts`), the pricing page (`components/landing/pricing-page.tsx`), a visit's cancel sentences (`VISIT_CANCEL_GUEST` in place-profile's `ticket-catalog.ts`) and the two legal lines (`credits-help.ts`).
 - **The database**: a migration widening the CHECK constraints `consumers_locale_known` and `consumer_push_tokens_locale_known`. Both already allow `pt-BR`.
 - **iOS**: a file in `apps/mobile/consumer/locales/` and a line in `shared/app-config.js`'s `locales`, for the permission prompts.
-- **Config-held legal lines**: `CHECKOUT_COPY_LANGS` holds only `en` and `es`; any other language falls back to the package's built-in defaults.
+- **The checkout's legal lines**: the `checkout` app of [Texts from the backend](backend-texts.md); any language but English and Spanish falls back to the package's built-in defaults.
 
 `check-glossary` finds a new catalog file on its own, so the new language is held to English's keys and the glossary the day it lands.
 

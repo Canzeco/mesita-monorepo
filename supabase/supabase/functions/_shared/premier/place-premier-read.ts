@@ -39,7 +39,7 @@ import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD
 import { type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
-import { readPlaceNoRefund } from "../wallet/money-config.ts";
+import { readPlaceNoRefund } from "../wallet/checkout-copy.ts";
 import { partnerDiscountCents } from "../partners/code.ts";
 import { readSavedCodeView } from "../partners/saved-code.ts";
 

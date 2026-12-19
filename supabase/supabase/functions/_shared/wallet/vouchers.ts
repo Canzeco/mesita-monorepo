@@ -21,7 +21,7 @@ import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, OFF_SALE_VOUCHERS
 import { type AccountRow, readAccount } from "../business/payments.ts";
 import { type PaymentSettings, readSettings } from "../business/payments-settings.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
+import { type GuestCheckoutCopy, guestCheckoutCopy, readCheckoutCopy } from "./checkout-copy.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
@@ -98,7 +98,7 @@ type VoucherOffer = {
    *  (10 Big vouchers); null signed out or when the read failed. */
   guest_credit: GuestCredit | null;
   /** MESITA-5600 (Genesis B6): the no-refund statement and the invoice line,
-   *  each in English and Spanish, from money_config.checkout_copy (defaults
+   *  each in English and Spanish, from Admin › Translation (defaults
    *  where nothing is saved). voucherOffer sets it; the page and the ticket
    *  print it, so the lawyer's wording needs no deploy. Required since
    *  MESITA-5655: every answer carries it. */
@@ -330,7 +330,7 @@ export async function voucherOffer(
   livemode: boolean,
 ): Promise<VoucherOffer> {
   const currency = String(place.currency ?? MONEY_CURRENCY).toLowerCase();
-  const [settings, account, config, balance, rates, prices, room, previewOrder, guest] = await Promise.all([
+  const [settings, account, config, balance, rates, prices, room, previewOrder, guest, copy] = await Promise.all([
     readSettings(admin, place.id),
     readAccount(admin, place.id),
     readMoneyConfig(admin),
@@ -342,6 +342,7 @@ export async function voucherOffer(
     // Never throws: a failed read is the fixed order (MESITA-5158).
     readPreviewOrder(admin),
     readGuestCredit(admin, consumerId, place.id, currency, livemode),
+    readCheckoutCopy(admin),
   ]);
   const offer = offerFrom({
     settings,
@@ -355,7 +356,7 @@ export async function voucherOffer(
     guest,
     previewOrder,
   });
-  return { ...offer, checkout_copy: guestCheckoutCopy(config.checkout_copy) };
+  return { ...offer, checkout_copy: guestCheckoutCopy(copy) };
 }
 
 /** The guest's room here, best-effort (MESITA-7247): a failed read is logged
