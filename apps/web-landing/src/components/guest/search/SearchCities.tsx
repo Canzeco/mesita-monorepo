@@ -93,7 +93,7 @@ export function SearchCities({
         aria-haspopup="dialog"
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
-          inHeader ? "h-10 rounded-full" : "shadow-float h-12 rounded-[12px]",
+          inHeader ? "h-10 rounded-full" : "h-12 rounded-[12px]",
           "gap-2 border border-transparent bg-[#ff5c97] px-3.5 text-sm font-semibold text-[#191116] transition outline-none hover:bg-[#ff7aa9] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
         )}
       >
@@ -419,7 +419,7 @@ export function CityChips({
     }
   };
   const pill =
-    "shadow-float inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
+    "border border-black/10 inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
     <div ref={box} className="relative min-w-0" data-search-city-chips>
       <div className="flex min-w-0 items-center gap-2 py-2 pl-1">
