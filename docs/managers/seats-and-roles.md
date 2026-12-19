@@ -32,7 +32,7 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 | See the team | yes | yes | yes | yes |
 | Invite, change a role, remove, hand over (the team) | yes | no | no | yes |
 | Revoke the owner | no | no | no | yes |
-| Leave the place | after handing it over, unless alone | yes | yes | no seat to leave |
+| Leave the place | after Mesita hands it over, unless alone | yes | yes | no seat to leave |
 
 `place-access.ts` holds the two tests. `canManage(role)` is the owner column: true for `owner` and `superadmin`. `canEdit(role)` is the editor column: true for everyone but `viewer`. `seatRole` reads a seat's role, and any value it does not know reads as `viewer`, the narrowest, so a new role can never widen access by accident.
 
@@ -55,7 +55,7 @@ Hiding a button in an app is never the gate. The web console and the phone draw 
 
 ## Each member's own notifications
 
-A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is only in the deprecated Business phone app, not on the website ([Business app › Premier, General and Admin](../business-app/general.md)).
+A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is only in the deprecated Business phone app, not on the website ([Switches](../notifications/switches.md#a-team-members-own-switches)).
 
 ## Other things a seat decides
 

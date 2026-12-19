@@ -127,7 +127,11 @@ export function OrganizationSetup() {
     >
       <div>
         <h2 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-4xl">
-          {setup.organizations.length > 0 && setup.places.length > 0 ? t("organization.askWhich") : t("organization.askName")}
+          {setup.organizations.length > 0 && setup.places.length > 0 
+            ? setup.places.length === 1
+              ? t("organization.askWhichOne", { name: setup.places[0].name ?? t("places.unnamed") })
+              : t("organization.askWhich")
+            : t("organization.askName")}
         </h2>
         <p className="text-muted-foreground mt-2 text-base">
           {setup.places.length > 0 ? t("organization.askOwnerAbout") : t("organization.askNewAbout")}

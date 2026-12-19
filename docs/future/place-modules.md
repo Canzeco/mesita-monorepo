@@ -123,4 +123,4 @@ Not decided. **Suggestion:** Smart Menu. It is the one guests already read about
 
 ## Where the detail lives
 
-[Mesita Business › General](../business-app/general.md) · [The place screen](../mobile-app/place-screen.md) · [Business API, MCP and POS integration](business-api-and-pos.md).
+[Mesita Business › Profile](../business-app/profile.md) · [The place screen](../mobile-app/place-screen.md) · [Business API, MCP and POS integration](business-api-and-pos.md).

@@ -1,7 +1,7 @@
 {
   "sub": "Un nombre y un equipo para tus lugares. Cada lugar conserva su propia cuenta de Commerce.",
   "askName": "¿Cómo se llama tu negocio?",
-  "askWhich": "¿De qué negocio es este lugar?",
+  "askWhich": "¿De qué negocio son estos lugares?",
   "askNewAbout": "El nombre que tu equipo ve aquí. Después buscas tu lugar.",
   "askOwnerAbout": "Tus lugares quedan bajo un negocio, con un solo equipo. Nada más cambia: cada lugar conserva su cuenta de Commerce, su Premier y su perfil.",
   "invitedHint": "¿Te invitó un negocio? Entra con el correo que recibió la invitación.",
@@ -18,6 +18,7 @@
   "noPlaces": "Aún no hay lugares aquí. Agrega el primero.",
   "somePlaces": "En {{places}} de {{total}} lugares.",
   "addPlaceFirst": "Primero agrega un lugar y después invita a tu equipo.",
+  "askWhichOne": "¿De qué negocio es {{name}}?",
   "label": {
     "organization": "Organization",
     "business": "Business",

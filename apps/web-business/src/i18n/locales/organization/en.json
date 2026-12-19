@@ -1,7 +1,7 @@
 {
   "sub": "One name and one team for your places. Each place keeps its own Commerce account.",
   "askName": "What is your business called?",
-  "askWhich": "Which business is this place in?",
+  "askWhich": "Which business are these places in?",
   "askNewAbout": "The name your team sees here. Next, you find your place.",
   "askOwnerAbout": "Your places sit under one business, with one team. Nothing else changes: each place keeps its Commerce account, its Premier and its profile.",
   "invitedHint": "Invited by a business? Sign in with the email that got the invite.",
@@ -18,6 +18,7 @@
   "noPlaces": "No place here yet. Add your first one.",
   "somePlaces": "At {{places}} of {{total}} places.",
   "addPlaceFirst": "Add a place first, then invite your team.",
+  "askWhichOne": "Which business is {{name}} in?",
   "label": {
     "organization": "Organization",
     "business": "Business",

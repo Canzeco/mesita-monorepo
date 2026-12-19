@@ -33,7 +33,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
   const { organization, role, places } = r.data;
   return (
     <>
-      <PageHeader title={organization.name} sub={t("organization.sub")} />
+      <PageHeader title={t("organization.label.organization")} sub={t("organization.sub")} />
       <div className="flex w-full flex-col gap-4 sm:gap-6">
         <OrganizationNameCard id={organization.id} name={organization.name} canEdit={role === "owner" || role === "superadmin"} />
         <TeamCard key={organization.id} organizationId={organization.id} canInvite={places.length > 0} />

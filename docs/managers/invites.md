@@ -4,6 +4,8 @@ The owner adds a member by typing that person's Google email and choosing a role
 
 ## Sending one
 
+On the website the owner invites to the whole [organization](organizations.md) (`business-organization-team-set`): one row here per place, and one email. The door below invites to one place.
+
 `business-editor-invite` takes `{ place_id, email, role?, resend? }`. `role` is `editor` (the default) or `viewer`, else 400 `bad_role`.
 
 1. The email is trimmed and lower-cased. It must look like an email and be at most 320 characters, else 400 `bad_email`, "Enter a valid email".

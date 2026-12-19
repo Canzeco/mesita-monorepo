@@ -48,6 +48,7 @@
   "teamLinkDays": "The link lasts 14 days.",
   "teamError_changed": "The places changed. Reload and try again.",
   "teamError_already_member": "That person is already on the team.",
+  "leaveAbout": "Takes this place off your account. You stop seeing and changing it here.",
   "label": {
     "reservations": "Reservations",
     "tableRequests": "Table requests",

@@ -1,15 +1,15 @@
 # The Team card
 
-The Team card is where people see and change a place's team. It sits on the place's **General** page in Mesita Business, and again on the staff-only **Admin** page with one extra button, Revoke on the owner. The phone's Business side draws the same card on the same two pages. The card only draws; every rule is the server's ([Seats and roles](seats-and-roles.md)).
+The Team card is where people see and change a team. On the **Organization** page it is the organization's one team, the same at every place ([Organizations](organizations.md)). On a place's staff-only **Admin** page it is that place's team, with two more buttons: Make owner and Revoke. The deprecated phone app draws a place's team on General and Admin. The card only draws; every rule is the server's ([Seats and roles](seats-and-roles.md)).
 
 ## Where it lives
 
-| Surface | General | Admin (staff only) |
+| Surface | The team | Admin (staff only) |
 |---|---|---|
-| Web console | `apps/web-business/src/components/team/TeamCard.tsx`, placed by `places/[id]/general/page.tsx` under the `#settings` anchor (the old `/settings` address redirects there) | the same component with `revokeOwner`, in `places/[id]/admin/page.tsx` |
+| Web console | `apps/web-business/src/components/team/TeamCard.tsx`, given an `organizationId` by `organizations/[id]/page.tsx` | the same component given a `placeId` and `revokeOwner`, in `places/[id]/admin/page.tsx` |
 | Phone | `apps/mobile/business/src/features/business/general/team-card.tsx` in `screens/general-screen.tsx` | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
 
-Both read `business-team-get` and write through `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide`. The web calls live in `apps/web-business/src/lib/api/team.ts` (Revoke in `lib/api/verifications.ts`), the phone's in `apps/mobile/business/src/features/business/general/api.ts`.
+The website's card calls one of two sets of doors, chosen in `components/team/team-api.ts`: the organization's (`business-organization-get`, `business-organization-team-set`) or a place's. The place's, and the phone's, read `business-team-get` and write through `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide`. The web calls live in `apps/web-business/src/lib/api/team.ts` (Revoke in `lib/api/verifications.ts`), the phone's in `apps/mobile/business/src/features/business/general/api.ts`.
 
 ## What it reads
 
@@ -23,8 +23,8 @@ A failed read of members, emails or invites answers 500; the card then shows an 
 
 ## What it shows
 
-- **The title line** says who you are here: the owner, an editor, a viewer ("You are a viewer. You see this place; the owner and editors change it.") or Mesita staff.
-- **The owner's row**, then **each member's row**: an initial in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. For the owner and staff the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
+- **The title line** says who you are here: the owner, an editor, a viewer ("You are a viewer. The owner and editors make the changes.") or Mesita staff.
+- **The owner's row**, then **each member's row**: an initial in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. For the owner and staff the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). On the Organization page a person who is not at every place reads "At 1 of 3 places." under their email. "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
 - **Each open invite** (owner and staff only): a dashed initial, the email, "Invited <date> · joins when they sign in with Google", its role chip and an amber Invited chip.
 - **The Members row** closes the card: "Only the owner so far." or "N besides the owner, invites included.", and for the owner and staff an **Add member** link. It opens one field for one or more Google emails (commas, spaces or new lines between them), two role cards, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") and Viewer ("Sees the profile, views and visits. Changes nothing."), "The link lasts 14 days.", and Send invite (Send N invites for several) with Cancel. Escape closes it.
 
@@ -35,7 +35,8 @@ Add member sends one invite per email, one after another. The emails that failed
 Only the owner and staff see them.
 
 - **Role** on an editor or a viewer: the picker above (`business-member-role-set`, [Changing the team](changing-the-team.md#changing-a-role)).
-- **Make owner** on an editor or a viewer: hands the place over ([Changing the team](changing-the-team.md)).
+- **Give every place** on the Organization page, for a person at only some places: their role, everywhere.
+- **Make owner** on an editor or a viewer, on Admin: hands the place over ([Changing the team](changing-the-team.md)).
 - **Remove** on an editor or a viewer.
 - **Resend** on an invite: ends the open invite and sends a new one with the same role, so the 14 days start again and a new email goes out ("New invite on its way to <email>.").
 - **Cancel** on an invite.
@@ -43,12 +44,12 @@ Only the owner and staff see them.
 
 Make owner, Remove, Cancel and Revoke take two taps. The first arms the button, which reads "Tap to confirm" and wears its consequence: Remove, Cancel and Revoke turn the destructive colour, Make owner turns the owner's main-action colour. A second tap runs it. Leaving the button (blur), Escape or five quiet seconds disarm it. While one action runs, the others are disabled.
 
-The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `bad_role`, `self`, `owner_only`, `cannot_remove_owner`, `cannot_change_owner`, `member_changed`, `not_an_editor`. Any other failure shows the server's own words.
+The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `bad_role`, `self`, `owner_only`, `cannot_remove_owner`, `cannot_change_owner`, `member_changed`, `not_an_editor`, `already_member`, `changed`. Any other failure shows the server's own words.
 
 ## After a change
 
-A successful write reads the team again and refreshes the rest of the console: on the web `router.refresh()` re-runs the server render, on the phone the place and identity queries are invalidated. A handover therefore reaches every page at once: the old owner's menus and cards switch to an editor's view without a reload.
+A successful write reads the team again and refreshes the rest of the console: on the web `router.refresh()` re-runs the server render, on the phone the place and identity queries are invalidated. A change therefore reaches every page without a reload.
 
 ## Leave place
 
-Leaving is not on the Team card. It is its own card at the foot of General ("Leave place", in the destructive colour), shown to anyone with a seat and hidden from staff. It asks in a confirm dialog ("Leave this place?"); an owner with other members gets "Make someone else on the team the owner before you leave." inside the dialog. On success the side menu forgets the place and the console goes to Places. Code: `places/[id]/settings/LeavePlace.tsx` on the web, `LeaveCard` in `screens/general-screen.tsx` on the phone. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).
+Leaving is not on the Team card. On the web it is **Leave** on the place's row of Account › Your places, for an editor or a viewer (`components/team/LeavePlace.tsx`); it asks in a confirm dialog ("Leave this place?"), a refusal stays in the dialog, and on success the side menu forgets the place. On the phone it is `LeaveCard` in `screens/general-screen.tsx`. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).

@@ -48,6 +48,7 @@
   "teamLinkDays": "El enlace dura 14 días.",
   "teamError_changed": "Los lugares cambiaron. Recarga e intenta de nuevo.",
   "teamError_already_member": "Esa persona ya está en el equipo.",
+  "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
   "label": {
     "reservations": "Reservations",
     "tableRequests": "Table requests",
