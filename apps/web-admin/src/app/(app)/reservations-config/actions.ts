@@ -74,17 +74,30 @@ type UpdateReservationsConfigResult = ActionResult<{
   updatedAt: string | null;
 }>;
 
-/** `expectedUpdatedAt` is the `updatedAt` the page loaded (or its last save
+/** The stamp is the whole app_config row's, so a save of any other settings
+ *  page moves it. When the server refuses it but this section still reads as
+ *  `loaded`, nobody touched it: the save goes once more on the fresh stamp
+ *  (the money-config.ts pattern), so a stop is never held back by a save on
+ *  another page.
+ *  `expectedUpdatedAt` is the `updatedAt` the page loaded (or its last save
  *  answered). The server refuses a save without it, or with one someone saved
  *  past, with 409 "reload" and writes nothing (MESITA-5979). */
 export async function updateReservationsConfig(
   config: ReservationsConfig,
   expectedUpdatedAt: string | null,
+  loaded: ReservationsConfig,
 ): Promise<UpdateReservationsConfigResult> {
-  const r = await efInvoke<{ config: unknown; updatedAt: string | null }>(
-    "admin-config-update",
-    { section: "reservations", config, expectedUpdatedAt },
-  );
+  const send = (stamp: string | null) =>
+    efInvoke<{ config: unknown; updatedAt: string | null }>("admin-config-update", {
+      section: "reservations",
+      config,
+      expectedUpdatedAt: stamp,
+    });
+  let r = await send(expectedUpdatedAt);
+  if (!r.ok && (r.status === 409 || r.code === "config_conflict")) {
+    const fresh = await getReservationsConfig();
+    if (fresh.ok && JSON.stringify(fresh.config) === JSON.stringify(loaded)) r = await send(fresh.updatedAt);
+  }
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, config: coerceConfig(r.data.config), updatedAt: r.data.updatedAt ?? null };
 }

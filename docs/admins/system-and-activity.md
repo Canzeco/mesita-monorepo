@@ -50,7 +50,13 @@ Refunds are their own page, [Revisions › Refunds](payouts.md).
 
 ## Sales
 
-**Sales** (`/sales`, Activity since MESITA-7449) is Mesita's view of the money: **Voucher sales** by week with the newest purchases and their ticket (`admin-voucher-sales-get`, `?ticket=<id>`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days. It was a tab of Tickets until MESITA-7412.
+**Sales** (`/sales`) is Stripe's own list of entries as one plain table, newest first (Pato, 2026-12-18, MESITA-7452: "kinda like an excel of my stripe entries"): date, type, description, account, amount, fee, net, currency, status, and **Open**, which opens the entry in Stripe. **Open Stripe** opens the connected accounts there. No totals, no filters, no export: Stripe has them.
+
+`admin-stripe-entries-list` (`_shared/admin/stripe-entries.ts`) reads `balance_transactions` live, 50 a page, on Mesita's own account and on every account a place has or had, and merges them. Nothing is stored. Account says whose money a row is. When Premier and payments run in different modes, Mesita's account is read in both, and every test row wears **Test**. An account that does not answer in 8 seconds is named, the rest still show, and **Show more** asks it again without skipping anything; one Stripe refuses is named and dropped.
+
+## Trends
+
+**Trends** (`/trends`, Analysis) holds the weekly numbers that were on Sales until MESITA-7452: **Voucher sales** by week with the newest purchases (`admin-voucher-sales-get`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), **Places added per week** and the **Add and upgrade funnels** (`admin-pricing-funnel`) with the Stripe webhook events that failed in the last 30 days.
 
 ## Logs
 

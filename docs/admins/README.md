@@ -21,7 +21,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 **Settings**
 
-- Places (`/families`): one page of four sections with a jump row and one Save (MESITA-7366). [Settings](configurations.md)
+- Places (`/families`): one page of four sections (MESITA-7366). [Settings](configurations.md)
   - Categories: Mesita families, Google categories and tags.
   - Creation: how a new place is created.
   - Updation: when Fast Update, Deep Update and Rebuild run.
@@ -46,11 +46,12 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 **Activity**
 
 - Tickets (`/tickets`): what happened at every place, in seven tabs: Views, Likes, Visits, Reservations, Vouchers, Gifts, Payouts. [System and Activity](system-and-activity.md#tickets)
-- Sales (`/sales`): voucher sales by week, the Pay Bill offer, places added per week, the add and upgrade funnels. [System and Activity](system-and-activity.md#sales)
+- Sales (`/sales`): every entry in Stripe, Mesita's and each place's, as one plain table, with a button to Stripe Connect. [System and Activity](system-and-activity.md#sales)
 - Logs (`/logs`) left the menu for the moment (Pato, 2026-12-18, MESITA-7412). The page is still at its address.
 
 **Analysis**
 
+- Trends (`/trends`): voucher sales by week, the Pay Bill offer, places added per week, the add and upgrade funnels. [System and Activity](system-and-activity.md#trends)
 - Cost (`/cost`): what one place costs Mesita in vendor calls, and what a reservation call costs. [System and Activity](system-and-activity.md)
 - Ping (`/billing-test`): checks every paid vendor's key and balance, and Apify usage. [System and Activity](system-and-activity.md)
 

@@ -5,13 +5,12 @@ import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/comp
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { FEED_BOUNDS, type DiscoveryConfig, type FeedField, type FeedParams } from "./catalog";
 import { FEED_KEYS, FEEDS, type FeedKey } from "./discovery-feeds";
-import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { BOX_SLICES, same, LoadNotice, useDiscoveryBox } from "./PipelineBoxes";
 
 // Feeds ───────────────────────────────────────────────────────────────────
 // One table (MESITA-7432, Pato: "Build the table"): a row per list a guest
 // sees, the same eleven numbers on every row, and every cell acts. It replaced
-// the Lanes and Feeds cards. One Save sends the whole table.
-// The names are Pato's, in full (2026-12-18, MESITA-7448).
+// the Lanes and Feeds cards. // The names are Pato's, in full (2026-12-18, MESITA-7448).
 const COLUMNS: readonly { key: FeedField; label: string }[] = [
   { key: "halfKm", label: "Half Distance (km)" },
   { key: "distance", label: "Distance Exponent" },
@@ -27,12 +26,8 @@ const COLUMNS: readonly { key: FeedField; label: string }[] = [
 ];
 
 export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed, BOX_SLICES.feeds);
-  const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
-  const dirty = !same(cfg.params.feeds, saved.params.feeds);
+  const { cfg, setCfg, off, loadError } = useDiscoveryBox("Feeds", seed, BOX_SLICES.feeds, (cfg, saved) => !same(cfg.params.feeds, saved.params.feeds));
   const set = (feed: FeedKey, patch: Partial<FeedParams>) => {
-    setOk(false);
     setCfg((c) => ({
       ...c,
       params: { ...c.params, feeds: { ...c.params.feeds, [feed]: { ...c.params.feeds[feed], ...patch } } },
@@ -43,9 +38,9 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-feeds"
       icon={<ListOrdered />}
       title="Feeds"
-      right={unsaved(dirty)}
       className="scroll-mt-20"
     >
+      <LoadNotice error={loadError} />
       <div className="flex flex-col gap-3">
         <Table>
           <THead>
@@ -87,7 +82,6 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           </TBody>
         </Table>
       </div>
-      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }

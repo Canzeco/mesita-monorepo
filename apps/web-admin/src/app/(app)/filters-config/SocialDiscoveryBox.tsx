@@ -10,13 +10,13 @@ import {
   type DiscoveryConfig,
   type SocialConfig,
 } from "./catalog";
-import { BOX_SLICES, same, Save, unsaved, useDiscoveryEditor } from "./PipelineBoxes";
+import { BOX_SLICES, same, LoadNotice, useDiscoveryBox } from "./PipelineBoxes";
 
 // Social ───────────────────────────────────────────────────────────────
 // One row, one column a number (MESITA-7417, Pato: "ponlos en un row, con
 // columnas"): the Social feed's ranking and Batch Size. A place's card names its
 // three newest likes, with no number (MESITA-7428). What each number does
-// is in the FAQs. One Save sends `social` whole; the server merges it and
+// is in the FAQs. A save sends `social` whole; the server merges it and
 // refuses a number outside its bounds.
 const COLUMNS = SOCIAL_FEED_KEYS.map((key) => ({
   key,
@@ -27,12 +27,8 @@ const COLUMNS = SOCIAL_FEED_KEYS.map((key) => ({
 }));
 
 export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
-  const editor = useDiscoveryEditor(seed, BOX_SLICES.social);
-  const { cfg, setCfg, saved, setOk, pending, loadBlocked } = editor;
-  const off = pending || loadBlocked;
-  const dirty = !same(cfg.social, saved.social);
+  const { cfg, setCfg, off, loadError } = useDiscoveryBox("Social", seed, BOX_SLICES.social, (cfg, saved) => !same(cfg.social, saved.social));
   const set = (patch: Partial<SocialConfig>) => {
-    setOk(false);
     setCfg((c) => ({ ...c, social: { ...c.social, ...patch } }));
   };
   return (
@@ -40,9 +36,9 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-social"
       icon={<Users />}
       title="Social"
-      right={unsaved(dirty)}
       className="scroll-mt-20"
     >
+      <LoadNotice error={loadError} />
       <Table>
         <THead>
           <Tr>
@@ -75,7 +71,6 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
           </Tr>
         </TBody>
       </Table>
-      <Save editor={editor} dirty={dirty} />
     </SectionCard>
   );
 }

@@ -27,14 +27,14 @@ A call that rang out; one that only a machine took (an answering machine, a phon
 
 ## The numbers
 
-They are on Admin › Settings › Reservations and stored in `reservations_config.retry`. A change is read at the next wake, so it also reaches reservations already waiting.
+They are on Admin › Settings › Reservations › Tries, all but Minutes after opening, which has no box since MESITA-7452, and stored in `reservations_config.retry`. A change is read at the next wake, so it also reaches reservations already waiting.
 
 | Field | Key | Default | Range |
 | --- | --- | --- | --- |
 | Calls per reservation | `maxAttempts` | 3 | 1–10 |
 | Minutes between calls | `betweenMinutes` | 15 | 5–240 |
 | Minutes after opening | `afterOpeningMinutes` | 30 | 0–240 |
-| Give up · minutes before the table | `expireBeforeMinutes` | 120 | 0–1440 |
+| Give up, minutes before the table | `expireBeforeMinutes` | 120 | 0–1440 |
 | Longest call | `maxCallMinutes` | 5 | 2–15 |
 
 Calls per reservation is the count for a place that was closed at the first call; an open one gets one fewer, and never less than one. A missing number, or a stored one outside its range, reads as the default (`RETRY_SEED`, `RETRY_BOUNDS`). The page holds Save while a number is out of range, and the save gate (`normalizeConfig`) refuses it too.

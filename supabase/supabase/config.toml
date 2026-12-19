@@ -771,6 +771,10 @@ verify_jwt = true
 [functions.admin-tickets-list]
 verify_jwt = true
 
+# MESITA-7452: Admin › Sales, every Stripe balance entry, read live.
+[functions.admin-stripe-entries-list]
+verify_jwt = true
+
 # MESITA-5409: Admin › Manage › Credit lines (replaces Credits Limit): the
 # list and badge, approve · reject · end, and Grant credit line;
 # super_admins on the caller.

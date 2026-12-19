@@ -10,7 +10,7 @@ export const maxDuration = 300;
 export default async function TranslationBusinessPage() {
   const res = await listTexts("business");
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.translation} title="Business" description="What the Business app says, in each language.">
+    <ConfigPageLayout save faqs={PAGE_FAQS.translation} title="Business" description="What the Business app says, in each language.">
       <TranslationClient audience="business" initial={res} />
     </ConfigPageLayout>
   );

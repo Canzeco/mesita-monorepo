@@ -20,7 +20,7 @@ The stored state is `unreachable` when the last call rang out or reached nobody 
 
 ## The give-up line
 
-After its first two calls, a ticket still unconfirmed a set time before the table ends and the guest is told. The lead is a live tunable on Admin › Settings › Reservations › Retries (`retry.expireBeforeMinutes`). No try is parked past it, whatever parked it (a no-answer, the place's daily call cap, the outage clock, a platform kill): a try that would land past the line ends the ticket at once, with the cause in the note: `unreachable` when the call before it went unanswered, `unresolved` otherwise. A held call is not charged. As a backstop, the minute cron ends any pending ticket four hours past its time.
+After its first two calls, a ticket still unconfirmed a set time before the table ends and the guest is told. The lead is a live tunable on Admin › Settings › Reservations › Tries (`retry.expireBeforeMinutes`). No try is parked past it, whatever parked it (a no-answer, the place's daily call cap, the outage clock, a platform kill): a try that would land past the line ends the ticket at once, with the cause in the note: `unreachable` when the call before it went unanswered, `unresolved` otherwise. A held call is not charged. As a backstop, the minute cron ends any pending ticket four hours past its time.
 
 ## Old calls can't overwrite new ones
 

@@ -235,10 +235,12 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
 function coerceSocial(raw: unknown): SocialConfig {
   const s = asRecord(raw);
   return {
+    feedHalfFollowers: bounds(s.feedHalfFollowers, DEFAULT_SOCIAL.feedHalfFollowers, SOCIAL_FEED_BOUNDS.feedHalfFollowers),
     feedRelevanceExp: bounds(s.feedRelevanceExp, DEFAULT_SOCIAL.feedRelevanceExp, SOCIAL_FEED_BOUNDS.feedRelevanceExp),
     feedHalfKm: bounds(s.feedHalfKm, DEFAULT_SOCIAL.feedHalfKm, SOCIAL_FEED_BOUNDS.feedHalfKm),
     feedDistanceExp: bounds(s.feedDistanceExp, DEFAULT_SOCIAL.feedDistanceExp, SOCIAL_FEED_BOUNDS.feedDistanceExp),
     feedHalfLifeHours: bounds(s.feedHalfLifeHours, DEFAULT_SOCIAL.feedHalfLifeHours, SOCIAL_FEED_BOUNDS.feedHalfLifeHours),
+    feedTimeExp: bounds(s.feedTimeExp, DEFAULT_SOCIAL.feedTimeExp, SOCIAL_FEED_BOUNDS.feedTimeExp),
     batch: bounds(s.batch, DEFAULT_SOCIAL.batch, SOCIAL_FEED_BOUNDS.batch),
   };
 }

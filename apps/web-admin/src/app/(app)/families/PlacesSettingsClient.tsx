@@ -2,16 +2,16 @@
 
 // Settings › Places (MESITA-7366): four sections, one Save. Categories'
 // limits, Creation and Updation, and Edition are three editors over the same
-// app_config row, so the page holds the row's stamp: Save runs each changed
-// editor in turn and hands the stamp one answers to the next. A section that
-// did not load cannot become dirty, so it is never written (MESITA-737).
+// app_config row, so the page holds the row's stamp: the page's one Save runs
+// each changed editor in turn and each sends the stamp the one before was
+// answered. A section that did not load is never written (MESITA-737).
 
-import { useState } from "react";
-import { CardGroup, Notice, SaveBar } from "@/components/admin-ui";
+import { useRef } from "react";
+import { CardGroup, Notice, usePageSave } from "@/components/admin-ui";
 import { EditionCards, useEditionEditor } from "../edition-config/EditionClient";
 import type { EditionConfig, EditionLimits } from "../edition-config/catalog";
 import type { CrenupPrompt, ModelRow } from "../enricher-config/actions";
-import { CreationCards, useCrenupEditor } from "../enricher-config/CrenupClient";
+import { CreationCards, type SectionSaved, useCrenupEditor } from "../enricher-config/CrenupClient";
 import type { CrenupSettings } from "../enricher-config/crenup-guards";
 import { UpdationView } from "../enricher-config/UpdationView";
 import { FamiliesExplorer } from "./FamiliesExplorer";
@@ -65,34 +65,38 @@ export function PlacesSettingsClient({
     loadError: editionError,
     initialLimits: editionLimits,
   });
-  const [stamp, setStamp] = useState(updatedAt);
-  const [saving, setSaving] = useState(false);
-
-  const editors = [limitsEditor, crenup, editionEditor];
-  const dirty = editors.some((e) => e.dirty);
-  const off = saving || crenup.pending || !!crenup.blocked;
-
-  const save = async () => {
-    setSaving(true);
-    let next = stamp;
-    for (const editor of editors) {
-      if (!editor.dirty) continue;
-      const r = await editor.save(next);
-      // A refused section shows why and keeps its edits; the ones after it wait.
-      if (!r.ok) break;
-      next = r.updatedAt;
-    }
-    setStamp(next);
-    setSaving(false);
+  // The stamp the next write sends: each one answers a newer one.
+  const stamp = useRef(updatedAt);
+  const save = async (send: (stamp: string | null) => Promise<SectionSaved>) => {
+    const r = await send(stamp.current);
+    if (r.ok) stamp.current = r.updatedAt;
+    return r;
   };
+  const saving = usePageSave("Limits", {
+    dirty: limitsEditor.dirty,
+    blocked: !limits,
+    discard: limitsEditor.discard,
+    save: () => save(limitsEditor.save),
+  });
+  usePageSave("Creation and Updation", {
+    dirty: crenup.dirty,
+    blocked: !!crenup.blocked,
+    discard: crenup.discard,
+    save: () => save(crenup.save),
+  });
+  usePageSave("Edition", {
+    dirty: editionEditor.dirty,
+    blocked: editionEditor.loadBlocked,
+    discard: editionEditor.discard,
+    save: () => save(editionEditor.save),
+  });
+  const off = saving || !!crenup.blocked;
 
   return (
-    <>
-      {/* pb-24 keeps the last card clear of the pinned Save. */}
-      <div className="flex flex-col gap-10 pb-24">
+      <div className="flex flex-col gap-10">
         <Section id="s-categories" title="Categories">
           {limits ? (
-            <FieldLimitsCard editor={limitsEditor} />
+            <FieldLimitsCard editor={{ ...limitsEditor, pending: saving }} />
           ) : (
             // Never hidden in silence (MESITA-6000): the Limits card needs
             // the limits admin-families-get returns.
@@ -121,27 +125,15 @@ export function PlacesSettingsClient({
           <UpdationView
             settings={crenup.settings}
             patch={crenup.patch}
-            pending={saving || crenup.pending}
+            pending={saving}
             blocked={!!crenup.blocked}
             rebuildCost={crenup.pipelineCost}
           />
         </Section>
 
         <Section id="s-edition" title="Edition">
-          <EditionCards editor={editionEditor} />
+          <EditionCards editor={{ ...editionEditor, pending: saving }} />
         </Section>
       </div>
-
-      <SaveBar
-        loadError={null}
-        dirty={dirty}
-        ok={!dirty && editors.some((e) => e.ok)}
-        pending={saving}
-        lastChanged={stamp}
-        error={limitsEditor.error ?? crenup.error ?? (editionEditor.loadBlocked ? null : editionEditor.error)}
-        onDiscard={() => editors.forEach((e) => e.discard())}
-        onSave={save}
-      />
-    </>
   );
 }

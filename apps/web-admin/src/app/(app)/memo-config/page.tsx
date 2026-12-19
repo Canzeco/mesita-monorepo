@@ -2,7 +2,7 @@ import { ConfigPageLayout } from "@/components/admin-ui";
 import type { ConfigSeed } from "@/components/admin-ui/use-config-editor";
 import { getDiscoveryConfig } from "../filters-config/actions";
 import { DEFAULT_CONFIG, type DiscoveryConfig } from "../filters-config/catalog";
-import { ConfigLastSaved, DiscoverySaveScope } from "../filters-config/PipelineBoxes";
+import { DiscoverySaveScope } from "../filters-config/PipelineBoxes";
 import { MemoSearchBox, MemoVoiceBox } from "./MemoBoxes";
 import { MEMO_FAQS } from "./faqs";
 
@@ -21,13 +21,13 @@ export default async function MemoConfigPage() {
   };
   return (
     <ConfigPageLayout
+      save
       faqs={MEMO_FAQS}
       title="Memo"
       description="The AI agent guests chat with, in the app and on mesita.ai."
     >
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
         <div className="flex flex-col gap-6">
-          <ConfigLastSaved />
           <MemoVoiceBox {...seed} defaultVoice={loaded.ok ? loaded.memoDefaultVoice : null} />
           <MemoSearchBox {...seed} />
         </div>

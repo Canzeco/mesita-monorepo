@@ -25,6 +25,7 @@ export default async function PlacesSettingsPage() {
   const [map, settings, edition] = await Promise.all([getFamiliesMap(), getEnrichSettings(), getEditionConfig()]);
   return (
     <ConfigPageLayout
+      save
       title={PLACE_SETTINGS_TITLE}
       faqs={[...CATEGORIES_FAQS, ...CREATION_FAQS, ...UPDATION_FAQS, ...EDITION_FAQS]}
       description="How a place is filed, built, refreshed and edited by hand."

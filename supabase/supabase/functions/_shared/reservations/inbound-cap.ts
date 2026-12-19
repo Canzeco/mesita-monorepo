@@ -7,7 +7,7 @@
 // workflow's only way on is the `capped` step: one fixed line, then hang up.
 //
 // The count is limit_take's (app_limits / app_limit_takes / app_limit_hits):
-// the number is Pato's on Admin › Etcetera, every refusal is a row in
+// the number is Pato's on Admin › Reservations, every refusal is a row in
 // app_limit_hits. The subject is a keyed hash of the caller's last 10 digits
 // AND their local day, never the number in clear, so the count starts over
 // at the caller's midnight rather than 24 h after their first call.

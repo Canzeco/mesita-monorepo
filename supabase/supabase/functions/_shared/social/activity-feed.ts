@@ -51,23 +51,26 @@ export type ActivityFeedBody = {
 type Ranked = FeedEvent & { distanceKm: number | null; place: Card };
 
 /** How much a person counts (Pato, MESITA-7448: "relevance of user is simply
- *  using his number of followers on instagram"): log10(10 + followers) ^
- *  exponent. No count, or exponent 0, is 1; 1,000 followers is about 3. */
-export function userRelevance(followers: unknown, exp: number): number {
+ *  using his number of followers on instagram"; MESITA-7452: a half of its
+ *  own): 1 with no count, 1½ at Half User Relevance, up to 2. It never falls
+ *  under 1, so a person with no count still ranks by distance and time.
+ *  Exponent 0 is off. */
+export function userRelevance(followers: unknown, half: number, exp: number): number {
   const n = typeof followers === "number" && Number.isFinite(followers) && followers > 0 ? followers : 0;
-  return Math.pow(Math.log10(10 + n), exp);
+  if (n === 0 || exp === 0) return 1;
+  return 1 + 1 / (1 + Math.pow(half / n, exp));
 }
 
-/** Relevance × Distance × Time (MESITA-6938, MESITA-7448). Distance counts
- *  only at a point: a day-old event there scores ½ at a 24 h half-life, the
- *  same event at the half distance ¼. */
+/** Relevance × Distance × Time (MESITA-6938, MESITA-7448). Distance and Time
+ *  are one curve, 1 ÷ (1 + (x ÷ half)^exponent): ½ at the half, off at
+ *  exponent 0. Distance counts only at a point. */
 export function socialScore(
   event: { ageHours: number; distanceKm: number | null; followers: unknown },
   social: Omit<SocialConfig, "batch">,
   hasPoint: boolean,
 ): number {
-  const time = Math.pow(0.5, Math.max(0, event.ageHours) / social.feedHalfLifeHours);
-  const score = time * userRelevance(event.followers, social.feedRelevanceExp);
+  const time = social.feedTimeExp === 0 ? 1 : proximityFromDistance(Math.max(0, event.ageHours), social.feedHalfLifeHours, social.feedTimeExp);
+  const score = time * userRelevance(event.followers, social.feedHalfFollowers, social.feedRelevanceExp);
   if (!hasPoint || social.feedDistanceExp === 0) return score;
   return event.distanceKm == null ? 0 : score * proximityFromDistance(event.distanceKm, social.feedHalfKm, social.feedDistanceExp);
 }

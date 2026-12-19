@@ -30,7 +30,6 @@ describe("SaveBar (MESITA-737: never save over a config that failed to load)", (
     dirty: true,
     ok: false,
     pending: false,
-    lastChanged: null,
     error: null,
     onDiscard: () => {},
   };

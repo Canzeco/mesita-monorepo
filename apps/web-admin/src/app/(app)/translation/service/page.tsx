@@ -10,7 +10,7 @@ export const maxDuration = 300;
 export default async function TranslationServicePage() {
   const res = await listTexts("service");
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.translation} title="Service" description="What the waiter page says, in each language.">
+    <ConfigPageLayout save faqs={PAGE_FAQS.translation} title="Service" description="What the waiter page says, in each language.">
       <TranslationClient audience="service" initial={res} />
     </ConfigPageLayout>
   );

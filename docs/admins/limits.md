@@ -53,7 +53,7 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 **Settings › Etcetera** is at `/security` (the route and `admin-security-list` keep the old name). It is the last Settings row and holds what has no page of its own (Pato, 2026-12-18, MESITA-7371); the page read Limits until then. Since MESITA-7374 it also holds the read-only **Features** card (every feature flag; see [Money and Notifications](money-and-notifications.md)), moved from Pricing. Its own card:
 
-- **Limits**: one row per limit with its name, window, number (1 to its ceiling; Save appears only once it changes) and an on/off switch that saves at once. A limit with no row reads "Not set up". A 409 shows a warning with Reload.
+- **Limits**: one row per limit with its name, window, number (1 to its ceiling) and on/off switch, saved by the page's one Save, row by row: a refused row is named, the rows before it are saved. A limit with no row reads "Not set up". The two reservation limits are on Settings › Reservations instead, the same table (`LimitRows.tsx`, `use-limits.ts`; MESITA-7452).
 
 The page shows no hits: the per-limit counts and the Recent hits card left on 2026-12-18 (Pato, MESITA-7374: a Settings page holds no logs). `admin-limits-list` still returns them.
 

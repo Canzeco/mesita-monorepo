@@ -16,7 +16,7 @@ Business › Add and claim (web-business `/places`: `ClaimSearch`, `AddPlaceDial
 
 The screens: one row, the place and its total, then "Paying adds the place; it doesn't make it yours", the no-refund line, and "Pay US$20 · Add and claim". The web goes to Checkout and returns to `/places?place_create=<row>`; the phone opens Checkout in the system sheet (`openCheckout`, back to `/business/add`). Both ask every 2 s for up to 30 s; created opens the new place's claim; expired, refunded or disputed says so. The claim is reviewed as for any place.
 
-The row's later funnel steps (`add_paid`, `place_added`, `add_abandoned`) take the door of the flow's `add_started` (`flowDoor`), so a Business payment counts as Business in Admin › Sales.
+The row's later funnel steps (`add_paid`, `place_added`, `add_abandoned`) take the door of the flow's `add_started` (`flowDoor`), so a Business payment counts as Business in Admin › Trends.
 
 ## The adds alarm
 

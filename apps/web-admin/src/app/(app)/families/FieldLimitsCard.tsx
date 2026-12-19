@@ -8,8 +8,9 @@
 
 import { Ruler } from "lucide-react";
 import { useState } from "react";
-import { Notice, NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
+import { NumberCell, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import type { SectionSaved } from "../enricher-config/CrenupClient";
+import { DROPPED } from "@/components/admin-ui/save-run";
 import { saveFieldLimits, type FieldLimitsPatch } from "./actions";
 import type { FieldLimitRow, FieldLimits } from "./highlight";
 
@@ -25,15 +26,12 @@ export function useFieldLimits(limits: FieldLimits) {
   const [saved, setSaved] = useState<FieldLimits>(limits);
   const [draft, setDraft] = useState<FieldLimits>(limits);
   const [pending, setPending] = useState(false);
-  const [ok, setOk] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const dirty = ROWS.some(
     (r) => draft[r.field].create !== saved[r.field].create || draft[r.field].enrich !== saved[r.field].enrich,
   );
 
   function set(field: Field, stage: "create" | "enrich", value: number) {
-    setOk(false);
     setDraft((d) => ({ ...d, [field]: { ...d[field], [stage]: value } }));
   }
 
@@ -41,34 +39,29 @@ export function useFieldLimits(limits: FieldLimits) {
    *  carries the one this save wrote (MESITA-5979). */
   async function save(stamp: string | null): Promise<SectionSaved> {
     setPending(true);
-    setError(null);
     const patch: FieldLimitsPatch = {};
     for (const r of ROWS) {
       if (draft[r.field].create !== saved[r.field].create) patch[r.create] = draft[r.field].create;
       if (draft[r.field].enrich !== saved[r.field].enrich) patch[r.enrich] = draft[r.field].enrich;
     }
-    const res = await saveFieldLimits(patch, stamp).catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
+    const res = await saveFieldLimits(patch, stamp).catch(() => ({ ok: false as const, error: DROPPED }));
     setPending(false);
     if (!res.ok) {
-      setError(res.error);
-      return { ok: false };
+      return { ok: false, error: res.error };
     }
     setSaved(draft);
-    setOk(true);
     return { ok: true, updatedAt: res.updatedAt };
   }
 
   function discard() {
     setDraft(saved);
-    setError(null);
-    setOk(false);
   }
 
-  return { draft, set, dirty, pending, ok, error, save, discard };
+  return { draft, set, dirty, pending, save, discard };
 }
 
 export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useFieldLimits> }) {
-  const { draft, set, pending, error } = editor;
+  const { draft, set, pending } = editor;
 
   return (
     <SectionCard
@@ -112,11 +105,6 @@ export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useField
           </TBody>
         </Table>
       </div>
-      {error && (
-        <Notice tone="error" className="mt-4">
-          {error}
-        </Notice>
-      )}
     </SectionCard>
   );
 }

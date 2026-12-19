@@ -52,7 +52,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 - `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)). It is not unique: two accounts may hold the same typed number, so a number nobody proved never blocks its owner from signing up; only Auth's verified phone is unique (MESITA-7211).
 - `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
 - `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
-- `reservation_cap_override`: integer 0–1000, null = the number on Admin › Settings › Etcetera, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
+- `reservation_cap_override`: integer 0–1000, null = the number on Admin › Settings › Reservations, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
 - `is_test_guest`: the app's test account, flagged by hand. It moves no money, reserves only at a test place, is Private to everyone and counts in no view count; some doors answer it 403 `test_guest` (`_shared/core/test-guest.ts`).
 - `deleted_at`: set when the account is closed ([Closing an account](closing-an-account.md)).
 

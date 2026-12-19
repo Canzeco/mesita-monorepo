@@ -365,7 +365,7 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
   const social = (b: Blob) => rec(b.social);
 
   it("a Half Time of 48 is read back as 48 after a reload, and the rest of `social` is unchanged", async () => {
-    const srv = server({ ...storedBlob(), social: { feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 80 } });
+    const srv = server({ ...storedBlob(), social: { feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 80 } });
     const live = coerceConfig(srv.stored);
     const r = await updateDiscoveryConfig(
       { ...editedEverywhere(live), social: { ...live.social, feedHalfLifeHours: 48 } },
@@ -373,13 +373,15 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
       srv.updatedAt,
     );
     expect(r.ok).toBe(true);
-    expect(social(srv.stored)).toEqual({ feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 48, batch: 80 });
+    expect(social(srv.stored)).toEqual({ feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 48, feedTimeExp: 2, batch: 80 });
     const reloaded = await getDiscoveryConfig();
     expect(reloaded.ok && reloaded.config.social).toEqual({
+      feedHalfFollowers: 1000,
       feedRelevanceExp: 2,
       feedHalfKm: 10,
       feedDistanceExp: 3,
       feedHalfLifeHours: 48,
+      feedTimeExp: 2,
       batch: 80,
     });
     // Nothing outside `social` moved.
@@ -417,7 +419,7 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
   it.each(Object.entries(BOX_SLICES).filter(([box]) => box !== "social"))(
     "the %s card leaves the Social numbers as stored",
     async (_box, slices) => {
-      const stored = { feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, batch: 80 };
+      const stored = { feedHalfFollowers: 1000, feedRelevanceExp: 2, feedHalfKm: 10, feedDistanceExp: 3, feedHalfLifeHours: 24, feedTimeExp: 2, batch: 80 };
       const srv = server({ ...storedBlob(), social: stored });
       const live = coerceConfig(srv.stored);
       await updateDiscoveryConfig(

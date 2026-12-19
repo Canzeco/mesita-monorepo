@@ -2,8 +2,9 @@ import Link from "next/link";
 import { JUMP_BAR_CLASS } from "./classes";
 import { cn } from "./cn";
 import { FaqCard, type Faq } from "./faq";
+import { PageSave } from "./page-save";
 
-// Page chrome (MESITA-3261, MESITA-3948). Server-safe: no hooks, no handlers.
+// Page chrome (MESITA-3261, MESITA-3948). Server-safe: no hooks, no handlers; the Save is a client file.
 // The band's negative margins undo exactly the padding the column sets.
 
 /** The white band across the whole pane. Exported for the loading screen. */
@@ -95,6 +96,7 @@ export function ConfigPageLayout({
   right,
   subnav,
   faqs,
+  save = false,
   children,
 }: {
   title: string;
@@ -105,17 +107,23 @@ export function ConfigPageLayout({
   subnav?: React.ReactNode;
   /** The last card's questions. Required: every page explains itself (MESITA-7374). */
   faqs: readonly Faq[];
+  /** The page edits settings: its one Save sits at the foot, under every box (MESITA-7452). */
+  save?: boolean;
   children: React.ReactNode;
 }) {
+  // The bar carries its own mb-4, so the cards start 24px under either.
+  const body = cn(PAGE_BODY_CLASS, subnav ? "mt-2" : "mt-6 sm:mt-8");
+  const cards = (
+    <>
+      {children}
+      <FaqCard faqs={faqs} />
+    </>
+  );
   return (
     <PageContainer>
       <PageHeader title={title} description={description} right={right} />
       {subnav}
-      {/* The bar carries its own mb-4, so the cards start 24px under either. */}
-      <div className={cn(PAGE_BODY_CLASS, subnav ? "mt-2" : "mt-6 sm:mt-8")}>
-        {children}
-        <FaqCard faqs={faqs} />
-      </div>
+      {save ? <PageSave className={cn(body, "pb-6")}>{cards}</PageSave> : <div className={body}>{cards}</div>}
     </PageContainer>
   );
 }
