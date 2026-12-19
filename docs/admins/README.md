@@ -63,7 +63,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - [Places, Multiple Places and Reservations](places.md)
 - [Commerce and the People pages](credit-lines-and-people.md)
 - [Reports](reports.md)
-- [Payouts](payouts.md)
+- [Refunds](payouts.md)
 - [Settings](configurations.md)
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)
