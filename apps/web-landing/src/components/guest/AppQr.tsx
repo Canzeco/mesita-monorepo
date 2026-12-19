@@ -34,7 +34,7 @@ export function AppQr({
         bgColor="#ffffff"
         fgColor="#171717"
         role="img"
-        aria-label={t("guest.getApp.qr")}
+        aria-label={t("guest.getApp.qr").replace("mesita.ai/consumer-app", value.replace("https://", ""))}
       />
     </div>
   );
