@@ -417,7 +417,7 @@ begin
        'case when internal.place_closing(p.id) or exists (select 1 from public.loyalty_cards_contracts c'),
       ('public.places_awaiting_signature(uuid[])'::regprocedure,
        '(not c.owner_current or internal.commerce_guarantor_missing(c.id));',
-       E'(not c.owner_current or internal.commerce_guarantor_missing(c.id))\n  union\n  select op.place_id from public.organization_places op\n   where op.place_id = any(coalesce(p_place_ids, ''{}''::uuid[])) and op.closing_at is not null;'),
+       E'(not c.owner_current or internal.commerce_guarantor_missing(c.id))\n  union\n  select p from unnest(p_place_ids) p where internal.place_closing(p);'),
       -- One order for the place locks, the one organization_lock takes.
       ('public.place_invite_accept(text, uuid)'::regprocedure,
        E'       and p.status is distinct from ''archived''\n  loop\n',
