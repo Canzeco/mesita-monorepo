@@ -25,7 +25,7 @@ export type LandingLang = "en" | "es";
 
 const GUEST_SOLUTIONS_ES: Solution[] = [
   {
-    name: "Global Discovery",
+    name: "Place Discovery",
     body: "Decide a dónde salir. Mesita tiene un catálogo de cada restaurante, café y bar de la ciudad, armado con fuentes públicas y al día, así que un lugar está ahí aunque no se haya registrado. Mira lo que está cerca o es popular, filtra por el tipo de lugar que buscas, usa el mapa o busca por nombre. Cada lugar tiene el mismo perfil: fotos, horarios, precios, reseñas de toda la web y lo que otros invitados cerca están viendo y dando me gusta. Los lugares que pagan por aparecer más arriba siempre dicen Premier.",
   },
   {

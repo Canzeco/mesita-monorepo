@@ -277,11 +277,11 @@ export function AppListing({ kind }: { kind: Kind }) {
             under them before). No Terms or Privacy (MESITA-6915). */}
         <div className="hidden shrink-0 items-center gap-3 md:flex">
           <AppQr
-            size={44}
+            size={72}
             value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
-            className="shrink-0 rounded-[10px] border-[#ebebeb] p-1.5"
+            className="shrink-0 rounded-[14px] border-[#ebebeb] p-2"
           />
-          <p className="max-w-[92px] text-sm leading-[19px] text-[#6b6068]">{t("guest.apps.listing.scanShort")}</p>
+          <p className="max-w-[100px] text-[15px] leading-5 text-[#6b6068]">{t("guest.apps.listing.scanShort")}</p>
         </div>
         </div>
       </div>
