@@ -14,7 +14,7 @@
 --
 -- place_members stays the only table a guard reads. Nothing here moves money.
 --
--- Rollback: re-create place_verification_approve (20261103210000, on
+-- Rollback: re-create place_member_leave (20270126095200), place_verification_approve (20261103210000, on
 --           place_members), place_code_spend_and_approve (20270126095600) and
 --           place_verification_decide (20270201150000); take
 --           "or internal.place_closing(c.place_id)" back out of the three
@@ -492,6 +492,32 @@ begin
   return jsonb_build_object('ok', true, 'code', 'removed');
 end;
 $function$;
+
+-- An owner leaves a place only by taking it out above, so guests' credit is
+-- never left with nobody behind it.
+create or replace function internal.place_is_held(p_place_id uuid)
+ returns boolean
+ language sql
+ stable
+ security definer
+ set search_path to 'pg_catalog', 'public', 'pg_temp'
+as $function$
+  select exists (select 1 from public.organization_places where place_id = p_place_id);
+$function$;
+revoke all on function internal.place_is_held(uuid) from public, anon, authenticated;
+
+do $patch$
+declare
+  v_def text := pg_get_functiondef('public.place_member_leave(uuid, uuid)'::regprocedure);
+  v_old constant text := E'  if v_role = ''owner'' then\n';
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
+    raise exception 'MESITA-7447: place_member_leave no longer reads the known way';
+  end if;
+  execute replace(v_def, v_old,
+    v_old || E'    if internal.place_is_held(p_place_id) then\n      return ''take_out'';\n    end if;\n');
+end
+$patch$;
 
 -- Only an organization that holds no place: each place goes through the close.
 create or replace function public.organization_delete(p_organization_id uuid, p_owner uuid)

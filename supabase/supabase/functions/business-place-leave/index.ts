@@ -7,7 +7,8 @@
 // owner's open invites are revoked with them (MESITA-6164, place_member_leave).
 //
 // Body: { place_id: uuid }
-// Response: { ok: true }   400 bad place_id · 409 transfer_first · 404
+// Response: { ok: true }   400 bad place_id · 409 transfer_first | take_out (its owner, and it is in an
+//   organization: MESITA-7447) · 404
 //   not_found (the caller holds no live seat) · 500 the leave failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -38,6 +39,9 @@ serveJson("business-place-leave", async (req) => {
   if (error) return json({ ok: false, error: error.message }, 500);
   if (data === "transfer_first") {
     return json({ ok: false, code: "transfer_first", error: "Make someone else on the team the owner before you leave" }, 409);
+  }
+  if (data === "take_out") {
+    return json({ ok: false, code: "take_out", error: "Take the place out on its Organization page" }, 409);
   }
   if (data !== "left") return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
   await recordTeamChange(admin, {

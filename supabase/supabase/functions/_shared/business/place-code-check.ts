@@ -6,9 +6,15 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { VERIFICATION_DAYS } from "./place-verification.ts";
+import { sendJoinAskEmail } from "./organization-emails.ts";
 import { callsLive, CODE_TRIES, codeMatches } from "./place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };
+
+const JOIN_REFUSED: Record<string, string> = {
+  declined: "The owner declined your request. You can ask again 30 days after that.",
+  limit: "This place has too many requests this month. Ask Mesita to check.",
+};
 
 /** Checks the six digits `code` the caller typed for this place. */
 export async function checkPlaceCode(
@@ -46,6 +52,13 @@ export async function checkPlaceCode(
   });
   if (error) return json({ ok: false, error: error.message }, 500);
   if ((data as { ok?: boolean } | null)?.ok !== true) return json(EXPIRED, 410);
-  console.log(JSON.stringify({ fn: "business-place-code-check", place_id: placeId, outcome: "verified" }));
+  // MESITA-7447: the place has an owner. The code proves the person, and asks.
+  const ask = (data as { ask?: string }).ask;
+  console.log(JSON.stringify({ fn: "business-place-code-check", place_id: placeId, outcome: ask ?? "verified" }));
+  if (ask === "waiting") {
+    await sendJoinAskEmail(admin, { consumerId: user.id, placeId });
+    return json({ ok: true, outcome: "asked" });
+  }
+  if (ask) return json({ ok: false, code: `join_${ask}`, error: JOIN_REFUSED[ask] ?? "The owner can't be asked right now." }, 409);
   return json({ ok: true, outcome: "verified" });
 }

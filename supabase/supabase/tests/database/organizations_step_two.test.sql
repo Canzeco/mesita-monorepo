@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(31);
+select plan(32);
 
 -- Ana (a) owns places 1 and 2 in one organization; Beto (b) edits both; Caro
 -- (c) proves place 1 too; Dani (d) is a stranger.
@@ -93,6 +93,7 @@ select is(
   'a place whose guests hold credit starts closing and keeps its team'
 );
 select ok(internal.place_closing(pg_temp.place(1)) and pg_temp.seats('b') = '1:owner 2:owner', 'it is still theirs while it closes');
+select is(public.place_member_leave(pg_temp.place(1), pg_temp.who('b')), 'take_out', 'the owner cannot walk away from it instead');
 select public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('b'), 'cancel', false, 'test');
 select ok(not internal.place_closing(pg_temp.place(1)), 'the owner can cancel');
 select is(public.organization_place_close(pg_temp.org(), pg_temp.place(2), pg_temp.who('b'), 'close', false, 'test') ->> 'code', 'removed', 'a place nobody holds credit at leaves at once');

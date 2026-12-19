@@ -40,6 +40,12 @@ Deno.test("approve asks for the request's decision and tells the reviewer the re
   assertEquals(calls[0].args.p_actor, USER.id);
 });
 
+Deno.test("approving a claim on a place with an owner asks them and names no role (MESITA-7447)", async () => {
+  const { admin } = fakeAdmin({ data: { ok: true, code: "ok", role: null, ask: "declined" } });
+  const res = await decideVerification(admin, USER, { decision: "approve", requestId: REQUEST, managerId: MANAGER, note: null });
+  assertEquals(await res.json(), { ok: true, role: null, ask: "declined" });
+});
+
 Deno.test("a request already decided answers 409 not_pending", async () => {
   const { admin } = fakeAdmin({ data: { ok: false, code: "not_pending" } });
   for (const decision of ["approve", "reject"] as const) {

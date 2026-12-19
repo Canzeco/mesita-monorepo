@@ -7,8 +7,9 @@
 //
 // Body: { request_id: uuid, decision: "approve" | "reject", note?: string }
 //     | { manager_id: uuid, decision: "revoke", successor_id?: uuid, note?: string }
-// Response: { ok: true, role } on approve ("editor" when the place already
-//   had an owner), { ok: true, successor_id } on revoke (the editor promoted
+// Response: { ok: true, role } on approve, with role null and
+//   ask: "waiting" | "declined" | "limit" when the place already had an owner:
+//   they are asked, and nobody joins by this (MESITA-7447), { ok: true, successor_id } on revoke (the editor promoted
 //   when the owner was revoked; the oldest live editor unless successor_id
 //   names one; open invites are revoked with an owner), { ok: true } on reject.
 //   404 not found; 409 not_pending; 400 bad_successor; 400 (no code) for a
