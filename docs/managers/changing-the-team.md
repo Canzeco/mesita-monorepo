@@ -34,7 +34,7 @@ An owner hands over the whole organization ([Handing it over](joining-and-handin
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the place's row of Account › Your places, for an editor or a viewer; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Your organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
 - An **owner** with any other live member → `transfer_first`, 409 "Make someone else on the team the owner before you leave".

@@ -7,8 +7,8 @@ import { word } from "@/i18n/word";
 
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on
  *  sizes"): 44px tall (MESITA-6781), the same inset as the place card, a
- *  20px icon slot. */
-const ROW = "flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-[0.9375rem] transition-colors";
+ *  20px icon slot. 36px from lg, where a mouse points (MESITA-7453). */
+const ROW = "flex h-11 lg:h-9 items-center gap-2.5 rounded-xl px-3.5 text-[0.9375rem] transition-colors";
 
 export function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;

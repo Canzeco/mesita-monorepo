@@ -123,6 +123,8 @@ const MAY_NAME_ONE = [
   "_shared/business/team-audit.ts",
   "_shared/consumers/delete-history-free.ts",
   "_shared/guards/write-surface.test.ts",
+  // The apps' copy, generated: Account says "your organizations" (MESITA-7453).
+  "_shared/texts/catalogs.ts",
   "business-identity-get/index.ts",
   "business-organization-get/index.ts",
   "business-organization-handover/index.ts",

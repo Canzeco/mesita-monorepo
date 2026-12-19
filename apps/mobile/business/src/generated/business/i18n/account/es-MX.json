@@ -4,7 +4,7 @@
   "guestAbout": "Usa Mesita como cliente con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Switch place para encontrar el tuyo.",
-  "sub": "Tu inicio de sesión y tus lugares.",
+  "sub": "Tu inicio de sesión y tus organizaciones.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
   "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
@@ -14,5 +14,10 @@
   "joinPlaces": "Ir a Lugares",
   "label": {
     "loadingAccount": "Loading Account"
-  }
+  },
+  "organizationsTitle": "Tus organizaciones",
+  "organizationsNone": "Aún no estás en ninguna organización.",
+  "organizationsAbout": "Los lugares pertenecen a una organización. Abre una para ver sus lugares y su equipo.",
+  "leaveTitle": "¿Salir de {{name}}?",
+  "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte."
 }

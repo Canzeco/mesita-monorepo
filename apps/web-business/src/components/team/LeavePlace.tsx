@@ -1,7 +1,7 @@
 "use client";
 
-// Leave, on each place of Account an editor or a viewer is on (MESITA-7443; a
-// card on General before). The owner never leaves: staff hand the place over
+// Leave, on each organization of Account an editor or a viewer is in
+// (MESITA-7453; on each place, MESITA-7443; a card on General before). The owner never leaves: staff hand the place over
 // first. The button asks first in the
 // kit's ConfirmDialog (danger); the same leavePlace call runs on confirm, a
 // refusal stays in the dialog, and success goes to the place list as before.
@@ -16,7 +16,7 @@ import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
-export function LeavePlace({ placeId, name }: { placeId: string; name: string }) {
+export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; name: string }) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -26,13 +26,18 @@ export function LeavePlace({ placeId, name }: { placeId: string; name: string })
   async function leave() {
     setBusy(true);
     setError(null);
-    const r = await attempt(leavePlace(placeId));
-    if (!r.ok) {
-      setBusy(false);
-      return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
+    // Every place of the organization, one at a time (MESITA-7453); the first
+    // refusal stops it, and a second press takes up where it stopped.
+    for (const placeId of placeIds) {
+      const r = await attempt(leavePlace(placeId));
+      if (!r.ok && r.code !== "not_found") {
+        setBusy(false);
+        router.refresh();
+        return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
+      }
+      // The side menu stops naming the place you just left (MESITA-6029).
+      forgetShellPlace(placeId);
     }
-    // The side menu stops naming the place you just left (MESITA-6029).
-    forgetShellPlace(placeId);
     setAsking(false);
     setBusy(false);
     router.refresh();
@@ -54,9 +59,9 @@ export function LeavePlace({ placeId, name }: { placeId: string; name: string })
       <ConfirmDialog
         open={asking}
         danger
-        title={t("general.leaveTitle")}
-        body={t("general.leaveConfirm")}
-        confirmLabel={t("general.label.leavePlace")}
+        title={t("account.leaveTitle", { name })}
+        body={t("account.leaveBody")}
+        confirmLabel={t("general.label.leave")}
         busy={busy}
         error={error}
         onConfirm={() => void leave()}

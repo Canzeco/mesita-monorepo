@@ -10,9 +10,10 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { word } from "@/i18n/word";
 
-/** The quiet outlined pill a row's action wears (Change, Invite editor). */
+/** The quiet outlined button a row's action wears (Change, Invite editor):
+ *  32px, small type (Pato, 2026-12-18, MESITA-7453: "why are all buttons so big"). */
 export const ROW_ACTION_CLASS = cn(
-  "border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
+  "border-border bg-card hover:bg-muted inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
 

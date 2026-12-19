@@ -25,9 +25,9 @@ A person who joined one place before the organization existed, or through a plac
 
 No organization is ever made by itself (Pato: "no me gusta que la organización se cree sola"). `OrganizationSetup` (`apps/web-business/src/components/organization/`) asks, and `BusinessShell` shows it in place of the page, the menu still there, when the caller is not staff and either:
 
-- **has no place and no organization** (a new account): "What is your business called?", then Places. A line tells an invited person to sign in with the email that got the invite.
+- **has no place and no organization** (a new account): "What is your organization called?", then Places. The console says organization, never business (Pato, 2026-12-18, MESITA-7453), and the step is full width like every page. A line tells an invited person to sign in with the email that got the invite.
 - **owns a place that is in no organization**: the name (filled in with the place's when there is one place), which places are in it, and who will reach all of them.
-- **owns a new place and already has an organization, and the place did not join by itself** (below): which business it belongs to.
+- **owns a new place and already has an organization, and the place did not join by itself** (below): which organization it belongs to.
 
 A place left unticked is asked about again on its own: two businesses of one owner. Account and a team invite's page are never blocked, an editor or a viewer is never asked, and when the server's answer carries no `organizations` (an older build, a failed read) nothing is asked.
 
@@ -43,7 +43,7 @@ Asking to join, handing a whole organization over, and taking a place out are [J
 - `business-organization-set`: `{ organization_id?, name, place_ids?, people? }` (or `{ organization_id, delete: true }` for an empty one, 409 `has_places` otherwise) creates or renames one, adds places and settles the people, in one transaction (`organization_save`). Refusals: `bad_name`, `bad_people`, `owner_only`, `changed`, `not_yours`, `taken`, `too_many`.
 - `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once, or `accept` (`request_id`, `role`) and `decline` (`request_id`) for a request to join. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
 - `business-organization-handover`, `business-organization-place-remove`: [the other page](joining-and-handing-over.md).
-- `business-organization-logo-set`: the logo, as a form (`organization_id` and `file`; no file takes it away). JPEG, PNG or WebP; owner or staff.
+- `business-organization-logo-set`: the logo, as a form (`organization_id` and `file`; no file takes it away). JPEG, PNG or WebP; owner or staff. The console no longer calls it: an organization is drawn by its initials (Pato, 2026-12-18, MESITA-7453: "organization should not even have logo").
 - `business-identity-get` adds `organizations` (`{ id, name, owner, logo_url, offered }`) and each place's `organization_id` and `join`.
 - `admin-organizations-list`: every organization, for Admin.
 
@@ -53,8 +53,8 @@ An invite is one `place_invites` row per place and one email. Accepting is uncha
 
 ## In the console
 
-- **The menu**: a small Organization row over the place card. One organization opens its page; with two or more the row lists them. The place's pages sit indented under the place they belong to.
-- **`/organizations/<id>`**: an offer waiting for an answer, the name with Change and the logo, the requests to join, the Team card ([The Team card](the-team-card.md)) and the places with Open, Remove and Add a place. With no place left it stays, empty, and its owner may delete it. Opening it moves the menu's place to one of its places.
+- **The menu**: the switcher's second line says the organization's name, and an Organization row at the foot, over Account, opens its page. With two or more, Account lists them ([the menu](../business-app/overview.md)).
+- **`/organizations/<id>`**: an offer waiting for an answer, then in Pato's order (MESITA-7453) the Organization card (the name with Change, and Language), the places with Open, Remove and Add a place, the requests to join and the Team card ([The Team card](the-team-card.md)). With no place left it stays, empty, and its owner may delete it. Opening it moves the menu's place to one of its places.
 - **`/organizations`**: the naming step by itself.
 
 ## In Admin

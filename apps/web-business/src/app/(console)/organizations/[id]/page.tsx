@@ -5,6 +5,7 @@ import { HandoverCard } from "@/components/organization/HandoverCard";
 import { JoinRequestsCard } from "@/components/organization/JoinRequestsCard";
 import { OrganizationNameCard } from "@/components/organization/OrganizationNameCard";
 import { OrganizationPlacesCard } from "@/components/organization/OrganizationPlacesCard";
+import { LanguageRow } from "@/components/shell/LanguageRow";
 import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { getOrganization } from "@/lib/api/organization";
@@ -51,7 +52,12 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
             selling={places.filter((p) => p.sells).length}
           />
         ) : null}
-        <OrganizationNameCard id={organization.id} name={organization.name} logo={organization.logo_url ?? null} canEdit={manages} />
+        <OrganizationNameCard id={organization.id} name={organization.name} canEdit={manages}>
+          {/* MESITA-7453: the language stays in reach here too. */}
+          <LanguageRow />
+        </OrganizationNameCard>
+        {/* Organization, Places, Team: Pato's order (MESITA-7453). */}
+        <OrganizationPlacesCard organizationId={organization.id} places={places} canAdd={role === "owner"} canRemove={manages} />
         {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} requests={requests} /> : null}
         <TeamCard
           key={`${organization.id}:${requests.length}:${handover?.offered_at ?? ""}`}
@@ -59,7 +65,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
           canInvite={places.length > 0}
           selling={places.filter((p) => p.sells).length}
         />
-        <OrganizationPlacesCard organizationId={organization.id} places={places} canAdd={role === "owner"} canRemove={manages} />
         {places.length === 0 && members.some((m) => m.me && m.role === "owner") ? <DeleteOrganization id={organization.id} name={organization.name} /> : null}
       </div>
     </>

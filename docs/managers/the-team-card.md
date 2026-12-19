@@ -52,4 +52,4 @@ A successful write reads the team again and refreshes the rest of the console: o
 
 ## Leave place
 
-Leaving is not on the Team card. On the web it is **Leave** on the place's row of Account › Your places, for an editor or a viewer (`components/team/LeavePlace.tsx`); it asks in a confirm dialog ("Leave this place?"), a refusal stays in the dialog, and on success the side menu forgets the place. On the phone it is `LeaveCard` in `screens/general-screen.tsx`. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).
+Leaving is not on the Team card. On the web it is **Leave** on the organization's row of Account › Your organizations, for an editor or a viewer (`components/team/LeavePlace.tsx`, MESITA-7453); it asks in a confirm dialog ("Leave <name>?"), leaves every place of it one after another, a refusal stays in the dialog, and on success the side menu forgets the places. On the phone it is `LeaveCard` in `screens/general-screen.tsx`. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).

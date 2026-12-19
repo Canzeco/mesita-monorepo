@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
-import { LogoRow } from "./LogoRow";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { saveOrganization } from "@/lib/api/organization";
@@ -12,8 +11,9 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** The organization's name (MESITA-7443), a value with Change as every
- *  settings row, and its logo. Guests never see either. */
-export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; name: string; logo: string | null; canEdit: boolean }) {
+ *  settings row; `children` are more rows (Language). No logo: its initials
+ *  are enough (Pato, 2026-12-18, MESITA-7453). Guests never see it. */
+export function OrganizationNameCard({ id, name, canEdit, children }: { id: string; name: string; canEdit: boolean; children?: React.ReactNode }) {
   const t = useT();
   const router = useRouter();
   const [draft, setDraft] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; 
   }
 
   return (
-    <SettingsCard title={t("organization.label.business")}>
+    <SettingsCard title={t("organization.label.organization")}>
       <SettingsRow
         label={t("organization.label.name")}
         action={
@@ -67,7 +67,7 @@ export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; 
               maxLength={80}
               autoFocus
               aria-label={t("organization.label.name")}
-              className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base sm:max-w-96 sm:text-sm")}
+              className={cn(INPUT_BASE, "h-8 min-w-0 flex-1 px-3 text-base sm:max-w-96 sm:text-sm")}
             />
             <button
               type="submit"
@@ -83,7 +83,7 @@ export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; 
         )}
         {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mt-2")}>{error}</p> : null}
       </SettingsRow>
-      <LogoRow id={id} name={name} logo={logo} canEdit={canEdit} />
+      {children}
     </SettingsCard>
   );
 }
