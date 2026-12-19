@@ -114,7 +114,8 @@ export function TeamCard({
   t: BusinessT;
   lng: string;
   onChanged?: () => void;
-  /** Admin's staff-only Revoke on the owner (MESITA-6301); General has none.
+  /** Admin's staff-only Revoke on the owner (MESITA-6301), and with it Make
+   *  owner (MESITA-7447); General has neither.
    *  `run` performs it and reads the team again. */
   ownerAction?: (owner: TeamMember, run: (key: string, fn: () => Promise<void>) => Promise<boolean>, busy: string | null) => ReactNode;
 })  {
@@ -247,7 +248,9 @@ export function TeamCard({
             >
               {manage ? (
                 <>
-                  <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
+                  {ownerAction ? (
+                    <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
+                  ) : null}
                   <TwoTapButton label="Remove" danger busy={busy === `rm:${m.id}`} disabled={busy !== null} onConfirm={() => void run(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))} />
                 </>
               ) : null}

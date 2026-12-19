@@ -10,10 +10,11 @@
 //   people?: [{ consumer_id: uuid, role: "editor" | "viewer" | null }] }
 //   `people` names everyone but the owner who holds a seat on any of the
 //   places; null removes the person from all of them.
-// Response: { ok: true, organization_id }
+//   or { organization_id, delete: true }: its owner deletes one with no places.
+// Response: { ok: true, organization_id } (a delete: { ok: true })
 //   400 bad_name | bad_people (or a bad id, no code) · 403 owner_only (a
 //   member, not the owner) · 404 not_found · 409 changed | not_yours | taken |
-//   too_many · 500 with a request_id
+//   too_many | has_places (a delete) · 500 with a request_id
 //
 // Mesita staff may rename any organization; only its owner adds places.
 

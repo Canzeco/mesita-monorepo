@@ -29,7 +29,31 @@ type BusinessPlace = {
   photo: string | null;
   /** The menu's gate (MESITA-5865); null when its read failed. */
   onboarding: { ever_approved_line: boolean | null };
+  /** MESITA-7447: they asked its owner to join; null when they did not. */
+  join: JoinAsk | null;
 };
+export type JoinAsk = { status: "waiting" | "declined" | "expired"; organization: string | null; asked_at: string };
+
+/** The newest request of theirs per place, an accepted one left out. */
+async function joinAsks(admin: SupabaseClient, userId: string): Promise<Map<string, JoinAsk>> {
+  const { data, error } = await admin.from("place_join_requests")
+    .select("place_id, status, created_at, places!inner(organization_places(organizations(name)))")
+    .eq("consumer_id", userId).order("created_at", { ascending: false }).limit(50);
+  if (error) throw new Error(`place_join_requests: ${error.message}`);
+  const out = new Map<string, JoinAsk | null>();
+  type Held = { organizations: { name: string } | null } | null;
+  for (const r of (data ?? []) as unknown as { place_id: string; status: string; created_at: string; places: { organization_places: Held | Held[] } }[]) {
+    if (out.has(r.place_id)) continue;
+    const held = [r.places.organization_places].flat()[0];
+    const late = Date.parse(r.created_at) <= Date.now() - 30 * 86_400_000;
+    out.set(r.place_id, r.status === "accepted" ? null : {
+      status: r.status === "declined" ? "declined" : r.status === "expired" || late ? "expired" : "waiting",
+      organization: held?.organizations?.name ?? null,
+      asked_at: r.created_at,
+    });
+  }
+  return new Map([...out].filter((e): e is [string, JoinAsk] => e[1] !== null));
+}
 
 export async function listBusinessPlaces(
   admin: SupabaseClient,
@@ -44,6 +68,7 @@ export async function listBusinessPlaces(
     method: string | null;
     expires_at: string | null;
     decision_note: string | null;
+    join?: JoinAsk;
     at: string;
   }> = [];
 
@@ -59,13 +84,18 @@ export async function listBusinessPlaces(
   }
 
   if (consumerId) {
-    const [rows, reqs] = await Promise.all([
+    const [rows, reqs, joins] = await Promise.all([
       admin.from("place_members").select(MANAGER_COLUMNS).eq("consumer_id", user.id).is("revoked_at", null),
       admin.from("place_verification_requests")
         .select("place_id, status, decision_note, created_at, decided_at")
         .eq("consumer_id", user.id)
         .order("created_at", { ascending: false })
         .limit(50),
+      // A failed read hides their request, never their places.
+      joinAsks(admin, user.id).catch((err) => {
+        console.error("[business-identity-get] join requests:", err instanceof Error ? err.message : err);
+        return new Map<string, JoinAsk>();
+      }),
     ]);
     if (rows.error) return json({ ok: false, error: rows.error.message }, 500);
     if (reqs.error) return json({ ok: false, error: reqs.error.message }, 500);
@@ -82,6 +112,14 @@ export async function listBusinessPlaces(
         at: r.verified_at,
       });
     }
+    const askedFor = (placeId: string, join: JoinAsk) => {
+      seen.add(placeId);
+      places.push({
+        place_id: placeId, state: join.status === "waiting" ? "pending" : "rejected", role: null, method: null, expires_at: null,
+        decision_note: null, join, at: join.asked_at,
+      });
+    };
+    for (const [id, join] of joins) if (join.status === "waiting" && !seen.has(id)) askedFor(id, join);
     for (const r of (reqs.data ?? []) as Array<{ place_id: string; status: string; decision_note: string | null; created_at: string; decided_at: string | null }>) {
       if (seen.has(r.place_id)) continue;
       seen.add(r.place_id);
@@ -98,6 +136,7 @@ export async function listBusinessPlaces(
         at: r.decided_at ?? r.created_at,
       });
     }
+    for (const [id, join] of joins) if (join.status !== "waiting" && !places.some((p) => p.place_id === id)) askedFor(id, join);
   }
 
   const names = new Map<string, { name: string | null; photo: string | null }>();
@@ -126,6 +165,7 @@ export async function listBusinessPlaces(
       ...p,
       name: names.get(p.place_id)?.name ?? null,
       photo: names.get(p.place_id)?.photo ?? null,
+      join: p.join ?? null,
       onboarding: { ever_approved_line: everApproved ? everApproved.get(p.place_id) ?? false : null },
     })),
     inviteError,

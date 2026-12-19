@@ -8,6 +8,7 @@ import { isUuid } from "../places/place-id.ts";
 import { canManage, ownerOnly, personName } from "./place-access.ts";
 import { openInvites, organizationPage, organizationPlaceIds, organizationRole, readOrganization } from "./organizations.ts";
 import { INVITE_DAYS, insertInvite, revokeOpenInviteTo } from "./place-invites.ts";
+import { sendJoinAcceptedEmail } from "./organization-emails.ts";
 import { sendInviteEmail } from "./invite-email.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { recordOrganizationChange } from "./team-audit.ts";
@@ -22,6 +23,44 @@ const REFUSED: Record<string, { status: number; error: string }> = {
   changed: { status: 409, error: "The places changed. Reload and try again." },
 };
 
+/** The owner lets in, or turns down, someone who proved they run a place
+ *  that already has an owner (MESITA-7447). */
+async function answerJoin({ admin, user }: { admin: SupabaseClient; user: AuthedUser }, body: Record<string, unknown>): Promise<Response> {
+  const { organization_id: id, request_id: requestId, role, action } = body;
+  if (!isUuid(id) || !isUuid(requestId)) return json({ ok: false, error: "organization_id and request_id must be uuids" }, 400);
+  const accept = action === "accept";
+  if (accept && role !== "editor" && role !== "viewer") return json({ ok: false, code: "bad_role", error: "role must be editor or viewer" }, 400);
+  try {
+    const [organization, placeIds] = await Promise.all([readOrganization(admin, id), organizationPlaceIds(admin, id)]);
+    const myRole = organization ? await organizationRole(admin, user, organization, placeIds) : null;
+    if (!organization || !myRole) return json({ ok: false, code: "not_found", error: "Organization not found" }, 404);
+    if (!canManage(myRole)) return ownerOnly("Only the organization's owner can do this");
+    const { data, error } = await admin.rpc("organization_join_decide", {
+      p_organization_id: id,
+      p_request_id: requestId,
+      p_role: accept ? role : null,
+      p_actor: user.id,
+      p_by: user.emailLower ?? user.id,
+    });
+    if (error) return failWithRequestId(FN, FAILED, error, { step: "join_decide" });
+    const outcome = readOutcome(data);
+    if (!outcome.ok) {
+      return outcome.code === "not_found"
+        ? json({ ok: false, code: "not_found", error: "This request was already answered or has ended" }, 404)
+        : json({ ok: false, code: outcome.code, error: REFUSED.changed.error }, 409);
+    }
+    const consumerId = (data as { consumer_id: string }).consumer_id;
+    await recordOrganizationChange(admin, {
+      source: FN, action: accept ? "organization_join_accept" : "organization_join_decline", actorId: user.id, organizationId: id,
+      target: { request_id: requestId, consumer_id: consumerId, role: accept ? role : null },
+    });
+    if (accept) await sendJoinAcceptedEmail(admin, { requestId, consumerId, organization: organization.name, placeId: placeIds[0] });
+    return json({ ok: true });
+  } catch (err) {
+    return failWithRequestId(FN, FAILED, err, { step: "read" });
+  }
+}
+
 export async function changeOrganizationTeam(
   { admin, user }: { admin: SupabaseClient; user: AuthedUser },
   body: Record<string, unknown>,
@@ -29,6 +68,7 @@ export async function changeOrganizationTeam(
   const { organization_id: id, action, consumer_id: consumerId, role } = body;
   if (!isUuid(id)) return json({ ok: false, error: "organization_id must be a uuid" }, 400);
   const onPerson = action === "role" || action === "remove";
+  if (action === "accept" || action === "decline") return await answerJoin({ admin, user }, body);
   if (!onPerson && action !== "invite" && action !== "cancel") return json({ ok: false, code: "bad_action", error: "Unknown action" }, 400);
   if (onPerson && !isUuid(consumerId)) return json({ ok: false, error: "consumer_id must be a uuid" }, 400);
   if ((action === "role" || action === "invite") && role !== "editor" && role !== "viewer") {

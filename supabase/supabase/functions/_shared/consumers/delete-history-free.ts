@@ -95,6 +95,8 @@ export const PERSONAL = [
   ["place_creation_attempts", "consumer_id"],
   ["place_verification_codes", "consumer_id"],
   ["place_verification_sends", "consumer_id"],
+  // MESITA-7447: asked to join a team.
+  ["place_join_requests", "consumer_id"],
   ["social_blocks", "consumer_id"],
   ["social_blocks", "blocked_id"],
   // MESITA-7148: what the guest reported or wrote to Mesita.
@@ -125,6 +127,7 @@ export const KEPT: Record<string, string> = {
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",
   "place_members.consumer_id": "the role audit; a close is refused while a role is active",
+  "organizations.handover_to": "only a live member can accept, and a close is refused while a role is active",
   "place_invites.accepted_by": "the place's invite record; the key goes null on delete",
   "place_invites.invited_by": "the place's invite record; the key goes null on delete",
   "super_admins.user_id": "a super admin cannot close the account",

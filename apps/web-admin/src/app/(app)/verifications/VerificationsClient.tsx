@@ -22,7 +22,7 @@ const COLUMNS: readonly ObjectColumn<Row>[] = [
   { label: "Place", cell: (r) => <PlaceName id={r.place_id}>{r.place_name ?? "Unnamed place"}</PlaceName> },
   { label: "State", cell: (r) => <Chip tone={TONE[r.status]}>{humanizeCode(r.status)}</Chip> },
   { label: "Person", cell: (r) => r.name },
-  { label: "Asks to be", cell: (r) => `${humanizeCode(r.role)}${r.status === "waiting" && r.place_has_owner ? ", becomes editor" : ""}` },
+  { label: "Asks to be", cell: (r) => `${humanizeCode(r.role)}${r.status === "waiting" && r.place_has_owner ? ", asks the owner" : ""}` },
   {
     label: "WhatsApp",
     // An older request typed without its country has a number and no link.

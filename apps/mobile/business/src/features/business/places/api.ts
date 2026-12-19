@@ -130,7 +130,8 @@ export async function getPaidAdd(rowId: string, cancel = false): Promise<{ statu
   return { status: r.status, placeId: r.place?.id ?? null, building: r.place?.building === true };
 }
 
-export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
+/** `asked` (MESITA-7447): the place has an owner, who was asked to let them in. */
+export type ClaimOutcome = "asked" | "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
 
 export async function requestVerification(input: {
   placeId: string;
@@ -157,15 +158,16 @@ export async function requestVerification(input: {
 }
 
 /** A call to the listing's phone says a 6-digit code; `test`: calls are off and the code is 123456. */
-export async function callPlaceCode(placeId: string, flowId?: string | null): Promise<{ outcome: "calling" | "already_owner"; test: boolean }> {
+export async function callPlaceCode(placeId: string, flowId?: string | null, join = false): Promise<{ outcome: "calling" | "already_owner" | "asked"; test: boolean }> {
   const r = await callBusiness(
     "business-place-code-call",
-    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}) },
-    z.object({ outcome: z.enum(["calling", "already_owner"]), test: z.boolean().nullish().catch(null) }),
+    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}), ...(join ? { join } : {}) },
+    z.object({ outcome: z.enum(["calling", "already_owner", "asked"]), test: z.boolean().nullish().catch(null) }),
   );
   return { outcome: r.outcome, test: r.test === true };
 }
 
-export async function checkPlaceCode(placeId: string, code: string): Promise<void> {
-  await callBusiness("business-place-code-check", { place_id: placeId, code }, z.object({ outcome: z.literal("verified") }));
+export async function checkPlaceCode(placeId: string, code: string): Promise<"verified" | "asked"> {
+  const r = await callBusiness("business-place-code-check", { place_id: placeId, code }, z.object({ outcome: z.enum(["verified", "asked"]) }));
+  return r.outcome;
 }

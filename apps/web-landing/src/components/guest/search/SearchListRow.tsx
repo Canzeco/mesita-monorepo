@@ -27,8 +27,10 @@ export function searchFactLine(place: Place): string | null {
 // vertical space. do them horizontal. image at the left"; the square of
 // MESITA-7397 is gone). Every card has the same rows, whatever the place
 // knows about itself:
-// - at the left the photo, 120px wide (164px from lg), the card's height,
-//   rounded, with nothing on it;
+// - at the left the photo, 132px wide (192px from lg), the card's height,
+//   running to the card's left, top and bottom edges, with nothing on it
+//   (MESITA-7450, Pato 2026-12-18: "see how to make image bigger … while
+//   keeping left image right contents");
 // - the name, `kind · area`, then Open or Closed with its hour and the price,
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
@@ -44,11 +46,13 @@ export function searchFactLine(place: Place): string | null {
 // an ink ring.
 
 /** The card, a row. SearchListPanel's loading card reads these too. */
-export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[var(--tile-line,#ebebeb)] p-3 lg:min-h-[216px] lg:gap-4 lg:p-4";
-/** The photo, at the left: 120px wide (164px from lg), the card's height. */
-export const PHOTO = "w-[104px] shrink-0 self-stretch rounded-[12px] lg:w-[148px]";
-/** At the photo's right: the lines, the numbers, the buttons. */
-export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2";
+export const CARD = "bg-card relative flex overflow-hidden rounded-[20px] border border-[var(--tile-line,#ebebeb)] lg:min-h-[216px]";
+/** The photo, at the left: 132px wide (192px from lg), the card's height,
+ *  to the card's edge (the card clips it to its corners). */
+export const PHOTO = "w-[132px] shrink-0 self-stretch rounded-none lg:w-[192px]";
+/** At the photo's right: the lines, the numbers, the buttons, in the
+ *  card's padding (the photo has none). */
+export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 lg:p-4";
 /** The buttons, above the card's link. Discounts is the wider one, so
  *  "Discounts +20%" fits. From lg they keep their icons (Pato, MESITA-7440);
  *  below lg the card is too narrow and they are words only. */
@@ -126,7 +130,7 @@ export function SearchListRow({
     >
       <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
         {photo ? (
-          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 148px, 104px" className="object-cover object-[center_30%]" />
+          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 192px, 132px" className="object-cover object-[center_30%]" />
         ) : (
           <span
             className={cn(

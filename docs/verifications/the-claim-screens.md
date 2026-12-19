@@ -35,15 +35,16 @@ The form drops to the hand check by itself, with one grey line above the fields,
 
 ## A place someone else owns
 
-`business-place-find` sets `claimed_by` when another person holds the live owner seat: their Google email masked to its first letter and domain, `p•••@canzeco.com` (`maskEmail` in `_shared/business/place-verification.ts`). The search row then reads "Run on Mesita by <masked email>" and its action says Claimed instead of Claim. In the claim form the panel reads "Someone else runs this place. This place is run on Mesita by <masked email>. If that isn't you or your team, tell us and a person at Mesita checks." Its one button, **Report to Mesita**, opens the hand check with the note filled in: "Someone else claimed this place on Mesita, but I run it. Please check." No call is offered, now or later.
+`business-place-find` sets `claimed_by` when another person holds the live owner seat: their Google email masked to its first letter and domain, `p•••@canzeco.com` (`maskEmail` in `_shared/business/place-verification.ts`). The search row then reads "Run on Mesita by <masked email>" and its action says Claimed instead of Claim. In the claim form the panel reads "Someone else runs this place. This place is run on Mesita by <masked email>. If you work here, ask to join: we call the place with a code, then its owner decides. If that isn't your team, tell us." **Ask to join** (when the listing has a phone) makes the call; the right code ends on "You asked to join", which names the organization and says the owner has 30 days. **Report to Mesita** opens the hand check with the note filled in: "Someone else claimed this place on Mesita, but I run it. Please check." A request already waiting opens on that last panel; one declined or unanswered says so on the first ([Asking to join](../managers/joining-and-handing-over.md#asking-to-join)).
 
 A place claimed while the form was open behaves the same: `business-place-code-call` answers 409 `claimed` and the form switches to that panel.
 
-The hand check itself never says whether someone else runs a place, and an approval on an owned place makes the reporter an editor, not the owner. To give such a place to someone else, staff revoke the current owner first ([Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat)).
+The hand check itself never says whether someone else runs a place, and an approval on an owned place asks the owner to let the reporter in. To give such a place to someone else, staff revoke the current owner first ([Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat)).
 
 ## Refusals the form shows
 
 - `too_many_requests`: "You can send three requests a day. Try again tomorrow."
 - `too_many_calls`: as above.
 - `claimed`: "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita."
+- `join_declined`, `join_limit`: "The owner declined your request. You can ask again 30 days after that." and "This place has too many requests this month. Ask Mesita to check."
 - `invalid_contact`, a wrong code, an ended code: the server's own sentence ([The call](the-call.md), [The hand check](the-hand-check.md)).

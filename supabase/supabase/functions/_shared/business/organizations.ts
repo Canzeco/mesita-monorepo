@@ -5,8 +5,8 @@
 // organization itself, and nothing about any place. It holds no money either.
 //
 // The team is the live seats on the organization's places, read here as one
-// row per person. Every write is one of two SQL functions (organization_save,
-// organization_member_set); a place that changes hands leaves by a trigger.
+// row per person. Every write is one SQL function; a place that changes hands
+// by itself leaves by a trigger.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -14,9 +14,18 @@ import { checkSuperAdmin } from "../core/auth-super-admin.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { memberEmails } from "./member-emails.ts";
 import { INVITE_DAYS } from "./place-invites.ts";
+import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isLiveManager, MANAGER_COLUMNS, type ManagerRow, type SeatRole, shapeOwners } from "./place-access.ts";
 
-export type OrganizationRow = { id: string; name: string; owner_id: string };
+export type OrganizationRow = {
+  id: string;
+  name: string;
+  owner_id: string;
+  logo_url: string | null;
+  handover_to: string | null;
+  handover_at: string | null;
+};
+const ORGANIZATION_COLUMNS = "id, name, owner_id, logo_url, handover_to, handover_at";
 type PlaceCard = { place_id: string; name: string | null; photo: string | null };
 type Seat = { consumer_id: string; place_id: string; role: SeatRole };
 type Person = { consumer_id: string; name: string | null; email: string | null };
@@ -40,7 +49,7 @@ function must<T>(what: string, r: { data: T | null; error: { message: string } |
 }
 
 export async function readOrganization(admin: SupabaseClient, id: string): Promise<OrganizationRow | null> {
-  return must("organizations", await admin.from("organizations").select("id, name, owner_id").eq("id", id).maybeSingle()) as OrganizationRow | null;
+  return must("organizations", await admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("id", id).maybeSingle()) as OrganizationRow | null;
 }
 
 export async function organizationPlaceIds(admin: SupabaseClient, id: string): Promise<string[]> {
@@ -118,14 +127,51 @@ export async function openInvites(admin: SupabaseClient, placeIds: string[]): Pr
   return [...out.values()];
 }
 
+/** A handover offer, and a request to join, both end after this long. */
+const ASK_DAYS = 30;
+const sinceAsk = () => new Date(Date.now() - ASK_DAYS * 86_400_000).toISOString();
+
+export type JoinRequest = { id: string; email: string | null; method: "phone_code" | "review"; place_id: string; place: string | null; created_at: string };
+
+/** Who asks to join, over the organization's places, oldest first. */
+async function joinRequests(admin: SupabaseClient, placeIds: string[]): Promise<Omit<JoinRequest, "place">[]> {
+  if (placeIds.length === 0) return [];
+  const rows = must("place_join_requests", await admin.from("place_join_requests").select("id, consumer_id, method, place_id, created_at")
+    .in("place_id", placeIds).eq("status", "waiting").gt("created_at", sinceAsk())
+    .order("created_at", { ascending: true })) as { id: string; consumer_id: string; method: "phone_code" | "review"; place_id: string; created_at: string }[];
+  const emails = await memberEmails(admin, rows.map((r) => r.consumer_id));
+  return rows.map(({ consumer_id, ...r }) => ({ ...r, email: emails.get(consumer_id) ?? null }));
+}
+
+/** The places that sell credit today: what a handover pauses. */
+async function sellingPlaces(admin: SupabaseClient, placeIds: string[]): Promise<Set<string>> {
+  if (placeIds.length === 0) return new Set();
+  const rows = must("loyalty_cards_contracts", await admin.from("loyalty_cards_contracts").select("place_id").in("place_id", placeIds).is("ended_at", null));
+  return new Set((rows as { place_id: string }[]).map((r) => r.place_id));
+}
+
+/** What a place being taken out still owes its guests. */
+async function closingPlaces(admin: SupabaseClient, organizationId: string, livemode: boolean) {
+  const rows = must("organization_places", await admin.from("organization_places").select("place_id, closing_at").eq("organization_id", organizationId)
+    .not("closing_at", "is", null)) as { place_id: string; closing_at: string }[];
+  const states = await Promise.all(rows.map((r) => admin.rpc("commerce_account_state", { p_place_id: r.place_id, p_livemode: livemode })));
+  return new Map(rows.map((r, i) => {
+    const s = must("commerce_account_state", states[i]) as { status?: string; owed_cents?: number; currency?: string } | null;
+    return [r.place_id, { since: r.closing_at, owed_cents: s?.status && s.status !== "settled" ? Number(s.owed_cents ?? 0) : 0, currency: s?.currency ?? null }];
+  }));
+}
+
 /** The Organization page. */
 export async function organizationPage(admin: SupabaseClient, organization: OrganizationRow, placeIds: string[], me: string, manages: boolean) {
   const seats = await liveSeats(admin, placeIds);
   // An organization with no place yet still has its owner.
   const known = await people(admin, seats);
-  const [places, invites, owner] = await Promise.all([
+  const [cards, invites, asked, selling, closing, owner] = await Promise.all([
     placeCards(admin, placeIds),
     manages ? openInvites(admin, placeIds) : [],
+    manages ? joinRequests(admin, placeIds) : [],
+    manages ? sellingPlaces(admin, placeIds) : new Set<string>(),
+    closingPlaces(admin, organization.id, paymentsLivemode()),
     known.has(organization.owner_id) ? null : memberEmails(admin, [organization.owner_id]),
   ]);
   const members = teamFrom(seats, placeIds.length, known, me);
@@ -135,7 +181,17 @@ export async function organizationPage(admin: SupabaseClient, organization: Orga
       role: "owner", places: 0, everywhere: true, me: organization.owner_id === me,
     });
   }
-  return { places, members, invites: invites.map(({ ids: _ids, ...i }) => i) };
+  const to = organization.handover_to;
+  const offered = to && organization.handover_at && organization.handover_at > sinceAsk() && (manages || to === me)
+    ? { consumer_id: to, offered_at: organization.handover_at, to_me: to === me }
+    : null;
+  return {
+    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null })),
+    members,
+    invites: invites.map(({ ids: _ids, ...i }) => i),
+    requests: asked.map((r): JoinRequest => ({ ...r, place: cards.find((p) => p.place_id === r.place_id)?.name ?? null })),
+    handover: offered,
+  };
 }
 
 /** What the naming step asks about: the caller's own places in no
@@ -144,7 +200,7 @@ export async function organizationPage(admin: SupabaseClient, organization: Orga
 export async function organizationSetup(admin: SupabaseClient, userId: string) {
   const [ownSeats, ownOrganizations] = await Promise.all([
     admin.from("place_members").select("place_id").eq("consumer_id", userId).eq("role", "owner").is("revoked_at", null),
-    admin.from("organizations").select("id, name, owner_id").eq("owner_id", userId).order("created_at"),
+    admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("owner_id", userId).order("created_at"),
   ]);
   const owned = (must("place_members", ownSeats) as { place_id: string }[]).map((r) => r.place_id);
   const organizations = must("organizations", ownOrganizations) as OrganizationRow[];
@@ -173,10 +229,10 @@ export async function organizationSetup(admin: SupabaseClient, userId: string) {
  *  that hold a place they can open; and which one each place is in. */
 export async function listOrganizations(admin: SupabaseClient, userId: string, placeIds: string[]) {
   const [own, held] = await Promise.all([
-    admin.from("organizations").select("id, name, owner_id").eq("owner_id", userId).order("created_at"),
+    admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("owner_id", userId).order("created_at"),
     placeIds.length === 0
       ? Promise.resolve({ data: [], error: null })
-      : admin.from("organization_places").select("place_id, organizations!inner(id, name, owner_id)").in("place_id", placeIds),
+      : admin.from("organization_places").select(`place_id, organizations!inner(${ORGANIZATION_COLUMNS})`).in("place_id", placeIds),
   ]);
   const byPlace = new Map<string, string>();
   const found = new Map((must("organizations", own) as OrganizationRow[]).map((o) => [o.id, o]));
@@ -185,7 +241,14 @@ export async function listOrganizations(admin: SupabaseClient, userId: string, p
     if (!found.has(row.organizations.id)) found.set(row.organizations.id, row.organizations);
   }
   return {
-    organizations: [...found.values()].map((o) => ({ id: o.id, name: o.name, owner: o.owner_id === userId })),
+    organizations: [...found.values()].map((o) => ({
+      id: o.id,
+      name: o.name,
+      owner: o.owner_id === userId,
+      logo_url: o.logo_url,
+      /** MESITA-7447: its owner offered it to the caller, who has not answered. */
+      offered: o.handover_to === userId && o.handover_at !== null && o.handover_at > sinceAsk(),
+    })),
     byPlace,
   };
 }

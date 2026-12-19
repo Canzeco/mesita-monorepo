@@ -31,10 +31,14 @@ export type MyPlace = {
   onboarded: boolean;
   /** MESITA-7443: the organization that holds it; null in none. */
   organization_id: string | null;
+  /** MESITA-7447: they asked its owner to let them in. */
+  join?: JoinAsk | null;
 };
 
+export type JoinAsk = { status: "waiting" | "declined" | "expired"; organization: string | null; asked_at: string };
+
 /** An organization the caller owns, or one that holds a place they can open. */
-export type MyOrganization = { id: string; name: string; owner: boolean };
+export type MyOrganization = { id: string; name: string; owner: boolean; logo_url?: string | null; /** Its owner offered it to the caller. */ offered?: boolean };
 
 type Identity = {
   email: string | null;

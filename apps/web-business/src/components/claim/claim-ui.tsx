@@ -8,6 +8,8 @@ export const ERROR_KEY: Record<string, string> = {
   too_many_requests: "claim.tooManyRequests",
   too_many_calls: "claim.tooManyCalls",
   claimed: "claim.claimed",
+  join_declined: "claim.joinDeclined",
+  join_limit: "claim.joinLimit",
 };
 
 export const PRIMARY =

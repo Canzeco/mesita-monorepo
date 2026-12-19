@@ -49,6 +49,7 @@
   "teamError_changed": "Los lugares cambiaron. Recarga e intenta de nuevo.",
   "teamError_already_member": "Esa persona ya está en el equipo.",
   "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
+  "teamError_not_member": "Esa persona ya no está en el equipo.",
   "label": {
     "reservations": "Reservations",
     "tableRequests": "Table requests",

@@ -1,5 +1,9 @@
 // MESITA-1892 — the organization layer does not come back to this app.
 //
+// MESITA-7447 (Pato, 2026-12-18) brought back a lighter one: a name over some
+// places, with no money. Only its one table may name it, and these files; the
+// place is still the tenant everywhere else.
+//
 // The layer LIVED in web-business, which carried the long version of this
 // guard (with the /orgs redirect table carved out) until MESITA-2089 deleted
 // that app. This app only ever READ the layer, so the rule here is simply:
@@ -21,6 +25,8 @@ import { join } from "node:path";
 
 const SRC = join(process.cwd(), "src");
 const SELF = "no-organization-layer.test.ts";
+
+const MAY_NAME_ONE = ["app/(app)/organizations/", "app/(app)/page-faqs.tsx", "components/Sidebar.tsx", "lib/business-url.ts"];
 
 const FORBIDDEN = [
   "organizations",
@@ -60,6 +66,7 @@ describe("the organization layer is gone from this app", () => {
     for (const path of walk(SRC)) {
       if (path.endsWith(SELF)) continue;
       const rel = path.slice(SRC.length + 1);
+      if (MAY_NAME_ONE.some((p) => rel.startsWith(p))) continue;
       codeOnly(readFileSync(path, "utf8")).split("\n").forEach((line, i) => {
         if (isNegativeAssertion(line)) return;
         for (const token of FORBIDDEN) {
@@ -73,7 +80,7 @@ describe("the organization layer is gone from this app", () => {
       offenders,
       `The organization layer was removed by MESITA-1892. These still carry it:\n  ${
         offenders.join("\n  ")
-      }\n\nThe place is the tenant. A balance, a payment account and a partnership all belong\nto a place; there is nothing above it.`,
+      }\n\nThe place is the tenant. A balance, a payment account and a partnership all belong\nto a place; nothing above it holds any.`,
     ).toEqual([]);
   });
 

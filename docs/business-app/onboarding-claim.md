@@ -13,7 +13,7 @@ The screen shows the onboarding strip at step 3, the place's photo, name and add
 - **Get a call at the place** (the listing has a phone and nobody else runs the place): "We'll call +52 ••• and say a 6-digit code. Be at the place to answer, then type the code here." Button **Call the place**, and a link "Can't answer that phone?" to the hand check.
 - **Answer and type the code**: six boxes, Confirm, and a 30-second wait before calling again. The code works for 10 minutes and allows five wrong tries.
 - **Mesita checks by hand** (always offered; the only way when the place cannot be called): your name, your role at the place, your WhatsApp number, an optional note, **Send to Mesita**, and "Get a call at the place instead" when a call is possible. A listing with no phone opens straight here. So does a call the server answers `no_phone` or `call_failed`: the form opens by itself with one line saying why ("This place has no phone we can call…" or "We couldn't call this place…"). After `call_failed` the call link stays, since the next try may ring.
-- **Someone else runs this place** (another person holds the owner seat): "This place is run on Mesita by" their masked email, and **Report to Mesita**, which opens the hand check with the note filled in.
+- **Someone else runs this place** (another person holds the owner seat): "This place is run on Mesita by" their masked email, **Ask to join**, the same call, after which its owner decides ([Asking to join](../managers/joining-and-handing-over.md#asking-to-join)), and **Report to Mesita**, which opens the hand check with the note filled in.
 
 ## Edge Functions
 
@@ -29,7 +29,7 @@ The `claim_calls_live` flag decides whether the call is real. **Off:** Call the 
 
 ## Outcomes
 
-- **Verified**: "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Two buttons: **Open the profile** and **Start selling** (`/places/<id>/payments`, which shows a place that is not yet onboarded its steps). The first approved claim takes the owner seat; a later one joins as an editor.
+- **Verified**: "This place is yours on Mesita. Next, look over its profile, then set up how guests prepay at your place." Two buttons: **Open the profile** and **Start selling** (`/places/<id>/payments`, which shows a place that is not yet onboarded its steps). The first approved claim takes the owner seat; a later one asks that owner ("You asked to join").
 - **Waiting on Mesita**: "Mesita is checking your claim". A person at Mesita reviews it and writes on WhatsApp, usually within a day; the owner needs to do nothing else. The claim waits on Places with View, and the owner can look for another place meanwhile. Nothing notifies the owner when Mesita decides: the WhatsApp note is written by hand.
 - **Rejected or expired**: seen only as a row on Places, with Claim again.
 

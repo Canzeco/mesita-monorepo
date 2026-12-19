@@ -36,12 +36,28 @@ function readPeople(raw: unknown): Confirmed[] | null {
   return new Set(out.map((p) => p.consumer_id)).size === out.length ? out : null;
 }
 
+/** Its owner deletes one that holds no place. */
+async function deleteOrganization({ admin, user }: { admin: SupabaseClient; user: AuthedUser }, id: unknown): Promise<Response> {
+  if (!isUuid(id)) return json({ ok: false, error: "organization_id must be a uuid" }, 400);
+  const { data, error } = await admin.rpc("organization_delete", { p_organization_id: id, p_owner: user.id });
+  if (error) return failWithRequestId(FN, "Nothing was deleted. Try again.", error, { step: "delete" });
+  const outcome = readOutcome(data);
+  if (!outcome.ok) {
+    return outcome.code === "has_places"
+      ? json({ ok: false, code: "has_places", error: "Take its places out first" }, 409)
+      : json({ ok: false, code: "not_found", error: REFUSED.not_found.error }, 404);
+  }
+  await recordOrganizationChange(admin, { source: FN, action: "organization_delete", actorId: user.id, organizationId: id, target: {} });
+  return json({ ok: true });
+}
+
 export async function saveOrganization(
   { admin, user }: { admin: SupabaseClient; user: AuthedUser },
   body: Record<string, unknown>,
 ): Promise<Response> {
   const id = body.organization_id ?? null;
   if (id !== null && !isUuid(id)) return json({ ok: false, error: "organization_id must be a uuid" }, 400);
+  if (body.delete === true) return await deleteOrganization({ admin, user }, id);
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!name || name.length > 80) return json({ ok: false, code: "bad_name", error: REFUSED.bad_name.error }, 400);
   const placeIds = body.place_ids ?? [];

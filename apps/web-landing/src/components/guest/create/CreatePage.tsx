@@ -46,6 +46,8 @@ const DEEP_REST_MS = 1000;
 // that"; "order and mention visible to everyone").
 const STEPS = ["name", "build", "find"] as const;
 const WINE = "#940543";
+// The guest web's pink, with ink on it (the Add button, MESITA-7450).
+const PINK = "#ff5c97";
 
 export function CreatePage() {
   const t = useT();
@@ -149,35 +151,38 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-[calc(100dvh-4rem)] md:justify-center"
+      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-white lg:min-h-[calc(100dvh-4rem)] md:justify-center"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
           for this. responsive too"): Create looks like Consumers, Businesses
           and Referrals. A street of small restaurants, cafés and bars at
-          dusk (a generated picture) fills the window and falls to black at
-          the foot, where the words and the field sit in white. */}
+          dusk (a generated picture) fills the window UNDER A WHITE VEIL
+          (MESITA-7450, Pato 2026-12-18: "clearer and more minimalistic,
+          maybe a lighter background … more white/transparent on top"):
+          nearly solid white at the top, clearing toward the foot, where the
+          street shows. The words are ink, not white. */}
       <Image
         src="/guest/create.webp"
         alt=""
         fill
         priority
         sizes="100vw"
-        className="-z-20 object-cover object-[22%_50%] md:object-[50%_40%]"
+        className="-z-20 object-cover object-[22%_80%] md:object-[50%_85%]"
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(10,10,20,0.35),rgba(10,10,20,0.6)_38%,rgba(10,10,20,0.6)_68%,rgba(10,10,20,0.4))] md:bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.72),rgba(0,0,0,0.42)_70%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.97),rgba(255,255,255,0.93)_55%,rgba(255,255,255,0.6)_80%,rgba(255,255,255,0.15))]"
       />
       {/* The phone's Mesita header, as on Discover (MESITA-6847, Pato
           2026-12-13: "same for create"), laid over the photo's top. */}
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* From md one rhythm (MESITA-6943, Pato: "this spacing doesn't look
           great"): pill → title 32px, title → steps 28px, steps → field 36px. */}
-      {/* White lives here, not on <main>: .guest-web sets ink on its own
-          element and wins there (MESITA-6838). From md the words, the steps
+      {/* Ink on the veil (MESITA-7450; the words were white on the dark
+          photo, MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-white md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
+      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-[#191116] md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
         {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
             centred above the title from md. */}
         <div className="flex w-full justify-center">
@@ -197,12 +202,12 @@ export function CreatePage() {
               <li key={k} className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-extrabold md:size-7 md:text-sm"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#fde6ef] text-[13px] font-extrabold md:size-7 md:text-sm"
                   style={{ color: WINE }}
                 >
                   {i + 1}
                 </span>
-                <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-lg lg:text-xl">
+                <span className="text-[17px] leading-6 font-medium tracking-[-0.01em] text-[#3a3238] md:text-lg lg:text-xl">
                   {t(`guest.create.steps.${k}`)}
                 </span>
               </li>
@@ -211,7 +216,7 @@ export function CreatePage() {
           {/* One white pill at every width (MESITA-6941): the field and Add
               no longer stack on a phone. */}
           <form
-            className="mt-1.5 flex w-full items-center gap-2 rounded-full bg-white p-1.5 pl-5 text-[#141414] shadow-[0_10px_30px_rgba(0,0,0,0.35)] md:mt-2 md:p-2 md:pl-6"
+            className="mt-1.5 flex w-full items-center gap-2 rounded-full border border-black/10 bg-white p-1.5 pl-5 text-[#141414] shadow-[0_1px_2px_rgb(0_0_0/0.06)] md:mt-2 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
@@ -239,8 +244,8 @@ export function CreatePage() {
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 md:h-14 md:text-lg"
-              style={{ background: WINE }}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-[#191116] transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 md:h-14 md:text-lg"
+              style={{ background: PINK }}
             >
               <Sparkles className="h-4 w-4 md:h-5 md:w-5" strokeWidth={2.2} aria-hidden />
               {t("guest.create.go")}
@@ -248,7 +253,7 @@ export function CreatePage() {
           </form>
           {showList ? (
             <div
-              className="w-full overflow-hidden rounded-[20px] bg-white text-left text-[#141414] shadow-[0_8px_30px_rgba(0,0,0,0.3)]"
+              className="w-full overflow-hidden rounded-[20px] border border-black/10 bg-white text-left text-[#141414] shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
               data-create-results
             >
               {busy && rows.length === 0 ? (

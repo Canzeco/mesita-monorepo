@@ -18,3 +18,8 @@ type BusinessPlaceView = "profile" | "reviews" | "preview" | "premier" | "settin
 export function businessPlaceHref(placeId: string, view: BusinessPlaceView): string {
   return `${businessBaseUrl()}/places/${encodeURIComponent(placeId)}/${view}`;
 }
+
+/** An organization's page (MESITA-7447), where staff change it. */
+export function businessOrganizationHref(id: string): string {
+  return `${businessBaseUrl()}/organizations/${encodeURIComponent(id)}`;
+}

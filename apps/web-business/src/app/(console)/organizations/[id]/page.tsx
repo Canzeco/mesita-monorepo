@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { LoadFailed, PageHeader } from "@/components/shell/Page";
+import { DeleteOrganization } from "@/components/organization/DeleteOrganization";
+import { HandoverCard } from "@/components/organization/HandoverCard";
+import { JoinRequestsCard } from "@/components/organization/JoinRequestsCard";
 import { OrganizationNameCard } from "@/components/organization/OrganizationNameCard";
 import { OrganizationPlacesCard } from "@/components/organization/OrganizationPlacesCard";
 import { TeamCard } from "@/components/team/TeamCard";
@@ -30,14 +33,34 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
       </>
     );
   }
-  const { organization, role, places } = r.data;
+  const { organization, role, places, members, requests = [], handover = null } = r.data;
+  const manages = role === "owner" || role === "superadmin";
+  const offeredTo = handover ? members.find((m) => m.consumer_id === handover.consumer_id) : undefined;
   return (
     <>
       <PageHeader title={t("organization.label.organization")} sub={t("organization.sub")} />
       <div className="flex w-full flex-col gap-4 sm:gap-6">
-        <OrganizationNameCard id={organization.id} name={organization.name} canEdit={role === "owner" || role === "superadmin"} />
-        <TeamCard key={organization.id} organizationId={organization.id} canInvite={places.length > 0} />
-        <OrganizationPlacesCard places={places} canAdd={role === "owner"} />
+        {handover ? (
+          <HandoverCard
+            organizationId={organization.id}
+            name={organization.name}
+            to={offeredTo?.name ?? offeredTo?.email ?? t("general.label.unnamed")}
+            toMe={handover.to_me}
+            // Only the owner calls it back; the server refuses staff.
+            canCancel={members.some((m) => m.me && m.role === "owner")}
+            selling={places.filter((p) => p.sells).length}
+          />
+        ) : null}
+        <OrganizationNameCard id={organization.id} name={organization.name} logo={organization.logo_url ?? null} canEdit={manages} />
+        {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} requests={requests} /> : null}
+        <TeamCard
+          key={`${organization.id}:${requests.length}:${handover?.offered_at ?? ""}`}
+          organizationId={organization.id}
+          canInvite={places.length > 0}
+          selling={places.filter((p) => p.sells).length}
+        />
+        <OrganizationPlacesCard organizationId={organization.id} places={places} canAdd={role === "owner"} canRemove={manages} />
+        {places.length === 0 && members.some((m) => m.me && m.role === "owner") ? <DeleteOrganization id={organization.id} name={organization.name} /> : null}
       </div>
     </>
   );

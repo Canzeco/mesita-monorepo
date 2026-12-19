@@ -17,6 +17,7 @@ import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { COMMERCES_PARENT } from "@/app/(app)/commerces/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
+import { ORGANIZATIONS_PARENT } from "@/app/(app)/organizations/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
 import { REFUNDS_PARENT } from "@/app/(app)/refunds/nav";
@@ -64,6 +65,7 @@ export const OBJECTS_NAV: NavItem[] = [
   { href: "/admin-config", label: "Admins", Icon: ShieldCheckIcon },
   CONSUMERS_PARENT,
   MANAGERS_PARENT,
+  ORGANIZATIONS_PARENT,
   SINGLE_PLACE_PARENT,
   COMMERCES_PARENT,
   MULTIPLE_PLACES_PARENT,
