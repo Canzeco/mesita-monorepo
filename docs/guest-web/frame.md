@@ -17,7 +17,7 @@ Items are 40px pills, 15px, white at 80%; a hover lays a faint white pill.
 
 The page you are on is white and semibold on a faint white pill (`bg-white/15`) (`use-lit-tab.ts`, reading `routes.ts`); a place and its pages light Discover. Terms and Privacy are on the photo pages, not in the menu.
 
-**Referrals on Add** (hidden while Referrals is closed): one slim glass pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens `/add`.
+**Referrals on Add** (hidden while Referrals is closed): one slim white pill at the top of Add's photo (`create/ReferralsCard.tsx`): a wine gift, "Know restaurants not on Mesita?", "Earn 50%" and, from `md`, a chevron (on a phone the words are 13px so the line fits). On a phone it sits at the photo's top under the Mesita header, the title and field at the foot; from `md` it is centred above the title. It links `/referrals`. Discover asks too, from `md`: the places column ends with "Your place isn't on Mesita? Add it", which opens `/add`.
 
 A page that fills the window (Discover, also behind a pasted place) takes the window's height less the top bar from `lg` (`WIDE_PAGE_H` in `components/guest/chrome.ts`, `lg:h-[calc(100dvh-4rem)]`) and the height less the bottom bar below it; the photo pages and Add are at least that tall.
 

@@ -17,7 +17,7 @@ Over the map's top float:
 
 **The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, about 190px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), with the same rows:
 
-- **the photo** at the left, 104px wide (148px from `lg`) and the card's height, rounded, with nothing on it (a place with no photo shows its family emoji or initials);
+- **the photo** at the left, 132px wide (192px from `lg`), the card's height, to its edge (MESITA-7450), bare (a place with no photo shows its family emoji or initials);
 - at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
 - three equal gray boxes, 13px (Pato, MESITA-7410): Google's reviews, Instagram's and Facebook's followers, each a centred logo and number. A number we don't have is a dash beside a grey logo;
 - the two buttons, 40px tall, 8px apart, Discounts naming its bonus ("Discounts +20%"), equal halves (MESITA-7442). From `lg` each keeps its icon (Pato, MESITA-7440); below `lg`, words only.
