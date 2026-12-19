@@ -1,12 +1,12 @@
 # The frame: menus, bands and modals
 
-Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a wine top bar and the page under it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Reserve, Discounts, Like, and the one that waits for a place just paid for. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
+Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by `src/app/(guest)/layout.tsx`. On a wide window (`lg`, 1024px up) the frame is a white top bar and the page under it; on anything narrower, a tablet included, it is the page and a bottom bar (Pato, 2026-12-15, MESITA-7103: "if the screen is narrow, bottom menu"). The pages' own layouts and the place modal change at `md` (768px). The frame also mounts the modals any page can open: Reserve, Discounts, Like, and the one that waits for a place just paid for. Narrow or wide is decided by CSS breakpoints alone, never by a script, so the server's first paint already has the right frame.
 
 ## From `lg`: the top bar
 
-`components/guest/shell/TopBar.tsx` draws a wine `#940543` 64px band across the window's top, sticky, with white words (Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; wine and centred, MESITA-7435). There is no side menu. It is the same on every guest route, `/business-portal` included: Mesita at the left, then the phone bar's five items (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows:
+`components/guest/shell/TopBar.tsx` draws a white 64px band across the window's top, sticky, a hairline under it, with grey words, the lit one wine on a pale pink pill (Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same on every guest route, `/business-portal` included: Mesita at the left, then the phone bar's five items (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows:
 
-- **Mesita**, the white M (`mark-white.svg`) and the word in white: a link to `/discover`;
+- **Mesita**, the M and the word in wine `#940543`: a link to `/discover`;
 - **Discover** (a compass), a link to `/discover`;
 - **Add** (a plus in a circle), a link to `/add`;
 - **Referrals** (a gift), hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals));
@@ -27,7 +27,7 @@ One column that copies the phone app. From `md` to `lg` the pages keep their tab
 
 ## Wine bands
 
-The top bar, the phone's Mesita header, the two app pages' phone headers and the bottom bar are all wine `#940543` with white words, each set by its own classes beside `.guest-web` (there is no shared band class). The browser's `theme-color` is white (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their white themselves.
+The phone's Mesita header, the two app pages' phone headers and the bottom bar are all wine `#940543` with white words (the wide top bar is white), each set by its own classes beside `.guest-web` (there is no shared band class). The browser's `theme-color` is white (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their colour themselves.
 
 ## The modals' look
 

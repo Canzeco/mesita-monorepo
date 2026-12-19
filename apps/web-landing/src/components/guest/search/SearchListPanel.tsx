@@ -32,7 +32,7 @@ function AddYours() {
       className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[#ebebeb] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
       data-search-add-yours
     >
-      <span className="bg-foreground text-paper flex size-9 shrink-0 items-center justify-center rounded-full">
+      <span className="flex size-9 bg-[#940543] text-white shrink-0 items-center justify-center rounded-full">
         <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

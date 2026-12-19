@@ -441,7 +441,7 @@ export function CityChips({
             pill,
             "px-4",
             open
-              ? "bg-[#141414] text-white"
+              ? "bg-[#940543] text-white"
               : "bg-card text-foreground hover:bg-soft",
           )}
           data-cities-menu-button
@@ -473,7 +473,7 @@ export function CityChips({
                   pill,
                   "pr-4 pl-1.5",
                   on
-                    ? "bg-[#141414] text-white"
+                    ? "bg-[#940543] text-white"
                     : "bg-card text-foreground hover:bg-soft",
                 )}
               >
@@ -578,7 +578,7 @@ export function CityChips({
                         </span>
                       </span>
                       {on ? (
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#141414] text-white">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#940543] text-white">
                           <Check
                             className="h-3.5 w-3.5"
                             strokeWidth={3}
