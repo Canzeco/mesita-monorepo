@@ -186,7 +186,7 @@ export function ReservationsConfigClient({
               name: "Calls to one place",
               max: cfg.limits.placeCallsPerPlacePerDay,
               ceiling: PLACE_CALLS_MAX,
-              per: "1 day",
+              per: "day",
               enabled: null,
               onMax: (placeCallsPerPlacePerDay: number) => patch({ limits: { ...cfg.limits, placeCallsPerPlacePerDay } }),
             },

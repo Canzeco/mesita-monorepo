@@ -23,14 +23,15 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
-| `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
+| `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | Who Mesita calls and the stop, the tries, the limits |
 | `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
 | `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and the feature flags |
 | `/logs` | none (unlisted since MESITA-7412) | `(app)/logs` | page | The raw activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's views, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
 | `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
-| `/sales` | Sales (Activity) | `(app)/sales` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
+| `/sales` | Sales (Activity) | `(app)/sales` | page | Every entry in Stripe, Mesita's and each place's, and the way into Stripe |
+| `/trends` | Trends (Analysis) | `(app)/trends` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
 | `/cost` | Cost (Analysis) | `(app)/cost` | page | US dollars per place after Google's free cap, and what a reservation call costs |
 | `/account` | Account (rail foot) | `(app)/account` | page | The signed-in operator and sign-out |
@@ -40,7 +41,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
 | `/money-issues` | — | `next.config.ts` | redirect | to `/issues#money-issues` |
 | `/payouts/refunds`, `/issues?tab=refunds`, `/tickets?tab=refunds` | — | `next.config.ts` | redirect | to `/refunds` |
-| `/tickets?ticket=` | — | `next.config.ts` | redirect | to `/sales?ticket=` |
+| `/tickets?ticket=`, `/sales?ticket=` | — | `next.config.ts` | redirect | to `/tickets?tab=vouchers&ticket=` |
 | `/logs?tab=sales`, `/logs?tab=refunds` | — | `next.config.ts` | redirect | to `/sales` and `/refunds` |
 | `/central` | — | `next.config.ts` | redirect | to `/manage-multiple` |
 | `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |

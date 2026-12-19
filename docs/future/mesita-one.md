@@ -43,7 +43,7 @@ The mechanics are in [Plan: Free or Mesita One](../consumers/plan.md).
 
 ## What is missing
 
-- **A limit of its own.** Today both plans have the same number of reservation requests a month, 10, set on Admin › Settings › Etcetera (`monthlyReservationCap()`). Sold now, Mesita One would give nothing.
+- **A limit of its own.** Today both plans have the same number of reservation requests a month, 10, set on Admin › Settings › Reservations (`monthlyReservationCap()`). Sold now, Mesita One would give nothing.
 - **The two later perks.** Bids is built and off. The connector is an idea.
 - **A check of the store rules.** The plan is paid on Stripe's page, outside the app. Apple and Google have rules for a plan sold inside an app ([What the stores let the phone app sell](../mobile-app/store-rules.md)).
 

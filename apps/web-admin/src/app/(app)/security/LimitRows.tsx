@@ -11,7 +11,7 @@ export type LimitRow = {
   name: string;
   max: number | null;
   ceiling: number;
-  /** "1 hour", "calendar month". */
+  /** "hour", "calendar month". */
   per: string;
   /** Null when the limit has no switch: it always applies. */
   enabled: boolean | null;
@@ -19,8 +19,8 @@ export type LimitRow = {
   onEnabled?: (on: boolean) => void;
 };
 
-/** A limit's window in words; the server names the ones that are not rolling. */
-export const perOf = (l: { window?: string | null; window_seconds: number | null }) => l.window ?? windowLabel(l.window_seconds);
+/** A limit's window in words ("day", "30 days"); the server names the ones that are not rolling. */
+export const perOf = (l: { window?: string | null; window_seconds: number | null }) => l.window ?? windowLabel(l.window_seconds).replace(/^1 /, "");
 
 export function LimitRows({ rows, off }: { rows: readonly LimitRow[]; off: boolean }) {
   return (
@@ -46,11 +46,11 @@ export function LimitRows({ rows, off }: { rows: readonly LimitRow[]; off: boole
             <p role="cell" className="min-w-0 font-semibold break-words">
               {l.name}
             </p>
-            <div role="cell" className="flex flex-wrap items-center gap-2">
+            <div role="cell" className="flex items-center gap-2">
               {l.max == null ? (
                 <Chip tone="warning">Not set up</Chip>
               ) : (
-                <NumberCell ariaLabel={`${l.name}, number`} value={l.max} min={1} max={l.ceiling} onChange={l.onMax} disabled={off} />
+                <NumberCell ariaLabel={`${l.name}, number`} value={l.max} min={1} max={l.ceiling} onChange={l.onMax} disabled={off} className="max-w-32" />
               )}
               <span className="text-muted-foreground whitespace-nowrap">per {l.per}</span>
             </div>

@@ -12,7 +12,7 @@ Calm and dense, light theme. Only the rail inverts: a dark rail in the console's
 
 Every page under `src/app/(app)/` is one template, `ConfigPageLayout` (MESITA-7352): the white band (title, one line, at most one thing in `right`, no eyebrow), an optional `subnav` row directly under it, then one full-width column of `SectionCard`s at one gap (`gap-6`). The kit does not export the container or the band, so a page cannot build its own chrome, width limit or card gap.
 
-1. **A page that saves** keeps each save scope's ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
+1. **A page that saves** passes `save` to the template and registers each part with `usePageSave(name, part)`: one sticky bar at the foot, one dialog for what is dangerous ([how it behaves](../admins/configurations.md#how-every-configuration-page-works)). No card has a Save.
 2. **A page that lists** puts search and filters in the card's top row and the `Table` inside the card. Wide `Table`s are allowed.
 
 Rules for both: page actions live only in the band's `right` slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. A page's sections or tabs are one row of pills in `subnav`, a `JUMP_BAR_CLASS` nav (Discovery's `JumpRow`; tabs are `PageTabs`), never a row inside the body. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is the template plus a `Notice`.
@@ -21,12 +21,10 @@ A config skeleton:
 
 ```tsx
 import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
-import { SaveRow } from "@/components/admin-ui/config";
 
-<ConfigPageLayout title="Models" description="…">
+<ConfigPageLayout save title="Models" description="…">
   <SectionCard icon={<Cpu />} title="…" right={<Chip>…</Chip>}>
     …
-    <SaveRow … loadError={loadError} />
   </SectionCard>
 </ConfigPageLayout>
 ```
@@ -64,9 +62,8 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 - **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
 - **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `PageErrorState`.
 - **dialog:** `ConfirmDialog` for one act, `ReviewDialog` for a row's facts with several decisions. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
-- **FAQs:** the last card. **save:** `SaveBar` (sticky, ink Save; states blocked, dirty, saved, clean).
+- **FAQs:** the last card. **save:** `usePageSave` (a part under the page's one `SaveBar`; the run is `save-run.ts`).
 - **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
-- **config** (imported from `admin-ui/config`): `SaveRow` (the card's footer: a hairline, Save on the left, Saved beside it; `bare` where one Save sits under several cards, Reservations).
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
 - **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).
 
@@ -102,7 +99,7 @@ The kit's tones wear the brand's [status colours](../brand/colour.md#status-colo
 ## States
 
 - Clean: Save disabled. Dirty: enabled. Pending: controls disabled, Save loading.
-- **Load error: Save stays disabled.** `SaveRow` and `SaveBar` honour `loadError`, pinned by `admin-ui/kit.test.tsx`.
+- **Load error: Save stays disabled.** A part whose settings did not load is never written (`admin-ui/save-run.test.ts`).
 - An error is `Notice tone="error"`. An empty list is `EmptyState`.
 - A destructive act goes through `ConfirmDialog`. The database reset is `SectionCard tone="danger"` with `Button tone="danger"`.
 
