@@ -28,7 +28,7 @@ export function MoreMenu({
   lit: boolean;
 }) {
   const t = useT();
-  const { enabled, choice, language } = useLanguage();
+  const { enabled, language } = useLanguage();
   const { open, box, toggle, close } = usePopover(pathname);
   const news = organization?.badge ?? null;
   return (
@@ -57,7 +57,7 @@ export function MoreMenu({
             <Link href={ACCOUNT} onClick={close} className={POPOVER_ROW}>
               <TranslateIcon size={20} aria-hidden />
               <span className="min-w-0 flex-1 truncate">{t("language.title")}</span>
-              <span className="text-muted-foreground shrink-0 text-[0.8125rem]">{choice ? LANGUAGE_NAMES[choice] : `${t("language.browser")}: ${LANGUAGE_NAMES[language]}`}</span>
+              <span className="text-muted-foreground shrink-0 text-[0.8125rem]">{LANGUAGE_NAMES[language]}</span>
             </Link>
           ) : null}
           <a href={CONSUMER_URL} className={POPOVER_ROW}>
