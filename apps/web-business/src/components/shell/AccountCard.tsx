@@ -9,7 +9,7 @@ import { useT } from "@/i18n/useT";
 import { LeavePlace } from "@/components/team/LeavePlace";
 import type { MyOrganization, MyPlace } from "@/lib/api/identity";
 import { initialsOf } from "@/lib/initials";
-import { organizationHref, placeHomeHref } from "@/lib/routes";
+import { CONSUMER_URL, organizationHref, placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
 
@@ -40,9 +40,6 @@ export function AccountCard({ email, children }: { email: string | null; childre
     </SettingsCard>
   );
 }
-
-/** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
-const CONSUMER_URL = "https://mesita.ai";
 
 /** Open Mesita, the guest app (MESITA-6720, named MESITA-6837; Pato: "in that account include the
  *  button to switch to a consumer account"): the same Google account as a
