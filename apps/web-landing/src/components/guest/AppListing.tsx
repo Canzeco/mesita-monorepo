@@ -44,6 +44,14 @@ import { APP_URL, AppQr } from "./AppQr";
 // slogan on it) on the left, the name, the grid and big buttons on the
 // right ("50% contents, and at the right the image", then swapped).
 //
+// DESIGN B (MESITA-7456, Pato 2026-12-18: "fix details. maybe say more on
+// the uvps. and use a more modern design … keep it super simple. but
+// clean", then "Build B" on the canvas), from md only: the photo carries no
+// words; the right half is an eyebrow (the app's name, where it runs), the
+// slogan as the headline, one line under it, each point as a pink icon, its
+// name, one short fact and a fuller line, then the buttons with a small QR
+// beside them. A phone keeps its sheet and its short lines.
+//
 // A store button links its store once its address is set
 // (lib/app-stores.ts); until then it opens the Get the app modal. Web is
 // always business.mesita.ai. While the Business App is later (MESITA-7225)
@@ -112,7 +120,7 @@ const OUT = (
 // small"). Three on a phone (Business) take 15px words and tighter gaps,
 // so "Android" fits at 375px (MESITA-6893).
 const BUTTON =
-  "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#141414] px-2 shadow-[0_2px_8px_rgba(0,0,0,0.18)] text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 [.three_&]:text-[15px] md:[.three_&]:text-lg active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 md:h-[58px] md:text-lg";
+  "flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#191116] px-2 text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 [.three_&]:text-[15px] md:[.three_&]:text-lg active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 md:h-[58px] md:text-lg";
 
 function Store({ href, icon, label }: { href: string | null; icon: ReactNode; label: string }) {
   const inner = (
@@ -161,7 +169,7 @@ export function AppListing({ kind }: { kind: Kind }) {
   const android = t("guest.apps.platform.android");
   return (
     <main
-      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid lg:h-[calc(100dvh-4rem)] md:overflow-y-auto md:grid-cols-2 md:gap-8 md:px-6 md:py-6 lg:gap-12 lg:px-10 xl:gap-16 xl:px-20 xl:py-8"
+      className="guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-white text-[#141414] md:grid lg:h-[calc(100dvh-4rem)] md:overflow-y-auto md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 lg:gap-12 lg:p-9 lg:pr-14 xl:gap-16 xl:pr-[72px]"
       {...{ [consumer ? "data-guest-app" : "data-guest-business"]: true }}
     >
       <AppHeader
@@ -182,48 +190,59 @@ export function AppListing({ kind }: { kind: Kind }) {
         />
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)] md:hidden"
         />
-        <h1 className={`text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:text-[48px] lg:text-[56px] ${consumer ? "max-md:[@media(max-height:700px)]:text-[28px]" : ""}`}>
+        <h1 className={`text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:hidden ${consumer ? "[@media(max-height:700px)]:text-[28px]" : ""}`}>
           <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
         </h1>
       </section>
 
       {/* On a phone the white sheet rounds over the photo's foot (the canvas). */}
-      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-5 lg:gap-7 md:[@media(max-height:860px)]:gap-4 md:rounded-none md:bg-transparent md:p-0">
-        {/* THE APP'S NAME, from md only (a phone's header carries it,
-            MESITA-6984): the wine Mesita tile, the name, where it runs. */}
-        <div className="hidden items-center gap-4 md:flex">
-          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#191116] md:size-16 md:rounded-[17px]">
-            <Image src="/brand/mark-white.svg" alt="" width={30} height={30} className="size-[30px] md:size-9" />
+      <div className="relative z-10 -mt-[26px] flex shrink-0 flex-col rounded-t-[26px] bg-white px-5 pt-3 pb-3.5 md:mt-0 md:justify-center md:gap-5 lg:gap-[22px] md:[@media(max-height:860px)]:gap-3.5 md:rounded-none md:bg-transparent md:p-0">
+        {/* FROM MD (design B): the eyebrow, the slogan as the headline, one
+            line under it. A phone's header and photo carry these. */}
+        <p className="hidden items-center gap-2.5 text-[13px] font-bold tracking-[0.12em] text-[#191116] uppercase md:flex">
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#ff5c97]" />
+          <span className="truncate">{t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}</span>
+          <span className="truncate border-l border-[#e6e3e7] pl-2.5 font-medium text-[#6b6068]">
+            {t(consumer ? "guest.apps.listing.consumerOn" : stores ? "guest.apps.listing.businessOnAll" : "guest.apps.listing.businessOn")}
           </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-lg font-extrabold tracking-[-0.02em] md:text-[26px]">
-              {t(consumer ? "guest.apps.forConsumers" : "guest.apps.forBusinesses")}
-            </span>
-            <span className="text-[13px] text-[#5d5d5d] md:text-[15px]">
-              {t(consumer ? "guest.apps.listing.consumerFor" : stores ? "guest.apps.listing.businessFor" : "guest.apps.listing.businessWeb")}
-            </span>
-          </span>
-        </div>
+        </p>
+        <p
+          role="heading"
+          aria-level={1}
+          className="hidden text-[40px] leading-[1.03] font-bold tracking-[-0.04em] text-balance text-[#191116] md:block lg:text-[52px] xl:text-[58px] md:[@media(max-height:860px)]:text-[40px] xl:[@media(max-height:860px)]:text-[44px]"
+        >
+          <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
+        </p>
+        <p className="hidden text-[17px] leading-6 text-[#3a3238] md:block lg:text-[19px] lg:leading-[27px]">
+          {t(consumer ? "guest.apps.listing.consumerSub" : "guest.apps.listing.businessSub")}
+        </p>
 
         {/* WHAT IT DOES: rows split by hairlines (MESITA-6984, the canvas;
             joined grey tiles since MESITA-6897 before it). */}
-        <ul className="flex flex-col">
+        <ul className="flex flex-col md:mt-1 md:border-y md:border-[#e6e3e7]">
           {FEATURES[kind].map(({ key, Icon }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-2.5 md:gap-4 md:py-4 md:[@media(max-height:860px)]:py-3 ${i ? "border-t border-[#ececea]" : ""}`}
+              className={`flex gap-3 py-2.5 md:gap-[18px] md:py-[18px] md:[@media(max-height:860px)]:py-3 ${i ? "border-t border-[#ececea] md:border-[#e6e3e7]" : ""}`}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ffe1ec] text-[#191116] md:size-11 md:rounded-[13px]">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ff5c97] text-[#191116] md:size-[46px] md:rounded-[14px]">
                 <Icon aria-hidden className="size-[19px] md:size-[22px]" strokeWidth={2} />
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="text-[15px] leading-5 font-bold md:text-[17px] md:leading-6">
+                <span className="flex flex-wrap items-baseline gap-x-3 text-[15px] leading-5 font-bold md:text-[21px] md:leading-7 md:tracking-[-0.015em]">
                   {t(`guest.apps.listing.${key}.title`)}
+                  <span className="hidden text-sm font-semibold tracking-normal text-[#6b6068] md:inline">
+                    {t(`guest.apps.listing.${key}.fact`)}
+                  </span>
                 </span>
-                <span className="text-[13.5px] leading-[19px] text-[#5c5c5c] md:text-[15px] md:leading-[22px]">
+                {/* A phone keeps the short line (three lines at 375px). */}
+                <span className="text-[13.5px] leading-[19px] text-[#5c5c5c] md:hidden">
                   {t(`guest.apps.listing.${key}.line`)}
+                </span>
+                <span className="hidden text-base leading-[23px] text-[#3a3238] md:block">
+                  {t(`guest.apps.listing.${key}.long`)}
                 </span>
               </span>
             </li>
@@ -234,8 +253,9 @@ export function AppListing({ kind }: { kind: Kind }) {
         {/* THE STORES, over a hairline on a phone ("a line also dividing").
             Three do not fit one row until 2xl: Web takes
             its own. */}
+        <div className="md:flex md:items-center md:gap-6">
         <div
-          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
+          className={`mt-1.5 flex border-t border-[#ececea] pt-3.5 md:mt-0 md:min-w-0 md:flex-1 md:gap-3 md:border-0 md:pt-0 ${consumer || !stores ? "gap-2" : "three gap-1.5 md:grid md:grid-cols-2 2xl:flex"}`}
         >
           {stores ? (
             <>
@@ -261,15 +281,16 @@ export function AppListing({ kind }: { kind: Kind }) {
         </div>
 
         {/* FROM MD ONLY ("in the web view, only in the web view, add qr"):
-            the QR to this page and the scan line; no Terms or Privacy (MESITA-6915).
-            A phone shows no QR, nor Consumers in a window too short for it. */}
-        <div className={`hidden items-center gap-5 md:flex md:rounded-[20px] md:bg-[#f6f5f4] md:p-4 ${consumer ? "md:[@media(max-height:810px)]:hidden" : ""}`}>
+            a small QR to this page beside the buttons (design B; a grey box
+            under them before). No Terms or Privacy (MESITA-6915). */}
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           <AppQr
-            size={96}
+            size={44}
             value={consumer ? APP_URL : "https://mesita.ai/business-portal"}
-            className="shrink-0 rounded-[14px] border-[#ebebeb] p-2"
+            className="shrink-0 rounded-[10px] border-[#ebebeb] p-1.5"
           />
-          <p className="text-[15px] font-semibold">{t("guest.apps.scan")}</p>
+          <p className="max-w-[92px] text-sm leading-[19px] text-[#6b6068]">{t("guest.apps.listing.scanShort")}</p>
+        </div>
         </div>
       </div>
     </main>
