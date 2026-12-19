@@ -34,7 +34,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       .filter((p) => p.state === "owner")
       // MESITA-5865: whether each place is onboarded, so the menu's Payments
       // row is right from the first frame and on /places and /account.
-      .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded }))
+      .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded, organizationId: p.organization_id }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
@@ -55,6 +55,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         places={places}
         isSuperAdmin={isSuperAdmin}
         // MESITA-6544: the Bids row and its live badge only with `bids` on.
+        organizations={identity.ok ? identity.data.organizations : null}
         bids={identity.ok && identity.data.flags.bids === true}
         face={face}
       >

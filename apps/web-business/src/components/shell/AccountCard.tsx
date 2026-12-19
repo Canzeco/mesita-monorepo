@@ -6,13 +6,14 @@ import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
+import { LeavePlace } from "@/components/team/LeavePlace";
 import type { MyPlace } from "@/lib/api/identity";
 import { placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/roles";
 
 // The signed-in Google account, on the Account page (MESITA-3120). An
-// account is one person; places and accounts are the only layers. Its
+// account is one person; places belong to an organization (MESITA-7443). Its
 // sentences come from the console's catalogs (MESITA-5825); the Sign out
 // button stays English in every language.
 //
@@ -81,6 +82,7 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
           {t("account.placesTitle")} <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{mine.length}</span>
         </>
       }
+      sub={mine.some((p) => p.role === "owner") ? t("general.leaveOwnerAbout") : undefined}
     >
       {mine.length === 0 ? (
         <p className="text-muted-foreground border-hairline border-t px-4 py-4 text-sm sm:px-6">{t("account.placesNone")}</p>
@@ -90,7 +92,7 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
             <tr>
               <th scope="col" className="px-4 py-3 font-medium sm:px-6">{t("common.label.place")}</th>
               <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">{t("tabs.label.role")}</th>
-              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">{t("common.label.open")}</th>
+              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/4 sm:px-6">{t("common.label.open")}</th>
             </tr>
           </thead>
           <tbody className="divide-hairline border-hairline divide-y border-t">
@@ -112,10 +114,13 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
                   <td className="px-1 py-3.5 sm:px-3">
                     <TagBox>{roleLabel(p.role) ?? ROLE_LABEL.viewer}</TagBox>
                   </td>
-                  <td className="px-4 py-3.5 text-right sm:px-6">
+                  <td className="px-4 py-3.5 sm:px-6">
+                    <span className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
+                    {p.role !== "owner" ? <LeavePlace placeId={p.place_id} name={name} /> : null}
                     <Link href={placeHomeHref(p.place_id, bids)} aria-label={t("tabs.label.open", { name })} className={ROW_ACTION_CLASS}>
                       {t("common.label.open")}
                     </Link>
+                    </span>
                   </td>
                 </tr>
               );

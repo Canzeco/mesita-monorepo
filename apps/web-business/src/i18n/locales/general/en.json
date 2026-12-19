@@ -18,14 +18,13 @@
   "teamLoadFailed": "The team didn't load.",
   "teamError_already_invited": "That email is already invited.",
   "teamError_bad_email": "Enter a valid email.",
-  "teamError_self": "You are already on this place's team.",
+  "teamError_self": "You are already on this team.",
   "teamError_owner_only": "Only the owner can manage the team.",
   "teamError_cannot_remove_owner": "Make someone else the owner first.",
   "teamError_not_an_editor": "Only a member of the team can become the owner.",
-  "leaveAbout": "Takes this place off your account. You stop seeing and changing it here.",
-  "leaveOwnerAbout": "An owner makes an editor the owner first.",
+  "leaveOwnerAbout": "To hand a place to someone else, ask Mesita.",
   "leaveConfirm": "You will stop seeing and changing this place in Mesita Business. Its owner can invite you again.",
-  "leaveTransferFirst": "Make someone else on the team the owner before you leave.",
+  "leaveTransferFirst": "You own this place. Ask Mesita to hand it to its new owner first.",
   "leaveTitle": "Leave this place?",
   "notificationsAboutPhone": "On this phone. Only you hear them.",
   "notificationsAllowed": "Allowed",
@@ -35,7 +34,7 @@
   "notify_voucher_sold": "A guest buys a voucher.",
   "notify_table_request": "A guest asks for a table.",
   "notify_payout": "A payout reaches your bank, or fails.",
-  "teamYouViewer": "You are a viewer. You see this place; the owner and editors change it.",
+  "teamYouViewer": "You are a viewer. The owner and editors make the changes.",
   "teamError_bad_emails": "These aren't emails: {{emails}}",
   "teamError_bad_role": "Pick Editor or Viewer.",
   "teamError_cannot_change_owner": "Make someone else the owner first.",
@@ -47,6 +46,8 @@
   "teamRole_editor": "Edits the profile, sees customers, accepts bids. No money settings.",
   "teamRole_viewer": "Sees the profile, views and visits. Changes nothing.",
   "teamLinkDays": "The link lasts 14 days.",
+  "teamError_changed": "The places changed. Reload and try again.",
+  "teamError_already_member": "That person is already on the team.",
   "label": {
     "reservations": "Reservations",
     "tableRequests": "Table requests",
@@ -63,7 +64,6 @@
     "none": "None",
     "visibility": "Visibility",
     "onMesita": "On Mesita",
-    "loadingReservations": "Loading Reservations",
     "leavePlace": "Leave place",
     "unnamed": "Unnamed",
     "you": "· You",
@@ -90,6 +90,7 @@
     "people": "People",
     "asked": "Asked",
     "reference": "Reference",
-    "notes": "Notes"
+    "notes": "Notes",
+    "leave": "Leave"
   }
 }
