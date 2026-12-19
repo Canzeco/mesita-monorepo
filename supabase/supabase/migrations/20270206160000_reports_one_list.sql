@@ -1,7 +1,8 @@
 -- MESITA-7449 (Pato, 2026-12-18: "there is no open or resolved"): Admin ›
 -- Reports is one list, so admin_reports answers every report when no status is
 -- asked for. The body is main's own (20270206140000); only the status test and
--- its default changed. resolved_at stays: Closures still answers a place's
+-- its default changed, and an agent's own deploy check, sent from
+-- deploy-test@mesita.ai, never shows (Pato: no devops in Reports). resolved_at stays: Closures still answers a place's
 -- closed reports with it.
 
 create or replace function public.admin_reports(p_category text default null, p_status text default null,
@@ -15,6 +16,7 @@ as $function$
     select r.*, row_number() over (order by r.created_at desc, r.id desc) as n
       from public.reports r
      where (p_category is null or r.category = p_category)
+       and r.contact_email is distinct from 'deploy-test@mesita.ai'
        and (p_status is null or (r.resolved_at is null) = (p_status = 'open'))
        and (p_before is null
             or (r.created_at, r.id) < ((p_before ->> 'created_at')::timestamptz, (p_before ->> 'id')::uuid))

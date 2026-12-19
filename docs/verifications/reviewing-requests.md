@@ -11,7 +11,7 @@ The page is `apps/web-admin/src/app/(app)/verifications/` (Revisions in the side
 
 The answer's shape is one type, `PendingVerification`, in `_shared/business/pending-verification.ts`. That file imports nothing, so the admin console imports it by path and never copies its fields.
 
-It is one table (MESITA-7449): waiting requests first, then the newest 50 decided (`listDecidedVerifications`). The columns are the place, State (Waiting, Approved or Rejected), the person, the role they ask for ("becomes editor" when the place already has an owner), WhatsApp, Instagram, the note, when they asked, when it was decided and by whom. WhatsApp opens the chat where staff write to the person by hand; a number with no country shows with no link. The one button is **Review**, which opens the place's Admin page, or **Open** once decided. A failed read shows the error and Reload.
+It is one table (MESITA-7449): waiting requests first, then the newest 50 decided (`listDecidedVerifications`). The columns are the place, State (Waiting, Approved or Rejected), the person, the role they ask for ("becomes editor" when the place already has an owner), WhatsApp, the note, and the day they asked, or the day it was decided. WhatsApp opens the chat where staff write to the person by hand; a number with no country shows with no link. The one button is **Review**, which opens the place's Admin page, or **Open** once decided. A failed read shows the error and Reload.
 
 ## Deciding: the place's Admin page
 

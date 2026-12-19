@@ -9,7 +9,7 @@ The Settings group (it read Configurations until MESITA-7316) holds the live set
 - A save sends only what changed, with the time the page loaded the settings (`expectedUpdatedAt`). If anyone saved since, or the stamp is missing, the server answers 409 `config_conflict`, writes nothing, and the page says to reload.
 - **Settings explain nothing in place** (Pato, 2026-12-18, MESITA-7449: "overexplanations … must go to FAQs"): no text under a card's title, no hint under a field, no "Enforced" chip and no read-only card of facts. Each explanation is an answer in the page's FAQs; a fact the server holds is printed there live. What stays beside a control is an error, a refusal, a range, or a warning about the state it is in now.
 - A configuration page shows settings only, never a log, feed or event list. Those live on Activity › Tickets and `/logs`. No exception (Pato, 2026-12-14, MESITA-6947).
-- Every page's **FAQs** are its last card (Pato, 2026-12-18, MESITA-7448: "normal boxes, not as hidden footers"): one box a question, the answer always showing, two columns from 1024 px. Questions live in each route's `faqs.tsx`. Answers explain how a setting works and never restate its value. Every other console page has the same card (MESITA-7374; `(app)/page-faqs.tsx`).
+- Every page's **FAQs** are its last card (Pato, 2026-12-18, MESITA-7449): one row a question, its answer closed until the question is pressed. Questions live in each route's `faqs.tsx`. Answers explain how a setting works and never restate its value. Every other console page has the same card (MESITA-7374; `(app)/page-faqs.tsx`).
 
 ## The pages
 

@@ -1,26 +1,33 @@
-import { CircleHelp } from "lucide-react";
+import { ChevronDown, CircleHelp } from "lucide-react";
 import { SectionCard } from "./card";
 import { cn } from "./cn";
-import { INSET_CLASS } from "./classes";
+import { FOCUS_RING_CLASS } from "./classes";
 
 export type Faq = { q: string; a: React.ReactNode };
 
 /**
- * The page's FAQs: its last card, one box a question with the answer showing
- * (Pato, 2026-12-18, MESITA-7448: "put faqs in normal boxes, not as hidden
- * footers"). Only `ConfigPageLayout` draws it, so a page cannot leave it out
- * or put it elsewhere (MESITA-7374). CSS columns, not a grid: answers differ
- * in length, and a grid would leave holes under the short ones.
+ * The page's FAQs: its last card, always in view, with each answer closed until
+ * its question is pressed (Pato, 2026-12-18, MESITA-7449: "toggle dropdown, not
+ * always visible"). Only `ConfigPageLayout` draws it, so a page cannot leave it
+ * out or put it elsewhere (MESITA-7374). Native <details>: no JS state.
  */
 export function FaqCard({ faqs }: { faqs: readonly Faq[] }) {
   return (
     <SectionCard id="s-faqs" icon={<CircleHelp />} title="FAQs" className="scroll-mt-20">
-      <div className="-mb-3 gap-3 lg:mb-0 lg:columns-2">
+      <div className="divide-border -my-2 divide-y">
         {faqs.map((item) => (
-          <section key={item.q} className={cn(INSET_CLASS, "mb-3 break-inside-avoid")}>
-            <h3 className="text-foreground text-sm font-semibold">{item.q}</h3>
-            <div className="text-muted-foreground mt-2 flex flex-col gap-2 text-sm leading-relaxed">{item.a}</div>
-          </section>
+          <details key={item.q} className="group">
+            <summary
+              className={cn(
+                "text-foreground flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 text-sm font-medium [&::-webkit-details-marker]:hidden",
+                FOCUS_RING_CLASS,
+              )}
+            >
+              {item.q}
+              <ChevronDown aria-hidden className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="text-muted-foreground flex flex-col gap-2 pb-4 text-sm leading-relaxed">{item.a}</div>
+          </details>
         ))}
       </div>
     </SectionCard>

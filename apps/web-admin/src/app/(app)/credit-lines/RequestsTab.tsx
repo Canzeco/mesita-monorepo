@@ -10,7 +10,7 @@ import { HandCoinsIcon } from "@phosphor-icons/react";
 import { Button, Chip, Notice, ReviewDialog, TextAreaField } from "@/components/admin-ui";
 import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { PlaceName } from "@/components/PlaceName";
-import { formatDateTime, money } from "@/lib/format";
+import { formatShortDate, money } from "@/lib/format";
 import { decideCreditLine, type AdminCreditLine } from "./actions";
 import { detailsBody } from "./CreditLineDetails";
 import { approveBlock, asks, noteRefusal, pct, requestState, requestsInOrder } from "./credit-lines-model";
@@ -23,9 +23,7 @@ const COLUMNS: readonly ObjectColumn<AdminCreditLine>[] = [
   { label: "Current limit", numeric: true, cell: (l) => money(l.limit_cents, l.place_currency) },
   { label: "Used", numeric: true, cell: (l) => (l.limit_cents ? `${Math.round((l.outstanding_cents / l.limit_cents) * 100)}%` : null) },
   { label: "Stripe", cell: (l) => (l.stripe_charging ? "Ready" : "Not ready") },
-  { label: "Requested", cell: (l) => formatDateTime(l.signed_at) },
-  { label: "Decided", cell: (l) => (l.decided_at ? formatDateTime(l.decided_at) : null) },
-  { label: "Decided by", cell: (l) => l.decided_by_email },
+  { label: "Requested", cell: (l) => formatShortDate(l.signed_at) },
 ];
 
 const words = (l: AdminCreditLine) => [l.place_name, requestState(l).word, l.signed_by_email, l.decided_by_email];

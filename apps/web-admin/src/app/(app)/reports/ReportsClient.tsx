@@ -2,26 +2,25 @@
 
 // The list on Revisions › Reports: every report, newest first, in one table
 // with nothing to press (Pato, 2026-12-18, MESITA-7449: "there is no open or
-// resolved … just mention [it] as logs in a list"). A line says what happened
-// and who said it; a consumer reported by a place and one reported by another
-// consumer read the same, "Consumer reported by …".
+// resolved … just mention [it] as logs in a list"). Type says what
+// happened and Reported by says who told us; a consumer reported by a place and
+// one reported by another consumer are the same type.
 
 import { useState } from "react";
 import { FlagIcon } from "@phosphor-icons/react";
 import { Button, EmptyState, FOCUS_RING_CLASS, Notice, SectionCard, Table, TBody, Td, Th, THead, Tr } from "@/components/admin-ui";
 import { PlaceName } from "@/components/PlaceName";
-import { businessPlaceHref } from "@/lib/business-url";
 import { formatDateTime, humanizeCode } from "@/lib/format";
 import { listReports, type Report, type ReportCategory, type ReportPerson, type ReportsPage } from "./actions";
 
 const LABEL: Record<ReportCategory, string> = {
-  place_closed: "Place closed, reported by",
-  place_problem: "Place problem, reported by",
-  credits_not_accepted: "Credits not accepted, reported by",
-  guest_reported_by_business: "Consumer reported by",
-  person_reported: "Consumer reported by",
-  feedback: "Feedback from",
-  contact: "Message from",
+  place_closed: "Place closed",
+  place_problem: "Place problem",
+  credits_not_accepted: "Credits not accepted",
+  guest_reported_by_business: "Consumer reported",
+  person_reported: "Consumer reported",
+  feedback: "Feedback",
+  contact: "Contact",
 };
 
 const LINK_CLASS = `rounded-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`;
@@ -38,47 +37,41 @@ const senderName = (r: Report) =>
       ? [r.place?.name ?? "a place", r.member_email ? `(${r.member_email})` : null].filter(Boolean).join(" ")
       : "a consumer";
 
-/** A phone, as its WhatsApp link. */
-function Contact({ phone }: { phone: string | null | undefined }) {
-  if (!phone) return <>—</>;
-  return (
-    <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-      {phone}
-    </a>
-  );
+const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
+
+/** Who or what the report is about: a consumer, a place, or nothing. */
+function About({ r }: { r: Report }) {
+  if (r.reported) {
+    return r.reported.phone ? (
+      <a href={whatsapp(r.reported.phone)} target="_blank" rel="noreferrer" className={LINK_CLASS}>
+        {personName(r.reported)}
+      </a>
+    ) : (
+      personName(r.reported)
+    );
+  }
+  return r.place ? <PlaceName id={r.place.id}>{r.place.name ?? "Unnamed place"}</PlaceName> : "—";
 }
 
 function Row({ r }: { r: Report }) {
-  const ticket = r.place && r.ticket_id && (r.ticket_type === "visit" || r.ticket_type === "voucher") ? r.ticket_type : null;
+  const link = r.contact ? `mailto:${r.contact.email}` : r.guest?.phone ? whatsapp(r.guest.phone) : null;
   return (
     <Tr data-admin-report={r.category}>
-      <Td className="min-w-48 font-medium [overflow-wrap:anywhere]">{`${LABEL[r.category] ?? `${humanizeCode(r.category)}, reported by`} ${senderName(r)}`}</Td>
+      <Td className="font-medium whitespace-nowrap">{LABEL[r.category] ?? humanizeCode(r.category)}</Td>
+      <Td className="whitespace-nowrap">{senderName(r)}</Td>
       <Td className="whitespace-nowrap">
-        {r.contact ? (
-          <a href={`mailto:${r.contact.email}`} className={LINK_CLASS}>
-            {r.contact.email}
+        {link ? (
+          <a href={link} target="_blank" rel="noreferrer" className={LINK_CLASS}>
+            {r.contact?.email ?? r.guest?.phone}
           </a>
-        ) : (
-          <Contact phone={r.guest?.phone} />
-        )}
-      </Td>
-      <Td className="whitespace-nowrap">{r.reported ? personName(r.reported) : "—"}</Td>
-      <Td className="whitespace-nowrap">
-        <Contact phone={r.reported?.phone} />
-      </Td>
-      <Td className="whitespace-nowrap">{r.place ? <PlaceName id={r.place.id}>{r.place.name ?? "Unnamed place"}</PlaceName> : "—"}</Td>
-      <Td className="min-w-48 whitespace-pre-line [overflow-wrap:anywhere]">{[r.reason ? humanizeCode(r.reason) : null, r.note].filter(Boolean).join(": ") || "—"}</Td>
-      <Td className="whitespace-nowrap">
-        {ticket && r.place ? (
-          <a href={`${businessPlaceHref(r.place.id, ticket === "visit" ? "visits" : "vouchers")}?id=${r.ticket_id}`} className={LINK_CLASS}>
-            {humanizeCode(ticket)}
-          </a>
-        ) : r.ticket_type ? (
-          humanizeCode(r.ticket_type)
         ) : (
           "—"
         )}
       </Td>
+      <Td className="whitespace-nowrap">
+        <About r={r} />
+      </Td>
+      <Td className="min-w-48 whitespace-pre-line [overflow-wrap:anywhere]">{[r.reason ? humanizeCode(r.reason) : null, r.note].filter(Boolean).join(": ") || "—"}</Td>
       <Td className="whitespace-nowrap">{formatDateTime(r.created_at)}</Td>
     </Tr>
   );
@@ -106,7 +99,7 @@ export function ReportsClient({ initial }: { initial: ({ ok: true } & ReportsPag
           <Table>
             <THead>
               <Tr>
-                {["Report", "Their contact", "Consumer", "Consumer's phone", "Place", "Note", "Ticket", "Date"].map((h) => (
+                {["Type", "Reported by", "Contact", "About", "Note", "Date"].map((h) => (
                   <Th key={h}>{h}</Th>
                 ))}
               </Tr>

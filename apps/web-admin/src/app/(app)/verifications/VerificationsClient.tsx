@@ -11,7 +11,7 @@ import { buttonClass, Chip, FOCUS_RING_CLASS, Notice } from "@/components/admin-
 import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { PlaceName } from "@/components/PlaceName";
 import { businessPlaceHref } from "@/lib/business-url";
-import { formatDateTime, humanizeCode } from "@/lib/format";
+import { formatShortDate, humanizeCode } from "@/lib/format";
 import type { DecidedVerification, PendingVerification } from "./actions";
 
 type Row = ({ status: "waiting" } & PendingVerification) | DecidedVerification;
@@ -35,11 +35,8 @@ const COLUMNS: readonly ObjectColumn<Row>[] = [
         r.contact
       ),
   },
-  { label: "Instagram", cell: (r) => (r.status === "waiting" && r.instagram_handle ? `@${r.instagram_handle}` : null) },
   { label: "Note", wrap: true, cell: (r) => (r.status === "waiting" ? r.note : r.decision_note) },
-  { label: "Asked", cell: (r) => (r.status === "waiting" ? formatDateTime(r.created_at) : null) },
-  { label: "Decided", cell: (r) => (r.status === "waiting" ? null : formatDateTime(r.decided_at)) },
-  { label: "Decided by", cell: (r) => (r.status === "waiting" ? null : r.reviewer_email) },
+  { label: "Date", cell: (r) => formatShortDate(r.status === "waiting" ? r.created_at : r.decided_at) },
 ];
 
 const words = (r: Row) => [r.place_name, r.name, r.status, ...(r.status === "waiting" ? [r.contact, r.phone, r.instagram_handle, r.member_number] : [r.reviewer_email])];
