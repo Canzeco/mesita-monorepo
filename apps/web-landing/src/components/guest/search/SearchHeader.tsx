@@ -56,7 +56,7 @@ export function SearchHeader({
         <div
           className={cn(
             SEARCH_BAR,
-            "flex-1 md:bg-card md:border md:border-black/10 md:h-12 md:rounded-[12px]",
+            "flex-1 md:bg-card md:border md:border-black/10 md:shadow-[0_1px_2px_rgb(0_0_0/0.06)] md:h-12 md:rounded-[12px]",
           )}
         >
           <div className="flex min-w-0 flex-1 pr-1 pl-3.5">{bar}</div>

@@ -419,7 +419,7 @@ export function CityChips({
     }
   };
   const pill =
-    "border border-black/10 inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
+    "border border-black/10 shadow-[0_1px_2px_rgb(0_0_0/0.06)] inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
     <div ref={box} className="relative min-w-0" data-search-city-chips>
       <div className="flex min-w-0 items-center gap-2 py-2 pl-1">
