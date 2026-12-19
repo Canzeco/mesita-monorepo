@@ -18,11 +18,24 @@ export function returnUrls(returnUrl: string, rowId: string): { success: string;
   return { success, cancel: `${success}&cancel=1` };
 }
 
-/** Stripe's line, in the guest's words: "Create {name} on Mesita"
- *  (MESITA-6742, Pato: "word add was deprecated, now use Create"). */
+/** The payment in the guest's words: "Add {name} to Mesita" (guests Add
+ *  since MESITA-6890; it read "Create {name} on Mesita" before). It is the
+ *  line's name when no catalog Product stands in, and always the payment's
+ *  description, which the receipt and Stripe's dashboard show (MESITA-7463). */
 function checkoutLineName(name: string | null): string {
   const n = (name ?? "").trim();
-  return (n ? `Create ${n} on Mesita` : "Create a place on Mesita").slice(0, 250);
+  return (n ? `Add ${n} to Mesita` : "Add a place to Mesita").slice(0, 250);
+}
+
+/** The place's name on Stripe's own page (MESITA-7463, Pato: "send the place
+ *  name to stripe checkout too"): a line by the pay button. The catalog
+ *  Product keeps the line's title, so admin prices and Sales still hang off
+ *  one Product; an ad-hoc product a place would not. Stripe reads this text
+ *  as Markdown, so the characters that would format it are dropped. A row
+ *  with no name sends nothing. */
+function checkoutSubmitText(name: string | null): { custom_text: { submit: { message: string } } } | Record<string, never> {
+  const n = (name ?? "").replace(/[*_`\[\]()<>\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
+  return n ? { custom_text: { submit: { message: `Adding ${n} to Mesita.` } } } : {};
 }
 
 /** The session's own expiry, fixed by the row so a retried create with the
@@ -115,7 +128,8 @@ export function placeCreateCheckoutParams(args: {
     expires_at: sessionExpiresSec(row),
     metadata,
     line_items: lineItems,
-    payment_intent_data: { metadata },
+    ...checkoutSubmitText(row.name),
+    payment_intent_data: { metadata, description: checkoutLineName(row.name) },
   };
 }
 

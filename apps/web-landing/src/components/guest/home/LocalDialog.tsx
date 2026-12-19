@@ -10,7 +10,7 @@ import { useT } from "@/i18n/useT";
 // whole window: a dimmed backdrop, a rounded card 20px in from every edge,
 // Escape and the backdrop close it, focus moves in and comes back, and Tab
 // stays inside while it is open. The look is the Design canvas's Modals
-// row (MESITA-6946): a white sheet, 24px corners, up to 460px across (760px
+// row (MESITA-6946): a white sheet, 24px corners, up to 460px across (520px
 // `wide`), over a darker blurred backdrop.
 
 const ACTIONABLE =
@@ -104,7 +104,7 @@ export function LocalDialog({
         tabIndex={-1}
         className={cn(
           "relative w-full max-w-[460px] overflow-hidden rounded-[24px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.35)] outline-none",
-          wide && "max-w-[760px]",
+          wide && "max-w-[520px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",
         )}

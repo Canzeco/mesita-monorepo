@@ -303,12 +303,12 @@
         "add": "Add"
       },
       "choice": {
-        "once": "one payment, no subscription",
+        "once": "once, no subscription",
         "createGets": {
           "built": "On Mesita in about 2 minutes, built by AI from the web",
           "facts": "A full page: photos, hours, reviews and prices",
-          "map": "Guests nearby find it when they choose where to eat",
-          "claim": "The owner can claim it for free in Mesita Business"
+          "map": "Mesita users find it when they choose where to eat",
+          "claim": "The owner can claim it and manage its profile, Premier and prepaid sales in Mesita Business"
         }
       },
       "code": {

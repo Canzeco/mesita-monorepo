@@ -71,47 +71,53 @@ export function CreateDialog({
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
 
+  const name = preview?.name || place.mainText;
+  const where = [preview?.category, preview?.address || place.secondaryText].filter(Boolean).join(" · ");
+
+  // DESIGN B (MESITA-7463, Pato: "better design for this box", "consider
+  // mobile narrow design too", "Build B"): the place leads. Its photo fills
+  // the top of the box with the name over it, on a dark fade so white words
+  // read on any picture; with no photo the band is plum. Then the price on
+  // one line, four short lines with pink checks, the button. One layout at
+  // every width: the phone's sheet is the same box, a little shorter.
   return (
-    <div className="flex min-h-0 flex-col gap-5 overflow-y-auto bg-white p-5 text-left text-[#141414] md:gap-[22px] md:p-7" data-create-preview>
-      <div className="flex items-start gap-4 md:gap-[18px]">
-        <div className="relative size-16 shrink-0 overflow-hidden rounded-[14px] bg-[#f3f3f3] md:size-[96px]">
-          {preview?.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <span className="absolute inset-0 flex items-center justify-center text-[#9a9a9a]">
-              {preview === undefined ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <MapPin className="h-7 w-7" aria-hidden />}
-            </span>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h2 className="text-[20px] leading-[1.2] font-extrabold tracking-[-0.02em] md:text-[24px]">{preview?.name || place.mainText}</h2>
-          {preview?.category ? <p className="text-[15px] text-[#4a4a4a]">{preview.category}</p> : null}
-          <p className="text-[15px] text-[#5d5d5d]">{preview?.address || place.secondaryText}</p>
+    <div className="flex min-h-0 flex-col overflow-y-auto bg-white text-left text-[#191116]" data-create-preview>
+      <div className="relative h-[190px] shrink-0 overflow-hidden bg-[#191116] md:h-[220px]">
+        {preview?.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center pb-10 text-white/50">
+            {preview === undefined ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <MapPin className="h-7 w-7" aria-hidden />}
+          </span>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#191116]/0 from-30% to-[#191116]/85" aria-hidden />
+        <div className="absolute inset-x-5 bottom-4 flex flex-col gap-1 md:inset-x-6 md:bottom-[18px]">
+          <h2 className="text-[22px] leading-[1.1] font-bold tracking-[-0.025em] text-white md:text-[26px]">{name}</h2>
+          {where ? <p className="truncate text-[13px] text-[#f1e9ee] md:text-sm">{where}</p> : null}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label={t("guest.addPlace.close")}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition outline-none hover:bg-[#e8e8e5] focus-visible:ring-2"
+          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-white text-[#191116] transition outline-none hover:bg-[#f2f0f2] focus-visible:ring-2 focus-visible:ring-[#191116]"
         >
-          <X className="size-[18px]" strokeWidth={2.2} aria-hidden />
+          <X className="size-5" strokeWidth={2.2} aria-hidden />
         </button>
       </div>
 
+      <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
       {listCents !== null ? (
-        <div className="flex flex-col gap-3.5 rounded-[18px] border-2 border-[#ececea] p-4 md:p-5" data-create-price>
-          <span className="flex flex-col gap-0.5">
-            <span className="flex items-baseline gap-2">
-              <span className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[36px]">{usdCents(charge(listCents))}</span>
-              {charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#5d5d5d]">{usdCents(listCents)}</s> : null}
-            </span>
-            <span className="text-[14px] text-[#5d5d5d]">{t("guest.create.choice.once")}</span>
+        <div className="flex flex-col gap-4 md:gap-5" data-create-price>
+          <span className="flex flex-wrap items-baseline gap-x-2.5">
+            <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] md:text-[40px]">{usdCents(charge(listCents))}</span>
+            {charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#6b6068]">{usdCents(listCents)}</s> : null}
+            <span className="text-sm text-[#6b6068] md:text-[15px]">{t("guest.create.choice.once")}</span>
           </span>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2.5 md:gap-3">
             {["built", "facts", "map", "claim"].map((k) => (
-              <li key={k} className="flex gap-2 text-[15px] leading-[1.4]">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#171717]" strokeWidth={2.6} aria-hidden />
+              <li key={k} className="flex gap-2.5 text-sm leading-[1.35] text-[#3a3238] md:text-[15px]">
+                <Check className="mt-px size-[18px] shrink-0 text-[#ff5c97]" strokeWidth={2.6} aria-hidden />
                 <span>{t(`guest.create.choice.createGets.${k}`)}</span>
               </li>
             ))}
@@ -137,7 +143,8 @@ export function CreateDialog({
           {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
           {listCents !== null ? t("guest.addPlace.pay", { price: usdCents(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
         </button>
-        <p className="text-center text-[12.5px] leading-[1.45] text-[#5c5c5c]">{t("guest.addPlace.stripe")}</p>
+        <p className="text-center text-[12.5px] leading-[1.45] text-[#6b6068]">{t("guest.addPlace.stripe")}</p>
+      </div>
       </div>
     </div>
   );
