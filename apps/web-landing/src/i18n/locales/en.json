@@ -227,21 +227,18 @@
         "businessHeader": "Download the app, or use it on the web.",
         "businessWeb": "From any computer or phone.",
         "find": {
-          "title": "Global Discovery",
+          "title": "Place Discovery",
           "line": "Every restaurant, café and bar near you, with photos and reviews.",
-          "word": "Find",
           "say": "Every restaurant, café and bar around you, on one map."
         },
         "book": {
           "title": "Reservations Agent",
           "line": "Skip the phone call. Our AI phones the place and books your table.",
-          "word": "Book",
           "say": "Our AI calls the place and gets your table."
         },
         "save": {
           "title": "Prepaid Discounts",
           "line": "Buy ahead at a place and get up to 20% more to spend there, or gift it to a friend.",
-          "word": "Save",
           "say": "Buy ahead and get up to 20% extra to spend."
         },
         "gift": {
@@ -251,13 +248,11 @@
         "discovery": {
           "title": "Place Discovery",
           "line": "Guests nearby find your place when they choose where to eat. Claiming it is free.",
-          "word": "Get found",
           "say": "Guests nearby see your place when they pick where to eat. Free."
         },
         "prepaid": {
           "title": "Prepaid Sales",
           "line": "Regulars pay you today for meals they eat later. No bank, no loan.",
-          "word": "Get paid first",
           "say": "Guests buy credit today and spend it at your tables later."
         },
         "scanShort": "Scan with your phone"

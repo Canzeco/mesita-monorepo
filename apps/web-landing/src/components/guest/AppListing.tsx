@@ -47,8 +47,9 @@ import { APP_URL, AppQr } from "./AppQr";
 // DESIGN D (MESITA-7457, Pato 2026-12-18 on design B, live for an hour: "I
 // don't like the text said, generate better options, also the layout", then
 // "Build D" on the canvas), from md only: the photo carries no words; the
-// right half is the slogan as a big headline, each point as ONE big word
-// (Find, Book, Save) and one short sentence beside it, between hairlines,
+// right half is the slogan as a big headline, each point as its product's name
+// in big type (MESITA-7459; one word, Find, Book, Save, for an hour before)
+// and one short sentence beside it, between hairlines,
 // then the buttons with a small QR beside them. No label row, no line under
 // the headline. Each point keeps its pink icon tile (MESITA-7458). A phone keeps its sheet, its icons, the
 // products' names and its short lines.
@@ -228,8 +229,11 @@ export function AppListing({ kind }: { kind: Kind }) {
                 <span className="text-[15px] leading-5 font-bold">{t(`guest.apps.listing.${key}.title`)}</span>
                 <span className="text-[13.5px] leading-[19px] text-[#5c5c5c]">{t(`guest.apps.listing.${key}.line`)}</span>
               </span>
-              <span className="hidden text-[24px] leading-[1.1] font-bold tracking-[-0.03em] text-[#191116] md:block lg:text-[30px] xl:text-[34px]">
-                {t(`guest.apps.listing.${key}.word`)}
+              {/* The product's name, as a phone prints it (MESITA-7459, Pato:
+                  "use words: Place Discovery, Reservations Agent, Prepaid
+                  Discounts"); one word a point before (Find, Book, Save). */}
+              <span className="hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] text-[#191116] md:block lg:text-[24px] xl:text-[28px]">
+                {t(`guest.apps.listing.${key}.title`)}
               </span>
               <span className="hidden text-[17px] leading-[1.4] text-[#3a3238] md:col-start-2 md:block md:text-pretty lg:col-start-auto lg:pl-2 lg:text-[19px]">
                 {t(`guest.apps.listing.${key}.say`)}
