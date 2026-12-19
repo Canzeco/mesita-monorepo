@@ -1508,6 +1508,13 @@ Deno.test("catalog (money): no stored Price for the saved amount still opens Che
     const l2 = ((s2.params as Record<string, unknown>).line_items as Array<Record<string, unknown>>)[0];
     assertEquals(l2, { quantity: 1, price_data: { currency: "usd", unit_amount: 1000, product: "mesita_standard" } });
     assertEquals(s2.amount_total, 1000);
+    // The catalog Product keeps the line's title, so the place's name rides
+    // beside it (MESITA-7463): by the pay button and as the payment's
+    // description, never as an ad-hoc product.
+    const p2 = s2.params as Record<string, unknown>;
+    const named = String((p2.payment_intent_data as Record<string, unknown>).description);
+    assert(/^Add .+ to Mesita$/.test(named), named);
+    assertEquals(p2.custom_text, { submit: { message: `${named.replace(/^Add /, "Adding ")}.` } });
     assertEquals(warned.filter((w) => w.includes("catalog_price_missing")).length, 2);
 
     // A failed catalog read falls back the same way.
