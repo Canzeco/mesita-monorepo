@@ -50,7 +50,7 @@ import { APP_URL, AppQr } from "./AppQr";
 // right half is the slogan as a big headline, each point as ONE big word
 // (Find, Book, Save) and one short sentence beside it, between hairlines,
 // then the buttons with a small QR beside them. No label row, no line under
-// the headline, no icon tiles. A phone keeps its sheet, its icons, the
+// the headline. Each point keeps its pink icon tile (MESITA-7458). A phone keeps its sheet, its icons, the
 // products' names and its short lines.
 //
 // A store button links its store once its address is set
@@ -211,16 +211,18 @@ export function AppListing({ kind }: { kind: Kind }) {
         </p>
 
         {/* WHAT IT DOES: rows split by hairlines (MESITA-6984). A phone: an
-            icon, the product's name, a short line. From md: one big word and
-            one sentence, the words in one column (a subgrid). */}
-        <ul className="flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-6 md:border-y md:border-[#e6e3e7] lg:gap-x-8">
+            icon, the product's name, a short line. From md: the pink icon
+            (back since MESITA-7458, Pato on D without them: "keep the pink
+            icons"), one big word and one sentence, the words in one column
+            (a subgrid); under lg the sentence sits under its word. */}
+        <ul className="flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_auto_minmax(0,1fr)] md:gap-x-5 md:border-y md:border-[#e6e3e7]">
           {FEATURES[kind].map(({ key, Icon }, i) => (
             <li
               key={key}
-              className={`flex gap-3 py-2.5 md:col-span-2 md:grid md:grid-cols-subgrid md:items-baseline md:gap-x-6 lg:gap-x-8 md:py-[22px] md:[@media(max-height:800px)]:py-4 ${i ? "border-t border-[#ececea] md:border-[#e6e3e7]" : ""}`}
+              className={`flex gap-3 py-2.5 md:col-span-2 lg:col-span-3 md:gap-y-1 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:py-5 md:[@media(max-height:800px)]:py-3.5 ${i ? "border-t border-[#ececea] md:border-[#e6e3e7]" : ""}`}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ff5c97] text-[#191116] md:hidden">
-                <Icon aria-hidden className="size-[19px]" strokeWidth={2} />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-[#ff5c97] text-[#191116] md:row-span-2 md:size-12 md:self-center md:rounded-[14px] lg:row-span-1">
+                <Icon aria-hidden className="size-[19px] md:size-6" strokeWidth={2} />
               </span>
               <span className="flex min-w-0 flex-col md:hidden">
                 <span className="text-[15px] leading-5 font-bold">{t(`guest.apps.listing.${key}.title`)}</span>
@@ -229,7 +231,7 @@ export function AppListing({ kind }: { kind: Kind }) {
               <span className="hidden text-[24px] leading-[1.1] font-bold tracking-[-0.03em] text-[#191116] md:block lg:text-[30px] xl:text-[34px]">
                 {t(`guest.apps.listing.${key}.word`)}
               </span>
-              <span className="hidden text-[17px] leading-[1.4] text-[#3a3238] md:block lg:text-[19px] xl:text-xl">
+              <span className="hidden text-[17px] leading-[1.4] text-[#3a3238] md:col-start-2 md:block md:text-pretty lg:col-start-auto lg:pl-2 lg:text-[19px]">
                 {t(`guest.apps.listing.${key}.say`)}
               </span>
             </li>
