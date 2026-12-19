@@ -1,4 +1,4 @@
-// The one writer module of cashback_defaults. Admin › Prices' voucher half
+// The one writer module of cashback_defaults. Admin › Pricing' voucher half
 // (admin-pricing-save, MESITA-6354) writes through writeVoucherPricingRow.
 // The old package door, admin-cashback-defaults-save, and its stamps left
 // with the Prepay preview card (MESITA-7319, MESITA-7334); the stored

@@ -3,15 +3,14 @@ import { listReports } from "./actions";
 import { ReportsClient } from "./ReportsClient";
 import { PAGE_FAQS } from "@/app/(app)/page-faqs";
 
-// PEOPLE › REPORTS (MESITA-7148; Pato, 2026-12-16): the one page where what
-// guests and places report arrives, each with its category, until staff
-// answer it. Reports, not logs: every row waits for someone.
+// REVISIONS › REPORTS (MESITA-7148): the one page where what consumers and
+// places report arrives, as one list (MESITA-7449).
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
-  const res = await listReports(null, "open");
+  const res = await listReports();
   return (
-    <ConfigPageLayout faqs={PAGE_FAQS.reports} title="Reports" description="What guests and places tell Mesita, newest first. Look into each one, then resolve it with a note.">
+    <ConfigPageLayout faqs={PAGE_FAQS.reports} title="Reports" description="What consumers and places tell Mesita, newest first.">
       <ReportsClient initial={res} />
     </ConfigPageLayout>
   );

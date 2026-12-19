@@ -159,6 +159,7 @@ const CARD_FAQS: readonly Faq[] = [
     q: "Search bars: how do the two bars differ?",
     a: (
       <>
+        <p>Wait before searching is how long the guest bar waits after the last key.</p>
         <p>
           The <strong>guest bar</strong> merges both sources and removes duplicates, in Google&apos;s order.
           A place shows whatever its stars or reviews. A city or region shows with a location icon and moves the map.

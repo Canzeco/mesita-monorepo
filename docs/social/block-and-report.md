@@ -13,7 +13,7 @@ A signed-in guest can **report** the member behind any Social event, with the fl
 - **Flow:** the report page (`/social/report`, `features/social/screens/report-screen.tsx`) offers four reasons — harassment, spam, inappropriate, something else — and an optional note of up to 500 characters. "Something else" needs a note. **Send** shows a thank-you with **Done**. A failed report says so and keeps the form.
 - **Refusals:** an unknown reason (400 `reason`), "something else" with no note (400 `note_required`), a note over 500 characters (400 `note`), reporting yourself (400 `yourself`), and more than 20 reports of any kind in an hour by one guest (429 `too_many_reports`).
 - **One per reason:** the same guest reporting the same member for the same reason again is kept as one report while it is open; the second send still answers ok. Once staff resolve it, it can be sent again.
-- **Stored:** a `person_reported` row in `reports`, the one table of every report (reporter, reported member, reason, note). Staff read it, with both people's phones, and resolve it on Admin › [Reports](../admins/reports.md). Reporting does not hide anyone; only a block does.
+- **Stored:** a `person_reported` row in `reports`, the one table of every report (reporter, reported member, reason, note). Staff read it, with both people's phones, on Admin › [Reports](../admins/reports.md). Reporting does not hide anyone; only a block does.
 - **Function:** `consumer-person-report`.
 
 ## Both

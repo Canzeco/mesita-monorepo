@@ -26,9 +26,9 @@
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
 // the console draws where a refund would be (nobody refunds a voucher
-// purchase, MESITA-7114), from money_config.checkout_copy.staff_refund.
+// purchase, MESITA-7114), the checkout lines' staff_refund.
 // MESITA-5876: and `invoice_note` = { en, es }, the voucher ticket's invoice
-// line, the guest's own (checkout_copy.invoice through guestCheckoutCopy).
+// line, the guest's own (invoice through guestCheckoutCopy).
 //
 // MESITA-4677 (Pato: "add analytics to visits and vouchers too"; gifts since
 // MESITA-5368): on the first, unfiltered page of visits, vouchers or gifts,

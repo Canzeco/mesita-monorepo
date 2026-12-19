@@ -97,7 +97,6 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
       icon={<Shapes />}
       title="Mesita Families"
       right={<Count n={families.length} />}
-      subtitle="Click one to read what it means."
     >
       {families.length === 0 ? (
         <EmptyState className="mt-4">No families loaded.</EmptyState>

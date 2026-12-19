@@ -229,34 +229,6 @@ const CASES: Record<string, SectionCase> = {
     refuse: { status: 400, contains: "guest_pay_window_minutes must be an integer 5-120" },
   },
 
-  checkout_copy: {
-    // One line in one language (MESITA-5600). The lines it did not send read
-    // their defaults, and only the sent line is written, under its own key
-    // of money_config.
-    valid: { config: { no_refund: { es: "Sin reembolsos." } }, expectedUpdatedAt: STAMP },
-    assertSaved: (saved, row) => {
-      assertEquals(saved.config, {
-        no_refund: { en: "Credits are not refundable.", es: "Sin reembolsos." },
-        invoice: {
-          en: "Need an invoice? Ask the restaurant directly.",
-          es: "¿Necesitas factura? Pídela directamente al restaurante.",
-        },
-        staff_refund: {
-          en: "Voucher purchases are not refunded. If a charge was a mistake, write to Mesita.",
-          es: "Las compras de vouchers no se reembolsan. Si un cargo fue un error, escribe a Mesita.",
-        },
-        place_no_refund: {
-          en: "No refunds once the place is added or the plan starts.",
-          es: "No hay reembolsos una vez agregado el lugar o iniciado el plan.",
-        },
-      });
-      assertEquals(row.money_config, { checkout_copy: { no_refund: { es: "Sin reembolsos." } } });
-    },
-    // Refused, never read as the default: an empty legal line.
-    invalid: { config: { invoice: { en: "" } }, expectedUpdatedAt: STAMP },
-    refuse: { status: 400, contains: "invoice.en must not be empty" },
-  },
-
   edition: {
     // One switch (MESITA-6908). The keys it did not send read their
     // defaults, and only the sent key is written.
@@ -539,7 +511,6 @@ Deno.test("discovery: a save with no expectedUpdatedAt gets 409 config_conflict 
 const STAMPED_SAVES: Record<string, Row> = {
   discovery: { config: { params: { feeds: { pay: { premierEvery: 9 } } } } },
   money: { config: { buying_paused: true } },
-  checkout_copy: { config: { invoice: { en: "Ask the restaurant." } } },
   edition: { config: { check_photos: false } },
   enricher: { gatherGoogleImages: 8, analyzeGoogleImages: 8 },
   reservations: { config: { testCall: { enabled: false } } },

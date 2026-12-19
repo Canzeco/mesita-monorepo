@@ -83,11 +83,10 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
           {loadBlocked ? `The Edition settings did not load, so the values below are defaults and cannot be saved. ${error}` : error}
         </Notice>
       ) : null}
-      <SectionCard icon={<ShieldCheck />} title="Safety checks" subtitle="OpenAI checks a hand edit before it is saved.">
+      <SectionCard icon={<ShieldCheck />} title="Safety checks">
         <div className="grid gap-3 sm:grid-cols-2">
           <SwitchRow
             label="Check photos"
-            hint="A place's photos and a guest's profile photo."
             quiet
             checked={cfg.check_photos}
             pending={off}
@@ -95,7 +94,6 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
           />
           <SwitchRow
             label="Check text"
-            hint="A place's Presentation and menu names, and a guest's name."
             quiet
             checked={cfg.check_text}
             pending={off}
@@ -104,7 +102,7 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
         </div>
       </SectionCard>
 
-      <SectionCard icon={<Ruler />} title="Hand-edit limits" subtitle="A hand save over a limit is refused.">
+      <SectionCard icon={<Ruler />} title="Hand-edit limits">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {number("max_photo_mb", "Photo size · MB")}
           {number("max_gallery_photos", "Gallery photos")}

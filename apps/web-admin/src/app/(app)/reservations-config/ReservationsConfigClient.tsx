@@ -42,7 +42,6 @@ export function ReservationsConfigClient({
   initialUpdatedAt,
   loadError,
   inboundCap,
-  children,
 }: {
   initialConfig: ReservationsConfig;
   /** The row's stamp at load: the save sends it back (MESITA-5979). */
@@ -51,8 +50,6 @@ export function ReservationsConfigClient({
   /** The inbound line's daily cap per caller number (MESITA-6305); null
    *  when the limits could not be read. */
   inboundCap: InboundCap | null;
-  /** Server cards drawn between Save and the FAQs. */
-  children?: React.ReactNode;
 }) {
   const {
     cfg,
@@ -165,7 +162,6 @@ export function ReservationsConfigClient({
           </ul>
         }
       />
-      {children}
     </div>
   );
 }

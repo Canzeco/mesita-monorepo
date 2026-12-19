@@ -74,7 +74,6 @@ export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useField
     <SectionCard
       icon={<Ruler />}
       title="Limits"
-      subtitle="How much the AI keeps per place."
     >
       {/* A phone stacks each field (two inputs side by side fit 375 px); from sm, the table. */}
       <ul className="divide-border mt-4 divide-y sm:hidden">

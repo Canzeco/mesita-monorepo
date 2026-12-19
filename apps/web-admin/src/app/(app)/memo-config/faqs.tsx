@@ -18,6 +18,19 @@ export const MEMO_FAQS: readonly Faq[] = [
     ),
   },
   {
+    q: "What happens if I leave the voice empty?",
+    a: <p>Memo uses Mesita&apos;s own voice, the one under the box.</p>,
+  },
+  {
+    q: "What do Places per search and Lowest match do?",
+    a: (
+      <p>
+        Places per search is how many places each search hands Memo; it still names at most 3. Lowest match is how close
+        a place&apos;s description must be to what the guest asked for; 0 drops none.
+      </p>
+    ),
+  },
+  {
     q: "Can the voice change what Memo is allowed to do?",
     a: (
       <p>

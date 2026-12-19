@@ -32,7 +32,6 @@ export function MemoVoiceBox({
       id="s-voice"
       icon={<MessageCircle />}
       title="Voice"
-      subtitle="Who Memo is and how it talks."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -43,7 +42,7 @@ export function MemoVoiceBox({
           rows={10}
           maxLength={CHAT_PROMPT_MAX}
           disabled={off}
-          hint={`Leave it empty to use Mesita's own voice. ${prompt.length.toLocaleString("en-US")} of ${CHAT_PROMPT_MAX.toLocaleString("en-US")} characters.`}
+          hint={`${prompt.length.toLocaleString("en-US")} of ${CHAT_PROMPT_MAX.toLocaleString("en-US")} characters.`}
           onChange={set}
         />
         {defaultVoice ? (
@@ -77,7 +76,6 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
       id="s-search"
       icon={<MapPin />}
       title="Search"
-      subtitle="What Memo gets to choose from when it looks for a place."
       right={unsaved(dirty)}
       className="scroll-mt-20"
     >
@@ -88,7 +86,6 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
           min={DEEP_LIMIT_MIN}
           max={DEEP_LIMIT_MAX}
           disabled={off}
-          hint="How many places each search hands Memo. It still names at most 3."
           onChange={(limit) => set({ limit })}
         />
         <NumberField
@@ -98,7 +95,6 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
           max={1}
           decimals
           disabled={off}
-          hint="How close a place's description must be to what the guest asked for. 0 drops none."
           onChange={(minSimilarity) => set({ minSimilarity })}
         />
       </div>

@@ -7,7 +7,7 @@ import { loadModelsConfig } from "../core/models-config.ts";
 import { openaiChat } from "../enrich/enrich-config.ts";
 import { audienceApps } from "./admin-texts.ts";
 import { GLOSSARY_EXCEPTIONS } from "./catalogs.ts";
-import { ENGLISH_WORDS, hasTerm, slots, TEXT_MAX, textProblem } from "./rules.ts";
+import { englishWords, hasTerm, slots, TEXT_MAX, textProblem } from "./rules.ts";
 import { englishKey, repoText, type TextApp } from "./texts.ts";
 
 export const TRANSLATE_MAX = 40;
@@ -31,7 +31,7 @@ type Draft = { app: TextApp; key: string; value: string | null; problem: string 
 
 /** The words of this item's English that stay English. */
 const keep = (i: Item) =>
-  ENGLISH_WORDS.filter((w) => hasTerm(i.english, w) && !GLOSSARY_EXCEPTIONS.some((e) => e.app === i.app && e.key === i.key && e.term === w));
+  englishWords(i.app).filter((w) => hasTerm(i.english, w) && !GLOSSARY_EXCEPTIONS.some((e) => e.app === i.app && e.key === i.key && e.term === w));
 
 type Chat = typeof openaiChat;
 
@@ -79,7 +79,7 @@ export async function draftTexts(chat: Chat, key: string, model: string, items: 
 
 export async function translateTextsForAdmin(admin: SupabaseClient, body: Record<string, unknown>, chat: Chat = openaiChat): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers or business", 400);
+  if (!apps) return jsonError("audience must be consumers, business or service", 400);
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > TRANSLATE_MAX) {
     return jsonError(`items must be 1 to ${TRANSLATE_MAX} texts`, 400);
   }

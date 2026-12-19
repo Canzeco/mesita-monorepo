@@ -4,9 +4,9 @@ Admin › Revisions › **Approvals** is where Mesita receives the [balance limi
 
 ## The page
 
-The route is `/credit-lines`, read by `admin-credit-lines-list`. Three tabs: **Requests**, **All places** and **Closures**. Requests lists Waiting first, then Live (an approved limit waiting for Stripe reads "Waiting for Stripe"), then History: rejected, withdrawn, and every row of a Commerce account that is no longer open. The rail row carries the count waiting and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing.
+The route is `/credit-lines`, read by `admin-credit-lines-list`. Three tabs: **Requests**, **All places** and **Closures**. Requests is one table, waiting ones first, with State as a column: Waiting, Waiting for Stripe (approved, not live yet), Live, Rejected, Withdrawn, or Ended (its Commerce account is no longer open). The rail row carries the count waiting and the oldest one's age ("3 · oldest 2d"); when that read fails it shows "?", never nothing.
 
-Each row shows the place, the limit asked for ("US$1,000 → US$10,000" for a higher one), what it adds in the place's currency, the rate once it is live, when it was requested, Stripe Ready or Not ready, the current limit and how much of it is used. **Details** opens the risk facts (the account's age, 30 days of voucher sales, 90 days of refunds and disputes, the fee and terms shown, who asked), the [guarantor](the-guarantor.md) once a text has asked for one, and the limits the place got before with what each holds now (`place_credit_line_chain`). When the place owes balance that no live row holds, one more row says so (`unlined_cents`), so Used adds up to the outstanding.
+Each row shows the place, the limit asked for ("US$1,000 → US$10,000" for a higher one), what it adds in the place's currency, the current limit and how much of it is used, Stripe Ready or Not ready, and when it was requested. Its one button is **Review** while it waits, which opens the facts with Approve and Reject, and **Details** after. They also say who decided and when. The facts are the risk (the account's age, 30 days of voucher sales, 90 days of refunds and disputes, the fee and terms shown, who asked), the [guarantor](the-guarantor.md) once a text has asked for one, and the limits the place got before with what each holds now (`place_credit_line_chain`). When the place owes balance that no live row holds, one more row says so (`unlined_cents`), so Used adds up to the outstanding.
 
 All places and Closures are in [Approvals and People](../admins/credit-lines-and-people.md).
 
@@ -19,7 +19,7 @@ All places and Closures are in [Approvals and People](../admins/credit-lines-and
 
 **Nothing lowers or ends a limit by hand** (Pato, 2026-12-18). To slow a place down, switch its vouchers or Pay Bill off under All places; only ending the Commerce account ends its limit ([Terminate](terminate-a-commerce-account.md)).
 
-**Grant balance limit** (`admin-credit-line-grant`) adds any amount in the place's own currency, live at once, with a note and no US-dollar size. It is for what the catalog does not cover. It never moves the place's fee.
+**Grant balance limit** (`admin-credit-line-grant`), under All places, adds any amount in the place's own currency, live at once, with a note and no US-dollar size. It is for what the catalog does not cover. It never moves the place's fee.
 
 Codes: `not_found`, `not_pending` (already decided), `currency_mismatch`, `needs_guarantor`, `commerce_account_terminated`, `note_required`, and `bad_amount` on a grant.
 

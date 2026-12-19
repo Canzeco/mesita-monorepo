@@ -13,7 +13,7 @@ export const PAGE_FAQS = {
     qa("How do places get into Actions?", "Three ways: a Google search adds what it finds, Select all adds every place on Mesita, or you paste or upload the IDs yourself."),
     qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. Live means guests can see it."),
     qa("How many places can one run take?", "250. With more in the box, each run takes the next 250."),
-    qa("What does Re-pick families do?", "It picks the Mesita Families again for every place, from the rules on Settings › Places."),
+    qa("When are the Mesita Families picked?", "On Create, and again on Rebuild, from the rules on Settings › Places. Fast Update and Deep Update never change them."),
   ],
   single: [
     qa("What is on this list?", "Every place Mesita holds, by name. A name opens the place in Mesita Business, on its Admin tab."),
@@ -52,13 +52,6 @@ export const PAGE_FAQS = {
     qa("Can a reset be undone?", "No. It wipes operational data. The settings on the Settings pages and the admin list stay."),
     qa("What if a reset stops halfway?", "The page offers Finish clearing files. Press that; do not reset again."),
   ],
-  etcetera: [
-    qa("What is this page for?", "Settings with no page of their own: the limits, the features that are switched on, and the legal lines at checkout."),
-    qa("What is a limit?", "How often an action may happen inside its window. Past the number the app refuses the action."),
-    qa("When does a new number apply?", "From the next action. Switching a limit off stops it refusing anything."),
-    qa("Can I switch a feature here?", "No. Features are read-only here; each one changes by a database migration."),
-    qa("Who reads the checkout copy?", "Guests at checkout and on their ticket, and owners in Mesita Business. A saved line is the one shown from the next read."),
-  ],
   translation: [
     qa("What is on this page?", "Every text these apps show, by the part of the app it is in. Change one, press Save, and the app shows it the next time it loads. No release is needed."),
     qa("What does Translate do?", "It writes a Spanish draft with AI. Nothing is saved until you read it and press Save."),
@@ -68,8 +61,8 @@ export const PAGE_FAQS = {
     qa("What does Reset do?", "It gives back the text the app shipped with."),
   ],
   verifications: [
-    qa("Who is waiting here?", "People who say they run a place and have not been confirmed, oldest first."),
-    qa("How do I decide?", "Write to them on WhatsApp, then open the place to approve or reject with a note."),
+    qa("Who is waiting here?", "People who say they run a place and have not been confirmed, oldest first. The newest 50 already approved or rejected come after them."),
+    qa("How do I decide?", "Write to them on WhatsApp, then press Review: it opens the place in Mesita Business, where you approve, or reject with a note."),
     qa("What if the place already has an owner?", "Approving asks that owner to let the person in. They get no access until the owner accepts."),
   ],
   commerce: [
@@ -77,11 +70,14 @@ export const PAGE_FAQS = {
     qa("When does a limit go live?", "When you approved it and the place's Stripe account takes payments, whichever is last. The amount is converted to the place's currency at that day's rate."),
     qa("Can a limit go down?", "No. It only grows while the Commerce account is open. To slow a place down, switch its sales off under All places."),
     qa("What happens when I reject a request?", "The place reads your reason and can ask again. The limit it already has stays."),
+    qa("What does Manage do under All places?", "Mesita's own switches over a place's vouchers and Pay Bill: off stops new sales whatever the owner set, and credit already sold stays good. Close place and the statement of what it owes are there too."),
+    qa("What is Grant balance limit?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
   ],
   reports: [
-    qa("What arrives here?", "What guests and places tell Mesita is wrong, newest first, and the messages visitors send from Contact on mesita.ai."),
-    qa("How is a report closed?", "Look into it, then resolve it with a note. The note stays with the report."),
+    qa("What arrives here?", "What consumers and places tell Mesita is wrong, and the messages visitors send from Contact on mesita.ai, newest first. A report alone changes nothing."),
+    qa("Who can report a consumer?", "A place, from its Customers, or another consumer, from Social. Each row says who."),
+    qa("What do I do with a report?", "Look into it and act where it belongs. A report stays in the list."),
   ],
   logs: [
     qa("What is on this page?", "The raw feed of what happened. It is off the menu for now."),
@@ -91,13 +87,18 @@ export const PAGE_FAQS = {
     qa("What is on this page?", "What happened at every place, one list at a time: views, likes, visits, reservations, vouchers, gifts and payouts. A place's own lists are on Activity in Mesita Business."),
     qa("What is a visit?", "A bill a guest paid through Mesita, or one that ended unpaid. A guest who only walked in is not here."),
     qa("Which reservations are here?", "Only the ones made through Mesita, with the calls the agent made. A table booked by phone or in another system is not visible to us."),
-    qa("Where do I fix a stuck payment or pay a refund?", "On the Issues page. It is off the menu: open admin.mesita.ai/issues."),
+    qa("Where do I fix a stuck payment or pay a refund?", "A refund, on Revisions › Refunds. A stuck payment, on the Issues page, which is off the menu: open admin.mesita.ai/issues."),
     qa("Where do payouts come from?", "Stripe, read live: the money it sends to each place's bank."),
   ],
   issues: [
     qa("What arrives here?", "What only a person can put right: payments that got stuck, disputes, reservations whose call died, and places with a broken Google ID."),
     qa("What are Money issues?", "Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."),
-    qa("What is the Refunds tab?", "Credit locked when a restaurant's Commerce account ended, paid to each guest's bank account."),
+  ],
+  refunds: [
+    qa("How does a refund get here?", "A place ends its Commerce account, and the credit its consumers hold there locks. Each of them gets a Refund ticket in the app. The refund shows here once the place paid all it owes and the consumer added a bank account."),
+    qa("Do I approve the place's payment?", "No. The place pays what it owes by card, and its account settles by itself when the money arrives."),
+    qa("What do I do here?", "Press Pay. Stripe sends the money to the consumer's bank account, and once sent it can't be taken back."),
+    qa("Why is someone missing?", "Their place still owes money, or they have not added a bank account. They see which on their ticket."),
   ],
   sales: [
     qa("What does this page show?", "Vouchers sold each week, the Pay Bill offer, places added per week, and where people stop on the way to adding or upgrading a place."),

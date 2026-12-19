@@ -82,7 +82,6 @@ export type UpdationLevelId = "fast-update" | "deep-update" | "rebuild";
 export type UpdationLevel = {
   id: UpdationLevelId;
   title: string;
-  purpose: string;
   runsOn: "All places" | "No owner";
   /** Relative cost in words and who is paid. Never a bare "$": an amount
    *  shows its currency (US$, Rebuild's estimate), a tier says so. */
@@ -95,7 +94,6 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
   {
     id: "fast-update",
     title: "Fast Update",
-    purpose: "Google's facts, kept fresh.",
     runsOn: "All places",
     cost: "Low cost · Google",
     refreshes: [
@@ -114,7 +112,6 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
   {
     id: "deep-update",
     title: "Deep Update",
-    purpose: "Reviews, followers and Visiting hours.",
     runsOn: "All places",
     cost: "Low cost · Apify",
     refreshes: [
@@ -128,7 +125,6 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
   {
     id: "rebuild",
     title: "Rebuild",
-    purpose: "The whole build again: research, links, photos and Mesita's own text.",
     runsOn: "No owner",
     cost: "Higher cost · Apify · Firecrawl · Perplexity",
     refreshes: [],

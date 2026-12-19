@@ -1,8 +1,7 @@
 import { CardGroup, ConfigPageLayout, Notice } from "@/components/admin-ui";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
-import { MoneyStatusCard } from "./MoneyStatusCard";
-import { OFFERS_FAQS } from "./faqs";
+import { pricingFaqs } from "./faqs";
 import { getPricing } from "./pricing-actions";
 import { PricingClient } from "./PricingClient";
 
@@ -23,12 +22,12 @@ export default async function PaymentsPage() {
   const [pricing, money] = await Promise.all([getPricing(), getMoneyConfig()]);
   // Settings only (MESITA-7316): the prices and the money rules. The legal
   // lines and the feature flags are on Etcetera (MESITA-7374). The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
-  // are on Analysis › Sales. The anchor (#money) is stable.
+  // are on Activity › Sales. The anchor (#money) is stable.
   return (
     <ConfigPageLayout
-        faqs={OFFERS_FAQS}
-        title="Prices"
-        description="Every price on Mesita, set by hand, and the same offer at every place: the vouchers and the money rules. A price save is the price everywhere at the next read; a purchase already started keeps its own."
+        faqs={pricingFaqs(money.ok ? money : null)}
+        title="Pricing"
+        description="What Mesita sells and for how much, the same at every place."
     >
       {/* PRICES (MESITA-6354): Small and Big, the price to add a place,
           Premier. Read-only cards left (MESITA-7271). */}
@@ -42,18 +41,15 @@ export default async function PaymentsPage() {
 
       <CardGroup id="offers-rules" title="Money rules">
         {/* MESITA-5595: the money section of app_config, for every place: the
-            buying pause, the wallets, the pay window, the Pay Bill graces,
-            and today's ECB rate, read-only. */}
+            buying pause, the wallets, the pay window and the Pay Bill graces.
+            What nobody edits here (the fee, gifts, the caps, the ECB rate) is
+            in the FAQs, with today's values (MESITA-7449). */}
         <MoneyConfigCard
           initialConfig={money.ok ? money.config : null}
           initialUpdatedAt={money.ok ? money.updatedAt : null}
           initialLimits={money.ok ? money.limits : null}
-          initialFx={money.ok ? money.fx : null}
           loadError={money.ok ? null : money.error}
         />
-        {/* MESITA-7322: what is on, read-only: the fee, gifts, the caps and
-            the Bids interest. */}
-        <MoneyStatusCard status={money.ok ? money.status : null} loadError={money.ok ? null : money.error} />
       </CardGroup>
     </ConfigPageLayout>
   );

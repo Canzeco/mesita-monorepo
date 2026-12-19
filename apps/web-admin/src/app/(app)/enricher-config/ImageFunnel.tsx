@@ -35,7 +35,6 @@ export function ImageFunnel({
       <SourceRow
         icon={<Instagram className="h-4 w-4" aria-hidden />}
         name="Instagram"
-        hint="Apify returns newest first. We rank that window by likes, then vision the top Y."
       >
         <FunnelNum
           label="Last"
@@ -65,7 +64,6 @@ export function ImageFunnel({
       <SourceRow
         icon={<ImageIcon className="h-4 w-4" aria-hidden />}
         name="Google"
-        hint="Places photos already come best-first. There is no likes step."
       >
         <FunnelNum
           label="Take"
@@ -124,12 +122,10 @@ export function ImageFunnel({
 function SourceRow({
   icon,
   name,
-  hint,
   children,
 }: {
   icon: ReactNode;
   name: string;
-  hint: string;
   children: ReactNode;
 }) {
   return (
@@ -138,7 +134,6 @@ function SourceRow({
         <span className="text-muted-foreground">{icon}</span>
         {name}
       </p>
-      <p className="text-muted-foreground mt-0.5 text-xs leading-snug">{hint}</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">{children}</div>
     </div>
   );

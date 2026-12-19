@@ -1,6 +1,6 @@
 # The console pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 29 `page.tsx` files in Admin (27 pages, `/brand`, 1 redirect) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`, with its menu label, directory and one line of purpose: 30 `page.tsx` files in Admin (28 pages, `/brand`, 1 redirect) and 28 in Business (20 pages, 8 redirects); a redirect that lives in `next.config.ts` has a row too. A **page** draws a screen; a **redirect** only sends the visitor elsewhere. This is a map for finding a page's directory; the menus themselves are code and win on any difference (Admin: the arrays in `components/Sidebar.tsx` and each route's `nav.ts`; Business: `PLACE_TABS` in `src/lib/routes.ts`, the rows in `components/shell/BusinessShell.tsx` and the labels in `components/shell/place-tab-meta.ts`). A route added later joins its table in the PR that adds it. What each page does in detail is [Admins](../admins/README.md) and [Business app](../business-app/README.md).
 
 ## Admin
 
@@ -12,24 +12,25 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/manage-multiple` | Multiple Places (Objects) | `(app)/manage-multiple` | page | Work on many places at once: Google Search, Mesita Search (Select all), and Actions on a box of Google Place IDs |
 | `/manage-single` | Places (Objects) | `(app)/manage-single` | page | Every place on Mesita; a name opens it in Business's Admin tab |
 | `/manage-reservations` | — | `next.config.ts` | redirect | to `/tickets?tab=reservations` |
-| `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests, live limits and history: approve, reject, grant |
+| `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests in one table: approve, reject, grant; places and closures |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
 | `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Commerce account, one row each, with its place, state and Stripe account |
 | `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
-| `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting on Mesita |
-| `/reports` | Reports (Revisions, with a count) | `(app)/reports` | page | What guests and places report to Mesita, waiting for staff's answer |
+| `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting and decided, in one table |
+| `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Commerce account |
+| `/reports` | Reports (Revisions) | `(app)/reports` | page | What consumers and places report to Mesita, one list |
 | `/admin-config` | Admins (Objects) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email |
 | `/families` | Places (Settings) | `(app)/families` | page | Categories, Creation, Updation and Edition as four sections with one Save; `/enricher-config/*` and `/edition-config` forward here |
 | `/filters-config` | Discovery (Settings) | `(app)/filters-config` | page | Discovery's feed table, the Map, the search bars and Social |
 | `/memo-config` | none (unlisted while Memo chat is off) | `(app)/memo-config` | page | The chat agent's voice and its search |
 | `/reservations-config` | Reservations (Settings) | `(app)/reservations-config` | page | The Reservationist's settings: the stop switch for outbound calls, test mode, retries |
-| `/payments` | Prices (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
+| `/payments` | Pricing (Settings) | `(app)/payments` | page | Every price on the platform and the money rules |
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
-| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits, the feature flags and the checkout copy |
+| `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and the feature flags |
 | `/logs` | none (unlisted since MESITA-7412) | `(app)/logs` | page | The raw activity feed |
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's views, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
-| `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs; and the refunds staff pay |
-| `/sales` | Sales (Analysis) | `(app)/sales` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
+| `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
+| `/sales` | Sales (Activity) | `(app)/sales` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
 | `/cost` | Cost (Analysis) | `(app)/cost` | page | US dollars per place after Google's free cap, and what a reservation call costs |
 | `/account` | Account (rail foot) | `(app)/account` | page | The signed-in operator and sign-out |
@@ -38,9 +39,9 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/payments-config/credits-limit` | — | `next.config.ts` | redirect | to `/credit-lines?tab=all` |
 | `/payments-config`, `/pricing` | — | `next.config.ts` | redirect | to `/payments` |
 | `/money-issues` | — | `next.config.ts` | redirect | to `/issues#money-issues` |
-| `/payouts/refunds`, `/tickets?tab=refunds` | — | `next.config.ts` | redirect | to `/issues?tab=refunds` |
+| `/payouts/refunds`, `/issues?tab=refunds`, `/tickets?tab=refunds` | — | `next.config.ts` | redirect | to `/refunds` |
 | `/tickets?ticket=` | — | `next.config.ts` | redirect | to `/sales?ticket=` |
-| `/logs?tab=sales`, `/logs?tab=refunds` | — | `next.config.ts` | redirect | to `/sales` and Issues' Refunds tab |
+| `/logs?tab=sales`, `/logs?tab=refunds` | — | `next.config.ts` | redirect | to `/sales` and `/refunds` |
 | `/central` | — | `next.config.ts` | redirect | to `/manage-multiple` |
 | `/filters-config/<old subpage>` | — | `next.config.ts` | redirect | to `/filters-config` |
 

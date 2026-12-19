@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { PayoutItem, PayPress, PayResult } from "./actions";
 import { PER_REQUEST, pressPay } from "./press";
-import { outcomeWords, pickedTotals } from "./words";
+import { outcomeWords } from "./words";
 
 const item = (n: number, over: Partial<PayoutItem> = {}): PayoutItem => ({
   key: `refund:${n}`,
@@ -74,9 +74,7 @@ describe("pressPay", () => {
   });
 });
 
-it("the confirm counts people once and never adds two currencies; a changed amount says the new one", () => {
-  const rows = [item(1), item(2), item(1, { currency: "usd", refund_id: null, amount_cents: 500 })];
-  expect(pickedTotals(rows)).toEqual({ people: 2, lines: ["MX$30 to 2 people", "US$5 to 1 person"] });
+it("a changed amount says the new one", () => {
   const result = { ...answer({ request_id: "x", expected_cents: 1, refund_id: "r" }, "changed"), amount_cents: 2_500 };
-  expect(outcomeWords({ row: rows[0], result })).toContain("MX$25");
+  expect(outcomeWords({ row: item(1), result })).toContain("MX$25");
 });

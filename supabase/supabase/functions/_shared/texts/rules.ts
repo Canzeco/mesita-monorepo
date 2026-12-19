@@ -3,14 +3,19 @@
 // language (assets/i18n/glossary.json and the ticket statuses).
 
 import { TICKET_CATALOG } from "../tickets/catalog.ts";
+import { lineProblem } from "../wallet/checkout-copy.ts";
 import { GLOSSARY_EXCEPTIONS, GLOSSARY_TERMS } from "./catalogs.ts";
 
 export const TEXT_MAX = 2000;
 
 /** The words no translation changes. */
-export const ENGLISH_WORDS: readonly string[] = [
+const ENGLISH_WORDS: readonly string[] = [
   ...new Set([...GLOSSARY_TERMS, ...Object.values(TICKET_CATALOG).flatMap((rows) => rows.map((r) => r.label))]),
 ];
+
+/** The ones this app keeps. The checkout's legal lines are a lawyer's
+ *  sentences, with no product word to keep. */
+export const englishWords = (app: string): readonly string[] => (app === "checkout" ? [] : ENGLISH_WORDS);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -41,11 +46,12 @@ export function textProblem(
     const want = slots(t.base);
     return want.length ? `must keep ${want.join(" ")} as written, and no other` : "cannot hold a { } slot or a tag";
   }
+  if (t.app === "checkout") return lineProblem(t.value);
   for (const currency of ["MX$", "US$"]) {
     if (t.base.includes(currency) && !t.value.includes(currency)) return `must keep ${currency}`;
   }
   if (t.english === undefined) return null;
-  for (const term of ENGLISH_WORDS) {
+  for (const term of englishWords(t.app)) {
     if (!hasTerm(t.english, term) || hasTerm(t.value, term)) continue;
     if (GLOSSARY_EXCEPTIONS.some((e) => e.app === t.app && e.key === t.key && e.term === term)) continue;
     return `must keep "${term}" in English`;

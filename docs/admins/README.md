@@ -2,7 +2,7 @@
 
 The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita's operators run the whole platform alone. An operator is a **super admin**: a Google account whose email is on the `super_admins` list. The console is for lists and live settings: it finds and refreshes places in bulk, approves balance limits, lists people, edits every live setting the server reads, and watches logs and vendor spend. It never shows a place's own pages; a place opens in Mesita Business (`apps/web-business`) at `/places/<id>/…`, where staff also get a private Admin tab.
 
-Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. A control that is saved but not read by any code says so beside itself ("Not wired"); one that the server obeys says "Enforced".
+Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. What a page does is explained in its FAQs, the last card, never beside a control (Pato, 2026-12-18, MESITA-7449).
 
 The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`, with Account at the foot (Pato, 2026-12-18, MESITA-7364 and MESITA-7367). **Objects** is what staff look up: places and people. **Settings** is every page where something is set. **Translation** is what the apps say, on two pages, Consumer and Business ([Texts from the backend](../languages/backend-texts.md), MESITA-7421). **Revisions** is what waits for staff's answer. **Activity** is what happened. **Analysis** is what things cost and whether the vendors answer. Objects reads Database, Admins, Consumers, Managers, Organizations, Places, Commerces, Multiple Places (Pato's order, 2026-12-18, MESITA-7416); the six between the first and the last are one and the same table (`components/ObjectTable.tsx`): a search over rows and columns, nothing else. Memo's page (`/memo-config`, the chat agent's voice and search) is off the rail while Memo chat is switched off.
 
@@ -28,8 +28,8 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
   - Edition: the safety checks on hand-uploaded photos and typed text, and the photo limits.
 - Discovery (`/filters-config`): the feed table, the Map, the search bars and Social. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
-- Prices (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
-- Etcetera (`/security`): the last row, for settings with no page of their own. Today: every rate limit, the feature flags (read-only) and the checkout copy. [Limits](limits.md)
+- Pricing (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
+- Etcetera (`/security`): the last row, for settings with no page of their own. Today: every rate limit and the feature flags (read-only). [Limits](limits.md)
 
 **Translation**
 
@@ -39,17 +39,18 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 - Verifications (`/verifications`): people waiting to be confirmed as running a place. [Approvals and People](credit-lines-and-people.md)
 - Approvals (`/credit-lines`; Activations until MESITA-7407): approve, reject or grant [balance limits](../credit-lines/README.md); switch a place's sales off; close a place. [Approvals and People](credit-lines-and-people.md)
-- Reports (`/reports`): what guests and places report, by category, until staff resolve it. [Reports](reports.md)
-- Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448). The page is still at its address, with two tabs. To fix: money issues, voucher disputes, reservations needing attention, Google IDs to look at. Refunds: pay guests the credit of a restaurant whose Commerce account ended. [System and Activity](system-and-activity.md), [Payouts](payouts.md)
+- Reports (`/reports`): what consumers and places report, one list, newest first. [Reports](reports.md)
+- Refunds (`/refunds`): what Mesita has to pay consumers whose place closed its Commerce account. [Refunds](payouts.md)
+- Issues (`/issues`) left the menu (Pato, 2026-12-18, MESITA-7448) and stays at its address: money issues, voucher disputes, reservations needing attention, Google IDs to look at. [System and Activity](system-and-activity.md#issues)
 
 **Activity**
 
 - Tickets (`/tickets`): what happened at every place, in seven tabs: Views, Likes, Visits, Reservations, Vouchers, Gifts, Payouts. [System and Activity](system-and-activity.md#tickets)
+- Sales (`/sales`): voucher sales by week, the Pay Bill offer, places added per week, the add and upgrade funnels. [System and Activity](system-and-activity.md#sales)
 - Logs (`/logs`) left the menu for the moment (Pato, 2026-12-18, MESITA-7412). The page is still at its address.
 
 **Analysis**
 
-- Sales (`/sales`): voucher sales by week, the Pay Bill offer, places added per week, the add and upgrade funnels. [System and Activity](system-and-activity.md#sales)
 - Cost (`/cost`): what one place costs Mesita in vendor calls, and what a reservation call costs. [System and Activity](system-and-activity.md)
 - Ping (`/billing-test`): checks every paid vendor's key and balance, and Apify usage. [System and Activity](system-and-activity.md)
 
@@ -63,7 +64,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - [Places, Multiple Places and Reservations](places.md)
 - [Commerce and the People pages](credit-lines-and-people.md)
 - [Reports](reports.md)
-- [Payouts](payouts.md)
+- [Refunds](payouts.md)
 - [Settings](configurations.md)
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)

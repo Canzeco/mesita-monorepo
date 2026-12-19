@@ -1,6 +1,6 @@
 # Reports
 
-A **report** is something a person tells Mesita that someone has to answer: a place closed or is wrong on Mesita, a place refused credits, a guest behaved badly, plain feedback, or a message from mesita.ai's Contact form. Every report, from a guest, a place or a visitor, is one row in one table and arrives on one page, **Reports** (`/reports`, People group). Reports are not logs: each one waits until a super admin resolves it with a note. A report changes nothing by itself: it hides no place, blocks no guest and moves no money.
+A **report** is something a person tells Mesita: a place closed or is wrong on Mesita, a place refused credits, a guest behaved badly, plain feedback, or a message from mesita.ai's Contact form. Every report, from a guest, a place or a visitor, is one row in one table and arrives on one page, **Reports** (`/reports`, under Revisions), a plain list with nothing to press (Pato, 2026-12-18, MESITA-7449: "there is no open or resolved"). A report changes nothing by itself: it hides no place, blocks no guest and moves no money.
 
 ## The seven categories
 
@@ -16,9 +16,9 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 
 ## The table
 
-`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account, or `visitor` with `contact_email` and an optional `contact_name`, which only a contact message has); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (what a reported person did, or what is wrong with a place); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. A report with no `resolved_at` is **open**; there is no status column. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place, a place problem always says which, and Something else always carries a note.
+`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account, or `visitor` with `contact_email` and an optional `contact_name`, which only a contact message has); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (what a reported person did, or what is wrong with a place); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. Only a closed place's report is answered, on Closures; the rest keep `resolved_at` empty. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place, a place problem always says which, and Something else always carries a note.
 
-- **Sent once while open.** One guest has one open report that a place closed, and one per person and reason. Sending it again answers ok and adds nothing; once resolved, it can be sent again. The other categories store every send.
+- **Sent once.** One guest has one report per person and reason, and one that a place closed until Closures answers it. Sending it again answers ok and adds nothing. The other categories store every send.
 - **20 an hour.** One person sends at most 20 reports an hour, every category together: `too_many_reports` (429).
 - **The test guest's** reports answer ok and are not stored.
 - **A closed account** takes the reports it sent with it; reports about it, and a place's reports, stay ([Closing an account](../consumers/closing-an-account.md)).
@@ -45,8 +45,8 @@ A **report** is something a person tells Mesita that someone has to answer: a pl
 
 ## The page
 
-Reports opens on every open report, newest first, 50 a page with **Older**. Two rows of choices filter it: Open or Resolved, then All or one category, each with how many are open. `admin-reports-list` counts them from the rows on every read; no count is stored. The rail row carries the same total (capped at "9+", or "?" when it can't be read) from `/api/reports-badge`.
+Reports is one list of every report, newest first, 50 a page with **Older** (`admin-reports-list`, the SQL `admin_reports` with no status). No filters, no states, no buttons and no badge on the rail.
 
-Each row shows the category, the reason and date, the place (a link to its Admin tab in Mesita Business), the guest it is about, the note, and who sent it. A person with a phone has a **WhatsApp** link; a visitor's Contact message shows their name and their email as a link that opens a reply. A visit or voucher opens at the place's own list in Mesita Business.
+One table, the standard one: Type (Place closed, Place problem, Credits not accepted, Consumer reported, Feedback or Contact), Reported by, Contact (their WhatsApp, or a visitor's email), About (the consumer or the place, linked), Note (the reason, then the note) and Date. A consumer reported by a place and one reported by another consumer are the same type. A message from `deploy-test@mesita.ai`, the address an agent checks a deploy with, never shows.
 
-**Resolve** asks for a note of up to 500 characters and calls `admin-report-resolve`: the report leaves the open list and shows under Resolved with who answered, when and how. Someone who got there first answers `already_resolved` (409). A closed place's report reads **Still open** instead, and answers every open closed report of that place at once, as [Closures](credit-lines-and-people.md#the-closures-tab) does; **Close the place** beside it opens Closures. Both pages read the same rows, so an answer on one is gone from the other.
+`resolved_at` still exists for one thing: [Closures](credit-lines-and-people.md#the-closures-tab) answers a place's closed reports with **Still open** or by closing it, and then they leave its Places to check. They stay in this list.

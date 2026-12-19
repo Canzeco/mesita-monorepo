@@ -17,7 +17,7 @@ export const EDITION_FAQS: readonly Faq[] = [
     q: "Which edits are checked?",
     a: (
       <p>
-        Photos: every photo a place uploads from Business, on the web and on the phone (the gallery and the profile
+        OpenAI checks a hand edit before it is saved. Photos: every photo a place uploads from Business, on the web and on the phone (the gallery and the profile
         picture, which is picked from the gallery), a guest&apos;s profile photo, and the picture copied when a guest
         taps “Use my Instagram photo”. Text: a place&apos;s Presentation and menu names, and a guest&apos;s first
         and last name. A menu is a link, not an upload, so there is no menu image to check.
@@ -42,6 +42,10 @@ export const EDITION_FAQS: readonly Faq[] = [
         be used. Change it and try again.” They are not told which kind it was. Nothing is stored or saved.
       </p>
     ),
+  },
+  {
+    q: "What do the hand-edit limits do?",
+    a: <p>A save over one of them is refused.</p>,
   },
   {
     q: "What happens when OpenAI is down?",

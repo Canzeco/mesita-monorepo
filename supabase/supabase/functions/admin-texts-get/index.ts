@@ -4,7 +4,7 @@
 // English and Spanish. super_admins only. The work is
 // _shared/texts/admin-texts.ts.
 //
-// Body: { audience: "consumers" | "business" }
+// Body: { audience: "consumers" | "business" | "service" }
 // Response: { ok: true, rows: [{ app, key, en, es, ownEnglish, englishChanged }] }
 //   en, es: { value (on screen), original (the repo's), savedAt (null when no
 //   admin changed it) }; original is null where a language has no such form.

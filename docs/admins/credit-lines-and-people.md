@@ -4,17 +4,17 @@ Approvals is where Mesita decides how much prepaid balance each place's guests m
 
 ## Approvals
 
-**Approvals** (`/credit-lines`; Activations, Commerce and Credit Lines before MESITA-7407) is a row of Revisions. It receives the [balance limits](../credit-lines/README.md) places ask for. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. It is `CreditLinesClient.tsx`, with a row's details in `CreditLineDetails.tsx`, the All places tab in `AllPlacesTab.tsx`, and what it reads from a row in `credit-lines-model.ts`, pinned by `credit-lines-model.test.ts`. It has three tabs.
+**Approvals** (`/credit-lines`; Activations, Commerce and Credit Lines before MESITA-7407) is a row of Revisions. It receives the [balance limits](../credit-lines/README.md) places ask for. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. It is `CreditLinesClient.tsx`, with one file a tab (`RequestsTab.tsx`, `AllPlacesTab.tsx`, `ClosuresTab.tsx`), and what it reads from a row in `credit-lines-model.ts`, pinned by `credit-lines-model.test.ts`. It has three tabs, each one table whose State is a column, with one button at the end of a row (Pato, 2026-12-18, MESITA-7449).
 
 ### The Requests tab
 
-Waiting, Live and History, then **Grant balance limit**. What each row shows, what Approve, Reject and Grant do, and how staff decide are in [Approvals](../credit-lines/staff-decision.md). There is no End: a limit only grows while the Commerce account is open. Approve is off, with the reason beside it, only when the place's currency changed since the request or its guarantor has not signed; a Stripe account that is not ready never stops it.
+Every request, waiting ones first. What each row shows, what Approve, Reject and Grant do, and how staff decide are in [Approvals](../credit-lines/staff-decision.md). There is no End: a limit only grows while the Commerce account is open. Approve is off, with the reason beside it, only when the place's currency changed since the request or its guarantor has not signed; a Stripe account that is not ready never stops it.
 
-Live and History rows carry the decision log: "Approved / Rejected by (email), (date and time)" with the note, then "Live" with the day it went live. A limit granted by hand names its granter; one whose admin account is gone shows the date only.
+A decided request's Details carry the decision log: "Approved / Rejected by (email), (date and time)" with the note, then "Live" with the day it went live. A limit granted by hand names its granter; one whose admin account is gone shows the date only.
 
 ### The All places tab
 
-Every place with a Stripe account: its limit, outstanding and percent used, then two columns of actions. `/payments-config/credits-limit` redirects here.
+Every place with a Stripe account: its state (Open or Closed), limit, what guests hold and percent used. **Manage** opens what Mesita may do to it under its row. **Grant balance limit** is below the table. `/payments-config/credits-limit` redirects here.
 
 - **Mesita allows** holds two switches, **Vouchers** and **Pay Bill**, set through `admin-place-offers-set`. These are Mesita's switches, above the owner's own (which are not shown here). Each change confirms first; turning one off says what it stops and needs a note. An off switch reads "Off. Last changed by (email), (date and time)" with the note.
 - **Closure** holds **Close place**, **Reopen** and **Statement**:
@@ -27,12 +27,12 @@ Every place with a Stripe account: its limit, outstanding and percent used, then
 
 ### The Closures tab
 
-`?tab=closures`, from one read (`admin-closures-list`), in the order the work happens:
+`?tab=closures`, one table from one read (`admin-closures-list`): the place, its State, why, and the credit its guests still hold.
 
-- **Places to check**: places guests reported closed or Google calls closed, with **Still open** (`admin-closed-reports-dismiss`) and **Close place**. The guests' reports are the `place_closed` rows of [Reports](reports.md), where each can be answered too.
-- **Closed places**: each with the credit its guests still hold. Mesita refunds none of it, and nothing here moves money.
+- **To check**: places guests reported closed or Google calls closed. **Review** offers **Still open** (`admin-closed-reports-dismiss`) and **Close place**, with a note. The guests' reports are the `place_closed` rows of [Reports](reports.md), answered only here.
+- **Closed**: Mesita refunds none of that credit, and nothing here moves money. A closed place is reopened under All places.
 
-What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Settings › Prices ([Settings](configurations.md)).
+What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Settings › Pricing ([Settings](configurations.md)).
 
 ## People
 
@@ -42,4 +42,4 @@ Reports has its own page, [Reports](reports.md). The other three are read-only l
 - **Commerces** (`/commerces`, `admin-commerces-list`): one row per [Commerce account](../credit-lines/commerce-accounts.md), newest opening first, so a place that has had two reads twice. Each row has the place (its name opens it in the Business app), the account's number, its state (Open, Payment due, In collection, Payment clearing, Settled), when it opened and ended and who ended it, what it owes, and the place's Stripe account (`acct_…`, whether it charges cards and pays out). The Stripe connection is the place's, so it shows only on the place's newest account, and only in the payments mode now set. A search box filters by place, state or Stripe account. The page only reads: approving a limit, ending an account and opening another stay on Revisions › Approvals.
 - **Managers** (`/managers`, `admin-members-list`): one row per person and place, so someone who runs three places reads three times (MESITA-7416). A person is their email, else their phone (no name, no member number, MESITA-7371); then the place, their role, how they proved it and since when. Revoked seats are left out. See [Managers](../managers/README.md). A search box filters by email, phone or place, and each place's name opens the place in the Business app (MESITA-7323).
 - **Organizations** (`/organizations`, `admin-organizations-list`): every business a place owner named, with its owner's email, its places, its members and since when ([Organizations](../managers/organizations.md#in-admin)). Two of one name are told apart by the email. The name opens it in Mesita Business, where staff rename it, answer requests and give it a new owner (MESITA-7447).
-- **Verifications** (`/verifications`, `admin-verifications-list`): everyone waiting to be confirmed as running a place, oldest first, at most 200 (the subtitle then says more are waiting). Each request shows the place, the role asked for, how long it has waited, who is asking (name, phone, Instagram, member number) and their note, then two links: **WhatsApp** to the request's number (no link when the number has no country code) and **Open the place to approve or reject**, which opens the place's Admin tab in Mesita Business, where the decision is made with a note. An empty list reads "No one is waiting to be verified." See [Verifications](../verifications/README.md). Under the queue, **Decided** lists the newest 50 requests already approved or rejected, with who decided and their note (`listDecidedVerifications`), and the rail shows how many wait beside Verifications, read by `/api/verifications-badge` on every navigation (MESITA-7323).
+- **Verifications** (`/verifications`, `admin-verifications-list`): everyone who asked to run a place, in one table (MESITA-7449): those waiting first, oldest first, at most 200 (a notice then says more are waiting), then the newest 50 decided. State is a column: Waiting, Approved or Rejected. **Review** opens the place's Admin tab in Mesita Business, where the decision is made with a note. The rail shows how many wait, read by `/api/verifications-badge` on every navigation (MESITA-7323). See [Verifications](../verifications/README.md).

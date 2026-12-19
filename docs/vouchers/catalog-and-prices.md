@@ -1,6 +1,6 @@
 # Catalog and prices
 
-Every place sells the same two vouchers at the same prices and bonuses; only the switches are the place's. The prices and bonuses live in one configuration row Mesita edits on Admin › Prices, and the code holds the seed and the fallback. This file is the catalog, where its numbers live, how they change, and the checkout lines printed with them.
+Every place sells the same two vouchers at the same prices and bonuses; only the switches are the place's. The prices and bonuses live in one configuration row Mesita edits on Admin › Pricing, and the code holds the seed and the fallback. This file is the catalog, where its numbers live, how they change, and the checkout lines printed with them.
 
 ## The two vouchers
 
@@ -27,22 +27,22 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 
 ## Changing prices and bonuses
 
-Prices and bonuses are edited in the price boxes of **Admin › Prices** (`/payments`). Each voucher box saves its price per currency and its bonus percent through `admin-pricing-save`. `admin-pricing-get` answers one stamp for the vouchers (`voucher_stamp`) and one for the place and Premier prices (`platform_stamp`); a save must send its section's stamp back, and a missing or stale stamp answers 409 `config_conflict` and writes nothing, so two admins never overwrite each other. Each save judges the whole section first (`voucherPricesRuleBroken`, `packageRuleBroken`), then writes one UPDATE conditional on the read's `updated_at`.
+Prices and bonuses are edited in the price boxes of **Admin › Pricing** (`/payments`). Each voucher box saves its price per currency and its bonus percent through `admin-pricing-save`. `admin-pricing-get` answers one stamp for the vouchers (`voucher_stamp`) and one for the place and Premier prices (`platform_stamp`); a save must send its section's stamp back, and a missing or stale stamp answers 409 `config_conflict` and writes nothing, so two admins never overwrite each other. Each save judges the whole section first (`voucherPricesRuleBroken`, `packageRuleBroken`), then writes one UPDATE conditional on the read's `updated_at`.
 
-The same page keeps the rest of the money configuration: the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), the checkout copy, voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
+The same page keeps the rest of the money configuration: the money switches (the buying pause, the express wallets, the pay window, Pay Bill's grace times), voucher sales, the Pay Bill offer stats and Money issues. A save that turns the buying pause on or off, or switches off the last express wallet, asks first. [Admins › Configurations](../admins/configurations.md).
 
-Until a place sells, the numbers are a guess: Admin › Prices shows what sells and changes it without code.
+Until a place sells, the numbers are a guess: Admin › Pricing shows what sells and changes it without code.
 
 ## Off sale and retired keys
 
-- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Prices has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's commerce points) never counts it.
+- **Medium** (`voucher_1000`, MX$1,000 +20%) is off sale. It stays in the catalog so its numbers keep the ladder CHECKs (Small ≤ Medium ≤ Big). Admin › Pricing has no Medium box: a save of Small or Big moves Medium's price and bonus between theirs (MESITA-7271). `business-payment-set` refuses to turn it on (400 `unknown_switch`) but still takes Off, and `place_payment_points` (the ranking's commerce points) never counts it.
 - **Welcome** (`voucher_welcome`) is off sale. Its key stays only so Welcome purchases already in `wallet_purchases` still read; the table holds at most one per guest per place, whatever [Commerce account](../credit-lines/commerce-accounts.md) the place is on. No app shows it, a buy answers 409 `not_available`, and it is no switch (400 `unknown_switch`); every answer that carries a place's settings names it false.
 - Both are in `OFF_SALE_VOUCHERS` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): no list shows them, no preview picks them, and the buy door refuses them whatever a stored switch says.
 - **Story and VIP** are retired keys (`RETIRED_VOUCHERS` in `voucher-basket.ts`): a buy naming one answers 409 `voucher_retired`.
 
 ## The checkout copy
 
-`money_config.checkout_copy` holds four lines, each in English and Spanish, validated by one leaf (`_shared/wallet/checkout-copy.ts`):
+Four lines, each in English and Spanish, edited in Admin › Translation › Consumer, section Checkout, with one leaf for their defaults and rules (`_shared/wallet/checkout-copy.ts`):
 
 | Line | Default (English) | Where it shows |
 | --- | --- | --- |

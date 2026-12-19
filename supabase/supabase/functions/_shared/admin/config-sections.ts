@@ -33,11 +33,6 @@ import { normalizeDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { readDiscoverySection, writeDiscoverySection } from "./config-section-discovery.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { writeEnricherSection } from "./config-section-enricher.ts";
-import {
-  checkoutCopySectionFrom,
-  readCheckoutCopySection,
-  writeCheckoutCopySection,
-} from "./config-section-checkout-copy.ts";
 import { editionConfigFrom } from "../edition/edition-config.ts";
 import { readEditionSection, writeEditionSection } from "./config-section-edition.ts";
 import {
@@ -99,16 +94,6 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: moneySectionFrom,
     read: readMoneySection,
     write: writeMoneySection,
-  },
-  // The no-refund statement and the invoice line on Buy Credits, in English
-  // and Spanish (MESITA-5600): one key of money_config, `checkout_copy`.
-  // Write merges per line and language, refuses empty or over-long text and
-  // leaves every other key of the blob as stored.
-  checkout_copy: {
-    column: "money_config",
-    normalize: checkoutCopySectionFrom,
-    read: readCheckoutCopySection,
-    write: writeCheckoutCopySection,
   },
   // The rules for what a person changes by hand (MESITA-6908): the photo and
   // text safety checks, the categories that refuse and the photo limits.

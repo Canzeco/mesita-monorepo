@@ -1,6 +1,6 @@
 # Money and Notifications settings
 
-The **money** switches are a settings section the server reads on every call, with no cache, edited on Settings › Prices. A saved value is obeyed from the next request. The push switches have no admin page (MESITA-7367); they are at the end of this page.
+The **money** switches are a settings section the server reads on every call, with no cache, edited on Settings › Pricing. A saved value is obeyed from the next request. The push switches have no admin page (MESITA-7367); they are at the end of this page.
 
 ## Money
 
@@ -20,7 +20,7 @@ The `money` section of `admin-config-get` and `admin-config-update` (`_shared/ad
 ### Saving
 
 - A save sends only the keys it changes; the server lays them over the stored blob. Keys the section does not own (`sending_live`, the settle bounds) stay as stored and are ignored if sent, as is any unknown name.
-- **Switches** (`MoneyStatusCard.tsx`, MESITA-7322) is a read-only card under Money: whether Mesita's fee is charged (`money_config.collect_fee`), whether Gift Credits is live (`sending_live`) and its wait in days (`gift_dispute_window_days`), the most vouchers in one payment (`BASKET_MAX_QTY`), the most credit one guest may hold at one place per currency (`guest_credit_limit` in the database), and how many guests pressed "Tell me when it's ready" on Bids (`bid_interest`). Every feature flag of `_shared/core/flags.ts`, with its state, comes in the same answer and is shown on Settings › Etcetera, in the read-only **Features** card (`security/FeaturesCard.tsx`, MESITA-7374: Prices is for prices). The `money` section's read answers them as `status` (`readMoneyStatus` in `config-section-money.ts`); a piece that cannot be read is null and never fails the read. Nothing on the card saves: each value changes by a migration (MESITA-6253).
+- **What is on, read-only.** The read also answers `status` (`readMoneyStatus` in `config-section-money.ts`): whether Mesita's fee is charged (`money_config.collect_fee`), whether Gift Credits is live (`sending_live`) and its wait in days (`gift_dispute_window_days`), the most vouchers in one payment (`BASKET_MAX_QTY`), the most credit one guest may hold at one place per currency (`guest_credit_limit` in the database), how many guests pressed "Tell me when it's ready" on Bids (`bid_interest`), and every feature flag of `_shared/core/flags.ts`. Pricing's FAQs (`payments/faqs.tsx`) print them: the read-only Switches card left (Pato, 2026-12-18, MESITA-7449: "that must go to FAQs"). The flags are the **Features** card on Settings › Etcetera (`security/FeaturesCard.tsx`, MESITA-7374). A piece that cannot be read is null and never fails the read. Each value changes by a migration (MESITA-6253).
 - A bad value (a window outside 5–120, an unknown wallet, seconds outside 15–600) answers 400 and writes nothing.
 - Every save is conditional on `app_config.updated_at`: the page's `expectedUpdatedAt` when sent, else the stamp the handler just read. Of two racing saves, one answers 409 `config_conflict`. The stamp covers the whole row, so a save of another section at the same moment also causes a 409.
 - Every answer carries `limits`, the ranges a save is checked against.
@@ -31,14 +31,13 @@ The read also carries `fx`: the newest stored row of `fx_daily_rates` for each v
 
 ### The Money card
 
-The **Money** card on Settings › Prices (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments/money-config.ts`) edits the section for every place:
+The **Money** card on Settings › Pricing (`MoneyConfigCard.tsx`; callers `getMoneyConfig` and `updateMoneyConfig` in `payments/money-config.ts`) edits the section for every place:
 
 - **Pause buying**, **Apple Pay** and **Google Pay** switches.
-- **Ticket window**: the pay window. Its help line says an unpaid purchase is cancelled after it and one already open keeps its minutes.
-- **Pay Bill disconnect tolerance**: the guest and waiter grace ("Pay Bill obeys it from the next poll."). The card shows the number the checkout actually obeys.
-- **Exchange rate**: each stored rate with its ECB date, read-only.
+- **Voucher checkout**: the pay window.
+- **Pay Bill, when someone goes silent**: the guest and waiter grace, the numbers the checkout obeys.
 
-Every control is marked Enforced. The ranges beside each number are the server's `limits`; without them the numbers are read-only. Save sends only the keys that changed. On a 409 the card reads the section again: if the keys being saved still hold what the page loaded (another section moved the stamp), it saves once more on the fresh stamp; otherwise it shows Reload. Refusals show in the server's words. The wallets compare as a set, so the same wallets in another order are not a change.
+The card explains nothing: what each control does, and today's exchange rates with their ECB dates, are in the page's FAQs (MESITA-7449). The ranges beside each number are the server's `limits`; without them the numbers are read-only. Save sends only the keys that changed. On a 409 the card reads the section again: if the keys being saved still hold what the page loaded (another section moved the stamp), it saves once more on the fresh stamp; otherwise it shows Reload. Refusals show in the server's words. The wallets compare as a set, so the same wallets in another order are not a change.
 
 ## Notifications
 

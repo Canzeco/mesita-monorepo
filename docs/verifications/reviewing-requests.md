@@ -1,17 +1,17 @@
 # Reviewing requests
 
-Mesita staff work the hand checks in two places. **Admin › Revisions › Verifications** in the admin console lists every waiting request across places, with the WhatsApp number to write to; it only lists. The decision is made on the place's own **Admin** page in Mesita Business, in its Verification card: Approve, or Reject with a note to the person. Both read the same queue, and a decided request leaves both on their next load.
+Mesita staff work the hand checks in two places. **Admin › Revisions › Verifications** in the admin console lists every request across places, with the WhatsApp number to write to; it only lists. The decision is made on the place's own **Admin** page in Mesita Business, in its Verification card: Approve, or Reject with a note to the person. Both read the same queue, and a decided request leaves both on their next load.
 
 ## The cross-place queue: Admin › Verifications
 
-The page is `apps/web-admin/src/app/(app)/verifications/` (People group of the sidebar). It reads `admin-verifications-list`, super-admin only (403 otherwise), which runs `listPendingVerifications` in `_shared/business/place-verification.ts`:
+The page is `apps/web-admin/src/app/(app)/verifications/` (Revisions in the sidebar). It reads `admin-verifications-list`, super-admin only (403 otherwise), which runs `listPendingVerifications` in `_shared/business/place-verification.ts`:
 
-- The oldest 200 pending requests (`PENDING_CAP`), oldest first. One extra row is read to know whether more wait; the answer's `more` is true only then, and the subtitle says "200 shown, more waiting". Otherwise it counts the requests.
+- The oldest 200 pending requests (`PENDING_CAP`), oldest first. One extra row is read to know whether more wait; the answer's `more` is true only then, and a notice says so.
 - Each request carries the person's phone, Instagram handle and member number from their guest account, the place's name, `whatsapp_url` (the `wa.me` link built from the stored E.164 number, null when there is none) and `place_has_owner` (the place already has a live owner).
 
 The answer's shape is one type, `PendingVerification`, in `_shared/business/pending-verification.ts`. That file imports nothing, so the admin console imports it by path and never copies its fields.
 
-Each row reads top to bottom: the place's name (a link to its Admin page in Business), the role the person gave, a chip "Already has an owner: approving asks that owner" when that is so, and how long it has waited ("12m", "5h", "3d"). Then the person: name · phone · @handle · Member number. Then their note. Then two links: **WhatsApp <number>**, which opens the chat where staff write to the person by hand, and **Open the place to approve or reject**. A request whose number has no country shows the number with "(no country code, so no link)"; one with no number says so. A failed read shows the error and Try again.
+It is one table (MESITA-7449): waiting requests first, then the newest 50 decided (`listDecidedVerifications`). The columns are the place, State (Waiting, Approved or Rejected), the person, the role they ask for ("asks the owner" when the place already has one: approving asks that owner), WhatsApp, the note, and the day they asked, or the day it was decided. WhatsApp opens the chat where staff write to the person by hand; a number with no country shows with no link. The one button is **Review**, which opens the place's Admin page, or **Open** once decided. A failed read shows the error and Reload.
 
 ## Deciding: the place's Admin page
 

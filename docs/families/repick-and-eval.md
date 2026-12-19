@@ -4,11 +4,11 @@ The Description step infers families only on Create and Enrich, so a better fami
 
 ## Re-pick
 
-**Where.** The Re-pick families button on Admin › Multiple Places (`RepickFamilies.tsx`), which runs a dry run first, then batches of places. The Edge Function is `admin-families-repick`; the logic is `_shared/places/families-repick.ts`.
+**Where.** No page has a button for it: Admin's left Multiple Places (Pato, 2026-12-18, MESITA-7449), because Rebuild picks a place's families again. The Edge Function stays for the eval and for runs by the agent: `admin-families-repick`; the logic is `_shared/places/families-repick.ts`.
 
 **Who may call it.**
 
-- A super-admin from the card (event source `repick-families`, the admin as actor).
+- A super-admin (event source `repick-families`, the admin as actor).
 - The agent with the service-role key, for the eval and for live runs (source `repick-families-agent`, no actor).
 - Anyone else gets 401 or 403.
 

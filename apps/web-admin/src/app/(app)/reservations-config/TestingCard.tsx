@@ -24,14 +24,6 @@ const MODES: Array<[CallMode, string]> = [
   ["production", "Production"],
 ];
 
-const MODE_HINT: Record<CallMode, string> = {
-  number:
-    "The agent calls the test number below instead of the place. No place is ever called.",
-  guest:
-    "The agent calls the guest who booked instead of the place, so you can test from your own phone. A guest with no phone rings the test number below. No place is ever called.",
-  production: "Live: the agent calls the real place for every booking.",
-};
-
 /**
  * What the saved config does right now, in the card's header: test mode
  * reads amber at a glance, Production reads live. It shows the SAVED config,
@@ -74,21 +66,14 @@ export function TestingCard({
     <SectionCard
       icon={<FlaskConical />}
       title="Testing"
-      subtitle="Who the agent phones when a guest books. Keep a test mode until you go live."
       right={live ? <LiveState live={live} /> : undefined}
     >
       <div className={`${INSET_CLASS} mt-5`}>
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm font-medium">Who the agent calls</span>
-          <span
-            className={
-              mode === "production"
-                ? "text-warning type-meta font-medium"
-                : "text-muted-foreground type-meta"
-            }
-          >
-            {MODE_HINT[mode]}
-          </span>
+          {mode === "production" ? (
+            <span className="text-warning type-meta font-medium">Live: the agent calls the real place for every booking.</span>
+          ) : null}
         </div>
         <div
           className="mt-3 flex flex-wrap gap-2"

@@ -29,7 +29,7 @@ export default async function DiscoveryPage() {
     <ConfigPageLayout
       faqs={DISCOVERY_FAQS}
       title="Discovery"
-      description="How Mesita finds and ranks places. Each section saves on its own."
+      description="How Mesita finds and ranks places."
       subnav={<JumpRow />}
     >
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>

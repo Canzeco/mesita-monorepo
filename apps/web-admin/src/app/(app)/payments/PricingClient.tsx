@@ -52,8 +52,7 @@ export function PricingClient({ initial }: { initial: Pricing }) {
 
       <PriceBox
         k="place_create_cents"
-        title="Price to add a place"
-        subtitle="What a guest pays to add a new place to Mesita, in US dollars, the same in every country."
+        title="Price to add a place · US$"
         icon={<StorefrontIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -69,7 +68,6 @@ export function PricingClient({ initial }: { initial: Pricing }) {
       <PriceBox
         k="premier_pro_cents"
         title="Premier · US$ a year"
-        subtitle="A year of Premier, paid once, in US dollars, the same in every country. It never renews by itself."
         icon={<TrendUpIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -150,7 +148,6 @@ function VoucherBox({
     <SectionCard
       icon={<CoinsIcon aria-hidden />}
       title={`${name} voucher`}
-      subtitle={`The same at every place; a place only switches it on or off. The guest pays the price and gets the price plus the bonus.`}
     >
       <Table>
         <THead>
@@ -245,7 +242,6 @@ function VoucherBox({
 function PriceBox({
   k,
   title,
-  subtitle,
   icon,
   pricing,
   saved,
@@ -254,7 +250,6 @@ function PriceBox({
 }: {
   k: PlatformKey;
   title: string;
-  subtitle: string;
   icon: React.ReactNode;
   pricing: Pricing;
   saved: Pricing["platform"];
@@ -300,10 +295,10 @@ function PriceBox({
     });
 
   return (
-    <SectionCard icon={icon} title={title} subtitle={subtitle}>
+    <SectionCard icon={icon} title={title}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <TextField
-          aria-label={`${title}, US$`}
+          aria-label={title}
           inputMode="decimal"
           className="max-w-40"
           value={text}
@@ -320,11 +315,9 @@ function PriceBox({
         </div>
       </div>
       {built.problem && dirty ? <p className="text-destructive mt-2 text-sm">{built.problem}</p> : null}
-      {pricing.stripe_prices != null ? (
-        <p className="text-muted-foreground mt-2 text-sm">
-          {stripeMissing
-            ? `Stripe (${stripeMode}) has no price for this amount yet. Save makes it${k === "place_create_cents" ? "; until then adding a place is refused" : ""}.`
-            : `Stripe (${stripeMode}): ${stripePrice?.price_id}`}
+      {stripeMissing ? (
+        <p className="text-warning mt-2 text-sm">
+          {`Stripe (${stripeMode}) has no price for this amount yet. Save makes it.`}
         </p>
       ) : null}
       <ConfirmDialog

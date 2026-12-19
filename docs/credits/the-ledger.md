@@ -21,7 +21,7 @@ Underneath every balance is one append-only ledger in Postgres, written only by 
 | `cashback_defaults` | The one package row: voucher prices and bonuses ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)). |
 | `bid_config`, `wallet_bids`, `wallet_bid_places` | Bids ([Bids](../bids/README.md)). |
 
-The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay window, the checkout copy, `collect_fee`) sit in `app_config.money_config`, read by `readMoneyConfig` (`_shared/wallet/money-config.ts`).
+The live tunables (`buying_paused`, `sending_live`, `express_wallets`, the pay window, `collect_fee`) sit in `app_config.money_config`, read by `readMoneyConfig` (`_shared/wallet/money-config.ts`).
 
 ## The rules underneath
 

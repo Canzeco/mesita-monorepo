@@ -1,12 +1,12 @@
 // Supabase Edge Function — admin-reports-list
 //
 // MESITA-7148: Admin › Reports. One page of what guests and places reported,
-// newest first, and how many are open in each category, counted from the rows
-// on every read (admin_reports).
+// newest first, open and answered alike (MESITA-7449), and how many are open in
+// each category, counted from the rows on every read (admin_reports).
 //
 // Body:     { category?: place_closed | place_problem | credits_not_accepted | person_reported |
 //               guest_reported_by_business | feedback | contact (default all),
-//             status?: open | resolved (default open),
+//             status?: open | resolved (default both),
 //             before?: { created_at, id } (the last answer's `next`),
 //             limit?: 1–100 (default 50) }
 // Response: { ok: true, counts: { [category]: open reports }, reports: [{ id,
@@ -29,11 +29,11 @@ serveJson("admin-reports-list", async (req) => {
   if (ctx instanceof Response) return ctx;
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { category = null, status = "open", before = null, limit } = bodyRes.body;
+  const { category = null, status = null, before = null, limit } = bodyRes.body;
   const cursor = before as { created_at?: unknown; id?: unknown } | null;
   if (
     (category !== null && !(REPORT_CATEGORIES as readonly unknown[]).includes(category)) ||
-    (status !== "open" && status !== "resolved") ||
+    (status !== null && status !== "open" && status !== "resolved") ||
     (cursor !== null && (typeof cursor.created_at !== "string" || Number.isNaN(Date.parse(cursor.created_at)) || !isUuid(cursor.id)))
   ) {
     return json({ ok: false, code: "bad_request", error: "Unknown category, status or page" }, 400);

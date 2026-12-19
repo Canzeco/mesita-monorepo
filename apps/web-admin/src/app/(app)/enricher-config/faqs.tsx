@@ -46,6 +46,15 @@ export const CREATION_FAQS: readonly Faq[] = [
     ),
   },
   {
+    q: "How are a place's photos picked?",
+    a: (
+      <p>
+        Instagram: take the newest posts, rank them by likes, and describe the best ones with vision. Google: its photos
+        already come best first, so the first ones go straight to vision. Keep is how many stay on the profile.
+      </p>
+    ),
+  },
+  {
     q: "Where are the step settings?",
     a: (
       <p>
@@ -63,8 +72,9 @@ export const CREATION_FAQS: readonly Faq[] = [
           open · consumer app&rdquo; is on. An admin, with Create on Multiple Places.
         </p>
         <p>
-          Guests have limits: a cap on previews per day, and a cap on checkout starts per hour from one IP. There
-          is no limit on how many places a guest adds.
+          Guests have limits. Guest previews per day counts previews on the Add sheet (one Google call each), never
+          adds. Starts per hour per IP is how many checkouts one IP may open. There is no limit on how many places a
+          guest adds. Browsing a list never creates a profile, and a visitor who is not signed in never adds a place.
         </p>
       </>
     ),
@@ -73,7 +83,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     q: "Does a guest pay to add a place?",
     a: (
       <p>
-        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set on Prices. Opening a
+        Only when &ldquo;Charge to add a place&rdquo; is on, at the price set on Pricing. Opening a
         place already on Mesita is always free.
       </p>
     ),
@@ -82,7 +92,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     q: "What happens to a place whose Google category is not allowed?",
     a: (
       <p>
-        With &ldquo;Allow places outside the allowed Google categories&rdquo; off, Create refuses it. On, the
+        With &ldquo;Allow any Google category&rdquo; off, Create refuses it. On, the
         place is created with the family Undefined.
       </p>
     ),

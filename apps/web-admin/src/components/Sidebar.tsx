@@ -20,11 +20,12 @@ import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { ORGANIZATIONS_PARENT } from "@/app/(app)/organizations/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
 import { REPORTS_PARENT } from "@/app/(app)/reports/nav";
+import { REFUNDS_PARENT } from "@/app/(app)/refunds/nav";
 import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/nav";
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
-import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS } from "@/app/(app)/translation/nav";
+import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_SERVICE } from "@/app/(app)/translation/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -34,8 +35,6 @@ type SidebarProps = {
    *  (useRailBadges) and hands the same value to both rail copies, so
    *  the always-mounted drawer does not double the request (MESITA-6013). */
   creditBadge?: string | null;
-  /** How many reports are open (MESITA-7148), read the same way. */
-  reportsBadge?: string | null;
   /** How many verification requests wait (MESITA-7323), read the same way. */
   verificationsBadge?: string | null;
 };
@@ -85,22 +84,22 @@ export const SETTINGS_NAV: NavItem[] = [
 
 // Translation: every text of the guest apps and of the Business app, in each
 // language (Pato, 2026-12-18, MESITA-7421).
-export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_CONSUMERS, TRANSLATION_BUSINESS];
+export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_CONSUMERS];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
-// a balance limit or due to be stopped or closed, what guests and places report
-// (MESITA-7148), each with a badge. Issues left the rail (Pato, 2026-12-18,
-// MESITA-7448); stuck money and refunds are still worked at /issues.
-export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REPORTS_PARENT];
+// a balance limit or due to be stopped or closed, each with a badge; the refunds
+// staff can pay (MESITA-7449); and what consumers and places report
+// (MESITA-7148). Issues left the rail (MESITA-7448); stuck money is at /issues.
+export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARENT, REFUNDS_PARENT, REPORTS_PARENT];
 
-// Activity: one page, every place's views, likes, visits, reservations,
-// vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412). Logs left the rail
+// Activity: Tickets, every place's views, likes, visits, reservations,
+// vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412), then Sales, what
+// sold by week (MESITA-7449). Logs left the rail
 // "for the moment"; its page stays at /logs.
-export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT];
+export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT];
 
-// Analysis: what sold, what a place and a call cost, and Ping, which probes the
-// vendors.
-export const ANALYSIS_NAV: NavItem[] = [SALES_PARENT, COST_PARENT, BILLING_TEST_PARENT];
+// Analysis: what a place and a call cost, and Ping, which probes the vendors.
+export const ANALYSIS_NAV: NavItem[] = [COST_PARENT, BILLING_TEST_PARENT];
 
 const SIDEBAR_SECTIONS: {
   id: string;
@@ -185,7 +184,7 @@ const BADGE_UNKNOWN = "?";
 type BadgeAnswer = { ok?: boolean; count?: number; oldest_signed_at?: string | null };
 
 const creditBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, b.oldest_signed_at ?? null);
-const reportsBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, null);
+const countBadgeOf = (b: BadgeAnswer) => creditLinesBadge(b.count ?? 0, null);
 
 /**
  * A rail row's badge, re-read on every navigation (MESITA-5409).
@@ -213,14 +212,13 @@ function useRailBadge(url: string, read: (b: BadgeAnswer) => string | null, path
 }
 
 /** The rail's three badges. One caller: AppShell, once for both rails (MESITA-6013). */
-export function useRailBadges(pathname: string): { creditBadge: string | null; reportsBadge: string | null; verificationsBadge: string | null } {
+export function useRailBadges(pathname: string): { creditBadge: string | null; verificationsBadge: string | null } {
   const creditBadge = useRailBadge("/api/credit-lines-badge", creditBadgeOf, pathname);
-  const reportsBadge = useRailBadge("/api/reports-badge", reportsBadgeOf, pathname);
-  const verificationsBadge = useRailBadge("/api/verifications-badge", reportsBadgeOf, pathname);
-  return { creditBadge, reportsBadge, verificationsBadge };
+  const verificationsBadge = useRailBadge("/api/verifications-badge", countBadgeOf, pathname);
+  return { creditBadge, verificationsBadge };
 }
 
-export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, verificationsBadge = null }: SidebarProps) {
+export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = null }: SidebarProps) {
   const pathname = usePathname();
 
   // Width is the shell's call, so the rail fills its column. Only the groups
@@ -255,8 +253,6 @@ export function Sidebar({ onNavigate, creditBadge = null, reportsBadge = null, v
                   badge={
                     item.href === CREDIT_LINES_PARENT.href
                       ? creditBadge
-                      : item.href === REPORTS_PARENT.href
-                        ? reportsBadge
                         : item.href === VERIFICATIONS_PARENT.href
                           ? verificationsBadge
                           : null

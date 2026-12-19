@@ -27,7 +27,7 @@ function inboundLine(cap: InboundCap | null): { text: string; warn: boolean } {
   if (cap.max === null) return { text: "The daily cap on calls to Mesita's line is not set up yet: nobody is refused.", warn: true };
   if (cap.enabled === false) return { text: "Off: one number can call Mesita's line any number of times a day.", warn: true };
   return {
-    text: `Inbound is capped: ${cap.max} ${cap.max === 1 ? "call" : "calls"} a day per caller number, counted in the caller's day. Over it, the agent says one line and hangs up.`,
+    text: `${cap.max} ${cap.max === 1 ? "call" : "calls"} a day from one number.`,
     warn: false,
   };
 }
@@ -49,7 +49,6 @@ export function StopCard({
     <SectionCard
       icon={<PhoneOff />}
       title="Calls"
-      subtitle="Every call ends after 30 seconds of silence, or at its longest."
     >
       <div>
         <SwitchRow
@@ -60,9 +59,7 @@ export function StopCard({
                 No calls to places or guests: they wait and go out when you turn
                 this off. People who call Mesita still reach the agent.
               </span>
-            ) : (
-              "Holds every call Mesita makes. People who call Mesita still reach the agent."
-            )
+            ) : undefined
           }
           checked={stopped}
           pending={pending}
@@ -81,7 +78,6 @@ export function StopCard({
             patch({ retry: { ...cfg.retry, maxCallMinutes } })
           }
           unit="min"
-          reason="A call Mesita makes ends here. A call from a place always ends at 5 minutes."
         />
       </div>
       <div
@@ -98,7 +94,7 @@ export function StopCard({
         >
           {inbound.text}{" "}
           <Link href="/security" className="underline underline-offset-2">
-            Change it in Limits
+            Change it in Etcetera
           </Link>
         </span>
       </div>

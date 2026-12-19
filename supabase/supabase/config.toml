@@ -793,11 +793,8 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
-# MESITA-7148: every report, by category, and its answer. super_admins only.
+# MESITA-7148: every report, newest first. super_admins only.
 [functions.admin-reports-list]
-verify_jwt = true
-
-[functions.admin-report-resolve]
 verify_jwt = true
 
 # MESITA-7097: the places to check and the closed ones; dismiss a place's
@@ -1229,6 +1226,9 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.business-texts-get]
+verify_jwt = false
+
+[functions.service-texts-get]
 verify_jwt = false
 
 # Admin › Translation: lists the texts, saves them, drafts translations.
