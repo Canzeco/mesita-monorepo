@@ -44,15 +44,15 @@ export function searchFactLine(place: Place): string | null {
 // an ink ring.
 
 /** The card, a row. SearchListPanel's loading card reads these too. */
-export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[#ebebeb] p-3 lg:min-h-[216px] lg:gap-4 lg:p-4";
+export const CARD = "bg-card relative flex gap-3 rounded-[20px] border border-[var(--tile-line,#ebebeb)] p-3 lg:min-h-[216px] lg:gap-4 lg:p-4";
 /** The photo, at the left: 120px wide (164px from lg), the card's height. */
-export const PHOTO = "w-[120px] shrink-0 self-stretch rounded-[12px] lg:w-[164px]";
+export const PHOTO = "w-[104px] shrink-0 self-stretch rounded-[12px] lg:w-[148px]";
 /** At the photo's right: the lines, the numbers, the buttons. */
 export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2";
 /** The buttons, above the card's link. Discounts is the wider one, so
  *  "Discounts +20%" fits. From lg they keep their icons (Pato, MESITA-7440);
  *  below lg the card is too narrow and they are words only. */
-export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden grid-cols-[3fr_5fr] lg:grid-cols-[2fr_3fr]";
+export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
@@ -85,7 +85,7 @@ function SocialNumbers({ place }: { place: Place }) {
   return (
     <span className={cn(SOCIAL_ROW, "text-[13px] leading-5")} data-row-social>
       {items.map((item) => (
-        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1 bg-[#f2f2f2]")}>
+        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1 bg-[var(--tile-soft,#f2f2f2)]")}>
           <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
           <span className="sr-only">{item.name}</span>
           <span className={item.value === null ? "text-muted-foreground" : "text-foreground font-bold"}>
@@ -126,7 +126,7 @@ export function SearchListRow({
     >
       <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
         {photo ? (
-          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 164px, 120px" className="object-cover object-[center_30%]" />
+          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 148px, 104px" className="object-cover object-[center_30%]" />
         ) : (
           <span
             className={cn(

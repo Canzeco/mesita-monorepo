@@ -73,26 +73,26 @@ export function AndroidMark() {
   );
 }
 
-/** THE PHONE'S HEADER ON AN APP PAGE (MESITA-6984): the white band (MESITA-7442), the
+/** THE PHONE'S HEADER ON AN APP PAGE (MESITA-6984): the dark plum band (MESITA-7442), the
  *  Mesita tile (a link to Discover), the app's name and how to download it.
  *  Below md only; from md the top bar and the name row take over. */
 function AppHeader({ name, line }: { name: string; line: string }) {
   return (
     <header
-      className="guest-web sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-[#e9e8ee] bg-white px-5 text-[#1d1a20] md:hidden"
+      className="guest-web sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-[#3a2a33] bg-[#191116] px-5 text-white md:hidden"
       data-phone-mesita-header
     >
       <Link
         href="/discover"
         aria-label="Mesita"
-        className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] bg-[#fbe7ef] outline-none focus-visible:ring-2 focus-visible:ring-[#940543]"
+        className="flex size-[38px] shrink-0 items-center justify-center rounded-[11px] bg-white/10 outline-none focus-visible:ring-2 focus-visible:ring-[#ff5c97]"
         data-home-wordmark
       >
-        <span aria-hidden className="size-6 bg-[#940543] [mask:url(/brand/mark-white.svg)_center/contain_no-repeat]" />
+        <span aria-hidden className="size-6 bg-white [mask:url(/brand/mark-white.svg)_center/contain_no-repeat]" />
       </Link>
       <div className="min-w-0">
-        <p className="truncate text-xl leading-6 font-extrabold tracking-[-0.02em] text-[#1d1a20]">{name}</p>
-        <p className="truncate text-[12.5px] leading-[17px] text-[#625c68]">{line}</p>
+        <p className="truncate text-xl leading-6 font-extrabold tracking-[-0.02em] text-white">{name}</p>
+        <p className="truncate text-[12.5px] leading-[17px] text-[#d4c9cf]">{line}</p>
       </div>
     </header>
   );

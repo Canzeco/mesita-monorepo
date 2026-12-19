@@ -9,7 +9,7 @@ import { useT } from "@/i18n/useT";
 
 // THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
 // on the map's top left (MESITA-6571, the Round 4 board R4Search), a
-// 40px wine pill (#940543 since MESITA-7442, white words and icons, MESITA-6613, like the
+// 40px pink pill (#ff5c97, plum words, since MESITA-7442, white words and icons, MESITA-6613, like the
 // phone app's): a pin, the city ("Monterrey" by default, the page's
 // `label`), a chevron. It opens a panel with a tab per
 // continent; under it each country is a small heading with its own colour
@@ -94,7 +94,7 @@ export function SearchCities({
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
           inHeader ? "h-10 rounded-full" : "shadow-float h-12 rounded-[12px]",
-          "gap-2 border border-transparent bg-[#940543] px-3.5 text-sm font-semibold text-white transition outline-none hover:bg-[#7d0439] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
+          "gap-2 border border-transparent bg-[#ff5c97] px-3.5 text-sm font-semibold text-[#191116] transition outline-none hover:bg-[#ff7aa9] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
@@ -210,7 +210,7 @@ function CitiesPanel({
               onClick={() => setContinentId(c.id)}
               className={cn(
                 "h-9 shrink-0 rounded-full px-3.5 text-[13.5px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-1",
-                on ? "bg-[#940543] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
+                on ? "bg-[#191116] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
               )}
             >
               {t(c.labelKey)}
@@ -441,7 +441,7 @@ export function CityChips({
             pill,
             "px-4",
             open
-              ? "bg-[#940543] text-white"
+              ? "bg-[#191116] text-white"
               : "bg-card text-foreground hover:bg-soft",
           )}
           data-cities-menu-button
@@ -473,7 +473,7 @@ export function CityChips({
                   pill,
                   "pr-4 pl-1.5",
                   on
-                    ? "bg-[#940543] text-white"
+                    ? "bg-[#191116] text-white"
                     : "bg-card text-foreground hover:bg-soft",
                 )}
               >
@@ -578,7 +578,7 @@ export function CityChips({
                         </span>
                       </span>
                       {on ? (
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#940543] text-white">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#191116] text-white">
                           <Check
                             className="h-3.5 w-3.5"
                             strokeWidth={3}

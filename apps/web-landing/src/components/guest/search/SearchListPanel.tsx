@@ -21,7 +21,7 @@ import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 // the phone app's results do. The phone's web keeps the carousel.
 
 /** The count's box, 48px, one of the column's white cards (Pato, MESITA-7403). */
-const COUNT_BOX = "bg-card text-muted-foreground my-4 flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] border border-[#ebebeb] px-4 text-[15px] leading-5";
+const COUNT_BOX = "bg-card text-muted-foreground my-4 flex h-12 shrink-0 items-center gap-2.5 rounded-[16px] border border-[var(--tile-line,#ebebeb)] px-4 text-[15px] leading-5";
 
 /** "Your place isn't on Mesita? Add it": opens the Add page (MESITA-7174). */
 function AddYours() {
@@ -29,10 +29,10 @@ function AddYours() {
   return (
     <Link
       href="/add"
-      className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[#ebebeb] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
+      className="bg-card focus-visible:ring-primary mb-4 flex shrink-0 items-center gap-3 rounded-[20px] border border-[var(--tile-line,#ebebeb)] p-4 text-left text-[15px] leading-5 transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2"
       data-search-add-yours
     >
-      <span className="flex size-9 bg-[#940543] text-white shrink-0 items-center justify-center rounded-full">
+      <span className="flex size-9 bg-[var(--btn-bg,#940543)] text-[var(--btn-fg,#fff)] shrink-0 items-center justify-center rounded-full">
         <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">

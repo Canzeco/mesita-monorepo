@@ -238,9 +238,9 @@
     @apply border-border outline-ring/50;
   }
   /* The guest web bounces onto the menus' colour: white since the bars
-     went white (MESITA-7442); it was wine (MESITA-6916). */
+     are dark plum (MESITA-7442); it was wine (MESITA-6916). */
   html:has([data-guest-shell]) {
-    background-color: #ffffff;
+    background-color: #191116;
   }
   body {
     @apply bg-background text-foreground;
@@ -439,4 +439,27 @@
 }
 @utility bg-media-scrim {
   background-image: var(--media-scrim);
+}
+
+/* THE DARK BAND AND COLUMN (MESITA-7442, Pato 2026-12-18: "try kind dark",
+   "I like D"): very dark plum, never black, with Mesita's bright pink for
+   what you press. Worn by the top bar, the phone header, the bottom bar and
+   Discover's places column; it re-inks the guest greys under it. */
+.guest-dark {
+  --paper: #241920;
+  --card: #241920;
+  --card-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted: #3a2a33;
+  --muted-foreground: #bdb1b8;
+  --hairline: #3a2a33;
+  --fact-open: #5ee08f;
+  --fact-closed: #ff8a80;
+  --primary: #ff5c97;
+  --ring: #ff5c97;
+  --tile-line: #3a2a33;
+  --tile-soft: #30232b;
+  --btn-bg: #ff5c97;
+  --btn-fg: #191116;
+  color: #ffffff;
 }
