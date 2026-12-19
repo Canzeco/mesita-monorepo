@@ -64,14 +64,15 @@ const ERROR_CODES = new Set([
   "not_member",
 ]);
 
-const ROW = cn("flex flex-col gap-3 text-sm sm:flex-row sm:items-center", ROW_PAD);
+// Dense rows (MESITA-7453).
+const ROW = "flex flex-col gap-3 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:px-6";
 const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-13 sm:pl-0";
 const QUIET = cn(
-  "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50",
+  "border-border hover:bg-muted inline-flex h-8 shrink-0 items-center justify-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
 /** The role dropdown on a member's row: the same height as the row's buttons. */
-const ROLE_SELECT = cn(INPUT_BASE, "h-10 w-32 cursor-pointer rounded-full px-4 text-sm font-semibold disabled:opacity-50");
+const ROLE_SELECT = cn(INPUT_BASE, "h-8 w-28 cursor-pointer rounded-lg px-2 text-[0.8125rem] font-medium disabled:opacity-50");
 /** An armed two-tap button: the second tap takes access away. */
 const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
 /** An armed two-tap button: the second tap hands the place over. */
@@ -95,7 +96,7 @@ function Initial({ text, dashed = false }: { text: string; dashed?: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase",
+        "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase",
         dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted text-muted-foreground",
       )}
     >
@@ -451,7 +452,7 @@ export function TeamCard({
                   placeholder={t("general.teamEmailsPlaceholder")}
                   aria-label={t("general.label.theirGoogleEmails")}
                   // 16 px on a phone, so iOS does not zoom into the field.
-                  className={cn(INPUT_BASE, "h-10 w-full min-w-0 px-4 text-base sm:text-sm")}
+                  className={cn(INPUT_BASE, "h-8 w-full min-w-0 px-3 text-base sm:text-sm")}
                 />
                 <div role="radiogroup" aria-label={t("general.label.role")} className="flex flex-col gap-2 sm:flex-row">
                   {INVITE_ROLES.map((r) => (

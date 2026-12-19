@@ -55,14 +55,14 @@ export function OrganizationPlacesCard({ organizationId, places, canAdd, canRemo
           {places.map((p) => {
             const name = p.name ?? t("places.unnamed");
             return (
-              <li key={p.place_id} className={cn("flex flex-wrap items-center gap-3 text-sm", ROW_PAD)}>
+              <li key={p.place_id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
                 {p.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photo} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
+                  <img src={p.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
                 ) : (
-                  <span className="bg-muted size-10 shrink-0 rounded-xl" aria-hidden />
+                  <span className="bg-muted size-8 shrink-0 rounded-lg" aria-hidden />
                 )}
-                <div className="min-w-0 flex-1 basis-40">
+                <div className="min-w-0 flex-1 basis-24">
                   <p className="line-clamp-2 font-semibold break-words">{name}</p>
                   {p.closing ? (
                     <p className="text-muted-foreground mt-0.5">
