@@ -35,7 +35,7 @@
   "offerWaiting": "Waiting for {{name}} to accept",
   "offerWaitingBody": "You are still the owner. The offer ends after 30 days.",
   "closingOwes": "Guests still hold {{amount}}. It leaves once they spend it.",
-  "closingReady": "Guests hold no credit here. You can remove it now.",
+  "closingReady": "Guests hold no credit here. Remove it once its last payment settles.",
   "removeTitle": "Remove {{name}}?",
   "removeBody": "You and your team lose access to it, and anyone who works there can claim it. If guests still hold credit there, it stops selling and stays here until they spend it.",
   "deleteTitle": "Delete {{name}}?",
@@ -64,6 +64,7 @@
     "cancelOffer": "Cancel the offer",
     "closing": "Closing",
     "keepPlace": "Keep it",
-    "delete": "Delete organization"
+    "delete": "Delete organization",
+    "offer": "Offer"
   }
 }

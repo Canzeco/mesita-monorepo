@@ -244,7 +244,8 @@ function isOrganizationPath(relPath: string): boolean {
   return relPath.startsWith("apps/web-business/") ||
     relPath.startsWith("apps/mobile/business/src/generated/business/i18n/") ||
     relPath.startsWith("apps/web-admin/src/app/(app)/organizations/") ||
-    /functions\/(business-|admin-organizations-list\/|_shared\/(business\/|admin\/organizations-list\.ts|texts\/catalogs\.ts|consumers\/delete-history-free\.ts))/.test(relPath);
+    /^apps\/web-admin\/src\/(components\/Sidebar\.tsx|lib\/business-url\.ts|app\/\(app\)\/page-faqs\.tsx)$/.test(relPath) ||
+    /functions\/(business-|admin-organizations-list\/|_shared\/(business\/|admin\/organizations-list\.ts|texts\/catalogs\.ts|edition\/check\.ts|consumers\/delete-history-free\.ts))/.test(relPath);
 }
 
 function scanFile(repoRoot: string, relPath: string): Violation[] {

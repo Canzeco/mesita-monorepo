@@ -61,6 +61,9 @@ export async function callPlaceCode(
   // daily call limit guards the place's phone; with calls off nothing dials,
   // so the test code never spends a slot (MESITA-3594).
   const live = await callsLive(admin);
+  // The owner reads "Answered the phone at <place>" on a request to join, so
+  // the test code never stands for that proof: Mesita checks by hand instead.
+  if (join && !live) return json({ ok: false, code: "call_failed", error: "We couldn't call this place. Ask Mesita to check by hand." }, 502);
   if (live) {
     const { data: slot, error: slotErr } = await admin.rpc("place_take_verification_send", {
       p_place_id: placeId,

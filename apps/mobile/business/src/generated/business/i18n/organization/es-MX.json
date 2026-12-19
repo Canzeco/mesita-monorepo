@@ -35,7 +35,7 @@
   "offerWaiting": "Esperando a que {{name}} acepte",
   "offerWaitingBody": "Sigues siendo el dueño. La oferta vence en 30 días.",
   "closingOwes": "Los clientes aún tienen {{amount}}. Sale cuando lo usen.",
-  "closingReady": "Ningún cliente tiene crédito aquí. Ya puedes quitarlo.",
+  "closingReady": "Ningún cliente tiene crédito aquí. Quítalo cuando se liquide su último pago.",
   "removeTitle": "¿Quitar {{name}}?",
   "removeBody": "Tú y tu equipo pierden el acceso, y quien trabaje ahí puede reclamarlo. Si los clientes aún tienen crédito ahí, deja de vender y se queda aquí hasta que lo usen.",
   "deleteTitle": "¿Eliminar {{name}}?",
@@ -64,6 +64,7 @@
     "cancelOffer": "Cancel the offer",
     "closing": "Closing",
     "keepPlace": "Keep it",
-    "delete": "Delete organization"
+    "delete": "Delete organization",
+    "offer": "Offer"
   }
 }

@@ -4,10 +4,11 @@ An organization is a business's name over the places one owner runs, with one te
 
 ## What it is in the data
 
-- `organizations`: `id`, `name` (1 to 80 characters), `owner_id`, `created_at`, `updated_at`.
-- `organization_places`: one row per place (`place_id` is the key, so a place is in at most one organization) and its `organization_id`.
+- `organizations`: `id`, `name` (1 to 80 characters), `owner_id`, `logo_url`, `handover_to` and `handover_at` (an offer nobody has answered), `created_at`, `updated_at`.
+- `organization_places`: one row per place (`place_id` is the key, so a place is in at most one organization), its `organization_id` and `closing_at` (the owner is taking it out).
+- `place_join_requests`: someone who proved they work at a place and asks its owner to let them in ([Asking to join](joining-and-handing-over.md)).
 
-Both tables are Edge-Function-only. **There is no members table.** The team is read from the seats of the organization's places (`place_members`, [Seats and roles](seats-and-roles.md)), so access still has one source: a person can open a place only through a live seat on that place. An organization write adds, changes or ends those seats, the same rows for every place at once.
+All three are Edge-Function-only. **There is no members table.** The team is read from the seats of the organization's places (`place_members`, [Seats and roles](seats-and-roles.md)), so access still has one source: a person can open a place only through a live seat on that place. An organization write adds, changes or ends those seats, the same rows for every place at once.
 
 A place may be in no organization. Every reader treats that as normal: nothing about a place, its money or its page asks for one.
 
@@ -34,12 +35,17 @@ A place left unticked is asked about again on its own: two businesses of one own
 
 **A new place joins by itself** in one case: its owner has exactly one organization and nobody else has a seat on the place. The trigger `place_members_organization` adds it, and the organization's editors and viewers get their seats there. The same trigger takes a place out of the organization when its owner changes.
 
+Asking to join, handing a whole organization over, and taking a place out are [Joining, handing over, taking a place out](joining-and-handing-over.md).
+
 ## The doors
 
 - `business-organization-get`: with `{ organization_id }` the page (name, your role, places, team, open invites); with none, what the naming step needs.
-- `business-organization-set`: `{ organization_id?, name, place_ids?, people? }` creates or renames one, adds places and settles the people, in one transaction (`organization_save`). Refusals: `bad_name`, `bad_people`, `owner_only`, `changed`, `not_yours`, `taken`, `too_many`.
-- `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
-- `business-identity-get` adds `organizations` (`{ id, name, owner }`) and each place's `organization_id`.
+- `business-organization-set`: `{ organization_id?, name, place_ids?, people? }` (or `{ organization_id, delete: true }` for an empty one, 409 `has_places` otherwise) creates or renames one, adds places and settles the people, in one transaction (`organization_save`). Refusals: `bad_name`, `bad_people`, `owner_only`, `changed`, `not_yours`, `taken`, `too_many`.
+- `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once, or `accept` (`request_id`, `role`) and `decline` (`request_id`) for a request to join. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
+- `business-organization-handover`, `business-organization-place-remove`: [the other page](joining-and-handing-over.md).
+- `business-organization-logo-set`: the logo, as a form (`organization_id` and `file`; no file takes it away). JPEG, PNG or WebP; owner or staff.
+- `business-identity-get` adds `organizations` (`{ id, name, owner, logo_url, offered }`) and each place's `organization_id` and `join`.
+- `admin-organizations-list`: every organization, for Admin.
 
 The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` and `organization-team.ts`. Each write leaves an `admin_operator_events` row.
 
@@ -48,9 +54,9 @@ An invite is one `place_invites` row per place and one email. Accepting is uncha
 ## In the console
 
 - **The menu**: a small Organization row over the place card. One organization opens its page; with two or more the row lists them. The place's pages sit indented under the place they belong to.
-- **`/organizations/<id>`**: the name with Change, the Team card ([The Team card](the-team-card.md)) and the places with Open and Add a place. Opening it moves the menu's place to one of its places.
+- **`/organizations/<id>`**: an offer waiting for an answer, the name with Change and the logo, the requests to join, the Team card ([The Team card](the-team-card.md)) and the places with Open, Remove and Add a place. With no place left it stays, empty, and its owner may delete it. Opening it moves the menu's place to one of its places.
 - **`/organizations`**: the naming step by itself.
 
-## Not built yet
+## In Admin
 
-Handing a whole organization to another owner, asking to join one, taking a place out of one, a logo, and an Organizations page in the admin console. Until then Mesita staff hand over a place on its Admin page, which takes it out of the organization.
+Objects › Organizations (`/organizations`) lists every one: name, the owner's email, its places, its members and since when. A name opens the same page in Mesita Business, where staff have the owner's controls.

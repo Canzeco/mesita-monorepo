@@ -9,6 +9,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CaretUpDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { photoUrl } from "@mesita/place-profile";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { initialsOf } from "@/lib/initials";
 import { ORGANIZATIONS, organizationHref } from "@/lib/routes";
 import { useT } from "@/i18n/useT";
@@ -47,6 +48,8 @@ export function OrganizationCard({
     <>
       <Mark name={current?.name ?? "+"} logo={current?.logo_url} />
       <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{label}</span>
+      {/* Its owner offered it to you: the page has the answer (MESITA-7447). */}
+      {current?.offered ? <StatusBox label={t("organization.label.offer")} color="amber" /> : null}
     </>
   );
   if (organizations.length < 2 || !current) {
@@ -91,6 +94,7 @@ export function OrganizationCard({
               >
                 <Mark name={o.name} logo={o.logo_url} />
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                {o.offered ? <StatusBox label={t("organization.label.offer")} color="amber" /> : null}
               </Link>
             </li>
           ))}

@@ -111,6 +111,7 @@ const SELF = [
 /** The concept's own files (MESITA-7443): the name, the page and the team. */
 const MAY_NAME_ONE = [
   "_shared/admin/organizations-list.ts",
+  "admin-organizations-list/index.ts",
   "_shared/business/identity.ts",
   "_shared/business/organization-emails.ts",
   "_shared/business/organization-handover.ts",
@@ -121,6 +122,7 @@ const MAY_NAME_ONE = [
   "_shared/business/organizations.ts",
   "_shared/business/team-audit.ts",
   "_shared/consumers/delete-history-free.ts",
+  "_shared/guards/write-surface.test.ts",
   "business-identity-get/index.ts",
   "business-organization-get/index.ts",
   "business-organization-handover/index.ts",
