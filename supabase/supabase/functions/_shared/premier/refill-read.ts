@@ -48,7 +48,7 @@ import {
 } from "./premier-purchase.ts";
 import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
-import { readPlaceNoRefund } from "../wallet/checkout-copy.ts";
+import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
 
 /** The Premier tab's answer; `user` is null for a signed-out read. */
 export async function readRefill(

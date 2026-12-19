@@ -14,7 +14,7 @@ import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
-import { readPlaceNoRefund } from "../wallet/checkout-copy.ts";
+import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
 import { findPlaceByGooglePlaceId, placeHeldUnderOldId } from "./google-ids.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";

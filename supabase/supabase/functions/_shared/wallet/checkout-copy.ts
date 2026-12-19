@@ -13,7 +13,9 @@
 // not hold (lineProblem) reads its default, so the checkout always has a
 // sentence to print. A SAVE refuses the same values (texts/rules.ts).
 
-import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+// A LEAF WITH NO IMPORTS (MESITA-7455): Mesita Business's monitor.test.ts
+// reads the defaults from this file, and its compiler cannot resolve a
+// `jsr:` import. The database read lives in checkout-copy-read.ts.
 
 const CHECKOUT_COPY_LINES = ["no_refund", "invoice", "staff_refund", "place_no_refund"] as const;
 type CheckoutCopyLine = (typeof CHECKOUT_COPY_LINES)[number];
@@ -143,23 +145,4 @@ export function checkoutCopyFrom(rows: readonly { key: string; language: string;
     if (line && lineProblem(r.value) === null) out[line][r.language === "en" ? "en" : "es"] = r.value.trim();
   }
   return out;
-}
-
-/** The four lines in force. Never fails: a read that does not come back
- *  answers the defaults. */
-export async function readCheckoutCopy(admin: SupabaseClient): Promise<CheckoutCopy> {
-  try {
-    const { data, error } = await admin.from("app_texts").select("key, language, value").eq("app", "checkout");
-    if (!error) return checkoutCopyFrom(data ?? []);
-    console.error("[checkout-copy] read failed; printing the default lines", error.message);
-  } catch (e) {
-    console.error("[checkout-copy] read failed; printing the default lines", e instanceof Error ? e.message : String(e));
-  }
-  return structuredClone(CHECKOUT_COPY_DEFAULTS);
-}
-
-/** MESITA-5670: the no-refunds line for what a place pays Mesita (adding a
- *  place, Premier), both languages. Never fails. */
-export async function readPlaceNoRefund(admin: SupabaseClient): Promise<CheckoutCopy["place_no_refund"]> {
-  return (await readCheckoutCopy(admin)).place_no_refund;
 }

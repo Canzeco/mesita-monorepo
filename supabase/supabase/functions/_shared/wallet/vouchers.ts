@@ -21,7 +21,8 @@ import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, moneyState, OFF_SALE_VOUCHERS
 import { type AccountRow, readAccount } from "../business/payments.ts";
 import { type PaymentSettings, readSettings } from "../business/payments-settings.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { type GuestCheckoutCopy, guestCheckoutCopy, readCheckoutCopy } from "./checkout-copy.ts";
+import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
+import { readCheckoutCopy } from "./checkout-copy-read.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
 import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
