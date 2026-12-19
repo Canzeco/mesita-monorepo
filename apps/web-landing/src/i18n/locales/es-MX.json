@@ -227,21 +227,18 @@
         "businessHeader": "Descarga la app, o úsala en la web.",
         "businessWeb": "Desde cualquier computadora o teléfono.",
         "find": {
-          "title": "Global Discovery",
+          "title": "Place Discovery",
           "line": "Todos los restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
-          "word": "Encuentra",
           "say": "Todos los restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
         "book": {
           "title": "Reservations Agent",
           "line": "Olvídate de llamar. Nuestra IA llama al lugar y reserva tu mesa.",
-          "word": "Reserva",
           "say": "Nuestra IA llama al lugar y consigue tu mesa."
         },
         "save": {
           "title": "Prepaid Discounts",
           "line": "Paga por adelantado en un lugar y recibe hasta 20% más para gastar ahí, o regálalo a un amigo.",
-          "word": "Ahorra",
           "say": "Paga por adelantado y recibe hasta 20% extra para gastar."
         },
         "gift": {
@@ -251,13 +248,11 @@
         "discovery": {
           "title": "Place Discovery",
           "line": "Los invitados cercanos encuentran tu lugar cuando eligen dónde comer. Hacer Claim es gratis.",
-          "word": "Que te encuentren",
           "say": "Los invitados cercanos ven tu lugar cuando eligen dónde comer. Gratis."
         },
         "prepaid": {
           "title": "Prepaid Sales",
           "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
-          "word": "Cobra primero",
           "say": "Los invitados compran crédito hoy y lo gastan en tus mesas después."
         },
         "scanShort": "Escanea con tu teléfono"
