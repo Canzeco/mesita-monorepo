@@ -48,7 +48,7 @@ export type Solution = {
 
 export const GUEST_SOLUTIONS: Solution[] = [
   {
-    name: "Global Discovery",
+    name: "Place Discovery",
     body: "Decide where to go out. Mesita keeps a catalog of every restaurant, café and bar in the city, built from public sources and kept up to date, so a place is there whether or not it has signed up. Browse what is near or popular, narrow by the kind of place you want, look at the map or search by name. Every place has the same profile: photos, hours, prices, reviews from around the web, and what guests nearby are viewing and liking. Places that pay to show up higher are always labeled Premier.",
   },
   {
