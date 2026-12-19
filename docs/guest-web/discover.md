@@ -8,12 +8,12 @@ Discover is the guest web's one browsing screen, at `/discover`: a Google map of
 
 ## From `md`: map and places column
 
-The map fills the space between the left edge and a **places column** at the right (420px wide, 540px from `lg`, on dark plum `#191116`, a hairline at its left).
+The map fills the space between the left edge and a **places column** at the right (420px wide, 540px from `lg`, on white, a hairline at its left).
 
 Over the map's top float:
 
-- **The search field**, white, 48px tall, reading "Search places in {city}", and at its right, while Memo chat is open, the black **Memo** button ([Memo on the web](memo.md); hidden today, MESITA-7217).
-- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, Mexico first (Pato, MESITA-7403), each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a plum round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the wine pill. A pick flies the map there. On a phone, the cities pop-up.
+- **The search field**, white, flat (MESITA-7444), 48px tall, reading "Search places in {city}", and at its right, while Memo chat is open, the black **Memo** button ([Memo on the web](memo.md); hidden today, MESITA-7217).
+- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, Mexico first (MESITA-7403), each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a plum round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the wine pill. A pick flies the map there. On a phone, the cities pop-up.
 
 **The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, about 190px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), with the same rows:
 
@@ -22,7 +22,7 @@ Over the map's top float:
 - three equal gray boxes, 13px (Pato, MESITA-7410): Google's reviews, Instagram's and Facebook's followers, each a centred logo and number. A number we don't have is a dash beside a grey logo;
 - the two buttons, 40px tall, 8px apart, Discounts naming its bonus ("Discounts +20%"), equal halves (MESITA-7442). From `lg` each keeps its icon (Pato, MESITA-7440); below `lg`, words only.
 
-After the last card, and in an area with no places, one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); never on the first load or an error.
+After the last card one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A tap anywhere on a card but its buttons selects and opens the place. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 
@@ -38,7 +38,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 
 `SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is 8px; on the carousel card, 8px from its edges. There is no Like or Share on a card.
 
-- **Reserve** is pink (`#ff5c97`, plum words) in the dark column, wine elsewhere (Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
+- **Reserve** is pink (`#ff5c97`, plum words; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
 - **Discounts** wears Reserve's colours while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
 - Neither is ever locked: a place that takes no reservations or sells no credits still shows both in colour, and the modal says the rest.
 

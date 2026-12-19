@@ -27,7 +27,7 @@ One column that copies the phone app. From `md` to `lg` the pages keep their tab
 
 ## Wine bands
 
-The phone's Mesita header, the two app pages' phone headers and the bottom bar are all dark plum `#191116`, as the wide top bar is, the lit bottom item a pink `#ff5c97` circle (MESITA-7442), each set by its own classes beside `.guest-web`. `.guest-dark` (in `globals.css`) re-inks the greys under it for Discover's places column: plum cards, white words, pink buttons. The browser's `theme-color` is the same plum (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is one with the bar, never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their colour themselves.
+The phone's Mesita header, the two app pages' phone headers and the bottom bar are all dark plum `#191116`, as the wide top bar is, the lit bottom item a pink `#ff5c97` circle (MESITA-7442), each set by its own classes beside `.guest-web`. The browser's `theme-color` is the same plum (`GUEST_THEME_COLOR` in `chrome.ts`), so an installed app's title bar is one with the bar, never wine (Pato, MESITA-7155). `.guest-web` (in `src/app/globals.css`) sets ink on its own element and wins over a utility there, so each menu item and the header's Mesita link name their colour themselves.
 
 ## The modals' look
 

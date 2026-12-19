@@ -317,8 +317,11 @@
   --accent-foreground: #171717;
   --destructive: #e31418;
   --destructive-foreground: var(--paper);
-  --reserve: var(--action-reserve);
-  --reserve-foreground: var(--action-reserve-foreground);
+  /* Reserve is pink on the guest web only (MESITA-7444, Pato 2026-12-18:
+     "for reserve use pink, but only on this guest app"); the brand's red
+     stays everywhere else. */
+  --reserve: #ff5c97;
+  --reserve-foreground: #191116;
   --border: #dbdbdb;
   --input: var(--fill);
   --ring: #171717;
@@ -439,27 +442,4 @@
 }
 @utility bg-media-scrim {
   background-image: var(--media-scrim);
-}
-
-/* THE DARK BAND AND COLUMN (MESITA-7442, Pato 2026-12-18: "try kind dark",
-   "I like D"): very dark plum, never black, with Mesita's bright pink for
-   what you press. Worn by the top bar, the phone header, the bottom bar and
-   Discover's places column; it re-inks the guest greys under it. */
-.guest-dark {
-  --paper: #241920;
-  --card: #241920;
-  --card-foreground: #ffffff;
-  --foreground: #ffffff;
-  --muted: #3a2a33;
-  --muted-foreground: #bdb1b8;
-  --hairline: #3a2a33;
-  --fact-open: #5ee08f;
-  --fact-closed: #ff8a80;
-  --primary: #ff5c97;
-  --ring: #ff5c97;
-  --tile-line: #3a2a33;
-  --tile-soft: #30232b;
-  --btn-bg: #ff5c97;
-  --btn-fg: #191116;
-  color: #ffffff;
 }
