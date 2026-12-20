@@ -210,7 +210,7 @@ function InvestorForm() {
         onChange={(e) => setFirm(e.target.value)}
         placeholder={t(`${R}.firm`)}
         aria-label={t(`${R}.firm`)}
-        autoComplete="organization"
+        autoComplete="off"
         maxLength={120}
       />
       <textarea
