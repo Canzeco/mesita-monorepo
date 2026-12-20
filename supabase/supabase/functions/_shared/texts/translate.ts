@@ -79,7 +79,7 @@ export async function draftTexts(chat: Chat, key: string, model: string, items: 
 
 export async function translateTextsForAdmin(admin: SupabaseClient, body: Record<string, unknown>, chat: Chat = openaiChat): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, business or service", 400);
+  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > TRANSLATE_MAX) {
     return jsonError(`items must be 1 to ${TRANSLATE_MAX} texts`, 400);
   }

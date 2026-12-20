@@ -38,7 +38,7 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 ## The page
 
-Translation has three pages, **Business**, **Service** (the waiter page) and **Consumer** (phone, guest web, place screen, and the checkout's legal lines). Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
+Translation has four pages, **Business**, **Service** (the waiter page), **Consumer** (the phone, the place screen every app draws, and the checkout's legal lines) and **Guest** (the guest web, MESITA-7501). The place screen is on Consumer only, so each of its texts is edited once. Each is one table: the key, English, Spanish, and the row's actions, with a section picker (the first word of the key), a search and filters:
 
 - **Missing**: no Spanish yet.
 - **English changed**: the English is not the one the Spanish was written from. **Keep** confirms the Spanish as it is; Translate writes a new one.

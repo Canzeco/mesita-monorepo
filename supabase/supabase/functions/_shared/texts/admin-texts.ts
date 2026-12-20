@@ -9,7 +9,8 @@ import { englishKey, loadSavedTexts, repoText, type SavedText, TEXT_LANGUAGES, t
 /** Each page's apps. The place screen is drawn by every app, and is edited
  *  once; the checkout's legal lines are too, on Consumer. */
 const AUDIENCES: Record<string, readonly TextApp[]> = {
-  consumers: ["phone", "web", "place", "checkout"],
+  consumers: ["phone", "place", "checkout"],
+  guest: ["web"],
   business: ["business"],
   service: ["service"],
 };
@@ -47,7 +48,7 @@ function rows(apps: readonly TextApp[], saved: readonly SavedText[]): Row[] {
 
 export async function listTextsForAdmin(admin: SupabaseClient, body: Record<string, unknown>): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, business or service", 400);
+  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
   return json({ ok: true, rows: rows(apps, await loadSavedTexts(admin, apps)) });
 }
 
@@ -73,7 +74,7 @@ const CHANGES_MAX = 2000;
  *  row, unless it confirms a translation after its English changed. */
 export async function saveTextsForAdmin(admin: SupabaseClient, by: string, body: Record<string, unknown>): Promise<Response> {
   const apps = audienceApps(body.audience);
-  if (!apps) return jsonError("audience must be consumers, business or service", 400);
+  if (!apps) return jsonError("audience must be consumers, guest, business or service", 400);
   if (!Array.isArray(body.changes) || !body.changes.length || body.changes.length > CHANGES_MAX) {
     return jsonError(`changes must be 1 to ${CHANGES_MAX} texts`, 400);
   }
