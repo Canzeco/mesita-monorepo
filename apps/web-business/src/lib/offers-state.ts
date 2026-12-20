@@ -4,8 +4,8 @@
 
 import type { PaymentSettings, PlacePayments } from "@/lib/api/payments";
 
-/** The vouchers Offers lists: Small and Big (Welcome gone for the MVP,
- *  MESITA-6212; Medium off sale, MESITA-6667). */
+/** The vouchers Offers lists: Small and Big (Medium off sale,
+ *  MESITA-6667). */
 const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
 
 /** The Stripe Account takes cards in the server's mode (MESITA-3599). */
@@ -51,7 +51,7 @@ export function payBillSwitch(settings: PaymentSettings): { on: boolean; byMesit
 }
 
 /** MESITA-5134: the offers a place turns on or off, one key each: Small
- *  and Big (Welcome gone for the MVP, MESITA-6212; Medium off sale, MESITA-6667). The rates are Mesita's, fixed for every place.
+ *  and Big (Medium off sale, MESITA-6667). The rates are Mesita's, fixed for every place.
  *  CASHBACK OFF IN THE MVP (MESITA-5145): `loyalty_cards` is not a
  *  switch here; business-payment-set refuses it (`unknown_switch`). */
 export const OFFER_KEYS = ["voucher_200", "voucher_5000"] as const;

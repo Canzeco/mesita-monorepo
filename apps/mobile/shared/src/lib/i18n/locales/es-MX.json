@@ -118,8 +118,7 @@
       "place_cap": "Este lugar no puede recibir más crédito por ahora. Inténtalo más tarde.",
       "price_changed": "Los precios aquí cambiaron. Revisa los nuevos montos.",
       "stripe_unreachable": "No pudimos conectar con el banco. Inténtalo de nuevo.",
-      "voucher_retired": "Este voucher ya no se vende.",
-      "welcome_used": "Ya tuviste tu voucher Welcome aquí."
+      "voucher_retired": "Este voucher ya no se vende."
     },
     "buy": {
       "stillConfirming": "Tu pago aún se está confirmando. Todavía no se agregó nada. Toca Pay para revisar de nuevo: no se te cobrará dos veces.",
@@ -1932,8 +1931,7 @@
     "gone": "Este lugar ya no está",
     "offers": {
       "fewer": "Uno menos",
-      "more": "Uno más",
-      "onePerGuest": "Solo uno por persona"
+      "more": "Uno más"
     },
     "creditsLabel": "{{amount}}. Abre Credits.",
     "menu": {
@@ -2008,9 +2006,7 @@
       "openFull": "Open full",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "welcomeBonus": "Welcome Bonus",
       "mediumBonus": "Medium Bonus",
-      "welcome": "Welcome",
       "medium": "Medium",
       "presentation": "Presentation",
       "destination": "Destination",

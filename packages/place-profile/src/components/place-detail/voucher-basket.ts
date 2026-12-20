@@ -32,24 +32,18 @@ const STANDARD: Product[] = [
   { key: "voucher_5000", name: "wordBigBonus", short: "wordBig", brief: null },
 ];
 
-// THE SPECIAL OFFERS, LISTED BEFORE THE PACKS: none for the MVP (Pato,
-// 2026-12-06, MESITA-6212). Welcome is off sale (RETIRED_VOUCHERS).
-const SPECIAL: Product[] = [];
-
 /** The vouchers a guest is shown, in one list (MESITA-5177): EVERY ONE,
  *  LOCKED OR NOT (Pato, 2026-11-17, MESITA-4220). A voucher not on sale yet
  *  is a locked row, never a missing one. The host opens the list by
  *  `?rewards=prepayment`. */
 export function listedProducts(): Product[] {
   // The specials lead, then the standard packs (MESITA-4645).
-  return [...SPECIAL, ...STANDARD];
+  return [...STANDARD];
 }
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
- *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY
- *  Welcome). The server refuses past them whatever this says. */
+ *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
-  voucher_welcome: 1,
   voucher_200: 5,
   voucher_1000: 5,
   voucher_5000: 5,

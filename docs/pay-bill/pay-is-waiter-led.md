@@ -30,7 +30,7 @@ A call with no session is any waiter, by decision (Pato, 2026-12-15, MESITA-7118
 - **The pay.** `pay_bill_pay` is the one function that sets a bill paid. In one transaction, under the guest's `wallet_lock` and then the place's lock, it marks the payment paid, writes one `spend` entry for the credit, sets the bill paid, and writes the guest's "paid" notification.
 - **The quote reads at the clock.** Send, Pay, Receive and a re-price (`pay_bill_send`, `pay_bill_accept`, `pay_bill_receive`, `pay_bill_requote`) price the bill from the wallet at `clock_timestamp()` once the locks are held, never at the call's start. A gift sent at the same moment that won the lock first is subtracted, and Pay answers `quote_changed` instead of holding the same credit twice.
 - **One open bill per guest.** A guest with another accepted bill gets `too_many_open`.
-- **No cashback.** `pay_bill_pay` still carries a cashback branch, but it runs only where `place_settings.loyalty_cards` is on, and a trigger refuses turning that on (`cashback_off`). So no bill earns credit back. The place screen's wire still answers `welcome_bps` 0 only because old readers parse it.
+- **No cashback.** `pay_bill_pay` still carries a cashback branch, but it runs only where `place_settings.loyalty_cards` is on, and a trigger refuses turning that on (`cashback_off`). So no bill earns credit back.
 
 ## Prepay inside Pay Bill
 

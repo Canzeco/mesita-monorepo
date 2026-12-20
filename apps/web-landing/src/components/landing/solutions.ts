@@ -18,7 +18,7 @@ export const pesos = (mult: number) =>
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
 // Solutions, § 4 Restaurant Solutions, § 5 Restaurant Modules. Checkout is
 // led by the waiter (MESITA-4999) and offers are what the app sells
-// (MESITA-5126): three vouchers (no Welcome in the MVP, MESITA-6212), one package for
+// (MESITA-5126): two vouchers, Small and Big, one package for
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
 // no discounts. Core's Instagram Stories is left out until
 // the app pays a Story Reward. Change Core first.
@@ -63,7 +63,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
 
 // Two, not three (Core § 3): New Customers and
 // Returning Customers are one result for the owner, Place Discovery; every
-// voucher size is one decision, Prepaid Sales. No Welcome here (MESITA-6212).
+// voucher size is one decision, Prepaid Sales.
 export const PLACE_SOLUTIONS: Solution[] = [
   {
     name: "Place Discovery",

@@ -90,7 +90,7 @@ export function earlierWentThroughMessage(card: { brand: string; last4: string }
 /** Whether a succeeded tap is an earlier purchase, not this tap's charge
  *  (MESITA-5848): the server resumed the guest's open twin, or an earlier try
  *  under this request id ended undecided (`heldAtTap`, read when the tap
- *  started). A kept attempt after a refusal (place_cap, welcome_used, a
+ *  started). A kept attempt after a refusal (place_cap, a
  *  lost answer) is not held: its next success is this tap's charge. */
 export function buyAnswerEarlier(resumed: boolean, heldAtTap: boolean): boolean {
   return resumed || heldAtTap;

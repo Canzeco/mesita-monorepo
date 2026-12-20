@@ -105,7 +105,6 @@ async function readVoucherState(admin: SupabaseClient): Promise<VoucherState> {
   const rates: CashbackRates = row
     ? {
       returning_bps: row.returning_bps as number,
-      welcome_bonus_bps: row.welcome_bonus_bps as number,
       small_bonus_bps: row.small_bonus_bps as number,
       medium_bonus_bps: row.medium_bonus_bps as number,
       big_bonus_bps: row.big_bonus_bps as number,
@@ -233,7 +232,6 @@ export function mergeVoucherInput(
   }
   const ruleBroken = packageRuleBroken({
     returning_bps: rates.returning_bps,
-    welcome_bonus_bps: Math.max(rates.welcome_bonus_bps, bonus.voucher_200),
     small_bonus_bps: bonus.voucher_200,
     medium_bonus_bps: bonus.voucher_1000,
     big_bonus_bps: bonus.voucher_5000,
@@ -343,8 +341,6 @@ export async function adminPricingSave(
       small_bonus_bps: s.bonus_bps.voucher_200,
       medium_bonus_bps: s.bonus_bps.voucher_1000,
       big_bonus_bps: s.bonus_bps.voucher_5000,
-      // Welcome is off sale (MESITA-6212); its bonus only keeps the ladder.
-      welcome_bonus_bps: Math.max(vState.rates.welcome_bonus_bps, s.bonus_bps.voucher_200),
       updated_at: now,
       updated_by: by,
     };

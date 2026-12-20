@@ -1,7 +1,6 @@
 // A voucher's mark on a Business list (MESITA-4554, Pato: "more
 // graphical"): the ticket for every size (Small, Medium, Big). Any other code
-// (an old Story purchase, MESITA-4641; an old Welcome, gone for the MVP,
-// MESITA-6212) wears the ticket with its name. Since the design pass (MESITA-5787) every
+// (an old Story purchase, MESITA-4641) wears the ticket with its name. Since the design pass (MESITA-5787) every
 // mark takes its colour from a brand token, never a raw palette colour: a
 // voucher is credit bought ahead, so it wears the Buy Credits green as a light
 // tint under ink, the brand's role for that money; a status keeps its own

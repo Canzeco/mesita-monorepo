@@ -18,7 +18,6 @@ export const MONEY_CODES = [
   "not_available",
   // the Mesita Payments switch is off here (MESITA-3396): no card part
   "cards_off",
-  "welcome_used",
   "place_code_required",
   // The place's outstanding credit across guests would pass its Credits
   // Limit after this buy (MESITA-3947; the MESITA-3305 test-mode cap before)
@@ -105,10 +104,6 @@ export const MONEY_CODES = [
   // MESITA-5145: Cashback is off in the MVP (the loyalty_cards guard's
   // `cashback_off:`; the old business door during the deploy window)
   "cashback_off",
-  // MESITA-5746 (Genesis C1): a Welcome buy by a guest whose account lacks a
-  // verified phone, an Instagram handle or a profile photo; the answer's
-  // `missing` names which (phone, instagram, photo)
-  "requirements_missing",
   // MESITA-5760 (Genesis M3, point 24): the guest's voucher purchases today
   // reached app_limits voucher_buys_per_guest_day (429, with retry_at)
   "daily_limit",

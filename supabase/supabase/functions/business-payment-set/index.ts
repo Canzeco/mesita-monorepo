@@ -33,10 +33,6 @@
 // `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
 // raises cashback_off: on any attempt to turn it on.
 //
-// MESITA-6212, WELCOME IS GONE FOR THE MVP, and MESITA-6514 took its switch
-// out of the schema: `voucher_welcome` is no key (400 unknown_switch, On or
-// Off). The answer's settings still carry it as false.
-//
 // MESITA-6667, MEDIUM IS GONE FOR THE MVP: `voucher_1000` On is refused
 // (400 unknown_switch); Off is still taken, so a stale On can be cleared.
 // Its stored value sells nothing either way (moneyState never lists it).

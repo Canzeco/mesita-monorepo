@@ -147,7 +147,7 @@ function sizeTotal(v: unknown): SizeTotal {
 }
 function totalsOf(v: unknown): Record<VoucherSize, SizeTotal> {
   const r = (v ?? {}) as Record<string, unknown>;
-  return { welcome: sizeTotal(r.welcome), small: sizeTotal(r.small), medium: sizeTotal(r.medium), big: sizeTotal(r.big) };
+  return { small: sizeTotal(r.small), medium: sizeTotal(r.medium), big: sizeTotal(r.big) };
 }
 
 /** A disputed purchase's catalog status. The server's `ticket_status` when it
@@ -189,7 +189,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
     place_id: String(p.place_id ?? ""),
     place_name: String(p.place_name ?? p.place_id ?? ""),
     voucher: String(p.voucher ?? ""),
-    size: (["welcome", "small", "medium", "big"].includes(String(p.size)) ? p.size : "small") as VoucherSize,
+    size: (["small", "medium", "big"].includes(String(p.size)) ? p.size : "small") as VoucherSize,
     amount_cents: typeof p.amount_cents === "number" ? p.amount_cents : 0,
     bonus_cents: typeof p.bonus_cents === "number" ? p.bonus_cents : 0,
     currency: String(p.currency ?? "mxn").toUpperCase(),
@@ -213,7 +213,7 @@ export async function getVoucherSales(): Promise<ActionResult<VoucherSales>> {
 }
 
 function sizeOf(v: unknown): VoucherSize | null {
-  return v === "welcome" || v === "small" || v === "medium" || v === "big" ? v : null;
+  return v === "small" || v === "medium" || v === "big" ? v : null;
 }
 /** A whole number of cents, or null: an amount the server did not send is
  *  unknown, never zero. */

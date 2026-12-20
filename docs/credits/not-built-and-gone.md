@@ -16,7 +16,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 
 - **Cashback on a bill**: gone 2026-12-04. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on.
 - **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
-- **The Welcome voucher** and its requirements: off sale 2026-12-06 (MESITA-6212). Its key stays only so old purchases read ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
+- **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small and Big are the only two ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
 - **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers and card bills and 10% on bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
 - **Discount**: gone 2026-11-27.

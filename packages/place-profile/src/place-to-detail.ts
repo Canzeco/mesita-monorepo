@@ -70,8 +70,6 @@ const VOUCHER_REASON_SET: Record<VoucherReason, true> = {
   needs_card_payments: true,
   needs_instagram: true,
   paused: true,
-  used: true,
-  requirements_missing: true,
 };
 const isVoucherReason = (x: unknown): x is VoucherReason => typeof x === "string" && Object.hasOwn(VOUCHER_REASON_SET, x);
 
@@ -82,9 +80,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const vouchers = {} as Record<VoucherKey, boolean>;
   for (const k of VOUCHER_KEYS) vouchers[k] = v[k] === true;
   const isKey = (x: unknown): x is VoucherKey => typeof x === "string" && (VOUCHER_KEYS as readonly string[]).includes(x);
-  // WELCOME IS GONE FOR THE MVP (MESITA-6212): never sold, never listed,
-  // whatever an older server says.
-  const sell = Array.isArray(m.sell) ? m.sell.filter(isKey).filter((k) => k !== "voucher_welcome") : [];
+  const sell = Array.isArray(m.sell) ? m.sell.filter(isKey) : [];
   // MESITA-5134: the server's Prepay flag; anything but a boolean is absent.
   const vouchersOnSale = typeof m.vouchers_on_sale === "boolean" ? m.vouchers_on_sale : undefined;
   // MESITA-5158: the preview order, the known keys only; anything else is absent.
@@ -118,7 +114,7 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   const checkoutCopy = checkoutCopyFrom(m.checkout_copy);
   const unavailable: PlaceMoney["unavailable"] = {};
   const u = (m.unavailable && typeof m.unavailable === "object" ? m.unavailable : {}) as Record<string, unknown>;
-  for (const k of VOUCHER_KEYS) if (k !== "voucher_welcome" && isVoucherReason(u[k])) unavailable[k] = u[k] as VoucherReason;
+  for (const k of VOUCHER_KEYS) if (isVoucherReason(u[k])) unavailable[k] = u[k] as VoucherReason;
   const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
   const catalog: PlaceMoney["catalog"] = {};
   const c = (m.catalog && typeof m.catalog === "object" ? m.catalog : {}) as Record<string, unknown>;
@@ -147,11 +143,10 @@ export function placeMoneyFrom(raw: unknown): PlaceDetail["money"] {
   // MESITA-4698: the cashback lines, null where none is earned.
   const cb = m.cashback && typeof m.cashback === "object" ? (m.cashback as Record<string, unknown>) : null;
   const cashback: PlaceMoney["cashback"] =
-    cb && n(cb.welcome_bps) !== null && n(cb.returning_bps) !== null
+    cb && n(cb.returning_bps) !== null
       ? {
-          welcome_bps: n(cb.welcome_bps)!,
           returning_bps: n(cb.returning_bps)!,
-          line: cb.line === "welcome" || cb.line === "returning" ? cb.line : null,
+          line: cb.line === "returning" ? cb.line : null,
         }
       : m.cashback === null
         ? null

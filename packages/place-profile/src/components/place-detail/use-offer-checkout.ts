@@ -18,7 +18,6 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
       // Loyalty Cards as the server says; a read without it is read as on,
       // so the server's own unavailable reasons stand.
       loyalty_cards: money?.loyalty_cards !== false,
-      voucher_welcome: money?.vouchers.voucher_welcome === true,
       voucher_200: money?.vouchers.voucher_200 === true,
       voucher_1000: money?.vouchers.voucher_1000 === true,
       voucher_5000: money?.vouchers.voucher_5000 === true,
@@ -39,7 +38,7 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // place switched off is never buyable, test mode or not, since the server
   // refuses every buy of it. Test mode still greys nothing (`dim`).
   const buyable = (k: MoneyVoucherKey) => {
-    // Off sale (Welcome, Medium): never buyable, even by a `?voucher=` link.
+    // Off sale (Medium): never buyable, even by a `?voucher=` link.
     if (RETIRED_VOUCHERS.includes(k)) return false;
     if (money?.vouchers_on_sale === false) return false;
     // Nothing of it fits in the place's room (MESITA-5300).

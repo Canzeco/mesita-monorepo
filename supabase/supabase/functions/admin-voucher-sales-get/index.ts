@@ -1,7 +1,7 @@
 // Supabase Edge Function — admin-voucher-sales-get
 //
 // MESITA-5138: Admin › Offers' voucher sales, by week — the count and
-// money of Welcome, Small, Medium and Big voucher sales, per place and in
+// money of Small, Medium and Big voucher sales, per place and in
 // total — plus the dispute/chargeback alert: every voucher purchase a
 // Stripe dispute has ever touched (Big first — MX$10,000 at +50% bonus),
 // flagged on wallet_purchases by connect-event-dispute.ts's charge.dispute.created

@@ -19,21 +19,19 @@
 //             paid_recent: { payment_id, total_cents, paid_at } | null,
 //             offers_ok, credits_ok, vouchers_on_sale, preview_voucher,
 //             offers: { sell, cashback_pct, cashback_flat, voucher_pct,
-//             voucher_cents (each one's price, when read), welcome_pct, returning_pct } }] }
+//             voucher_cents (each one's price, when read), returning_pct } }] }
 //   MESITA-5134: vouchers_on_sale = a voucher switched on, Stripe charging and
 //   sales not paused (the Prepay columns show only then; the Credits Limit is
 //   the buy door's); offers.sell = the voucher keys THIS guest can buy here
-//   (never Welcome: gone for the MVP, MESITA-6212); preview_voucher =
+//   (never an off-sale one); preview_voucher =
 //   PREVIEW_ORDER's first of them.
-//   MESITA-4748: welcome_pct | returning_pct, the two Back lines apart, for
-//   the Pay Bill sheet's two boxes.
 //   credits_ok = Loyalty Cards On at an active place (the place takes Mesita
 //   credit).
 //   MESITA-5134: offers_ok = any offer on (Cashback or a voucher) at an active place;
 //   MESITA-4698: was Loyalty Cards On at an active place (cashback,
 //   and vouchers where sold): Pay's Get Offers lists these.
-//   visit_line = returning, always: Cashback is one line (MESITA-5124);
-//   welcome_pct is always null. Older guest apps still read both.
+//   visit_line = returning, always: Cashback is one line (MESITA-5124).
+//   Older guest apps still read it.
 //   MESITA-4519: offers is what Home's and the place screen's offer slides
 //   read (withVouchersUpTo), so each Pay card carries the same carousel.
 //   available_cents is spendable now (Available minus held credit).

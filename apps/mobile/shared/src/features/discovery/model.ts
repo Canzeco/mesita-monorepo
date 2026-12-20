@@ -195,8 +195,7 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
 export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
 
 /** The card's one offer (MESITA-5145): "Discounts +N%", N the bonus of the
- *  first voucher this guest can buy here in the order Welcome → Medium →
- *  Small → Big (the server's per-guest `sell` already drops a used Welcome).
+ *  first voucher this guest can buy here, Big, then Small.
  *  Cashback is off in the MVP: no Pay box. None for a Google-only row.
  *  The word is `place.cardOffer`: "Discounts" (MESITA-6547, Pato 2026-12-10,
  *  as the web's MESITA-6563), "Descuentos" in Spanish; "Buy Credits" under

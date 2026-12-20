@@ -12,7 +12,6 @@ const VOUCHER: Record<string, string> = {
   voucher_200: "Small Voucher",
   voucher_1000: "Medium Voucher",
   voucher_5000: "Big Voucher",
-  voucher_welcome: "Welcome Voucher",
 };
 
 /** The product name of a voucher code; "Voucher" for one off the list. */

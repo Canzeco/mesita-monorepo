@@ -30,14 +30,13 @@
 // admin pause and the guest's own limits do not turn the mark off.
 
 export const MONEY_VOUCHER_KEYS = [
-  // WELCOME IS BACK (Pato, 2026-11-22, MESITA-4645: "RETURN THE WELCOME
-  // BONUS. WELCOME AND THEN THE OTHER BONUSES."): once per guest per place.
-  "voucher_welcome",
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
   // VIP IS DELETED (Pato, 2026-12-02, MESITA-5455): voucher_vip left the
-  // catalog for good.
+  // catalog for good. WELCOME IS DELETED (Pato, 2026-12-19, MESITA-7490:
+  // "complete remove and deprecate welcome voucher forever"): so did
+  // voucher_welcome. It never sold one in production.
 ] as const;
 export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
 
@@ -45,15 +44,14 @@ export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
  *  the list rows): the first of these on sale is the one shown. */
 export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_5000", "voucher_200", "voucher_1000"];
 
-/** WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
- *  Welcome Discount from all the app for the MVP"). Its key stays in the
- *  catalog so old purchases read, but moneyState never lists it: not in
- *  `sell`, not in `unavailable`, never a preview. The buy door refuses it
- *  (vouchers.ts buyRefusal), whatever the owner's stored switch says.
- *  MEDIUM IS GONE FOR THE MVP TOO (Pato, 2026-12-11, MESITA-6667: "(Small:
+/** Catalog vouchers that are not sold. A key here stays in the catalog, but
+ *  moneyState never lists it: not in `sell`, not in `unavailable`, never a
+ *  preview. The buy door refuses it (vouchers.ts buyRefusal), whatever the
+ *  owner's stored switch says.
+ *  MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
  *  $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two vouchers
- *  sell, Small and Big; voucher_1000 leaves the same way. */
-export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_1000"]);
+ *  sell, Small and Big. */
+export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_1000"]);
 
 /** The voucher a preview shows: the first of PREVIEW_ORDER in `sell` (the
  *  vouchers on sale, the guest's own when known), or null when none is. */
@@ -103,56 +101,12 @@ export type VoucherReason =
   | "needs_card_payments"
   | "needs_instagram"
   /** Selling is paused for every place (the admin console's kill switch). */
-  | "paused"
-  /** Welcome: this guest already had theirs here, or has paid here before.
-   *  With the Welcome rules (MESITA-5746) "paid here before" is any credit
-   *  bought here or any bill paid here; a gift received never counts. */
-  | "used"
-  /** Welcome (MESITA-5746, Genesis C1): the guest's account lacks a verified
-   *  phone, an Instagram handle or a profile photo; the offer's
-   *  `welcome_missing` names which. */
-  | "requirements_missing";
+  | "paused";
 
-/** Vouchers in the catalog that are not on sale, and why. Business ›
- *  Payments and the guest's Offers page list neither (both filter on this
- *  record), and the buy EF refuses both, whatever the owner's stored switch
- *  says. STORY IS PARKED (Pato, 2026-11-13, MESITA-3831: "remove story and
- *  vip for the moment"; VIP came back the same night, MESITA-3833). THE
- *  MX$5,000 VOUCHER IS RETIRED (Pato, MESITA-3834: "Lets remove the medium
- *  shit just like this ... KEEP IT LIKE THIS": four vouchers, Welcome · Small
- *  · Big · VIP, Big being the MX$1,000 one). Nothing else is removed: the
- *  switches, the catalog lines and Story's gates stay, and vouchers already
- *  bought keep working. Deleting a line brings that voucher back. MEDIUM IS
- *  BACK (Pato, 2026-11-15, MESITA-4056). Since MESITA-4152 Medium is
- *  voucher_1000 (MX$1,000 +20%) and Big voucher_5000 (MX$5,000 +30%).
- *  VIP IS PARKED AND STORY IS BACK (Pato, 2026-11-16, MESITA-4197: "Should
- *  we really have VIP or only Story???" ... "hide VIP for the moment"): the
- *  one-time offers are Welcome and Story. */
-//  THE VIP OFFER IS GONE (Pato, 2026-11-17, MESITA-4249: "THE VIP OFFER IS
-//  GONE ACROSS ALL THE APP"): the special offers are Welcome and Story. Its
-//  key left the catalog; place_payment_settings.voucher_vip is a dead column.
-//  THE WELCOME VOUCHER IS GONE TOO (Pato, 2026-11-21, MESITA-4636: "i don't
-//  want fucking fradus"). Its key left the catalog;
-//  place_payment_settings.voucher_welcome is a dead column, false
-//  everywhere. Welcome purchases already paid stay in the ledger.
-//  WELCOME IS BACK (Pato, 2026-11-22, MESITA-4645: "RETURN THE WELCOME
-//  BONUS"): its key is in the catalog again and the column is a live switch.
-//  STORIES ARE GONE (Pato, 2026-11-22, MESITA-4641/4642: "REMOVE STORIES FROM
-//  EVERYWHERE"): voucher_story left the catalog the same way; its purchases
-//  stay readable (the voucher is stored as text) and a buy is refused with
-//  voucher_retired (vouchers.ts RETIRED_VOUCHERS).
-//  WELCOME AND VIP ARE CASHBACK LINES NOW (Pato, 2026-11-22, MESITA-4698):
-//  vouchers are Small · Medium · Big only, the bonus by amount alone. The two
-//  keys stay in the catalog so old purchases read; every list hides them and
-//  the buy door refuses them (vouchers.ts RETIRED_VOUCHERS).
-//  WELCOME IS A VOUCHER AGAIN (Pato, 2026-11-28, MESITA-5124: "the welcome
-//  thing is the voucher, not the visit"): on sale where the place switches
-//  it on, once per guest per place.
-//  VIP IS DELETED (Pato, 2026-12-02, MESITA-5455): voucher_vip left the
-//  catalog, so nothing is listed here now.
-//  WELCOME'S COLUMN IS DROPPED (MESITA-6514, MESITA-6517, 2026-12-09):
-//  place_settings.voucher_welcome is gone; settingsFromRow answers it false
-//  with no column behind it, and the key stays an off-sale catalog value.
+/** Vouchers in the catalog that are not on sale yet, and why; none today.
+ *  Business › Payments and the guest's Offers page list none of them (both
+ *  filter on this record), and the buy EF refuses them, whatever the owner's
+ *  stored switch says. Deleting a line brings that voucher back. */
 export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
 
 export type PayWay = "credit" | "card" | "both" | "none";

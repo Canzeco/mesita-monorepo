@@ -5,7 +5,7 @@ import { ChevronDown, CreditCard, Lock } from "lucide-react";
 import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
-import { GREEN_FADED, OFFERS_PAGE_TONE, prepayRowWords } from "../../lib/offers";
+import { GREEN_FADED, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
 import type { MoneyVoucherKey } from "../../money-state";
 import { PrepayHowItWorks } from "./offers-how-it-works";
 import type { Checkout } from "./use-offer-checkout";
@@ -120,7 +120,7 @@ export function PrepaySection({
             const pct = words?.pct ?? UNREAD;
             const note = shut ? why : !blocked && rules.length ? rules.join(" · ") : "";
             const label = [t(p.short), t("payOnly", { pay }), now, later, soldOut ? t("wordSoldOut") : shut ? why : `${pct} ${t("cardBonus")}`].filter(Boolean).join(", ");
-            const tone = shut ? "bg-foreground/10 text-muted-foreground" : soldOut ? GREEN_FADED : OFFERS_PAGE_TONE[p.key];
+            const tone = shut ? "bg-foreground/10 text-muted-foreground" : soldOut ? GREEN_FADED : VOUCHER_TONE[p.key];
             const card = (
               <>
                 <span className="flex min-w-0 flex-1 flex-col text-base leading-[22px] tabular-nums">

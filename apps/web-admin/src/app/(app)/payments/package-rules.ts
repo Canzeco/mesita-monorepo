@@ -4,7 +4,6 @@
 // (MESITA-7308, MESITA-7319, MESITA-7334).
 
 /** MESITA-5138: the sizes Admin › Offers' voucher sales table and dispute
- *  alert read. `welcome` is only for old sales (no Welcome in the MVP,
- *  MESITA-6212); VOUCHER_SIZES are the sizes on sale. */
-export type VoucherSize = "welcome" | "small" | "medium" | "big";
+ *  alert read. */
+export type VoucherSize = "small" | "medium" | "big";
 export const VOUCHER_SIZES: readonly VoucherSize[] = ["small", "medium", "big"];

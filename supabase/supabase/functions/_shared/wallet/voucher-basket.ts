@@ -23,17 +23,14 @@ function expectedOf(v: unknown): ExpectedCents | null {
 /** At most this many of one voucher in a basket: Small and Big alike (Pato,
  *  2026-12-17, MESITA-7238: five of each, for bigger purchases). */
 export const BASKET_MAX_QTY = 5;
-/** One unit: Welcome (once per guest per place). */
-export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome"]);
 
 /** Vouchers that existed and are not sold any more: STORIES ARE GONE (Pato,
  *  2026-11-22, MESITA-4641). Old purchases keep their key; a buy is refused
  *  with `voucher_retired` (409), never a bare bad_body. */
-// MESITA-4698: Welcome and VIP are cashback lines now, not vouchers.
-// MESITA-5124: Welcome is a voucher again; VIP and Story stay retired.
 // MESITA-5455: VIP left the catalog; its key stays here so an old client's
 // buy reads voucher_retired, never a bare bad_body.
-export const RETIRED_VOUCHERS: ReadonlySet<string> = new Set(["voucher_story", "voucher_vip"]);
+// MESITA-7490: Welcome is deleted the same way.
+export const RETIRED_VOUCHERS: ReadonlySet<string> = new Set(["voucher_story", "voucher_vip", "voucher_welcome"]);
 
 /** MESITA-5145: where a buy started, stored on wallet_purchases.origin. */
 export type PurchaseOrigin = "pay_bill";
@@ -49,7 +46,7 @@ export function parseOrigin(v: unknown): { ok: true; origin: PurchaseOrigin | nu
 
 /** The request's basket: `items: [{voucher, qty, expected_cents}]`, or the
  *  old one-voucher `voucher` (+ `expected_cents`) as a basket of one. Known
- *  keys, whole qty 1..5, Welcome at most 1, no key twice. A
+ *  keys, whole qty 1..5, no key twice. A
  *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
 
 export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" } {
@@ -74,19 +71,16 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown; expected
     if (!isKey(it.voucher)) return { ok: false, error: "each item's voucher must be one of the catalog's keys" };
     if (seen.has(it.voucher)) return { ok: false, error: "each voucher appears once; use qty" };
     seen.add(it.voucher);
-    const max = BASKET_ONE_ONLY.has(it.voucher) ? 1 : BASKET_MAX_QTY;
-    if (typeof it.qty !== "number" || !Number.isInteger(it.qty) || it.qty < 1 || it.qty > max) {
-      return { ok: false, error: `qty must be a whole number from 1 to ${max}` };
+    if (typeof it.qty !== "number" || !Number.isInteger(it.qty) || it.qty < 1 || it.qty > BASKET_MAX_QTY) {
+      return { ok: false, error: `qty must be a whole number from 1 to ${BASKET_MAX_QTY}` };
     }
     items.push({ voucher: it.voucher, qty: it.qty, expected: expectedOf(it.expected_cents) });
   }
   return { ok: true, items };
 }
 
-/** Catalog order, Welcome first: the lead is the first unit, so Welcome's
- *  once-per-guest index answers on the lead's write exactly as a one-voucher
- *  buy does. Then the sizes. */
-const BASKET_ORDER: readonly MoneyVoucherKey[] = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+/** Catalog order: the lead is the first unit. */
+const BASKET_ORDER: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
 
 /** The basket as voucher units, one per row to write: the lead first. Pure. */
 export function basketUnits(items: readonly BasketItem[]): MoneyVoucherKey[] {

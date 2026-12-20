@@ -14,7 +14,7 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, prepaySplitWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
@@ -26,7 +26,6 @@ import { payPick } from "../pay-pick";
 import { HowItWorks } from "./offers-how";
 
 const NAME: Record<VoucherKey, string> = {
-  get voucher_welcome() { return i18n.t("place.label.welcomeBonus"); },
   get voucher_200() { return placeWord("wordSmallBonus"); },
   get voucher_1000() { return i18n.t("place.label.mediumBonus"); },
   get voucher_5000() { return placeWord("wordBigBonus"); },
@@ -34,17 +33,9 @@ const NAME: Record<VoucherKey, string> = {
 
 /** The row's name: the size alone (the web's Product.short). */
 const SHORT: Record<VoucherKey, string> = {
-  get voucher_welcome() { return i18n.t("place.label.welcome"); },
   get voucher_200() { return placeWord("wordSmall"); },
   get voucher_1000() { return i18n.t("place.label.medium"); },
   get voucher_5000() { return placeWord("wordBig"); },
-};
-
-/** The row's rule (the web's Product.brief): Welcome's alone; the others say
- *  their stock (MESITA-5300, the web's: Sold out; plenty says nothing,
- *  MESITA-5362; "Few left" left the server's answer with MESITA-5583). */
-const RULE: Partial<Record<VoucherKey, string>> = {
-  voucher_welcome: "place.offers.onePerGuest",
 };
 
 /** The stock word, the server's; none when the room is unknown. */
@@ -126,9 +117,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
-  // BACK FROM ME › WELCOME (MESITA-5785): the offer is read again when the
-  // screen regains focus, so a requirement just finished puts Welcome on
-  // sale without an app reload. The first focus is the mount's own read.
+  // The offer is read again when the screen regains focus (MESITA-5785), so
+  // a place that just changed what it sells shows it without an app reload. The first focus is the mount's own read.
   const reread = query.refetch;
   const focused = useRef(false);
   useFocusEffect(
@@ -157,7 +147,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency, locale, place?.name);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
-  // Never a pack that went off sale (Welcome, Medium: MESITA-6667).
+  // Never a pack that went off sale (Medium: MESITA-6667).
   const buyable = (key: VoucherKey) => !RETIRED_VOUCHERS.includes(key) && offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
   // A PACK IS PICKED ON OPEN (MESITA-6219, D7, the web's vouchers.tsx;
   // MESITA-6292): the asked one, else Big when it can be bought, else
@@ -218,7 +208,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         {ordered.map((key) => {
           const line = moneyBox?.catalog[key];
           const words = line ? prepayRowWords(line, currency, locale) : null;
-          const fill = toneFill(OFFERS_PAGE_TONE[key]);
+          const fill = toneFill(VOUCHER_TONE[key]);
           const out = soldOut(key);
           const can = !failed && buyable(key);
           const blocked = !failed && !can;
@@ -229,7 +219,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           const now = words ? words.now : pt("cardNow", { amount: UNREAD });
           const later = words ? words.later : pt("cardLater", { amount: UNREAD, wait: UNREAD });
           const pct = words?.pct ?? UNREAD;
-          const note = shut ? lock : !blocked && RULE[key] ? t(RULE[key]) : "";
+          const note = shut ? lock : "";
           const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
           const ink = shut ? colors.muted : fill.ink;
           const bg = shut ? colors.inkTenth : out ? colors.prepayFaded : fill.bg;

@@ -11,8 +11,6 @@ const VOUCHER: Record<string, string> = {
   get voucher_200() { return word("common.label.smallVoucher"); },
   get voucher_1000() { return word("common.label.mediumVoucher"); },
   get voucher_5000() { return word("common.label.bigVoucher"); },
-  // Welcome is gone for the MVP (MESITA-6212); old sales still carry its name.
-  get voucher_welcome() { return word("common.label.welcomeVoucher"); },
 };
 
 /** The product name of a voucher code; "Voucher" for one off the list. */

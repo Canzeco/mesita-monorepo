@@ -7,7 +7,7 @@ import type { PaymentAccount, PaymentSettings, PlacePayments } from "./api";
 // so the phone saves a switch and marks cash exactly as the web does. Tested
 // as functions (rules.test.ts), never as the screen's source.
 
-/** The three vouchers, each its own key (Welcome gone for the MVP). */
+/** The vouchers, each its own key. */
 // Two packs since MESITA-6667: Small and Big. Medium (`voucher_1000`) is off sale.
 export const OFFER_KEYS = ["voucher_200", "voucher_5000"] as const;
 export type OfferKey = (typeof OFFER_KEYS)[number];

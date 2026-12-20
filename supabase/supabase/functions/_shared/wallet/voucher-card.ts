@@ -366,14 +366,7 @@ export async function openVoucherCard(
   } else if (opened.duplicate) {
     const row = await readRequestRow(admin, args.consumerId, args.requestId);
     if (!row) {
-      // Welcome's once-per-guest index refused it, not the request id.
-      if (args.voucher !== "voucher_welcome") return refuse(409, "in_progress", "Your purchase is already on its way.");
-      const { data: w, error: wErr } = await admin.from("wallet_purchases").select("id")
-        .eq("consumer_id", args.consumerId).eq("place_id", args.place.id)
-        .eq("voucher", "voucher_welcome").in("status", ["opening", "open"]).limit(1);
-      if (wErr) throw new Error(`welcome_read: ${wErr.message}`);
-      if ((w ?? []).length > 0) return refuse(409, "in_progress", "Your Welcome voucher is already on its way.");
-      return { ok: false, status: 409, ...REFUSAL_FOR.used };
+      return refuse(409, "in_progress", "Your purchase is already on its way.");
     }
     if (row.stripe_checkout_session_id || row.voucher !== args.voucher || row.place_id !== args.place.id || row.pay_source !== args.source.kind) {
       return refuse(409, "in_progress", "Your purchase is already on its way.");

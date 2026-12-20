@@ -60,8 +60,8 @@ export type OfferInput = {
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
- *  Big → Small (PREVIEW_ORDER, _shared/wallet/money-state.ts; Welcome and
- *  Medium are off sale and never previewed).
+ *  Big → Small (PREVIEW_ORDER, _shared/wallet/money-state.ts; Medium
+ *  is off sale and never previewed).
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
@@ -70,9 +70,7 @@ export function previewVoucherOf(
   return previewOrder(o.preview_order).find((k) => !RETIRED_VOUCHERS.includes(k) && o.sell.includes(k)) ?? null;
 }
 
-/** THE PREVIEW ORDER (Pato, 2026-11-28, MESITA-5158: "first the welcome if
- *  available, then medium … then small … then big … add that configuration
- *  to decide which item must be shown at the top"): Admin › Offers' order
+/** THE PREVIEW ORDER (MESITA-5158): Admin › Offers' order
  *  when the server sent one, else PREVIEW_ORDER. Known keys only, each once,
  *  and any key it lacks appended in the fixed order, so a malformed order
  *  can never hide a voucher on sale. */
@@ -85,24 +83,22 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
   return out;
 }
 
-/** THE FOUR, ALWAYS (Pato, 2026-12-02, MESITA-5439: "display always the four
+/** EVERY ONE, ALWAYS (Pato, 2026-12-02, MESITA-5439: "display always the four
  *  offers, even if not offered by the business or if stock out or whatever,
- *  always display, but displaying doesn't mean enabled"): Welcome, Small,
- *  Medium, Big are drawn on every Offers page, web and phone; one the guest
+ *  always display, but displaying doesn't mean enabled"): Small
+ *  and Big are drawn on every Offers page, web and phone; one the guest
  *  can't buy is a locked tile with offerLockWord, never a missing one.
  *  Reverses MESITA-4603's "hide what the place doesn't
  *  offer". */
-// WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
-// Welcome Discount from all the app"): three packs, Small · Medium · Big.
-// MEDIUM IS GONE FOR THE MVP TOO (Pato, 2026-12-11, MESITA-6667: "(Small:
+// MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
 // $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two packs,
 // Small · Big.
 export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_5000"];
 
-/** A voucher no guest surface shows or sells (Welcome, MESITA-6212; Medium,
+/** A voucher no guest surface shows or sells (Medium,
  *  MESITA-6667). The key stays in the catalog types for historic purchases
  *  only. */
-export const RETIRED_VOUCHERS: readonly string[] = ["voucher_welcome", "voucher_1000"];
+export const RETIRED_VOUCHERS: readonly string[] = ["voucher_1000"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -119,13 +115,11 @@ export type OfferLockInput = {
 /** ONE LABEL PER GREY VOUCHER (Pato, 2026-12-04, Genesis B2 point 5,
  *  MESITA-5719): "Sold out" when its face value is over the place's
  *  available credit, "Not available" when the owner (or Mesita's override,
- *  admin_vouchers_off, MESITA-5557) switched it off, "You had yours here"
- *  for a used Welcome. "Paused for now" is Mesita's buying pause (or Stripe
+ *  admin_vouchers_off, MESITA-5557) switched it off. "Paused for now" is Mesita's buying pause (or Stripe
  *  not charging); "Not at this place yet" is a place that can't sell at all
  *  (no read, no Stripe account, Loyalty Cards off). In the guest's language
  *  (MESITA-5923; English with no locale); "Sold out" stays English. */
 export function offerReasonWord(reason: VoucherReason | undefined, locale?: string | null): string {
-  if (reason === "used") return placeProfileWord(locale, "lockUsed");
   if (reason === "off") return placeProfileWord(locale, "lockOff");
   if (reason === "paused") return placeProfileWord(locale, "lockPaused");
   return placeProfileWord(locale, "lockNotHere");
@@ -147,7 +141,7 @@ export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVo
     return full ? placeProfileWord(locale, "lockGuestFull") : null;
   }
   const reason = m.unavailable[key];
-  if (reason === "used" || reason === "off") return offerReasonWord(reason, locale);
+  if (reason === "off") return offerReasonWord(reason, locale);
   if (m.vouchers_paused === "paused" || m.vouchers_paused === "stripe") return offerReasonWord("paused", locale);
   return offerReasonWord(reason, locale);
 }
@@ -174,8 +168,7 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
 // THE GREEN IS STRIPE LINK'S (Pato, 2026-11-17, MESITA-4210: "MAKE THE DARK
 // GREEN BACK AGAIN. USING THE STRIPE LINK COLORS KINDA"): #00D66F, black ink;
 // MESITA-4207's pale green-200 is gone.
-// The Story offer is gone (MESITA-4641). The Welcome offer is back
-// (MESITA-4645; gone 2026-11-21, MESITA-4636), green like every offer.
+// The Story offer is gone (MESITA-4641).
 const GREEN = "bg-[#00D66F] text-neutral-950";
 /** A Sold-out voucher card (MESITA-6429): the same green at half strength,
  *  the words at full ink so they stay readable. A literal string, so
@@ -211,22 +204,11 @@ export const GREEN_FADED = "bg-[#00D66F]/50 text-neutral-950";
 // PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
 // buttons and clear labels"): the purple went; the words tell them apart.
 export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
-  // ONE GREEN FOR THE FOUR (Pato, 2026-11-29, MESITA-5234: "all must be same
-  // color, don't make welcome blue"): Welcome was sky under MESITA-5177.
-  voucher_welcome: GREEN,
+  // ONE GREEN FOR ALL (Pato, 2026-11-29, MESITA-5234: "all must be same
+  // color").
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,
-};
-/** THE OFFERS PAGE'S BOXES (Pato, 2026-11-30, MESITA-5291: "make welcome …
- *  green but like green turquesa, a bit different color, but keep the greens
- *  for classic vouchers and the pay button … even in the welcome offer
- *  preview in the home and map and profile page, keep the green, that colour
- *  is only for that offers page"): Welcome turquoise on the Offers page rows
- *  only; every other surface reads VOUCHER_TONE. */
-export const OFFERS_PAGE_TONE: Record<MoneyVoucherKey, string> = {
-  ...VOUCHER_TONE,
-  voucher_welcome: "bg-[#2DD4BF] text-neutral-950",
 };
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"

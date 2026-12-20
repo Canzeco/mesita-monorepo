@@ -15,8 +15,6 @@ import type { BillTyping, GuestBill } from "./visit";
 const offers = z
   .object({
     sell: z.array(z.string()).catch([]),
-    welcome_pct: z.number().nullish().catch(null),
-    welcome_vip_pct: z.number().nullish().catch(null),
     returning_pct: z.number().nullish().catch(null),
     returning_vip_pct: z.number().nullish().catch(null),
     voucher_pct: z.record(z.string(), z.number()).optional().catch(undefined),
@@ -43,7 +41,7 @@ const placeSchema = z
     // MESITA-5732/5782: Pay Bill is on here; absent from an older server.
     checkout_ok: z.boolean().optional().catch(undefined),
     offers: offers.nullish().catch(null),
-    visit_line: z.enum(["welcome", "welcome_vip", "returning", "returning_vip"]).optional().catch(undefined),
+    visit_line: z.enum(["returning", "returning_vip"]).optional().catch(undefined),
   })
   .transform(
     (row): PayPlace => ({

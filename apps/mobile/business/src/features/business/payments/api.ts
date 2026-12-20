@@ -24,10 +24,8 @@ export type PaymentKey =
   | "voucher_5000"
   /** MESITA-6544: Payments › Bids, Take bids (default On). */
   | "bids";
-/** The owner's switches, and Mesita's two above them (read-only here).
- *  `voucher_welcome` is no switch since MESITA-6514 (set-payment refuses it);
- *  the server still answers it, always false. */
-export type PaymentSettings = Partial<Record<PaymentKey, boolean>> & { voucher_welcome?: boolean; admin_vouchers_off?: boolean; admin_pay_off?: boolean };
+/** The owner's switches, and Mesita's two above them (read-only here). */
+export type PaymentSettings = Partial<Record<PaymentKey, boolean>> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted" | "confirm";
 const STAGES = ["none", "onboarding", "in_review", "connected", "action_needed", "payouts_paused", "restricted", "confirm"] as const;

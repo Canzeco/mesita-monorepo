@@ -72,13 +72,11 @@ export function vouchersFitRoom(
  *  is that rate. The carousel's green "Pay · Up to N% Cashback" slide. */
 /** ONE LINE SINCE MESITA-5124: cashback_pct and returning_pct are the place's
  *  one Cashback rate (null = none), cashback_flat is true wherever there is
- *  one, and welcome_pct is always null (MESITA-5072); the three are kept for
- *  older guest apps. The VIP two left with VIP (MESITA-5455). */
+ *  one; the two are kept for older guest apps. The VIP two left with VIP (MESITA-5455). */
 export type ListRowOffers = {
   sell: MoneyVoucherKey[];
   cashback_pct: number | null;
   cashback_flat: boolean;
-  welcome_pct: number | null;
   returning_pct: number | null;
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
    *  package's: Small 10, Big 20 since MESITA-6667). */
@@ -88,21 +86,20 @@ export type ListRowOffers = {
    *  row then prints the bonus alone, never a guessed price. */
   voucher_cents?: Partial<Record<MoneyVoucherKey, number>>;
   /** MESITA-5158: Admin › Offers' preview order, for the client's
-   *  previewVoucherOf (after Welcome takes Small's place). Absent: fixed. */
+   *  previewVoucherOf. Absent: fixed. */
   preview_order?: PreviewOrderKey[];
 };
 /** A row with nothing on offer. */
-export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, welcome_pct: null, returning_pct: null, voucher_pct: {} };
+export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, returning_pct: null, voucher_pct: {} };
 
 /** A place's visit lines as list rows read them (MESITA-4702, MESITA-4766).
  *  MESITA-5145: Cashback is off in the MVP, so no row offers it: cashback_pct
  *  is 0 and every line null whatever the rates (the fields stay for older
  *  app builds; a later cleanup drops them). */
-export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "welcome_pct" | "returning_pct"> {
+export function cashbackOffer(_r?: CashbackRates | undefined | null): Pick<ListRowOffers, "cashback_pct" | "cashback_flat" | "returning_pct"> {
   return {
     cashback_pct: 0,
     cashback_flat: false,
-    welcome_pct: null,
     returning_pct: null,
   };
 }
