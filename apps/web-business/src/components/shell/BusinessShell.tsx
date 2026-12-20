@@ -210,12 +210,12 @@ export function BusinessShell({
   );
 
   // The organization: the one whose page is open, else the open place's. A
-  // place the caller does not run (Mesita staff) names none.
-  // Everyone has one of their own, made by itself (MESITA-7469): it is the
-  // one shown when no place is open.
+  // place the caller does not run (Mesita staff) names none, so the capsule
+  // never puts it under yours. Everyone has one of their own, made by itself
+  // (MESITA-7469): it is the one shown when no place is open.
   const own = organizations?.find((o) => o.owner) ?? null;
   const organization =
-    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
+    organizations?.find((o) => o.id === (inOrganization ?? (placeId ? mine?.organizationId : own?.id))) ?? (placeId ? null : own);
 
   // The place capsule says your role only where no organization is named. With
   // no place open but some you run elsewhere, it reads Choose a place.
@@ -323,7 +323,7 @@ export function BusinessShell({
           <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
             {hasRows ? (
               rows.map((r) => <RailRow key={r.key} row={r} />)
-            ) : (
+            ) : places.length ? null : (
               <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>
             )}
           </div>

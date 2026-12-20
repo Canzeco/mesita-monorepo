@@ -16,7 +16,7 @@ export function RailRow({ row }: { row: Row }) {
       <span className="flex w-6 shrink-0 justify-center">
         {row.face ? (
           // The account by its initials, never its photo (MESITA-7453).
-          <span className="bg-brand-pink-100 text-brand-pink-deep grid size-7 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold" aria-hidden>
+          <span className="bg-(--brand-pink-100) text-(--brand-pink-deep) grid size-7 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold" aria-hidden>
             {row.face}
           </span>
         ) : (

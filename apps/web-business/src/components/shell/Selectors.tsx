@@ -84,7 +84,7 @@ export function PlaceSelector({ s, pathname, groups, exploreHref }: { s: Switche
     return (
       <Link href={s.href} aria-current={s.active ? "page" : undefined} className={CAPSULE}>
         <span className={cn(MARK, "bg-(--rail-pill)")}>
-          <PlusIcon size={14} weight="bold" aria-hidden />
+          {s.href === exploreHref ? <StorefrontIcon size={14} aria-hidden /> : <PlusIcon size={14} weight="bold" aria-hidden />}
         </span>
         <span className="min-w-0 flex-1 truncate">{s.name}</span>
       </Link>

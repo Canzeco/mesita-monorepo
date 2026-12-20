@@ -8,10 +8,11 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `PlaceSwitcher.tsx` and `RailRow.tsx`; the phone's top bar is `PhoneTop.tsx`) is the only navigation between pages; Profile and Activity each add a row of pills under their header for their own sub-pages, and Activity the period picker at the end of its row. White, as on Instagram (Pato, 2026-12-19, MESITA-7497): the word on top, the rows under it, the place box at the foot:
+The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the rows; it draws them with `Selectors.tsx` and `RailRow.tsx`; the phone's top bar is `PhoneTop.tsx`) is the only navigation between pages; Profile and Activity each add a row of pills under their header for their own sub-pages, and Activity the period picker at the end of its row. Drawn like Expo's (Pato, 2026-12-20, MESITA-7500):
 
 - **Mesita**, the word as the guest app draws it, with no Beta tag (MESITA-7465).
-- **The place box**, at the foot: three rows, each a round mark and a name (Pato, MESITA-7498): the open **place** by its photo, its **organization** and **you** by your initials. The organization ([Organizations](../managers/organizations.md)) and you open their own pages; the organization reads **Offer** while someone offers you a place. The place opens a list, and the box itself grows upward to hold it: every place you run, a tick on the open one, under its organization's name (**Yours** or your role) when you have several; then **Explore places** (`/places`), which finds, claims and adds. A place with no organization shows your role instead. With no place the first row is **Add your first place**, over "Its pages show here once you add it."
+- **The organization capsule** names the [organization](../managers/organizations.md) and opens a list of all of yours, each with **Yours** or your role, a tick on the open one. A pick opens its page, and the place capsule follows. While someone offers you a place, yours reads **Offer** and the capsule wears a dot. On a place you do not run (Mesita staff) it reads **Organization**.
+- **The place capsule** names the open place and lists that organization's places, then those in none; then **Explore places** (`/places`), which finds, claims and adds. With no organization to name it shows your role and lists every place. With no place it is one link, **Add your first place**, over "Its pages show here once you add it."; **Choose a place** where you run places elsewhere.
 - **The rows**, one flat list with no titles and no indent (MESITA-7177, MESITA-7453). Each is 48px tall with a 24px icon and 16px words (MESITA-7465); the open one is bold on a soft grey row, its icon bold too:
   - **Bids** (the live ones) while the `bids` flag is on.
   - **Activity**, one row for the place's records (MESITA-7147). It opens one page whose sub-pages are pills under the header, as Profile's are: Customers · Engagement · Reservations · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones) after Vouchers while the `bids` flag is on ([Activity](monitor.md)). The row lights on every one of them.
@@ -19,7 +20,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place; before payments are turned on Customers, Engagement and Reservations work and its money pages wear a padlock ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
   - **Commerce** wears a wine **Activate** pill while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
-- **Account** (`/account`) is the box's last row. Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
+- **Account** (`/account`) is the one row at the foot, your initials and your name. Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
 
 ## The console grows with the place
 
@@ -46,7 +47,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 
 A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
 
-The menu is white with a hairline on its right, with ink words and monochrome Phosphor icons, a fire for Bids. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the place box stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is pale grey with a hairline on its right, so its white capsules and lists stand out, with ink words and monochrome Phosphor icons, a fire for Bids. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the capsules and the account stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. With no place at all, Mesita staff read "Choose a place" over every row, greyed and not a link.
 
