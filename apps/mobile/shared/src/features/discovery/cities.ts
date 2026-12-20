@@ -1,6 +1,7 @@
-// THE 21 CITIES, the phone's and mesita.ai's (Pato, 2026-12-16, MESITA-7137:
+// THE 24 CITIES, the phone's and mesita.ai's (21 since Pato, 2026-12-16, MESITA-7137:
 // "there are a ton of cities … fewer"; the phone had 31 and the web 56).
-// apps/web-landing/src/lib/cities.ts holds the same list: change both.
+// Austin, Seattle and Boston joined on 2026-12-19 (Pato, MESITA-7467: "Add all
+// three"). apps/web-landing/src/lib/cities.ts holds the same list: change both.
 
 import { HERE } from "./device";
 import { DISTRITO_TEC, type ActiveLocation } from "./model";
@@ -76,6 +77,9 @@ export const COUNTRIES: Country[] = [
       { id: "houston", name: "Houston", lat: 29.7604, lng: -95.3698, radiusKm: 35 },
       { id: "san-francisco", name: "San Francisco", lat: 37.7749, lng: -122.4194 },
       { id: "miami", name: "Miami", lat: 25.7617, lng: -80.1918 },
+      { id: "austin", name: "Austin", lat: 30.2672, lng: -97.7431 },
+      { id: "seattle", name: "Seattle", lat: 47.6062, lng: -122.3321 },
+      { id: "boston", name: "Boston", lat: 42.3601, lng: -71.0589 },
     ],
   },
   {
