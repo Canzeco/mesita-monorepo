@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { ADMIN_VIEWS, adminHref, type AdminView } from "@/lib/routes";
 import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
 
-const LABEL: Record<AdminView, string> = { scores: "Scores", status: "Status", sources: "Sources", team: "Team", data: "Data" };
+const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
 
 export function AdminTabs({ placeId, view, waiting }: { placeId: string; view: AdminView; waiting: number }) {
   const router = useRouter();

@@ -18,9 +18,11 @@ function Photo({ src }: { src: string | null }) {
   );
 }
 
-const ROW = "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors";
+// A box, lighter than the black rail and edged (Pato, 2026-12-19,
+// MESITA-7476: "in a box to differentiate from black background").
+const ROW = "bg-muted flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ring-white/10 transition-colors ring-inset";
 
-/** The place switcher (Pato, 2026-12-19, MESITA-7465: a plain row, no card):
+/** The place switcher (a box since MESITA-7476; a plain row in MESITA-7465):
  *  the open place by a 28px photo, its name, its organization under it and a
  *  caret. It opens a list of every place you run, grouped by organization,
  *  then Add a place and Organization, the open place's (Pato, 2026-12-19,
@@ -33,6 +35,7 @@ export function PlaceSwitcher({
   addHref,
   allHref,
   organization,
+  account,
 }: {
   s: Switcher;
   pathname: string;
@@ -42,16 +45,30 @@ export function PlaceSwitcher({
   allHref: string | null;
   /** Null: no organization to open and none to name. `badge`: it is offered to you. */
   organization: { label: string; href: string; badge: string | null } | null;
+  /** You: the last row of the list (Pato, 2026-12-19, MESITA-7476: no Account
+   *  row at the menu's foot; place, organization and account are picked in
+   *  this one box). */
+  account: { label: string; href: string; face: string; active: boolean };
 }) {
+  const accountRow = (close?: () => void) => (
+    <Link href={account.href} onClick={close} aria-current={account.active ? "page" : undefined} className={cn(POPOVER_ROW, account.active && "font-bold")}>
+      <span className="bg-(--rail-pill) flex size-7 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold">{account.face}</span>
+      {account.label}
+    </Link>
+  );
   const { open, box, toggle, close } = usePopover(pathname);
   if (!s.hasPlace) {
+    // No place, so no list: the box, then Account as a plain row under it.
     return (
-      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "bg-muted" : "hover:bg-muted/60")}>
+      <div className="flex flex-col gap-1">
+      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "ring-white/25" : "hover:ring-white/25")}>
         <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
           <PlusIcon size={14} weight="bold" aria-hidden />
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-base font-bold">{s.name}</span>
       </Link>
+      {accountRow()}
+      </div>
     );
   }
   const sub = s.organization ?? s.role;
@@ -62,7 +79,7 @@ export function PlaceSwitcher({
         onClick={toggle}
         aria-expanded={open}
         aria-label={word("profile.label.switchPlace2", { name: s.name })}
-        className={cn(ROW, open || s.active ? "bg-muted" : "hover:bg-muted/60")}
+        className={cn(ROW, open || s.active ? "ring-white/25" : "hover:ring-white/25")}
       >
         <Photo src={s.photo} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -115,6 +132,7 @@ export function PlaceSwitcher({
                 {word("common.label.places")}
               </Link>
             ) : null}
+            {accountRow(close)}
           </div>
         </div>
       ) : null}

@@ -16,8 +16,11 @@ import type { AdminView } from "@/lib/routes";
 
 // Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards by sub-page
 // (MESITA-7260, docs/business-app/admin.md):
-//   Scores   Scores (Mesita popularity and its parts, MESITA-4556) · Rush table
-//   Status   Profile States (Created · Pulsing · Enriched · Premier ·
+// (one topic each since MESITA-7476; the addresses keep their words):
+//   Ranking  `scores`: Scores (Mesita popularity and its parts, MESITA-4556)
+//   Rush     `rush`: the Rush table
+//   Actions  `actions`: Special actions
+//   States   `status`: Profile States (Created · Pulsing · Enriched · Premier ·
 //              Disabled; no step ladder) · Place States (Owned · Stripe
 //              Account · Reservations · Commerce · Pay Bill · Vouchers,
 //              MESITA-3588, docs/places/place-states.md) · Special actions
@@ -46,16 +49,22 @@ export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCa
       {view === "scores" ? (
         <>
           <ScoresCard place={place} />
+        </>
+      ) : view === "rush" ? (
+        <>
           {/* When guests come, hour by hour, in Rush units (MESITA-5364); feeds Timing. */}
           <VisitingHoursCard place={place} />
+        </>
+      ) : view === "actions" ? (
+        <>
+          {/* Enrich · Fast Update · Deep Update · Enable, Disable (MESITA-3159, MESITA-3934). */}
+          <SpecialActionsCard place={place} />
         </>
       ) : view === "status" ? (
         <>
           <StateCard place={place} />
           {/* key remounts the reads when the operator switches places. */}
           <PlaceStatesCard key={`place-states-${place.id}`} place={place} />
-          {/* Enrich · Fast Update · Deep Update · Enable, Disable (MESITA-3159, MESITA-3934). */}
-          <SpecialActionsCard place={place} />
         </>
       ) : view === "sources" ? (
         <>

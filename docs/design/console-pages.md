@@ -58,7 +58,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
 | `/join/[id]` | — | `(console)/join/[id]` | page | The link in a team invite email: joins and goes to the place, or says which email the invite was for, or that it ended |
 | `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
-| `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
+| `/account` | Account (switcher list) | `(console)/account` | page | Your Google account, language and sign-out |
 | `/places/[id]/activity/customers` | Activity › Customers | `(console)/places/[id]/activity/customers` | page | Guests who saved, visited or hold credit here |
 | `/places/[id]/activity/views` | Activity › Engagement | `(console)/places/[id]/activity/views` | page | How many saw the place, who opened it and who liked it |
 | `/places/[id]/activity/likes` | redirect | `(console)/places/[id]/activity/likes` | redirect | To Engagement's Likes list |
