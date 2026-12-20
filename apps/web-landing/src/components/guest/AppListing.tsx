@@ -188,13 +188,13 @@ export function AppListing({ kind }: { kind: Kind }) {
           fill
           priority
           sizes="(min-width: 768px) 50vw, 100vw"
-          className={`-z-20 object-cover ${consumer ? "object-[50%_55%]" : "object-[64%_20%]"}`}
+          className={`-z-20 object-cover ${consumer ? "object-[50%_55%]" : "object-[72%_15%]"}`}
         />
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)] md:hidden"
+          className={`absolute inset-0 -z-10 md:hidden ${consumer ? "bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0)_55%)]" : "bg-[linear-gradient(to_top,rgba(0,0,0,0.78),rgba(0,0,0,0)_72%)]"}`}
         />
-        <h1 className={`text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:hidden ${consumer ? "[@media(max-height:700px)]:text-[28px]" : ""}`}>
+        <h1 className="text-[44px] leading-[1] font-extrabold tracking-[-0.045em] text-balance md:hidden [@media(max-height:700px)]:text-[28px]">
           <Accent text={t(consumer ? "guest.apps.consumerLine" : "guest.apps.businessLine")} />
         </h1>
       </section>
