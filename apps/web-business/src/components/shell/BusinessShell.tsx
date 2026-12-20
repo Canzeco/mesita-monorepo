@@ -17,7 +17,7 @@
 //            (Pato, 2026-12-16, MESITA-7177), flat under the switcher: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Commerce shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and says "Activate" in light blue until then;
+//     (MESITA-6353) and wears a white "Activate" pill until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
@@ -105,7 +105,7 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
-  /** Payments were never turned on here: Payments wears a blue "Activate" box
+  /** Payments were never turned on here: Payments wears a white "Activate" pill
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
 ): { switcher: Switcher; rows: Row[] } {
@@ -144,7 +144,7 @@ function menu(
       tab("premier"),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
-      // blue "Activate" box while onboarding is unfinished (MESITA-6729),
+      // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
       {
         ...tab("payments"),

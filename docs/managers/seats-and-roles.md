@@ -30,7 +30,7 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 | Accept a bid, receive cash | yes | yes | no | yes |
 | Buy or stop Premier, payments, Stripe, payouts, balance limit | yes | no | no | yes |
 | See the team | yes | yes | yes | yes |
-| Invite, change a role, remove, hand over (the team) | yes | no | no | yes |
+| Invite, change a role, remove (the team); move the place to another person | yes | no | no | yes |
 | Revoke the owner | no | no | no | yes |
 | Leave the place | after Mesita hands it over, unless alone | yes | yes | no seat to leave |
 
