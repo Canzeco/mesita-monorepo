@@ -84,7 +84,7 @@ export const PAGE_FAQS = {
     qa("How far back does it go?", "The raw lines cover the last day. Older history is on Tickets."),
   ],
   tickets: [
-    qa("What is on this page?", "What happened at every place, one list at a time: views, likes, visits, reservations, vouchers, gifts and payouts. A place's own lists are on Activity in Mesita Business."),
+    qa("What is on this page?", "What happened at every place, one list at a time: clicks, likes, visits, reservations, vouchers, gifts and payouts. A place's own lists are on Activity in Mesita Business."),
     qa("What is a visit?", "A bill a guest paid through Mesita, or one that ended unpaid. A guest who only walked in is not here."),
     qa("Which reservations are here?", "Only the ones made through Mesita, with the calls the agent made. A table booked by phone or in another system is not visible to us."),
     qa("Where do I fix a stuck payment or pay a refund?", "A refund, on Revisions › Refunds. A stuck payment, on the Issues page, which is off the menu: open admin.mesita.ai/issues."),

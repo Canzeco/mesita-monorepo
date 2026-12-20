@@ -41,13 +41,13 @@ function describe(b: PlaceBid, lng: string, accounts: number | undefined): Phone
     status: box ? { label: box.label, tone: box.tone } : null,
     lines: [
       { label: "Bonus", value: `${money(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}`, numeric: true },
-      { label: "You owe in food", value: money(b.credit_cents, b.currency), numeric: true, ink: "red" },
+      { label: "You owe", value: money(b.credit_cents, b.currency), numeric: true, ink: "red" },
       ...accountRowLine(b, accounts),
     ],
   };
 }
 
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe in food", "You receive", "Places competing", "Status", "Bid ID", ...ACCOUNT_CSV.map((c) => c.label)];
+const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "You owe", "You receive", "Places competing", "Status", "Bid ID", ...ACCOUNT_CSV.map((c) => c.label)];
 const exportRow = (b: PlaceBid): string[] => [
   guestName(b.guest),
   isoLocal(b.created_at, BID_TIMEZONE),
@@ -130,10 +130,10 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
       {stats ? (
         <StatGrid
           stats={[
-            { label: "Live now", value: count(stats.live), note: t("bids.rightNow") },
-            { label: "Accepted", value: count(stats.accepted), note: t("bids.acceptedOf", { count: stats.sent }) },
-            { label: "You received", value: money(stats.received_cents, cur), note: t("bids.afterFee"), ink: "green" },
-            { label: "You owe in food", value: money(stats.credit_cents, cur), note: t("bids.neverCash"), ink: "red" },
+            { label: "Live now", value: count(stats.live), note: t("bids.note.liveNow") },
+            { label: "Accepted", value: count(stats.accepted), note: t("bids.note.accepted", { count: stats.sent }) },
+            { label: "You received", value: money(stats.received_cents, cur), note: t("bids.note.youReceived"), ink: "green" },
+            { label: "You owe", value: money(stats.credit_cents, cur), note: t("bids.note.owe"), ink: "red" },
           ]}
         />
       ) : null}

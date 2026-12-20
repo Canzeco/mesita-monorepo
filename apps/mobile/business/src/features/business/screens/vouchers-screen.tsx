@@ -67,14 +67,14 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
             {a?.success ? (
               <StatGrid
                 stats={[
-                  { label: "Vouchers sold", value: count(a.data.vouchers) },
+                  { label: "Vouchers sold", value: count(a.data.vouchers), note: t("monitor.note.vouchersSold") },
                   {
                     label: "Guests paid",
                     value: money(a.data.paid_cents, first.currency),
-                    note: a.data.place_cents === undefined ? null : t("monitor.youGot", { amount: money(a.data.place_cents, first.currency) }),
+                    note: a.data.place_cents === undefined ? t("monitor.note.guestsPaid") : t("monitor.note.guestsPaidYouGot", { amount: money(a.data.place_cents, first.currency) }),
                   },
-                  { label: "Bonus given", value: money(a.data.bonus_cents, first.currency) },
-                  { label: "Refunded", value: money(a.data.refunded_cents, first.currency) },
+                  { label: "Bonus given", value: money(a.data.bonus_cents, first.currency), note: t("monitor.note.bonusGiven") },
+                  { label: "Refunded", value: money(a.data.refunded_cents, first.currency), note: t("monitor.note.refunded") },
                 ]}
               />
             ) : null}

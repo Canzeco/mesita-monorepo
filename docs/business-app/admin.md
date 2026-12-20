@@ -30,7 +30,7 @@ What Google and Mesita say about the place's profile (`StateCard.tsx`). Read-onl
 
 - **Created**: the row carries Google's place id (`google_place_id`), so the pipeline has something to start from. False means nothing can build the place until one lands.
 - **Pulsing**: Google's own word on the business, `business_state`, with the day Mesita last heard it. OPERATIONAL is true ("Open and trading"); CLOSED_TEMPORARILY and CLOSED_PERMANENTLY are false, and a closed status disables the place on Mesita by trigger. Google saying OPERATIONAL again does not re-enable it; Enable is staff's. A Fast Update refreshes it.
-- **Enriched**: a build completed (`enriched_at`, with its date): Create's own, or a later Rebuild. False means the place is live on Create's quick profile because its first build failed; its next view retries.
+- **Enriched**: a build completed (`enriched_at`, with its date): Create's own, or a later Rebuild. False means the place is live on Create's quick profile because its first build failed; its next click retries.
 - **Premier**: the paid plan, from `places.boost_tier`; the chip is Off or the plan. Guests buy it from the place's ⋯ menu; see [Premier](../premier/README.md).
 - **Disabled**: guests cannot reach the place. True when `places.state` is not `active`: no guest surface resolves it and it leaves the discovery pool. False reads "Enabled — on every consumer surface, and in the discovery pool."
 
@@ -56,7 +56,7 @@ The five staff writes, one button each, under "What Mesita runs on this place." 
 - **Deep Update**: `admin-place-reviews-reload`: Google stars, up to 100 Google reviews (through Apify), Instagram and Facebook followers, the Foursquare details and score, and the Rush table. See [Deep Update](../updation/deep-update.md).
 - **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Disable is confirmed, hides the place at once and deletes nothing.
 
-Fast and Deep Update also run by themselves every N views, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
+Fast and Deep Update also run by themselves every N clicks, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
 
 ## Links Found
 

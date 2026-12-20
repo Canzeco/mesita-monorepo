@@ -25,6 +25,9 @@ type PlaceViewsAnalytics = {
 };
 
 export type PlaceViews = {
+  /** The card on a guest's screen: what the page calls Views (MESITA-7470);
+   *  `views` is a profile open, the page's Clicks. Null from an older server. */
+  impressions: number | null;
   views: number;
   likes: number;
   shares: number;
@@ -38,10 +41,10 @@ const NO_ANALYTICS: PlaceViewsAnalytics = { views: 0, anonymous: 0, viewers: 0, 
 export async function getPlaceViews(placeId: string, period?: MonitorPeriod | null): Promise<Result<PlaceViews>> {
   const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId, ...(period ? { period } : {}) });
   if (!r.ok) return fail(r);
-  const { views, likes, shares, timezone, days, analytics } = r.data;
+  const { impressions, views, likes, shares, timezone, days, analytics } = r.data;
   return {
     ok: true,
-    data: { views, likes, shares, timezone, days: days ?? [], analytics: analytics ?? { ...NO_ANALYTICS, views } },
+    data: { impressions: impressions ?? null, views, likes, shares, timezone, days: days ?? [], analytics: analytics ?? { ...NO_ANALYTICS, views } },
   };
 }
 

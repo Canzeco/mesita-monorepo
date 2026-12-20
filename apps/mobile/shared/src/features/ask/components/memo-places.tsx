@@ -1,10 +1,12 @@
 import { Image } from "expo-image";
+import { useRef, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { openFactOf, type Facts } from "@/features/discovery";
 import { useT } from "@/lib/i18n/useT";
+import { useSeenCard } from "@/lib/seen-places";
 import { colors, pressedStyle, space, text, weight } from "@/theme";
 
 import type { AskPlace } from "../api";
@@ -29,8 +31,10 @@ const openOf = (p: AskPlace) => openFactOf({ hours: p.hours, timezone: p.timezon
 export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen: () => void; onReserve: () => void }) {
   const t = useT();
   const line = [place.kind, place.address].filter(Boolean).join(" · ");
+  const card = useRef<ComponentRef<typeof View>>(null);
+  useSeenCard(card, place.id, "memo");
   return (
-    <View style={styles.card} testID="ask-place">
+    <View ref={card} collapsable={false} style={styles.card} testID="ask-place">
       {place.photo ? (
         <Pressable accessible={false} onPress={onOpen}>
           <Image source={place.photo} style={styles.photo} contentFit="cover" accessible={false} />
@@ -61,18 +65,24 @@ export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen
 export function PlaceRows({ places, onOpen }: { places: readonly AskPlace[]; onOpen: (id: string) => void }) {
   return (
     <View style={styles.card}>
-      {places.map((p, i) => (
-        <Pressable key={p.id} accessibilityRole="button" onPress={() => onOpen(p.id)} style={({ pressed }) => [styles.row, i > 0 && styles.line, pressed && pressedStyle]}>
-          <Image source={p.photo} style={styles.thumb} contentFit="cover" accessible={false} />
-          <View style={styles.words}>
-            <Text role="rowStrong" numberOfLines={1}>{p.name}</Text>
-            {p.kind || p.address ? <Text role="small" tone="muted" numberOfLines={1}>{p.kind || p.address}</Text> : null}
-            <OpenLine open={openOf(p)} />
-          </View>
-          <Icon name="chevron-right" size={18} color={colors.muted} />
-        </Pressable>
-      ))}
+      {places.map((p, i) => <PlaceRow key={p.id} place={p} line={i > 0} onOpen={() => onOpen(p.id)} />)}
     </View>
+  );
+}
+
+function PlaceRow({ place: p, line, onOpen }: { place: AskPlace; line: boolean; onOpen: () => void }) {
+  const row = useRef<ComponentRef<typeof View>>(null);
+  useSeenCard(row, p.id, "memo");
+  return (
+    <Pressable ref={row} accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, line && styles.line, pressed && pressedStyle]}>
+      <Image source={p.photo} style={styles.thumb} contentFit="cover" accessible={false} />
+      <View style={styles.words}>
+        <Text role="rowStrong" numberOfLines={1}>{p.name}</Text>
+        {p.kind || p.address ? <Text role="small" tone="muted" numberOfLines={1}>{p.kind || p.address}</Text> : null}
+        <OpenLine open={openOf(p)} />
+      </View>
+      <Icon name="chevron-right" size={18} color={colors.muted} />
+    </Pressable>
   );
 }
 

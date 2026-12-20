@@ -31,7 +31,7 @@ const HISTORY_COLUMNS: Column<PlaceBid>[] = [
   { get label() { return word("bids.label.when"); }, phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
   { get label() { return word("bids.label.guestPaid"); }, numeric: true, phone: "main", text: (b) => bidMoney(b.amount_cents, b.currency) },
   { get label() { return word("bids.label.bonus"); }, numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}` },
-  { get label() { return word("bids.label.youOweInFood"); }, numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
+  { get label() { return word("bids.label.youOwe"); }, numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
   { get label() { return word("common.label.status"); }, text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
 ];
 
@@ -42,7 +42,7 @@ const exportHead = () => [
   word("bids.label.guestPaid"),
   word("bids.label.bonus"),
   word("bids.label.bonusPct"),
-  word("bids.label.youOweInFood"),
+  word("bids.label.youOwe"),
   word("bids.label.youReceive"),
   word("bids.label.placesCompeting"),
   word("bids.label.status"),
@@ -138,10 +138,10 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
 
       <AnalyticsCard
         rows={[
-          [t("bids.label.liveNow"), count(stats.live), t("bids.rightNow")],
-          [t("bids.label.accepted"), count(stats.accepted), t("bids.acceptedOf", { count: stats.sent })],
-          [t("bids.label.youReceived"), bidMoney(stats.received_cents, cur), t("bids.afterFee"), "green"],
-          [t("bids.label.youOweInFood"), bidMoney(stats.credit_cents, cur), t("bids.neverCash"), "red"],
+          [t("bids.label.liveNow"), count(stats.live), t("bids.note.liveNow")],
+          [t("bids.label.accepted"), count(stats.accepted), t("bids.note.accepted", { count: stats.sent })],
+          [t("bids.label.youReceived"), bidMoney(stats.received_cents, cur), t("bids.note.youReceived"), "green"],
+          [t("bids.label.youOwe"), bidMoney(stats.credit_cents, cur), t("bids.note.owe"), "red"],
         ]}
       />
 

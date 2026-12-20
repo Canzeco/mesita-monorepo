@@ -19,4 +19,4 @@ The tabs are **Overview · Reviews · Social · Menu**. Social (`features/place/
 - **A Private viewer** sees the same notice as on the feed instead of rows.
 - **Paging** works like the feed: a sealed cursor and a button for the next page.
 
-The Overview tab's Stats card shows Mesita Views and Mesita Likes, the place's own counts ([The two events](the-two-events.md#counts-a-place-shows)).
+The Overview tab's Stats card shows Mesita Clicks and Mesita Likes, the place's own counts ([The two events](the-two-events.md#counts-a-place-shows)).

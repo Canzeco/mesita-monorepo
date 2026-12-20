@@ -127,7 +127,7 @@ const TRIGGER_NAMES: Record<string, string> = {
   on_create: "Create",
   on_update: "Update",
   on_schedule: "Schedule",
-  on_visit: "Views",
+  on_visit: "Clicks",
   manual: "Run now",
 };
 

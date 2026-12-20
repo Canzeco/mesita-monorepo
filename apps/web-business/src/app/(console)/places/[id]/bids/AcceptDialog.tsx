@@ -2,7 +2,7 @@
 
 // The Accept window (MESITA-6544, Pato's mockup: "simple, not SaaS"). A
 // native <dialog>, RowModal's shape. "Accept Ana's bid?", the falling bonus,
-// what the place receives now (green) and owes in food (red), one sentence
+// what the place receives now (green) and owes (red), one sentence
 // each (MESITA-6781; a pie before), then Not now · Accept at 70.42%.
 //
 // ACCEPT MOVES REAL MONEY. Every figure is the server's, and refreshes with

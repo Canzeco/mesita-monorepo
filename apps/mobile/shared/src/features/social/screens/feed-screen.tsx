@@ -16,6 +16,7 @@ import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging"
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { useLiveFeed } from "@/lib/realtime";
+import { noteSeen, SEEN_CARD } from "@/lib/seen-places";
 import { ago } from "@/lib/when";
 import { colors, radius, space } from "@/theme";
 
@@ -261,6 +262,11 @@ export function FeedScreen({
           // two views of one place the same day are otherwise one key, and
           // FlashList draws them on one slot and leaves the rest blank.
           keyExtractor={(item, index) => `${index}-${item.placeId}-${item.kind}-${item.at}-${item.name}`}
+          // A row names its place: seen, it is a view of it (MESITA-7470).
+          viewabilityConfig={SEEN_CARD}
+          onViewableItemsChanged={({ viewableItems }) => {
+            for (const v of viewableItems) if (v.item) noteSeen((v.item as FeedItem).placeId, "social");
+          }}
           contentContainerStyle={styles.list}
           scrollEventThrottle={100}
           onScroll={(e) => {

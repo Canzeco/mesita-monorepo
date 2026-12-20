@@ -11,6 +11,7 @@ import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useSeenPlace } from "@/lib/seen-places";
 import { notePremierAd } from "@/lib/track";
 import { colors, radius, searchMapStyle, shadow } from "@/theme";
 
@@ -150,6 +151,8 @@ export function SearchScreen({ onChooseLocation, onAsk, onMenu, onOpen, onReserv
   useEffect(() => {
     if (railAd) notePremierAd(railAd, "impression");
   }, [railAd]);
+  // The card the rail rests on is a view of its place (MESITA-7470).
+  useSeenPlace(!querying && !focused ? (railPicked?.id ?? null) : null, "search");
 
   // What timers and awaits read: this render's values, not their closure's.
   const live = useRef({ region, loadAt, sightY, size, sight, isError: map.isError, pins });

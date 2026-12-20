@@ -28,7 +28,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/manage-database` | Database (Objects) | `(app)/manage-database` | page | Reset the database |
 | `/security` | Etcetera (Settings) | `(app)/security` | page | Settings with no page of their own: the abuse limits and the feature flags |
 | `/logs` | none (unlisted since MESITA-7412) | `(app)/logs` | page | The raw activity feed |
-| `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's views, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
+| `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's clicks, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
 | `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
 | `/sales` | Sales (Activity) | `(app)/sales` | page | Every entry in Stripe, Mesita's and each place's, and the way into Stripe |
 | `/trends` | Trends (Analysis) | `(app)/trends` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
@@ -60,7 +60,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
 | `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
 | `/places/[id]/activity/customers` | Activity › Customers | `(console)/places/[id]/activity/customers` | page | Guests who saved, visited or hold credit here |
-| `/places/[id]/activity/views` | Activity › Views | `(console)/places/[id]/activity/views` | page | Who saw your place online |
+| `/places/[id]/activity/views` | Activity › Views & Clicks | `(console)/places/[id]/activity/views` | page | How many saw the place, and who opened it |
 | `/places/[id]/activity/likes` | Activity › Likes | `(console)/places/[id]/activity/likes` | page | Who liked your place |
 | `/places/[id]/activity/bookings` | Activity › Reservations | `(console)/places/[id]/activity/bookings` | page | Tables guests booked here through Mesita |
 | `/places/[id]/activity/visits` | Activity › Visits | `(console)/places/[id]/activity/visits` | page | Every bill at your place and how it was paid |

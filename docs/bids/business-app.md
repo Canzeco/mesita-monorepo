@@ -19,7 +19,7 @@ Live now is `/bids`, with "How it works" under it; the rest is Activity › Bids
 
 ## Accept
 
-A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling." ("Bonus now 20.00%, the lowest it goes." at the floor), what the place gets (green) and what it owes in food, now and in 1 hour (red), each one sentence. An accepted bid cannot be undone. Then:
+A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling." ("Bonus now 20.00%, the lowest it goes." at the floor), what the place gets (green) and what it owes, now and in 1 hour (red), each one sentence. An accepted bid cannot be undone. Then:
 
 - accepted: the window closes, the page reads again and the ticket opens;
 - 202 processing: "The guest's payment is still going through", and the window waits until the bid leaves the live list;

@@ -7,6 +7,7 @@ import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { notePremierAd } from "@/lib/premier-ads";
 import { cn } from "@/lib/utils";
 import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
+import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { PremierPill } from "@/components/guest/home/offer-button";
 import { PlaceOpenLine } from "@/components/guest/home/place-facts";
@@ -88,6 +89,7 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
   return (
     <div className={cn(RAIL_CARD, selected && "ring-foreground/40 ring-2")} data-rail-card>
       <PremierAdBeacon placeId={place.id} ad={ad} />
+      <SeenBeacon placeId={place.id} source="search" />
       <button
         type="button"
         onPointerDown={tap}

@@ -21,6 +21,7 @@ import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { openAddPlace, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
+import { noteSeen, SEEN_CARD } from "@/lib/seen-places";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, radius } from "@/theme";
 
@@ -418,6 +419,8 @@ function Body({
           if (id && rank.adIds.includes(id)) notePremierAd(id, "impression");
         }
       }}
+      // Every card seen is a view of its place (MESITA-7470).
+      viewabilityConfigCallbackPairs={SEEN_PAIRS}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
@@ -488,6 +491,15 @@ function Body({
 
 /** Half a card in view is seen (MESITA-6058). */
 const SEEN = { itemVisiblePercentThreshold: 50 };
+
+const SEEN_PAIRS = [
+  {
+    viewabilityConfig: SEEN_CARD,
+    onViewableItemsChanged: ({ viewableItems }: { viewableItems: { item?: CatalogPlace }[] }) => {
+      for (const v of viewableItems) if (v.item) noteSeen(v.item.id, "home");
+    },
+  },
+];
 
 /** A card's facts for the Home events (the deleted web guest app's tileFacts). */
 function tileFacts(place: CatalogPlace, rank: number) {
