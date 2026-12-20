@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getPersonCached } from "@/lib/person";
 import { getIdentityCached } from "@/lib/identity";
 import { BusinessShell } from "@/components/shell/BusinessShell";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -16,16 +16,9 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   // (getClaims), so the two clients do not race a refresh; the identity read
   // never throws (Result), and a signed-out caller is still sent away by the
   // getUser answer before identity is looked at.
-  const supabase = await createServerSupabase();
-  const [
-    {
-      data: { user },
-    },
-    identity,
-    language,
-    texts,
-  ] = await Promise.all([supabase.auth.getUser(), getIdentityCached(), getConsoleLanguage(), consoleTexts()]);
-  if (!user) redirect("/");
+  // Who is signed in, on top of the menu's More (MESITA-7465) and on Account.
+  const [person, identity, language, texts] = await Promise.all([getPersonCached(), getIdentityCached(), getConsoleLanguage(), consoleTexts()]);
+  if (!person) redirect("/");
 
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
   const places = identity.ok
@@ -36,14 +29,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       .map((p) => ({ id: p.place_id, name: p.name, photo: p.photo, role: p.role, onboarded: p.onboarded, organizationId: p.organization_id }))
     : [];
   const isSuperAdmin = identity.ok && identity.data.isSuperAdmin;
-  // Who is signed in, on top of the menu's More (MESITA-7465): Google's name
-  // and the email, never the photo (Pato, 2026-12-18, MESITA-7453).
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const text = (k: string) => {
-    const v = meta[k];
-    return typeof v === "string" && v ? v : null;
-  };
-  const person = { name: text("full_name") ?? text("name"), email: user.email ?? null };
 
   // MESITA-5825/5898: the console's language, read here and only here, so
   // the public routes stay static; each new answer (a router.refresh) moves
