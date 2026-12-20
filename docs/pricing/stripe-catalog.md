@@ -33,10 +33,23 @@ No Stripe key answers 503 `not_configured` naming the env var (never its value);
 
 ## The checkouts
 
-- **Add a place** (`consumer-place-create-start`) charges the stored "Mesita Standard" Price. A referral-code discount, or a payment row opened before a price change, charges its own amount on the same Product. No Stripe key answers 503 `not_configured` and opens nothing.
+- **Add a place** (`consumer-place-create-start`) charges the stored "Mesita Standard" Price only on a plain Checkout; [the page guests see](#the-add-a-place-page) charges the same amount inline. A referral-code discount, or a payment row opened before a price change, charges its own amount on the same Product. No Stripe key answers 503 `not_configured` and opens nothing.
 - **No stored Price** for the saved amount (nothing saved yet in this mode, a stored Price for another amount, or a failed read of `platform_stripe_prices`) does not stop the add. The Checkout opens at the saved amount as `price_data`, on the stored row's Product when there is one, else on an inline product named "Add {name} to Mesita", and the server logs one line, `[place-create] catalog_price_missing {"price_key":"place_create_cents",…}`. Saving the price in Admin › Pricing ends the warnings. Either way the session names the place beside the Product, which keeps the line's title (MESITA-7463): "Adding {name} to Mesita." by the pay button (`custom_text.submit.message`) and "Add {name} to Mesita" as the payment's description, on the receipt and in Stripe.
 - **Premier.** The live Checkout is one time: a year of Premier at the saved `premier_pro_cents`, on an inline `product_data` line, never the yearly Price, which nothing charges ([Premier subscriptions](../premier/subscriptions.md)).
 - **Metadata.** `planCheckoutMetadata` writes the plan's keys on every Checkout Session, Subscription (`subscription_data.metadata`) and, in payment mode, PaymentIntent: `mesita_kind`, `place_id` (the `place_creation_payments` row id until the place exists), `payer_id`, `flow_id`. The add-a-place Checkout carries them next to its own `row_id` and `consumer_id`.
+
+## The add-a-place page
+
+What Stripe's page shows for an add (Pato, MESITA-7534: "better checkout, like more description"), written by `withCheckoutLook` in `_shared/places/place-create-session.ts` from the Google read that let the add through. Both doors send it.
+
+- **The line**: "Add {name} to Mesita", the place's own photo, then its kind and address, what it gets (a full page in about 2 minutes: photos, hours, reviews, prices), "One payment, no subscription." and the photo's author, whom Google asks to name. With no photo the line wears Mesita's icon. The line is always an inline `price_data` at the row's amount, because a catalog Price cannot carry these words.
+- **By the pay button**: the place is on Mesita in about 2 minutes, and the receipt goes to their email.
+- **The language** is the site's (the anonymous start's `language`, `en` or `es`); with none, Stripe follows the browser and the words are English.
+- **The brand**: the name Mesita, the pink icon (`mesita.ai/guest/mesita-icon.png`), a black button, Inter (`branding_settings`).
+- **Metadata**, on the session, the payment and the product: `place_name`, `place_address`, `place_category`, `place_country`, `language` and `source` (`guest_web` or `signed_in`), beside the keys above.
+- **Pesos.** The session charges US dollars; Stripe offers a payer in Mexico pesos at its own rate (Adaptive Pricing) and still reports the session in dollars, so it settles the same.
+
+Looks never stop a payment: when Stripe refuses the dressed body (400), the plain Checkout opens at the same amount and the server logs `checkout_look_refused`.
 
 ## The test harness
 

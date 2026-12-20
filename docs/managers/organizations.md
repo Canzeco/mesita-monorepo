@@ -68,7 +68,7 @@ There is none, and nothing here may assume one. When it comes, a key belongs to 
 ## In the console
 
 - **The menu**: the capsule on top names the organization and opens its page, which lists every one you are in (MESITA-7500, MESITA-7533). Account lists them too ([the menu](../business-app/overview.md)).
-- **`/organizations/<id>`**, titled **Organizations**, is one page for all of it (Pato, 2026-12-20, MESITA-7533): **Offered to you** (places someone wants to move to you, whichever organization is open: from, the day Accept opens, the day the offer ends, Accept and Decline); **Organizations**, every one you are in with its places and Yours or your role, a tick on this one, a row opens another; its **name** with Change, and Language; **Requests**, who asks to join; and its **Team** with an open invite line ([The Team card](the-team-card.md)). Opening it moves the menu's place to one of its places.
+- **`/organizations/<id>`**, titled **Organizations**, is one page for all of it (Pato, 2026-12-20, MESITA-7533): **Offered to you** (places someone wants to move to you, whichever organization is open: from, the day Accept opens, the day the offer ends, Accept and Decline); **Organizations**, every one you are in with its places and Yours or your role, a tick on this one, a row opens another; its **name** with Change; **Requests**, who asks to join; and its **Team** with an open invite line ([The Team card](the-team-card.md)). Opening it moves the menu's place to one of its places.
 - **`/organizations`**: opens your own.
 - **Its places are on `/places`** ([Places](../business-app/finding-and-adding-a-place.md#places)), where the owner moves and removes them. Mesita staff on an organization they do not own find its places, with Remove, on its page.
 

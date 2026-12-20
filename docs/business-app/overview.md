@@ -20,7 +20,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place; before payments are turned on Customers, Engagement and Reservations work and its money pages wear a padlock ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
   - **Commerce** wears a pink **Activate** pill while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
-- **Account** (`/account`) is the one row at the foot, your initials and your name. Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
+- **Account** (`/account`) is a capsule at the foot like those two, your initials and your name. Sign out, Settings (Language), your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
 
 ## The console grows with the place
 

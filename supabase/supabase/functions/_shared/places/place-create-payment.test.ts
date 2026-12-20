@@ -1768,3 +1768,29 @@ Deno.test("anonymous read (privacy): the mark alone decides, with no Stripe call
   assertEquals(openedAnonymously({ ...anonRow, consumer_id: GUEST }), false);
   assertEquals(s.calls.length, calls, "no Stripe read decides it");
 });
+
+Deno.test("checkout look (money, MESITA-7534): the dressed Checkout charges the row's amount and settles; one Stripe refuses opens plain at the same amount", async () => {
+  const look = { address: "Av. Uno 1, Monterrey", category: "Cafe", country: "MX", photoUrl: "https://img.test/a.jpg", photoAuthor: "Ana" };
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const deps = { ...anonDeps(m, s, p.places, { priceCents: 2000 }), checkAddable: () => Promise.resolve({ country: "MX", look }) };
+  const a = await startPlaceCreate(deps, { ...ANON, language: "es" });
+  assertEquals(a.status, 200, JSON.stringify(a.body));
+  const row = m.rows.get(String(a.body.row_id))!;
+  const session = s.sessions.get(row.checkout_session_id!)!;
+  const sent = session.params as Record<string, unknown>;
+  const line = (sent.line_items as Array<{ price_data: { currency: string; unit_amount: number; product_data: { name: string; images: string[] } } }>)[0].price_data;
+  assertEquals([line.currency, line.unit_amount, session.amount_total], ["usd", 2000, 2000]);
+  assertEquals([line.product_data.name, line.product_data.images[0], sent.locale], ["Agrega Taqueria a Mesita", look.photoUrl, "es-419"]);
+  const meta = sent.metadata as Record<string, string>;
+  assertEquals([meta.row_id, meta.place_address, meta.source], [row.id, look.address, "guest_web"]);
+  assertEquals(classifyPlaceCreateSession({ ...session, payment_status: "paid" }, row).kind, "paid");
+
+  s.failNext("checkout/sessions", new StripeError("checkout/sessions", "invalid_request_error", "parameter_unknown", 400, "no"));
+  const b = await startPlaceCreate(deps, { ...ANON, googlePlaceId: "gid_2" });
+  assertEquals(b.status, 200, JSON.stringify(b.body));
+  const row2 = m.rows.get(String(b.body.row_id))!;
+  const plainSent = s.sessions.get(row2.checkout_session_id!)!;
+  assertEquals([plainSent.amount_total, "branding_settings" in (plainSent.params as object)], [2000, false]);
+});

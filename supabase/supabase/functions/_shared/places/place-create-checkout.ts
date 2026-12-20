@@ -22,6 +22,7 @@ import { PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } fr
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
+import { fxStore, usdRate } from "../business/fx.ts";
 import { runInBackground } from "../core/background.ts";
 import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
 import {
@@ -152,7 +153,7 @@ async function addableOnGoogle(
   placeId: string,
   config: ChargeSetup["config"],
   opts: { meter: (gid: string) => Promise<StartAnswer | null>; consumerId: string | null },
-): Promise<StartAnswer | { country: string | null }> {
+): Promise<Awaited<ReturnType<NonNullable<StartDeps["checkAddable"]>>>> {
   const keyRes = readGooglePlacesKey();
   if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
   const gid = stripPlacesPrefix(placeId.trim());
@@ -173,7 +174,16 @@ async function addableOnGoogle(
   if (held) return heldPlaceAnswer(held);
   const verdict = await previewAddVerdict(admin, opts.consumerId, res.preview, config, { payingVisitor: opts.consumerId === null });
   return verdict.canAdd
-    ? { country: res.preview.country ?? null }
+    ? {
+      country: res.preview.country ?? null,
+      look: {
+        address: res.preview.address,
+        category: res.preview.category,
+        country: res.preview.country ?? null,
+        photoUrl: res.preview.photoUrl,
+        photoAuthor: res.preview.photoAuthor,
+      },
+    }
     : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
 }
 
@@ -190,7 +200,7 @@ async function addableOnGoogle(
  *  anonymous (MESITA-6630): the only door that sets the mark. */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; language?: "en" | "es" | null },
 ): Promise<Response> {
   const { admin, env, req } = ctx;
   const address = clientIp(req.headers);
@@ -220,7 +230,7 @@ export async function startAnonymousPlaceCreateCheckout(
         },
         consumerId: null,
       }),
-  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, partnerCode: input.partnerCode, anonymous: true });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, partnerCode: input.partnerCode, anonymous: true, language: input.language });
   return json(answer.body, answer.status);
 }
 
@@ -238,6 +248,28 @@ async function checkoutStarted(
     await db.setFlow(input.rowId, flowId);
   } catch (err) {
     console.error("[add-funnel] set_flow failed", JSON.stringify({ row_id: input.rowId, error: String(err) }));
+  }
+}
+
+/** Stripe's page offers pesos at its own rate, about 4.7% over the ECB's (read
+ *  2026-12-20: 20.9190 against 19.9888), so the box's estimate adds 5%. */
+const STRIPE_PESO_MARKUP = 1.05;
+/** A cold rate read fetches the ECB's: the price never waits longer for it. */
+const PESO_RATE_WAIT_MS = 1500;
+
+/** About how many pesos Stripe asks for one dollar (MESITA-7534), for the
+ *  guest web's "≈ MX$". Only a label: the charge is always US dollars. Null
+ *  with no usable rate, and the box then shows dollars alone. */
+export async function approxPesosPerUsd(admin: SupabaseClient): Promise<number | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), PESO_RATE_WAIT_MS);
+  });
+  try {
+    const fx = await Promise.race([usdRate(fxStore(admin), "MXN"), late]);
+    return fx?.ok ? Number(fx.rate) * STRIPE_PESO_MARKUP : null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

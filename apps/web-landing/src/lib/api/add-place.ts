@@ -113,6 +113,9 @@ export type AddPricing = {
   priceCents: number;
   /** Referral codes are on: the checkout shows the code field (MESITA-6759). */
   codesOn: boolean;
+  /** About how many pesos Stripe asks for a dollar, for the "≈ MX$" label
+   *  (MESITA-7534); null or absent: dollars only. The charge is dollars. */
+  pesosPerUsd?: number | null;
 };
 
 /** What adding costs now, or null when it can't be read. */
@@ -120,7 +123,7 @@ export async function addPricing(
   client: SupabaseClient,
 ): Promise<AddPricing | null> {
   try {
-    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; partner_codes?: unknown }>(
+    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; partner_codes?: unknown; approx_pesos_per_usd?: unknown }>(
       client,
       "consumer-place-create-anonymous-get",
       {},
@@ -132,7 +135,13 @@ export async function addPricing(
       !(cents > 0)
     )
       return null;
-    return { paid: res.paid, priceCents: cents, codesOn: res.partner_codes === true };
+    const pesos = res.approx_pesos_per_usd;
+    return {
+      paid: res.paid,
+      priceCents: cents,
+      codesOn: res.partner_codes === true,
+      pesosPerUsd: typeof pesos === "number" && pesos > 0 ? pesos : null,
+    };
   } catch {
     return null;
   }
@@ -201,7 +210,7 @@ type StartAnswer =
 /** Open Stripe Checkout for one new place, alone or + Premier (MESITA-6756). */
 export async function startAdd(
   client: SupabaseClient,
-  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2; code?: string | null },
+  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2; code?: string | null; language?: "en" | "es" },
 ): Promise<StartAnswer> {
   try {
     const res = await invokeAddEF<{
@@ -214,6 +223,7 @@ export async function startAdd(
       return_url: input.returnUrl,
       plan: input.plan ?? 0,
       ...(input.code ? { partner_code: input.code } : {}),
+      ...(input.language ? { language: input.language } : {}),
     });
     if (res.exists === true && typeof res.place?.id === "string") {
       return {

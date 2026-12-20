@@ -82,7 +82,7 @@
 import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
 import { type CatalogPrice, type CatalogRead, keyNotConfigured } from "../pricing/stripe-catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { createMinimalPlace } from "./create-place.ts";
 import { findPlaceByGooglePlaceId } from "./google-ids.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
@@ -114,7 +114,7 @@ import {
   stepCommission,
   STUCK_CREATE_MS,
 } from "./place-create-row.ts";
-import { checkoutKey, placeCreateCheckoutParams, readPlaceCreateSession, returnUrls, sessionExpiresSec } from "./place-create-session.ts";
+import { checkoutKey, checkoutLookKey, type CheckoutLook, withCheckoutLook, placeCreateCheckoutParams, readPlaceCreateSession, returnUrls, sessionExpiresSec } from "./place-create-session.ts";
 import { cancelOpen, claimAndCreate, claimCreate, expireOpen, markPaid, reclaimStuck, runCreate, settleOpen } from "./place-create-moves.ts";
 import { advancePlan, startPlanAfterCreate } from "./place-create-plan.ts";
 import { refundRow } from "./place-create-refunds.ts";
@@ -536,7 +536,7 @@ export type StartDeps = {
   /** May this guest add this place? The consumer-create verdict the preview
    *  uses (MESITA-6184), read before any row or Checkout: a refusal answer to
    *  send back, or null when the add may go on. Absent: not asked. */
-  checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | { country: string | null } | null>;
+  checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | { country: string | null; look?: Omit<CheckoutLook, "language"> } | null>;
   /** MESITA-6612: the anonymous door takes the address's start slot
    *  (startsPerIpHour) before `checkAddable`'s paid Google read, whatever the
    *  verdict, so a refused start still spends one and an address over the
@@ -572,6 +572,8 @@ type StartInput = {
   /** MESITA-6630: set only by startAnonymousPlaceCreateCheckout; with
    *  consumerId null it marks the row anonymous. */
   anonymous?: true;
+  /** MESITA-7534: the site's language, for Stripe's page. */
+  language?: "en" | "es" | null;
 };
 
 /** The start once its code was checked: the stored code, or null; and the
@@ -579,6 +581,8 @@ type StartInput = {
 type CheckedInput = StartInput & {
   code: string | null;
   standard?: CatalogPrice;
+  /** MESITA-7534: the place's facts for Stripe's page; absent: the plain one. */
+  look?: CheckoutLook;
 };
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
@@ -679,6 +683,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     const addable = await deps.checkAddable(input.googlePlaceId);
     if (addable && "status" in addable) return addable;
     country = addable?.country ?? null;
+    if (addable?.look) input.look = { ...addable.look, language: input.language ?? null };
   }
   // The server prices both parts; the client only names the plan. A code
   // takes its share off the whole payment, spread over its lines
@@ -866,12 +871,18 @@ async function openCheckout(
   let sessionId = "";
   try {
     const customer = await deps.ensureCustomer();
-    const session = await stripe(
-      "POST",
-      "checkout/sessions",
-      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard }),
-      { idempotencyKey: checkoutKey(row.id) },
-    );
+    const params = placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard });
+    const openPlain = () => stripe("POST", "checkout/sessions", params, { idempotencyKey: checkoutKey(row.id) });
+    const dressed = input.look ? withCheckoutLook(params, row, input.look) : null;
+    const session = dressed
+      ? await stripe("POST", "checkout/sessions", dressed, { idempotencyKey: checkoutLookKey(row.id, dressed) }).catch((err) => {
+        // MESITA-7534: looks never stop a payment. A body Stripe refuses (400)
+        // made no session, so the plain Checkout opens at the same amount.
+        if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
+        logEvent("checkout_look_refused", { row_id: row.id, error: err.message }, "error");
+        return openPlain();
+      })
+      : await openPlain();
     sessionId = String(session.id ?? "");
     const url = typeof session.url === "string" ? session.url : "";
     if (!sessionId || !url) throw new Error("checkout: no id or url");

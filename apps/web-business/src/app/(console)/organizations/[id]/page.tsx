@@ -5,7 +5,6 @@ import { OrganizationNameCard } from "@/components/organization/OrganizationName
 import { OrganizationPlacesCard } from "@/components/organization/OrganizationPlacesCard";
 import { OrganizationsList } from "@/components/organization/OrganizationsList";
 import { PlaceOffersCard } from "@/components/organization/PlaceOffersCard";
-import { LanguageRow } from "@/components/shell/LanguageRow";
 import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { getOrganization } from "@/lib/api/organization";
@@ -56,10 +55,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
       <div className="flex w-full flex-col gap-7">
         {offers.length > 0 ? <PlaceOffersCard offers={offers} /> : null}
         {identity.ok && organizations.length > 0 ? <OrganizationsList organizations={organizations} places={identity.data.places} current={organization.id} /> : null}
-        <OrganizationNameCard key={organization.id} id={organization.id} name={organization.name} canEdit={manages}>
-          {/* MESITA-7453: the language stays in reach here too. */}
-          <LanguageRow />
-        </OrganizationNameCard>
+        <OrganizationNameCard key={organization.id} id={organization.id} name={organization.name} canEdit={manages} />
         {role === "superadmin" && organization.id !== own?.id ? (
           <OrganizationPlacesCard organizationId={organization.id} title={`${organization.name} · ${t("common.label.places")}`} places={places} canRemove canMove={false} />
         ) : null}

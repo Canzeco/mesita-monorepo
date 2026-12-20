@@ -37,12 +37,11 @@ function Initials({ of, dark = false }: { of: string; dark?: boolean }) {
 }
 
 // The Account page's first card (Pato, 2026-12-19, MESITA-7471, design A: "you
-// first"): who is signed in, by their initials, with Sign out; then Language
-// (the page hands it in, hidden while its flag is off); then the switch to the
+// first"): who is signed in, by their initials, with Sign out; then the switch to the
 // guest app that was its own "Mesita" card (MESITA-6720). An account is one
 // person; places belong to an organization (MESITA-7443). The sentences come
 // from the console's catalogs (MESITA-5825); the buttons stay English.
-export function AccountCard({ name, email, children }: { name: string | null; email: string | null; children?: React.ReactNode }) {
+export function AccountCard({ name, email }: { name: string | null; email: string | null }) {
   const t = useT();
   const who = name ?? email ?? t("account.signedIn");
   return (
@@ -64,7 +63,6 @@ export function AccountCard({ name, email, children }: { name: string | null; em
             </button>
           </form>
         </li>
-        {children}
         <li className={ACCOUNT_LINE}>
           <span className="min-w-0 flex-1">
             <span className="block text-[0.9375rem] font-semibold">{t("tabs.label.guestApp")}</span>

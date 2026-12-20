@@ -14,16 +14,9 @@ export function RailRow({ row }: { row: Row }) {
   const inner = (
     <>
       <span className="flex w-5 shrink-0 justify-center">
-        {row.face ? (
-          // The account by its initials, never its photo (MESITA-7453).
-          <span className="bg-(--brand-pink-100) text-(--brand-pink-deep) grid size-6 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold" aria-hidden>
-            {row.face}
-          </span>
-        ) : (
-          // Thin, and bold on the open page, as Instagram draws it; the open
-          // row is also one step lighter (MESITA-7500).
-          <RowIcon size={20} weight={row.active ? "bold" : "regular"} aria-hidden />
-        )}
+        {/* Thin, and bold on the open page, as Instagram draws it; the open
+            row is also one step lighter (MESITA-7500). */}
+        <RowIcon size={20} weight={row.active ? "bold" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
