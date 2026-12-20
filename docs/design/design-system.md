@@ -8,7 +8,7 @@
 |---|---|
 | The source: every token, every component's preview and its spec | `assets/design-system/build.py` |
 | The tokens an app reads (generated, never hand-edited) | `assets/design-system/tokens.json` |
-| The viewer Pato looks at | [the Mesita design system artifact](https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf), private to Pato |
+| The viewer Pato looks at | [the Mesita design system artifact](https://claude.ai/artifact/TuwKAyQxJEmttC5orW1yEf), shared by link |
 
 The repo is the source and the viewer is a copy. To change the look, edit `build.py`, run it, and commit `tokens.json` with it:
 

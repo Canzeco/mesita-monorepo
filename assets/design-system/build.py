@@ -276,12 +276,13 @@ comp("TaskFoot", "Actions", 360, BTN + """
 .r{display:flex;gap:var(--space-sm)}
 .back{width:var(--size-button);height:var(--size-button);flex:none;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-full);border:0;background:var(--fill);cursor:pointer}
 """, f"""<div class="wrap">
-<div class="phone"><p class="cap">Pay and Tickets</p><div class="foot"><button class="btn dark">Pay MX$1,250</button><button class="btn tinted">Split the bill</button></div></div>
+<div class="phone"><p class="cap">Pay and Tickets</p><div class="foot"><button class="btn dark">Pay MX$1,250</button><button class="btn tinted">Not now</button></div></div>
 <div class="phone"><p class="cap">Reserve</p><div class="foot"><div class="r"><button class="back" aria-label="Back one step">{icon('chevron-left', 22, 2.25)}</button><button class="btn primary">Reserve</button></div></div></div>
 </div>""", """
 The foot of a task page: at most two capsules on a translucent bar under a hairline, main first.
 
 - Paying is `dark`; every other task's main button is `primary`. The second is `tinted`.
+- A bill is paid whole, by one guest. There is no split.
 - Reserve and Move your table add a 50px round grey arrow that goes one step back.
 - A closed task shows one grey line with the reason and no button.
 - The foot pads the bottom safe area itself.
