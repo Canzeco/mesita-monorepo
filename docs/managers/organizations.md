@@ -4,7 +4,7 @@ An organization is the folder that holds the places one person owns, with one te
 
 ## What it is in the data
 
-- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. No logo: it is drawn by its initials.
+- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. No logo: it is drawn by its initials. (`logo_url`, `handover_to` and `handover_at` are unread and go in the next migration.)
 - `organization_places`: one row per place (`place_id` is the key, so a place is in at most one organization), its `organization_id`, `closing_at` (the owner is taking it out), and `move_to_email` with `move_at` (the owner offered it to that person, who has not answered).
 - `place_join_requests`: someone who proved they work at a place and asks its owner to let them in ([Asking to join](joining-and-handing-over.md)).
 

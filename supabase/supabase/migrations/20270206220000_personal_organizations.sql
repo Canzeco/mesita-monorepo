@@ -9,7 +9,10 @@
 --   organizations         one per owner (unique). Made the first time the
 --                         person opens Mesita Business or gets an owner seat,
 --                         named "<their name> Organization". handover_to,
---                         handover_at and logo_url go: it shows initials.
+--                         handover_at and logo_url are no longer read; they
+--                         and the three old functions are dropped by the
+--                         next migration, once this deploy is live
+--                         (contract-drops, MESITA-5427).
 --   organization_places   every place with an owner is in that owner's
 --                         organization, always. move_to_email / move_at: the
 --                         person the owner offered the place to, live 30 days.
@@ -18,11 +21,9 @@
 -- a place that changes owner stops selling credit by the triggers of
 -- MESITA-7108 until the new owner confirms Stripe and signs.
 --
--- Rollback: re-create organization_save, organization_handover,
---           organization_delete, internal.organization_owner_move, the trigger
---           organization_places_end_offer, internal.place_members_organization
---           and organization_member_set as 20270206130000 and 20270206190000
---           left them; add handover_to, handover_at and logo_url back; drop the move
+-- Rollback: re-create the trigger organization_places_end_offer,
+--           internal.place_members_organization and organization_member_set
+--           as 20270206130000 and 20270206190000 left them; drop the move
 --           columns, organization_place_move, organization_ensure and the
 --           unique index (organizations_owner_idx comes back plain).
 
@@ -30,10 +31,9 @@
 
 drop trigger organization_places_end_offer on public.organization_places;
 drop function internal.organization_places_end_offer();
-drop function public.organization_handover(uuid, text, uuid, uuid);
-drop function internal.organization_owner_move(uuid, uuid[], uuid);
-drop function public.organization_delete(uuid, uuid);
-drop function public.organization_save(uuid, uuid, text, uuid[], jsonb, text);
+-- organization_handover, organization_delete and organization_save stay until
+-- the functions that call them are gone from the cloud; no door of this
+-- deploy reaches them.
 
 do $patch$
 declare
@@ -61,8 +61,8 @@ begin
 end
 $patch$;
 
-drop index public.organizations_handover_to_idx;
-alter table public.organizations drop column handover_to, drop column handover_at, drop column logo_url;
+-- No offer of a whole organization outlives this.
+update public.organizations set handover_to = null, handover_at = null where handover_to is not null;
 
 -- ── One organization per person ────────────────────────────────────────────
 

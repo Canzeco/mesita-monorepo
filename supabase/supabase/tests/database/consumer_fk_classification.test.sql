@@ -38,6 +38,7 @@ select is(
     'consumer_suspensions.consumer_id',
     'consumers.id',
     'funnel_events.user_id',
+    'organizations.handover_to',
     'organizations.owner_id',
     'partners.consumer_id',
     'pay_bills.consumer_id',
