@@ -20,7 +20,7 @@ export function TestBand({ detail, className }: { detail?: string; className?: s
       role="status"
       data-test-band
       className={cn(
-        "border-border bg-muted text-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-snug",
+        "border-border bg-muted text-foreground flex items-start gap-2 rounded-ds-lg border px-3 py-2 text-ds-caption-1 leading-snug",
         className,
       )}
     >

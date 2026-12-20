@@ -71,13 +71,13 @@ export const PROFILE_TILES_ROW_CLASS = "grid auto-cols-fr grid-flow-col gap-2";
  *  40px with the glyph beside the label (MESITA-3421, MESITA-3423) and 56px
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
-  "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1";
+  "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-ds-lg px-1";
 /** Row 2's bones, pinned: Reserve · Buy Credits, halves (MESITA-7101: Bid
  *  Credits is off every profile while bids are off). */
 export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
 
 /** The tiles' ink: dark grey, not black (MESITA-5157). */
-const TILE_INK = "bg-[#3a3a3a] text-paper";
+const TILE_INK = "bg-ds-ink text-paper";
 
 // THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
 // first thing the eye lands on"): the whole 52px row in Mesita pink
@@ -85,12 +85,12 @@ const TILE_INK = "bg-[#3a3a3a] text-paper";
 // and the words beside it. It was a grey tile with a white amount box
 // (MESITA-5247, MESITA-5284).
 const CREDITS_ROW =
-  "w-full flex-row justify-start gap-3 bg-[#e10069] px-3 text-white transition hover:opacity-90 active:scale-[0.99]";
+  "w-full flex-row justify-start gap-3 bg-ds-pink-600 px-3 text-ds-on-dark transition hover:opacity-90 active:scale-[0.99]";
 
 // The grey tile every row-1 button wears: dark ink, white words.
 const tileBtn = cn(
   PROFILE_TILE_BOX_CLASS,
-  TILE_INK + " hover:opacity-90 text-xs font-semibold transition active:scale-[0.99]",
+  TILE_INK + " hover:opacity-90 text-ds-caption-1 font-semibold transition active:scale-[0.99]",
 );
 
 /** Does this tile wear the phone mark (MESITA-6437)? */
@@ -218,7 +218,7 @@ export function ProfileActions({
           // OUTLINE IS WHITE (Pato, MESITA-4408: "when liked, add a white
           // border to save for better contrast in the blackbox"): the stroke
           // is the glyph's text colour, so the red fill reads on the black tile.
-          iconClassName={cn(saved && "fill-destructive text-white")}
+          iconClassName={cn(saved && "fill-destructive text-ds-on-dark")}
         />
         <ActionTile
           // The folded map again (Pato, MESITA-2669: "MAYBE for directions do
@@ -352,7 +352,7 @@ export function MesitaActions({
         tiles go. Only under a drawn row or Credits tile, so a place with
         neither shows no lone line (MESITA-6568). */}
     {(count > 0 || credit > 0) && actions?.needsApp && actions.needsApp.keys.length > 0 && actions.needsApp.note ? (
-      <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs" data-needs-app-note>
+      <p className="text-muted-foreground flex items-center justify-center gap-1 text-ds-caption-1" data-needs-app-note>
         <Smartphone className="h-3 w-3 shrink-0" strokeWidth={2.25} aria-hidden />
         <span>{actions.needsApp.note}</span>
       </p>
@@ -366,10 +366,10 @@ export function MesitaActions({
  *  (MESITA-7455: the guest web sets both pink, Pato 2026-12-18: "do reserve
  *  and discounts buttons pink. just here on guest app"); unset, the brand's
  *  red and green. */
-const RESERVE_BUTTON = "bg-[var(--reserve,#DA3743)] text-[var(--reserve-foreground,#ffffff)]";
+const RESERVE_BUTTON = "bg-ds-tint text-ds-on-tint";
 // Stripe Link green, the offers' one green (MESITA-4210).
-const BUY_BUTTON = "bg-[var(--buy-credits,#00D66F)] text-[var(--buy-credits-foreground,#0a0a0a)]";
-const BID_BUTTON = "bg-[#2563EB] text-white";
+const BUY_BUTTON = "bg-ds-buy-credits text-ds-on-buy-credits";
+const BID_BUTTON = "bg-ds-bid-credits text-ds-on-bid-credits";
 
 /** One of the row's solid buttons: 52px, the glyph beside the word. */
 function MoneyButton({
@@ -396,7 +396,7 @@ function MoneyButton({
       aria-label={ariaLabel}
       data-money-button={data}
       className={cn(
-        "relative flex h-13 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
+        "relative flex h-13 min-w-0 items-center justify-center gap-ds-sm rounded-ds-lg px-2 text-ds-subhead font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
         tone,
       )}
     >
@@ -439,8 +439,8 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
       {mark ? <NeedsAppMark /> : null}
       <Wallet className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col items-start justify-center text-left">
-        <span className="truncate text-base leading-tight font-bold tabular-nums">{here}</span>
-        {bonus ? <span className="truncate text-xs leading-tight font-semibold tabular-nums opacity-90">{bonus}</span> : null}
+        <span className="truncate text-ds-callout leading-tight font-bold tabular-nums">{here}</span>
+        {bonus ? <span className="truncate text-ds-caption-1 leading-tight font-semibold tabular-nums opacity-90">{bonus}</span> : null}
       </span>
     </button>
   );

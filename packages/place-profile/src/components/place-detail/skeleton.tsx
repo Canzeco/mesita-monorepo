@@ -159,7 +159,7 @@ function OverviewSkeleton() {
       {/* MediaBox: "Photos" over the square carousel (MESITA-3429). */}
       <Box>
         <BoxTitleBar width="w-16" />
-        <Bone className="aspect-square w-full rounded-lg" />
+        <Bone className="aspect-square w-full rounded-ds-lg" />
       </Box>
       <Box>
         <BoxTitleBar width="w-28" />
@@ -182,7 +182,7 @@ function OverviewSkeleton() {
           (MESITA-3434). */}
       <Box>
         <BoxTitleBar width="w-16" />
-        <div className="divide-border bg-muted divide-y rounded-lg px-4 py-3">
+        <div className="divide-border bg-muted divide-y rounded-ds-lg px-4 py-3">
           {[0, 1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className={HOURS_ROW_CLASS}>
               <Bone className="h-3 w-20" />

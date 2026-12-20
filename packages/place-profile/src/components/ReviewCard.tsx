@@ -31,7 +31,7 @@ export function ReviewCard({
     <article className="flex w-full flex-col gap-2">
       <div className="flex items-center gap-2">
         <StarRow rating={review.rating} />
-        <span className="text-muted-foreground flex-1 text-xs">
+        <span className="text-muted-foreground flex-1 text-ds-caption-1">
           {formatReviewDate(review.date, locale)}
         </span>
       </div>

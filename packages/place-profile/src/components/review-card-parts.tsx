@@ -21,7 +21,7 @@ export function StarRow({ rating }: { rating: number }) {
           aria-hidden
           className={cn(
             "h-4 w-4",
-            i < rating ? "fill-[#FBBC04]" : "fill-muted-foreground/25",
+            i < rating ? "fill-ds-mark-google-yellow" : "fill-muted-foreground/25",
           )}
           strokeWidth={0}
         />
@@ -44,7 +44,7 @@ export function Quote({
     <div className="flex flex-col gap-1">
       <p
         className={cn(
-          "text-foreground text-sm leading-snug",
+          "text-foreground text-ds-subhead leading-snug",
           truncated && "line-clamp-4",
         )}
       >
@@ -54,7 +54,7 @@ export function Quote({
         <button
           type="button"
           onClick={onExpand}
-          className="text-foreground min-h-11 self-start text-sm font-semibold hover:underline"
+          className="text-foreground min-h-11 self-start text-ds-subhead font-semibold hover:underline"
         >
           {t("wordReadMore")}
         </button>

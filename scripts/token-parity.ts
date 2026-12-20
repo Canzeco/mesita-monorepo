@@ -36,44 +36,9 @@ type Difference = { id: string; line: string };
 /** Why a Buy Credits key stays web-only (MESITA-6387). */
 const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
 
-/** Why a place screen value differs while the phone already wears the design
- *  system: packages/place-profile moves onto it in MESITA-7506, which deletes
- *  these entries (a stale one fails --strict). */
-const PLACE_PROFILE_NEXT = "the phone wears the design system (MESITA-7505); the place screen package moves onto it in MESITA-7506";
 
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 const ALLOWED: Record<string, string> = {
-  "color:#00000099": PLACE_PROFILE_NEXT,
-  "color:#0084d1": PLACE_PROFILE_NEXT,
-  "color:#009966": PLACE_PROFILE_NEXT,
-  "color:#00a63e": PLACE_PROFILE_NEXT,
-  "color:#00a85a": PLACE_PROFILE_NEXT,
-  "color:#00d66f26": PLACE_PROFILE_NEXT,
-  "color:#00d66f80": PLACE_PROFILE_NEXT,
-  "color:#0a0a0a80": PLACE_PROFILE_NEXT,
-  "color:#155dfc": PLACE_PROFILE_NEXT,
-  "color:#1877f2": PLACE_PROFILE_NEXT,
-  "color:#3a3a3a": PLACE_PROFILE_NEXT,
-  "color:#9810fa": PLACE_PROFILE_NEXT,
-  "color:#e7000b": PLACE_PROFILE_NEXT,
-  "color:#f0fdf4": PLACE_PROFILE_NEXT,
-  "color:#f6339a": PLACE_PROFILE_NEXT,
-  "color:#fb2c36": PLACE_PROFILE_NEXT,
-  "color:#fbbc04": PLACE_PROFILE_NEXT,
-  "color:#ff8904": PLACE_PROFILE_NEXT,
-  "color:#ffb900": PLACE_PROFILE_NEXT,
-  "radius:rounded": PLACE_PROFILE_NEXT,
-  "radius:rounded-lg": PLACE_PROFILE_NEXT,
-  "radius:rounded-xl": PLACE_PROFILE_NEXT,
-  "shadow:shadow-sm": PLACE_PROFILE_NEXT,
-  "shadow:shadow-xl": PLACE_PROFILE_NEXT,
-  "text:text-2xl": PLACE_PROFILE_NEXT,
-  "text:text-3xl": PLACE_PROFILE_NEXT,
-  "text:text-base": PLACE_PROFILE_NEXT,
-  "text:text-lg": PLACE_PROFILE_NEXT,
-  "text:text-sm": PLACE_PROFILE_NEXT,
-  "text:text-xl": PLACE_PROFILE_NEXT,
-  "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
   "word:web-only:bankDeclined": BUY_CREDITS,
@@ -273,7 +238,8 @@ function tokenDifferences(i: Inputs): Difference[] {
 
   const host = hostRadii(i.hostCss);
   const phone = phoneRadii(i.theme, i.ds);
-  const used = new Set([...i.web.join("\n").matchAll(/(?<![\w-])rounded(?:-(?:[trblse]{1,2}|[se]{2}))?(?:-(\w+))?(?![\w-])/g)].map((m) => m[1] ?? ""));
+  // A class ends at a space or a quote: `rounded,` or `rounded?:` is a prop.
+  const used = new Set([...i.web.join("\n").matchAll(/(?<![\w-])rounded(?:-(?:[trblse]{1,2}|[se]{2}))?(?:-(\w+))?(?=[\s"'`])/g)].map((m) => m[1] ?? ""));
   for (const step of [...used].sort()) {
     if (step === "none" || step === "full") continue;
     // `rounded` alone is Tailwind v4's fixed 0.25rem, not a themed step.
@@ -286,9 +252,10 @@ function tokenDifferences(i: Inputs): Difference[] {
 
   const phoneShadows = [...dsBlock(i.ds, "shadow").values()].map((raw) => normalizeShadow(JSON.parse(raw)));
   const hostShadow = (step: string) => i.hostCss.match(new RegExp(`--shadow-${step}:\\s*([^;]+);`))?.[1];
-  for (const step of [...new Set([...i.web.join("\n").matchAll(/(?<![\w-])shadow(?:-([\w-]+))?(?![\w-])/g)].map((m) => m[1] ?? ""))].sort()) {
+  for (const step of [...new Set([...i.web.join("\n").matchAll(/(?<![\w-])shadow(?:-([\w-]+))?(?=[\s"'`])/g)].map((m) => m[1] ?? ""))].sort()) {
     const cls = step ? `shadow-${step}` : "shadow";
-    if (step === "none" || /^(?:\[|black|white|[a-z]+-\d)/.test(step)) continue;
+    // `shadow-ds-*` is the design system's own (MESITA-7506): equal by construction.
+    if (step === "none" || /^(?:\[|ds-|black|white|[a-z]+-\d)/.test(step)) continue;
     const css = hostShadow(step || "sm") ?? SHADOWS[step || "sm"];
     if (!css) out.push({ id: `shadow:${cls}`, line: `shadow: ${cls} is no shadow the host or Tailwind defines` });
     else if (!phoneShadows.includes(normalizeShadow(css))) out.push({ id: `shadow:${cls}`, line: `shadow: the web's ${cls} (${css}) is no phone shadow token` });

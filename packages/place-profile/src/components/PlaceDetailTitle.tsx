@@ -24,7 +24,7 @@ export function PlaceDetailTitle({
   return (
     <h1
       className={cn(
-        "m-0 flex min-w-0 flex-1 items-center gap-1.5 text-base font-bold tracking-tight",
+        "m-0 flex min-w-0 flex-1 items-center gap-ds-sm text-ds-callout font-bold tracking-tight",
         className,
       )}
     >

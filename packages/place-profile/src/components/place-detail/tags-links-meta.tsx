@@ -54,7 +54,7 @@ export function TagsBox({ place }: { place: PlaceDetail }) {
         {place.families.map((f) => (
           <span key={`family-${f.key}`} className={PLACE_OUTLINE_CHIP_CLASS} data-place-family={f.key}>
             {f.emoji ? (
-              <span aria-hidden className="text-base leading-none">
+              <span aria-hidden className="text-ds-callout leading-none">
                 {f.emoji}
               </span>
             ) : null}
@@ -94,8 +94,8 @@ export function StatsBox({ place }: { place: PlaceDetail }) {
     <Box title={t("wordStats")}>
       <div className="grid grid-cols-2 gap-2">
         {cells.map(({ key, label, n, Icon }) => (
-          <div key={key} className="bg-muted flex flex-col gap-1 rounded-lg p-3">
-            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <div key={key} className="bg-muted flex flex-col gap-1 rounded-ds-lg p-3">
+            <span className="text-muted-foreground flex items-center gap-ds-sm text-ds-caption-1">
               <Icon className="h-3.5 w-3.5" strokeWidth={2} />
               {label}
             </span>
@@ -144,7 +144,7 @@ export function ScoreBox({ place }: { place: PlaceDetail }) {
     <Box title={t("wordScore")}>
       <ul className="divide-border divide-y" data-place-score>
         {rows.map((r) => (
-          <li key={r.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 text-sm">
+          <li key={r.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 text-ds-subhead">
             <span className={r.strong ? "text-foreground font-semibold" : "text-muted-foreground"}>{r.label}</span>
             <span className={r.strong ? "text-foreground font-semibold tabular-nums" : "text-foreground tabular-nums"}>{r.value}</span>
           </li>

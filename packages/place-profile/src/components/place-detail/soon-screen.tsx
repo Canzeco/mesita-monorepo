@@ -22,7 +22,7 @@ export function SoonScreen() {
     <div className="flex flex-col items-center px-6 py-10 text-center">
       <Image src={drawing} alt="" width={240} height={172} className="h-[172px] w-[240px]" />
       <h3 className={cn(PLACE_SCREEN_TITLE_CLASS, "mt-5")}>{t("wordSmartMenu")}</h3>
-      <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
+      <p className="text-muted-foreground mt-ds-xs max-w-[30ch] text-ds-subhead leading-relaxed">
         {t("smartMenu")}
       </p>
     </div>

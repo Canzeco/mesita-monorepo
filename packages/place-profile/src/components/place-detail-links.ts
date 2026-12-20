@@ -26,32 +26,32 @@ import {
 // tints and MESITA-3333's solid brand fills under white are gone. Google
 // keeps its four-colour G as the file paints it (`logoAsIs`).
 export const CHANNEL_DEFS = [
-  { key: "website_url", label: "Website", word: "wordWebsite" as const, Icon: Globe, mark: "text-sky-600" },
+  { key: "website_url", label: "Website", word: "wordWebsite" as const, Icon: Globe, mark: "text-ds-tint-text" },
   {
     key: "whatsapp_url",
     label: "WhatsApp",
     Icon: MessageCircle,
     logo: CHANNEL_WHATSAPP,
-    mark: "text-[#25D366]",
+    mark: "text-ds-mark-whatsapp",
   },
   {
     key: "instagram_url",
     label: "Instagram",
     Icon: Instagram,
     logo: CHANNEL_INSTAGRAM,
-    mark: "text-[#E4405F]",
+    mark: "text-ds-mark-instagram",
   },
   {
     key: "facebook_url",
     label: "Facebook",
     Icon: Facebook,
     logo: CHANNEL_FACEBOOK,
-    mark: "text-[#0866FF]",
+    mark: "text-ds-mark-facebook",
   },
 ] as const;
 
 /** Phone's mark: a call is green, as the phone app is. */
-export const PHONE_MARK = "text-emerald-600";
+export const PHONE_MARK = "text-ds-positive";
 
 export const RESERVATION_DEFS = [
   {
@@ -59,7 +59,7 @@ export const RESERVATION_DEFS = [
     label: "OpenTable",
     Icon: CalendarCheck,
     logo: CHANNEL_OPENTABLE,
-    mark: "text-[#DA3743]",
+    mark: "text-ds-mark-opentable",
   },
   {
     key: "uber_eats_url",
@@ -71,7 +71,7 @@ export const RESERVATION_DEFS = [
     Icon: Bike,
     logo: CHANNEL_UBEREATS_MARK,
     // Uber Eats green with the Uber Eats mark (Pato, MESITA-3320, MESITA-3333).
-    mark: "text-[#06C167]",
+    mark: "text-ds-mark-uber-eats",
   },
 ] as const;
 
