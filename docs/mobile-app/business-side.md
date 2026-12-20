@@ -98,4 +98,4 @@ business/src/features/business/
 
 ## What the Business side does not sell
 
-Premier on the phone shows everything but Buy, Upgrade and Renew; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). On the subscription card, Turn off renewal is drawn; turning renewal back on, Upgrade to Max, and card and invoices are not.
+Premier on the phone shows everything but the purchase buttons; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). On the subscription card, Turn off renewal is drawn; turning renewal back on, Upgrade to Max, and card and invoices are not.

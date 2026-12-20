@@ -323,10 +323,10 @@ function PlanRows({ boost, busy, starting, onStart, partner }: { boost: PlaceBoo
           const list = packPrice(pack);
           const price = packPrice({ price_cents: partner.charge(pack.price_cents), currency: pack.currency });
           const ends = pack.ends_at ? planDate(pack.ends_at, locale) : null;
-          const title = kind === "upgrade" ? t("upgrade.upgradeTo", { plan: name }) : kind === "renew" ? t("upgrade.renew", { plan: name }) : name;
-          const detail = kind === "upgrade" ? `${perk(t, tier)}. ${t("upgrade.differenceOnly")}` : kind === "renew" ? t("upgrade.renewAfter") : `${perk(t, tier)}, ${t("upgrade.yellowTag")}`;
+          const title = kind === "upgrade" ? t("upgrade.upgradeTo", { plan: name }) : kind === "renew" ? t("upgrade.anotherYear", { plan: name }) : name;
+          const detail = kind === "upgrade" ? `${perk(t, tier)}. ${t("upgrade.differenceOnly")}` : kind === "renew" ? t("upgrade.anotherYearAfter") : `${perk(t, tier)}, ${t("upgrade.yellowTag")}`;
           const amount = !buyable ? null : kind === "new" ? t("upgrade.forOneYear", { price }) : ends ? t("upgrade.priceEnds", { price, date: ends }) : price;
-          const action = kind === "upgrade" ? t("upgrade.upgrade") : kind === "renew" ? t("upgrade.renewButton") : t("upgrade.buy");
+          const action = kind === "upgrade" ? t("upgrade.upgrade") : t("upgrade.buy");
           return (
             <View key={tier} style={[styles.row, styles.rowRule]}>
               <Face rank={tier} />
