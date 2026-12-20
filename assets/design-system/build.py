@@ -83,6 +83,8 @@ colors = [
     c("on-bid-credits", "#ffffff", "Words and icons on bid-credits (5.2:1)."),
     c("bid-credits-wash", "#c7dbff", "The Bid Credits tile and a bid badge."),
     c("bid-credits-ink", "#1e3a8a", "Words on bid-credits-wash (7.5:1)."),
+    c("gift-credits-wash", "#e2d4fb", "Gift Credits: its tile and a gift badge. The purple means a gift and nothing else."),
+    c("gift-credits-ink", "#43217a", "Words on gift-credits-wash (9.5:1), and the Gift Credits mark under a white icon."),
     c("status-green", "#dcfce7", "It worked: Confirmed, Completed, Received."),
     c("status-green-ink", "#016630", "Words on status-green (6.5:1)."),
     c("status-amber", "#fef3c6", "Waiting on someone: Pending, In progress, Processing, Sent."),
@@ -412,7 +414,7 @@ Twelve keys for an amount, with no phone keyboard: 1 to 9, a dot, 0 and delete, 
 comp("StatusBox", "Status", 80, """
 body{background:var(--paper)}
 .s{display:inline-block;padding:3px 10px;border-radius:var(--radius-full);font-size:12px;line-height:16px;font-weight:600;white-space:nowrap}
-.g{background:var(--status-green);color:var(--status-green-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}.b{background:var(--status-blue);color:var(--status-blue-ink)}.n{background:var(--status-grey);color:var(--status-grey-ink)}.r{background:var(--status-red);color:var(--status-red-ink)}
+.g{background:var(--status-green);color:var(--status-green-ink)}.gf{background:var(--gift-credits-wash);color:var(--gift-credits-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}.b{background:var(--status-blue);color:var(--status-blue-ink)}.n{background:var(--status-grey);color:var(--status-grey-ink)}.r{background:var(--status-red);color:var(--status-red-ink)}
 """, """<div class="row"><span class="s g">Confirmed</span><span class="s a">Pending</span><span class="s b">Calling</span><span class="s n">Cancelled</span><span class="s r">Declined</span></div>""", """
 A ticket's one status: a capsule with a soft fill and dark words in the same hue, 12px semibold.
 
@@ -435,11 +437,11 @@ def badge(ic, label, cls):
 comp("Badge", "Status", 80, """
 body{background:var(--paper)}
 .bd{height:20px;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:var(--radius-full);font-size:12px;line-height:16px;font-weight:600}
-.p{background:var(--buy-credits-wash);color:var(--buy-credits-ink)}.bl{background:var(--bid-credits-wash);color:var(--bid-credits-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}.n{background:var(--status-grey);color:var(--status-grey-ink)}.g{background:var(--status-green);color:var(--status-green-ink)}.d{background:var(--ink);color:var(--on-dark)}
-""", f"""<div class="row" style="gap:6px">{badge('ticket', 'Big', 'p')}{badge('gavel', 'Bid', 'bl')}{badge('gift', 'Gift', 'a')}{badge('coins', 'Credit', 'n')}{badge('receipt', 'Visit', 'n')}{badge('card', 'Card', 'd')}{badge('banknote', 'Cash', 'g')}</div>""", """
+.p{background:var(--buy-credits-wash);color:var(--buy-credits-ink)}.bl{background:var(--bid-credits-wash);color:var(--bid-credits-ink)}.gf{background:var(--gift-credits-wash);color:var(--gift-credits-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}.n{background:var(--status-grey);color:var(--status-grey-ink)}.g{background:var(--status-green);color:var(--status-green-ink)}.d{background:var(--ink);color:var(--on-dark)}
+""", f"""<div class="row" style="gap:6px">{badge('ticket', 'Big', 'p')}{badge('gavel', 'Bid', 'bl')}{badge('gift', 'Gift', 'gf')}{badge('coins', 'Credit', 'n')}{badge('receipt', 'Visit', 'n')}{badge('card', 'Card', 'd')}{badge('banknote', 'Cash', 'g')}</div>""", """
 What a row is, in one word: a 20px capsule with a 12px icon and a 12px semibold word.
 
-- Voucher: `buy-credits-wash` and `buy-credits-ink` (green). Bid: `bid-credits-wash` and `bid-credits-ink` (blue). Gift: amber. Credit and Visit: grey. Card: `ink`. Cash: green.
+- Voucher: `buy-credits-wash` and `buy-credits-ink` (green). Bid: `bid-credits-wash` and `bid-credits-ink` (blue). Gift: `gift-credits-wash` and `gift-credits-ink` (purple). Credit and Visit: grey. Card: `ink`. Cash: green.
 - How a visit was paid always reads card · cash · credit, in that order.
 - A badge names a kind; a `StatusBox` names a state. A row may carry one of each.
 - The consumer provides: the kind.
@@ -605,7 +607,7 @@ thead th:first-child{font-weight:600}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted)}
 .fresh td,.fresh th:first-child{background:var(--tint-soft)}
 .s{display:inline-block;padding:3px 10px;border-radius:var(--radius-full);font-size:12px;line-height:16px;font-weight:600}
-.g{background:var(--status-green);color:var(--status-green-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}
+.g{background:var(--status-green);color:var(--status-green-ink)}.gf{background:var(--gift-credits-wash);color:var(--gift-credits-ink)}.a{background:var(--status-amber);color:var(--status-amber-ink)}
 """, f"""<div class="tw" tabindex="0" role="region" aria-label="Vouchers sold"><table><thead><tr><th scope="col">Guest</th><th scope="col">Id</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Bonus</th><th scope="col">Status</th></tr></thead><tbody>{trs}</tbody></table></div>""", """
 Rows of numbers: a white table that scrolls sideways under a sticky first column, with hairlines between 44px rows.
 
@@ -734,7 +736,7 @@ One place: the photo on the left, its name, facts and actions on the right, in a
 def vc(size, pay, now, later, pct, cls="", extra=""):
     return f'<button class="vc {cls}" role="radio" aria-checked="{"true" if "on" in cls else "false"}"{" disabled" if "out" in cls else ""}><span class="vb"><span class="sz">{size}</span><span>Pay <b>{pay}</b></span><b>{now}</b><b>{later}</b>{extra}</span><span class="sqr">{pct}</span></button>'
 
-comp("VoucherCard", "Money", 450, """
+comp("VoucherCard", "Money", 480, """
 body{background:var(--paper)}
 .list{display:flex;flex-direction:column;gap:var(--space-md)}
 .vc{display:flex;align-items:center;gap:var(--space-lg);padding:var(--space-lg);border-radius:var(--radius-lg);border:2px solid var(--buy-credits);background:var(--buy-credits);color:var(--on-buy-credits);text-align:left;width:100%;cursor:pointer}
@@ -746,7 +748,7 @@ body{background:var(--paper)}
 .sqr b{font-size:28px;line-height:34px;font-weight:700;font-variant-numeric:tabular-nums}
 .out{background:var(--buy-credits-wash);border-color:var(--buy-credits-wash);cursor:default}
 .out .sqr{background:var(--muted)}
-""", f"""<div class="phone"><div class="list" role="radiogroup" aria-label="Vouchers">{vc('Small', 'MX$200', 'Get MX$200 right now', 'Get MX$20 in 3 hours', '<b>10%</b>Bonus', 'on')}{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$400 in 3 hours', '<b>20%</b>Bonus')}{vc('Welcome', 'MX$100', 'Get MX$100 right now', 'Get MX$50 in 3 hours', 'Sold out', 'out')}</div></div>""", """
+""", f"""<div class="phone"><div class="list" role="radiogroup" aria-label="Vouchers">{vc('Small', 'MX$200', 'Get MX$200 right now', 'Get MX$20 in 3 hours', '<b>10%</b>Bonus', 'on')}{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$400 in 3 hours', '<b>20%</b>Bonus')}</div><p class="cap" style="margin-top:16px">Sold out</p><div class="list">{vc('Big', 'MX$2,000', 'Get MX$2,000 right now', 'Get MX$400 in 3 hours', 'Sold out', 'out')}</div></div>""", """
 One voucher on sale: its size in capitals, what you pay and what you get, and the bonus percent in a dark square.
 
 - The card is green: `buy-credits` with dark `on-buy-credits` words and a 16px corner. Picked, it wears a 2px `ink` ring.
@@ -754,6 +756,7 @@ One voucher on sale: its size in capitals, what you pay and what you get, and th
 - The square is `ink` with the percent in 28px bold and the word Bonus.
 - Sold out or shut: the green fades to `buy-credits-wash`, the square turns grey and it says why. The words are never dimmed.
 - Cards stack 12px apart; one is picked when the page opens.
+- Two vouchers exist, Small and Big, and only those. There is no Welcome voucher (Pato, 2026-12-19).
 - The consumer provides: the voucher's size, amounts, percent, and whether it can be bought.
 """, "features/place/screens/offers-screen.tsx")
 
@@ -771,13 +774,14 @@ body{{background:var(--paper)}}
 .mk{{width:48px;height:48px;border-radius:24px;background:var(--tint);color:var(--on-tint)!important;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);font-size:22px!important;font-weight:700}}
 .buyt{{background:var(--buy-credits-wash)}}.buyt .mk{{background:var(--buy-credits);color:var(--on-buy-credits)!important}}.buyt span{{color:var(--buy-credits-ink)}}
 .bidt{{background:var(--bid-credits-wash)}}.bidt .mk{{background:var(--bid-credits);color:var(--on-bid-credits)!important}}.bidt span{{color:var(--bid-credits-ink)}}
+.giftt{{background:var(--gift-credits-wash)}}.giftt .mk{{background:var(--gift-credits-ink);color:var(--on-dark)!important}}.giftt span{{color:var(--gift-credits-ink)}}
 .bill{{background:var(--ink);color:var(--on-dark)}}
 .bill span{{color:var(--on-dark-muted)}}
-""", f"""<div class="phone"><div class="grid">{tile(icon('qr', 24, 2.25), 'Pay Bill', 'Show your code to the waiter', 'bill')}<div class="three">{tile('%', 'Buy Credits', 'Pay ahead, get a bonus', 'buyt')}{tile(icon('gavel', 24, 2.25), 'Bid Credits', 'Name an amount', 'bidt')}{tile(icon('gift', 24, 2.25), 'Gift Credits', 'Send to a friend')}</div></div></div>""", """
+""", f"""<div class="phone"><div class="grid">{tile(icon('qr', 24, 2.25), 'Pay Bill', 'Show your code to the waiter', 'bill')}<div class="three">{tile('%', 'Buy Credits', 'Pay ahead, get a bonus', 'buyt')}{tile(icon('gavel', 24, 2.25), 'Bid Credits', 'Name an amount', 'bidt')}{tile(icon('gift', 24, 2.25), 'Gift Credits', 'Send to a friend', 'giftt')}</div></div></div>""", """
 A money action on Pay: a 48px round mark over a 17px semibold name and one 13px line, in a tile with a 22px corner.
 
 - Pay Bill is the dark tile: `ink` with white words and a pink mark, as wide as the three under it.
-- Buy Credits is green (`buy-credits-wash`, a `buy-credits` mark), Bid Credits is blue (`bid-credits-wash`, a `bid-credits` mark) and Gift Credits is pink (`tint-soft`, a `tint` mark), side by side.
+- Buy Credits is green (`buy-credits-wash`, a `buy-credits` mark), Bid Credits is blue (`bid-credits-wash`, a `bid-credits` mark) and Gift Credits is purple (`gift-credits-wash`, a `gift-credits-ink` mark), side by side.
 - One line under the name says what it does, two lines at most.
 - Each action also keeps its own mark (the code, the percent, the gavel, the gift), so colour never works alone.
 - The consumer provides: the mark, the name, the line and `onPress`.
@@ -969,7 +973,7 @@ w("README.md", f"""# Mesita
 
 Mesita is where a guest finds a place to eat, reserves a table, pays the bill and buys credits ahead. This is its one design system, for every Mesita product.
 
-**The look in one line:** big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers and blue for bids.
+**The look in one line:** big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers, blue for bids and purple for gifts.
 
 ## The idea
 
@@ -979,7 +983,7 @@ The structure and behaviour of each component come from the guest app (`apps/mob
 
 ## Principles
 
-1. **Three colours, and two that mean money.** Pink, white and dark. Grey is only the ground and the hairline. Green is vouchers and Buy Credits; blue is Bid Credits. Neither is ever used for anything else.
+1. **Three colours, and three that mean money.** Pink, white and dark. Grey is only the ground and the hairline. Green is vouchers and Buy Credits; blue is Bid Credits; purple is Gift Credits. None is ever used for anything else.
 2. **One pink thing per screen.** Pink is the main action. If two things are pink, one of them is not the main action.
 3. **Type does the work.** A large bold title, then regular text. Size and weight make the order, not boxes or colour.
 4. **Hairlines, not boxes.** One 1px `separator` between rows and around a card. No heavy borders, almost no shadow.
@@ -996,6 +1000,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
 | Vouchers | Green, always: the card, Discounts, Buy Credits | Green on anything that is not a voucher |
 | Bid Credits | Blue, always: the tile, the button, the badge | Blue on anything that is not a bid |
+| Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen | Two pink buttons; a red button |
 | Paying | The dark capsule | Pink for the money step |
 | Font | One family, three weights (400, 600, 700) | A second font; 500 or 800 |
@@ -1014,11 +1019,12 @@ One of each. If a screen needs something that is not on this list, the screen is
 | --- | --- | --- |
 | Pink | `tint` (`pink-500`) | The main button's fill, a switch that is on, a count, a selected mark. **Dark words on it, never white.** |
 | Pink text | `tint-text` (`pink-600`) | A link, Back, a plain button, the lit tab. |
-| Soft pink | `tint-soft` + `tint-soft-text` | The second button, an icon's square, the Gift Credits tile. |
+| Soft pink | `tint-soft` + `tint-soft-text` | The second button, an icon's square. |
 | White | `paper` | Cards, lists, bars. |
 | Grey ground | `page`, `fill` | Behind grouped lists; a quiet control. |
 | Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, the Buy Credits tile. Dark words on it. |
 | Blue | `bid-credits` + `bid-credits-wash` | Bid Credits only: its tile, its button, its badge. White words on it. |
+| Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its tile and its badge. |
 | Dark | `ink` | Text, the paying button, the web's top bar, a picked chip, a gift card. |
 | Hairline | `separator` | Every line. |
 
@@ -1103,7 +1109,7 @@ The system's own font on each platform: San Francisco on Apple devices, and Inte
 | In the app today | In this system |
 | --- | --- |
 | Ink (black) main buttons with a 14px corner | Pink capsule with dark words |
-| Green Buy Credits and vouchers, blue Bid Credits | Kept, as the app has them |
+| Green Buy Credits and vouchers, blue Bid Credits, purple Gift Credits | Kept, as the app has them |
 | Red Reserve | Pink |
 | Inter everywhere, 16px body, semibold titles | The system font, 17px body, bold titles |
 | 1px `#dbdbdb` borders on every card | A hairline, or none on the grey page |

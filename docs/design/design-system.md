@@ -1,6 +1,6 @@
 # The design system
 
-**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers and blue for Bid Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
+**Mesita has one design system, and every app follows it: big plain type, hairlines and capsules, in pink, white and dark, with green for vouchers, blue for Bid Credits and purple for Gift Credits.** It is law (Rules §2; Pato, 2026-12-19, MESITA-7488): new or changed UI in any app uses its tokens and its components, and nothing outside them.
 
 ## Where it lives
 
@@ -27,6 +27,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
 | Vouchers | Green, always: the card, Discounts, Buy Credits | Green on anything that is not a voucher |
 | Bid Credits | Blue, always: the tile, the button, the badge | Blue on anything that is not a bid |
+| Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen, dark words on it | Two pink buttons; white words on pink; a red button |
 | Paying | The dark capsule | Pink for the money step |
 | Font | The system font (Inter where there is none), weights 400, 600, 700 | A second font; 500 or 800 |
@@ -39,7 +40,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
 
-Outfit writes the word "mesita." and nothing else. Premier keeps its gold pill. Every amount carries its currency.
+Outfit writes the word "mesita." and nothing else. Two vouchers exist, Small and Big; the system draws no Welcome voucher (Pato, 2026-12-19). Premier keeps its gold pill. Every amount carries its currency.
 
 ## The components
 
