@@ -247,8 +247,8 @@
         },
         "discovery": {
           "title": "Place Discovery",
-          "line": "Los comensales cercanos encuentran tu lugar cuando eligen dónde comer.",
-          "say": "Los comensales cercanos ven tu lugar cuando eligen dónde comer."
+          "line": "Los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
+          "say": "Los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
         "prepaid": {
           "title": "Prepaid Sales",
@@ -292,7 +292,7 @@
       "steps": {
         "name": "Elige cualquier restaurante, café o bar.",
         "build": "Nuestra IA arma su página en minutos.",
-        "find": "Los usuarios de Mesita lo encuentran y van a comer."
+        "find": "Los usuarios de Mesita lo encuentran y van."
       },
       "placeholder": "Escribe el nombre de un restaurante, café o bar",
       "go": "Agregar",
@@ -307,7 +307,7 @@
         "createGets": {
           "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
           "facts": "Una página completa: fotos, horario, reseñas y precios",
-          "map": "Los usuarios de Mesita lo encuentran cuando eligen dónde comer",
+          "map": "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir",
           "claim": "El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business"
         }
       },
