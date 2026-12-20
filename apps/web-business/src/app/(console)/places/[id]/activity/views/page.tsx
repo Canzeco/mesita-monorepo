@@ -10,7 +10,7 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("common.label.views"); } };
+export const metadata = { get title() { return word("common.label.viewsAndClicks"); } };
 
 // Views (MESITA-3206; one list, MESITA-4538): who viewed,
 // newest first; likes are their own page (MESITA-7262). ?customer=<key> shows one guest's views. Analytics on top

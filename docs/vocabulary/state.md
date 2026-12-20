@@ -16,4 +16,4 @@ A **state** is a value Mesita owns and can change. Operators read a place's stat
 - **Links Found** — one row per source: **Google Found · Instagram Found · Facebook Found**, Foursquare and every other link (`LinksFoundCard.tsx`).
 - **Action States** — **Accepts reservations** (`reservations_enabled`) and the money switches. No build (Create or Rebuild) rewrites them.
 - **Enrichment steps** — not states: a completeness meter for the Enricher's ladder, **0. Seed · 1. Details · 2. Serp · 3. Links · 4. Social · 5. Reviews · 6. Images · 7. Description · 8. Vectors** (`CRENUP_STEPS`). Create runs 0 to 8, the whole pipeline (MESITA-6926); **Rebuild** (flow id `enrich`) runs 1 to 8 again as one task, only on places with no owner. [Enrichment](../enrichment/README.md).
-- **Views and likes counted** — the unique signed-in members who viewed or liked the place, from `place_activity` (`profile_stats`, built in `_shared/places/place-overview.ts`).
+- **Clicks and likes counted** — the unique signed-in members who opened or liked the place, from `place_activity` (`profile_stats`, built in `_shared/places/place-overview.ts`).

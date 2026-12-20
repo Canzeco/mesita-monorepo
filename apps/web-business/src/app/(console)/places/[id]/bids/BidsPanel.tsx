@@ -7,7 +7,7 @@
 //
 //   A live bid: the guest and how many places compete · the clock and its bar
 //   · Guest pays · the falling bonus (wine) · You receive now (green) · You
-//   owe in food (red) · Accept. One table from `xl`; one block per bid below.
+//   owe (red) · Accept. One table from `xl`; one block per bid below.
 //   Foot: the credit room, "MX$12,000 of MX$18,000 credits available", and
 //   See past bids.
 //
@@ -229,7 +229,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
                   {guest(b)}
                   {clock(b, true)}
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
-                    {([[t("bids.label.guestPays"), pays], [t("bids.label.bonusFalling"), bonus], [t("bids.label.youReceiveNow"), receive], [t("bids.label.youOweInFood"), owe]] as const).map(([label, draw]) => (
+                    {([[t("bids.label.guestPays"), pays], [t("bids.label.bonusFalling"), bonus], [t("bids.label.youReceiveNow"), receive], [t("bids.label.youOwe"), owe]] as const).map(([label, draw]) => (
                       <div key={label} className="flex flex-col gap-1.5">
                         <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
                         <dd>{draw(b)}</dd>
@@ -244,7 +244,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
             <table className="hidden w-full border-collapse xl:table">
               <thead className="bg-thead border-hairline text-muted-foreground border-t">
                 <tr>
-                  {[t("common.label.guest"), t("bids.label.timeLeft"), t("bids.label.guestPays"), t("bids.label.bonusFalling"), t("bids.label.youReceiveNow"), t("bids.label.youOweInFood")].map((h) => (
+                  {[t("common.label.guest"), t("bids.label.timeLeft"), t("bids.label.guestPays"), t("bids.label.bonusFalling"), t("bids.label.youReceiveNow"), t("bids.label.youOwe")].map((h) => (
                     <th key={h} scope="col" className={HEAD}>
                       {h}
                     </th>

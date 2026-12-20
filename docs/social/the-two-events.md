@@ -1,6 +1,6 @@
 # The two events
 
-Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**. A like is one row per member and place that the member can take back; a view is written every time a member opens a place's profile. Both happen only on Mesita places, both are written by `consumer-activity-track`, and nothing else is recorded: there is no "I went".
+Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**. A like is one row per member and place that the member can take back; a view is written every time a member opens a place's profile. On screens that count for a place, a `viewed` event is a **Click** (Pato, 2026-12-19, MESITA-7470: "Views, Clicks, Likes"); the stored kind, the tables and the addresses keep `viewed`. **Views** means something else, [below](#views-the-card-was-on-the-screen). Both events happen only on Mesita places, both are written by `consumer-activity-track`, and nothing else is recorded: there is no "I went".
 
 ## Liked
 
@@ -17,6 +17,17 @@ Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**
 - **Signed out:** a visitor's open is still a view, but with no person. It is written with no member, optionally tagged with the device's own session id (`anonymous_id`), and a reopen by the same session within 30 minutes is the same view. Signed-out views are capped per address and place an hour (the `anonymous_views_per_address_place_hour` limit, set in Admin › Etcetera); past the cap nothing is written and the answer looks the same. These views count for the place's owner in Mesita Business but never appear in the feed or on a person card.
 - **Views also drive the Enricher.** Each signed-in member's view counts once per place toward the threshold that starts an automatic Enrich, and later toward the periodic Update and Update Reviews runs. A failure there never fails the view. How those thresholds work is in [Enrichment](../enrichment/README.md) and [Updation](../updation/README.md).
 
+## Views: the card was on the screen
+
+How many times a place is seen, opened or not (MESITA-7470). It is a count, not an event: no member, no visitor id, never in the feed.
+
+- **What counts:** at least half of the place's card on the screen for one second. A card that only loaded, or that a scroll flew past, does not.
+- **Once per half hour:** the same place on the same phone or browser again within 30 minutes is the same view, whatever the screen.
+- **Where:** Home's cards (phone), Search's card and list, Memo's places, and the places named in the Social feed (phone). Typed search suggestions, the guest's own Liked list and Pay's place lists do not count: the guest went there for that place already.
+- **How it travels:** the app gathers ids and sends one batch every ten seconds, and when it goes to the background (`apps/mobile/shared/src/lib/seen-places.ts`, `apps/web-landing/src/lib/seen-places.ts`). `consumer-impressions-record` adds them to `place_impressions`.
+- **What it drives:** only Mesita Business's Views number. It never starts an Enrich or an Update, and Discovery does not read it.
+- **Counted since 19 December 2026**, so Views starts at zero while Clicks has its whole history. No views-to-clicks percentage is shown for that reason. The phone counts from the first app build that carries this.
+
 ## Refusals and edge cases
 
 - **No visited event.** `consumer-activity-track` refuses `went`, and every reader drops it. The table's CHECK still allows the value, so it could return without a migration.
@@ -24,11 +35,11 @@ Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**
 - **No location is stored.** Older apps may send `lat` and `lng` with an event; they are ignored. The distance a feed row shows is the guest's distance to the place, measured at read time.
 - **The test guest:** their views are not recorded and their likes are always quiet, so only their own Liked list sees them.
 - **Recording never checks privacy.** A Private member's events are stored like anyone's; the readers decide who is shown ([Privacy levels](privacy-levels.md)).
-- **Recording never checks the owner.** A like, a view and a share are written for every Mesita place, whether or not anyone has claimed it: no writer reads `place_members` or the claim. Business Views and Customers read every row with no date floor, so an owner who claims a place sees its views, likes and customers from before the claim on day one. A gate on the claim here would leave a new owner's Analytics empty.
+- **Recording never checks the owner.** A like, a view and a share are written for every Mesita place, whether or not anyone has claimed it: no writer reads `place_members` or the claim. Business Clicks and Customers read every row with no date floor, so an owner who claims a place sees its views, likes and customers from before the claim on day one. A gate on the claim here would leave a new owner's Analytics empty.
 
 ## Counts a place shows
 
-The Stats card on a place's Overview tab shows **Mesita Views** (every open, signed out included) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
+The Stats card on a place's Overview tab shows **Mesita Clicks** (every open, signed out included) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
 
 ## Code
 

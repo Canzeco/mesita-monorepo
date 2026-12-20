@@ -35,6 +35,8 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-places-list",
   "consumer-catalog-list",
   "consumer-premier-ad-record",
+  // A card on screen is a count with no person (MESITA-7470).
+  "consumer-impressions-record",
   "consumer-vouchers-list",
   "consumer-gift-preview-get",
   "consumer-guarantor-link-get",

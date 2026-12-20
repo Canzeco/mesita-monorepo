@@ -282,6 +282,11 @@ verify_jwt = true
 [functions.consumer-premier-ad-record]
 verify_jwt = true
 
+# The place cards that were on a guest's screen, in batches (MESITA-7470).
+# Anon is enough.
+[functions.consumer-impressions-record]
+verify_jwt = true
+
 # Consumer "Add to Mesita": creates the place inline (MESITA-128; MESITA-127
 # dropped the staggered creation queue — only enrichment is scheduled now).
 [functions.consumer-place-create]

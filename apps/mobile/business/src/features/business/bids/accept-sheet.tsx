@@ -13,7 +13,7 @@ import { guestFirst, type PlaceBid } from "./api";
 
 // ACCEPT A BID ON A PHONE (MESITA-6782, the web's bids/AcceptDialog): the
 // question and the falling bonus, what the place receives now (green) and
-// owes in food (red), one sentence each, then Accept. Every figure is the
+// owes (red), one sentence each, then Accept. Every figure is the
 // server's. The press never repeats itself: while it is out the sheet cannot
 // close, and a lost answer reads the list, not a failure.
 

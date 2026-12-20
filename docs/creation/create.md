@@ -24,11 +24,11 @@ While building, the place is hidden from every guest read: guests see only `acti
 Every way a build ends publishes the place (`publishBuiltPlace`, `_shared/enrich/publish.ts`):
 
 - **the build lands**: the commit writes the full profile, stamps `enriched_at`, and the place turns `active`;
-- **the build fails, or its commit is refused**: Render's stop turns the place `ready` and `active` with the quick profile. The failed run row counts toward the views' retry: the place's next view starts the build again ([view levels](../updation/view-levels.md));
+- **the build fails, or its commit is refused**: Render's stop turns the place `ready` and `active` with the quick profile. The failed run row counts toward the clicks' retry: the place's next click starts the build again ([click levels](../updation/view-levels.md));
 - **the build never starts** (Render refuses, no Render key): Create publishes the quick profile at once and the answer says `active`;
 - **the run dies** with no stop: the hourly sweep (`place_enrichment_unstick`) puts it `ready` and `active` after 6 hours.
 
-A place is never left invisible: the worst case is the quick profile, live, with a retry on its next view.
+A place is never left invisible: the worst case is the quick profile, live, with a retry on its next click.
 
 ## After the answer
 
@@ -37,11 +37,11 @@ Two things run in the background, past the response, and never fail the create:
 - **Foursquare.** One branch match for the new place, when the Foursquare key is set ([review history and popularity](../updation/review-history-and-popularity.md)). It writes `place_foursquare`, never the row the build's stamp guards.
 - **Visiting hours.** The Rush table is built now (one Google Popular Times run, else an AI estimate) ([Discovery](../discovery/README.md)).
 
-When the build could not start, any Update whose **First after N views** is 0 runs instead (`_shared/places/updation-at-create.ts`); no Update runs mid-build.
+When the build could not start, any Update whose **First after N clicks** is 0 runs instead (`_shared/places/updation-at-create.ts`); no Update runs mid-build.
 
 ## What a created place is
 
-A built place is listed, shown on the Map and in Places like any other. **Enriched** means `place_enrichment.enriched_at` is set: a build completed. A place live on its quick profile (its build failed) is not Enriched until a view's retry lands. Completeness is [the meter](../enrichment/ladder-completeness-meter.md).
+A built place is listed, shown on the Map and in Places like any other. **Enriched** means `place_enrichment.enriched_at` is set: a build completed. A place live on its quick profile (its build failed) is not Enriched until a click's retry lands. Completeness is [the meter](../enrichment/ladder-completeness-meter.md).
 
 **Created is not owned.** No door writes a `place_members` row. An owner claims the place afterwards ([Verifications](../verifications/README.md)).
 

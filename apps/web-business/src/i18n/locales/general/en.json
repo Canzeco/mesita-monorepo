@@ -44,7 +44,7 @@
   "teamResent": "New invite on its way to {{email}}.",
   "teamEmailsPlaceholder": "Their Google emails, separated by commas",
   "teamRole_editor": "Edits the profile, sees customers, accepts bids. No money settings.",
-  "teamRole_viewer": "Sees the profile, views and visits. Changes nothing.",
+  "teamRole_viewer": "Sees the profile, clicks and visits. Changes nothing.",
   "teamLinkDays": "The link lasts 14 days.",
   "teamError_changed": "The places changed. Reload and try again.",
   "teamError_already_member": "That person is already on the team.",

@@ -9,11 +9,11 @@ Three cards, cheapest first: **Fast Update**, **Deep Update**, **Rebuild**. Each
 - its purpose and who it runs on (All places, or No owner for Rebuild);
 - a cost tag naming the vendors paid (Google; Apify; Apify · Firecrawl · Perplexity);
 - what it refreshes, as chips: Fast Update lists Name on Google, Hours, Phone, Address and location, Price level, Rating and review count, Pulsing, Tags and types, Google's summary, Links Google lists; Deep Update lists Google stars and review count, the 100 newest Google reviews, Instagram followers, Facebook followers, Visiting hours. These chips are written by hand and must follow the code that writes ([Fast Update](fast-update.md), [Deep Update](deep-update.md));
-- **When it runs**: the On switch (Fast and Deep Update only), **First after N views** and **Then every M views** (Rebuild has only **Every M views**: its first run is Create's build), and one line in words of the views they make (`viewsLine`, which mirrors the server's triggers: "Right after the place is created, then at views M, 2M…", "From view N, then at N+M…", "Once, at view N"). Off, the line reads Off and the numbers lock ([view levels](view-levels.md)).
+- **When it runs**: the On switch (Fast and Deep Update only), **First after N clicks** and **Then every M clicks** (Rebuild has only **Every M clicks**: its first run is Create's build), and one line in words of the clicks they make (`viewsLine`, which mirrors the server's triggers: "Right after the place is created, then at clicks M, 2M…", "From click N, then at N+M…", "Once, at click N"). Off, the line reads Off and the numbers lock ([click levels](view-levels.md)).
 
 **Rebuild** also holds its cost estimate for one place (published vendor rates, not a bill) and its steps 1–8 in run order, each linking to that step's settings on the Creation page.
 
-Under the cards, an FAQ (`faqs.tsx`, `UPDATION_FAQS`) answers in plain words: what each level refreshes, what counts as a view, what 0 means, what the On switch does, why Fast Update matters for ranking, how Create, Fast Update, Deep Update and Rebuild differ (what each refreshes, when it runs, whether it touches claimed places, whether it rewrites the profile, what it costs), what else runs Rebuild, and what happens when a build fails.
+Under the cards, an FAQ (`faqs.tsx`, `UPDATION_FAQS`) answers in plain words: what each level refreshes, what counts as a click, what 0 means, what the On switch does, why Fast Update matters for ranking, how Create, Fast Update, Deep Update and Rebuild differ (what each refreshes, when it runs, whether it touches claimed places, whether it rewrites the profile, what it costs), what else runs Rebuild, and what happens when a build fails.
 
 ## Saving
 

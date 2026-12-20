@@ -1,10 +1,12 @@
 import { Image } from "expo-image";
+import { useRef, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { factsOf, type CatalogPlace } from "@/features/discovery";
 import { useT } from "@/lib/i18n/useT";
+import { useSeenCard } from "@/lib/seen-places";
 import { colors, pressedStyle, space, text, weight } from "@/theme";
 
 import { OpenLine } from "./memo-places";
@@ -26,7 +28,6 @@ export function MemoStart({ near, disabled, onPick, onOpen }: {
   onOpen: (id: string) => void;
 }) {
   const t = useT();
-  const facts = near ? factsOf(near) : null;
   return (
     <View style={styles.page}>
       <View style={styles.head}>
@@ -42,20 +43,29 @@ export function MemoStart({ near, disabled, onPick, onOpen }: {
           </Pressable>
         ))}
       </View>
-      {near && facts ? (
+      {near ? (
         <View style={styles.around}>
           <Text role="payLine" accessibilityRole="header">{t("search.ask.around")}</Text>
-          <Pressable accessibilityRole="button" onPress={() => onOpen(near.id)} style={({ pressed }) => [styles.card, styles.fill, pressed && pressedStyle]} testID="ask-near">
-            <Image source={near.photo} style={styles.photo} contentFit="cover" accessible={false} />
-            <View style={styles.words}>
-              <Text role="payLine" numberOfLines={1}>{near.name}</Text>
-              {facts.kind ? <Text role="small" tone="muted" numberOfLines={1}>{facts.kind}</Text> : null}
-              <OpenLine open={facts.open} />
-            </View>
-          </Pressable>
+          <NearCard near={near} onOpen={() => onOpen(near.id)} />
         </View>
       ) : null}
     </View>
+  );
+}
+
+function NearCard({ near, onOpen }: { near: CatalogPlace; onOpen: () => void }) {
+  const facts = factsOf(near);
+  const card = useRef<ComponentRef<typeof View>>(null);
+  useSeenCard(card, near.id, "memo");
+  return (
+    <Pressable ref={card} accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.card, styles.fill, pressed && pressedStyle]} testID="ask-near">
+      <Image source={near.photo} style={styles.photo} contentFit="cover" accessible={false} />
+      <View style={styles.words}>
+        <Text role="payLine" numberOfLines={1}>{near.name}</Text>
+        {facts.kind ? <Text role="small" tone="muted" numberOfLines={1}>{facts.kind}</Text> : null}
+        <OpenLine open={facts.open} />
+      </View>
+    </Pressable>
   );
 }
 

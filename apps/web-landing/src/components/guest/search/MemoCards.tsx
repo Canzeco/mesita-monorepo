@@ -11,6 +11,7 @@ import { cardPhoto } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
+import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { PlaceOpenLine } from "../home/place-facts";
 
 // Memo's cards on Discover (MemoPanel.tsx draws the chat): the start before
@@ -49,6 +50,7 @@ export function BigPlace({ place, onOpen }: { place: MemoPlace; onOpen: (href: s
   );
   return (
     <article className={CARD} data-memo-place>
+      <SeenBeacon placeId={place.id} source="memo" />
       {place.photo ? (
         <button type="button" tabIndex={-1} aria-hidden onClick={() => onOpen(href)} className="block w-full">
           <Photo src={place.photo} className="h-[252px]" />
@@ -93,6 +95,7 @@ export function OtherPlaces({ places, onOpen }: { places: MemoPlace[]; onOpen: (
           className={cn("hover:bg-muted flex w-full items-center gap-3 py-2.5 pr-3.5 pl-2.5 text-left", RING, "focus-visible:ring-inset")}
           data-memo-place
         >
+          <SeenBeacon placeId={p.id} source="memo" />
           <span className="size-14 shrink-0 overflow-hidden rounded-[10px]">
             <Photo src={p.photo} className="h-full" />
           </span>
@@ -152,6 +155,7 @@ export function MemoStart({
             className={cn(CARD, RING, "flex min-h-0 flex-1 flex-col text-left")}
             data-memo-near
           >
+            <SeenBeacon placeId={near.id} source="memo" />
             <Photo src={cardPhoto(near) ?? null} className="min-h-0 flex-1" />
             <span className="block w-full px-4 pt-3 pb-3.5 text-sm">
               <span className="block truncate text-base leading-[22px] font-bold">{near.name}</span>

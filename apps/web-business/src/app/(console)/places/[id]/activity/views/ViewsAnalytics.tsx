@@ -2,18 +2,19 @@ import type { PlaceViews } from "@/lib/api/views";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { word } from "@/i18n/word";
 
-// The numbers on top of Views (MESITA-4675, MESITA-6549): Views · Guests who
-// viewed · Shares. Likes has none: its one number is on the table's title
-// (MESITA-7272). Every number is synthesized by business-place-views-get from
-// the raw events on this load; nothing is stored. Anonymous views, Returning
-// guests and the 7/30-day counts were dropped on purpose.
+// The numbers on top of Views & Clicks (MESITA-7470, Pato: "Views, Clicks,
+// Likes"): Views = the place's card was on a guest's screen, opened or not;
+// Clicks = the profile was opened, which the data still calls a view. Then the
+// guests who clicked and the shares. Likes has its own page. All from
+// business-place-views-get on this load; "—" when the server sends no Views.
 export function ViewsAnalytics({ data }: { data: PlaceViews }) {
   return (
     <AnalyticsCard
       rows={[
-        [word("common.label.views"), count(data.analytics.views)],
-        [word("monitor.label.guestsWhoViewed"), count(data.analytics.viewers)],
-        [word("monitor.label.shares"), count(data.shares)],
+        [word("common.label.views"), data.impressions === null ? "—" : count(data.impressions), word("monitor.note.views")],
+        [word("common.label.clicks"), count(data.analytics.views), word("monitor.note.clicks")],
+        [word("monitor.label.guestsWhoClicked"), count(data.analytics.viewers), word("monitor.note.guestsWhoClicked")],
+        [word("monitor.label.shares"), count(data.shares), word("monitor.note.shares")],
       ]}
     />
   );

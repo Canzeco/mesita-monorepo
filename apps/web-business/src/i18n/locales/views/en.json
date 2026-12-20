@@ -1,15 +1,15 @@
 {
   "title": {
-    "viewed": "{{name}} viewed your place",
+    "viewed": "{{name}} clicked on your place",
     "saved": "{{name}} liked your place",
     "shared": "{{name}} shared your place"
   },
   "followers_one": "{{n}} follower",
   "followers_other": "{{n}} followers",
-  "empty": "No views yet.",
+  "empty": "No clicks yet.",
   "emptyLikes": "No likes yet.",
   "emptyFiltered": "Nothing matches this filter.",
-  "filtered": "Showing {{name}}'s views",
+  "filtered": "Showing {{name}}'s clicks",
   "thisGuest": "this guest",
   "signedOut": "A guest who wasn't signed in. Nothing more is known.",
   "totalsLoading": "Loading their totals",

@@ -239,6 +239,9 @@ const viewsAnalytics = z.object({
   viewers30d: z.number().catch(0),
 });
 const placeViews = z.object({
+  /** The card on a screen (the page's Views); `views` is a profile open (its
+   *  Clicks). Null from an older server (MESITA-7470). */
+  impressions: z.number().nullish().catch(null).transform((v) => v ?? null),
   views: z.number().catch(0),
   likes: z.number().catch(0),
   shares: z.number().catch(0),

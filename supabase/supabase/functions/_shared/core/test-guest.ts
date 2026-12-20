@@ -99,6 +99,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-vouchers-list": "open",
   // An ad counter, not a view; counted once per viewer (MESITA-6159).
   "consumer-premier-ad-record": "open",
+  "consumer-impressions-record": "uncounted",
   "consumer-push-register": "uncounted",
   "consumer-card-remove": "open",
   "consumer-loyalty-card-remove": "open",

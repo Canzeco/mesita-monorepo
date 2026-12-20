@@ -27,10 +27,10 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
           {a?.success ? (
             <StatGrid
               stats={[
-                { label: "Gifts sent", value: count(a.data.gifts) },
-                { label: "Received", value: count(a.data.claimed) },
-                { label: "Waiting", value: count(a.data.waiting) },
-                { label: "Taken back", value: count(a.data.taken_back) },
+                { label: "Gifts sent", value: count(a.data.gifts), note: t("monitor.note.giftsSent") },
+                { label: "Received", value: count(a.data.claimed), note: t("monitor.note.received") },
+                { label: "Waiting", value: count(a.data.waiting), note: t("monitor.note.waiting") },
+                { label: "Taken back", value: count(a.data.taken_back), note: t("monitor.note.takenBack") },
               ]}
             />
           ) : null}

@@ -4,7 +4,8 @@ import { Text } from "@/components/text";
 import { businessColors as colors, radius, type } from "@/theme";
 
 /** `ink` (MESITA-6544, Bids): green for money the place received, red for
- *  what it owes in food. */
+ *  what it owes. `note`: the one line that says what the number means, on
+ *  every Activity page (MESITA-7470). */
 export type Stat = { label: string; value: string; wide?: boolean; note?: string | null; ink?: "green" | "red" };
 
 /** A Monitor page's numbers (web-business AnalyticsCard): four of them since
