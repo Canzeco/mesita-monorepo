@@ -22,8 +22,10 @@ export type OrganizationRow = {
   id: string;
   name: string;
   owner_id: string;
+  /** Its logo's address; null draws the initials (MESITA-7537). */
+  logo: string | null;
 };
-const ORGANIZATION_COLUMNS = "id, name, owner_id";
+const ORGANIZATION_COLUMNS = "id, name, owner_id, logo";
 type PlaceCard = { place_id: string; name: string | null; photo: string | null };
 type Seat = { consumer_id: string; place_id: string; role: SeatRole };
 type Person = { consumer_id: string; name: string | null; email: string | null };
@@ -280,6 +282,7 @@ export async function listOrganizations(admin: SupabaseClient, userId: string, p
     organizations: [...found.values()].map((o) => ({
       id: o.id,
       name: o.name,
+      logo: o.logo,
       owner: o.owner_id === userId,
       /** MESITA-7469: someone offered the caller a place; their own organization's page shows it. */
       offered: o.owner_id === userId && offers.length > 0,

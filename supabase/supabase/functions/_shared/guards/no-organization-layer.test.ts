@@ -114,6 +114,9 @@ const MAY_NAME_ONE = [
   "admin-organizations-list/index.ts",
   "_shared/business/identity.ts",
   "_shared/business/organization-emails.ts",
+  "_shared/business/organization-logo.ts",
+  "_shared/business/organization-logo-file.ts",
+  "_shared/business/organization-logo.test.ts",
   "_shared/business/organization-place-move.ts",
   "_shared/business/organization-place-remove.test.ts",
   "_shared/business/organization-place-remove.ts",
@@ -130,6 +133,7 @@ const MAY_NAME_ONE = [
   "business-organization-place-move/index.ts",
   "business-organization-place-remove/index.ts",
   "business-organization-set/index.ts",
+  "business-organization-logo-upload/index.ts",
   "business-organization-team-set/index.ts",
 ];
 /** The words of the new layer; the rest of FORBIDDEN stays banned even there. */

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { LeavePlace } from "@/components/team/LeavePlace";
 import type { MyOrganization, MyPlace } from "@/lib/api/identity";
+import { OrganizationMark } from "@/components/organization/OrganizationMark";
 import { initialsOf } from "@/lib/initials";
 import { CONSUMER_URL, organizationHref, placeHomeHref } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
@@ -20,16 +21,13 @@ export const ACCOUNT_LINE = "flex min-h-16 items-center gap-3 px-4 py-2.5 text-s
 const CARD_OF_LINES = "overflow-hidden p-0 sm:p-0";
 const LINES = "divide-hairline divide-y";
 
-/** A person or an organization by its initials: never a photo or a logo
- *  (Pato, 2026-12-18, MESITA-7453: "just use the initials. keep it boring"). */
-function Initials({ of, dark = false }: { of: string; dark?: boolean }) {
+/** The person by their initials: never a photo (Pato, 2026-12-18,
+ *  MESITA-7453: "just use the initials. keep it boring"). */
+function Initials({ of }: { of: string }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full font-bold",
-        dark ? "bg-foreground text-paper size-11 text-[0.9375rem]" : "bg-muted text-foreground size-10 text-sm",
-      )}
+      className="bg-foreground text-paper grid size-11 shrink-0 place-items-center rounded-full text-[0.9375rem] font-bold"
     >
       {of}
     </span>
@@ -49,7 +47,7 @@ export function AccountCard({ name, email }: { name: string | null; email: strin
       <h2 className="sr-only">{t("tabs.label.yourAccount")}</h2>
       <ul className={LINES}>
         <li className={cn(ACCOUNT_LINE, "min-h-19")}>
-          <Initials of={initialsOf(name, email)} dark />
+          <Initials of={initialsOf(name, email)} />
           <span className="min-w-0 flex-1">
             <span className="block text-base font-bold break-words">{who}</span>
             <span className="text-muted-foreground block break-all">
@@ -81,7 +79,7 @@ export function AccountCard({ name, email }: { name: string | null; email: strin
 
 /** The organizations this account is in (Pato, 2026-12-18, MESITA-7453: "is
  *  not your places. you don't directly manage places"): one row each, by its
- *  initials, saying whether it is yours or your role in it and how many places
+ *  logo or initials, saying whether it is yours or your role in it and how many places
  *  it holds. The whole row opens its Organization page; no table (MESITA-7471).
  *  A place in no organization is a row by its own name. An editor or a viewer
  *  leaves here, every place of it at once. */
@@ -93,11 +91,11 @@ export function AccountOrganizations({ places, organizations }: { places: MyPlac
   const rows = [
     ...organizations.map((o) => {
       const held = mine.filter((p) => p.organization_id === o.id);
-      return { id: o.id, name: o.name, href: organizationHref(o.id), held, role: o.owner ? ("owner" as SeatRole) : best(held) };
+      return { id: o.id, name: o.name, logo: o.logo, href: organizationHref(o.id), held, role: o.owner ? ("owner" as SeatRole) : best(held) };
     }),
     ...mine
       .filter((p) => !organizations.some((o) => o.id === p.organization_id))
-      .map((p) => ({ id: p.place_id, name: p.name ?? t("places.unnamed"), href: placeHomeHref(p.place_id, bids), held: [p], role: best([p]) })),
+      .map((p) => ({ id: p.place_id, name: p.name ?? t("places.unnamed"), logo: null, href: placeHomeHref(p.place_id, bids), held: [p], role: best([p]) })),
     // Owner first, then editor, then viewer (MESITA-6944).
   ].sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
   return (
@@ -110,7 +108,7 @@ export function AccountOrganizations({ places, organizations }: { places: MyPlac
           <ul className={LINES}>
             {rows.map((r) => (
               <li key={r.id} className={cn(ACCOUNT_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 relative transition-colors")}>
-                <Initials of={initialsOf(r.name, null)} />
+                <OrganizationMark name={r.name} logo={r.logo} className="bg-muted text-foreground size-10 text-sm" />
                 <span className="min-w-0 flex-1">
                   {/* The link covers the row; Leave sits above it. */}
                   <Link href={r.href} className="block text-[0.9375rem] font-semibold break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline">

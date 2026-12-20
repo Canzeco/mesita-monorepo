@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { RAIL_ROW } from "./RailRow";
 import type { Switcher } from "./shell-menu";
 import { word } from "@/i18n/word";
+import { OrganizationMark } from "@/components/organization/OrganizationMark";
 
 // Three capsules: on top of the menu the organization, then its place, and at
 // the foot your account (MESITA-7535, Pato: "in a box kinda like org and
@@ -25,19 +26,20 @@ function Selector({ href, active, label, mark, name, note }: { href: string; act
   );
 }
 
-/** The organization, by its initials, never a logo (MESITA-7453; a
+/** The organization, by its logo, else its initials (MESITA-7537; a
  *  plain mark where none is named). It opens
  *  the list of yours; a dot while someone offers you a place. */
-export function OrganizationSelector({ href, active, name, face, news }: { href: string; active: boolean; name: string; face: string; news: string | null }) {
+export function OrganizationSelector({ href, active, organization, news }: { href: string; active: boolean; organization: { name: string; logo?: string | null } | null; news: string | null }) {
+  const name = organization?.name ?? word("organization.label.organization");
   return (
     <Selector
       href={href}
       active={active}
       label={`${word("organization.label.organization")}: ${name}${news ? `, ${news}` : ""}`}
       mark={
-        <span className={cn(MARK, "bg-foreground text-background text-[0.625rem] font-bold")} aria-hidden>
-          {face || <BuildingsIcon size={12} aria-hidden />}
-        </span>
+        <OrganizationMark name={organization?.name ?? null} logo={organization?.logo} className="bg-foreground text-background -mx-0.5 size-6 text-[0.625rem]">
+          <BuildingsIcon size={12} aria-hidden />
+        </OrganizationMark>
       }
       name={name}
       note={news ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}

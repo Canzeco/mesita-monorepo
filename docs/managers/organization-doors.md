@@ -54,7 +54,7 @@ One word each: an owner **moves** a place (to another person) or **removes** it 
 | `already_invited`, `already_member` | 409 | that email is invited or on the team | keeps the form open |
 | `changed` | 409 | its places changed meanwhile | asks for a reload |
 
-**`business-organization-set`**: `bad_name` 400, `owner_only` 403, `not_found` 404. **`business-organization-get`**: `not_found` 404, also for a stranger. **`business-owner-transfer`** (staff) is in [Handing the place over](changing-the-team.md#handing-the-place-over).
+**`business-organization-set`**: `bad_name` and `bad_logo` 400, `owner_only` 403, `not_found` 404. **`business-organization-logo-upload`**: `not_a_photo` and `photo_too_large` 400 (413 when the body is too big to read), `owner_only` 403, `not_found` 404, `photo_refused` 422, `photo_check_unavailable` 503. **`business-organization-get`**: `not_found` 404, also for a stranger. **`business-owner-transfer`** (staff) is in [Handing the place over](changing-the-team.md#handing-the-place-over).
 
 ## The numbers
 

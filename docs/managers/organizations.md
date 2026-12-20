@@ -4,7 +4,7 @@ An organization is the folder that holds the places one person owns, with one te
 
 ## What it is in the data
 
-- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. No logo: it is drawn by its initials. `move_offers_since` and `move_offers` count the offers its owner made in the current 24 hours.
+- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. `logo` is its logo's public address, or null ([below](#its-logo)). `move_offers_since` and `move_offers` count the offers its owner made in the current 24 hours.
 - `organization_places`: one row per place (`place_id` is the key, so a place is in at most one organization), its `organization_id`, `closing_at` (the owner is taking it out), and `move_to_email` with `move_at` (the owner offered it to that person, who has not answered).
 - `place_owner_changes`: the record of every time a place got a new owner, by a move or by Mesita staff: `place_id`, `from_owner`, `to_owner`, `via` (`move` or `staff`), `owed_cents` and `currency` (the credit guests held at that moment), `livemode`, `actor_id`, `created_at`. It is written inside the transaction that changes the owner and can only be added to: an update, a delete and a truncate are refused.
 - `place_join_requests`: someone who proved they work at a place and asks its owner to let them in ([Asking to join](joining-and-handing-over.md)).
@@ -32,6 +32,10 @@ Nobody names or sets up an organization (MESITA-7469; this reverses the naming s
 
 **Its name** is the manager's name and the word Organization: "Patricio Canseco Organization", or "Organización de Patricio Canseco" for a person whose saved language is Spanish. With no name on file it is "My Organization". The owner may change it on the Organization page; nothing else about it is ever asked.
 
+### Its logo
+
+An organization can have a logo (MESITA-7537, Pato, 2026-12-20). With none, its initials are drawn. The owner, or Mesita staff, adds, changes or removes it on the Organizations page, and it saves at once. The page shrinks the image to 512 px on white; the server takes a JPG, PNG or WEBP, checks it as it does a place's photo ([Edition](../edition/safety-checks.md)) and stores it in `place-images` under `organizations/<id>/`. The file it replaces, or a removed one, is deleted. It is drawn whole in a white circle, never cropped, in the menu's capsule, the list of organizations, its own page and Account. Guests never see it.
+
 **Every owned place is in it.** The trigger `place_members_organization` runs when a place gets an owner: it files the place in that owner's organization, and the organization's editors and viewers get the same role there, with notifications off. When the owner of a place changes, by a move, a staff decision or a claim, the place goes to the new owner's organization the same way.
 
 Asking to join, moving a place to another person, and taking a place out are [Joining, moving a place, taking a place out](joining-and-handing-over.md).
@@ -39,13 +43,14 @@ Asking to join, moving a place to another person, and taking a place out are [Jo
 ## The doors
 
 - `business-organization-get`: with `{ organization_id }` the page (name, your role, places, team, open invites, requests, and `offers`: places offered to you, on your own page); with none, your own, made now if you had none.
-- `business-organization-set`: `{ organization_id, name }` renames it. Refusals: `bad_name`, `owner_only`, `not_found`.
+- `business-organization-set`: `{ organization_id, name }` renames it, and `{ organization_id, logo: null }` removes its logo. Refusals: `bad_name`, `bad_logo`, `owner_only`, `not_found`.
+- `business-organization-logo-upload`: a form with `organization_id` and `file` sets its logo. Refusals: `owner_only`, `not_found`, `not_a_photo`, `photo_too_large`, `photo_refused`, `photo_check_unavailable`.
 - `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once, or `accept` (`request_id`, `role`) and `decline` (`request_id`) for a request to join. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
 - `business-organization-place-move`, `business-organization-place-remove`: [the other page](joining-and-handing-over.md).
-- `business-identity-get` adds `organizations` (`{ id, name, owner, offered }`; `offered` on your own while someone offers you a place) and each place's `organization_id` and `join`.
+- `business-identity-get` adds `organizations` (`{ id, name, logo, owner, offered }`; `offered` on your own while someone offers you a place) and each place's `organization_id` and `join`.
 - `admin-organizations-list`: every organization, for Admin.
 
-[What each door answers](organization-doors.md) lists every refusal, the numbers and the weekly check. The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` (the rename, the table's one writer in TypeScript), `organization-team.ts` and `organization-place-move.ts`. Each write leaves an `admin_operator_events` row.
+[What each door answers](organization-doors.md) lists every refusal, the numbers and the weekly check. The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` (the name and removing the logo, the table's one writer in TypeScript), `organization-logo.ts` (the upload), `organization-team.ts` and `organization-place-move.ts`. Each write leaves an `admin_operator_events` row.
 
 An invite is one `place_invites` row per place and one email. Accepting is unchanged ([Invites](invites.md)): each row becomes a seat at sign-in.
 

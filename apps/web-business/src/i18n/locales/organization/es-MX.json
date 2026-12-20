@@ -1,4 +1,6 @@
 {
+  "logoAbout": "JPG, PNG o WEBP. Solo tu equipo lo ve.",
+  "logoNone": "Aún no hay: se muestran tus iniciales.",
   "sub": "Tus lugares y el equipo que los maneja. Cada lugar conserva su propia cuenta de Commerce.",
   "loadError": "Tu organización no cargó.",
   "noPlaces": "Aún no hay lugares aquí. Agrega el primero.",
@@ -51,6 +53,8 @@
   "refuseBody": "Se queda con su dueño.",
   "nameAbout": "Lo que tu equipo ve en esta consola. Los comensales nunca lo ven.",
   "label": {
+    "logo": "Logo",
+    "addLogo": "Add logo",
     "organization": "Organization",
     "name": "Organization name",
     "giveEveryPlace": "Give every place",

@@ -5,14 +5,14 @@ import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { PlainCard, ROW_LINE, RowCount } from "@/components/place-manage/SettingsRows";
 import { useT } from "@/i18n/useT";
 import type { MyOrganization, MyPlace } from "@/lib/api/identity";
-import { initialsOf } from "@/lib/initials";
+import { OrganizationMark } from "./OrganizationMark";
 import { organizationHref } from "@/lib/routes";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 /** The organizations you are in, to choose from (Pato, 2026-12-20,
  *  MESITA-7500: "i don't want dropmenu there, just open page and there you
- *  select"). One row each, by its initials (MESITA-7453), saying Yours or your
+ *  select"). One row each, by its logo or initials (MESITA-7537), saying Yours or your
  *  role there and how many places you reach; a tick on the
  *  one whose page this is. A row opens that organization's page, and the menu follows.
  *  Offer: someone offered you a place, waiting on your own page. */
@@ -27,9 +27,7 @@ export function OrganizationsList({ organizations, places, current }: { organiza
       <ul className="divide-hairline divide-y">
         {rows.map((o) => (
           <li key={o.id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 flex-nowrap transition-colors")}>
-            <span aria-hidden className="bg-foreground text-paper grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold">
-              {initialsOf(o.name, null)}
-            </span>
+            <OrganizationMark name={o.name} logo={o.logo} className="bg-foreground text-paper size-10 text-sm" />
             <span className="min-w-0 flex-1">
             <Link
               href={organizationHref(o.id)}
