@@ -2,9 +2,9 @@
 //
 // MESITA-3103. The caller stops running a place: their own row is revoked.
 // Settings › "Remove this place from my account". They can claim it again.
-// The owner of a place with editors hands it over first (MESITA-3120,
-// code transfer_first), so a team is never left without its owner; a sole
-// owner's open invites are revoked with them (MESITA-6164, place_member_leave).
+// An owner never leaves (MESITA-7469): every place is in its owner's
+// organization, so they move it or take it out there (code take_out).
+// transfer_first is still answered by place_member_leave and reached by no place.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true }   400 bad place_id · 409 transfer_first | take_out (its owner, and it is in an

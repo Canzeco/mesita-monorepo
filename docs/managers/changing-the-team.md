@@ -37,9 +37,7 @@ An owner hands over the whole organization ([Handing it over](joining-and-handin
 `business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Your organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
-- An **owner** with any other live member → `transfer_first`, 409 "Make someone else on the team the owner before you leave".
-- An **owner** of a place in an organization → `take_out`, 409: it leaves through Remove on the Organization page, so guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)).
-- An owner alone on the place leaves, and every open invite of the place is revoked with them.
+- An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on the Organization page, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.
 - An editor or a viewer leaves.
 
 The seat is revoked with `revoked_by` `self`. Audit action `place_leave`, labelled with the role the caller held. After leaving, the console forgets the place in its side menu. The person can claim the place again or be invited again. Mesita staff have no seat and no Leave card.

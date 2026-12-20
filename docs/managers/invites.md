@@ -58,7 +58,7 @@ A failed acceptance never fails the sign-in. It is logged, and `business-identit
 
 - **Cancel.** The owner or staff cancel an open invite with `business-member-remove` and `invite_id` (never together with `manager_id`, which is 400). `revokeInvite` sets `revoked_at` on an invite that is still open; anything else is 404 "Invite not found". The audit action is `invite_cancel`.
 - **Expiry.** After 14 days the invite stops counting. `business-team-get` lists only invites younger than 14 days, and `place_invite_accept` ignores older ones.
-- **Revoked with the team.** All open invites of a place are revoked when the place is deleted, when staff revoke its owner, and when a sole owner leaves. An invite into a place with no owner would make an editor or a viewer its only member ([Changing the team](changing-the-team.md)).
+- **Revoked with the team.** All open invites of a place are revoked when the place is deleted and when staff revoke its owner. An invite into a place with no owner would make an editor or a viewer its only member ([Changing the team](changing-the-team.md)).
 
 ## Who sees invites
 

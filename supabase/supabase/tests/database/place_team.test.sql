@@ -77,19 +77,20 @@ select is(
   'editor,owner,editor', 'after a transfer there is still exactly one owner'
 );
 
--- Leaving (MESITA-6164): an owner with a team hands over first; a sole owner
--- leaves and takes the open invites with them; a second leave finds nothing.
-select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'transfer_first', 'an owner with editors cannot leave');
+-- Leaving (MESITA-6164): an editor leaves; a second leave finds nothing. An
+-- owner never does (MESITA-7469): every place is in its owner's organization,
+-- so they move it or take it out there, with a team or alone.
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'take_out', 'an owner with editors cannot leave');
 select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120'), 'left', 'an editor leaves');
 select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000c3120'), 'left', 'the last editor leaves');
 insert into public.place_invites (place_id, email, invited_by)
 values ('00000000-0000-4000-8000-000000003120', 'late@example.com', '00000000-0000-4000-8000-0000000b3120');
-select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'left', 'a sole owner leaves');
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'take_out', 'a sole owner cannot leave either');
 select ok(
-  not exists (select 1 from public.place_invites where place_id = '00000000-0000-4000-8000-000000003120' and accepted_at is null and revoked_at is null),
-  'the sole owner''s open invites leave with them'
+  exists (select 1 from public.place_invites where place_id = '00000000-0000-4000-8000-000000003120' and accepted_at is null and revoked_at is null),
+  'so their open invites stay'
 );
-select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'not_found', 'leaving twice finds nothing');
+select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120'), 'not_found', 'leaving twice finds nothing');
 
 -- Viewers (MESITA-6944): an invite carries its role, and the owner can hand
 -- the place to a viewer, who becomes the owner while the old owner edits.
