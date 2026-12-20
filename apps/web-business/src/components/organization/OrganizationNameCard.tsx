@@ -12,9 +12,9 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** The organization's name (MESITA-7443), a value with Change as every
- *  settings row; `children` are more rows (Language). No logo: its initials
+ *  settings row. No logo: its initials
  *  are enough (Pato, 2026-12-18, MESITA-7453). Guests never see it. */
-export function OrganizationNameCard({ id, name, canEdit, children }: { id: string; name: string; canEdit: boolean; children?: React.ReactNode }) {
+export function OrganizationNameCard({ id, name, canEdit }: { id: string; name: string; canEdit: boolean }) {
   const t = useT();
   const router = useRouter();
   const [draft, setDraft] = useState<string | null>(null);
@@ -81,7 +81,6 @@ export function OrganizationNameCard({ id, name, canEdit, children }: { id: stri
         )}
         {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "w-full")}>{error}</p> : null}
       </li>
-      {children}
     </SettingsCard>
   );
 }

@@ -22,7 +22,7 @@
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
-//   Account — the one row at the foot, your initials and your name (Pato,
+//   Account — a capsule at the foot (MESITA-7535), your initials and your name (Pato,
 //            2026-12-19, MESITA-7466: "i fucking hate more button"): /account
 //            holds the email, Sign out, Language, your organizations and Open
 //            Mesita.
@@ -61,13 +61,12 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePathname } from "next/navigation";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
-import { OrganizationSelector, PlaceSelector } from "./Selectors";
+import { AccountSelector, OrganizationSelector, PlaceSelector } from "./Selectors";
 import { MENU_ID, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { initialsOf } from "@/lib/initials";
@@ -228,15 +227,6 @@ export function BusinessShell({
   // A place someone offered you waits on your own organization's page.
   const offer = own?.offered ? t("organization.label.offer") : null;
 
-  const account: Row = {
-    key: "account",
-    label: person.name || person.email || t("common.label.account"),
-    icon: UserCircleIcon,
-    href: ACCOUNT,
-    active: pathname === ACCOUNT,
-    face: initialsOf(person.name, person.email),
-  };
-
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
@@ -319,7 +309,12 @@ export function BusinessShell({
             )}
           </div>
           <div className="mt-3 self-end">
-            <RailRow row={account} />
+            <AccountSelector
+              href={ACCOUNT}
+              active={pathname === ACCOUNT}
+              name={person.name || person.email || t("common.label.account")}
+              face={initialsOf(person.name, person.email)}
+            />
           </div>
         </nav>
       </aside>

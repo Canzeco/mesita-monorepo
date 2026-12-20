@@ -15,7 +15,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
-| `/account` | Account | signed in | Your Google email, Sign out, Language, your organizations with Leave, Open Mesita |
+| `/account` | Account | signed in | Your Google email, Sign out, Settings with Language, your organizations with Leave, Open Mesita |
 | `/organizations` | Organizations | signed in | Opens your own organization's page |
 | `/organizations/<id>` | Organizations | its team, staff | Places offered to you, every organization you are in, this one's name, requests and team ([Organizations](../managers/organizations.md)) |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
