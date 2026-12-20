@@ -14,9 +14,9 @@ Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills 
 |---|---|---|
 | **Ranking** | `/admin/scores` | Scores |
 | **Rush** | `/admin/rush` | Rush table |
-| **States** | `/admin/status` | Profile States, Place States (reads only) |
+| **States** | `/admin/status` | States, one list (reads only) |
 | **Actions** | `/admin/actions` | Special actions (the staff writes) |
-| **Sources** | `/admin/sources` | Links Found, Google ID, Foursquare |
+| **Sources** | `/admin/sources` | Google ID, Foursquare |
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
 | **Data** | `/admin/data` | Vectors, Metadata |
 
@@ -26,28 +26,24 @@ Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-69
 
 How popular Mesita thinks the place is, by the numbers of Home's row, without Premier or distance: **Mesita popularity = Google popularity × Foursquare boost**, with every part on its own row. Read-only. Each row is explained in [Scores](scores.md).
 
-## Profile States
+## States
 
-What Google and Mesita say about the place's profile (`StateCard.tsx`). Read-only; the writes are Special actions.
+One card, one list (Pato, 2026-12-20, MESITA-7539: "i don't want two different lists"), read-only; the writes are Special actions. A value that failed to load shows "?", never a false no.
 
-- **Created**: the row carries Google's place id (`google_place_id`), so the pipeline has something to start from. False means nothing can build the place until one lands.
-- **Pulsing**: Google's own word on the business, `business_state`, with the day Mesita last heard it. OPERATIONAL is true ("Open and trading"); CLOSED_TEMPORARILY and CLOSED_PERMANENTLY are false, and a closed status disables the place on Mesita by trigger. Google saying OPERATIONAL again does not re-enable it; Enable is staff's. A Fast Update refreshes it.
-- **Enriched**: a build completed (`enriched_at`, with its date): Create's own, or a later Rebuild. False means the place is live on Create's quick profile because its first build failed; its next click retries.
-- **Premier**: the paid plan, from `places.boost_tier`; the chip is Off or the plan. Guests buy it from the place's ⋯ menu; see [Premier](../premier/README.md).
-- **Disabled**: guests cannot reach the place. True when `places.state` is not `active`: no guest surface resolves it and it leaves the discovery pool. False reads "Enabled — on every consumer surface, and in the discovery pool."
+First what Google and Mesita say about the profile (`StateRows.tsx`): **Building, Pulsing, Rebuilding, Built, Premier, Disabled**, each Yes or No (Premier reads its plan), defined in [Place states](../places/place-states.md).
 
-Created, Pulsing and Disabled are defined in [Place states](../places/place-states.md).
+Then what the business decided (`PlaceStateRows.tsx`). Each money row is On only when a guest can use it now, and its line says what stops it:
 
-## Place States
+- **Owned**: Owned (the owner is named), Claim pending or Unclaimed.
+- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner ([Stripe Connect](../stripe-connect/README.md)).
+- **Commerce account**: Signed or Not signed ([Commerce accounts](../credit-lines/commerce-accounts.md)).
+- **Reservations**: the switch on Profile › Reservations.
+- **Pay Bill**: guests pay the bill with their credit, and the rest at the table. Off when the owner or Mesita switched it off.
+- **Pay Bill by card**: a saved card can pay the rest through Mesita. On only with Pay Bill on, the Stripe Account taking cards and the owner's card switch on.
+- **Small voucher**, **Big voucher**: each on sale now, or why not: its own switch, selling switched off, Mesita's pause, Stripe, the balance limit, a new owner or the guarantor.
+- **Bids**: On with Mesita's `bids` flag on and the owner's Take bids switch on.
 
-What the business decides (`PlaceStatesCard.tsx`). Read-only. The names and the calculation are `PLACE_STATE_ROWS` and `moneyPlaceStates` in `@mesita/place-profile`, so this card and the admin console's tables never differ. Each word is defined in [Place states](../places/place-states.md).
-
-- **Owned**: Owned (a live owner seat, named in the line), Claim pending (a claim Mesita has not decided) or Unclaimed.
-- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, each with its line. Pay Bill and Vouchers need one; see [Stripe Connect](../stripe-connect/README.md).
-- **Reservations**: On when the place takes bookings through Mesita.
-- **Commerce account**: Signed or Not signed: the owner's agreement with Mesita to sell prepaid balance, separate from Stripe; see [Balance limit](../credit-lines/README.md).
-- **Pay Bill**: On when guests can pay their bill here with Mesita: the owner's switch is on and Mesita has not paused it. How a bill is paid is [Pay bill](../pay-bill/README.md).
-- **Vouchers**: On when guests can buy vouchers here now: at least one voucher switched on, Mesita has not paused them, and the Stripe Account takes cards; see [Vouchers](../vouchers/README.md).
+The admin console's tables keep the six columns of `PLACE_STATE_ROWS` (`@mesita/place-profile`).
 
 ## Special actions
 
@@ -59,10 +55,6 @@ The five staff writes, one button each, under "What Mesita runs on this place." 
 - **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Disable is confirmed, hides the place at once and deletes nothing.
 
 Fast and Deep Update also run by themselves every N clicks, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
-
-## Links Found
-
-One row per source, true when the place has it (`LinksFoundCard.tsx`): **Google, Instagram, Facebook** read the resolved flags (`google_found`, `instagram_found`, `facebook_found`); **Foursquare** is true once the place is linked to a venue by Foursquare's own search; **Uber Eats, OpenTable, Website, WhatsApp** are true when the link is stored. Stars and follower counts are not here.
 
 ## Google ID
 

@@ -17,7 +17,7 @@
 //                 docs/places/place-states.md): Owned · Stripe Account ·
 //                 Reservations · Commerce account · Pay Bill · Vouchers
 //                 (never "Mesita Credits": credits are the place's debt).
-//                 Drawn by PlaceStatesCard / place-states.ts.
+//                 Drawn by PlaceStateRows / place-states.ts.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
 //                 8. Vectors Enriched, each a bool (called or not).
 //                 Seed is Create-only and is not a step on this box.
@@ -43,7 +43,7 @@
 // `pulse` (a subprocess of Details) or `menu` (operator input, not an
 // Enricher step) is ignored on read, never folded.
 
-type StateBoolChip = "true" | "false" | "?" | "…";
+type StateBoolChip = "Yes" | "No" | "?" | "…";
 
 /** Chip for a binary State fact. Loading and unknown stay distinct. */
 export function stateBoolChip(
@@ -51,7 +51,8 @@ export function stateBoolChip(
 ): StateBoolChip {
   if (value === "loading") return "…";
   if (value === "unknown" || value == null) return "?";
-  return value ? "true" : "false";
+  // Yes and No since MESITA-7539 (they read true and false before).
+  return value ? "Yes" : "No";
 }
 
 /** Premier tier chip: Premier is a tier, not a yes/no — `places.boost_tier`

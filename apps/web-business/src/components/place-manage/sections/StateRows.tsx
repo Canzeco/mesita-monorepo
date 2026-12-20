@@ -13,9 +13,11 @@
 // and Disable are buttons in Special actions (MESITA-3159).
 //
 // What the business decides (Owned, Stripe, Reservations and
-// the payment states) is Place States, PlaceStatesCard.tsx (MESITA-3588).
+// the payment states) are the rows under these, PlaceStateRows.tsx.
 //
-// This file renders Profile States. `StateRow` is the shared row shape.
+// This file renders the profile's rows of the one States list (Pato,
+// 2026-12-20, MESITA-7539: "i don't want two different lists. only one
+// list"). `StateRow` is the shared row shape.
 //
 //   Building   places.state = building — the first build runs, guests
 //              can't see the place yet.
@@ -43,12 +45,10 @@
 // we did not author (HTTP, Stripe, Google) and in database column names
 // (docs/places/place-states.md).
 
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import type { AdminPlace } from "../actions";
 import { listedFromState } from "../place-header-state";
 import { day } from "@/lib/format";
 import { isEnrichedPlace } from "@/lib/place-enriched";
-import { SectionCard } from "@/components/ui/manage";
 import { premierTierChip, stateBoolChip } from "@/lib/state-vocabulary";
 // States box (Pato, 2026-08-25): bools. Chips never repeat the row name.
 //
@@ -62,7 +62,8 @@ import { premierTierChip, stateBoolChip } from "@/lib/state-vocabulary";
 //              can go stale after that write.
 
 
-export function StateCard({ place }: { place: AdminPlace }) {
+/** The profile's rows of the one States list (MESITA-7539): no card of their own. */
+export function ProfileStateRows({ place }: { place: AdminPlace }) {
   // The pipeline facts ride on the super-admin overview payload. An
   // absent key means an older payload, not a "no": misreporting a real
   // place is worse than admitting the read failed.
@@ -81,7 +82,7 @@ export function StateCard({ place }: { place: AdminPlace }) {
       ? "Couldn't read the place's state."
       : building
         ? "The first build is running; guests can't see the place yet."
-        : "Built and live — the first build ended.";
+        : "The first build ended.";
   const rebuilding = place.content_state === "generating";
   const rebuildingDetail = rebuilding
     ? "A Rebuild is running. Nothing is saved until it finishes."
@@ -94,9 +95,9 @@ export function StateCard({ place }: { place: AdminPlace }) {
     disabled === "unknown"
       ? "Couldn't read the place's state."
       : placeState === "active"
-        ? "Enabled — on every consumer surface, and in the discovery pool."
+        ? "Guests can see the place."
         : placeState
-          ? `${placeState} — no guest surface resolves this place; the RLS policy stops the read.`
+          ? `Guests cannot see the place (${placeState}).`
           : "No state on the row.";
 
   // ── Operating (MESITA-1239) — Google's word on the business itself.
@@ -151,11 +152,7 @@ export function StateCard({ place }: { place: AdminPlace }) {
         : "Not Premier. Guests make a place Premier from its ⋯ menu.";
 
   return (
-    <SectionCard
-      icon={<CheckCircleIcon size={20} />}
-      title="Profile States"
-    >
-      <div className="mt-5 flex flex-col">
+    <>
         <StateRow
           name="Building"
           on={building === true}
@@ -192,8 +189,7 @@ export function StateCard({ place }: { place: AdminPlace }) {
           chip={stateBoolChip(disabled)}
           detail={disabledDetail}
         />
-      </div>
-    </SectionCard>
+    </>
   );
 }
 
@@ -207,7 +203,7 @@ export function StateRow({
 }: {
   name: string;
   on: boolean;
-  /** `true`/`false`/`?`/`…` for bools, `0…n` for Requested, `0`/`1`/`2` for Promoted. */
+  /** `Yes`/`No`/`?`/`…` for bools, `0…n` for Requested, `0`/`1`/`2` for Promoted. */
   chip: string;
   detail: string;
   /** Control under the detail. Disabled is the operator write. */
