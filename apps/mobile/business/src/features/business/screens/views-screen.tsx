@@ -92,8 +92,7 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
               stats={[
                 { label: "Views", value: s.impressions === null ? "—" : count(s.impressions), note: t("monitor.note.views") },
                 { label: "Clicks", value: count(a.views), note: t("monitor.note.clicks") },
-                { label: "Guests who clicked", value: count(a.viewers), note: t("monitor.note.guestsWhoClicked") },
-                { label: "Shares", value: count(s.shares), note: t("monitor.note.shares") },
+                { label: "Likes", value: count(s.likes), note: t("monitor.note.likes") },
               ]}
             />
           ) : summary.isError ? (

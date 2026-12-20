@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.engagement"); } };
 
 // Engagement (Pato, 2026-12-19, MESITA-7474: "views & clicks & likes in the
-// same page", under one word): the four numbers on top, Views · Clicks ·
-// Likes · Shares, then one table that shows the clicks or, with `?list=likes`,
+// same page", under one word): the three numbers on top, Views · Clicks ·
+// Likes, then one table that shows the clicks or, with `?list=likes`,
 // the likes, picked by two pills over it. Likes was its own page (MESITA-7262);
 // its address redirects here. ?customer=<key> shows one guest's clicks, with no
 // numbers and no pills. The numbers are computed from the raw events on every
