@@ -8,8 +8,8 @@
 // Body: { place_id: uuid, manager_id: uuid }
 // Response: { ok: true }   400 a bad place_id or manager_id · 409 not_an_editor
 //   (not a live member of this place's team) · 403 owner_only, or staff_only for
-//   an owner: they hand over the whole organization, and the other person
-//   accepts (business-organization-handover, MESITA-7447) · 404 not_found
+//   an owner: they offer the place to another person, who accepts
+//   (business-organization-place-move, MESITA-7469) · 404 not_found
 //   (no access to the place) · 500 the transfer failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

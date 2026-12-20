@@ -1,6 +1,6 @@
-// The three emails an organization sends besides an invite (MESITA-7447):
-// to the owner when someone asks to join, to that person when they are let
-// in, and to a member the owner offers the organization to. Each one links to
+// The three emails an organization sends besides an invite (MESITA-7447,
+// MESITA-7469): to the owner when someone asks to join, to that person when
+// they are let in, and to a person the owner offers a place to. Each one links to
 // the console and decides nothing: there is no accept button in an email.
 //
 // The language follows the place's currency, like invite-email.ts. NEVER
@@ -30,7 +30,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} offers you ${v.name} on Mesita`,
-      body: (v) => `${v.who} wants you to own ${v.name} and every place in it. Nothing changes until you accept. The offer ends in 30 days.`,
+      body: (v) => `${v.who} wants to move ${v.name} to you. If you accept, it is yours and goes into your organization on Mesita Business. Nothing changes until you accept. The offer ends in 30 days.`,
       button: "See the offer",
     },
   },
@@ -47,7 +47,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} te ofrece ${v.name} en Mesita`,
-      body: (v) => `${v.who} quiere que seas dueño de ${v.name} y de todos sus lugares. Nada cambia hasta que aceptes. La oferta vence en 30 días.`,
+      body: (v) => `${v.who} quiere pasarte ${v.name}. Si aceptas, es tuyo y queda en tu organización en Mesita Business. Nada cambia hasta que aceptes. La oferta vence en 30 días.`,
       button: "Ver la oferta",
     },
   },
@@ -106,7 +106,7 @@ export function sendJoinAskEmail(admin: SupabaseClient, ask: { consumerId: strin
     const to = emails.get(owner.data.consumer_id);
     const who = emails.get(ask.consumerId);
     if (!to || !who) return;
-    // An owner who has not named their business yet is asked to on the way in.
+    // /organizations opens the owner's own.
     const path = held.data ? `/organizations/${held.data.organization_id}` : "/organizations";
     await send({ kind: "asked", lang: place.lang, to, vars: { who, name: place.name }, path, key: `join-asked-${request.data.id}` }, deps);
   });
@@ -126,17 +126,12 @@ export function sendJoinAcceptedEmail(
   });
 }
 
-/** To the member the owner offers the organization to. */
-export function sendHandoverEmail(
-  admin: SupabaseClient,
-  a: { organizationId: string; organization: string; from: string; toId: string; placeId: string | undefined },
-  deps: EmailDeps = {},
-): Promise<void> {
+/** To the person an owner offers a place to. /organizations opens their own
+ *  organization, where the offer waits. */
+export function sendMoveEmail(admin: SupabaseClient, a: { placeId: string; from: string; to: string }, deps: EmailDeps = {}): Promise<void> {
   return quietly("offered", async () => {
-    const [emails, place] = await Promise.all([memberEmails(admin, [a.toId]), placeFacts(admin, a.placeId)]);
-    const to = emails.get(a.toId);
-    if (!to) return;
-    const key = `handover-${a.organizationId}-${a.toId}-${new Date().toISOString().slice(0, 10)}`;
-    await send({ kind: "offered", lang: place.lang, to, vars: { who: a.from, name: a.organization }, path: `/organizations/${a.organizationId}`, key }, deps);
+    const place = await placeFacts(admin, a.placeId);
+    const key = `move-${a.placeId}-${a.to}-${new Date().toISOString().slice(0, 10)}`;
+    await send({ kind: "offered", lang: place.lang, to: a.to, vars: { who: a.from, name: place.name }, path: "/organizations", key }, deps);
   });
 }

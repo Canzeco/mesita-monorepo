@@ -18,12 +18,13 @@
 //   onboarding.ever_approved_line (MESITA-5865): the place ever held a credit
 //          line approved in the payments mode, ended or not; null when the
 //          read failed. The Business menu's Onboard gate, from the first frame.
-//   organizations (MESITA-7443): the ones the caller owns, and the ones that
-//          hold a place they can open; each place's organization_id is null in
-//          none. null when the read failed: the console then asks nothing.
+//   organizations (MESITA-7443, MESITA-7469): the caller's own, made on this
+//          call if they had none, and the ones that hold a place they can
+//          open. null when the read failed.
+//          `offered`, on their own: someone offered them a place.
 //   join (MESITA-7447): { status: waiting | declined | expired, organization,
 //          asked_at } when they asked its owner to join; its state is then
-//          pending or rejected. `offered`: that organization was offered to them.
+//          pending or rejected.
 //   flags: every feature flag's state (MESITA-5537), read on each call. The
 //          Business app shows unfinished work only where its flag is true;
 //          it never decides one itself.
@@ -55,7 +56,7 @@ serveJson("business-identity-get", async (req) => {
   const listed = await listBusinessPlaces(admin, user, consumer.consumerId);
   if (listed instanceof Response) return listed;
   const { places, inviteError } = listed;
-  const held = await listOrganizations(admin, user.id, places.filter((p) => p.state === "owner").map((p) => p.place_id)).catch((err) => {
+  const held = await listOrganizations(admin, user.id, places.filter((p) => p.state === "owner").map((p) => p.place_id), user.emailLower).catch((err) => {
     console.error("[business-identity-get] organizations:", err instanceof Error ? err.message : err);
     return null;
   });
