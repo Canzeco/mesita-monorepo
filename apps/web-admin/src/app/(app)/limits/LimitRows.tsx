@@ -1,10 +1,10 @@
 "use client";
 
-// One row per limit: its name, its number and its switch. Etcetera's Limits
+// One row per limit: its name, its number and its switch. The Limits page
 // and Reservations' Limits are this table.
 
 import { Chip, NumberCell, Switch } from "@/components/admin-ui";
-import { windowLabel } from "./security-format";
+import { windowLabel } from "./limits-format";
 
 export type LimitRow = {
   key: string;

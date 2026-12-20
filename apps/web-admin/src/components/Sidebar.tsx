@@ -14,6 +14,7 @@ import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
 import { SALES_PARENT } from "@/app/(app)/sales/nav";
 import { TRENDS_PARENT } from "@/app/(app)/trends/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
+import { LIMITS_PARENT } from "@/app/(app)/limits/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { COMMERCES_PARENT } from "@/app/(app)/commerces/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
@@ -80,6 +81,7 @@ export const SETTINGS_NAV: NavItem[] = [
   FILTERS_PARENT,
   RESERVATIONS_PARENT,
   PAYMENTS_PARENT,
+  LIMITS_PARENT,
   SECURITY_PARENT,
 ];
 

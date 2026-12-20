@@ -1,4 +1,4 @@
-// Limits under a page's one Save (MESITA-7452). Etcetera lists most of them
+// Limits under a page's one Save (MESITA-7452). /limits lists most of them
 // and Reservations the two that are its own; both edit through this. A number
 // or a switch waits for Save, each row goes out against the version the page
 // read, and a refused row stops the run: the rows before it are saved and

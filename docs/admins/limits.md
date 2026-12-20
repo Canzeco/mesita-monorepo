@@ -1,6 +1,6 @@
 # Limits
 
-Every rate limit the server enforces lives in one table, `app_limits`, and is set on Settings › Etcetera (`/security`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
+Every rate limit the server enforces lives in one table, `app_limits`, and is set on Settings › Limits (`/limits`). A limit counts how often one subject (a guest, a phone number, a place, a caller) does one thing inside a rolling window, and refuses past its number. This page explains how a limit is counted, lists every limit and what a refused caller sees, and describes the console page.
 
 ## How a limit works
 
@@ -21,13 +21,13 @@ Two calls racing for the last slot let exactly one through. A limit that is off,
 
 ## Every limit
 
-The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on Settings › Etcetera, not here.
+The list is `LIMITS` in `_shared/core/limits.ts`. Live numbers are on Settings › Limits, not here.
 
 - **Voucher purchases per guest** (`voucher_buys_per_guest_day`, 24 hours, by account). `consumer-voucher-buy` takes one slot per purchase (by its request id) before Stripe is asked and gives it back when the tap opened no purchase. Refused: 429 `daily_limit` with `retry_at`; the phone says "You've reached the purchase limit for now. You can buy again at {time}." ("Try again later." with no time), in the guest's language. A take that cannot be asked refuses the buy.
 - **Pay Bill checkouts per guest** (`pay_bill_checkouts_per_guest_hour`, 1 hour, by guest). Taken inside `pay_bill_open` (`service-bill-open`: the waiter's scan or Send again) just before a new bill row; re-opening a running bill takes none, and a failed open gives its slot back. Refused: 429 `checkout_limit`; the waiter reads "This guest can't start another checkout right now. Try again later.", and for 2 minutes the guest's QR screen says they reached the hourly limit (read from the hits by `consumer-pay-code-get`). A per-place hourly cap stays in SQL.
 - **Sign-in code requests per phone number** (`sign_in_codes_per_phone_hour`, 1 hour, by a keyed hash of the number). Every SMS code, sign-in and phone change, taken in the Auth SMS hook before Twilio is asked. Refused: no SMS, and "Too many codes for this number. Try again in N minutes." A take that cannot be asked sends the code anyway, so a broken counter never locks every guest out.
 - **Sign-in code texts for everyone together** (`sign_in_codes_per_day`, 24 hours, one count for every number, a keyed hash of the constant "all"). Caps SMS pumping across many numbers. Taken after the number's own slot (`deliverSignInCode`, `_shared/consumers/sign-in-code.ts`).
-- **Partner-code checks per session** (`partner_code_checks_per_session`, 24 hours, by account). `consumer-partner-code-check`, `business-partner-code-check` and `consumer-partner-code-create` each take one before saying whether a code exists. Refused: 429 `limit` with `retry_at`, "Too many codes tried. Try again later". Not listed on the page while its feature is off (`OFF_FEATURE_LIMITS` in `security/actions.ts`, MESITA-7318): the door answers 404 before the limit is taken.
+- **Partner-code checks per session** (`partner_code_checks_per_session`, 24 hours, by account). `consumer-partner-code-check`, `business-partner-code-check` and `consumer-partner-code-create` each take one before saying whether a code exists. Refused: 429 `limit` with `retry_at`, "Too many codes tried. Try again later". Not listed on the page while its feature is off (`OFF_FEATURE_LIMITS` in `limits/actions.ts`, MESITA-7318): the door answers 404 before the limit is taken.
 - **Balance limit requests per place** (`credit_requests_per_place_month`, 30 days, by place, live and test mode counted together). `business-credit-line-request` takes it before the row is stored and gives it back when nothing was stored. Refused: `request_limit` with `retry_at`; the console says "Your place has reached its number of balance limit requests. You can ask again on {day}."
 - **Google search suggestions per caller** (`google_suggests_per_caller_hour`, 1 hour). `consumer-places-suggest` takes one before asking Google.
 - **Google place-name lookups per caller** (`reverse_geocodes_per_caller_hour`, 1 hour). `consumer-geocode-reverse` takes one before asking Google.
@@ -52,7 +52,7 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 ## The page
 
-**Settings › Etcetera** is at `/security` (the route and `admin-security-list` keep the old name). It is the last Settings row and holds what has no page of its own (Pato, 2026-12-18, MESITA-7371); the page read Limits until then. Since MESITA-7374 it also holds the read-only **Features** card (every feature flag; see [Money and Notifications](money-and-notifications.md)), moved from Pricing. Its own card:
+**Settings › Limits** is at `/limits`, the row above Etcetera. It is its own page since 2026-12-20 (Pato, MESITA-7532: "limits must be own page"); before, it was a card on Etcetera (`/security`), which now holds only the read-only feature flags ([Money and Notifications](money-and-notifications.md)). It has one card:
 
 - **Limits**: one row per limit with its name, window, number (1 to its ceiling) and on/off switch, saved by the page's one Save, row by row: a refused row is named, the rows before it are saved. A limit with no row reads "Not set up". The two reservation limits are on Settings › Reservations instead, the same table (`LimitRows.tsx`, `use-limits.ts`; MESITA-7452).
 

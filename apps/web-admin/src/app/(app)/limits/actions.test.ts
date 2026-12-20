@@ -1,4 +1,4 @@
-// Live config save (MESITA-5756): a limit's number saved from Security ›
+// Live config save (MESITA-5756): a limit's number saved from Settings ›
 // Limits must be the number the next read answers, and a save from a stale
 // page must write nothing. `server` below stands in for admin-limits-list and
 // admin-limit-set (MESITA-5736): it changes a row only when the sent
@@ -52,7 +52,7 @@ beforeEach(() => {
   mockInvoke.mockReset();
 });
 
-describe("Settings › Etcetera saves", () => {
+describe("Settings › Limits saves", () => {
   it("sends the key, the number and the stamp the page read, and the next read answers the new number", async () => {
     const state = server();
     const read = await listLimits();

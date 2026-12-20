@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Faq } from "@/components/admin-ui";
 import { CREATION_PARENT } from "../enricher-config/nav";
-import { SECURITY_PARENT } from "../security/nav";
+import { LIMITS_PARENT } from "../limits/nav";
 
 const LINK = "font-semibold underline underline-offset-2";
 
@@ -61,7 +61,7 @@ export const MEMO_FAQS: readonly Faq[] = [
     a: (
       <p>
         On{" "}
-        <Link href={SECURITY_PARENT.href} className={LINK}>
+        <Link href={LIMITS_PARENT.href} className={LINK}>
           Limits
         </Link>
         : one daily limit per guest, one per visitor of mesita.ai, and one for all visitors together.

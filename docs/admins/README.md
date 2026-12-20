@@ -29,7 +29,8 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Discovery (`/filters-config`): the feed table, the Map, the search bars and Social. [Settings](configurations.md)
 - Reservations (`/reservations-config`): the reservation voice agents and their calls. [Settings](configurations.md)
 - Pricing (`/payments`): every price on the platform and the money rules. [Settings](configurations.md), [Money and Notifications](money-and-notifications.md)
-- Etcetera (`/security`): the last row, for settings with no page of their own. Today: every rate limit and the feature flags (read-only). [Limits](limits.md)
+- Limits (`/limits`): every rate limit, its number and its switch. [Limits](limits.md)
+- Etcetera (`/security`): the last row, for settings with no page of their own. Today: the feature flags (read-only). [Money and Notifications](money-and-notifications.md)
 
 **Translation**
 

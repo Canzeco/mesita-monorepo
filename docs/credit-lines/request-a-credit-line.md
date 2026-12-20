@@ -38,7 +38,7 @@ The body names the place, a `request_id`, the size and the `terms_version` shown
 
 ## How many requests
 
-At most a monthly number per place, set in Admin › Etcetera (`credit_requests_per_place_month`), over a rolling 30 days. Past it the door answers `request_limit` with `retry_at`. Only a stored request spends a slot: when nothing is stored the slot goes back.
+At most a monthly number per place, set in Admin › Limits (`credit_requests_per_place_month`), over a rolling 30 days. Past it the door answers `request_limit` with `retry_at`. Only a stored request spends a slot: when nothing is stored the slot goes back.
 
 ## States
 
