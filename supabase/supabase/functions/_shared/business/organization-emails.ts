@@ -1,18 +1,22 @@
-// The three emails an organization sends besides an invite (MESITA-7447,
-// MESITA-7469): to the owner when someone asks to join, to that person when
-// they are let in, and to a person the owner offers a place to. Each one links to
-// the console and decides nothing: there is no accept button in an email.
+// The emails an organization sends besides an invite (MESITA-7447,
+// MESITA-7469, MESITA-7477): to the owner when someone asks to join, to that
+// person when they are let in, and around a move: to the person a place is
+// offered to, to the owner in whose name the offer was made, to the old owner
+// when it is accepted or declined, and to each person whose seat ended. Each
+// one links to the console and decides nothing: no email has an accept button.
 //
-// The language follows the place's currency, like invite-email.ts. NEVER
-// throws: the change is already written, and the console shows it too.
+// The language is the recipient's saved one when they have an account with
+// one, else the place's currency, like invite-email.ts. NEVER throws: the
+// change is already written, and the console shows it too.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type EmailDeps, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../admin/credit-line-notify.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { memberEmails } from "./member-emails.ts";
+import { readGuestLocales } from "../consumers/consumer-doc.ts";
 
-type Kind = "asked" | "accepted" | "offered";
+type Kind = "asked" | "accepted" | "offered" | "offer_made" | "move_accepted" | "move_declined" | "seat_ended";
 type Vars = { who: string; name: string };
 type Text = { subject: (v: Vars) => string; body: (v: Vars) => string; button: string };
 
@@ -30,8 +34,28 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} offers you ${v.name} on Mesita`,
-      body: (v) => `${v.who} wants to move ${v.name} to you. If you accept, it is yours and goes into your organization on Mesita Business. Nothing changes until you accept. The offer ends in 30 days.`,
+      body: (v) => `${v.who} wants to move ${v.name} to you. If you accept, it is yours and goes into your organization on Mesita Business. You can accept from 24 hours after this email, and nothing changes until you do. The offer ends in 30 days.`,
       button: "See the offer",
+    },
+    offer_made: {
+      subject: (v) => `You offered ${v.name} to ${v.who}`,
+      body: (v) => `${v.name} was offered to ${v.who} from your account on Mesita Business. They can accept from 24 hours after this email; then the place is theirs and you and your team lose access. If this was not you, or you changed your mind, cancel the offer now.`,
+      button: "See or cancel the offer",
+    },
+    move_accepted: {
+      subject: (v) => `${v.who} accepted ${v.name}`,
+      body: (v) => `${v.who} accepted ${v.name}. It is theirs now, and you and your team no longer have access to it on Mesita Business. This cannot be undone.`,
+      button: "Open Mesita Business",
+    },
+    move_declined: {
+      subject: (v) => `${v.who} declined ${v.name}`,
+      body: (v) => `${v.who} declined ${v.name}. It stays yours and nothing changed.`,
+      button: "Open Mesita Business",
+    },
+    seat_ended: {
+      subject: (v) => `Your access to ${v.name} ended`,
+      body: (v) => `${v.name} moved to another owner on Mesita Business, so your access to it ended. Your access to other places did not change.`,
+      button: "Open Mesita Business",
     },
   },
   "es-MX": {
@@ -47,8 +71,28 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} te ofrece ${v.name} en Mesita`,
-      body: (v) => `${v.who} quiere pasarte ${v.name}. Si aceptas, es tuyo y queda en tu organización en Mesita Business. Nada cambia hasta que aceptes. La oferta vence en 30 días.`,
+      body: (v) => `${v.who} quiere pasarte ${v.name}. Si aceptas, es tuyo y queda en tu organización en Mesita Business. Puedes aceptar 24 horas después de este correo, y nada cambia hasta que lo hagas. La oferta vence en 30 días.`,
       button: "Ver la oferta",
+    },
+    offer_made: {
+      subject: (v) => `Ofreciste ${v.name} a ${v.who}`,
+      body: (v) => `Desde tu cuenta de Mesita Business se ofreció ${v.name} a ${v.who}. Puede aceptar 24 horas después de este correo; entonces el lugar es suyo y tú y tu equipo pierden el acceso. Si no fuiste tú, o cambiaste de opinión, cancela la oferta ahora.`,
+      button: "Ver o cancelar la oferta",
+    },
+    move_accepted: {
+      subject: (v) => `${v.who} aceptó ${v.name}`,
+      body: (v) => `${v.who} aceptó ${v.name}. Ahora es suyo, y tú y tu equipo ya no tienen acceso a él en Mesita Business. Esto no se puede deshacer.`,
+      button: "Abrir Mesita Business",
+    },
+    move_declined: {
+      subject: (v) => `${v.who} rechazó ${v.name}`,
+      body: (v) => `${v.who} rechazó ${v.name}. Sigue siendo tuyo y nada cambió.`,
+      button: "Abrir Mesita Business",
+    },
+    seat_ended: {
+      subject: (v) => `Tu acceso a ${v.name} terminó`,
+      body: (v) => `${v.name} pasó a otro dueño en Mesita Business, así que tu acceso a él terminó. Tu acceso a otros lugares no cambió.`,
+      button: "Abrir Mesita Business",
     },
   },
 };
@@ -64,7 +108,8 @@ async function placeFacts(admin: SupabaseClient, placeId: string | undefined): P
   return { name: data?.name ?? "Mesita", lang: emailLanguage(data?.currency ?? "USD") };
 }
 
-async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars; path: string; key: string }, deps: EmailDeps): Promise<void> {
+/** True: the provider took it. */
+async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars; path: string; key: string }, deps: EmailDeps): Promise<boolean> {
   const t = TEXTS[a.lang][a.kind];
   const link = `${BUSINESS_CONSOLE_ORIGIN}${a.path}`;
   const body = t.body(a.vars);
@@ -79,6 +124,16 @@ async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars
   const r = await sendEmail({ to: a.to, subject: t.subject(a.vars), text: `${body}\n\n${t.button}: ${link}`, html, idempotencyKey: a.key }, deps);
   if (r.status === "failed") console.error(`[organization-emails] ${a.key}: ${r.error}`);
   if (r.status === "skipped") console.warn(`[organization-emails] ${a.key} skipped: ${r.reason}`);
+  return r.status === "sent";
+}
+
+/** A person's saved language; null when they have none on file. */
+async function savedLanguages(admin: SupabaseClient, ids: string[]): Promise<Map<string, EmailLanguage>> {
+  const read = await readGuestLocales(admin, ids);
+  if (!read.ok) throw new Error(`consumers: ${read.error}`);
+  const out = new Map<string, EmailLanguage>();
+  for (const [id, locale] of read.locales) out.set(id, locale.toLowerCase().startsWith("es") ? "es-MX" : "en");
+  return out;
 }
 
 async function quietly(what: string, run: () => Promise<void>): Promise<void> {
@@ -126,12 +181,82 @@ export function sendJoinAcceptedEmail(
   });
 }
 
-/** To the person an owner offers a place to. /organizations opens their own
- *  organization, where the offer waits. */
-export function sendMoveEmail(admin: SupabaseClient, a: { placeId: string; from: string; to: string }, deps: EmailDeps = {}): Promise<void> {
-  return quietly("offered", async () => {
-    const place = await placeFacts(admin, a.placeId);
-    const key = `move-${a.placeId}-${a.to}-${new Date().toISOString().slice(0, 10)}`;
-    await send({ kind: "offered", lang: place.lang, to: a.to, vars: { who: a.from, name: place.name }, path: "/organizations", key }, deps);
-  });
+/** Where a move's email failure is found again: no address in the log. */
+type MoveLog = { requestId: string; placeId: string; action: string };
+
+/** Each of a move's emails on its own: one that fails is logged with the
+ *  request, the place, the action and who it was for, and stops no other. */
+async function each(log: MoveLog, sends: { recipient: string; run: () => Promise<boolean> }[]): Promise<boolean[]> {
+  return await Promise.all(sends.map(async (s) => {
+    try {
+      const sent = await s.run();
+      if (!sent) console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: "not sent" }));
+      return sent;
+    } catch (err) {
+      console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: err instanceof Error ? err.message : String(err) }));
+      return false;
+    }
+  }));
+}
+
+/** An offer: to the person it is for (/organizations opens their own
+ *  organization, where the offer waits) and to the owner in whose name it was
+ *  made, where Cancel is. Answers whether the first one went. */
+export async function sendMoveOfferEmails(
+  admin: SupabaseClient,
+  a: { placeId: string; ownerId: string; ownerEmail: string | null; to: string; requestId: string },
+  deps: EmailDeps = {},
+): Promise<boolean> {
+  const day = new Date().toISOString().slice(0, 10);
+  let place: { name: string; lang: EmailLanguage } = { name: "Mesita", lang: "en" };
+  let saved = new Map<string, EmailLanguage>();
+  try {
+    [place, saved] = await Promise.all([placeFacts(admin, a.placeId), savedLanguages(admin, [a.ownerId])]);
+  } catch (err) {
+    console.error("[organization-emails]", JSON.stringify({ request_id: a.requestId, place_id: a.placeId, action: "offer", error: err instanceof Error ? err.message : String(err) }));
+  }
+  const [sent] = await each({ requestId: a.requestId, placeId: a.placeId, action: "offer" }, [
+    {
+      recipient: "offered",
+      run: () => send({ kind: "offered", lang: place.lang, to: a.to, vars: { who: a.ownerEmail ?? "The owner", name: place.name }, path: "/organizations", key: `move-${a.placeId}-${a.to}-${day}` }, deps),
+    },
+    {
+      recipient: a.ownerId,
+      run: () => a.ownerEmail
+        ? send({ kind: "offer_made", lang: saved.get(a.ownerId) ?? place.lang, to: a.ownerEmail, vars: { who: a.to, name: place.name }, path: "/organizations", key: `move-made-${a.placeId}-${a.to}-${day}` }, deps)
+        : Promise.resolve(false),
+    },
+  ]);
+  return sent;
+}
+
+/** An answer: to the owner the place left (accept) or stays with (decline),
+ *  and on accept to each person whose seat there ended. */
+export async function sendMoveAnswerEmails(
+  admin: SupabaseClient,
+  a: { placeId: string; action: "accept" | "decline"; from: string | null; by: string | null; ended: string[]; requestId: string },
+  deps: EmailDeps = {},
+): Promise<void> {
+  const log = { requestId: a.requestId, placeId: a.placeId, action: a.action };
+  const ids = [...new Set([...(a.from ? [a.from] : []), ...a.ended])];
+  if (ids.length === 0) return;
+  try {
+    const [place, emails, saved] = await Promise.all([placeFacts(admin, a.placeId), memberEmails(admin, ids), savedLanguages(admin, ids)]);
+    const day = new Date().toISOString().slice(0, 10);
+    const one = (id: string, kind: Kind, key: string) => ({
+      recipient: id,
+      run: () => {
+        const to = emails.get(id);
+        return to
+          ? send({ kind, lang: saved.get(id) ?? place.lang, to, vars: { who: a.by ?? "They", name: place.name }, path: "/organizations", key }, deps)
+          : Promise.resolve(false);
+      },
+    });
+    await each(log, [
+      ...(a.from ? [one(a.from, a.action === "accept" ? "move_accepted" : "move_declined", `move-${a.action}-${a.placeId}-${a.from}-${day}`)] : []),
+      ...a.ended.filter((id) => id !== a.from).map((id) => one(id, "seat_ended", `move-seat-${a.placeId}-${id}-${day}`)),
+    ]);
+  } catch (err) {
+    console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, error: err instanceof Error ? err.message : String(err) }));
+  }
 }
