@@ -215,11 +215,11 @@ export function BusinessShell({
   const organization =
     organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
 
-  // The switcher's second line: the organization, unless it only repeats the
-  // place's own name; else your role when you are not the owner.
+  // The switcher's second line: the organization, always (MESITA-7476), even
+  // when it repeats the place's name; else your role when you are not the owner.
   const card: Switcher = {
     ...switcher,
-    organization: organization && organization.name !== switcher.name ? organization.name : null,
+    organization: organization?.name ?? null,
     role: mine?.role === "owner" ? null : switcher.role,
   };
   // The switcher's list: every place you run, under its organization, which

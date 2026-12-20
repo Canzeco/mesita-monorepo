@@ -18,9 +18,11 @@ function Photo({ src }: { src: string | null }) {
   );
 }
 
-const ROW = "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors";
+// A box, lighter than the black rail and edged (Pato, 2026-12-19,
+// MESITA-7476: "in a box to differentiate from black background").
+const ROW = "bg-muted flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ring-white/10 transition-colors ring-inset";
 
-/** The place switcher (Pato, 2026-12-19, MESITA-7465: a plain row, no card):
+/** The place switcher (a box since MESITA-7476; a plain row in MESITA-7465):
  *  the open place by a 28px photo, its name, its organization under it and a
  *  caret. It opens a list of every place you run, grouped by organization,
  *  then Add a place and Organization, the open place's (Pato, 2026-12-19,
@@ -46,7 +48,7 @@ export function PlaceSwitcher({
   const { open, box, toggle, close } = usePopover(pathname);
   if (!s.hasPlace) {
     return (
-      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "bg-muted" : "hover:bg-muted/60")}>
+      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "ring-white/25" : "hover:ring-white/25")}>
         <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
           <PlusIcon size={14} weight="bold" aria-hidden />
         </span>
@@ -62,7 +64,7 @@ export function PlaceSwitcher({
         onClick={toggle}
         aria-expanded={open}
         aria-label={word("profile.label.switchPlace2", { name: s.name })}
-        className={cn(ROW, open || s.active ? "bg-muted" : "hover:bg-muted/60")}
+        className={cn(ROW, open || s.active ? "ring-white/25" : "hover:ring-white/25")}
       >
         <Photo src={s.photo} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
