@@ -3,10 +3,13 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentity } from "@/lib/api/identity";
 import { safeNextPath } from "@/lib/safe-next";
 import { flagOn } from "@/lib/identity";
-import { PLACES, placeHomeHref } from "@/lib/routes";
+import { NAME_ORGANIZATION, PLACES, placeHomeHref } from "@/lib/routes";
 
 // Where every sign-in lands (MESITA-3103). business-identity-get creates
 // the owner's account on a first Google sign-in, then we route:
+//   an organization of yours never named → /welcome first, which asks its
+//   name (MESITA-7552, Pato: "when onboarding, user creating account, ask
+//   name of org") and comes back here with `next`;
 //   a deep link (`next`: the proxy's, or the one auth/callback took from the
 //   mb_next cookie and cleared, MESITA-6035) → there;
 //   one place they run → its first page (placeHomeHref);
@@ -39,6 +42,8 @@ export default async function PostSigninPage({
   // A session that is not a Google account (a phone sign-in) is refused by
   // every Business door (MESITA-3105): end it and say why.
   if (!identity.ok && identity.code === "google_only") redirect("/auth/signout?error=google_only");
+  const own = identity.ok ? identity.data.organizations?.find((o) => o.owner) : undefined;
+  if (own?.named === false) redirect(`${NAME_ORGANIZATION}${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   if (next) redirect(next);
   if (!identity.ok) redirect(PLACES);
   const owned = identity.data.places.filter((p) => p.state === "owner");

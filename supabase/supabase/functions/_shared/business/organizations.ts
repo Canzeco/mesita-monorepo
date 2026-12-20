@@ -24,8 +24,10 @@ export type OrganizationRow = {
   owner_id: string;
   /** Its logo's address; null draws the initials (MESITA-7537). */
   logo: string | null;
+  /** When its name was last saved; null while it has the name it was made with (MESITA-7552). */
+  named_at: string | null;
 };
-const ORGANIZATION_COLUMNS = "id, name, owner_id, logo";
+const ORGANIZATION_COLUMNS = "id, name, owner_id, logo, named_at";
 type PlaceCard = { place_id: string; name: string | null; photo: string | null };
 type Seat = { consumer_id: string; place_id: string; role: SeatRole };
 type Person = { consumer_id: string; name: string | null; email: string | null };
@@ -286,6 +288,8 @@ export async function listOrganizations(admin: SupabaseClient, userId: string, p
       owner: o.owner_id === userId,
       /** MESITA-7469: someone offered the caller a place; their own organization's page shows it. */
       offered: o.owner_id === userId && offers.length > 0,
+      /** MESITA-7552: false on your own until you save its name; Mesita Business asks for it at sign-up. */
+      named: o.named_at !== null,
     })),
     byPlace,
   };

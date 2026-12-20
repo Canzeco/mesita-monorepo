@@ -81,7 +81,8 @@
     "state": "Estado",
     "person": "Persona",
     "role": "Rol",
-    "nameHead": "Nombre"
+    "nameHead": "Nombre",
+    "continue": "Continue"
   },
   "yours": "Tu organización",
   "whereYouWork": "Dónde trabajas",
@@ -90,5 +91,8 @@
   "teamNews": "Alguien pide unirse",
   "people_one": "{{count}} persona",
   "people_other": "{{count}} personas",
-  "inviteSub": "Todos aquí trabajan en todos los lugares de {{name}}."
+  "inviteSub": "Todos aquí trabajan en todos los lugares de {{name}}.",
+  "nameTitle": "Ponle nombre a tu organización",
+  "nameLine": "Tus lugares y tu equipo viven en ella. Solo tu equipo ve este nombre.",
+  "nameLater": "Puedes cambiarlo después en la página de tu organización."
 }

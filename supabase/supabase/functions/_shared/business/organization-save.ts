@@ -23,7 +23,7 @@ export async function ownedOrganization(admin: SupabaseClient, user: AuthedUser,
   return organization;
 }
 
-export async function writeOrganization(admin: SupabaseClient, id: string, patch: { name?: string; logo?: string | null }) {
+export async function writeOrganization(admin: SupabaseClient, id: string, patch: { name?: string; named_at?: string; logo?: string | null }) {
   return await admin.from("organizations").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
 }
 
@@ -39,7 +39,8 @@ export async function saveOrganization(
   }
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!clearsLogo && (!name || name.length > 80)) return json({ ok: false, code: "bad_name", error: "The name needs 1 to 80 characters" }, 400);
-  const patch = clearsLogo ? { logo: null } : { name };
+  // Saving a name marks it named, even an unchanged one: the sign-up step asked and was answered (MESITA-7552).
+  const patch = clearsLogo ? { logo: null } : { name, named_at: new Date().toISOString() };
   let before: string | null = null;
   try {
     const organization = await ownedOrganization(admin, user, id);

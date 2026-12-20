@@ -21,6 +21,7 @@ A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `
 3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands in the invite's role, editor or viewer), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
 4. Then it routes, first match wins:
    - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`;
+   - their own organization never named → `/welcome` (`src/app/welcome/page.tsx`), with the deep link riding as `next` (MESITA-7552, Pato, 2026-12-20: "when onboarding, user creating account, ask name of org"). On the sign-in page's two panels it asks **Name your organization**, "Your places and your team live in it. Only your team sees this name.", one field holding the name it was made with, and **Continue**, then "You can change it later on your organization's page." Continue saves the name, even unchanged, through `business-organization-set` and comes back here; it is asked once;
    - a parked deep link → there;
    - the identity read failed → `/places`;
    - exactly one place they run (any seat) → that place's first page, Bids while the `bids` flag is on, else Customers (`placeHomeHref`);

@@ -1,13 +1,14 @@
 # Onboarding
 
-Onboarding is the owner's path from the sign-in page to a guest buying credit at their place. It has ten stops. One of them can wait on a person at Mesita (a claim checked by hand) and one waits on Stripe. Every screen on the way names its next action, and every waiting state says what Mesita does meanwhile. This file is the map; the stops are told in [Sign-in](sign-in.md), [Finding and adding a place](finding-and-adding-a-place.md), [Onboarding: the claim](onboarding-claim.md) and [Onboarding: Commerce](onboarding-payments.md).
+Onboarding is the owner's path from the sign-in page to a guest buying credit at their place. It has eleven stops. One of them can wait on a person at Mesita (a claim checked by hand) and one waits on Stripe. Every screen on the way names its next action, and every waiting state says what Mesita does meanwhile. This file is the map; the stops are told in [Sign-in](sign-in.md), [Finding and adding a place](finding-and-adding-a-place.md), [Onboarding: the claim](onboarding-claim.md) and [Onboarding: Commerce](onboarding-payments.md).
 
-## The ten stops
+## The eleven stops
 
 | # | Stop | Where | Waits on |
 |---|---|---|---|
 | 1 | Sign in with Google | `/` | the owner |
 | 2 | Routed by who you are | `/auth/post-signin` | nothing |
+| 2b | Name your organization, once (MESITA-7552) | `/welcome` | the owner |
 | 3 | Find your place | `/places` | the owner |
 | 4 | Add it, if Mesita lacks it | dialog over `/places` | the owner |
 | 5 | Prove it's yours | claim dialog or `/claim/<id>` | the owner, or Mesita by hand |
