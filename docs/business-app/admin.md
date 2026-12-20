@@ -8,12 +8,14 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-Five sub-pages, a row of pills like Activity's and Commerce's, a select on narrow screens (`AdminTabs.tsx`, MESITA-7260). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Scores.
+Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills like Activity's and Commerce's, a select on narrow screens (`AdminTabs.tsx`, MESITA-7260). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Ranking.
 
 | Pill | Address | Cards |
 |---|---|---|
-| **Scores** | `/admin/scores` | Scores, Rush table |
-| **Status** | `/admin/status` | Profile States, Place States, Special actions |
+| **Ranking** | `/admin/scores` | Scores |
+| **Rush** | `/admin/rush` | Rush table |
+| **States** | `/admin/status` | Profile States, Place States (reads only) |
+| **Actions** | `/admin/actions` | Special actions (the staff writes) |
 | **Sources** | `/admin/sources` | Links Found, Google ID, Foursquare |
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
 | **Data** | `/admin/data` | Vectors, Metadata |

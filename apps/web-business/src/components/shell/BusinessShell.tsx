@@ -215,11 +215,11 @@ export function BusinessShell({
   const organization =
     organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
 
-  // The switcher's second line: the organization, unless it only repeats the
-  // place's own name; else your role when you are not the owner.
+  // The switcher's second line: the organization, always (MESITA-7476), even
+  // when it repeats the place's name; else your role when you are not the owner.
   const card: Switcher = {
     ...switcher,
-    organization: organization && organization.name !== switcher.name ? organization.name : null,
+    organization: organization?.name ?? null,
     role: mine?.role === "owner" ? null : switcher.role,
   };
   // The switcher's list: every place you run, under its organization, which
@@ -311,17 +311,14 @@ export function BusinessShell({
           {/* Over the rows and outside their scroller, so its list is never
               clipped. */}
           <div role="group" aria-label={t("common.label.place")} className="shrink-0">
-            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} />
+            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
           </div>
           {/* Only the rows scroll, so a short window still reaches every row
-              and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
+              (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
           <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
             {placeId || isSuperAdmin ? rows.map((r) => <RailRow key={r.key} row={r} />) : <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>}
-          </div>
-          <div className="shrink-0">
-            <RailRow row={account} />
           </div>
         </nav>
       </aside>

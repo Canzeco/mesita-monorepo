@@ -105,7 +105,10 @@ export function commerceLanding(onboarded: boolean, fromStripe: boolean): Commer
 
 /** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
  *  subpages… like in activity"). `/admin` alone is the first one. */
-export const ADMIN_VIEWS = ["scores", "status", "sources", "team", "data"] as const;
+// One topic a sub-page (Pato, 2026-12-19, MESITA-7476: "better division of
+// subpages"): the ranking, the Rush table, the states (reads), the staff
+// actions (writes), the sources, the team, the raw data.
+export const ADMIN_VIEWS = ["scores", "rush", "status", "actions", "sources", "team", "data"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 export function adminHref(placeId: string, view: AdminView): string {
