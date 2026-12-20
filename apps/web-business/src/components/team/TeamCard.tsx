@@ -156,7 +156,6 @@ export function TeamCard({
   const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
-  const [heir, setHeir] = useState<TeamMember | null>(null);
 
   const load = useCallback(async () => {
     const r = await attempt(api.load());
@@ -255,9 +254,6 @@ export function TeamCard({
   const manage = team?.role === "owner" || team?.role === "superadmin";
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
-  // Staff give an organization away at once, except their own: that one is
-  // offered like any owner's.
-  const atOnce = staff && !owner?.me;
   const others = team?.members.filter((m) => m.role !== "owner") ?? [];
   const you =
     team?.role === "superadmin" ? "general.teamYouStaff"

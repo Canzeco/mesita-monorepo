@@ -1,18 +1,22 @@
-import { PageHeader } from "@/components/shell/Page";
-import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
+import { redirect } from "next/navigation";
+import { LoadFailed, PageHeader } from "@/components/shell/Page";
+import { getServerT } from "@/i18n/server";
+import { getOrganization } from "@/lib/api/organization";
+import { ORGANIZATIONS, organizationHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("organization.label.organization"); } };
 
-// Name a business, and say which places and people are in it (MESITA-7443).
-// The shell shows the same step by itself to an owner whose places have none;
-// this address is for anyone who opens it on purpose, Mesita staff included.
-export default function OrganizationsPage() {
+// Everyone has one organization of their own, made by itself (MESITA-7469):
+// this address opens it. Nothing to name, nothing to set up.
+export default async function OrganizationsPage() {
+  const [r, t] = await Promise.all([getOrganization(null), getServerT()]);
+  if (r.ok) redirect(organizationHref(r.data.organization.id));
   return (
     <>
-      <PageHeader title={word("organization.label.organization")} sub={word("organization.sub")} />
-      <OrganizationSetup />
+      <PageHeader title={t("organization.label.organization")} sub={t("organization.sub")} />
+      <LoadFailed title={t("organization.loadError")} message={r.error} retryHref={ORGANIZATIONS} />
     </>
   );
 }

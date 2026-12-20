@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlainCard, ROW_ACTION_CLASS, ROW_PAD } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { ConfirmDialog } from "@/components/ui/manage";
+import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { type OrganizationPlace, removeOrganizationPlace } from "@/lib/api/organization";
+import { moveOrganizationPlace, type OrganizationPlace, removeOrganizationPlace } from "@/lib/api/organization";
 import { attempt } from "@/lib/attempt";
 import { money } from "@/lib/monitor-format";
 import { usePlaceTabFlags } from "@/lib/place-tab";
@@ -16,15 +16,43 @@ import { forgetShellPlace, keepShellPlaceIn } from "@/lib/shell-place";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-/** The places an organization holds, each with Remove (MESITA-7447). One whose
- *  guests still hold credit is Closing until they spend it. Opening the page also moves the menu's
- *  place to one of them, so the two selectors never disagree. */
-export function OrganizationPlacesCard({ organizationId, places, canAdd, canRemove }: { organizationId: string; places: OrganizationPlace[]; canAdd: boolean; canRemove: boolean }) {
+/** The places an organization holds, each with Remove (MESITA-7447) and Move
+ *  (MESITA-7469): its owner offers one place to another person by email, and
+ *  nothing changes until they accept. One whose guests still hold credit is
+ *  Closing until they spend it. Opening the page also moves the menu's place
+ *  to one of them, so the two selectors never disagree. */
+export function OrganizationPlacesCard({
+  organizationId,
+  places,
+  canAdd,
+  canRemove,
+  canMove,
+}: {
+  organizationId: string;
+  places: OrganizationPlace[];
+  canAdd: boolean;
+  canRemove: boolean;
+  /** Only the owner moves a place; Mesita staff use Admin. */
+  canMove: boolean;
+}) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState<OrganizationPlace | null>(null);
+  const [moving, setMoving] = useState<OrganizationPlace | null>(null);
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function move(place: OrganizationPlace, change: { action: "offer"; email: string } | { action: "cancel" }) {
+    setBusy(true);
+    setError(null);
+    const r = await attempt(moveOrganizationPlace(place.place_id, change));
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setMoving(null);
+    setEmail("");
+    router.refresh();
+  }
 
   async function act(place: OrganizationPlace, action: "close" | "cancel") {
     setBusy(true);
@@ -71,7 +99,28 @@ export function OrganizationPlacesCard({ organizationId, places, canAdd, canRemo
                         : t("organization.closingReady")}
                     </p>
                   ) : null}
+                  {p.move ? <p className="text-muted-foreground mt-0.5 break-words">{t("organization.movingTo", { email: p.move.email })}</p> : null}
                 </div>
+                {p.move && canMove ? (
+                  <button type="button" disabled={busy} onClick={() => void move(p, { action: "cancel" })} className={ROW_ACTION_CLASS}>
+                    {t("organization.label.cancelOffer")}
+                  </button>
+                ) : null}
+                {canMove && !p.move && !p.closing ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={t("organization.label.moveName", { name })}
+                    onClick={() => {
+                      setError(null);
+                      setEmail("");
+                      setMoving(p);
+                    }}
+                    className={ROW_ACTION_CLASS}
+                  >
+                    {t("organization.label.move")}
+                  </button>
+                ) : null}
                 {p.closing ? <StatusBox label={t("organization.label.closing")} color="amber" /> : null}
                 {p.closing && canRemove ? (
                   <button type="button" disabled={busy} onClick={() => void act(p, "cancel")} className={ROW_ACTION_CLASS}>
@@ -100,7 +149,7 @@ export function OrganizationPlacesCard({ organizationId, places, canAdd, canRemo
           })}
         </ul>
       )}
-      {error && !asking ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-4 mb-4 sm:mx-6")}>{error}</p> : null}
+      {error && !asking && !moving ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-4 mb-4 sm:mx-6")}>{error}</p> : null}
       <ConfirmDialog
         open={asking !== null}
         danger
@@ -113,6 +162,38 @@ export function OrganizationPlacesCard({ organizationId, places, canAdd, canRemo
           if (asking) void act(asking, "close");
         }}
         onCancel={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        open={moving !== null}
+        title={t("organization.moveTitle", { name: moving?.name ?? t("places.unnamed") })}
+        body={
+          <>
+            <label className="text-foreground block font-medium" htmlFor="move-email">
+              {t("organization.label.theirEmail")}
+            </label>
+            <input
+              id="move-email"
+              type="email"
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className={cn(INPUT_BASE, "text-foreground mt-1.5 h-11 px-3")}
+            />
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5">
+              <li>{t("organization.moveStep1")}</li>
+              <li>{t("organization.moveStep2")}</li>
+              <li>{t("organization.moveStep3")}</li>
+            </ol>
+          </>
+        }
+        confirmLabel={t("organization.label.sendOffer")}
+        busy={busy}
+        error={error}
+        onConfirm={() => {
+          if (moving) void move(moving, { action: "offer", email: email.trim() });
+        }}
+        onCancel={() => setMoving(null)}
       />
     </PlainCard>
   );
