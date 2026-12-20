@@ -311,6 +311,13 @@
           "claim": "The owner can claim it and manage its profile, Premier and prepaid sales in Mesita Business"
         }
       },
+      "currency": {
+        "label": "Currency",
+        "pesos": "Pesos",
+        "today": "about, at today's rate",
+        "dollars": "Dollars",
+        "foot": "The price is {{price}}. Stripe's page shows the exact pesos; the receipt goes to your email."
+      },
       "code": {
         "open": "Have a referral code?",
         "placeholder": "Type your code",

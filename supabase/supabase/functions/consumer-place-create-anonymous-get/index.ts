@@ -7,7 +7,9 @@
 //                                no_refund: { en, es } } (+ options, mode,
 //                                partner_codes as consumer-place-create-get):
 //                                the same read, Admin › Pricing's price; no
-//                                add flow is written.
+//                                add flow is written. approx_pesos_per_usd
+//                                (number | null, MESITA-7534) is for the box's
+//                                "≈ MX$" only; the charge is always dollars.
 //   { partner_code, list_cents? } → a referral code checked while the
 //                              visitor types it (MESITA-6759): the answer of
 //                              consumer-partner-code-check (prices with the
@@ -37,7 +39,7 @@ import { openRequest } from "../_shared/core/request.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
+import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import { callerLimitSubject } from "../_shared/core/limits.ts";
 import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
 import {
@@ -62,7 +64,10 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
     if (!address) return json({ ok: false, code: "address_unknown", error: "The code could not be checked" }, 400);
     return await answerPartnerCodeCheck(admin, { address }, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
   }
-  if (body.row_id === undefined || body.row_id === null) return json(await placeCreatePricing(admin));
+  if (body.row_id === undefined || body.row_id === null) {
+    const [pricing, pesos] = await Promise.all([placeCreatePricing(admin), approxPesosPerUsd(admin)]);
+    return json({ ...pricing, approx_pesos_per_usd: pesos });
+  }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 
   const db = supabasePlaceCreateDb(admin);

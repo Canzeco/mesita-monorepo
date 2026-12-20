@@ -25,6 +25,8 @@
 // Body: { google_place_id: string, name?: string, return_url: string,
 //         plan?: 0, partner_code?: string }  The place alone, priced by the
 //   server as on the signed door (Premier is sold on its own, MESITA-7219).
+//   language? ("en" | "es", MESITA-7534): the words and language of Stripe's
+//   page; anything else is the browser's, never a refusal.
 //   partner_code (MESITA-6759): 20% off the
 //   whole payment, checked here again after the address slot is spent.
 // Response (HTTP 200 unless noted):
@@ -65,5 +67,7 @@ serveJson("consumer-place-create-anonymous-start", async (req) => {
   const plan = parsePlan(body.plan);
   if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0" }, 400);
 
-  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code });
+  const language = body.language === "es" || body.language === "en" ? body.language : null;
+
+  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code, language });
 });

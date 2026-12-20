@@ -62,6 +62,102 @@ function checkoutPlanLineName(tier: 1 | 2): string {
  *  to it, and Stripe's line has no room for that. */
 const PLACE_CREATE_CHECKOUT_IMAGE = "https://mesita.ai/apple-icon";
 
+/** What the Checkout says about the place beyond its name (MESITA-7534, Pato:
+ *  "better checkout, like more description… pass metadata"): Google's facts
+ *  from the read that let the add through, and the visitor's language. */
+export type CheckoutLook = {
+  address: string | null;
+  category: string | null;
+  country: string | null;
+  photoUrl: string | null;
+  photoAuthor: string | null;
+  /** The site's language; null: Stripe picks the browser's, the words are English. */
+  language: "en" | "es" | null;
+};
+
+const CHECKOUT_ICON = "https://mesita.ai/guest/mesita-icon.png";
+
+const LOOK_WORDS = {
+  en: {
+    name: (n: string) => `Add ${n} to Mesita`,
+    page: "A full page on Mesita, built by AI in about 2 minutes: photos, hours, reviews and prices.",
+    once: "One payment, no subscription.",
+    photo: (by: string) => `Photo: ${by}`,
+    submit: (n: string) => `${n} will be on Mesita in about 2 minutes. Your receipt goes to your email.`,
+  },
+  es: {
+    name: (n: string) => `Agrega ${n} a Mesita`,
+    page: "Una página completa en Mesita, armada por IA en unos 2 minutos: fotos, horario, reseñas y precios.",
+    once: "Un solo pago, sin suscripción.",
+    photo: (by: string) => `Foto: ${by}`,
+    submit: (n: string) => `${n} estará en Mesita en unos 2 minutos. Tu recibo llega a tu correo.`,
+  },
+};
+
+/** Stripe reads its custom text as Markdown: the characters that would format
+ *  it are dropped. */
+const plain = (s: string | null, max: number) => (s ?? "").replace(/[*_`\[\]()<>\\]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** The plain Checkout with the place's own line, words and metadata laid over
+ *  it. It moves no money: the amount, the currency, the row's metadata and the
+ *  addresses stay as `placeCreateCheckoutParams` wrote them, so a Checkout
+ *  Stripe refuses for its looks can open plain (openCheckout). The place line
+ *  is always inline here: a catalog Price could not carry these words. */
+export function withCheckoutLook(params: Record<string, unknown>, row: PlaceCreateRow, look: CheckoutLook): Record<string, unknown> {
+  const words = LOOK_WORDS[look.language ?? "en"];
+  const name = plain(row.name, 200) || (look.language === "es" ? "tu lugar" : "a place");
+  const placeCents = row.place_amount_cents ?? row.amount_cents;
+  const facts: Record<string, string> = {};
+  for (const [k, v] of Object.entries({
+    place_name: row.name,
+    place_address: look.address,
+    place_category: look.category,
+    place_country: look.country,
+    language: look.language,
+    source: row.consumer_id ? "signed_in" : "guest_web",
+  })) if (v) facts[k] = v.slice(0, 500);
+  const metadata = { ...facts, ...(params.metadata as Record<string, string>) };
+  const photo = look.photoUrl && look.photoUrl.startsWith("https://") && look.photoUrl.length <= 2048 ? look.photoUrl : null;
+  const description = [
+    [look.category, look.address].filter(Boolean).join(" · "),
+    words.page,
+    words.once,
+    photo && look.photoAuthor ? words.photo(look.photoAuthor) : "",
+  ].filter(Boolean).map((s) => /[.!?]$/.test(s) ? s : `${s}.`).join(" ").slice(0, 900);
+  const [, ...rest] = params.line_items as Record<string, unknown>[];
+  return {
+    ...params,
+    ...(look.language ? { locale: look.language === "es" ? "es-419" : "en" } : {}),
+    branding_settings: {
+      display_name: "Mesita",
+      icon: { type: "url", url: CHECKOUT_ICON },
+      button_color: "#191116",
+      background_color: "#ffffff",
+      border_style: "rounded",
+      font_family: "inter",
+    },
+    metadata,
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: PLACE_CREATE_CURRENCY,
+        unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY),
+        product_data: { name: words.name(name).slice(0, 250), description, images: [photo ?? PLACE_CREATE_CHECKOUT_IMAGE], metadata: facts },
+      },
+    }, ...rest],
+    custom_text: { submit: { message: words.submit(name) } },
+    payment_intent_data: { ...(params.payment_intent_data as Record<string, unknown>), metadata },
+  };
+}
+
+/** The dressed Checkout's own idempotency key: two starts of one row that read
+ *  different facts must not send one key with two bodies. */
+export function checkoutLookKey(rowId: string, params: Record<string, unknown>): string {
+  let h = 5381;
+  for (const c of JSON.stringify(params)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return `${checkoutKey(rowId)}-${h.toString(36)}`;
+}
+
 export function placeCreateCheckoutParams(args: {
   /** The payer's Stripe Customer; null for an anonymous add (MESITA-6612):
    *  Checkout then names no customer. */
