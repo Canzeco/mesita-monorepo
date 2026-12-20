@@ -38,7 +38,7 @@ import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
 import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Button } from "@/components/ui/config";
-import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
+import { INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
 import { teamApi } from "./team-api";
