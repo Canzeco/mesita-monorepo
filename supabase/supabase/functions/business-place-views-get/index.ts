@@ -17,12 +17,14 @@
 //
 // Body: { place_id: uuid, period?: 7d|30d|90d|all (MESITA-6861: week|month
 //         from older builds; MESITA-6754: the
-//         totals and analytics; the chart keeps 30 days; default all) }
+//         totals and analytics; the chart shows the period's days, 30 for
+//         all time; default all) }
 // MESITA-7470: the pages say Clicks for what this door calls views, and
 // `impressions` counts the place's card on a guest's screen (place_impressions).
 //
 // Response: { ok: true, impressions: number, views: number, likes: number, shares: number, timezone: string,
-//             days: [{ day: "YYYY-MM-DD", views: number, likes: number, shares: number }],
+//             days: [{ day: "YYYY-MM-DD", impressions: number, views: number, likes: number, shares: number }],
+//             sources: { home, search, memo, social } (MESITA-7542: where the card was seen),
 //             analytics: ViewsAnalytics (_shared/business/views-analytics.ts) }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
