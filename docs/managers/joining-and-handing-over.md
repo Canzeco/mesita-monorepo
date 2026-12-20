@@ -28,6 +28,8 @@ Accepting (`organization_place_move`, one transaction under the place lock and t
 - a `place_owner_changes` row records who, to whom, and the credit guests held;
 - a place whose Commerce is open stops selling credit until the new owner confirms Stripe and signs ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); guests keep spending what they hold.
 
+Every refusal, its status and what the page does next are in [What each door answers](organization-doors.md).
+
 Accepting twice answers ok both times (`already`), so a double click or a retry never shows an error.
 
 **Emails** (`organization-emails.ts`, each in its reader's saved language): the offer goes to the offered person and a copy to the owner; an accept goes to both and to each person whose seat ended; a decline goes to the owner. The door answers ok as soon as the database has written: a failed email or audit row is logged with the request id and never turns a done move into an error. `offer` answers `email_sent`, and the page says so when it is false.
