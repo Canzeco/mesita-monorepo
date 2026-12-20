@@ -1,24 +1,20 @@
 // Supabase Edge Function — business-organization-get
 //
-// MESITA-7443. With an id, the Organization page: its name, places and team
-// (one row per person over all its places). Without one, what the naming step
-// asks: the caller's places in no organization, the organizations they own and
-// everyone who holds a seat on any of those places.
+// MESITA-7443, MESITA-7469. The Organization page: its name, places and team
+// (one row per person over all its places). Without an id it is the caller's
+// own organization, made now if they had none.
 //
 // Body: { organization_id?: uuid }
-// Response, with an id: { ok: true, organization: { id, name, logo_url }, role,
+// Response: { ok: true, organization: { id, name }, role,
 //   places: [{ place_id, name, photo, sells, closing: { since, owed_cents,
-//   currency } | null }],
+//   currency } | null, move: { email, offered_at } | null }],
 //   members: [{ consumer_id, name, email, role, places, everywhere, me }],
 //   invites: [{ email, role, created_at, places }],
 //   requests: [{ id, email, method, place_id, place, created_at }],
-//   handover: { consumer_id, offered_at, to_me } | null }
-//   (`invites` and `requests` are [] and `sells` false unless the caller
-//   manages it: its owner or Mesita staff; `handover` is also told to the
-//   member it was offered to)
-// Response, without: { ok: true, places, organizations: [{ id, name,
-//   place_ids }], people: [{ consumer_id, name, email }],
-//   seats: [{ consumer_id, place_id, role }] }
+//   offers: [{ place_id, name, photo, from, offered_at }] }
+//   (`invites` and `requests` are [], `sells` false and `move` null unless the
+//   caller manages it: its owner or Mesita staff. `offers` are the places
+//   other people offered the caller, told only on their own organization)
 //   400 organization_id not a uuid · 404 not_found (none, or the caller holds
 //   no seat on any of its places) · 500 with a request_id
 
@@ -27,7 +23,8 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage } from "../_shared/business/place-access.ts";
-import { organizationPage, organizationPlaceIds, organizationRole, organizationSetup, readOrganization } from "../_shared/business/organizations.ts";
+import { ensureConsumer } from "../_shared/business/business-request.ts";
+import { ensureOrganization, organizationPage, organizationPlaceIds, organizationRole, readOrganization } from "../_shared/business/organizations.ts";
 
 serveJson("business-organization-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -40,12 +37,19 @@ serveJson("business-organization-get", async (req) => {
   if (id != null && !isUuid(id)) return json({ ok: false, error: "organization_id must be a uuid" }, 400);
 
   try {
-    if (!isUuid(id)) return json({ ok: true, ...(await organizationSetup(admin, user.id)) });
-    const [organization, placeIds] = await Promise.all([readOrganization(admin, id), organizationPlaceIds(admin, id)]);
+    let own: string | null = null;
+    if (!isUuid(id)) {
+      const consumer = await ensureConsumer(admin, user);
+      if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
+      own = await ensureOrganization(admin, user.id);
+    }
+    const organizationId = isUuid(id) ? id : own;
+    if (!organizationId) return json({ ok: false, code: "not_found", error: "Organization not found" }, 404);
+    const [organization, placeIds] = await Promise.all([readOrganization(admin, organizationId), organizationPlaceIds(admin, organizationId)]);
     const role = organization ? await organizationRole(admin, user, organization, placeIds) : null;
     if (!organization || !role) return json({ ok: false, code: "not_found", error: "Organization not found" }, 404);
-    const page = await organizationPage(admin, organization, placeIds, user.id, canManage(role));
-    return json({ ok: true, organization: { id: organization.id, name: organization.name, logo_url: organization.logo_url }, role, ...page });
+    const page = await organizationPage(admin, organization, placeIds, user.id, canManage(role), user.emailLower);
+    return json({ ok: true, organization: { id: organization.id, name: organization.name }, role, ...page });
   } catch (err) {
     return failWithRequestId("business-organization-get", "Couldn't read your organization. Try again.", err, { step: "read" });
   }

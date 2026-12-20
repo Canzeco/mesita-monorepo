@@ -14,7 +14,7 @@ A guest offers the same cash to 2 to 20 places for an hour. The bonus falls from
 - Nothing is charged until a place accepts. Failed, Expired and Cancelled cost nothing.
 - A guest has one live bid at a time.
 - A place whose Commerce account ends leaves every live bid at once; a bid sent only to that place is Expired then ([Commerce account](commerce-account.md)).
-- A place its owner is taking out of the organization leaves its live bids the same way ([Joining, handing over, taking a place out](../managers/joining-and-handing-over.md)).
+- A place its owner is taking out of the organization leaves its live bids the same way ([Joining, moving a place, taking a place out](../managers/joining-and-handing-over.md)).
 - A won bid is then like a voucher: it can be Refunded or Disputed, and its credit is spent, given or settled the same way ([Voucher](voucher.md)).
 
 Docs: [The bid lifecycle](../bids/lifecycle.md) · [The bid ticket](../bids/ticket.md)

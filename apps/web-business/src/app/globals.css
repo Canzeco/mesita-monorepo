@@ -395,7 +395,7 @@
    Near-black #0f0f0f since MESITA-7465 (Pato, 2026-12-19: "keep bar dark, but
    more Instagram-ish than enterprise"): the open page and a floating menu are
    #262626, a row inside a floating menu lights #3a3a3a, the second line is
-   grey #a8a8a8 and a row's word of news (Activate) is light blue. */
+   grey #a8a8a8 and a row's word of news (Activate) is a white pill. */
 .business-rail {
   --card: #0f0f0f;
   --foreground: #ffffff;

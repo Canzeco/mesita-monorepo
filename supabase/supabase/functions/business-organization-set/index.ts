@@ -1,22 +1,15 @@
 // Supabase Edge Function — business-organization-set
 //
-// MESITA-7443. Names an organization, renames it, or puts the caller's own
-// places in it, with the team the owner confirmed on the screen. One
-// transaction (organization_save): if a person joined or left a team since the
-// screen was read, nothing is written and the answer is `changed`.
+// MESITA-7443, MESITA-7469. Renames an organization. Nothing else is set here:
+// a person's one organization is made by itself (organization_ensure), every
+// place they own is in it by a trigger, and it is never deleted.
 //
-// Body: { organization_id?: uuid (none: a new one), name: string,
-//   place_ids?: uuid[] (the caller owns each; none is in an organization),
-//   people?: [{ consumer_id: uuid, role: "editor" | "viewer" | null }] }
-//   `people` names everyone but the owner who holds a seat on any of the
-//   places; null removes the person from all of them.
-//   or { organization_id, delete: true }: its owner deletes one with no places.
-// Response: { ok: true, organization_id } (a delete: { ok: true })
-//   400 bad_name | bad_people (or a bad id, no code) · 403 owner_only (a
-//   member, not the owner) · 404 not_found · 409 changed | not_yours | taken |
-//   too_many | has_places (a delete) · 500 with a request_id
+// Body: { organization_id: uuid, name: string (1 to 80 characters) }
+// Response: { ok: true, organization_id }
+//   400 bad_name (or a bad id, no code) · 403 owner_only (a member, not the
+//   owner) · 404 not_found · 500 with a request_id
 //
-// Mesita staff may rename any organization; only its owner adds places.
+// Its owner renames it, and Mesita staff may rename any.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

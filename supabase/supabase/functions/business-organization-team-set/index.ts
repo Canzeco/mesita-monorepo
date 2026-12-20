@@ -17,8 +17,8 @@
 //   no access) · 409 cannot_change_owner | changed | already_member |
 //   already_invited · 500 with a request_id
 //
-// The owner never changes here: handing the organization over is
-// business-organization-handover.
+// The owner never changes here: an organization is never handed over. A place
+// moves to another person with business-organization-place-move.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

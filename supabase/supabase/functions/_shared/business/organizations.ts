@@ -1,12 +1,13 @@
-// Organizations (MESITA-7443): one name and one team over several places.
+// Organizations (MESITA-7443, MESITA-7469): every person has one, made by
+// itself and named after them, and it holds the places they own.
 //
 // An organization is never a way in. place_members is the only table a guard
 // reads, so `organizationRole` below decides who may see and manage the
 // organization itself, and nothing about any place. It holds no money either.
 //
 // The team is the live seats on the organization's places, read here as one
-// row per person. Every write is one SQL function; a place that changes hands
-// by itself leaves by a trigger.
+// row per person. Every write is one SQL function; a trigger files each place
+// in its owner's organization, so a place that changes hands changes it too.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -21,11 +22,8 @@ export type OrganizationRow = {
   id: string;
   name: string;
   owner_id: string;
-  logo_url: string | null;
-  handover_to: string | null;
-  handover_at: string | null;
 };
-const ORGANIZATION_COLUMNS = "id, name, owner_id, logo_url, handover_to, handover_at";
+const ORGANIZATION_COLUMNS = "id, name, owner_id";
 type PlaceCard = { place_id: string; name: string | null; photo: string | null };
 type Seat = { consumer_id: string; place_id: string; role: SeatRole };
 type Person = { consumer_id: string; name: string | null; email: string | null };
@@ -127,7 +125,7 @@ export async function openInvites(admin: SupabaseClient, placeIds: string[]): Pr
   return [...out.values()];
 }
 
-/** A handover offer, and a request to join, both end after this long. */
+/** An offer of a place, and a request to join, both end after this long. */
 const ASK_DAYS = 30;
 const sinceAsk = () => new Date(Date.now() - ASK_DAYS * 86_400_000).toISOString();
 
@@ -143,7 +141,7 @@ async function joinRequests(admin: SupabaseClient, placeIds: string[]): Promise<
   return rows.map(({ consumer_id, ...r }) => ({ ...r, email: emails.get(consumer_id) ?? null }));
 }
 
-/** The places that sell credit today: what a handover pauses. */
+/** The places that sell credit today: what a move to another person pauses. */
 async function sellingPlaces(admin: SupabaseClient, placeIds: string[]): Promise<Set<string>> {
   if (placeIds.length === 0) return new Set();
   const rows = must("loyalty_cards_contracts", await admin.from("loyalty_cards_contracts").select("place_id").in("place_id", placeIds).is("ended_at", null));
@@ -161,17 +159,55 @@ async function closingPlaces(admin: SupabaseClient, organizationId: string, live
   }));
 }
 
-/** The Organization page. */
-export async function organizationPage(admin: SupabaseClient, organization: OrganizationRow, placeIds: string[], me: string, manages: boolean) {
+/** The person's one organization, made now if they have none (MESITA-7469).
+ *  Null: they have no consumers row. */
+export async function ensureOrganization(admin: SupabaseClient, userId: string): Promise<string | null> {
+  return must("organization_ensure", await admin.rpc("organization_ensure", { p_owner: userId })) as string | null;
+}
+
+export type PlaceOffer = PlaceCard & { from: string | null; offered_at: string };
+
+/** The places other people offered to this email, oldest first. */
+export async function placeOffers(admin: SupabaseClient, email: string | null): Promise<PlaceOffer[]> {
+  if (!email) return [];
+  const rows = must("organization_places", await admin.from("organization_places").select("place_id, move_at, organizations!inner(owner_id)")
+    .eq("move_to_email", email).gt("move_at", sinceAsk()).is("closing_at", null)
+    .order("move_at", { ascending: true }).limit(50)) as unknown as { place_id: string; move_at: string; organizations: { owner_id: string } }[];
+  if (rows.length === 0) return [];
+  const [cards, emails] = await Promise.all([
+    placeCards(admin, rows.map((r) => r.place_id)),
+    memberEmails(admin, rows.map((r) => r.organizations.owner_id)),
+  ]);
+  return rows.map((r, i) => ({ ...cards[i], from: emails.get(r.organizations.owner_id) ?? null, offered_at: r.move_at }));
+}
+
+/** The places of this organization its owner offered to someone. */
+async function movingPlaces(admin: SupabaseClient, organizationId: string) {
+  const rows = must("organization_places", await admin.from("organization_places").select("place_id, move_to_email, move_at").eq("organization_id", organizationId)
+    .not("move_to_email", "is", null).gt("move_at", sinceAsk())) as { place_id: string; move_to_email: string; move_at: string }[];
+  return new Map(rows.map((r) => [r.place_id, { email: r.move_to_email, offered_at: r.move_at }]));
+}
+
+/** The Organization page. `myEmail`: the caller's own, to read what they were offered. */
+export async function organizationPage(
+  admin: SupabaseClient,
+  organization: OrganizationRow,
+  placeIds: string[],
+  me: string,
+  manages: boolean,
+  myEmail: string | null = null,
+) {
   const seats = await liveSeats(admin, placeIds);
   // An organization with no place yet still has its owner.
   const known = await people(admin, seats);
-  const [cards, invites, asked, selling, closing, owner] = await Promise.all([
+  const [cards, invites, asked, selling, closing, moving, offers, owner] = await Promise.all([
     placeCards(admin, placeIds),
     manages ? openInvites(admin, placeIds) : [],
     manages ? joinRequests(admin, placeIds) : [],
     manages ? sellingPlaces(admin, placeIds) : new Set<string>(),
     closingPlaces(admin, organization.id, paymentsLivemode()),
+    manages ? movingPlaces(admin, organization.id) : new Map<string, { email: string; offered_at: string }>(),
+    organization.owner_id === me ? placeOffers(admin, myEmail) : [],
     known.has(organization.owner_id) ? null : memberEmails(admin, [organization.owner_id]),
   ]);
   const members = teamFrom(seats, placeIds.length, known, me);
@@ -181,58 +217,26 @@ export async function organizationPage(admin: SupabaseClient, organization: Orga
       role: "owner", places: 0, everywhere: true, me: organization.owner_id === me,
     });
   }
-  const to = organization.handover_to;
-  const offered = to && organization.handover_at && organization.handover_at > sinceAsk() && (manages || to === me)
-    ? { consumer_id: to, offered_at: organization.handover_at, to_me: to === me }
-    : null;
   return {
-    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null })),
+    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null, move: moving.get(p.place_id) ?? null })),
     members,
     invites: invites.map(({ ids: _ids, ...i }) => i),
     requests: asked.map((r): JoinRequest => ({ ...r, place: cards.find((p) => p.place_id === r.place_id)?.name ?? null })),
-    handover: offered,
+    offers,
   };
 }
 
-/** What the naming step asks about: the caller's own places in no
- *  organization, the organizations they own, and everyone with a seat on any
- *  of those places. */
-export async function organizationSetup(admin: SupabaseClient, userId: string) {
-  const [ownSeats, ownOrganizations] = await Promise.all([
-    admin.from("place_members").select("place_id").eq("consumer_id", userId).eq("role", "owner").is("revoked_at", null),
-    admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("owner_id", userId).order("created_at"),
-  ]);
-  const owned = (must("place_members", ownSeats) as { place_id: string }[]).map((r) => r.place_id);
-  const organizations = must("organizations", ownOrganizations) as OrganizationRow[];
-  const held = organizations.length === 0 ? [] : must(
-    "organization_places",
-    await admin.from("organization_places").select("place_id, organization_id").in("organization_id", organizations.map((o) => o.id)),
-  ) as { place_id: string; organization_id: string }[];
-  const inOne = new Set(held.map((h) => h.place_id));
-  const loose = owned.filter((id) => !inOne.has(id));
-  const seats = await liveSeats(admin, [...loose, ...inOne]);
-  const others = seats.filter((s) => s.consumer_id !== userId);
-  const known = await people(admin, others);
-  return {
-    places: await placeCards(admin, loose),
-    organizations: organizations.map((o) => ({
-      id: o.id,
-      name: o.name,
-      place_ids: held.filter((h) => h.organization_id === o.id).map((h) => h.place_id),
-    })),
-    people: [...known.values()],
-    seats: others.map((s) => ({ consumer_id: s.consumer_id, place_id: s.place_id, role: s.role })),
-  };
-}
-
-/** The organizations a Business sign-in sees: the ones they own and the ones
- *  that hold a place they can open; and which one each place is in. */
-export async function listOrganizations(admin: SupabaseClient, userId: string, placeIds: string[]) {
-  const [own, held] = await Promise.all([
-    admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("owner_id", userId).order("created_at"),
+/** The organizations a Business sign-in sees: their own, made now if they had
+ *  none (MESITA-7469), and the ones that hold a place they can open; and which
+ *  one each place is in. */
+export async function listOrganizations(admin: SupabaseClient, userId: string, placeIds: string[], email: string | null = null) {
+  await ensureOrganization(admin, userId);
+  const [own, held, offers] = await Promise.all([
+    admin.from("organizations").select(ORGANIZATION_COLUMNS).eq("owner_id", userId),
     placeIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : admin.from("organization_places").select(`place_id, organizations!inner(${ORGANIZATION_COLUMNS})`).in("place_id", placeIds),
+    placeOffers(admin, email),
   ]);
   const byPlace = new Map<string, string>();
   const found = new Map((must("organizations", own) as OrganizationRow[]).map((o) => [o.id, o]));
@@ -245,9 +249,8 @@ export async function listOrganizations(admin: SupabaseClient, userId: string, p
       id: o.id,
       name: o.name,
       owner: o.owner_id === userId,
-      logo_url: o.logo_url,
-      /** MESITA-7447: its owner offered it to the caller, who has not answered. */
-      offered: o.handover_to === userId && o.handover_at !== null && o.handover_at > sinceAsk(),
+      /** MESITA-7469: someone offered the caller a place; their own organization's page shows it. */
+      offered: o.owner_id === userId && offers.length > 0,
     })),
     byPlace,
   };

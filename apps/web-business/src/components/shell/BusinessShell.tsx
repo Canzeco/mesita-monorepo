@@ -17,7 +17,7 @@
 //            (Pato, 2026-12-16, MESITA-7177), flat under the switcher: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Commerce shows the onboarding steps until the place is onboarded
-//     (MESITA-6353) and says "Activate" in light blue until then;
+//     (MESITA-6353) and wears a white "Activate" pill until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
@@ -70,7 +70,6 @@ import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { MENU_ID, type PlaceGroup, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
-import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
 import { initialsOf } from "@/lib/initials";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
@@ -106,7 +105,7 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
-  /** Payments were never turned on here: Payments wears a blue "Activate" box
+  /** Payments were never turned on here: Payments wears a white "Activate" pill
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
 ): { switcher: Switcher; rows: Row[] } {
@@ -145,7 +144,7 @@ function menu(
       tab("premier"),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
-      // blue "Activate" box while onboarding is unfinished (MESITA-6729),
+      // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
       {
         ...tab("payments"),
@@ -210,15 +209,11 @@ export function BusinessShell({
 
   // The organization: the one whose page is open, else the open place's. A
   // place the caller does not run (Mesita staff) names none.
+  // Everyone has one of their own, made by itself (MESITA-7469): it is the
+  // one shown when no place is open.
+  const own = organizations?.find((o) => o.owner) ?? null;
   const organization =
-    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : organizations[0]?.id))) ?? null;
-  // An owner whose places have no business yet names it first; so does a new
-  // account (MESITA-7443). Mesita staff are never stopped, nor is anyone on
-  // someone else's team; Account and a team invite always open.
-  const unnamed = places.filter((p) => p.role === "owner" && !p.organizationId);
-  const asks = organizations !== null && (unnamed.length > 0 || (!isSuperAdmin && places.length === 0 && organizations.length === 0));
-  const stopped = asks && !isSuperAdmin && pathname !== ACCOUNT && !pathname.startsWith("/join/");
-  const showOrganization = organization !== null || (asks && (mine === null || mine.role === "owner"));
+    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
 
   // The switcher's second line: the organization, unless it only repeats the
   // place's own name; else your role when you are not the owner.
@@ -242,11 +237,12 @@ export function BusinessShell({
   // Organization, a row in the switcher's list (MESITA-7466); with two or
   // more, Account lists them.
   const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
-  const moreOrganization = showOrganization
+  // A place someone offered you waits on your own organization's page.
+  const moreOrganization = organization
     ? {
-        label: organization ? t("organization.label.organization") : t("organization.label.nameIt"),
-        href: organization ? organizationHref(organization.id) : ORGANIZATIONS,
-        badge: organization?.offered ? t("organization.label.offer") : null,
+        label: t("organization.label.organization"),
+        href: organizationHref((own?.offered ? own : organization).id),
+        badge: own?.offered ? t("organization.label.offer") : null,
       }
     : null;
 
@@ -355,7 +351,7 @@ export function BusinessShell({
         <div className="lg:pl-78">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
-            <PlaceTabFlagsProvider value={flags}>{stopped ? <OrganizationSetup key={unnamed.map((p) => p.id).join()} /> : children}</PlaceTabFlagsProvider>
+            <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
           </main>
         </div>
       </div>

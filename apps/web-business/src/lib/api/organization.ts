@@ -1,8 +1,8 @@
 "use server";
 
-// Organizations (MESITA-7443): the naming step, the Organization page and the
-// one team over its places. Server actions over business-organization-*; the
-// shared core is lib/api/core.ts.
+// Organizations (MESITA-7443, MESITA-7469): the Organization page, the one
+// team over its places, and moving a place to another person. Server actions
+// over business-organization-*; the shared core is lib/api/core.ts.
 
 import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
@@ -17,39 +17,27 @@ export type OrganizationPlace = {
   sells?: boolean;
   /** The owner is taking it out, and its guests still hold credit. */
   closing?: { since: string; owed_cents: number; currency: string | null } | null;
+  /** Its owner offered it to this email, who has not answered. */
+  move?: { email: string; offered_at: string } | null;
 };
 export type JoinRequest = { id: string; email: string | null; method: "phone_code" | "review"; place_id: string; place: string | null; created_at: string };
-export type Handover = { consumer_id: string; offered_at: string; to_me: boolean };
-
-/** What the naming step asks about: places in no organization, the caller's
- *  organizations, and everyone else with a seat on any of those places. */
-export type OrganizationSetup = {
-  places: OrganizationPlace[];
-  organizations: { id: string; name: string; place_ids: string[] }[];
-  people: { consumer_id: string; name: string | null; email: string | null }[];
-  seats: { consumer_id: string; place_id: string; role: SeatRole }[];
-};
+/** A place another person offered the caller. */
+export type PlaceOffer = { place_id: string; name: string | null; photo: string | null; from: string | null; offered_at: string };
 
 type OrganizationPage = {
-  organization: { id: string; name: string; logo_url?: string | null };
+  organization: { id: string; name: string };
   role: SeatRole | "superadmin";
   places: OrganizationPlace[];
   members: { consumer_id: string; name: string | null; email: string | null; role: SeatRole; places: number; everywhere: boolean; me: boolean }[];
   invites: { email: string; role: InviteRole; created_at: string; places: number }[];
-  /** Absent from an older server, as `handover` is. */
+  /** Absent from an older server, as `offers` is. */
   requests?: JoinRequest[];
-  handover?: Handover | null;
+  offers?: PlaceOffer[];
 };
 
-export async function getOrganizationSetup(): Promise<Result<OrganizationSetup>> {
-  const r = await efInvoke<OrganizationSetup & { ok: true }>("business-organization-get", {});
-  if (!r.ok) return fail(r);
-  const { places, organizations, people, seats } = r.data;
-  return { ok: true, data: { places, organizations, people, seats } };
-}
-
-export async function getOrganization(id: string): Promise<Result<OrganizationPage>> {
-  const r = await efInvoke<OrganizationPage & { ok: true }>("business-organization-get", { organization_id: id });
+/** `id` null: the caller's own, made now if they had none. */
+export async function getOrganization(id: string | null): Promise<Result<OrganizationPage>> {
+  const r = await efInvoke<OrganizationPage & { ok: true }>("business-organization-get", id ? { organization_id: id } : {});
   return r.ok ? { ok: true, data: r.data } : fail(r);
 }
 
@@ -72,19 +60,9 @@ export async function getOrganizationTeam(id: string): Promise<Result<Team>> {
   };
 }
 
-export async function saveOrganization(input: {
-  organizationId: string | null;
-  name: string;
-  placeIds?: string[];
-  people?: { consumer_id: string; role: InviteRole | null }[];
-}): Promise<Result<{ organization_id: string }>> {
-  const r = await efInvoke<{ organization_id: string }>("business-organization-set", {
-    organization_id: input.organizationId,
-    name: input.name,
-    place_ids: input.placeIds ?? [],
-    people: input.people ?? [],
-  });
-  return r.ok ? { ok: true, data: { organization_id: r.data.organization_id } } : fail(r);
+export async function renameOrganization(id: string, name: string): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-organization-set", { organization_id: id, name });
+  return r.ok ? { ok: true, data: null } : fail(r);
 }
 
 type TeamChange =
@@ -106,13 +84,13 @@ export async function changeOrganizationTeam(
   return r.ok ? { ok: true, data: { emailed: r.data.emailed ?? null } } : fail(r);
 }
 
-/** The whole organization to a member: offered by its owner, or given at once
- *  by Mesita staff (`assign`). */
-export async function handOverOrganization(
-  organizationId: string,
-  change: { action: "offer" | "assign"; consumer_id: string } | { action: "cancel" | "accept" | "decline" },
+/** One place to another person (MESITA-7469): its owner offers it to an
+ *  email, and the person signed in with that email accepts or declines. */
+export async function moveOrganizationPlace(
+  placeId: string,
+  change: { action: "offer"; email: string } | { action: "cancel" | "accept" | "decline" },
 ): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-organization-handover", { organization_id: organizationId, ...change });
+  const r = await efInvoke<{ ok: true }>("business-organization-place-move", { place_id: placeId, ...change });
   return r.ok ? { ok: true, data: null } : fail(r);
 }
 
@@ -126,9 +104,4 @@ export async function removeOrganizationPlace(
     organization_id: organizationId, place_id: placeId, action,
   });
   return r.ok ? { ok: true, data: { outcome: r.data.outcome } } : fail(r);
-}
-
-export async function deleteOrganization(id: string): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-organization-set", { organization_id: id, delete: true });
-  return r.ok ? { ok: true, data: null } : fail(r);
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { saveOrganization } from "@/lib/api/organization";
+import { renameOrganization } from "@/lib/api/organization";
 import { attempt } from "@/lib/attempt";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ export function OrganizationNameCard({ id, name, canEdit, children }: { id: stri
     if (next === name) return setDraft(null);
     setBusy(true);
     setError(null);
-    const r = await attempt(saveOrganization({ organizationId: id, name: next }));
+    const r = await attempt(renameOrganization(id, next));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setDraft(null);

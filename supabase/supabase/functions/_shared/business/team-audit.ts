@@ -27,19 +27,17 @@ export async function recordOrganizationChange(
       | "organization_remove"
       | "organization_invite"
       | "organization_invite_cancel"
-      | "organization_delete"
-      | "organization_logo"
       | "organization_join_accept"
       | "organization_join_decline"
-      | "organization_handover_offer"
-      | "organization_handover_cancel"
-      | "organization_handover_accept"
-      | "organization_handover_decline"
-      | "organization_handover_assign"
+      | "organization_place_move_offer"
+      | "organization_place_move_cancel"
+      | "organization_place_move_accept"
+      | "organization_place_move_decline"
       | "organization_place_close"
       | "organization_place_cancel";
     actorId: string;
-    organizationId: string;
+    /** Null: the change is to one place (its id is in `target`). */
+    organizationId: string | null;
     target: Record<string, unknown>;
   },
 ): Promise<void> {

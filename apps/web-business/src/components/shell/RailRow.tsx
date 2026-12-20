@@ -30,8 +30,8 @@ export function RailRow({ row }: { row: Row }) {
           {row.live}
         </span>
       ) : null}
-      {/* Plain light-blue words, no box (MESITA-7465). */}
-      {row.badge ? <span className="text-(--rail-link) shrink-0 text-[0.8125rem] font-medium">{row.badge}</span> : null}
+      {/* A filled white pill (Pato 2026-12-19: "must be far more visible"). */}
+      {row.badge ? <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[0.8125rem] font-bold text-black">{row.badge}</span> : null}
       {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
