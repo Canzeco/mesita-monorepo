@@ -1,6 +1,6 @@
 "use client";
 
-// The Reservations switch (MESITA-2786/2787), on Profile › Settings.
+// The Reservations switch (MESITA-2786/2787), on Profile › Reservations.
 // It saves the moment it flips, as the operator's answer, so a later Enrich
 // cannot reopen or close bookings (reservationsPatch). No "Mesita" prefix
 // (MESITA-3588: the booking is between the guest and the place). Under it the
@@ -14,17 +14,12 @@
 // line under it, beside the switch; no chip, no coloured tiles. The phone is
 // a value with Change; its field opens only on that tap, with Save and Cancel.
 //
-// MESITA-6552 (Pato, 2026-12-09: "i don't like the place box"): the Place
-// card is gone and its Visibility row closes this card, now "Reservations
-// and visibility": a status box, green while guests see the place, amber when
-// Mesita hid it.
-//
-// MESITA-6693 (Pato, 2026-12-11: "visibility on its own box"): the card is
-// "Reservations" again and Visibility sits in a card of its own under it.
+// MESITA-7538 (Pato, 2026-12-20: "business people cannot turn off profiles on
+// mesita. only super admins"): nothing here says whether guests see the place;
+// Mesita staff read and set that on Admin.
 
 import { useState } from "react";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
-import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { updatePlace } from "@/components/place-manage/actions";
 import { reservationsPatch } from "@/components/place-manage/sections/action-patches";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
@@ -46,7 +41,6 @@ export function ReservationsPanel() {
   const own = (place.reservation_target ?? "").trim();
   const google = (place.phone ?? "").trim();
   const number = own || google;
-  const listed = place.listed !== false;
 
   async function save(which: "switch" | "phone", patch: Parameters<typeof updatePlace>[0]) {
     setPending(which);
@@ -142,11 +136,6 @@ export function ReservationsPanel() {
               </p>
             </>
           )}
-        </SettingsRow>
-      </SettingsCard>
-      <SettingsCard title={t("general.label.visibility")}>
-        <SettingsRow label={t("general.label.onMesita")} data-place-state="listed">
-          <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
         </SettingsRow>
       </SettingsCard>
       {error ? (

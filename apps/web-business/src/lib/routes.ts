@@ -53,8 +53,7 @@ export const ADD_PLACE = "/add";
 // a place's ways to pay live on Payments.
 // No Reviews tab (MESITA-3393, Pato: "move reviews inside Profile"): the
 // reviews boxes sit under the Profile editor; /reviews redirects there.
-// No General (MESITA-7443): its Reservations and Visibility are Profile's last
-// pill, Settings; the team is the Organization page's; Leave is on Account.
+// No General (MESITA-7443): its Reservations are Profile's last pill; the team is the Organization page's; Leave is on Account.
 // No Stories (MESITA-4766); /stories redirects to Offers.
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments

@@ -22,14 +22,15 @@ import { useT } from "@/i18n/useT";
 // model profile-form.ts (MESITA-7019).
 
 /** Profile's boxes, one shown at a time. An address may name one (#reviews). */
-const VIEWS = ["basics", "photos", "location", "hours", "links", "reviews", "settings"] as const;
+const VIEWS = ["basics", "photos", "location", "hours", "links", "reviews", "reservations"] as const;
 type View = (typeof VIEWS)[number];
 
 const onHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
   return () => window.removeEventListener("hashchange", cb);
 };
-const readHash = () => window.location.hash.slice(1);
+/** The last box read Settings until MESITA-7538; its old links still open it. */
+const readHash = () => window.location.hash.slice(1).replace(/^settings$/, "reservations");
 
 /** `staff`: read by the Google Reviews card (Google's id is staff-only). */
 export function PlaceSection({ place, staff = false }: { place: AdminPlace; staff?: boolean }) {
@@ -47,7 +48,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
     // two-column masonry of every box until then). Every box stays mounted, so
     // a draft survives a pill and the one Save still sends them all.
     // Order: Basics · Photos (with the Profile picture, MESITA-3528) ·
-    // Location · Hours · Links · Reviews · Settings.
+    // Location · Hours · Links · Reviews · Reservations.
     <div className="flex flex-col">
       <div className="mb-4 sm:mb-6">
         <nav aria-label={t("profile.label.profile")} className={cn(PILL_ROW_CLASS, "md:inline-flex")}>
@@ -85,9 +86,9 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
         <ReviewsSummary staff={staff} />
       </div>
 
-      {/* Reservations and Visibility, General's until MESITA-7443. Each saves
-          on its own tap, apart from the form's one Save. */}
-      <div hidden={view !== "settings"} className="flex flex-col gap-4 sm:gap-6">
+      {/* General's until MESITA-7443. Each row saves on its own tap, apart
+          from the form's one Save. */}
+      <div hidden={view !== "reservations"} className="flex flex-col gap-4 sm:gap-6">
         <ReservationsPanel />
       </div>
     </div>
