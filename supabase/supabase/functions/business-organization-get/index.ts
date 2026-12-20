@@ -7,14 +7,20 @@
 // Body: { organization_id?: uuid }
 // Response: { ok: true, organization: { id, name }, role,
 //   places: [{ place_id, name, photo, sells, closing: { since, owed_cents,
-//   currency } | null, move: { email, offered_at } | null }],
+//   currency } | null, move: { email, offered_at, opens_at, ends_at } | null,
+//   credit: { owed_cents, currency, blocked } | null }],
 //   members: [{ consumer_id, name, email, role, places, everywhere, me }],
 //   invites: [{ email, role, created_at, places }],
 //   requests: [{ id, email, method, place_id, place, created_at }],
-//   offers: [{ place_id, name, photo, from, offered_at }] }
-//   (`invites` and `requests` are [], `sells` false and `move` null unless the
-//   caller manages it: its owner or Mesita staff. `offers` are the places
-//   other people offered the caller, told only on their own organization)
+//   offers: [{ place_id, name, photo, from, offered_at, opens_at, ends_at,
+//   owed_cents, currency }] }
+//   (`invites` and `requests` are [], `sells` false and `move` and `credit`
+//   null unless the caller manages it: its owner or Mesita staff. `offers` are
+//   the places other people offered the caller, told only on their own
+//   organization. `credit` and an offer's `owed_cents` are what guests hold at
+//   the place now (MESITA-7477), null when not known; `blocked` says the place
+//   cannot be offered; `opens_at` is when an offer can be accepted, `ends_at`
+//   when it ends)
 //   400 organization_id not a uuid · 404 not_found (none, or the caller holds
 //   no seat on any of its places) · 500 with a request_id
 

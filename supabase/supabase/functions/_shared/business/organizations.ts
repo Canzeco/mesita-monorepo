@@ -165,7 +165,31 @@ export async function ensureOrganization(admin: SupabaseClient, userId: string):
   return must("organization_ensure", await admin.rpc("organization_ensure", { p_owner: userId })) as string | null;
 }
 
-export type PlaceOffer = PlaceCard & { from: string | null; offered_at: string };
+/** An offer can be accepted from this long after it was made (MESITA-7477). */
+const ACCEPT_WAIT_HOURS = 24;
+const offerWindow = (offeredAt: string) => {
+  const at = new Date(offeredAt).getTime();
+  return { opens_at: new Date(at + ACCEPT_WAIT_HOURS * 3_600_000).toISOString(), ends_at: new Date(at + ASK_DAYS * 86_400_000).toISOString() };
+};
+
+/** What guests hold at a place, and whether that stops its owner offering it. */
+export type GuestCredit = { owed_cents: number; currency: string | null; blocked: boolean };
+
+/** Read for the page only: organization_place_move reads it again, in its own
+ *  transaction, before it decides anything. A failed read is "not known"
+ *  (null on the row), never a broken page. */
+async function guestCredit(admin: SupabaseClient, placeIds: string[], livemode: boolean): Promise<Map<string, GuestCredit>> {
+  if (placeIds.length === 0) return new Map();
+  const { data, error } = await admin.rpc("place_guest_credit_batch", { p_place_ids: placeIds, p_livemode: livemode });
+  if (error) {
+    console.error(`[organizations] place_guest_credit_batch: ${error.message}`);
+    return new Map();
+  }
+  return new Map(((data ?? []) as { place_id: string; owed_cents: number | null; currency: string | null; blocked: boolean | null }[])
+    .map((r) => [r.place_id, { owed_cents: Number(r.owed_cents ?? 0), currency: r.currency, blocked: r.blocked === true }]));
+}
+
+export type PlaceOffer = PlaceCard & { from: string | null; offered_at: string; opens_at: string; ends_at: string; owed_cents: number | null; currency: string | null };
 
 /** The places other people offered to this email, oldest first. */
 export async function placeOffers(admin: SupabaseClient, email: string | null): Promise<PlaceOffer[]> {
@@ -174,18 +198,25 @@ export async function placeOffers(admin: SupabaseClient, email: string | null): 
     .eq("move_to_email", email).gt("move_at", sinceAsk()).is("closing_at", null)
     .order("move_at", { ascending: true }).limit(50)) as unknown as { place_id: string; move_at: string; organizations: { owner_id: string } }[];
   if (rows.length === 0) return [];
-  const [cards, emails] = await Promise.all([
+  const [cards, emails, credit] = await Promise.all([
     placeCards(admin, rows.map((r) => r.place_id)),
     memberEmails(admin, rows.map((r) => r.organizations.owner_id)),
+    guestCredit(admin, rows.map((r) => r.place_id), paymentsLivemode()),
   ]);
-  return rows.map((r, i) => ({ ...cards[i], from: emails.get(r.organizations.owner_id) ?? null, offered_at: r.move_at }));
+  return rows.map((r, i) => {
+    const held = credit.get(r.place_id);
+    return {
+      ...cards[i], from: emails.get(r.organizations.owner_id) ?? null, offered_at: r.move_at, ...offerWindow(r.move_at),
+      owed_cents: held ? held.owed_cents : null, currency: held?.currency ?? null,
+    };
+  });
 }
 
 /** The places of this organization its owner offered to someone. */
 async function movingPlaces(admin: SupabaseClient, organizationId: string) {
   const rows = must("organization_places", await admin.from("organization_places").select("place_id, move_to_email, move_at").eq("organization_id", organizationId)
     .not("move_to_email", "is", null).gt("move_at", sinceAsk())) as { place_id: string; move_to_email: string; move_at: string }[];
-  return new Map(rows.map((r) => [r.place_id, { email: r.move_to_email, offered_at: r.move_at }]));
+  return new Map(rows.map((r) => [r.place_id, { email: r.move_to_email, offered_at: r.move_at, ...offerWindow(r.move_at) }]));
 }
 
 /** The Organization page. `myEmail`: the caller's own, to read what they were offered. */
@@ -200,15 +231,16 @@ export async function organizationPage(
   const seats = await liveSeats(admin, placeIds);
   // An organization with no place yet still has its owner.
   const known = await people(admin, seats);
-  const [cards, invites, asked, selling, closing, moving, offers, owner] = await Promise.all([
+  const [cards, invites, asked, selling, closing, moving, offers, owner, credit] = await Promise.all([
     placeCards(admin, placeIds),
     manages ? openInvites(admin, placeIds) : [],
     manages ? joinRequests(admin, placeIds) : [],
     manages ? sellingPlaces(admin, placeIds) : new Set<string>(),
     closingPlaces(admin, organization.id, paymentsLivemode()),
-    manages ? movingPlaces(admin, organization.id) : new Map<string, { email: string; offered_at: string }>(),
+    manages ? movingPlaces(admin, organization.id) : new Map<string, { email: string; offered_at: string; opens_at: string; ends_at: string }>(),
     organization.owner_id === me ? placeOffers(admin, myEmail) : [],
     known.has(organization.owner_id) ? null : memberEmails(admin, [organization.owner_id]),
+    manages ? guestCredit(admin, placeIds, paymentsLivemode()) : new Map<string, GuestCredit>(),
   ]);
   const members = teamFrom(seats, placeIds.length, known, me);
   if (owner) {
@@ -218,7 +250,7 @@ export async function organizationPage(
     });
   }
   return {
-    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null, move: moving.get(p.place_id) ?? null })),
+    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null, move: moving.get(p.place_id) ?? null, credit: credit.get(p.place_id) ?? null })),
     members,
     invites: invites.map(({ ids: _ids, ...i }) => i),
     requests: asked.map((r): JoinRequest => ({ ...r, place: cards.find((p) => p.place_id === r.place_id)?.name ?? null })),
