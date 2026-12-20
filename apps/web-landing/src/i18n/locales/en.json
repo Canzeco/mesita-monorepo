@@ -298,18 +298,20 @@
         },
         "thesis": {
           "label": "Our thesis",
-          "intro": "Going out is two decisions: where to go, and what it costs. Mesita is built to win both.",
+          "intro": "Mesita is the demand and capital layer for independent places.",
+          "belief": "Going out is two decisions: where to go, and what it costs. Whoever wins both owns the night out.",
+          "today": "Today",
           "discovery": {
             "name": "Discovery",
             "say": "The best place intelligence there is, for deciding in seconds."
           },
           "pricing": {
             "name": "Pricing",
-            "say": "Tables are perishable. Prepaid Discounts let a place price its own demand: dynamic pricing for going out."
+            "say": "Tables are perishable. Prepaid Discounts are dynamic pricing for going out, and the place is paid before the guest arrives."
           },
           "vision": {
             "name": "Vision",
-            "say": "Every night out starts on Mesita: every place in every city on one map, every empty table priced to fill."
+            "say": "Every night out starts on Mesita. Next, tools that feed both: Smart Menu, Express Website, Answering Agent. Later, the full suite."
           },
           "whyNow": {
             "name": "Why now",

@@ -298,18 +298,20 @@
         },
         "thesis": {
           "label": "Nuestra tesis",
-          "intro": "Salir son dos decisiones: a dónde ir y cuánto cuesta. Mesita está hecha para ganar las dos.",
+          "intro": "Mesita es la capa de demanda y capital para los lugares independientes.",
+          "belief": "Salir son dos decisiones: a dónde ir y cuánto cuesta. Quien gana las dos, gana la salida.",
+          "today": "Hoy",
           "discovery": {
             "name": "Discovery",
             "say": "La mejor inteligencia sobre lugares que existe, para decidir en segundos."
           },
           "pricing": {
             "name": "Pricing",
-            "say": "Una mesa es perecedera. Prepaid Discounts deja que un lugar ponga precio a su propia demanda: precios dinámicos para salir."
+            "say": "Una mesa es perecedera. Prepaid Discounts son precios dinámicos para salir, y el lugar cobra antes de que llegue el comensal."
           },
           "vision": {
             "name": "Visión",
-            "say": "Cada salida empieza en Mesita: cada lugar de cada ciudad en un mapa, cada mesa vacía con un precio para llenarse."
+            "say": "Cada salida empieza en Mesita. Después, herramientas que alimentan las dos: Smart Menu, Express Website, Answering Agent. Al final, la suite completa."
           },
           "whyNow": {
             "name": "Por qué ahora",
