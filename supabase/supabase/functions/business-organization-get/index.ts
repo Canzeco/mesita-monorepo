@@ -5,7 +5,7 @@
 // own organization, made now if they had none.
 //
 // Body: { organization_id?: uuid }
-// Response: { ok: true, organization: { id, name, logo_url }, role,
+// Response: { ok: true, organization: { id, name }, role,
 //   places: [{ place_id, name, photo, sells, closing: { since, owed_cents,
 //   currency } | null, move: { email, offered_at } | null }],
 //   members: [{ consumer_id, name, email, role, places, everywhere, me }],
@@ -49,7 +49,7 @@ serveJson("business-organization-get", async (req) => {
     const role = organization ? await organizationRole(admin, user, organization, placeIds) : null;
     if (!organization || !role) return json({ ok: false, code: "not_found", error: "Organization not found" }, 404);
     const page = await organizationPage(admin, organization, placeIds, user.id, canManage(role), user.emailLower);
-    return json({ ok: true, organization: { id: organization.id, name: organization.name, logo_url: organization.logo_url }, role, ...page });
+    return json({ ok: true, organization: { id: organization.id, name: organization.name }, role, ...page });
   } catch (err) {
     return failWithRequestId("business-organization-get", "Couldn't read your organization. Try again.", err, { step: "read" });
   }

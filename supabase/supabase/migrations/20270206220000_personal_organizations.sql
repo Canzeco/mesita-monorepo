@@ -8,8 +8,8 @@
 --
 --   organizations         one per owner (unique). Made the first time the
 --                         person opens Mesita Business or gets an owner seat,
---                         named "<their name> Organization". handover_to and
---                         handover_at go.
+--                         named "<their name> Organization". handover_to,
+--                         handover_at and logo_url go: it shows initials.
 --   organization_places   every place with an owner is in that owner's
 --                         organization, always. move_to_email / move_at: the
 --                         person the owner offered the place to, live 30 days.
@@ -22,7 +22,7 @@
 --           organization_delete, internal.organization_owner_move, the trigger
 --           organization_places_end_offer, internal.place_members_organization
 --           and organization_member_set as 20270206130000 and 20270206190000
---           left them; add handover_to and handover_at back; drop the move
+--           left them; add handover_to, handover_at and logo_url back; drop the move
 --           columns, organization_place_move, organization_ensure and the
 --           unique index (organizations_owner_idx comes back plain).
 
@@ -62,7 +62,7 @@ end
 $patch$;
 
 drop index public.organizations_handover_to_idx;
-alter table public.organizations drop column handover_to, drop column handover_at;
+alter table public.organizations drop column handover_to, drop column handover_at, drop column logo_url;
 
 -- ── One organization per person ────────────────────────────────────────────
 

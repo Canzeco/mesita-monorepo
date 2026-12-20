@@ -27,7 +27,6 @@ export async function recordOrganizationChange(
       | "organization_remove"
       | "organization_invite"
       | "organization_invite_cancel"
-      | "organization_logo"
       | "organization_join_accept"
       | "organization_join_decline"
       | "organization_place_move_offer"

@@ -9,7 +9,7 @@
 // Response: { ok: true, email, phone, isSuperAdmin,
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
 //                        onboarding: { ever_approved_line }, organization_id, join }],
-//             organizations: [{ id, name, owner, logo_url, offered }] | null,
+//             organizations: [{ id, name, owner, offered }] | null,
 //             flags: { <flag>: boolean } }
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.

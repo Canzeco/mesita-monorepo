@@ -22,9 +22,8 @@ export type OrganizationRow = {
   id: string;
   name: string;
   owner_id: string;
-  logo_url: string | null;
 };
-const ORGANIZATION_COLUMNS = "id, name, owner_id, logo_url";
+const ORGANIZATION_COLUMNS = "id, name, owner_id";
 type PlaceCard = { place_id: string; name: string | null; photo: string | null };
 type Seat = { consumer_id: string; place_id: string; role: SeatRole };
 type Person = { consumer_id: string; name: string | null; email: string | null };
@@ -250,7 +249,6 @@ export async function listOrganizations(admin: SupabaseClient, userId: string, p
       id: o.id,
       name: o.name,
       owner: o.owner_id === userId,
-      logo_url: o.logo_url,
       /** MESITA-7469: someone offered the caller a place; their own organization's page shows it. */
       offered: o.owner_id === userId && offers.length > 0,
     })),

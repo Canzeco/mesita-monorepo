@@ -222,7 +222,7 @@ const ONE_WRITER: Record<string, string> = {
   edition_refusals: "_shared/edition/check.ts",
   app_config: "_shared/admin/write-config.ts",
   // MESITA-7447: the logo; every other write to the table is an RPC.
-  organizations: "_shared/business/organization-logo.ts",
+  organizations: "_shared/business/organization-save.ts",
   // MESITA-5760: limitGiveBack; takes are otherwise written by limit_take.
   app_limit_takes: "_shared/core/limits.ts",
   // MESITA-5736: Admin › Etcetera changes a limit's number or switches it.
