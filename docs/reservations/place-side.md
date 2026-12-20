@@ -15,7 +15,7 @@ Reserve is on only when **both** hold (`_shared/reservations/place-reservable.ts
 
 ## Where the owner sets it
 
-In Mesita Business, on the place's **Profile** page, the **Settings** pill (`apps/web-business/src/components/place-manage/sections/ReservationsPanel.tsx`; the old `/places/<id>/reservations` address lands there). The phone's Business side has the same rows (`apps/mobile/business/src/features/business/screens/general-screen.tsx`). Both save through `business-place-update`:
+In Mesita Business, on the place's **Profile** page, the **Reservations** pill (`apps/web-business/src/components/place-manage/sections/ReservationsPanel.tsx`; the old `/places/<id>/reservations` address lands there). The phone's Business side has the same rows (`apps/mobile/business/src/features/business/screens/general-screen.tsx`). Both save through `business-place-update`:
 
 - **Table requests**: the switch, On or Off with one grey line under it. It saves the moment it flips, as the operator's answer, so a later Enrich never reopens or closes bookings.
 - **Booking phone**: the number Mesita dials, with Change (or Add). A typed number is stored in E.164 form; ten bare digits read as a Mexican number (`reservationPhone` in `_shared/places/place-update.ts`). **Use Google's number** clears the own number so Google's is used.
