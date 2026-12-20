@@ -467,8 +467,8 @@ body {
   justify-content: center;
   padding: 12px;
   box-sizing: border-box;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font-family: system-ui, sans-serif;
   text-align: center;
 }
@@ -480,14 +480,14 @@ h1 {
 
 p {
   margin: 8px 0 0;
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 ul {
   list-style: none;
   margin: 12px 0 0;
   padding: 0;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--ds-separator);
   text-align: left;
 }
 
@@ -497,7 +497,7 @@ li {
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--ds-separator);
 }
 
 li label {
@@ -515,7 +515,7 @@ form {
   margin-top: 16px;
   text-align: left;
   font-size: 14px;
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 .field input {
@@ -525,10 +525,10 @@ form {
   margin-top: 4px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--ds-border);
   border-radius: 12px;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font: inherit;
   font-size: 16px;
 }
@@ -540,8 +540,8 @@ button {
   margin-top: 16px;
   border: 0;
   border-radius: 999px;
-  background: #171717;
-  color: #ffffff;
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
   font: inherit;
   font-weight: 600;
 }
@@ -552,7 +552,7 @@ button:disabled {
 
 button.quiet {
   background: transparent;
-  color: #525252;
+  color: var(--ds-muted);
   font-weight: 400;
   text-decoration: underline;
 }
@@ -576,8 +576,8 @@ button.quiet {
   margin: 0 0 8px;
   padding: 6px 12px;
   border-radius: 12px;
-  background: #fde68a;
-  color: #713f12;
+  background: var(--ds-status-amber);
+  color: var(--ds-status-amber-ink);
   font-weight: 700;
   font-size: 14px;
 }
@@ -586,15 +586,15 @@ button.quiet {
   margin: 8px 0 0;
   font-size: 16px;
   font-weight: 600;
-  color: #171717;
+  color: var(--ds-ink);
 }
 
 .proof-status.warn {
   align-self: stretch;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--ds-status-red);
+  color: var(--ds-status-red-ink);
 }
 
 .proof-amount {
@@ -602,25 +602,25 @@ button.quiet {
   font-size: 44px;
   font-weight: 700;
   line-height: 1.1;
-  color: #171717;
+  color: var(--ds-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .proof-line {
   margin: 8px 0 0;
   font-size: 16px;
-  color: #171717;
+  color: var(--ds-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .proof-clock {
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 .proof-place {
   margin: 8px 0 0;
   font-size: 14px;
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 .proof-foot {
@@ -633,8 +633,8 @@ button.quiet {
   margin: 0;
   padding: 14px 12px;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--ds-status-green);
+  color: var(--ds-status-green-ink);
   font-size: 16px;
   font-weight: 700;
 }
@@ -648,8 +648,8 @@ button.quiet {
 /* Reject in red, as tall as Sign · final (MESITA-4108); "Yes, reject" too. */
 button.verify-reject {
   height: 48px;
-  background: #dc2626;
-  color: #fff;
+  background: var(--ds-danger);
+  color: var(--ds-on-dark);
   font-weight: 600;
   text-decoration: none;
 }
@@ -661,7 +661,7 @@ button.verify-reject:disabled {
 .pay-final-line {
   margin: 8px 0 0;
   font-size: 14px;
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 .pay-reject-confirm {
@@ -677,7 +677,7 @@ button.verify-reject:disabled {
 .pay-reject-title {
   margin: 0;
   font-weight: 600;
-  color: #171717;
+  color: var(--ds-ink);
 }
 
 /* ── Loading bones (MESITA-4378): every load is a placeholder ─────────── */
@@ -692,7 +692,7 @@ button.verify-reject:disabled {
 
 .bone {
   border-radius: 12px;
-  background: #f0f0f0;
+  background: var(--ds-fill);
   animation: bone-pulse 1.4s ease-in-out infinite;
 }
 
@@ -728,7 +728,7 @@ button.verify-reject:disabled {
   min-height: 48px;
   margin: 0 -12px 12px;
   padding: 0 12px 10px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--ds-separator);
   text-align: left;
 }
 
@@ -745,7 +745,7 @@ button.verify-reject:disabled {
 }
 
 .wp-who span {
-  color: #525252;
+  color: var(--ds-muted);
   font-size: 12px;
 }
 
@@ -760,7 +760,7 @@ button.wp-back {
   margin: 0;
   border-radius: 12px;
   background: transparent;
-  color: #171717;
+  color: var(--ds-ink);
   font-size: 20px;
   line-height: 1;
 }
@@ -770,8 +770,8 @@ button.wp-back {
   margin: 0;
   padding: 10px 14px;
   border-radius: 12px;
-  background: #f0f0f0;
-  color: #171717;
+  background: var(--ds-fill);
+  color: var(--ds-ink);
   font-size: 14px;
   font-weight: 600;
   text-align: left;
@@ -783,7 +783,7 @@ button.wp-swap {
   height: 44px;
   margin: 0;
   background: transparent;
-  color: #525252;
+  color: var(--ds-muted);
   font-size: 15px;
   font-weight: 400;
   text-decoration: underline;
@@ -794,8 +794,8 @@ button.wp-swap {
   height: 22px;
   margin-top: 14px;
   box-sizing: border-box;
-  border: 2px solid #d4d4d4;
-  border-top-color: #171717;
+  border: 2px solid var(--ds-border);
+  border-top-color: var(--ds-ink);
   border-radius: 999px;
   animation: wp-ring 0.9s linear infinite;
 }
@@ -822,7 +822,7 @@ button.wp-swap {
 
 .wp-amount {
   margin-top: 8px;
-  color: #171717;
+  color: var(--ds-ink);
   font-size: min(64px, 15vw);
   font-weight: 700;
   line-height: 1.1;
@@ -858,17 +858,17 @@ button.wp-swap {
   height: 48px;
   margin: 0;
   padding: 0;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--ds-border);
   border-radius: 14px;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font-size: 16px;
 }
 
 .wp-tips button[aria-pressed="true"] {
-  border-color: #0a0a0a;
-  background: #0a0a0a;
-  color: #ffffff;
+  border-color: var(--ds-ink);
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
 }
 
 .wp-pad {
@@ -884,8 +884,8 @@ button.wp-key {
   height: auto;
   margin: 0;
   border-radius: 16px;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font-size: 26px;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
@@ -894,7 +894,7 @@ button.wp-key {
 }
 
 button.wp-key:active {
-  background: #f0f0f0;
+  background: var(--ds-fill);
 }
 
 button.wp-go {
@@ -902,16 +902,16 @@ button.wp-go {
   height: 56px;
   margin-top: 10px;
   border-radius: 16px;
-  background: #0a0a0a;
+  background: var(--ds-ink);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 /* The second choice: an outline. */
 button.wp-go.wp-no {
-  border: 1px solid #d4d4d4;
-  background: #ffffff;
-  color: #171717;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
 }
 
 /* The solid box: the guest says they paid, paid, or ended. */
@@ -930,18 +930,18 @@ button.wp-go.wp-no {
 }
 
 .tk-ink {
-  background: #0a0a0a;
-  color: #ffffff;
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
 }
 
 .tk-green {
-  background: #00d66f;
-  color: #0a0a0a;
+  background: var(--ds-buy-credits);
+  color: var(--ds-on-buy-credits);
 }
 
 .tk-red {
-  background: #e31414;
-  color: #ffffff;
+  background: var(--ds-danger);
+  color: var(--ds-on-dark);
 }
 
 .tk-title {
@@ -983,7 +983,7 @@ button.wp-go.wp-no {
 .tk-lines {
   flex-shrink: 0;
   padding: 8px 16px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--ds-separator);
   border-radius: 16px;
 }
 
@@ -998,7 +998,7 @@ button.wp-go.wp-no {
 }
 
 .tk-lines .tk-soft {
-  color: #525252;
+  color: var(--ds-muted);
 }
 
 .wp-space {
@@ -1012,7 +1012,7 @@ button.wp-go.wp-no {
 
 /* Amber: the clock's last minute. */
 .hs-warn {
-  color: #b45309;
+  color: var(--ds-status-amber-ink);
 }
 
 /* The ✕'s picker is a modal over the whole page (MESITA-4962). */
@@ -1034,16 +1034,16 @@ button.why-back {
   margin: 0;
   border: 0;
   border-radius: 0;
-  background: rgb(23 23 23 / 45%);
+  background: var(--ds-dim);
 }
 
 .why-card {
   position: relative;
   width: 100%;
   max-width: 380px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--ds-separator);
   border-radius: 24px;
-  background: #ffffff;
+  background: var(--ds-paper);
   text-align: left;
 }
 
@@ -1074,17 +1074,17 @@ button.cx-reason {
   height: auto;
   margin: 0;
   padding: 8px 10px;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--ds-border);
   border-radius: 16px;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font-size: 16px;
   line-height: 1.25;
 }
 
 button.cx-reason:active {
-  border-color: #dc2626;
-  background: #fef2f2;
+  border-color: var(--ds-danger);
+  background: var(--ds-status-red);
 }
 
 .cx-other {
@@ -1094,7 +1094,7 @@ button.cx-reason:active {
 .cx-picked {
   margin: 0;
   font-weight: 600;
-  color: #171717;
+  color: var(--ds-ink);
 }
 
 .cx-note {
@@ -1104,10 +1104,10 @@ button.cx-reason:active {
   margin-top: 8px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--ds-border);
   border-radius: 12px;
-  background: #ffffff;
-  color: #171717;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   font: inherit;
   font-size: 16px;
 }
