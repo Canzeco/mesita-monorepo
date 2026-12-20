@@ -15,6 +15,8 @@ export const REPORT_CATEGORIES = [
   "feedback",
   // MESITA-7445: a message from mesita.ai's Contact form.
   "contact",
+  // MESITA-7547: a message from mesita.ai/investors' form.
+  "investor",
 ] as const;
 type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
@@ -23,7 +25,7 @@ export const REPORT_NOTE_MAX = 1000;
 /** Reports one person may send in an hour, every category together. */
 const HOURLY_CAP = 20;
 
-/** A name on the Contact form, after trimming. */
+/** A name on the Contact or Investors form, after trimming. */
 export const CONTACT_NAME_MAX = 120;
 
 /** An address Mesita can answer: one @, a dot after it, no spaces, 254 at most. */

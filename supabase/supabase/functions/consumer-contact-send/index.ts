@@ -9,10 +9,15 @@
 // by a keyed hash of the address the platform's edge saw. A caller with no
 // known address is refused, so nothing gets in uncounted.
 //
-// Body: { email: string, message: string, name?: string }
+// MESITA-7547: mesita.ai/investors sends `topic: "investor"` and an optional
+// `firm`; the report's category is then `investor` (Admin › Reports,
+// Investors) and the firm is the note's first line, "Firm: …".
+//
+// Body: { email: string, message: string, name?: string, topic?: "investor", firm?: string }
 // Response: { ok: true }
 //   400 email (not an address) · message (empty or over 1,000 characters)
-//       · name (over 120 characters) · address_unknown
+//       · name (over 120 characters) · firm (over 120 characters)
+//       · topic (not "investor") · address_unknown
 //   429 limit, with retry_at
 //
 // verify_jwt = true (the publishable key's JWT), like the guest web's reads.
@@ -36,10 +41,17 @@ serveJson("consumer-contact-send", async (req) => {
   const email = text(bodyRes.body.email);
   const message = text(bodyRes.body.message);
   const name = text(bodyRes.body.name);
+  const firm = text(bodyRes.body.firm);
+  const topic = bodyRes.body.topic;
+  if (topic !== undefined && topic !== "investor") return json({ ok: false, code: "topic", error: "Unknown topic." }, 400);
+  const investor = topic === "investor";
   if (!isContactEmail(email)) return json({ ok: false, code: "email", error: "Write an email we can answer." }, 400);
   if (!message) return json({ ok: false, code: "message", error: "Write your message first." }, 400);
   if (message.length > REPORT_NOTE_MAX) return json({ ok: false, code: "message", error: "Keep it under 1,000 characters." }, 400);
   if (name.length > CONTACT_NAME_MAX) return json({ ok: false, code: "name", error: "That name is too long." }, 400);
+  if (firm.length > CONTACT_NAME_MAX) return json({ ok: false, code: "firm", error: "That firm name is too long." }, 400);
+  const note = investor && firm ? `Firm: ${firm}\n\n${message}` : message;
+  if (note.length > REPORT_NOTE_MAX) return json({ ok: false, code: "message", error: "Keep it under 1,000 characters." }, 400);
 
   // A session is never read: `null` counts every caller by address.
   const subject = await callerLimitSubject(req, env, null);
@@ -51,11 +63,11 @@ serveJson("consumer-contact-send", async (req) => {
   if (refused) return refused;
 
   const sent = await sendReport(admin, {
-    category: "contact",
+    category: investor ? "investor" : "contact",
     sender: "visitor",
     contact_email: email,
     contact_name: name || null,
-    note: message,
+    note,
   });
   if (sent.ok) return json({ ok: true });
   return failWithRequestId("consumer-contact-send", FAILED, sent.detail ?? sent.code, { step: "reports" });

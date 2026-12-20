@@ -264,22 +264,50 @@
       "investors": {
         "header": "Mesita for Investors",
         "headerLine": "How Mesita works and earns.",
-        "line": "Where people choose where to go, and pay before they arrive.",
         "earns": "How Mesita earns",
         "fee": {
-          "say": "of every voucher and bill paid through Mesita."
+          "name": "Prepaid Discounts",
+          "say": "Guests buy credit at a place ahead of time and pay their bills in the app. Mesita keeps 5% of each payment."
         },
         "bids": {
-          "say": "of every Bid Credit, once they launch."
+          "name": "Bid Credits",
+          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid. Coming soon."
         },
         "add": {
-          "say": "for each place a guest adds to the map."
+          "name": "Add a place",
+          "say": "Anyone can add a place that isn't on Mesita yet. One payment, and it's on the map for everyone."
         },
         "premier": {
-          "say": "a year for Premier, paid by the owner."
+          "name": "Premier",
+          "say": "A year among Mesita's featured places. One payment, never a subscription."
         },
-        "contact": "Contact us",
-        "contactLine": "Questions, or want to talk? Write to us."
+        "raise": {
+          "preSeed": "Pre-seed",
+          "delaware": "Delaware C-Corp",
+          "title": "We're raising our seed round.",
+          "line": "Long story short: Mesita is a pre-seed startup, a Delaware C-Corp. If you're interested, write to us :)",
+          "name": "Name",
+          "email": "Email",
+          "firm": "Fund or firm (optional)",
+          "notes": "Notes",
+          "send": "Send",
+          "sending": "Sending…",
+          "needName": "Write your name.",
+          "sent": "Thanks, we got it.",
+          "sentLine": "We'll answer at {{email}}."
+        },
+        "thesis": {
+          "label": "Our thesis",
+          "intro": "Going out comes down to two decisions: where to go, and what it costs. Mesita is built to win both. Everything else is secondary.",
+          "discovery": {
+            "name": "Discovery",
+            "say": "The best place intelligence there is, built for deciding. Every restaurant, café and bar on one map, with what's good, what's busy and what's worth it right now, so choosing takes seconds, not an evening of scrolling."
+          },
+          "pricing": {
+            "name": "Pricing",
+            "say": "A table is perishable: an empty seat at 6 pm is gone forever, yet it costs the same as one at 9. Prepaid Discounts let a place price its own demand, a bigger bonus when it needs guests and a smaller one when it's full, with the cash in hand before the guest arrives. Dynamic pricing for going out."
+          }
+        }
       }
     },
     "addPlace": {
