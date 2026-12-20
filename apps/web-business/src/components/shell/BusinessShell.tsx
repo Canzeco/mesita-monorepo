@@ -311,7 +311,7 @@ export function BusinessShell({
           {/* Over the rows and outside their scroller, so its list is never
               clipped. */}
           <div role="group" aria-label={t("common.label.place")} className="shrink-0">
-            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} />
+            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
           </div>
           {/* Only the rows scroll, so a short window still reaches every row
               and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
@@ -319,9 +319,6 @@ export function BusinessShell({
               (Pato, 2026-12-18, MESITA-7453). */}
           <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
             {placeId || isSuperAdmin ? rows.map((r) => <RailRow key={r.key} row={r} />) : <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>}
-          </div>
-          <div className="shrink-0">
-            <RailRow row={account} />
           </div>
         </nav>
       </aside>

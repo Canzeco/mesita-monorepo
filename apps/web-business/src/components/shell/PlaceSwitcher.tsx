@@ -35,6 +35,7 @@ export function PlaceSwitcher({
   addHref,
   allHref,
   organization,
+  account,
 }: {
   s: Switcher;
   pathname: string;
@@ -44,16 +45,30 @@ export function PlaceSwitcher({
   allHref: string | null;
   /** Null: no organization to open and none to name. `badge`: it is offered to you. */
   organization: { label: string; href: string; badge: string | null } | null;
+  /** You: the last row of the list (Pato, 2026-12-19, MESITA-7476: no Account
+   *  row at the menu's foot; place, organization and account are picked in
+   *  this one box). */
+  account: { label: string; href: string; face: string; active: boolean };
 }) {
+  const accountRow = (close?: () => void) => (
+    <Link href={account.href} onClick={close} aria-current={account.active ? "page" : undefined} className={cn(POPOVER_ROW, account.active && "font-bold")}>
+      <span className="bg-(--rail-pill) flex size-7 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold">{account.face}</span>
+      {account.label}
+    </Link>
+  );
   const { open, box, toggle, close } = usePopover(pathname);
   if (!s.hasPlace) {
+    // No place, so no list: the box, then Account as a plain row under it.
     return (
+      <div className="flex flex-col gap-1">
       <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "ring-white/25" : "hover:ring-white/25")}>
         <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
           <PlusIcon size={14} weight="bold" aria-hidden />
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-base font-bold">{s.name}</span>
       </Link>
+      {accountRow()}
+      </div>
     );
   }
   const sub = s.organization ?? s.role;
@@ -117,6 +132,7 @@ export function PlaceSwitcher({
                 {word("common.label.places")}
               </Link>
             ) : null}
+            {accountRow(close)}
           </div>
         </div>
       ) : null}
