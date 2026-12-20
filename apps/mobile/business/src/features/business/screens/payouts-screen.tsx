@@ -152,10 +152,10 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
           {first?.state === "ok" && first.analytics ? (
             <StatGrid
               stats={[
-                { label: "Available", value: moneyLines(first.analytics.available) },
-                { label: "Pending", value: moneyLines(first.analytics.pending) },
-                { label: "On the way", value: moneyLines(first.analytics.in_transit) },
-                { label: "Paid out", value: moneyLines(first.analytics.paid) },
+                { label: "Available", value: moneyLines(first.analytics.available), note: t("monitor.note.available") },
+                { label: "Pending", value: moneyLines(first.analytics.pending), note: t("monitor.note.pending") },
+                { label: "On the way", value: moneyLines(first.analytics.in_transit), note: t("monitor.note.onTheWay") },
+                { label: "Paid out", value: moneyLines(first.analytics.paid), note: t("monitor.note.paidOut") },
               ]}
             />
           ) : null}

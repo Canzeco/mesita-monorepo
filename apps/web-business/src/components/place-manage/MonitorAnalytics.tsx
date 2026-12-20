@@ -18,28 +18,28 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
   if (analytics.kind === "visits") {
     const a = analytics;
     rows = [
-      [t("common.label.visits"), count(a.visits)],
-      [t("monitor.label.bills"), money(a.billed_cents, currency)],
-      [t("monitor.label.paidInCredit"), maybe(a.credit_cents, currency)],
-      [t("monitor.label.tips"), money(a.tips_cents, currency)],
+      [t("common.label.visits"), count(a.visits), t("monitor.note.visits")],
+      [t("monitor.label.bills"), money(a.billed_cents, currency), t("monitor.note.bills")],
+      [t("monitor.label.paidInCredit"), maybe(a.credit_cents, currency), t("monitor.note.paidInCredit")],
+      [t("monitor.label.tips"), money(a.tips_cents, currency), t("monitor.note.tips")],
     ];
   } else if (analytics.kind === "gifts") {
     const a = analytics;
     rows = [
-      [t("monitor.label.giftsSent"), count(a.gifts)],
-      [t("monitor.label.received"), count(a.claimed)],
-      [t("monitor.label.waiting"), count(a.waiting)],
-      [t("monitor.label.takenBack"), count(a.taken_back)],
+      [t("monitor.label.giftsSent"), count(a.gifts), t("monitor.note.giftsSent")],
+      [t("monitor.label.received"), count(a.claimed), t("monitor.note.received")],
+      [t("monitor.label.waiting"), count(a.waiting), t("monitor.note.waiting")],
+      [t("monitor.label.takenBack"), count(a.taken_back), t("monitor.note.takenBack")],
     ];
   } else {
     const a = analytics;
     rows = [
-      [t("monitor.label.vouchersSold"), count(a.vouchers)],
+      [t("monitor.label.vouchersSold"), count(a.vouchers), t("monitor.note.vouchersSold")],
       // What guests paid, and under it what the place got of it: the price
       // less Mesita's share, the voucher ticket's own split.
-      [t("monitor.label.guestsPaid"), money(a.paid_cents, currency), a.place_cents === undefined ? null : t("monitor.youGot", { amount: money(a.place_cents, currency) })],
-      [t("monitor.label.bonusGiven"), money(a.bonus_cents, currency)],
-      [t("monitor.label.refunded"), money(a.refunded_cents, currency)],
+      [t("monitor.label.guestsPaid"), money(a.paid_cents, currency), a.place_cents === undefined ? t("monitor.note.guestsPaid") : t("monitor.note.guestsPaidYouGot", { amount: money(a.place_cents, currency) })],
+      [t("monitor.label.bonusGiven"), money(a.bonus_cents, currency), t("monitor.note.bonusGiven")],
+      [t("monitor.label.refunded"), money(a.refunded_cents, currency), t("monitor.note.refunded")],
     ];
   }
   return <AnalyticsCard rows={rows} />;
@@ -50,11 +50,11 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
   return (
     <AnalyticsCard
       rows={[
-        [t("common.label.customers"), count(a.customers)],
-        [t("common.label.visits"), count(a.visits)],
-        [t("monitor.label.spent"), money(a.spent_cents, currency)],
+        [t("common.label.customers"), count(a.customers), t("monitor.note.customers")],
+        [t("common.label.visits"), count(a.visits), t("monitor.note.customerVisits")],
+        [t("monitor.label.spent"), money(a.spent_cents, currency), t("monitor.note.spent")],
         // The credit guests hold here: what the place owes them.
-        [t("monitor.label.youOweInFood"), money(a.owed_cents, currency), t("monitor.owedNote")],
+        [t("monitor.label.youOwe"), money(a.owed_cents, currency), t("monitor.note.owe")],
       ]}
     />
   );
@@ -67,10 +67,10 @@ export function PayoutsAnalyticsCard({ a }: { a: PayoutsAnalytics }) {
   return (
     <AnalyticsCard
       rows={[
-        [t("monitor.label.available"), moneyLines(a.available), t("monitor.availableNote")],
-        [t("monitor.label.pending"), moneyLines(a.pending), t("monitor.pendingNote")],
-        [t("monitor.label.onTheWay"), moneyLines(a.in_transit)],
-        [t("monitor.label.paidOut"), moneyLines(a.paid)],
+        [t("monitor.label.available"), moneyLines(a.available), t("monitor.note.available")],
+        [t("monitor.label.pending"), moneyLines(a.pending), t("monitor.note.pending")],
+        [t("monitor.label.onTheWay"), moneyLines(a.in_transit), t("monitor.note.onTheWay")],
+        [t("monitor.label.paidOut"), moneyLines(a.paid), t("monitor.note.paidOut")],
       ]}
     />
   );

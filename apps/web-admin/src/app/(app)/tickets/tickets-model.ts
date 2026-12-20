@@ -1,7 +1,7 @@
 /** Tickets' lists, in the order of its pills (Pato, 2026-12-18, MESITA-7412).
  *  Reservations are their own read and table (ReservationsTable). */
 export const TICKET_TABS = [
-  { key: "views", label: "Views" },
+  { key: "views", label: "Clicks" },
   { key: "likes", label: "Likes" },
   { key: "visits", label: "Visits" },
   { key: "reservations", label: "Reservations" },

@@ -18,7 +18,10 @@
 // Body: { place_id: uuid, period?: 7d|30d|90d|all (MESITA-6861: week|month
 //         from older builds; MESITA-6754: the
 //         totals and analytics; the chart keeps 30 days; default all) }
-// Response: { ok: true, views: number, likes: number, shares: number, timezone: string,
+// MESITA-7470: the pages say Clicks for what this door calls views, and
+// `impressions` counts the place's card on a guest's screen (place_impressions).
+//
+// Response: { ok: true, impressions: number, views: number, likes: number, shares: number, timezone: string,
 //             days: [{ day: "YYYY-MM-DD", views: number, likes: number, shares: number }],
 //             analytics: ViewsAnalytics (_shared/business/views-analytics.ts) }
 

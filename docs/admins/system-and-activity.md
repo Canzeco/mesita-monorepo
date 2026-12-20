@@ -21,13 +21,13 @@ Deleting one guest or one place is not built; the disabled cards left with MESIT
 
 ## Tickets
 
-**Tickets** (`/tickets`, Activity) is what happened at every place, newest first (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the business activity but of all the places"). Seven tabs, each a link that reads only its own list: **Views** (the default), **Likes**, **Visits**, **Reservations**, **Vouchers**, **Gifts**, **Payouts** (`?tab=<name>`). One place's own lists are Business › Activity.
+**Tickets** (`/tickets`, Activity) is what happened at every place, newest first (Pato, 2026-12-18, MESITA-7412: "a centralized console of all the business activity but of all the places"). Seven tabs, each a link that reads only its own list: **Clicks** (the default), **Likes**, **Visits**, **Reservations**, **Vouchers**, **Gifts**, **Payouts** (`?tab=<name>`). One place's own lists are Business › Activity.
 
 Six of them share one table and one read, `admin-tickets-list` (`{ list, before? }`, super-admins only, read-only; `_shared/admin/tickets-list.ts`). Each place opens in Mesita Business. There is no search and no filter (Pato, 2026-12-18, MESITA-7448); **Load older** brings the next page.
 
 | List | What a row is | Read from |
 |---|---|---|
-| Views, Likes | a place opened or liked; a signed-out visitor reads Anonymous and a six-character code | `place_events`, kinds `viewed` and `saved` |
+| Clicks, Likes | a place opened or liked; a signed-out visitor reads Anonymous and a six-character code | `place_events`, kinds `viewed` and `saved` |
 | Visits | a bill paid through Mesita, or one that ended unpaid; a bill still being paid is not listed | `pay_bills` |
 | Vouchers | a purchase that was paid; Open shows its ticket on Sales | `wallet_purchases` |
 | Gifts | credit one guest sent another; To is empty while nobody took it | `wallet_gifts` |

@@ -80,7 +80,7 @@ function Schedule({
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
-          label="First after N views"
+          label="First after N clicks"
           value={first}
           min={firstMin}
           max={firstMax}
@@ -88,7 +88,7 @@ function Schedule({
           disabled={disabled || enabled === false}
         />
         <NumberField
-          label="Then every M views"
+          label="Then every M clicks"
           value={every}
           min={0}
           max={1000}
@@ -146,7 +146,7 @@ function EverySchedule({
     <div className="mt-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
-          label="Every M views"
+          label="Every M clicks"
           value={every}
           min={0}
           max={1000}

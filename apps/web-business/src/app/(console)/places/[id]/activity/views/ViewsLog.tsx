@@ -170,7 +170,7 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
         customer
           ? [
               { key: "customer", href: customerHref(placeId, customer), label: t("monitor.label.customerCard"), icon: UserCircleIcon },
-              { key: "views", href: customerListHref(placeId, "views", customer), label: t("monitor.label.allTheirViews"), icon: EyeIcon },
+              { key: "views", href: customerListHref(placeId, "views", customer), label: t("monitor.label.allTheirClicks"), icon: EyeIcon },
             ]
           : []
       }
@@ -253,7 +253,7 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
-      <TableHead title={list === "likes" ? t("monitor.label.likes") : t("common.label.views")} total={knownTotal(total, events.length, Boolean(next))} />
+      <TableHead title={list === "likes" ? t("monitor.label.likes") : t("common.label.clicks")} total={knownTotal(total, events.length, Boolean(next))} />
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}

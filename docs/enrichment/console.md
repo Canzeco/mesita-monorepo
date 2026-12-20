@@ -9,7 +9,7 @@ The Enricher's live settings are one JSON blob, `app_config.enrichment_config`, 
   - **Reviews**: the 100 newest Google reviews, fixed in code, not a knob.
   - **Images**: the image funnel (how many Google photos and Instagram posts to gather and analyze, vision on or off, mirror to storage on or off, how many to keep, ten at most) and the two editable prompts ([Images](ladder-images.md)).
   - **Models and prompts**: links to the model choices and the read-only prompts.
-- **Settings › Places › Updation** — the view schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M views ([the Updation page](../updation/updation-page.md)).
+- **Settings › Places › Updation** — the click schedules of all three levels: Fast Update and Deep Update with their On switches, Rebuild with its Every M clicks ([the Updation page](../updation/updation-page.md)).
 - **Admin › Settings › Places › Creation › Models**: the Enricher's web-search preset (`enrichPerplexityPreset`), saved with Creation's Save through the same section (MESITA-7319; it sat on its own Models page before). The Enricher's OpenAI model is fixed in code.
 
 The trigger grid is a separate blob, `app_config.enrichment_triggers`, with no console ([triggers and pins](triggers-and-pins.md)).

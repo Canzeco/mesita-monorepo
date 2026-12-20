@@ -1,6 +1,6 @@
 # A place on the web
 
-A place on mesita.ai is the phone app's place screen, read-only, at one permanent address, `/place/<slug>`. It is the page the phone's Share sends and the page search engines index. The screen itself comes from the shared package `@mesita/place-profile` ([Discovery](../discovery/README.md) explains what a place holds); the web adds its own buttons, which open the app for anything that needs a person. The small modals over a place (Maps, the dots, Share) are the frame's white sheet ([The frame](frame.md#the-modals-look)). Opening a place is the only moment the web writes: two anonymous counters, a view and a share open.
+A place on mesita.ai is the phone app's place screen, read-only, at one permanent address, `/place/<slug>`. It is the page the phone's Share sends and the page search engines index. The screen itself comes from the shared package `@mesita/place-profile` ([Discovery](../discovery/README.md) explains what a place holds); the web adds its own buttons, which open the app for anything that needs a person. The small modals over a place (Maps, the dots, Share) are the frame's white sheet ([The frame](frame.md#the-modals-look)). Opening a place writes two anonymous counters, a click and a share open.
 
 ## One address per place
 
@@ -59,7 +59,7 @@ The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as t
 `place/track.ts`. Both are fire-and-forget: a count that fails is never the visitor's problem.
 
 - **A share open.** A share link's `?s=<code>` (eight lower-case letters and digits) leaves the address at once and is counted once through `consumer-share-open-track`, with a random per-browser visitor id. No cookie.
-- **A view.** `consumer-activity-track` `{ kind: "viewed", place_id, anonymous_id }` with a random per-tab id, Mesita places only. The anonymous gate lets only `viewed` through for a visitor; `ef-caller-acl.test.ts` checks it still does.
+- **A click** (kind `viewed`). `consumer-activity-track` `{ kind: "viewed", place_id, anonymous_id }` with a random per-tab id, Mesita places only. The anonymous gate lets only `viewed` through for a visitor; `ef-caller-acl.test.ts` checks it still does.
 
 ## The link card and the tab title
 

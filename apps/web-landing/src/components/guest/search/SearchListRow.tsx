@@ -13,6 +13,7 @@ import { cn, formatCompactCount } from "@/lib/utils";
 
 import { cardFacts } from "../home/place-card";
 import { placeFactLine, placeOpenFact } from "../home/place-facts";
+import { SeenBeacon } from "../home/SeenBeacon";
 import { SearchRowButtons } from "./SearchRowButtons";
 
 /** A Search row's grey line, NO DISTANCE (MESITA-6609, Pato 2026-12-10: "en
@@ -128,6 +129,7 @@ export function SearchListRow({
       data-selected={selected || undefined}
       className={cn(CARD, "shrink-0", selected && "ring-foreground ring-2")}
     >
+      <SeenBeacon placeId={place.id} source="search" />
       <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
         {photo ? (
           <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 192px, 132px" className="object-cover object-[center_30%]" />

@@ -68,10 +68,10 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           {first.analytics ? (
             <StatGrid
               stats={[
-                { label: "Customers", value: count(first.analytics.customers) },
-                { label: "Visits", value: count(first.analytics.visits) },
-                { label: "Spent", value: money(first.analytics.spent_cents, first.currency) },
-                { label: "You owe", value: money(first.analytics.owed_cents, first.currency) },
+                { label: "Customers", value: count(first.analytics.customers), note: t("monitor.note.customers") },
+                { label: "Visits", value: count(first.analytics.visits), note: t("monitor.note.customerVisits") },
+                { label: "Spent", value: money(first.analytics.spent_cents, first.currency), note: t("monitor.note.spent") },
+                { label: "You owe", value: money(first.analytics.owed_cents, first.currency), note: t("monitor.note.owe") },
               ]}
             />
           ) : null}
@@ -119,7 +119,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           actions={reporting ? [] : [
             { label: "Visits", icon: "receipt", onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
             { label: "Vouchers", icon: "ticket", onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
-            { label: "Views", icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
+            { label: "Clicks", icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
             { label: "Gifts", icon: "gift", onPress: () => go(customerListHref(placeId, "gifts", open.customer)) },
             { label: "Card payments", icon: "card", onPress: () => go(customerListHref(placeId, "card-payments", open.customer)) },
             { label: t("customers.report"), icon: "flag", onPress: () => setReporting(true) },

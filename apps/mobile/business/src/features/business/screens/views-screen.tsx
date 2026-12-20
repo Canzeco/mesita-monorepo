@@ -90,9 +90,10 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
           {customer || list === "likes" ? null : s && a ? (
             <StatGrid
               stats={[
-                { label: "Views", value: count(a.views), wide: true },
-                { label: "Guests who viewed", value: count(a.viewers) },
-                { label: "Shares", value: count(s.shares) },
+                { label: "Views", value: s.impressions === null ? "—" : count(s.impressions), note: t("monitor.note.views") },
+                { label: "Clicks", value: count(a.views), note: t("monitor.note.clicks") },
+                { label: "Guests who clicked", value: count(a.viewers), note: t("monitor.note.guestsWhoClicked") },
+                { label: "Shares", value: count(s.shares), note: t("monitor.note.shares") },
               ]}
             />
           ) : summary.isError ? (
@@ -103,7 +104,7 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
             </View>
           ) : null}
           <MonitorCard>
-            <TableHead title={list === "likes" ? "Likes" : "Views"} total={total} />
+            <TableHead title={list === "likes" ? "Likes" : "Clicks"} total={total} />
             {customer ? (
               <FilterBanner
                 sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -201,7 +202,7 @@ function EventSheet({
         ...(customer
           ? [
               { label: "Customer card", icon: "circle-user" as const, onPress: () => onGo(customerHref(placeId, customer)) },
-              { label: "All their views", icon: "eye" as const, onPress: () => onGo(customerListHref(placeId, "views", customer)) },
+              { label: "All their clicks", icon: "eye" as const, onPress: () => onGo(customerListHref(placeId, "views", customer)) },
             ]
           : []),
       ]}

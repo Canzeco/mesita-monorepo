@@ -11,7 +11,7 @@ import { guestName, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's BidsPanel block below xl):
 // the guest and how many places compete; the clock and its wine bar; Guest
-// pays · Bonus, falling (wine) · You receive now (green) · You owe in food
+// pays · Bonus, falling (wine) · You receive now (green) · You owe
 // (red); then Accept across the card. An editor sees it greyed with "Only
 // the owner can accept." (MESITA-6771): the clock still runs, so they can
 // call the owner.
@@ -90,7 +90,7 @@ export function LiveBidBlock({
         <Figure label="Guest pays" value={money(bid.amount_cents, bid.currency)} sub={t("bids.upFront")} />
         <Figure label="Bonus, falling" value={pctLabel(bid.bonus_bps)} sub={`${money(bid.bonus_cents, bid.currency)} · ${t(lowest ? "bids.lowest" : "bids.falling")}`} ink="business" />
         <Figure label="You receive now" value={money(bid.place_cents, bid.currency)} sub={t("bids.afterFee")} ink="statusGreenInk" />
-        <Figure label="You owe in food" value={money(bid.credit_cents, bid.currency)} sub={t("bids.fromMenu")} ink="statusRedInk" />
+        <Figure label="You owe" value={money(bid.credit_cents, bid.currency)} sub={t("bids.fromMenu")} ink="statusRedInk" />
       </View>
 
       <View style={styles.act}>

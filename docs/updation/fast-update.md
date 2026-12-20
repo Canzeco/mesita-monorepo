@@ -6,8 +6,8 @@ Fast Update (code and older screens: Update, Google Update) re-reads one place's
 
 - **Admin, many places:** Multiple Places › Fast Update → `admin-place-google-update`.
 - **Admin, one place:** the place's staff-only Special actions card (web-business `SpecialActionsCard.tsx` on the place page's Admin tab, which Admin › Places opens; the phone's Business admin) → `business-place-google-update`.
-- **Views:** a new guest view landing on the level's schedule runs it in the background after the `viewed` answer (`consumer-activity-track`, [view levels](view-levels.md)).
-- **At create**, when its First after N views is 0. Then it does not call Google again: the Details read that made the place already is an observation, so it stamps `source_sync.lastGoogleUpdateAt` (`lastGoogleUpdateVia: create`) and writes the review snapshot from it. Only a failed stamp falls back to a real Fast Update.
+- **Clicks:** a new guest click landing on the level's schedule runs it in the background after the `viewed` answer (`consumer-activity-track`, [click levels](view-levels.md)).
+- **At create**, when its First after N clicks is 0. Then it does not call Google again: the Details read that made the place already is an observation, so it stamps `source_sync.lastGoogleUpdateAt` (`lastGoogleUpdateVia: create`) and writes the review snapshot from it. Only a failed stamp falls back to a real Fast Update.
 
 Both admin EFs share one body, `_shared/places/google-update-handler.ts`: super-admin only (`requireAdminRequest`), body `{ placeId }`, and one `update` row in `admin_operator_events` per outcome. The answer is `{ ok, placeId, updatedAt, pinned, businessStatus }`; `pinned` lists the fields a pin kept.
 
@@ -20,13 +20,13 @@ Both admin EFs share one body, `_shared/places/google-update-handler.ts`: super-
 Google may change a listing's Place ID. The place stays the same Mesita place: only its link to Google moves, and [the old ID is kept](../places/data-model.md#the-google-id-and-its-history). Every Fast Update checks it:
 
 - **Google answers another ID for the one asked.** It is the same listing: the ID changes at once and the update goes on.
-- **Google no longer knows the ID** (404, or 400 naming the Place ID). Mesita searches Google for the place's name and address near its point. When exactly one open listing is surely the same branch (`surelySamePlace` in `_shared/places/same-place.ts`), the ID changes and the update goes on. Surely means within 150 m, nothing known on both sides disagrees, and two of the name, the street line with its number and the phone are known on both and equal: a missing fact is never agreement. With none or several, the place is marked `gone`, nothing is written, and the answer is `google_id_gone`. Guest views search a `gone` or `taken` place again at most every 30 days; staff and the daily check search every time they run it.
+- **Google no longer knows the ID** (404, or 400 naming the Place ID). Mesita searches Google for the place's name and address near its point. When exactly one open listing is surely the same branch (`surelySamePlace` in `_shared/places/same-place.ts`), the ID changes and the update goes on. Surely means within 150 m, nothing known on both sides disagrees, and two of the name, the street line with its number and the phone are known on both and equal: a missing fact is never agreement. With none or several, the place is marked `gone`, nothing is written, and the answer is `google_id_gone`. Guest clicks search a `gone` or `taken` place again at most every 30 days; staff and the daily check search every time they run it.
 - **Google says the business moved** (`movedPlaceId`). The ID never changes by itself, because the business may have changed hands or address: the place is marked `moved` with the new ID, and the update goes on under the old one.
 - **The new ID already belongs to another Mesita place.** The place is marked `taken` and nothing is written (409 `google_id_taken`). Two places are never merged.
 
 A marked place waits for staff in Admin › [Issues](../admins/system-and-activity.md#issues), and its Admin tab's [Google ID card](../business-app/admin.md#google-id) sets the right one. A failure of Google or the database decides nothing.
 
-**The daily check.** Fast Update runs only on places someone views, so `cron-google-ids-check` (pg_cron `check-google-ids`, 09:35 UTC; kill switch `select cron.unschedule('check-google-ids')`) asks Google for the ID alone, a free read, on up to 200 places a day whose ID nobody confirmed in six months. A lost or changed one runs a Fast Update. `gone` places are searched again every 30 days; `moved` and `taken` wait for a person; closed and deleted places are skipped.
+**The daily check.** Fast Update runs only on places someone clicks, so `cron-google-ids-check` (pg_cron `check-google-ids`, 09:35 UTC; kill switch `select cron.unschedule('check-google-ids')`) asks Google for the ID alone, a free read, on up to 200 places a day whose ID nobody confirmed in six months. A lost or changed one runs a Fast Update. `gone` places are searched again every 30 days; `moved` and `taken` wait for a person; closed and deleted places are skipped.
 
 ## What it writes
 

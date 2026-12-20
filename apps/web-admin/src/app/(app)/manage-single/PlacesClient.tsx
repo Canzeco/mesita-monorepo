@@ -18,7 +18,7 @@ const COLUMNS: readonly ObjectColumn<PlaceHit>[] = [
   { label: "Place", cell: (p) => <PlaceName id={p.id}>{mesitaRow(p).name}</PlaceName> },
   { label: "State", cell: (p) => <Chip tone={STATE_TONE[word(p)]}>{word(p)}</Chip> },
   { label: "Address", wrap: true, cell: (p) => p.address },
-  { label: "Views", numeric: true, cell: (p) => (p.viewed == null ? null : formatCount(p.viewed)) },
+  { label: "Clicks", numeric: true, cell: (p) => (p.viewed == null ? null : formatCount(p.viewed)) },
   { label: "Likes", numeric: true, cell: (p) => (p.saved == null ? null : formatCount(p.saved)) },
 ];
 

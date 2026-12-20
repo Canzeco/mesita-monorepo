@@ -45,7 +45,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
       actions={reporting ? [] : [
         { key: "visits", href: go("visits"), label: t("common.label.visits"), icon: ReceiptIcon },
         { key: "vouchers", href: go("vouchers"), label: t("common.label.vouchers"), icon: TicketIcon },
-        { key: "views", href: go("views"), label: t("common.label.views"), icon: EyeIcon },
+        { key: "views", href: go("views"), label: t("common.label.clicks"), icon: EyeIcon },
         { key: "gifts", href: go("gifts"), label: t("common.label.gifts"), icon: GiftIcon },
         { key: "money", href: go("money"), label: t("common.label.cardPayments"), icon: CreditCardIcon },
         { key: "report", onClick: () => setReporting(true), label: t("customers.report"), icon: FlagIcon },

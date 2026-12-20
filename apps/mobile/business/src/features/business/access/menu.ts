@@ -28,7 +28,7 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
-  views: { label: "Views", icon: "eye", line: "views" },
+  views: { label: "Views & Clicks", icon: "eye", line: "views" },
   // Apart from Views (Pato, MESITA-7262).
   likes: { label: "Likes", icon: "heart", line: "likes" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },

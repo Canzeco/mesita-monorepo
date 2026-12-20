@@ -36,10 +36,10 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
           {a?.success ? (
             <StatGrid
               stats={[
-                { label: "Visits", value: count(a.data.visits) },
-                { label: "Bills", value: money(a.data.billed_cents, first.currency) },
-                { label: "Paid in credit", value: a.data.credit_cents === undefined ? "—" : money(a.data.credit_cents, first.currency) },
-                { label: "Tips", value: money(a.data.tips_cents, first.currency) },
+                { label: "Visits", value: count(a.data.visits), note: t("monitor.note.visits") },
+                { label: "Bills", value: money(a.data.billed_cents, first.currency), note: t("monitor.note.bills") },
+                { label: "Paid in credit", value: a.data.credit_cents === undefined ? "—" : money(a.data.credit_cents, first.currency), note: t("monitor.note.paidInCredit") },
+                { label: "Tips", value: money(a.data.tips_cents, first.currency), note: t("monitor.note.tips") },
               ]}
             />
           ) : null}

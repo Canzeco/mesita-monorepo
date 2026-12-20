@@ -258,10 +258,10 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
           }}
         />
       </ActionRow>
-      <ActionRow name="Fast Update" detail="Google's facts, the name included. Never touches the photos or Mesita's own text or categories. Keeps pinned fields. Also runs by itself every N views." note={noteFor("google")}>
+      <ActionRow name="Fast Update" detail="Google's facts, the name included. Never touches the photos or Mesita's own text or categories. Keeps pinned fields. Also runs by itself every N clicks." note={noteFor("google")}>
         <Pill label={label("google", "Fast Update", "Updating…")} onPress={() => !off && hasGoogle && void run("google", () => updatePlaceGoogle(place.id), "Updated from Google.")} />
       </ActionRow>
-      <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N views, less often." note={noteFor("reviews")}>
+      <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N clicks, less often." note={noteFor("reviews")}>
         <Pill label={label("reviews", "Deep Update", "Updating…")} onPress={() => !off && void run("reviews", () => deepUpdatePlace(place.id), "Reviews updated.")} />
       </ActionRow>
       <ActionRow name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>

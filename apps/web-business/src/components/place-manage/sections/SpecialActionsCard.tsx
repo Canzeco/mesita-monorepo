@@ -9,11 +9,11 @@
 //   Rebuild         the whole build again (business-place-enrich)
 //   Fast Update     Google's factuals, never the photos, pins kept
 //                   (business-place-google-update); also runs by itself
-//                   every N views (admin › Uprich)
+//                   every N clicks (admin › Uprich)
 //   Deep Update     the Reviews Sync: Google stars, the Apify review list,
 //                   Instagram and Facebook followers
 //                   (admin-place-reviews-reload, source "sync"); also
-//                   every N views, far less often
+//                   every N clicks, far less often
 //   Enable          guests see the place, places.state (business-place-listed-set)
 //   Disable         guests do not; confirmed first
 //
@@ -151,7 +151,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
         </Row>
         <Row
           name="Fast Update"
-          detail="Google's facts, the name included. Never touches the photos or Mesita's own text or categories. Keeps pinned fields. Also runs by itself every N views."
+          detail="Google's facts, the name included. Never touches the photos or Mesita's own text or categories. Keeps pinned fields. Also runs by itself every N clicks."
           note={noteFor("google")}
         >
           <button
@@ -165,7 +165,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
         </Row>
         <Row
           name="Deep Update"
-          detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N views, less often."
+          detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N clicks, less often."
           note={noteFor("reviews")}
         >
           <button
