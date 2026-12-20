@@ -1,5 +1,5 @@
 // The side menu's shapes, shared by BusinessShell's `menu()` and the pieces
-// that draw it (PlaceSwitcher, RailRow, PhoneTop).
+// that draw it (Selectors, RailRow, PhoneTop).
 
 import type { Icon } from "@phosphor-icons/react";
 import type { SeatRole } from "@/lib/roles";
@@ -24,11 +24,6 @@ export type ShellOrganization = { id: string; name: string; offered?: boolean };
 
 /** Who is signed in: Google's name and the email, for the Account row's initials (MESITA-7466). */
 export type ShellPerson = { name: string | null; email: string | null };
-
-/** One organization's places in the switcher's list (MESITA-7465). `name`
- *  null: places in no organization, listed with no heading. `tag`: Yours, or
- *  your role there. */
-export type PlaceGroup = { key: string; name: string | null; tag: string | null; places: { id: string; name: string; photo: string | null; href: string; current: boolean }[] };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link.
  *  `locked` (MESITA-7102): the page waits for payments, so the row wears a
