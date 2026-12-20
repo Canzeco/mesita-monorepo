@@ -115,6 +115,7 @@ const MAY_NAME_ONE = [
   "_shared/business/identity.ts",
   "_shared/business/organization-emails.ts",
   "_shared/business/organization-place-move.ts",
+  "_shared/business/organization-place-remove.test.ts",
   "_shared/business/organization-place-remove.ts",
   "_shared/business/organization-save.ts",
   "_shared/business/organization-team.ts",
