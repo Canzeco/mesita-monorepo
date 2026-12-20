@@ -22,9 +22,11 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // two facts (pre-seed, Delaware C-Corp), "We're raising our seed round.", one
 // line, and a form, name, email, firm and notes, sent to
 // consumer-contact-send with `topic: "investor"`, which files one report,
-// category `investor`, on Admin › Reports (Investors). Under both, Our
-// thesis: Discovery and Pricing, the two core value propositions, dynamic
-// pricing being why Prepaid Discounts exist. A phone stacks them all.
+// category `investor`, on Admin › Reports (Investors). Between the line and
+// the form, Our thesis: Discovery and Pricing, the two core value
+// propositions, dynamic pricing being why Prepaid Discounts exist. From lg the
+// page is the window under the top bar and never scrolls (MESITA-7549); a
+// phone stacks it all and scrolls.
 
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
@@ -45,13 +47,13 @@ export function InvestorsPage() {
   const t = useT();
   return (
     <main
-      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#141414] md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 md:pb-24 lg:min-h-[calc(100dvh-4rem)] lg:gap-12 lg:p-9 lg:pr-14 xl:gap-16 xl:pr-[72px]"
+      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#141414] md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 md:pb-24 lg:h-[calc(100dvh-4rem)] lg:gap-12 lg:overflow-hidden lg:p-8 lg:pb-8 lg:pr-14 xl:gap-16 xl:pr-[72px]"
       data-guest-investors
     >
       <PhoneMesitaHeader className="md:hidden" />
 
       {/* HOW MESITA EARNS: the photo's place, a dark plum card. */}
-      <section className="mx-4 mt-4 flex flex-col justify-center rounded-[26px] bg-[#191116] px-6 py-7 text-white md:m-0 md:rounded-[28px] md:px-10 md:py-10 lg:px-12">
+      <section className="mx-4 mt-4 flex flex-col justify-center rounded-[26px] bg-[#191116] px-6 py-7 text-white md:m-0 md:rounded-[28px] md:px-10 md:py-10 lg:min-h-0 lg:px-12 lg:py-8">
         <p className="text-[13px] font-semibold tracking-[0.08em] text-[#ff9dc0] uppercase md:text-sm">
           {t("guest.apps.investors.earns")}
         </p>
@@ -59,10 +61,10 @@ export function InvestorsPage() {
           {EARNS.map(({ key, figure }, i) => (
             <li
               key={key}
-              className={`flex flex-col gap-1.5 py-4 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
+              className={`flex flex-col gap-1.5 py-4 md:py-5 lg:py-4 lg:[@media(max-height:820px)]:py-3 ${i ? "border-t border-[#3a2a33]" : ""}`}
             >
               <span className="flex items-baseline gap-3">
-                <span className="text-[30px] leading-none font-extrabold tracking-[-0.04em] md:text-[40px] xl:text-[48px]">
+                <span className="text-[30px] leading-none font-extrabold tracking-[-0.04em] md:text-[40px] xl:text-[46px] lg:[@media(max-height:820px)]:text-[36px]">
                   {figure}
                 </span>
                 <span className="text-[16px] leading-5 font-bold text-[#ff9dc0] md:text-[19px]">
@@ -77,7 +79,7 @@ export function InvestorsPage() {
         </ul>
       </section>
 
-      <div className="flex flex-col gap-5 px-5 pt-7 md:justify-center md:gap-6 md:p-0 lg:gap-7">
+      <div className="flex flex-col gap-5 px-5 pt-7 md:justify-center md:gap-6 md:p-0 lg:min-h-0 lg:gap-5 lg:[@media(max-height:820px)]:gap-4">
         <div className="flex flex-wrap gap-2">
           {(["preSeed", "delaware"] as const).map((k) => (
             <span
@@ -88,34 +90,40 @@ export function InvestorsPage() {
             </span>
           ))}
         </div>
-        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[56px] xl:text-[64px]">
+        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[50px] xl:text-[58px] lg:[@media(max-height:820px)]:text-[42px]">
           {t(`${R}.title`)}
         </h1>
-        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[18px]">{t(`${R}.line`)}</p>
+        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px]">{t(`${R}.line`)}</p>
+        <Thesis />
         <InvestorForm />
       </div>
 
-      {/* OUR THESIS (MESITA-7547, Pato: "Discovery and Pricing, the two core
-          value propositions, everything else is secondary"; "dynamic pricing
-          one of the core of why prepaid discount"), across both halves. */}
-      <section className="mx-5 mt-10 border-t border-[#e6e3e7] pt-8 md:col-span-2 md:mx-0 md:mt-4 md:pt-10" data-investors-thesis>
-        <p className="text-[13px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase md:text-sm">{t(`${T}.label`)}</p>
-        <p className="mt-3 max-w-[900px] text-[22px] leading-[1.25] font-bold tracking-[-0.02em] text-balance text-[#191116] md:text-[30px] lg:text-[34px]">
-          {t(`${T}.intro`)}
-        </p>
-        <div className="mt-7 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-16">
-          {(["discovery", "pricing"] as const).map((k, i) => (
-            <div key={k} className="flex flex-col gap-2">
-              <p className="flex items-baseline gap-3 text-[20px] font-bold tracking-[-0.02em] text-[#191116] md:text-[24px]">
-                <span className="text-[#ff5c97]">0{i + 1}</span>
-                {t(`${T}.${k}.name`)}
-              </p>
-              <p className="text-[15.5px] leading-[1.55] text-pretty text-[#3a3238] md:text-[17px]">{t(`${T}.${k}.say`)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
     </main>
+  );
+}
+
+/** OUR THESIS (MESITA-7547, Pato: "Discovery and Pricing, the two core value
+ *  propositions, everything else is secondary"; "dynamic pricing one of the
+ *  core of why prepaid discount"), in the right column so the page fits one
+ *  screen (MESITA-7549: "this should not be scrollable"). */
+function Thesis() {
+  const t = useT();
+  return (
+    <section className="border-y border-[#e6e3e7] py-4 lg:[@media(max-height:820px)]:py-3" data-investors-thesis>
+      <p className="text-[12.5px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase">{t(`${T}.label`)}</p>
+      <p className="mt-1.5 text-[16px] leading-snug font-bold text-[#191116] md:text-[17px]">{t(`${T}.intro`)}</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-6">
+        {(["discovery", "pricing"] as const).map((k, i) => (
+          <div key={k} className="flex flex-col gap-1">
+            <p className="flex items-baseline gap-2 text-[16px] font-bold text-[#191116] md:text-[17px]">
+              <span className="text-[#ff5c97]">0{i + 1}</span>
+              {t(`${T}.${k}.name`)}
+            </p>
+            <p className="text-[14px] leading-[1.45] text-pretty text-[#3a3238] md:text-[15px]">{t(`${T}.${k}.say`)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -214,7 +222,7 @@ function InvestorForm() {
         maxLength={120}
       />
       <textarea
-        className={`${FIELD} min-h-[112px] resize-none py-3 leading-[22px]`}
+        className={`${FIELD} min-h-[112px] resize-none lg:min-h-[84px] py-3 leading-[22px]`}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder={t(`${R}.notes`)}
