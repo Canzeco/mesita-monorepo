@@ -22,7 +22,6 @@ import {
   type Got,
   type Io,
   parseAccepted,
-  parseWelcomeGiftRows,
   publicView,
   render,
   type Report,
@@ -30,8 +29,6 @@ import {
   vercelReader,
   VERCEL_SKIPPED,
   VERCEL_PROJECTS,
-  type WelcomeGiftRow,
-  welcomeGiftStats,
 } from "./pipeline-audit.ts";
 import { GOOGLE_TYPE_SUPER } from "../supabase/supabase/functions/_shared/integrations/google/google-type-super.ts";
 import { familiesForGoogleType } from "../supabase/supabase/functions/_shared/discovery/sourcing.ts";
@@ -115,9 +112,7 @@ function world() {
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug, enabled: true })) as { slug: string; enabled: boolean }[],
     failSql: null as Got | null,
     // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
-    offers: [{ returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000, base_mxn: 200, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
-    // Every gift a Welcome buyer's own (sender_id, place_id, livemode) sent (MESITA-5139); empty by default.
-    welcomeGifts: [] as WelcomeGiftRow[],
+    offers: [{ returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000, base_mxn: 200, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
     // Every SECURITY DEFINER function and its pinned search_path (MESITA-6202).
     definers: [{ fn: "public.a(uuid)", search_path: "pg_catalog, public, pg_temp" }, { fn: "internal.b()", search_path: "pg_catalog, vault, public, pg_temp" }] as Record<string, string | null>[],
     vercel: vercelWorld(),
@@ -264,8 +259,6 @@ function ioFor(w: World): Io & { calls: string[] } {
     Promise.resolve(
       query.includes("prosecdef")
         ? ok(w.definers)
-        : query.includes("wallet_purchases")
-        ? ok(w.welcomeGifts)
         : query.includes("cashback_defaults")
         ? ok(w.offers)
         : w.failSql ?? ok(w.membership),
@@ -291,7 +284,6 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["bot-prs", true],
     ["catalog-membership", true],
     ["offer-numbers", true],
-    ["welcome-gift", true],
     ["search-path", true],
     ["vercel-deploys", true],
   ]);
@@ -448,8 +440,7 @@ Deno.test("windows: a retired slug inside 4 days, a folder or a merge under an h
   w.workflows["closes.yml"].prs = [run("failure"), run("failure"), run("success")];
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), []);
-  // +1: the welcome-gift check always adds its own note (never a finding).
-  assertEquals(r.notes.filter((n) => !n.startsWith("vercel-deploys:")).length, 4, r.notes.join("\n"));
+  assertEquals(r.notes.filter((n) => !n.startsWith("vercel-deploys:")).length, 3, r.notes.join("\n"));
   const young = world();
   young.cloud[0].updated_at = T - 60_000;
   const io = { ...ioFor(young), now: new Date(T + 30 * 60_000) };
@@ -516,85 +507,6 @@ Deno.test("the shipped accepted file parses", async () => {
   // Shape only: asserting no entry has expired would fail CI on a calendar date.
   const raw = JSON.parse(await Deno.readTextFile(join(repoRoot, ACCEPTED_FILE)));
   assertEquals(parseAccepted(raw).problems, []);
-});
-
-// ── Welcome credit gifted onward (MESITA-5139) ──────────────────────────────
-// A number to watch, never a finding: "watch the numbers first; build no
-// block until the numbers say so."
-
-const giftRow = (over: Partial<WelcomeGiftRow>): WelcomeGiftRow => ({
-  purchase_id: "p1",
-  paid_at: "2026-10-01T00:00:00Z",
-  gift_at: "2026-10-02T00:00:00Z",
-  status: "claimed",
-  recipient_id: "r1",
-  ...over,
-});
-
-Deno.test("welcome-gift: a Welcome purchase with no gift reports zero", () => {
-  assertEquals(welcomeGiftStats([]), { purchases: 0, receivers: 0 });
-});
-
-Deno.test("welcome-gift: a gift claimed inside 7 days is counted, purchase and receiver both", () => {
-  const rows = [giftRow({ gift_at: "2026-10-08T00:00:00Z" })]; // exactly 7 days later
-  assertEquals(welcomeGiftStats(rows), { purchases: 1, receivers: 1 });
-});
-
-Deno.test("welcome-gift: a gift sent after 7 days does not count", () => {
-  const rows = [giftRow({ gift_at: "2026-10-08T00:00:01Z" })]; // one second past the window
-  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
-});
-
-Deno.test("welcome-gift: an open (unclaimed) gift counts the purchase but not a receiver yet", () => {
-  const rows = [giftRow({ status: "open", recipient_id: null })];
-  assertEquals(welcomeGiftStats(rows), { purchases: 1, receivers: 0 });
-});
-
-Deno.test("welcome-gift: a taken-back gift counts neither the purchase nor a receiver", () => {
-  const rows = [giftRow({ status: "taken_back", recipient_id: null })];
-  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
-});
-
-Deno.test("welcome-gift: two purchases gifted to the same receiver count one distinct receiver", () => {
-  const rows = [
-    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
-    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-04T00:00:00Z", recipient_id: "r1" }),
-  ];
-  assertEquals(welcomeGiftStats(rows), { purchases: 2, receivers: 1 });
-});
-
-Deno.test("welcome-gift: two purchases gifted to distinct receivers count two", () => {
-  const rows = [
-    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
-    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-04T00:00:00Z", recipient_id: "r2" }),
-  ];
-  assertEquals(welcomeGiftStats(rows), { purchases: 2, receivers: 2 });
-});
-
-Deno.test("welcome-gift: a gift before the purchase (another place's credit) is never counted", () => {
-  const rows = [giftRow({ gift_at: "2026-09-30T00:00:00Z" })];
-  assertEquals(welcomeGiftStats(rows), { purchases: 0, receivers: 0 });
-});
-
-Deno.test("welcome-gift: parseWelcomeGiftRows reads the recipient_id of an open gift as null", () => {
-  assertEquals(parseWelcomeGiftRows([{ purchase_id: "p1", paid_at: "2026-10-01T00:00:00Z", gift_at: "2026-10-02T00:00:00Z", status: "open", recipient_id: null }]), [
-    { purchase_id: "p1", paid_at: "2026-10-01T00:00:00Z", gift_at: "2026-10-02T00:00:00Z", status: "open", recipient_id: null },
-  ]);
-});
-
-Deno.test("welcome-gift: it is a note, never a finding, and fully drives from the sweep's sql call", async () => {
-  const w = world();
-  w.welcomeGifts = [
-    giftRow({ purchase_id: "p1", recipient_id: "r1" }),
-    giftRow({ purchase_id: "p2", paid_at: "2026-10-03T00:00:00Z", gift_at: "2026-10-11T00:00:00Z", recipient_id: "r2" }), // past the window
-  ];
-  const r = await audit(ioFor(w), {});
-  assertEquals(r.rows, []);
-  assertEquals(r.failed, 0);
-  const check = r.checks.find((c) => c.check === "welcome-gift")!;
-  assertEquals(check.findings, []);
-  assertStringIncludes(check.notes[0], "1 Welcome purchase(s)");
-  assertStringIncludes(check.notes[0], "1 distinct receiver(s)");
 });
 
 // ── Unknown never passes ────────────────────────────────────────────────────
@@ -793,45 +705,44 @@ Deno.test("the public view keeps the codes and verdicts and takes out every live
   const report: Report = {
     head: "abc1234",
     rows: [
-      { status: "fail", code: "PA-OFFER-DRIFT:landing", detail: "the live package and the landing disagree (welcome 25 vs 30)" },
+      { status: "fail", code: "PA-OFFER-DRIFT:landing", detail: "the live package and the landing disagree (small 25 vs 30)" },
       { status: "fail", code: "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing", detail: "accepted to 2026-01-01: the 25 promo" },
       { status: "fail", code: "PA-RED-MAIN:web.yml", detail: "red on main" },
     ],
-    notes: ["welcome-gift: 3 Welcome purchase(s) in the last 30 days had their credit gifted onward", "workflows: a note"],
+    notes: ["offer-numbers: 3 live numbers read", "workflows: a note"],
     checks: [{ check: "offer-numbers", findings: [], notes: [] }],
     failed: 3,
   };
   const { report: shown, withheld } = publicView(report);
   const out = render(shown, NOW);
-  for (const secret of ["welcome 25", "the 25 promo", "3 Welcome purchase"]) assert(!out.includes(secret), `${secret} leaked:\n${out}`);
+  for (const secret of ["small 25", "the 25 promo", "3 live numbers"]) assert(!out.includes(secret), `${secret} leaked:\n${out}`);
   assertStringIncludes(out, "PA-OFFER-DRIFT:landing");
   assertStringIncludes(out, "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing");
   assertStringIncludes(out, "red on main");
   assertStringIncludes(out, "workflows: a note");
   assertEquals(shown.failed, 3);
   assertEquals(withheld.length, 3);
-  assertStringIncludes(withheld.join("\n"), "welcome 25 vs 30");
+  assertStringIncludes(withheld.join("\n"), "small 25 vs 30");
 });
 
 Deno.test("the public view withholds PA-UNKNOWN rows of private or unrecognised checks, and keeps the others", () => {
   const report: Report = {
     head: "abc1234",
     rows: [
-      { status: "unknown", code: "PA-UNKNOWN:welcome-gift", detail: "secret-gift-detail" },
       { status: "unknown", code: "PA-UNKNOWN:offer-numbers", detail: "secret-offer-detail" },
       { status: "unknown", code: "PA-UNKNOWN:brand-new-check", detail: "secret-new-detail" },
       { status: "unknown", code: "PA-UNKNOWN:merged-prs", detail: "public-prs-detail" },
     ],
     notes: [],
     checks: [],
-    failed: 4,
+    failed: 3,
   };
   const { report: shown, withheld } = publicView(report);
   const out = render(shown, NOW);
-  for (const secret of ["secret-gift-detail", "secret-offer-detail", "secret-new-detail"]) assert(!out.includes(secret), `${secret} leaked`);
-  assertStringIncludes(out, "PA-UNKNOWN:welcome-gift");
+  for (const secret of ["secret-offer-detail", "secret-new-detail"]) assert(!out.includes(secret), `${secret} leaked`);
+  assertStringIncludes(out, "PA-UNKNOWN:offer-numbers");
   assertStringIncludes(out, "public-prs-detail");
-  assertEquals(withheld.length, 3);
+  assertEquals(withheld.length, 2);
 });
 
 // ── The workflow ────────────────────────────────────────────────────────────

@@ -199,7 +199,7 @@ Deno.test("a twin the database named that is not this guest's at this place is n
 
 Deno.test("the guest's own request_id again is no twin: no `earlier` on its answer", async () => {
   // duplicate without purchase_id: the request_id's own row (readRequestRow)
-  // is not found here, so a non-Welcome buy answers in_progress, as before.
+  // is not found here, so the buy answers in_progress, as before.
   const { admin } = fakeAdmin({ ok: false, code: "duplicate" });
   const withRequestRead = {
     ...admin,

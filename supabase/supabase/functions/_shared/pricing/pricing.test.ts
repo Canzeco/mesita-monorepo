@@ -24,7 +24,7 @@ const PRICES = {
   cad: { voucher_200: 500, voucher_1000: 5000, voucher_5000: 50000 },
 };
 const SECTION: VoucherSection = { prices: structuredClone(PRICES), bonus_bps: { voucher_200: 1000, voucher_1000: 1500, voucher_5000: 5000 } };
-const RATES = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
+const RATES = { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
 
 Deno.test("voucher prices: a whole table passes; each broken rule answers its own sentence", () => {
   assertEquals(voucherPricesRuleBroken(PRICES), null);

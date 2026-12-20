@@ -10,9 +10,9 @@ const PLACE: CatalogPlace = {
   hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: true, isAd: false, lat: null, lng: null,
 };
 const nothing = () => undefined;
-const offers = { sell: ["voucher_welcome", "voucher_5000"], voucher_pct: { voucher_welcome: 50, voucher_5000: 20 } };
+const offers = { sell: ["voucher_5000"], voucher_pct: { voucher_5000: 20 } };
 
-test("the Home Discounts percent never leads with Welcome (gone, MESITA-6212), and there is no Pay box", () => {
+test("the Home Discounts percent is the preview voucher's, and there is no Pay box", () => {
   expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Discounts +20%", word: "Discounts", pct: 20 }]);
   expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_5000", "voucher_200"], voucher_pct: { voucher_5000: 20, voucher_200: 10 } } })[0]?.words).toBe("Discounts +20%");
   expect(cardOffers({ ...PLACE, offers: { sell: [] } })).toEqual([]);

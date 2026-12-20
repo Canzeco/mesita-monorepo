@@ -31,9 +31,8 @@ export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" |
   // No read yet: a quiet "…" while it is out; none coming (admin's preview,
   // a Google-only card): Off, never a promised offer.
   if (!money) return { reserve, offers: { works: false, loading, slides: [] } };
-  // Home's words, the best standard bonus only (Pato, MESITA-4162: "Prepay
-  // (+30% Bonus), Welcome (+100% Bonus), Pay (5% Back).
-  // JUST SHOW THIS. USE THE HIGHEST PREPAY THING").
+  // Home's words, the best standard bonus only (Pato, MESITA-4162: 
+  // "USE THE HIGHEST PREPAY THING").
   // The row's own words since MESITA-4184: Prepay first, "+N% Bonus", App
   // Pay and Cash Pay (rowOfferSlides).
   const slides = rowOfferSlides(money, locale);

@@ -34,7 +34,6 @@ const OWNER_ON: PaymentSettings = {
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
-  voucher_welcome: true,
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
@@ -53,7 +52,7 @@ const ACCOUNT: AccountRow = {
   disabled_reason: null,
 };
 
-const offerInput = (settings: PaymentSettings) => ({ settings, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null, welcomeUsed: false });
+const offerInput = (settings: PaymentSettings) => ({ settings, account: ACCOUNT, livemode: false, currency: "mxn", paused: false, balance: null });
 
 /** The purchase as it stood when Mesita set the switch: opened, its
  *  PaymentIntent stored, the guest in the bank's check. */
@@ -130,7 +129,7 @@ Deno.test("Mesita's vouchers switch: a new buy is refused, whatever the owner's 
   assertEquals(buyRefusal(offerFrom(offerInput(OWNER_ON)), "voucher_5000", ACCOUNT), null);
   const stopped = offerFrom(offerInput({ ...OWNER_ON, admin_vouchers_off: true }));
   assertEquals(stopped.sell, []);
-  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+  for (const k of ["voucher_200", "voucher_1000", "voucher_5000"] as const) {
     const refusal = buyRefusal(stopped, k, ACCOUNT);
     assertEquals([refusal?.status, refusal?.code], [409, "not_available"]);
   }

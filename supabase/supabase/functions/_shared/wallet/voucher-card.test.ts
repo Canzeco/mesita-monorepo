@@ -481,7 +481,7 @@ Deno.test("voucherBuyGate: a saved card passes, return_url ignored", () => {
 Deno.test("3-D Secure: a basket with a Big asks for it on its PaymentIntent; one without does not", async () => {
   assertEquals(threeDSecureFor(["voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
   assertEquals(threeDSecureFor(["voucher_200", "voucher_5000"]), { payment_method_options: { card: { request_three_d_secure: "any" } } });
-  assertEquals(threeDSecureFor(["voucher_welcome", "voucher_1000", "voucher_200"]), {});
+  assertEquals(threeDSecureFor(["voucher_1000", "voucher_200"]), {});
 
   const big = fakeStore(row({ voucher: "voucher_5000", amount_cents: 1_000_000, bonus_cents: 500_000 }));
   const { stripe, calls } = fakeStripe((c) => {

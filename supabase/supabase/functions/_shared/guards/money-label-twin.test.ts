@@ -36,5 +36,4 @@ Deno.test("a voucher's name carries its price in the one format, never \"$1,200.
   assertEquals(voucherName("voucher_1000", "usd", 115_000), "US$1,150 voucher");
   assertEquals(voucherName("voucher_200", "mxn", 17_050), "MX$170.50 voucher");
   assertEquals(voucherName("voucher_200", "mxn"), "MX$200 voucher");
-  assertEquals(voucherName("voucher_welcome", "mxn"), "Welcome voucher");
 });

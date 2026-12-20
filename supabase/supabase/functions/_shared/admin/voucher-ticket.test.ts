@@ -114,7 +114,7 @@ Deno.test("the list of tickets to open is the newest sold vouchers the page sell
     { id: "a", place_id: "p1", voucher: "voucher_200", amount_cents: 20_000, bonus_cents: 2_000, currency: "MXN", paid_at: "2026-12-01T10:00:00Z" },
     { id: "b", place_id: "p2", voucher: "voucher_5000", amount_cents: 1_000_000, bonus_cents: 500_000, currency: "mxn", paid_at: "2026-12-03T10:00:00Z" },
     { id: "c", place_id: "p1", voucher: "voucher_retired", amount_cents: 1, bonus_cents: 0, currency: "mxn", paid_at: "2026-12-04T10:00:00Z" },
-    { id: "d", place_id: "p1", voucher: "voucher_welcome", amount_cents: 10_000, bonus_cents: 5_000, currency: "mxn", paid_at: null },
+    { id: "d", place_id: "p1", voucher: "voucher_200", amount_cents: 10_000, bonus_cents: 1_000, currency: "mxn", paid_at: null },
   ];
   const rows = recentVoucherPurchases(sold, (id) => (id === "p1" ? "La Terraza" : "El Jardin"));
   assertEquals(rows.map((r) => [r.id, r.size, r.place_name, r.currency]), [["b", "big", "El Jardin", "mxn"], ["a", "small", "La Terraza", "mxn"]]);

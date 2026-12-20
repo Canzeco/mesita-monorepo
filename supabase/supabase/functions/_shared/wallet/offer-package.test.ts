@@ -36,6 +36,8 @@ async function seededNumbers(): Promise<Record<string, number>> {
     if (!set) throw new Error(`the cashback_defaults update is not in ${migration.pathname}`);
     for (const m of set.matchAll(/(\w+_bps)\s*=\s*(\d+)/g)) seed[m[1]] = Number(m[2]);
   }
+  // Set by the first migration; the Welcome voucher is gone (MESITA-7490).
+  delete seed.welcome_bonus_bps;
   return seed;
 }
 
@@ -46,21 +48,20 @@ Deno.test("the landing's numbers equal the cashback_defaults seed and the code's
   assertEquals("cashbackBps" in landing, false, "the landing prints no cashback number");
   const { returning_bps: _cashback, ...vouchers } = seed;
   const asSeed = {
-    welcome_bonus_bps: landing.welcomeBonusBps,
     small_bonus_bps: landing.smallBonusBps,
     medium_bonus_bps: landing.mediumBonusBps,
     big_bonus_bps: landing.bigBonusBps,
   };
   assertEquals(asSeed, vouchers, "landing vs migration seed");
   assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
-  assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 });
+  assertEquals(seed, { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 });
 });
 
 Deno.test("the landing's voucher prices equal the code's seed prices (MESITA-5551, MESITA-6129)", async () => {
   const landing = await landingNumbers();
   const mxn = VOUCHER_CURRENCY_LIST.find((c) => c.code === "MXN")!;
   assertEquals(
-    [landing.baseMxn, landing.welcomeMult, landing.smallMult, landing.mediumMult, landing.bigMult],
-    [mxn.small, VOUCHER_SIZES.voucher_welcome.multiplier, VOUCHER_SIZES.voucher_200.multiplier, VOUCHER_SIZES.voucher_1000.multiplier, VOUCHER_SIZES.voucher_5000.multiplier],
+    [landing.baseMxn, landing.smallMult, landing.mediumMult, landing.bigMult],
+    [mxn.small, VOUCHER_SIZES.voucher_200.multiplier, VOUCHER_SIZES.voucher_1000.multiplier, VOUCHER_SIZES.voucher_5000.multiplier],
   );
 });

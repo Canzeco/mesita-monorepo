@@ -108,8 +108,9 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // Eleven keys with Mesita's two switches above them (MESITA-5557): not set
   // with no row, set only by an outright true, and never an owner's key.
   // Twelve with Bids (MESITA-6542): Off with no row, On on a row unless the
-  // row says false, like its column's default.
-  assertEquals(Object.keys(off).length, 12);
+  // row says false, like its column's default. Eleven since Welcome was
+  // deleted (MESITA-7490).
+  assertEquals(Object.keys(off).length, 11);
   assertEquals(off.bids, false);
   assertEquals(settingsFromRow({}).bids, true);
   assertEquals(settingsFromRow({ bids: false }).bids, false);

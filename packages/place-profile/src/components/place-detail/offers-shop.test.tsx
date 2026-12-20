@@ -21,7 +21,7 @@ import { basketItems, VouchersPane } from "./vouchers";
 const MONEY: PlaceMoney = {
   charges_enabled: true,
   mesita_pay: true,
-  vouchers: { voucher_welcome: false, voucher_200: true, voucher_1000: true, voucher_5000: true },
+  vouchers: { voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: false,
   currency: "mxn",
   sell: ["voucher_200", "voucher_5000"],
@@ -260,15 +260,13 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   });
 
   it("the server's basket keeps its caps and drops what can't be bought", () => {
-    // Welcome is never a basket line, even from a stale basket (MESITA-6212).
-    expect(basketItems({ voucher_welcome: 2, voucher_200: 9, voucher_1000: 1, voucher_5000: 9 }, (k) => k !== "voucher_1000")).toEqual([
+    expect(basketItems({ voucher_200: 9, voucher_1000: 1, voucher_5000: 9 }, (k) => k !== "voucher_1000")).toEqual([
       { voucher: "voucher_200", qty: 5 },
       { voucher: "voucher_5000", qty: 5 },
     ]);
   });
 
-  // MESITA-5134: a stale page asking for Small while Welcome is unused, a
-  // moved price, or a bank that said no: the basket stays, one line says why.
+  // MESITA-5134: a moved price, or a bank that said no: the basket stays, one line says why.
   it("keeps the basket and says why on price_changed and a declined bank check", async () => {
     for (const [out, line] of [
       ["price_changed", "Prices here changed. Check the new amounts."],
@@ -289,8 +287,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
   });
 });
 
-// WELCOME IS GONE (MESITA-6212): no row, even when the server still sells it.
-describe("Welcome is gone (MESITA-6212)", () => {
+describe("the two vouchers", () => {
   function mountMoney(money: PlaceMoney) {
     document.body.innerHTML = `<div id="host"></div>`;
     root = createRoot(document.getElementById("host")!);
@@ -298,12 +295,9 @@ describe("Welcome is gone (MESITA-6212)", () => {
     act(() => root!.render(<VouchersPane place={place} actions={{ onBuyVoucher: async (): Promise<VoucherBuyOutcome> => "paid", payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }} />));
   }
 
-  it("draws Small and Big only, even when the server sells Welcome or Medium (MESITA-6667)", () => {
-    const WELCOME = { price_cents: 20000, bonus_cents: 10000, credit_cents: 30000, available_after_sec: 10800 };
-    mountMoney({ ...MONEY, sell: ["voucher_welcome", "voucher_200", "voucher_1000"], catalog: { ...MONEY.catalog, voucher_welcome: WELCOME } });
-    expect(document.querySelector('[data-voucher="voucher_welcome"]')).toBeNull();
+  it("draws Small and Big only, even when the server sells Medium (MESITA-6667)", () => {
+    mountMoney({ ...MONEY, sell: ["voucher_200", "voucher_1000"] });
     expect([...document.querySelectorAll("[data-voucher]")].map((e) => e.getAttribute("data-voucher")).sort()).toEqual(["voucher_200", "voucher_5000"]);
-    expect(document.body.textContent).not.toContain("Only one per guest");
   });
 
   it("shows the two, locked, while vouchers are not on sale, and keeps the pay bar", () => {
