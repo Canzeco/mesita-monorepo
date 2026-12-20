@@ -21,6 +21,7 @@ const LABEL: Record<ReportCategory, string> = {
   person_reported: "Consumer reported",
   feedback: "Feedback",
   contact: "Contact",
+  investor: "Investors",
 };
 
 const LINK_CLASS = `rounded-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`;

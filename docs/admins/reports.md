@@ -13,10 +13,11 @@ A **report** is something a person tells Mesita: a place closed or is wrong on M
 | `guest_reported_by_business` | an owner, editor or Mesita staff | **Report guest**, on one guest's card on Customers in Mesita Business, web and phone ([Monitor](../business-app/monitor.md)) | `business-guest-report` |
 | `feedback` | a guest | **Feedback** on Me (`/me/feedback`, [Me](../consumers/me.md)) | `consumer-report-send` |
 | `contact` | a visitor with no account | **Contact** on mesita.ai's top bar ([The frame](../guest-web/frame.md)) | `consumer-contact-send` |
+| `investor` | a visitor with no account | the form on mesita.ai/investors, shown as **Investors** (MESITA-7547; [For Investors](../guest-web/app-and-business.md#investors)) | `consumer-contact-send` with `topic: "investor"` |
 
 ## The table
 
-`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account, or `visitor` with `contact_email` and an optional `contact_name`, which only a contact message has); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (what a reported person did, or what is wrong with a place); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. Only a closed place's report is answered, on Closures; the rest keep `resolved_at` empty. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place, a place problem always says which, and Something else always carries a note.
+`reports` holds the category; who sent it (`sender` `guest` with `consumer_id`, or `business` with `member_id`, the sign-in account, or `visitor` with `contact_email` and an optional `contact_name`, which only a contact or investor message has); what it is about (`place_id`, `reported_id`, and `ticket_type` with `ticket_id`); `reason` (what a reported person did, or what is wrong with a place); `note` (1–1,000 characters); `created_at`; and staff's answer: `resolved_at`, `resolved_by`, `resolution_note`, and `resolution` (`closed` or `still_open`), which only a closed place's report has. Only a closed place's report is answered, on Closures; the rest keep `resolved_at` empty. Only Edge Functions reach the table. Checks hold each category to what it needs: feedback and a guest report always carry a note, a refused credit always names a place, a place problem always says which, and Something else always carries a note.
 
 - **Sent once.** One guest has one report per person and reason, and one that a place closed until Closures answers it. Sending it again answers ok and adds nothing. The other categories store every send.
 - **20 an hour.** One person sends at most 20 reports an hour, every category together: `too_many_reports` (429).
@@ -37,7 +38,7 @@ A **report** is something a person tells Mesita: a place closed or is wrong on M
 
 ## Sending from mesita.ai
 
-`consumer-contact-send` takes `{ email, message, name? }` from anyone, with no session read (MESITA-7445). It refuses `email` (400: not an address), `message` (400: empty or over 1,000 characters), `name` (400: over 120 characters), `address_unknown` (400: the caller's address is not known, so nothing gets in uncounted) and `limit` (429 with `retry_at`: past `contact_messages_per_caller_hour`, 5 an hour per address, [Limits](limits.md)). The message is the report's `note`.
+`consumer-contact-send` takes `{ email, message, name? }` from anyone, with no session read (MESITA-7445). It refuses `email` (400: not an address), `message` (400: empty or over 1,000 characters), `name` (400: over 120 characters), `address_unknown` (400: the caller's address is not known, so nothing gets in uncounted) and `limit` (429 with `retry_at`: past `contact_messages_per_caller_hour`, 5 an hour per address, [Limits](limits.md)). The message is the report's `note`. With `topic: "investor"` (any other topic is 400 `topic`) the report's category is `investor`, and an optional `firm` (400 `firm` over 120 characters) becomes the note's first line, `Firm: …`, before the message (MESITA-7547).
 
 ## Sending from a place
 

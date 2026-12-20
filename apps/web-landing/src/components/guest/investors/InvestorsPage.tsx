@@ -1,23 +1,28 @@
 "use client";
 
-import { Compass, type LucideIcon, Phone, Tag } from "lucide-react";
-import { useState } from "react";
+import { Check } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
+import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
 import { pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS, usd } from "@/lib/platform-prices";
+import { browserSupabase } from "@/lib/supabase/browser";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { ContactDialog } from "../shell/ContactDialog";
 
 // /investors, MESITA FOR INVESTORS (MESITA-7543, Pato 2026-12-20: "add a
 // third section called for investors, but only visible on web"). The wide top
 // bar links it after For Businesses; the phone's bottom bar leaves it out
 // (nav-items.ts `wideOnly`), though the address opens on any screen.
 //
-// The app pages' layout (AppListing.tsx, design D) with the photo swapped for
-// a dark plum card: how Mesita earns, four figures that are the real prices
-// and fees (docs/pricing), never traction or forecasts. On the right the
-// slogan, the three guest products as on For Consumers, and Contact, the top
-// bar's own form (shell/ContactDialog.tsx). A phone stacks them and scrolls.
+// Left, the dark plum card (Pato: "i love the left black box"): how Mesita
+// earns, four streams, each its figure, its name and one plain sentence
+// (MESITA-7547: "a bit clearer explanation for each of the four revenue
+// streams"). Right (MESITA-7547: "we are raising … not overexplaining but
+// contact data, and send to Revisions in the admin page, not direct email"):
+// two facts (pre-seed, Delaware C-Corp), "We're raising our seed round.", one
+// line, and a form, name, email, firm and notes, sent to
+// consumer-contact-send with `topic: "investor"`, which files one report,
+// category `investor`, on Admin › Reports (Investors). A phone stacks them.
 
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
@@ -28,15 +33,13 @@ const EARNS = [
   { key: "premier", figure: usd("premier_pro_cents") },
 ] as const;
 
-const PRODUCTS: { key: string; Icon: LucideIcon }[] = [
-  { key: "find", Icon: Compass },
-  { key: "save", Icon: Tag },
-  { key: "book", Icon: Phone },
-];
+const FIELD =
+  "w-full rounded-xl border border-[#dcdcd8] bg-white px-4 text-base text-[#171717] outline-none placeholder:text-[#8a8a8a] focus-visible:border-[#ff5c97] focus-visible:ring-2 focus-visible:ring-[#ff5c97]/30";
+
+const R = "guest.apps.investors.raise";
 
 export function InvestorsPage() {
   const t = useT();
-  const [contact, setContact] = useState(false);
   return (
     <main
       className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#141414] md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 md:pb-24 lg:min-h-[calc(100dvh-4rem)] lg:gap-12 lg:p-9 lg:pr-14 xl:gap-16 xl:pr-[72px]"
@@ -53,59 +56,161 @@ export function InvestorsPage() {
           {EARNS.map(({ key, figure }, i) => (
             <li
               key={key}
-              className={`flex items-baseline gap-4 py-3.5 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
+              className={`flex items-start gap-4 py-4 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
             >
               <span className="w-[122px] shrink-0 text-[30px] leading-none font-extrabold tracking-[-0.04em] md:w-[190px] md:text-[44px] xl:w-[230px] xl:text-[54px]">
                 {figure}
               </span>
-              <span className="text-[15px] leading-[1.35] text-[#d4c9cf] md:text-[17px] xl:text-[19px]">
-                {t(`guest.apps.investors.${key}.say`)}
+              <span className="flex min-w-0 flex-col gap-1 pt-0.5 md:pt-1">
+                <span className="text-[16px] leading-5 font-bold text-white md:text-[19px] md:leading-6">
+                  {t(`guest.apps.investors.${key}.name`)}
+                </span>
+                <span className="text-[14px] leading-[1.4] text-[#bfb3ba] md:text-[15.5px] xl:text-[16.5px]">
+                  {t(`guest.apps.investors.${key}.say`)}
+                </span>
               </span>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="flex flex-col gap-6 px-5 pt-7 md:justify-center md:gap-7 md:p-0 lg:gap-9">
-        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[56px] xl:text-[64px]">
-          {t("guest.apps.investors.line")}
-        </h1>
-
-        {/* The three guest products, as For Consumers names them. */}
-        <ul className="flex flex-col border-y border-[#e6e3e7]">
-          {PRODUCTS.map(({ key, Icon }, i) => (
-            <li
-              key={key}
-              className={`flex items-center gap-4 py-3.5 md:gap-5 md:py-5 ${i ? "border-t border-[#e6e3e7]" : ""}`}
+      <div className="flex flex-col gap-5 px-5 pt-7 md:justify-center md:gap-6 md:p-0 lg:gap-7">
+        <div className="flex flex-wrap gap-2">
+          {(["preSeed", "delaware"] as const).map((k) => (
+            <span
+              key={k}
+              className="flex h-8 items-center rounded-full bg-[#fde4ee] px-3.5 text-[13.5px] font-semibold text-[#191116] md:h-9 md:text-[15px]"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#ff5c97] text-[#191116] md:size-12 md:rounded-[14px]">
-                <Icon aria-hidden className="size-5 md:size-6" strokeWidth={2} />
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-5">
-                <span className="text-[17px] leading-[1.15] font-bold tracking-[-0.02em] text-[#191116] md:text-[22px] lg:w-[250px] lg:shrink-0 xl:text-[26px]">
-                  {t(`guest.apps.listing.${key}.title`)}
-                </span>
-                <span className="text-[14.5px] leading-[1.4] text-[#3a3238] md:text-[17px] lg:text-[18px]">
-                  {t(`guest.apps.listing.${key}.say`)}
-                </span>
-              </span>
-            </li>
+              {t(`${R}.${k}`)}
+            </span>
           ))}
-        </ul>
+        </div>
+        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[56px] xl:text-[64px]">
+          {t(`${R}.title`)}
+        </h1>
+        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[18px]">{t(`${R}.line`)}</p>
+        <InvestorForm />
+      </div>
+    </main>
+  );
+}
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button
-            type="button"
-            onClick={() => setContact(true)}
-            className="flex h-12 cursor-pointer items-center justify-center rounded-full bg-[#191116] px-7 text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 active:scale-[0.98] max-md:w-full md:h-[58px] md:px-9 md:text-lg"
-            data-investors-contact
-          >
-            {t("guest.apps.investors.contact")}
-          </button>
-          <p className="text-[15px] leading-5 text-[#6b6068] md:text-base">{t("guest.apps.investors.contactLine")}</p>
+/** Name, email, firm and notes, filed as one `investor` report. */
+function InvestorForm() {
+  const t = useT();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [firm, setFirm] = useState("");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const to = email.trim();
+    if (!name.trim()) return setError(t(`${R}.needName`));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return setError(t("guest.contact.badEmail"));
+    if (!notes.trim()) return setError(t("guest.contact.empty"));
+    setError(null);
+    setBusy(true);
+    try {
+      await invokeOpenEF(browserSupabase(), "consumer-contact-send", {
+        topic: "investor",
+        name: name.trim(),
+        email: to,
+        firm: firm.trim(),
+        message: notes.trim(),
+      });
+      setSentTo(to);
+    } catch (err) {
+      const code = err instanceof EFError ? err.code : null;
+      setError(
+        code === "email"
+          ? t("guest.contact.badEmail")
+          : code === "message"
+            ? t("guest.contact.empty")
+            : code === "limit"
+              ? t("guest.contact.limit")
+              : t("guest.contact.failed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sentTo) {
+    return (
+      <div className="flex items-center gap-4 rounded-2xl bg-[#f6f3f5] p-5" role="status" data-investors-sent>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#ff5c97] text-[#191116]">
+          <Check aria-hidden className="size-6" strokeWidth={2.8} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[18px] leading-6 font-bold">{t(`${R}.sent`)}</p>
+          <p className="text-[15px] leading-[21px] break-words text-[#5c5c5c]">{t(`${R}.sentLine`, { email: sentTo })}</p>
         </div>
       </div>
-      <ContactDialog open={contact} onClose={() => setContact(false)} />
-    </main>
+    );
+  }
+
+  return (
+    <form onSubmit={send} noValidate className="flex max-w-[640px] flex-col gap-3" data-investors-form>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input
+          className={`${FIELD} h-12`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t(`${R}.name`)}
+          aria-label={t(`${R}.name`)}
+          autoComplete="name"
+          maxLength={120}
+          required
+        />
+        <input
+          className={`${FIELD} h-12`}
+          type="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t(`${R}.email`)}
+          aria-label={t(`${R}.email`)}
+          autoComplete="email"
+          maxLength={254}
+          required
+        />
+      </div>
+      <input
+        className={`${FIELD} h-12`}
+        value={firm}
+        onChange={(e) => setFirm(e.target.value)}
+        placeholder={t(`${R}.firm`)}
+        aria-label={t(`${R}.firm`)}
+        autoComplete="organization"
+        maxLength={120}
+      />
+      <textarea
+        className={`${FIELD} min-h-[112px] resize-none py-3 leading-[22px]`}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder={t(`${R}.notes`)}
+        aria-label={t(`${R}.notes`)}
+        maxLength={850}
+        required
+      />
+      {error ? (
+        <p role="alert" className="text-[14px] font-semibold text-[#b3131f]">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={busy}
+        className="flex h-12 cursor-pointer items-center justify-center self-start rounded-full bg-[#191116] px-9 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full max-sm:self-stretch md:h-[54px] md:text-lg"
+        data-investors-send
+      >
+        {busy ? t(`${R}.sending`) : t(`${R}.send`)}
+      </button>
+    </form>
   );
 }

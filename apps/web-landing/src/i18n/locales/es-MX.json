@@ -264,22 +264,38 @@
       "investors": {
         "header": "Mesita para Inversionistas",
         "headerLine": "Cómo funciona Mesita y cómo gana.",
-        "line": "Donde la gente elige a dónde ir, y paga antes de llegar.",
         "earns": "Cómo gana Mesita",
         "fee": {
-          "say": "de cada crédito prepagado y cada cuenta pagada con Mesita."
+          "name": "Prepaid Discounts",
+          "say": "Los comensales compran crédito en un lugar por adelantado y pagan sus cuentas en la app. Mesita se queda con 5% de cada pago."
         },
         "bids": {
-          "say": "de cada Bid Credit, cuando se lancen."
+          "name": "Bid Credits",
+          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora. Próximamente."
         },
         "add": {
-          "say": "por cada lugar que un comensal agrega al mapa."
+          "name": "Agregar un lugar",
+          "say": "Cualquiera puede agregar un lugar que aún no está en Mesita. Un solo pago, y queda en el mapa para todos."
         },
         "premier": {
-          "say": "al año por Premier, que paga el dueño."
+          "name": "Premier",
+          "say": "Un año entre los lugares destacados de Mesita. Un solo pago, nunca una suscripción."
         },
-        "contact": "Contáctanos",
-        "contactLine": "¿Preguntas, o quieres platicar? Escríbenos."
+        "raise": {
+          "preSeed": "Pre-seed",
+          "delaware": "Delaware C-Corp",
+          "title": "Estamos levantando nuestra ronda seed.",
+          "line": "En corto: Mesita es una startup pre-seed, una C-Corp de Delaware. Si te interesa, escríbenos :)",
+          "name": "Nombre",
+          "email": "Correo",
+          "firm": "Fondo o firma (opcional)",
+          "notes": "Notas",
+          "send": "Enviar",
+          "sending": "Enviando…",
+          "needName": "Escribe tu nombre.",
+          "sent": "Gracias, lo recibimos.",
+          "sentLine": "Te responderemos a {{email}}."
+        }
       }
     },
     "addPlace": {
