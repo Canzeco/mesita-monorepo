@@ -1265,9 +1265,7 @@ select is_empty(
        and p.prokind = 'f'
        and p.prosrc ~* '(^|[^A-Za-z0-9\u0080-\uffff])orgs?([^A-Za-z0-9\u0080-\uffff]|$)|organization'
        and p.proname not in ('organization_ensure', 'organization_member_set', 'organization_place_move',
-                             'organization_join_decide', 'organization_place_close',
-                             -- Dropped by the next migration (contract-drops).
-                             'organization_save', 'organization_handover', 'organization_delete')
+                             'organization_join_decide', 'organization_place_close')
        and not exists (
          select 1 from pg_depend d
           where d.objid = p.oid and d.deptype = 'e'
