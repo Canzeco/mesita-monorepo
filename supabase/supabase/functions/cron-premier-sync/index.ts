@@ -6,6 +6,9 @@
 //      through the same settleRefillPurchase as consumer-premier-refill-get:
 //      paid → days added, expired → closed, refused → refunded in TEST or
 //      left refund_needed;
+//   1b. Business subscriptions (MESITA-7478) are read again from Stripe
+//      (premier-subscription.ts sweepSubscriptions): each paid invoice adds
+//      its year once, and renewal stops when the payer no longer owns the place;
 //   2. closed guests' Stripe customers (MESITA-6477, MESITA-7315) that the
 //      close could not delete are deleted at Stripe and their
 //      consumer_stripe_customers rows go
@@ -26,6 +29,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/premier-purchase.ts";
+import { sweepSubscriptions } from "../_shared/premier/premier-subscription.ts";
 import { sweepClosedPayerCustomers } from "../_shared/consumers/delete-history-free.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
@@ -68,6 +72,17 @@ serveJson("cron-premier-sync", async (req) => {
     }
   }
 
+  // 1b. MESITA-7478: the Business subscriptions, read again from Stripe: a
+  // paid renewal adds its year, a failed one shows, an ended one ends, and
+  // one whose payer no longer owns the place stops renewing.
+  let subscriptions = { synced: 0, failed: 0 };
+  try {
+    subscriptions = await sweepSubscriptions(admin, stripe, livemode, limit);
+  } catch (err) {
+    console.error("[cron-premier-sync] subscriptions", String(err));
+    counts.failed++;
+  }
+
   // 2. Closed guests' Stripe customers that their close could not delete.
   const customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
 
@@ -75,8 +90,8 @@ serveJson("cron-premier-sync", async (req) => {
   const { error: recErr } = await admin.rpc("place_premiers_recompute_due");
   if (recErr) {
     console.error("[cron-premier-sync] recompute", recErr.message);
-    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts, customers }, 500);
+    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts, subscriptions, customers }, 500);
   }
 
-  return json({ ok: true, ...counts, customers });
+  return json({ ok: true, ...counts, subscriptions, customers });
 });

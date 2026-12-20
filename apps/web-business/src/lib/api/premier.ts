@@ -1,6 +1,7 @@
 "use server";
 
-// The place's Premier page: its read, partner codes and Checkout.
+// The place's Premier page: its read, the subscription's Checkout and its
+// renewal.
 // Server actions over business-* Edge Functions; the shared core is
 // lib/api/core.ts.
 
@@ -33,12 +34,33 @@ export type PremierPack = {
   with_code_cents?: number;
 };
 
-/** A place's saved partner code (business-premier-get, MESITA-6554): the
- *  code, and its check now for this owner (ok, or why it no longer works). */
-export type SavedPartnerCode = {
-  code: string;
-  status: "ok" | "not_found" | "expired" | "own_code";
-  discount_percent?: number;
+/** The place's Premier subscription (MESITA-7478): what the owner buys in
+ *  Mesita Business, a yearly Stripe subscription on Mesita's own account.
+ *  `mine`: the reader's card pays it, so they may turn renewal off and on. */
+export type PremierSubscription = {
+  status: "active" | "past_due";
+  /** Will it charge again by itself? */
+  renews: boolean;
+  /** The next charge, or the end when it will not renew. */
+  period_end: string | null;
+  amount_cents: number;
+  currency: string;
+  mine: boolean;
+  /** Who turned renewal off: owner, owner_changed, place_off. */
+  stop_reason: string | null;
+  /** past_due and mine: Stripe's page to pay the failed renewal. */
+  invoice_url?: string;
+};
+
+/** What the Subscribe button would do now: available, or the refusal `code`
+ *  (owner_only, subscribed, in_progress, or the place's own). */
+export type PremierSubscribe = {
+  available: boolean;
+  code?: string;
+  price_cents: number;
+  currency: string;
+  /** Set when the place has paid days left: the card is first charged then. */
+  first_charge_at: string | null;
 };
 
 /** What became of the Checkout the owner just came back from. */
@@ -51,11 +73,10 @@ export type PremierShop = {
   packs: PremierPack[];
   /** The configured no-refunds line. */
   no_refund: { en: string; es: string } | null;
-  /** genesis_partners is on: the page shows the Partner code field (MESITA-5763). */
-  partner_codes: boolean;
-  /** The place's saved partner code with its check now (MESITA-6554): the
-   *  starts apply it by themselves while it is ok. Null for none. */
-  saved_code: SavedPartnerCode | null;
+  /** The place's subscription, or null for none (MESITA-7478). */
+  subscription: PremierSubscription | null;
+  /** The Subscribe offer; null from a server that does not answer it yet. */
+  subscribe: PremierSubscribe | null;
   /** With `session_id` only: that purchase, or null when it is not the caller's. */
   purchase?: PremierPurchase | null;
 };
@@ -84,8 +105,8 @@ type PremierRead = Omit<PlacePremier, "shop" | "catalog"> & {
   plan?: PremierShop["plan"];
   packs?: PremierPack[];
   no_refund?: PremierShop["no_refund"];
-  partner_codes?: boolean;
-  saved_code?: SavedPartnerCode | null;
+  subscription?: PremierSubscription | null;
+  subscribe?: PremierSubscribe | null;
   purchase?: PremierPurchase | null;
 };
 
@@ -103,8 +124,8 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       plan: d.plan ?? null,
       packs: Array.isArray(d.packs) ? d.packs : [],
       no_refund: d.no_refund ?? null,
-      partner_codes: d.partner_codes === true,
-      saved_code: d.partner_codes === true && d.saved_code && typeof d.saved_code.code === "string" ? d.saved_code : null,
+      subscription: d.subscription && (d.subscription.status === "active" || d.subscription.status === "past_due") ? d.subscription : null,
+      subscribe: d.subscribe && typeof d.subscribe.price_cents === "number" ? d.subscribe : null,
       ...("purchase" in d ? { purchase: d.purchase ?? null } : {}),
     }
     : null;
@@ -121,59 +142,35 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
   };
 }
 
-/** A typed partner code, checked for this place (business-partner-code-check,
- *  MESITA-5716): ok with the code as stored, or a failure whose `code` is
- *  not_found | expired | own_code | limit and whose `error` is the sentence
- *  to print ("This code doesn't exist", …). MESITA-6554: a code that checks
- *  ok is saved for the place (`saved` says whether keeping it worked). */
-export async function checkPartnerCode(
-  placeId: string,
-  code: string,
-): Promise<Result<{ code: string; discountPercent: number; saved: boolean }>> {
-  const r = await efInvoke<{ partner_code?: string; discount_percent?: number; saved?: boolean }>("business-partner-code-check", {
-    code,
-    place_id: placeId,
-    save: true,
-  });
-  if (!r.ok) return fail(r);
-  const { partner_code: stored, discount_percent: percent } = r.data;
-  if (typeof stored !== "string" || typeof percent !== "number") {
-    return { ok: false, error: word("premier.label.theCodeCouldNotBeChecked"), code: "code_unreadable" };
-  }
-  return { ok: true, data: { code: stored, discountPercent: percent, saved: r.data.saved === true } };
-}
-
-/** Removes the place's saved partner code (business-partner-code-check with
- *  `remove`, MESITA-6554): future checkouts are at the list price; nothing
- *  already paid changes. */
-export async function removeSavedPartnerCode(placeId: string): Promise<Result<{ removed: true }>> {
-  const r = await efInvoke<{ removed?: boolean }>("business-partner-code-check", { place_id: placeId, remove: true });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { removed: true } };
-}
-
-/** The owner buys, upgrades or renews the plan (business-premier-start,
- *  MESITA-5733): the server names the purchase and its amount and answers
- *  the Stripe Checkout url. `returnUrl` is this place's Premier page. An
- *  editor is refused 403 owner_only. `partnerCode` (MESITA-5763) is checked
- *  again there; a refused code opens no Checkout. */
+/** The owner subscribes to Premier (business-premier-start, MESITA-7478): a
+ *  yearly Stripe subscription on Mesita's own account. The server names the
+ *  price and answers the Stripe Checkout url. `returnUrl` is this place's
+ *  Premier page. Anyone but the owner is refused 403 owner_only. No referral
+ *  code: a code is the one-time year's, bought in the Mesita app. */
 export async function startPremier(
   placeId: string,
-  tier: 1 | 2,
   returnUrl: string,
-  partnerCode?: string | null,
   /** The upgrade flow a verified claim carried here (MESITA-6467). */
   flowId?: string | null,
 ): Promise<Result<{ url: string }>> {
   // A refusal the place cannot take (HTTP 200, ok false) is a failure too.
   const r = await efInvoke<{ url?: string }>("business-premier-start", {
     place_id: placeId,
-    tier,
+    tier: 1,
     return_url: returnUrl,
-    ...(partnerCode ? { partner_code: partnerCode } : {}),
     ...(flowId ? { flow_id: flowId } : {}),
   });
   if (!r.ok) return fail(r);
   if (typeof r.data.url !== "string") return { ok: false, error: word("premier.label.thePurchaseDidntStart"), code: null };
   return { ok: true, data: { url: r.data.url } };
+}
+
+/** The owner turns the subscription's renewal off or back on
+ *  (business-premier-renewal, MESITA-7478). Off: Premier stays until the
+ *  paid days end, nothing is refunded, nothing is charged again. Only the
+ *  owner whose card pays may change it (403 owner_only). */
+export async function setPremierRenewal(placeId: string, renew: boolean): Promise<Result<{ subscription: PremierSubscription | null }>> {
+  const r = await efInvoke<{ subscription?: PremierSubscription | null }>("business-premier-renewal", { place_id: placeId, renew });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { subscription: r.data.subscription ?? null } };
 }

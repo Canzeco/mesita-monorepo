@@ -7,10 +7,16 @@
 // is its verifyStripeSignature (wallet/connect-event-signature.ts), with this
 // endpoint's own secret.
 //
-// Three payments are taken on Mesita's account, each named by
+// Four payments are taken on Mesita's account, each named by
 // metadata.mesita_kind on its Checkout session, PaymentIntent and charge:
 //   place_create     a paid place add     (place_creation_payments)
 //   premier_refill   an Upgrade pack      (premier_refill_purchases)
+//   premier_subscription  the owner's yearly Premier (premier_subscriptions,
+//                    MESITA-7478; its kind rides on the Session and the
+//                    Subscription): its Checkout, invoice.paid,
+//                    invoice.payment_failed and customer.subscription.updated
+//                    | deleted only name the row, which is then read again
+//                    from Stripe (premier-subscription.ts syncSubscription)
 //   commerce_debt    a restaurant's debt  (commerce_debt_payments, MESITA-7128;
 //                    platform-debt-events.ts, in the PAYMENTS universe)
 //
@@ -77,6 +83,8 @@ import { metadataOf, targetOfSession } from "./platform-event-target.ts";
 import { applicationFeeCreated, applicationFeeRefunded } from "./platform-fee-events.ts";
 import { chargeRefunded, disputeClosed, disputeCreated } from "./platform-charge-events.ts";
 import { debtEvent, debtPaymentOf } from "./platform-debt-events.ts";
+import { stripeObjectId } from "../integrations/stripe/stripe.ts";
+import { subscriptionRowOf, syncSubscription } from "./premier-subscription.ts";
 
 // ── The door ───────────────────────────────────────────────────────────────
 
@@ -120,6 +128,10 @@ const HANDLERS: Record<string, Handler> = {
   "charge.refunded": chargeRefunded,
   "charge.dispute.created": disputeCreated,
   "charge.dispute.closed": disputeClosed,
+  "invoice.paid": subscriptionEvent,
+  "invoice.payment_failed": subscriptionEvent,
+  "customer.subscription.updated": subscriptionEvent,
+  "customer.subscription.deleted": subscriptionEvent,
   "application_fee.refunded": applicationFeeRefunded,
   "application_fee.created": applicationFeeCreated,
 };
@@ -165,6 +177,7 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
 
 async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const session = event.data?.object ?? {};
+  if (metadataOf(session).mesita_kind === "premier_subscription") return await subscriptionEvent(deps, event, tag);
   const target = await targetOfSession(deps, metadataOf(session));
   if (!target) {
     console.log("[platform-events] not_mesita", tag);
@@ -195,4 +208,43 @@ async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: strin
   const status = await settleRefillPurchase(deps.admin, deps.stripe, purchase, deps.nowMs);
   if (saysPaid && status === "open") return failed(event, "still_open", `premier_refill purchase ${purchase.id} is still open`);
   return { status: 200, body: { ok: true, kind: target.kind, purchase_id: purchase.id, outcome: status } };
+}
+
+// ── A Business Premier subscription (MESITA-7478) ──────────────────────────
+
+/** The subscription id an invoice belongs to: parent.subscription_details on
+ *  newer API versions, `subscription` on older ones. */
+function invoiceSubscription(invoice: Record<string, unknown>): { id: string | null; meta: Record<string, unknown> } {
+  const details = ((invoice.parent as Record<string, unknown> | undefined)?.subscription_details ?? invoice.subscription_details ?? {}) as Record<string, unknown>;
+  return { id: stripeObjectId(details.subscription) ?? stripeObjectId(invoice.subscription), meta: metadataOf(details) };
+}
+
+/** checkout.session.completed · checkout.session.expired (a subscription's
+ *  Checkout) · invoice.paid · invoice.payment_failed ·
+ *  customer.subscription.updated · customer.subscription.deleted: the event
+ *  only NAMES the row, by Mesita's row id in the metadata or by the
+ *  subscription's id. The row then takes the step every runner takes
+ *  (syncSubscription), which reads Stripe again: no payload is trusted. A
+ *  subscription that is not Premier's (Mesita One shares the account) names
+ *  no row and is ignored. */
+async function subscriptionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const obj = event.data?.object ?? {};
+  const isSession = event.type.startsWith("checkout.session.");
+  const isInvoice = event.type.startsWith("invoice.");
+  const invoice = isInvoice ? invoiceSubscription(obj) : null;
+  const meta = invoice ? invoice.meta : metadataOf(obj);
+  const subscriptionId = invoice ? invoice.id : isSession ? stripeObjectId(obj.subscription) : stripeObjectId(obj.id);
+  const row = await subscriptionRowOf(deps.admin, { rowId: meta.subscription_row_id, subscriptionId });
+  if (!row) {
+    console.log("[platform-events] not_mesita", tag);
+    return ignored("not_mesita");
+  }
+  if (row.livemode !== deps.livemode) return ignored("livemode");
+  const after = await syncSubscription(deps.admin, deps.stripe, row, deps.nowMs);
+  // Stripe says the Checkout is done: a row still open is a session id not
+  // stored yet. 5xx, so Stripe delivers again.
+  if (event.type === "checkout.session.completed" && after.status === "open") {
+    return failed(event, "still_open", `premier_subscription row ${row.id} is still open`);
+  }
+  return { status: 200, body: { ok: true, kind: "premier_subscription", row_id: row.id, outcome: after.status } };
 }
