@@ -14,6 +14,7 @@ import { type EmailDeps, sendEmail } from "../integrations/email/email.ts";
 import { BUSINESS_CONSOLE_ORIGIN, type EmailLanguage, emailLanguage } from "../admin/credit-line-notify.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { memberEmails } from "./member-emails.ts";
+import { readGuestLocales } from "../consumers/consumer-doc.ts";
 
 type Kind = "asked" | "accepted" | "offered" | "offer_made" | "move_accepted" | "move_declined" | "seat_ended";
 type Vars = { who: string; name: string };
@@ -128,12 +129,10 @@ async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars
 
 /** A person's saved language; null when they have none on file. */
 async function savedLanguages(admin: SupabaseClient, ids: string[]): Promise<Map<string, EmailLanguage>> {
-  const { data, error } = await admin.from("consumers").select("id, locale").in("id", ids);
-  if (error) throw new Error(`consumers: ${error.message}`);
+  const read = await readGuestLocales(admin, ids);
+  if (!read.ok) throw new Error(`consumers: ${read.error}`);
   const out = new Map<string, EmailLanguage>();
-  for (const r of (data ?? []) as { id: string; locale: string | null }[]) {
-    if (r.locale) out.set(r.id, r.locale.toLowerCase().startsWith("es") ? "es-MX" : "en");
-  }
+  for (const [id, locale] of read.locales) out.set(id, locale.toLowerCase().startsWith("es") ? "es-MX" : "en");
   return out;
 }
 
