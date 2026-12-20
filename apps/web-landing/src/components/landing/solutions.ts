@@ -24,7 +24,8 @@ export const pesos = (mult: number) =>
 // the app pays a Story Reward. Change Core first.
 //
 // Three guest solutions (MESITA-6561, Pato 2026-12-09): Global
-// Discovery · Reservations Agent · Discount Credits. Discount Credits has
+// Discovery · Discount Credits · Reservations Agent (that order since
+// MESITA-7540). Discount Credits has
 // three ways: Buy Credits, Gift Credits and Bid Credits (bids are on in
 // production, MESITA-6574), and Prepaid Sales names bids (MESITA-6633); the bid numbers
 // come from lib/credit-terms.ts, twins of the server's.
@@ -48,25 +49,25 @@ export type Solution = {
 
 export const GUEST_SOLUTIONS: Solution[] = [
   {
-    name: "Place Discovery",
+    name: "Global Discovery",
     body: "Decide where to go out. Mesita keeps a catalog of every restaurant, café and bar in the city, built from public sources and kept up to date, so a place is there whether or not it has signed up. Browse what is near or popular, narrow by the kind of place you want, look at the map or search by name. Every place has the same profile: photos, hours, prices, reviews from around the web, and what guests nearby are viewing and liking. Places that pay to show up higher are always labeled Premier.",
-  },
-  {
-    name: "Reservations Agent",
-    body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 10 requests a month for free.",
   },
   {
     name: "Discount Credits",
     body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits, coming soon: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls steadily to ${BID.floor} over ${BID.fall} minutes. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
+  {
+    name: "Reservations Agent",
+    body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 10 requests a month for free.",
+  },
 ];
 
 // Two, not three (Core § 3): New Customers and
-// Returning Customers are one result for the owner, Place Discovery; every
+// Returning Customers are one result for the owner, Global Discovery; every
 // voucher size is one decision, Prepaid Sales.
 export const PLACE_SOLUTIONS: Solution[] = [
   {
-    name: "Place Discovery",
+    name: "Global Discovery",
     body: "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier shows it higher, with a Premier tag. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift.",
   },
   {

@@ -152,8 +152,8 @@ type Kind = "consumer" | "business";
 const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
   consumer: [
     { key: "find", Icon: Compass },
-    { key: "book", Icon: Phone },
     { key: "save", Icon: Tag },
+    { key: "book", Icon: Phone },
   ],
   business: [
     { key: "discovery", Icon: MapPin },
@@ -230,8 +230,8 @@ export function AppListing({ kind }: { kind: Kind }) {
                 <span className="text-[13.5px] leading-[19px] text-[#5c5c5c]">{t(`guest.apps.listing.${key}.line`)}</span>
               </span>
               {/* The product's name, as a phone prints it (MESITA-7459, Pato:
-                  "use words: Place Discovery, Reservations Agent, Prepaid
-                  Discounts"); one word a point before (Find, Book, Save). */}
+                  "use words"; Global Discovery, Prepaid Discounts, Reservations
+                  Agent, in that order since MESITA-7540); one word a point before (Find, Book, Save). */}
               <span className="hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] text-[#191116] md:block lg:text-[24px] xl:text-[28px]">
                 {t(`guest.apps.listing.${key}.title`)}
               </span>

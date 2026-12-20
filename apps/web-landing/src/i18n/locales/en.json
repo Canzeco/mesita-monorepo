@@ -227,7 +227,7 @@
         "businessHeader": "Download the app, or use it on the web.",
         "businessWeb": "From any computer or phone.",
         "find": {
-          "title": "Place Discovery",
+          "title": "Global Discovery",
           "line": "Restaurants, cafés and bars near you, with photos and reviews.",
           "say": "Restaurants, cafés and bars around you, on one map."
         },
@@ -246,7 +246,7 @@
           "line": "Send a friend part of your credit at a place. One link, and it is theirs."
         },
         "discovery": {
-          "title": "Place Discovery",
+          "title": "Global Discovery",
           "line": "Guests nearby find your place when they choose where to go.",
           "say": "Guests nearby see your place when they pick where to go."
         },
