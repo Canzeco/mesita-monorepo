@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
-import { PlainCard, ROW_LINE, RowCount } from "@/components/place-manage/SettingsRows";
+import { PlainCard, ROW_LINE } from "@/components/place-manage/SettingsRows";
 import { useT } from "@/i18n/useT";
 import type { MyOrganization, MyPlace } from "@/lib/api/identity";
 import { OrganizationMark } from "./OrganizationMark";
@@ -10,12 +10,12 @@ import { organizationHref } from "@/lib/routes";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
-/** The organizations you are in, to choose from (Pato, 2026-12-20,
- *  MESITA-7500: "i don't want dropmenu there, just open page and there you
- *  select"). One row each, by its logo or initials (MESITA-7537), saying Yours or your
- *  role there and how many places you reach; a tick on the
- *  one whose page this is. A row opens that organization's page, and the menu follows.
- *  Offer: someone offered you a place, waiting on your own page. */
+/** Where you work (MESITA-7545; a list on top of the Organizations page
+ *  before, MESITA-7533): the organizations you are in, on the Organization
+ *  pill, drawn only when there is more than one. One row each, by its logo or
+ *  initials, saying Yours or your role there and how many places you reach,
+ *  ending in In use or Switch. A row opens that organization's page, and the
+ *  menu follows. Offer: someone offered you a place, waiting on your own. */
 export function OrganizationsList({ organizations, places, current }: { organizations: MyOrganization[]; places: MyPlace[]; current: string }) {
   const t = useT();
   const mine = places.filter((p) => p.state === "owner");
@@ -23,7 +23,7 @@ export function OrganizationsList({ organizations, places, current }: { organiza
     o.owner ? "owner" : (mine.filter((p) => p.organization_id === o.id).map((p) => p.role ?? "viewer").sort((x, y) => ROLE_ORDER[x] - ROLE_ORDER[y])[0] ?? "viewer");
   const rows = organizations.map((o) => ({ ...o, role: role(o), held: mine.filter((p) => p.organization_id === o.id).length })).sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
   return (
-    <PlainCard outside title={t("account.organizationsTitle")} right={<RowCount n={rows.length} />}>
+    <PlainCard outside big title={t("organization.whereYouWork")} sub={t("organization.whereYouWorkSub")}>
       <ul className="divide-hairline divide-y">
         {rows.map((o) => (
           <li key={o.id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 flex-nowrap transition-colors")}>
@@ -36,12 +36,15 @@ export function OrganizationsList({ organizations, places, current }: { organiza
             >
               {o.name}
             </Link>
-              <span className="text-muted-foreground block">{t("account.places", { count: o.held })}</span>
+              <span className={cn("block", o.owner && o.offered ? "text-secondary font-semibold" : "text-muted-foreground")}>
+                {o.owner && o.offered ? t("organization.label.offer") : `${o.owner ? t("tabs.label.yours") : (roleLabel(o.role) ?? ROLE_LABEL.viewer)} · ${t("account.places", { count: o.held })}`}
+              </span>
             </span>
-            <span className={cn("shrink-0", o.owner && o.offered ? "text-secondary font-semibold" : "text-muted-foreground")}>
-              {o.owner && o.offered ? t("organization.label.offer") : o.owner ? t("tabs.label.yours") : (roleLabel(o.role) ?? ROLE_LABEL.viewer)}
+            {/* Not a button: the row's link opens that organization, which is the switch. */}
+            <span className={cn("inline-flex h-9 w-28 shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-semibold", o.id === current ? "bg-foreground text-background border-transparent" : "border-border bg-card")}>
+              {o.id === current ? <CheckIcon size={14} weight="bold" aria-hidden /> : null}
+              {t(o.id === current ? "places.label.inUse" : "places.label.switch")}
             </span>
-            <span className="flex w-5 shrink-0 justify-center">{o.id === current ? <CheckIcon size={18} weight="bold" aria-hidden /> : null}</span>
           </li>
         ))}
       </ul>

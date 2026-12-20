@@ -17,7 +17,7 @@ One place at a time, never the organization (Pato, 2026-12-19). **Move** on a pl
 
 **A place whose guests hold credit cannot be offered** (MESITA-7477, Pato's decision d1): the dialog shows the amount and leads to Remove instead, and the server answers `credit` with `owed_cents` and `currency`. The reason is in the money: a purchase settles on the Stripe account that was connected when it opened, so cash paid to the old owner would leave the new one owing the credit. A purchase still open counts as credit. Premier is paid once by a person and its days stay with the place, so nobody keeps being charged after a move.
 
-The other person signs in to Mesita Business with that email. The Organizations page opens with **Offered to you**, and the menu's organization capsule wears a dot. The server reads the email from their session, never from the request, so only they can `accept` or `decline`.
+The other person signs in to Mesita Business with that email. The organization's page opens with **Offered to you**, and the menu's capsule wears a dot. The server reads the email from their session, never from the request, so only they can `accept` or `decline`.
 
 **Accept opens 24 hours after the offer** (d5), so an owner who was tricked or hurried has a day to cancel; before that the answer is `too_soon` with `opens_at`. The Accept dialog shows the credit guests hold and sends that amount back. If guests bought credit since the offer, the answer is `changed` with the new amount and the dialog asks again; if a payment is open at that moment, `in_flight`.
 

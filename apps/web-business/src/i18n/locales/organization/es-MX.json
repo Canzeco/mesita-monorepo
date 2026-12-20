@@ -70,6 +70,13 @@
     "theirEmail": "Their email",
     "offeredToYou": "Offered to you",
     "accept": "Accept",
-    "openActivity": "Open Activity"
-  }
+    "openActivity": "Open Activity",
+    "team": "Team",
+    "sections": "Secciones"
+  },
+  "yours": "Tu organización",
+  "whereYouWork": "Dónde trabajas",
+  "whereYouWorkSub": "Tienes lugar en más de una organización. Cambia para trabajar en sus lugares.",
+  "nameSub": "Lo que ve tu equipo en esta consola. Los comensales nunca lo ven.",
+  "teamNews": "Alguien pide unirse"
 }

@@ -13,7 +13,10 @@ export function PageHeader({
   title,
   sub,
   right,
+  mark,
 }: {
+  /** Before the title (MESITA-7545): an organization's logo or initials. */
+  mark?: React.ReactNode;
   title: string;
   sub?: React.ReactNode;
   right?: React.ReactNode;
@@ -22,9 +25,12 @@ export function PageHeader({
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
     // page's buttons wrap in a row under them; from `lg` they sit at the right.
     <header className="business-header bg-wine text-foreground -mx-4 -mt-6 mb-4 flex flex-col gap-4 px-4 pt-6 pb-5 sm:-mx-8 sm:mb-6 sm:px-8 sm:pt-7 sm:pb-6 lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:px-12 lg:pt-9 lg:pb-8">
-      <div className="min-w-0">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h1>
-        {sub ? <p className="text-muted-foreground mt-1.5 text-sm sm:text-[0.9375rem]">{sub}</p> : null}
+      <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+        {mark}
+        <div className="min-w-0">
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight break-words sm:text-4xl">{title}</h1>
+          {sub ? <p className="text-muted-foreground mt-1.5 text-sm sm:text-[0.9375rem]">{sub}</p> : null}
+        </div>
       </div>
       {right}
     </header>

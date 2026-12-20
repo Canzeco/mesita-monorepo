@@ -1,12 +1,9 @@
 "use client";
 
-// Your places, first on Places (MESITA-7544, Pato 2026-12-20: "the add new
-// place and current places must be clearer"; under the search until then,
-// MESITA-7533): the places of the organization the menu names, a row each
-// that opens the place and ends in In use or Switch, Move and Remove for its
-// owner, and the page's one button, Add a place, in its head. It was an ink Working on
-// card over rows with Select and Open (MESITA-6642); the menu's capsule names
-// the open place now, so nothing here says it twice.
+// The organization's places, on the Places pill of its page (MESITA-7545; a
+// page of its own before, MESITA-7544): a row each that opens the place and
+// ends in In use or Switch, with Move and Remove for its owner. Add a place
+// is the page's one button, in its header.
 //
 // Then Your requests: every claim and every ask to join with no seat yet.
 // MESITA-5769: each has a next action. A claim Mesita is checking says what
@@ -15,15 +12,12 @@
 
 import Link from "next/link";
 import { OrganizationPlacesCard } from "@/components/organization/OrganizationPlacesCard";
-import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
-import { HEAD_BUTTON, PlaceFace, PlainCard, ROW_LINE, ROW_PILL } from "@/components/place-manage/SettingsRows";
-import { cn } from "@/lib/utils";
-import type { MyOrganization, MyPlace, MyPlaceState } from "@/lib/api/identity";
+import { PlaceFace, PlainCard, ROW_LINE, ROW_PILL } from "@/components/place-manage/SettingsRows";
+import type { MyPlace, MyPlaceState } from "@/lib/api/identity";
 import type { OrganizationPlace } from "@/lib/api/organization";
 import { useT } from "@/i18n/useT";
 import { useTrustedShellPlace } from "@/lib/shell-place";
 import { claimHref } from "@/lib/routes";
-import { roleLabel } from "@/lib/roles";
 
 const STATE_KEY: Record<MyPlaceState, string> = {
   owner: "places.stateOwner",
@@ -33,61 +27,48 @@ const STATE_KEY: Record<MyPlaceState, string> = {
 };
 
 export function PlacesBoard({
+  organizationId,
   places,
+  roles,
+  asked,
   isSuperAdmin,
-  organizations,
-  ownPlaces,
-  onAdd,
+  canRemove,
+  canMove,
+  hideEmpty,
+  yours,
 }: {
-  places: MyPlace[];
+  organizationId: string;
+  places: OrganizationPlace[];
+  roles: Record<string, string>;
+  asked: MyPlace[];
   isSuperAdmin: boolean;
-  organizations: MyOrganization[];
-  /** Your own organization's places with what Move and Remove need; null:
-   *  that read failed, so the rows open and change nothing. */
-  ownPlaces: OrganizationPlace[] | null;
-  /** Opens the search (MESITA-7544); null while it is open. */
-  onAdd: (() => void) | null;
+  canRemove: boolean;
+  canMove: boolean;
+  /** No place yet and the search is open: no empty list under it. */
+  hideEmpty: boolean;
+  /** Your own organization: the list is titled Your places, else Places. */
+  yours: boolean;
 }) {
   const t = useT();
-  const run = places.filter((p) => p.state === "owner");
-  const asked = places.filter((p) => p.state !== "owner");
-  // The menu's own choice: your pick while you still run it, else the first
-  // place you run. A place Mesita staff opened and do not run is in none.
-  const picked = useTrustedShellPlace(isSuperAdmin, run.map((p) => p.place_id));
-  const open = run.find((p) => p.place_id === picked?.id) ?? (picked ? null : (run[0] ?? null));
-  const organization = organizations.find((o) => o.id === open?.organization_id) ?? null;
-  const shown = organization ? run.filter((p) => p.organization_id === organization.id) : run;
-  const own = organization?.owner && ownPlaces ? ownPlaces : null;
+  // The menu's own choice: your pick while it is one of these, else the first.
+  const picked = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.place_id));
+  const open = places.find((p) => p.place_id === picked?.id) ?? places[0] ?? null;
   // Every one still waits on Mesita or an owner; else some ended, and the old title stays.
   const waiting = asked.every((p) => p.state === "pending" && (!p.join || p.join.status === "waiting"));
-  const line = (id: string) => {
-    const role = run.find((p) => p.place_id === id)?.role;
-    return role && role !== "owner" ? roleLabel(role) : t("places.stateOwner");
-  };
 
   return (
     <>
-      {run.length > 0 ? (
+      {places.length > 0 || !hideEmpty ? (
         <OrganizationPlacesCard
-          organizationId={own ? organization?.id : null}
-          // One organization each (Pato, 2026-12-20), so its name is said only
-          // where you also work in someone else's.
-          title={organization && organizations.length > 1 ? `${t("claim.label.yourPlaces")} · ${organization.name}` : t("claim.label.yourPlaces")}
+          organizationId={organizationId}
+          title={t(yours ? "claim.label.yourPlaces" : "common.label.places")}
           sub={t("places.yourPlacesSub")}
           pill
-          right={
-            onAdd ? (
-              <button type="button" onClick={onAdd} className={cn(HEAD_BUTTON, "bg-action-business text-action-business-foreground hover:bg-action-business/90 border-transparent")}>
-                <PlusIcon size={16} weight="bold" aria-hidden />
-                {t("tabs.label.addAPlace")}
-              </button>
-            ) : null
-          }
-          places={own ?? shown.map((p) => ({ place_id: p.place_id, name: p.name, photo: p.photo }))}
+          places={places}
           openId={open?.place_id ?? null}
-          lineOf={line}
-          canRemove={own !== null}
-          canMove={own !== null}
+          lineOf={(id) => roles[id] || t("places.stateOwner")}
+          canRemove={canRemove}
+          canMove={canMove}
         />
       ) : null}
       {asked.length > 0 ? (

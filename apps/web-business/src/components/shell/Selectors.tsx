@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { BuildingsIcon, CaretRightIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
+import { CaretRightIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { RAIL_ROW } from "./RailRow";
 import type { Switcher } from "./shell-menu";
 import { word } from "@/i18n/word";
-import { OrganizationMark } from "@/components/organization/OrganizationMark";
 
-// Three capsules: on top of the menu the organization, then its place, and at
-// the foot your account (MESITA-7535, Pato: "in a box kinda like org and
-// place"; 2026-12-20, MESITA-7500: "do it like expo"). Neither drops a list: each
-// opens the page where you choose ("i don't want dropmenu there, just open
-// page and there you select"). They are menu rows in a capsule: the same
-// height, words and icon column as every other row.
+// Two capsules: on top of the menu the place in use over its organization's
+// name, and at the foot your account (MESITA-7545, Pato 2026-12-20: "merge
+// organization and places into one button, and the same page"; the
+// organization had a capsule of its own before, MESITA-7500). Neither drops a
+// list: each opens the page where you choose ("i don't want dropmenu there,
+// just open page and there you select").
 const CAPSULE = cn(RAIL_ROW, "border-border bg-(--rail-card) rounded-full border hover:bg-(--rail-pill)");
 const MARK = "-mx-0.5 flex size-6 shrink-0 items-center justify-center rounded-full";
 
@@ -26,46 +25,33 @@ function Selector({ href, active, label, mark, name, note }: { href: string; act
   );
 }
 
-/** The organization, by its logo, else its initials (MESITA-7537; a
- *  plain mark where none is named). It opens
- *  the list of yours; a dot while someone offers you a place. */
-export function OrganizationSelector({ href, active, organization, news }: { href: string; active: boolean; organization: { name: string; logo?: string | null } | null; news: string | null }) {
-  const name = organization?.name ?? word("organization.label.organization");
+/** The place in use, by its photo, over one grey line: its organization's
+ *  name (how many places it holds, where the two names are the same), or
+ *  your role where none is named. Two lines, so it is taller than a row. It
+ *  opens the organization's page: its places, its team, its name. A dot
+ *  while someone offers you a place. */
+export function PlaceSelector({ s, add, under, news }: { s: Switcher; /** No place yet: the row adds the first. */ add: boolean; under: string | null; news: string | null }) {
+  const line = under ?? s.role;
   return (
-    <Selector
-      href={href}
-      active={active}
-      label={`${word("organization.label.organization")}: ${name}${news ? `, ${news}` : ""}`}
-      mark={
-        <OrganizationMark name={organization?.name ?? null} logo={organization?.logo} className="bg-foreground text-background -mx-0.5 size-6 text-[0.625rem]">
-          <BuildingsIcon size={12} aria-hidden />
-        </OrganizationMark>
-      }
-      name={name}
-      note={news ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}
-    />
-  );
-}
-
-/** The open place, by its photo. It opens the page that lists, finds, claims
- *  and adds places. */
-export function PlaceSelector({ s, add }: { s: Switcher; /** No place yet: the row adds the first. */ add: boolean }) {
-  return (
-    <Selector
+    <Link
       href={s.href}
-      active={s.active}
-      label={s.hasPlace ? word("profile.label.switchPlace2", { name: s.name }) : s.name}
-      mark={
-        s.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.photo} alt="" className="-mx-0.5 size-6 shrink-0 rounded-full object-cover" />
-        ) : (
-          <span className={cn(MARK, "bg-(--rail-pill)")}>{add ? <PlusIcon size={12} weight="bold" aria-hidden /> : <StorefrontIcon size={12} aria-hidden />}</span>
-        )
-      }
-      name={s.name}
-      note={s.role ? <span className="text-muted-foreground shrink-0 text-xs font-normal">{s.role}</span> : null}
-    />
+      aria-label={`${s.hasPlace ? word("profile.label.switchPlace2", { name: s.name }) : s.name}${news ? `, ${news}` : ""}`}
+      aria-current={s.active ? "page" : undefined}
+      className={cn("text-foreground border-border bg-(--rail-card) hover:bg-(--rail-pill) flex shrink-0 items-center gap-3 rounded-2xl border px-3 text-[0.9375rem] transition-colors", line ? "h-15" : "h-11 rounded-full", s.active && "bg-(--rail-pill)")}
+    >
+      {s.photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={s.photo} alt="" className={cn("shrink-0 object-cover", line ? "size-9 rounded-[0.625rem]" : "-mx-0.5 size-6 rounded-full")} />
+      ) : (
+        <span className={cn("bg-(--rail-pill) flex shrink-0 items-center justify-center", line ? "size-9 rounded-[0.625rem]" : cn(MARK))}>{add ? <PlusIcon size={line ? 16 : 12} weight="bold" aria-hidden /> : <StorefrontIcon size={line ? 16 : 12} aria-hidden />}</span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{s.name}</span>
+        {line ? <span className="text-muted-foreground block truncate text-[0.8125rem] leading-tight">{line}</span> : null}
+      </span>
+      {news ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}
+      <CaretRightIcon size={14} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />
+    </Link>
   );
 }
 

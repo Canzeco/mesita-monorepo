@@ -1,6 +1,6 @@
 # The Team card
 
-The Team card is where people see and change a team. On the **Organizations** page it is the organization's one team, the same at every place ([Organizations](organizations.md)). On a place's staff-only **Admin** page it is that place's team to read, with two buttons about its owner: Make owner and Revoke. Nothing else is changed there (MESITA-7536: a team is the organization's, never one place's). The card only draws; every rule is the server's ([Seats and roles](seats-and-roles.md)).
+The Team card is where people see and change a team. On the organization's page (the Team pill) it is the organization's one team, the same at every place ([Organizations](organizations.md)). On a place's staff-only **Admin** page it is that place's team to read, with two buttons about its owner: Make owner and Revoke. Nothing else is changed there (MESITA-7536: a team is the organization's, never one place's). The card only draws; every rule is the server's ([Seats and roles](seats-and-roles.md)).
 
 ## Where it lives
 
@@ -23,16 +23,16 @@ A failed read of members, emails or invites answers 500; the card then shows an 
 
 ## What it shows
 
-- **The title line** (on the Organizations page, for those who cannot change the team) says who you are here: the owner, an editor, a viewer ("You are a viewer. The owner and editors make the changes.") or Mesita staff.
-- **The owner's row**, then **each member's row**: their initials in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. On the Organizations page, for the owner and staff, the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
+- **The title line** (on the organization's page, for those who cannot change the team) says who you are here: the owner, an editor, a viewer ("You are a viewer. The owner and editors make the changes.") or Mesita staff.
+- **The owner's row**, then **each member's row**: their initials in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. On the organization's page, for the owner and staff, the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
 - **Each open invite** (owner and staff only): dashed initials, the email, "Invited <date> · joins when they sign in with Google", its role chip and an amber Invited chip.
-- **The invite line**, over the people, on the Organizations page, for the owner and staff, always open (MESITA-7533): one field for one or more Google emails (commas, spaces or new lines between them), the role, and **Send invite** (Send N invites for several). Under it, what the picked role does, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") or Viewer ("Sees the profile, clicks and visits. Changes nothing."), and "The link lasts 14 days." An organization with no place says "Add a place first, then invite your team."
+- **The invite line**, over the people, on the organization's page, for the owner and staff, always open (MESITA-7533): one field for one or more Google emails (commas, spaces or new lines between them), the role, and **Send invite** (Send N invites for several). Under it, what the picked role does, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") or Viewer ("Sees the profile, clicks and visits. Changes nothing."), and "The link lasts 14 days." An organization with no place says "Add a place first, then invite your team."
 
 Send invite sends one invite per email, one after another. The emails that failed stay in the field with their reasons; the rest are sent, and a green line says how many went out ("Invites sent: 2. Each gets an email with a link to join.", or, when an email could not be sent, "Invites saved: 2. Some emails didn't go out; tell them to sign in to Mesita Business with that email."). Role chips read Owner, Editor and Viewer in every language.
 
 ## The actions
 
-Only the owner and staff see them, on the Organizations page except where it says Admin.
+Only the owner and staff see them, on the organization's page except where it says Admin.
 
 - **Role** on an editor or a viewer: the picker above ([Changing the team](changing-the-team.md#changing-a-role)).
 - **Make owner** on an editor or a viewer, on the Admin page only, for staff. It hands over that one place, and a dialog first says what that does: everyone else on the team loses access, and sales stop until the new owner connects Stripe ([Changing the team](changing-the-team.md#handing-the-place-over)). An owner moves a place from Places instead.

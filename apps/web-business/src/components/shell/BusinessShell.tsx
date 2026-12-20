@@ -66,7 +66,7 @@ import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
-import { AccountSelector, OrganizationSelector, PlaceSelector } from "./Selectors";
+import { AccountSelector, PlaceSelector } from "./Selectors";
 import { MENU_ID, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { initialsOf } from "@/lib/initials";
@@ -216,24 +216,34 @@ export function BusinessShell({
   const organization =
     organizations?.find((o) => o.id === (inOrganization ?? (placeId ? mine?.organizationId : own?.id))) ?? (placeId ? null : own);
 
+  const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
+  // A place someone offered you waits on your own organization's page.
+  const offer = own?.offered ? t("organization.label.offer") : null;
   // The place capsule says your role only where no organization is named. With
   // no place open but some you run elsewhere, it reads Choose a place.
   const card: Switcher = {
     ...switcher,
     ...(!placeId && places.length ? { name: t("tabs.label.chooseAPlace"), href: PLACES } : {}),
+    // The page of the organization it names (MESITA-7545); /places finds it otherwise.
+    ...(organization && (placeId || places.length) ? { href: organizationHref(organization.id) } : {}),
+    active: switcher.active || onOrganization,
     role: mine?.role === "owner" || organization ? null : switcher.role,
   };
-  const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
-  // A place someone offered you waits on your own organization's page.
-  const offer = own?.offered ? t("organization.label.offer") : null;
+  // Under the place: its organization, or how many places it holds where the
+  // two are named the same (a single place's organization is named after it).
+  const under = !organization
+    ? null
+    : placeId && organization.name.trim() !== (card.name ?? "").trim()
+      ? organization.name
+      : placeId
+        ? t("account.places", { count: places.filter((p) => p.organizationId === organization.id).length })
+        : null;
 
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
   const title =
-    onOrganization
-      ? t("account.organizationsTitle")
-      : switcher.active
+    switcher.active || onOrganization
       ? t("common.label.places")
       : pathname === ACCOUNT
         ? t("common.label.account")
@@ -284,16 +294,8 @@ export function BusinessShell({
         </Link>
         {/* Outside the rows' scroller: they stay put on a short window. */}
         <div className="mb-4 flex flex-col gap-2">
-          {organizations?.length ? (
-            <OrganizationSelector
-              // The page of the one it names, which lists the others (MESITA-7533).
-              href={organization ? organizationHref(organization.id) : ORGANIZATIONS}
-              active={onOrganization}
-              organization={organization}
-              news={offer}
-            />
-          ) : null}
-          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} />
+          {/* One button (MESITA-7545): the place in use over its organization. */}
+          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} under={under} news={offer} />
         </div>
         <nav aria-label={t("tabs.label.business")} className="contents">
           {/* Only the rows scroll, so a short window still reaches every row
