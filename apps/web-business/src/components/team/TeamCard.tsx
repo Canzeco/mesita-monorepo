@@ -6,21 +6,21 @@
 // One owner and its editors: an organization's team, the same at every place
 // (MESITA-7443), or, for Mesita staff on Admin, one place's (team-api.ts). Everyone on
 // the team sees it; the owner (and Mesita staff) invite editors by Google
-// email, remove them, cancel invites and hand the place to an editor. Staff
+// email, remove them and cancel invites; staff make a member the owner. Staff
 // alone can revoke the owner (business-verification-decide), the door
 // Admin's owner list had. The server enforces every rule; this only draws.
 //
 // Design pass (MESITA-5805): each person is an initial, their name and email,
 // then chips for role, You and an ended verification; their actions drop under
 // them on a phone so a long email is never cut to make room. A two-tap action
-// wears its consequence while armed: Remove and Revoke turn destructive, Make
-// owner turns the near-black of the owner's main action. The invite field and
+// wears its consequence while armed: Remove and Revoke turn destructive. Make
+// owner (staff only) asks in a dialog: everyone else leaves (MESITA-7480). The invite field and
 // its Invite button share one row at every width.
 //
 // MESITA-6031: an armed tap disarms on blur, Escape or after five quiet
 // seconds, and Cancel invite asks twice too. A team write refreshes the
 // server's render, so the rest of the console reads the new role (a handover
-// leaves the old owner an editor) instead of the one the page loaded with.
+// ends the old team) instead of the one the page loaded with.
 //
 // MESITA-6301 (Pato's design review, 2026-12-07): General's one card pattern
 // (SettingsRows). The editors end in one Editors row ("None yet" or a count)
@@ -38,7 +38,7 @@ import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
 import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Button } from "@/components/ui/config";
-import { INPUT_BASE } from "@/components/ui/manage";
+import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
 import { teamApi } from "./team-api";
@@ -59,6 +59,7 @@ const ERROR_CODES = new Set([
   "cannot_change_owner",
   "member_changed",
   "not_an_editor",
+  "in_flight",
   "already_member",
   "changed",
   "not_member",
@@ -75,8 +76,6 @@ const QUIET = cn(
 const ROLE_SELECT = cn(INPUT_BASE, "h-8 w-28 cursor-pointer rounded-lg px-2 text-[0.8125rem] font-medium disabled:opacity-50");
 /** An armed two-tap button: the second tap takes access away. */
 const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
-/** An armed two-tap button: the second tap hands the place over. */
-const ARMED_MAIN = "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business hover:opacity-90";
 
 /** How long an armed two-tap button waits for its second tap. */
 const ARM_MS = 5000;
@@ -156,6 +155,8 @@ export function TeamCard({
   const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  /** Who staff are about to make the owner. */
+  const [heir, setHeir] = useState<TeamMember | null>(null);
 
   const load = useCallback(async () => {
     const r = await attempt(api.load());
@@ -246,7 +247,7 @@ export function TeamCard({
   /** Leaving an armed button disarms it. */
   const disarm = (key: string) => () => setConfirm((c) => (c === key ? null : c));
 
-  /** Two taps for anything that takes access away or hands the place over. */
+  /** Two taps for anything that takes one person's access away. */
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
     confirm === key ? void run(key, fn) : setConfirm(key);
 
@@ -262,6 +263,7 @@ export function TeamCard({
     : "general.teamYouEditor";
 
   return (
+    <>
     <SettingsCard title={t("general.label.team")} sub={team ? t(you) : t("general.teamAbout")}>
         {team === null && !error
           ? [0, 1].map((i) => (
@@ -339,15 +341,9 @@ export function TeamCard({
                       {t("organization.label.giveEveryPlace")}
                     </button>
                   ) : null}
-                  {makeOwner ? (
-                    <button
-                      type="button"
-                      disabled={busy !== null || !m.live}
-                      onClick={() => twoTap(`own:${m.id}`, () => makeOwner(m.id))}
-                      onBlur={disarm(`own:${m.id}`)}
-                      className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
-                    >
-                      {confirm === `own:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.makeOwner")}
+                  {staff && makeOwner ? (
+                    <button type="button" disabled={busy !== null || !m.live} onClick={() => setHeir(m)} className={QUIET}>
+                      {t("general.label.makeOwner")}
                     </button>
                   ) : null}
                   <button
@@ -512,5 +508,18 @@ export function TeamCard({
           </li>
         ) : null}
     </SettingsCard>
+      <ConfirmDialog
+        open={makeOwner !== undefined && heir !== null}
+        danger
+        title={t("general.makeOwnerTitle", { name: heir?.name ?? heir?.email ?? t("general.label.unnamed") })}
+        body={t("general.makeOwnerBody")}
+        confirmLabel={t("general.label.makeOwner")}
+        busy={busy !== null}
+        onConfirm={() => {
+          if (heir && makeOwner) void run(`own:${heir.id}`, () => makeOwner(heir.id)).then(() => setHeir(null));
+        }}
+        onCancel={() => setHeir(null)}
+      />
+    </>
   );
 }

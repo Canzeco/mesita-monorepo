@@ -23,7 +23,7 @@ select ok(
     and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'place_invites')
     and not has_table_privilege('authenticated', 'public.place_invites', 'SELECT')
     and not has_function_privilege('authenticated', 'public.place_invite_accept(text, uuid)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.place_transfer_owner(uuid, uuid)', 'EXECUTE'),
+    and not has_function_privilege('authenticated', 'public.place_transfer_owner(uuid, uuid, uuid, text, boolean)', 'EXECUTE'),
   'invites are EF-only and the team RPCs are service-role only'
 );
 
@@ -65,17 +65,21 @@ insert into public.place_invites (place_id, email, invited_by, created_at)
 values ('00000000-0000-4000-8000-000000003120', 'stale@example.com', '00000000-0000-4000-8000-0000000a3120', now() - interval '15 days');
 select is(place_invite_accept('stale@example.com', '00000000-0000-4000-8000-0000000c3120'), 0, 'an invite older than 14 days is not taken');
 
--- Transfer: the owner hands the place to an editor; the old owner stays an editor.
+-- Transfer: staff make an editor the owner; everyone else leaves (MESITA-7480).
 select ok(
   (place_transfer_owner('00000000-0000-4000-8000-000000003120',
-    (select id from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null)) ->> 'ok')::boolean,
-  'the owner can hand the place to an editor'
+    (select id from public.place_members where consumer_id = '00000000-0000-4000-8000-0000000b3120' and revoked_at is null),
+    gen_random_uuid(), 'staff', false) ->> 'ok')::boolean,
+  'staff can make an editor the owner'
 );
 select is(
   (select string_agg(role, ',' order by consumer_id) from public.place_members
     where place_id = '00000000-0000-4000-8000-000000003120' and revoked_at is null),
-  'editor,owner,editor', 'after a transfer there is still exactly one owner'
+  'owner', 'after a transfer only the new owner has a seat'
 );
+insert into public.place_members (place_id, consumer_id, method, expires_at, role)
+select '00000000-0000-4000-8000-000000003120', x::uuid, 'review', 'infinity', 'editor'
+  from unnest(array['00000000-0000-4000-8000-0000000a3120', '00000000-0000-4000-8000-0000000c3120']) x;
 
 -- Leaving (MESITA-6164): an editor leaves; a second leave finds nothing. An
 -- owner never does (MESITA-7469): every place is in its owner's organization,
@@ -92,8 +96,8 @@ select ok(
 );
 select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000a3120'), 'not_found', 'leaving twice finds nothing');
 
--- Viewers (MESITA-6944): an invite carries its role, and the owner can hand
--- the place to a viewer, who becomes the owner while the old owner edits.
+-- Viewers (MESITA-6944): an invite carries its role, and staff can make a
+-- viewer the owner.
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000d6944');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000d6944');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -108,14 +112,15 @@ select is(
 );
 select is(
   place_transfer_owner('00000000-0000-4000-8000-000000006944',
-    (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null)) ->> 'ok',
-  'true', 'the owner can hand the place to a viewer'
+    (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000006944' and consumer_id = '00000000-0000-4000-8000-0000000d6944' and revoked_at is null),
+    gen_random_uuid(), 'staff', false) ->> 'ok',
+  'true', 'staff can make a viewer the owner'
 );
 -- A second statement: one statement reads the rows as they were before it.
 select is(
   (select string_agg(role, ',' order by consumer_id) from public.place_members
     where place_id = '00000000-0000-4000-8000-000000006944' and revoked_at is null),
-  'editor,owner', 'after the handover the old owner is an editor and the viewer the owner'
+  'owner', 'and the old owner keeps no seat'
 );
 
 -- An invite to a deleted place is never taken (MESITA-6604): the place was
