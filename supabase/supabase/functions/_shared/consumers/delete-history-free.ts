@@ -48,6 +48,8 @@ export const HISTORY = [
   ["pay_bills", "consumer_id"],
   ["consumer_bill_closures", "consumer_id"],
   ["premier_refill_purchases", "consumer_id"],
+  // MESITA-7484: empty and unused; leaves this list with the table.
+  ["premier_subscriptions", "consumer_id"],
   ["place_creation_payments", "consumer_id"],
   ["wallet_entries", "consumer_id"],
   ["wallet_gifts", "sender_id"],
