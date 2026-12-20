@@ -7,14 +7,13 @@ import Image from "next/image";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { LocalDialog } from "../home/LocalDialog";
 import { CreateDialog } from "./CreateDialog";
+import { useAddPrice } from "./useAddPrice";
 import { ReferralsCard } from "./ReferralsCard";
 
 import {
-  addPricing,
   previewToAdd,
   suggestToAdd,
   type AddPreview,
-  type AddPricing,
   type AddSuggestion,
 } from "@/lib/api/add-place";
 import { openApp } from "@/lib/anonymous";
@@ -68,7 +67,7 @@ export function CreatePage() {
   const deepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
   const [chosen, setChosen] = useState<AddSuggestion | null>(null);
-  const [pricing, setPricing] = useState<AddPricing | null>(null);
+  const { price: pricing, ask: askPrice } = useAddPrice(true);
   const [preview, setPreview] = useState<AddPreview | null | undefined>(
     undefined,
   );
@@ -139,8 +138,7 @@ export function CreatePage() {
     void previewToAdd(browserSupabase(), row.placeId).then((p) => {
       if (wanted.current === row.placeId) setPreview(p);
     });
-    const price = pricing ?? (await addPricing(browserSupabase()));
-    setPricing(price);
+    const price = await askPrice();
     // Charging off: the free add needs the guest's account, in the app.
     if (price && !price.paid) {
       setChosen(null);
