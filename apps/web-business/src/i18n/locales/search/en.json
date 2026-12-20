@@ -13,5 +13,7 @@
   "mineExpired": "Your verification ended",
   "claimedBy": "Run on Mesita by {{who}}",
   "notOnMesita": "Not on Mesita yet",
-  "accountDeleted": "This account was deleted."
+  "accountDeleted": "This account was deleted.",
+  "groupOnMesita": "Already on Mesita · claim it",
+  "groupNew": "Not on Mesita yet · add it and claim it"
 }

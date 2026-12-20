@@ -30,6 +30,8 @@ const ROW_PILL_BASE = cn(
 );
 export const ROW_PILL = cn(ROW_PILL_BASE, "border-border bg-card hover:bg-muted");
 export const ROW_PILL_MAIN = cn(ROW_PILL_BASE, "border-transparent bg-action-business text-action-business-foreground hover:bg-action-business/90");
+/** The Places page's one button (MESITA-7544): Add a place, and Cancel beside the search. */
+export const HEAD_BUTTON = cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors", FOCUS_RING_CLASS);
 export const ROW_WORD = cn(
   "text-muted-foreground hover:text-foreground relative z-10 inline-flex h-9 shrink-0 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,
@@ -47,6 +49,7 @@ export function PlainCard({
   children,
   className,
   outside = false,
+  big = false,
   lead,
 }: {
   id?: string;
@@ -56,9 +59,26 @@ export function PlainCard({
   children: React.ReactNode;
   className?: string;
   outside?: boolean;
+  /** With `outside` (Places, MESITA-7544): a 20px ink title over its grey
+   *  line, the one action at its right. */
+  big?: boolean;
   /** Between the title and the rows: a form that adds one. */
   lead?: React.ReactNode;
 }) {
+  if (outside && big) {
+    return (
+      <section id={id} className="scroll-mt-24">
+        <div className="mx-1 mb-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <h2 className="font-sans text-xl font-bold break-words">{title}</h2>
+            {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
+          </div>
+          {right}
+        </div>
+        <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>{children}</Card>
+      </section>
+    );
+  }
   if (outside) {
     return (
       <section id={id} className="scroll-mt-24">

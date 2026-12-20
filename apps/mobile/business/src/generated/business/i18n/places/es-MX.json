@@ -1,6 +1,6 @@
 {
   "subNew": "Encuentra tu lugar y demuestra que es tuyo. Después abres su perfil y configuras cómo prepagan tus clientes.",
-  "sub": "Busca cualquier lugar para reclamarlo o crearlo, o elige uno de los tuyos.",
+  "sub": "Tus lugares, y donde agregas otro.",
   "loadError": "Tus lugares no cargaron.",
   "unnamed": "Lugar sin nombre",
   "stateOwner": "Tú manejas este lugar",
@@ -15,6 +15,14 @@
   "join_expired": "{{name}} no respondió tu solicitud para unirte.",
   "joinOwner": "El dueño",
   "label": {
-    "explorePlaces": "Explore places"
-  }
+    "explorePlaces": "Explore places",
+    "inUse": "In use",
+    "switch": "Switch"
+  },
+  "yourPlacesSub": "El menú muestra el que está en uso. Cambia para trabajar en otro.",
+  "waitingTitle": "Esperando respuesta",
+  "waitingSub": "Se unen a tus lugares cuando se aprueban.",
+  "addFirst": "Agrega tu primer lugar",
+  "addAnother": "Agrega otro lugar",
+  "addSub": "Escribe su nombre como aparece en Google Maps y después demuestra que es tuyo."
 }

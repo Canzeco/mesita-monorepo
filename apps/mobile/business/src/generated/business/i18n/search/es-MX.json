@@ -13,5 +13,7 @@
   "mineExpired": "Tu verificación terminó",
   "claimedBy": "Lo maneja en Mesita {{who}}",
   "notOnMesita": "Aún no está en Mesita",
-  "accountDeleted": "Esta cuenta fue eliminada."
+  "accountDeleted": "Esta cuenta fue eliminada.",
+  "groupOnMesita": "Ya está en Mesita · haz Claim",
+  "groupNew": "Aún no está en Mesita · agrégalo y haz Claim"
 }

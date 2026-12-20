@@ -1,9 +1,10 @@
 "use client";
 
-// Your places, on Places under the search (MESITA-7533, Pato 2026-12-20:
-// "places must have search and add and all that"): the places of the
-// organization the menu names, a row each that opens the place, with a tick
-// on the open one, and Move and Remove for its owner. It was an ink Working on
+// Your places, first on Places (MESITA-7544, Pato 2026-12-20: "the add new
+// place and current places must be clearer"; under the search until then,
+// MESITA-7533): the places of the organization the menu names, a row each
+// that opens the place and ends in In use or Switch, Move and Remove for its
+// owner, and the page's one button, Add a place, in its head. It was an ink Working on
 // card over rows with Select and Open (MESITA-6642); the menu's capsule names
 // the open place now, so nothing here says it twice.
 //
@@ -14,7 +15,9 @@
 
 import Link from "next/link";
 import { OrganizationPlacesCard } from "@/components/organization/OrganizationPlacesCard";
-import { PlaceFace, PlainCard, ROW_LINE, ROW_PILL, RowCount } from "@/components/place-manage/SettingsRows";
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
+import { HEAD_BUTTON, PlaceFace, PlainCard, ROW_LINE, ROW_PILL } from "@/components/place-manage/SettingsRows";
+import { cn } from "@/lib/utils";
 import type { MyOrganization, MyPlace, MyPlaceState } from "@/lib/api/identity";
 import type { OrganizationPlace } from "@/lib/api/organization";
 import { useT } from "@/i18n/useT";
@@ -34,6 +37,7 @@ export function PlacesBoard({
   isSuperAdmin,
   organizations,
   ownPlaces,
+  onAdd,
 }: {
   places: MyPlace[];
   isSuperAdmin: boolean;
@@ -41,6 +45,8 @@ export function PlacesBoard({
   /** Your own organization's places with what Move and Remove need; null:
    *  that read failed, so the rows open and change nothing. */
   ownPlaces: OrganizationPlace[] | null;
+  /** Opens the search (MESITA-7544); null while it is open. */
+  onAdd: (() => void) | null;
 }) {
   const t = useT();
   const run = places.filter((p) => p.state === "owner");
@@ -52,6 +58,8 @@ export function PlacesBoard({
   const organization = organizations.find((o) => o.id === open?.organization_id) ?? null;
   const shown = organization ? run.filter((p) => p.organization_id === organization.id) : run;
   const own = organization?.owner && ownPlaces ? ownPlaces : null;
+  // Every one still waits on Mesita or an owner; else some ended, and the old title stays.
+  const waiting = asked.every((p) => p.state === "pending" && (!p.join || p.join.status === "waiting"));
   const line = (id: string) => {
     const role = run.find((p) => p.place_id === id)?.role;
     return role && role !== "owner" ? roleLabel(role) : t("places.stateOwner");
@@ -62,7 +70,19 @@ export function PlacesBoard({
       {run.length > 0 ? (
         <OrganizationPlacesCard
           organizationId={own ? organization?.id : null}
-          title={organization ? `${t("claim.label.yourPlaces")} · ${organization.name}` : t("claim.label.yourPlaces")}
+          // One organization each (Pato, 2026-12-20), so its name is said only
+          // where you also work in someone else's.
+          title={organization && organizations.length > 1 ? `${t("claim.label.yourPlaces")} · ${organization.name}` : t("claim.label.yourPlaces")}
+          sub={t("places.yourPlacesSub")}
+          pill
+          right={
+            onAdd ? (
+              <button type="button" onClick={onAdd} className={cn(HEAD_BUTTON, "bg-action-business text-action-business-foreground hover:bg-action-business/90 border-transparent")}>
+                <PlusIcon size={16} weight="bold" aria-hidden />
+                {t("tabs.label.addAPlace")}
+              </button>
+            ) : null
+          }
           places={own ?? shown.map((p) => ({ place_id: p.place_id, name: p.name, photo: p.photo }))}
           openId={open?.place_id ?? null}
           lineOf={line}
@@ -71,7 +91,7 @@ export function PlacesBoard({
         />
       ) : null}
       {asked.length > 0 ? (
-        <PlainCard outside title={t("credit.table.title")} right={<RowCount n={asked.length} />}>
+        <PlainCard outside big title={waiting ? t("places.waitingTitle") : t("credit.table.title")} sub={waiting ? t("places.waitingSub") : undefined}>
           <ul className="divide-hairline divide-y">
             {asked.map((p) => (
               <li key={p.place_id} className={ROW_LINE}>

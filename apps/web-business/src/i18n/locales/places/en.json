@@ -1,6 +1,6 @@
 {
   "subNew": "Find your place and prove it's yours. Then you open its profile and set up how guests prepay.",
-  "sub": "Find any place to claim or create it, or pick one of yours.",
+  "sub": "Your places, and where you add another.",
   "loadError": "Your places didn't load.",
   "unnamed": "Unnamed place",
   "stateOwner": "You run this place",
@@ -15,6 +15,14 @@
   "join_expired": "{{name}} didn't answer your request to join.",
   "joinOwner": "The owner",
   "label": {
-    "explorePlaces": "Explore places"
-  }
+    "explorePlaces": "Explore places",
+    "inUse": "In use",
+    "switch": "Switch"
+  },
+  "yourPlacesSub": "The menu shows the one in use. Switch to work on another.",
+  "waitingTitle": "Waiting for an answer",
+  "waitingSub": "They join your places once they are approved.",
+  "addFirst": "Add your first place",
+  "addAnother": "Add another place",
+  "addSub": "Type its name as Google Maps writes it, then prove it is yours."
 }
