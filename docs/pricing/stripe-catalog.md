@@ -42,8 +42,8 @@ No Stripe key answers 503 `not_configured` naming the env var (never its value);
 
 What Stripe's page shows for an add (Pato, MESITA-7534: "better checkout, like more description"), written by `withCheckoutLook` in `_shared/places/place-create-session.ts` from the Google read that let the add through. Both doors send it.
 
-- **The line**: "Add {name} to Mesita", the place's own photo, then its kind and address, what it gets (a full page in about 2 minutes: photos, hours, reviews, prices), "One payment, no subscription." and the photo's author, whom Google asks to name. With no photo the line wears Mesita's icon. The line is always an inline `price_data` at the row's amount, because a catalog Price cannot carry these words.
-- **By the pay button**: the place is on Mesita in about 2 minutes, and the receipt goes to their email.
+- **The line**: "Add {name} to Mesita", the place's own photo, then, in this order because Stripe folds the text after two rows: what it gets (a full page, **visible to everyone**, with photos, hours, reviews and prices, in about 2 minutes; Pato, MESITA-7541: "mention there that visible to everyone"), that Mesita users find it when they choose where to go and the owner can claim and manage it in Mesita Business, "One payment, no subscription.", its kind and address, and the photo's author, whom Google asks to name. With no photo the line wears Mesita's icon. The line is always an inline `price_data` at the row's amount, because a catalog Price cannot carry these words.
+- **By the pay button**: the place is on Mesita, visible to everyone, in about 2 minutes, and the receipt goes to their email.
 - **The language** is the site's (the anonymous start's `language`, `en` or `es`); with none, Stripe follows the browser and the words are English.
 - **The brand**: the name Mesita, the pink icon (`mesita.ai/guest/mesita-icon.png`), a black button, Inter (`branding_settings`).
 - **Metadata**, on the session, the payment and the product: `place_name`, `place_address`, `place_category`, `place_country`, `language` and `source` (`guest_web` or `signed_in`), beside the keys above.
