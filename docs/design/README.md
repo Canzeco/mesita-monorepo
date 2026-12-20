@@ -8,6 +8,7 @@ The key idea for the consoles is *one kit*: a page never builds its own card, bu
 
 ## Topics
 
+- [The design system](design-system.md): the one look every app must follow
 - [Design map: web-admin](design-map-web-admin.md)
 - [Design map: web-landing](design-map-web-landing.md)
 - [The console kits](console-kits.md)
