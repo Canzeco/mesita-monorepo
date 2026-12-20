@@ -467,40 +467,41 @@
      borders, and body text carry only a whisper of the brand hue (chroma
      ≤0.012) so white cards read crisp and the pink stays an ACCENT — the
      old rose-washed background made everything blend and lowered contrast. */
-  /* MESITA-6781 (Pato's canvas, 2026-12-11): warm paper, ink words, and one
-     colour, wine. The header band, the main button and an ON switch all wear
-     it, so the generated near-black action colour is set to wine here. */
-  --wine: var(--brand-pink-800);
-  --wine-soft: #f6e9ee;
-  --action-business: var(--wine);
-  --action-business-foreground: #ffffff;
-  --background: #f7f3f1;
-  --foreground: #141414;
-  --card: oklch(1 0 0);
-  --card-foreground: #141414;
+  /* THE DESIGN SYSTEM'S COLOURS (MESITA-7529, Rules §2; Pato, 2026-12-20:
+     "the busienss app is not compliing. the wine way?"). Each role reads a
+     `--ds-*` token from the generated DESIGN-SYSTEM block. Wine (MESITA-6781)
+     and the warm beige are gone: the header band, the main button and an ON
+     switch wear the system's dark (`ink`), the page its grey (`page`). The
+     roles keep their names so no screen changes. */
+  --wine: var(--ds-ink);
+  --wine-soft: var(--ds-tint-soft);
+  --action-business: var(--ds-ink);
+  --action-business-foreground: var(--ds-on-dark);
+  --background: var(--ds-page);
+  --foreground: var(--ds-ink);
+  --card: var(--ds-paper);
+  --card-foreground: var(--ds-ink);
 
-  --primary: var(--wine);
-  --primary-foreground: oklch(0.99 0.005 10);
+  --primary: var(--ds-ink);
+  --primary-foreground: var(--ds-on-dark);
 
   /* Deeper rose for accents / "part" italics */
   --secondary: var(--brand-pink-deep);
-  --secondary-foreground: oklch(0.99 0.005 10);
+  --secondary-foreground: var(--ds-on-dark);
 
-  --muted: #f3edea;
-  /* Darker than the old 0.48 — this is the workhorse for 11–12px labels and
-     hints, so it must clear WCAG-ish contrast on white cards. */
-  --muted-foreground: #5e5754;
-  --destructive: oklch(0.58 0.24 28);
-  --destructive-foreground: oklch(0.99 0.005 10);
-  --border: #e4dcd9;
+  --muted: var(--ds-fill);
+  /* Second-level words and the 11–12px labels: the system's muted (6.7:1). */
+  --muted-foreground: var(--ds-muted);
+  --destructive: var(--ds-danger);
+  --destructive-foreground: var(--ds-on-dark);
+  --border: var(--ds-separator);
   /* Between the rows of one card, and under a table's column names. */
-  --hairline: #eee7e4;
-  --thead: #faf8f7;
-  /* Paper token for the Single Place surface (MESITA-2086). Verbatim from
-     deleted web-business globals.css (MESITA-2089); admin has no dark theme. */
-  --paper: oklch(1 0 0);
-  --input: oklch(0.93 0.008 15);
-  --ring: var(--wine);
+  --hairline: var(--ds-separator);
+  --thead: var(--ds-page);
+  /* Paper token for the Single Place surface (MESITA-2086). */
+  --paper: var(--ds-paper);
+  --input: var(--ds-border);
+  --ring: var(--ds-tint);
 
   --gradient-hero:
     radial-gradient(
@@ -564,9 +565,9 @@
   --color-status-grey-foreground: var(--status-grey-foreground);
   --color-status-red: var(--status-red);
   --color-status-red-foreground: var(--status-red-foreground);
-  --font-sans: var(--font-body);
+  --font-sans: var(--ds-font-sans);
   --font-wordmark: var(--font-wordmark);
-  --font-display: var(--font-display);
+  --font-display: var(--ds-font-sans);
 }
 
 @layer base {
@@ -575,14 +576,18 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-body);
+    /* The system's one family (MESITA-7529): Apple's system font, Inter
+       where there is none. */
+    font-family: var(--ds-font-sans);
     -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3,
   .font-display {
-    font-family: var(--font-display);
+    /* Titles wear the system's sans too: the serif display (Fraunces) is
+       outside the system (MESITA-7529). */
+    font-family: var(--ds-font-sans);
     /* The brand's display tracking (brand.json type), never a page's own. */
     letter-spacing: var(--type-tracking-display);
   }
@@ -723,9 +728,9 @@
 .business-header {
   --card: transparent;
   --background: var(--wine);
-  --foreground: #ffffff;
+  --foreground: var(--ds-on-dark);
   --muted: rgb(255 255 255 / 0.16);
-  --muted-foreground: #f6dce7;
+  --muted-foreground: var(--ds-on-dark-muted);
   --border: #ffffff;
   --ring: #ffffff;
   --destructive: #ffd9d2;

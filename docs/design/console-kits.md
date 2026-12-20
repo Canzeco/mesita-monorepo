@@ -4,11 +4,11 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 ## Mesita Business
 
-**Files:** `apps/web-business/src/components/shell/**` (the frame, `BusinessShell.tsx`, `AppBar.tsx`, `Page.tsx`, `place-tab-meta.ts`), `components/ui/**` (`config.tsx`, `manage.tsx`) and the Monitor frame (`components/place-manage/Monitor*.tsx` and `RowModal.tsx`). Business wears the console voice of Admin's map: light, dense, display serif on titles, with wine where Admin has pink ([the theme law](../brand/theme-law.md)).
+**Files:** `apps/web-business/src/components/shell/**` (the frame, `BusinessShell.tsx`, `AppBar.tsx`, `Page.tsx`, `place-tab-meta.ts`), `components/ui/**` (`config.tsx`, `manage.tsx`) and the Monitor frame (`components/place-manage/Monitor*.tsx` and `RowModal.tsx`). Business wears the console voice of Admin's map: light and dense, in the design system's sans and colours, with `ink` where Admin has pink ([the theme law](../brand/theme-law.md), MESITA-7529).
 
 **Colours come only from brand tokens:** no hex, oklch or raw palette colour in the kit, except the app bar's blue (below). `globals.css` names the roles as utilities: `bg-action-business` and `text-action-business-foreground`, `bg-status-<colour>` and `text-status-<colour>-foreground`, `bg-action-buy-credits`.
 
-**The owner's main action is wine** (`#940543`, the web console's own value for the `business` [action colour](../brand/colour.md#action-colours)), like the header band of every page: the kit's primary `Button`, the ON `Switch`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never Reserve red.
+**The owner's main action is the system's dark** (`ink`, the web console's value for the `business` [action colour](../brand/colour.md#action-colours); wine `#940543` until MESITA-7529), like the header band of every page: the kit's primary `Button`, the ON `Switch`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never Reserve red.
 
 **Chips:** `StatusBox` is a ticket status in its catalog colour, with a dot while a state runs (On, Visible). `TagBox` is a role, a count, Coming or You. Both live in `components/place-manage/VoucherBadge.tsx`. No page draws its own.
 
