@@ -39,6 +39,7 @@ One word each: an owner **moves** a place (to another person) or **removes** it 
 | `owner_only` | 403 | an editor or a viewer | shows the sentence |
 | `not_found` | 404 | no such organization or place here | shows the sentence |
 | `changed` | 409 | its places changed meanwhile | asks for a reload |
+| none | 500 | the write could not be confirmed, or a read failed | shows the sentence, which says which of the two it was |
 
 **`business-organization-team-set`** (`role`, `remove`, `invite`, `cancel`, `accept`, `decline`)
 
