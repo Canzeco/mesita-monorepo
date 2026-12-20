@@ -93,4 +93,4 @@ select
 
 - `owners_without_one_organization`: run `organization_ensure(person)`.
 - `owned_places_misfiled`: the trigger `place_members_organization` did not run; find the write that skipped it.
-- `people_at_some_places`: change the person's role on the Organizations page, which writes it at every place; then find the write that left them out.
+- `people_at_some_places`: change the person's role on the organization's page, which writes it at every place; then find the write that left them out.

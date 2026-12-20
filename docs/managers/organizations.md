@@ -34,7 +34,7 @@ Nobody names or sets up an organization (MESITA-7469; this reverses the naming s
 
 ### Its logo
 
-An organization can have a logo (MESITA-7537, Pato, 2026-12-20). With none, its initials are drawn. The owner, or Mesita staff, adds, changes or removes it on the Organizations page, and it saves at once. The page shrinks the image to 512 px on white; the server takes a JPG, PNG or WEBP, checks it as it does a place's photo ([Edition](../edition/safety-checks.md)) and stores it in `place-images` under `organizations/<id>/`. The file it replaces, or a removed one, is deleted. It is drawn whole in a white circle, never cropped, in the menu's capsule, the list of organizations, its own page and Account. Guests never see it.
+An organization can have a logo (MESITA-7537, Pato, 2026-12-20). With none, its initials are drawn. The owner, or Mesita staff, adds, changes or removes it on the organization's page, and it saves at once. The page shrinks the image to 512 px on white; the server takes a JPG, PNG or WEBP, checks it as it does a place's photo ([Edition](../edition/safety-checks.md)) and stores it in `place-images` under `organizations/<id>/`. The file it replaces, or a removed one, is deleted. It is drawn whole in a white circle, never cropped, in the menu's capsule, the list of organizations, its own page and Account. Guests never see it.
 
 **Every owned place is in it.** The trigger `place_members_organization` runs when a place gets an owner: it files the place in that owner's organization, and the organization's editors and viewers get the same role there, with notifications off. When the owner of a place changes, by a move, a staff decision or a claim, the place goes to the new owner's organization the same way.
 
@@ -72,10 +72,10 @@ There is none, and nothing here may assume one. When it comes, a key belongs to 
 
 ## In the console
 
-- **The menu**: the capsule on top names the organization and opens its page, which lists every one you are in (MESITA-7500, MESITA-7533). Account lists them too ([the menu](../business-app/overview.md)).
-- **`/organizations/<id>`**, titled **Organizations**, is one page for all of it (Pato, 2026-12-20, MESITA-7533): **Offered to you** (places someone wants to move to you, whichever organization is open: from, the day Accept opens, the day the offer ends, Accept and Decline); **Organizations**, every one you are in with its places and Yours or your role, a tick on this one, a row opens another; its **name** with Change; **Requests**, who asks to join; and its **Team** with an open invite line ([The Team card](the-team-card.md)). Opening it moves the menu's place to one of its places.
-- **`/organizations`**: opens your own.
-- **Its places are on `/places`** ([Places](../business-app/finding-and-adding-a-place.md#places)), where the owner moves and removes them. Mesita staff on an organization they do not own find its places, with Remove, on its page.
+- **The menu**: one capsule on top names the place in use over its organization and opens the organization's page (MESITA-7545; two capsules before, MESITA-7500). Account lists your organizations too ([the menu](../business-app/overview.md)).
+- **`/organizations/<id>`** is one page for an organization and its places (Pato, 2026-12-20, MESITA-7545: "merge organization and places into one button, and the same page"). Its header is the organization: logo or initials, name, "Your organization" or your role, how many places, and **Add a place** on your own. Three pills, `?tab=`: **Places** (the default: **Offered to you**, places someone wants to move to you, on your own organization; its places; what waits for an answer: [Places](../business-app/finding-and-adding-a-place.md#places)); **Team** (**Requests**, who asks to join, and the team with an open invite line: [The Team card](the-team-card.md); the pill wears a dot while someone asks); **Organization** (its logo and **name** with Change, and **Where you work**, drawn only for someone in more than one: each with Yours or your role and its places, ending in In use or Switch; a row opens that one). Opening it moves the menu's place to one of its places.
+- **`/organizations`** opens your own. **`/places`** opens your own too, or, when yours holds no place and you run places in someone else's, that one; it keeps the query.
+- **Its places** are the Places pill, where the owner moves and removes them; Mesita staff get Remove.
 
 ## In Admin
 

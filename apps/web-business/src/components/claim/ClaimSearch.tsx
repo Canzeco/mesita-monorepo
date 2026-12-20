@@ -38,7 +38,7 @@
 // place will appear shortly.
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { HEAD_BUTTON, PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
@@ -50,7 +50,7 @@ import { addPrice } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
-import { PLACES, claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
+import { claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
@@ -89,6 +89,9 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
+  // The organization's page it is drawn on (MESITA-7545): a Checkout return
+  // drops its query here, without leaving, so the claim it opens stays open.
+  const home = usePathname();
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<FoundPlace[] | null>(null);
   // The empty query's preliminary results, read once.
@@ -175,7 +178,7 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
           const hit = found.ok ? found.data[0] : null;
           if (hit?.id) {
             setClaiming({ place: hit as ClaimablePlace, added: true });
-            router.replace(PLACES);
+            router.replace(home);
           } else router.push(claimHref(r.data.placeId, { added: true }));
           return;
         }
@@ -192,7 +195,7 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
     return () => {
       live = false;
     };
-  }, [returnRow, returnCancelled, router, t]);
+  }, [returnRow, returnCancelled, router, t, home]);
 
   // The tier step's read, once per Add dialog (it writes the add funnel's
   // tier_shown, so it is read when the dialog opens, never on page load).
@@ -219,7 +222,7 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
         startPaidAdd({
           googlePlaceId: p.google_place_id,
           name: p.name ?? null,
-          returnUrl: returnUrl(PLACES),
+          returnUrl: returnUrl(home),
           flowId: tiers.flowId,
           partnerCode: code.applied?.code ?? null,
         }),
