@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CaretDownIcon, CheckIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
+import { BuildingsIcon, CaretDownIcon, CheckIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import type { PlaceGroup, Switcher } from "./shell-menu";
 import { POPOVER, POPOVER_ROW, usePopover } from "./use-popover";
@@ -23,7 +23,8 @@ const ROW = "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left t
 /** The place switcher (Pato, 2026-12-19, MESITA-7465: a plain row, no card):
  *  the open place by a 28px photo, its name, its organization under it and a
  *  caret. It opens a list of every place you run, grouped by organization,
- *  then Add a place. With no place it is one link: add your first, or for
+ *  then Add a place and Organization, the open place's (Pato, 2026-12-19,
+ *  MESITA-7466: it was inside More, which he hated). With no place it is one link: add your first, or for
  *  Mesita staff, choose one. */
 export function PlaceSwitcher({
   s,
@@ -31,6 +32,7 @@ export function PlaceSwitcher({
   groups,
   addHref,
   allHref,
+  organization,
 }: {
   s: Switcher;
   pathname: string;
@@ -38,6 +40,8 @@ export function PlaceSwitcher({
   addHref: string;
   /** Mesita staff open any place from the Places page. */
   allHref: string | null;
+  /** Null: no organization to open and none to name. `badge`: it is offered to you. */
+  organization: { label: string; href: string; badge: string | null } | null;
 }) {
   const { open, box, toggle, close } = usePopover(pathname);
   if (!s.hasPlace) {
@@ -65,6 +69,7 @@ export function PlaceSwitcher({
           <span className="text-foreground truncate text-base leading-tight font-bold">{s.name}</span>
           {sub ? <span className="text-muted-foreground truncate text-xs">{sub}</span> : null}
         </span>
+        {organization?.badge ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}
         <CaretDownIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />
       </button>
       {open ? (
@@ -93,6 +98,15 @@ export function PlaceSwitcher({
               </span>
               {word("tabs.label.addAPlace")}
             </Link>
+            {organization ? (
+              <Link href={organization.href} onClick={close} className={POPOVER_ROW}>
+                <span className="flex size-7 shrink-0 items-center justify-center">
+                  <BuildingsIcon size={18} aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{organization.label}</span>
+                {organization.badge ? <span className="text-(--rail-link) shrink-0 text-[0.8125rem] font-medium">{organization.badge}</span> : null}
+              </Link>
+            ) : null}
             {allHref ? (
               <Link href={allHref} onClick={close} className={POPOVER_ROW}>
                 <span className="flex size-7 shrink-0 items-center justify-center">

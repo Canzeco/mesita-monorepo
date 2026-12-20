@@ -21,9 +21,11 @@
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
-//   More — the one row at the foot (MESITA-7465; it was Organization and
-//            Account over a hairline, MESITA-7453): it opens who is signed
-//            in, Organization, Account, Language, Open Mesita and Sign out
+//   Account — the one row at the foot, by the account's initials (Pato,
+//            2026-12-19, MESITA-7466: "i fucking hate more button"; More and
+//            its menu lasted one PR, MESITA-7465): /account holds the email,
+//            Sign out, Language, your organizations and Open Mesita.
+//            Organization is a row in the switcher's list.
 //
 // Rows are 48px with 24px icons and 16px words, the bar 312px wide and
 // near-black #0f0f0f (Pato, 2026-12-19, MESITA-7465: "keep bar dark, but make
@@ -59,16 +61,17 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePathname } from "next/navigation";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { AppBar } from "./AppBar";
-import { MoreMenu } from "./MoreMenu";
 import { PlaceSwitcher } from "./PlaceSwitcher";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { MENU_ID, type PlaceGroup, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
+import { initialsOf } from "@/lib/initials";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
@@ -165,7 +168,7 @@ export function BusinessShell({
   isSuperAdmin: boolean;
   /** MESITA-7443; null: not known, so nothing is asked and no row shows. */
   organizations?: (ShellOrganization & { owner: boolean })[] | null;
-  /** Who is signed in, on top of More (MESITA-7465). */
+  /** Who is signed in, for the Account row's initials (MESITA-7466). */
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
@@ -236,8 +239,8 @@ export function BusinessShell({
     }),
     ...(loose.length ? [{ key: "none", name: null, tag: null, places: listed(loose) }] : []),
   ];
-  // Organization, inside More (MESITA-7465); with two or more, Account lists
-  // them.
+  // Organization, a row in the switcher's list (MESITA-7466); with two or
+  // more, Account lists them.
   const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
   const moreOrganization = showOrganization
     ? {
@@ -246,6 +249,15 @@ export function BusinessShell({
         badge: organization?.offered ? t("organization.label.offer") : null,
       }
     : null;
+
+  const account: Row = {
+    key: "account",
+    label: t("common.label.account"),
+    icon: UserCircleIcon,
+    href: ACCOUNT,
+    active: pathname === ACCOUNT,
+    face: initialsOf(person.name, person.email),
+  };
 
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
@@ -303,16 +315,18 @@ export function BusinessShell({
           {/* Over the rows and outside their scroller, so its list is never
               clipped. */}
           <div role="group" aria-label={t("common.label.place")} className="shrink-0">
-            <PlaceSwitcher s={card} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} />
+            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} />
           </div>
           {/* Only the rows scroll, so a short window still reaches every row
-              and More stays put (MESITA-3263). `-mx-1 px-1` keeps focus
+              and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
           <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
             {placeId || isSuperAdmin ? rows.map((r) => <RailRow key={r.key} row={r} />) : <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>}
           </div>
-          <MoreMenu pathname={pathname} person={person} organization={moreOrganization} lit={onOrganization || pathname === ACCOUNT} />
+          <div className="shrink-0">
+            <RailRow row={account} />
+          </div>
         </nav>
       </aside>
 
