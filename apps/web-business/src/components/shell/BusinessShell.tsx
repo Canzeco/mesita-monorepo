@@ -5,10 +5,11 @@
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153),
 //            with no Beta tag (Pato's canvas, 2026-12-19, MESITA-7465)
-//   <organization> ⌄  and, under it,  <photo> <place> ⌄
-//          — two capsules, each opening its own list under it (Pato,
-//            2026-12-20, MESITA-7500: "do it like expo"; one box at the foot
-//            before, MESITA-7498). The place list is the organization's
+//   <organization> ›  and, under it,  <photo> <place> ›
+//          — two capsules (Pato, 2026-12-20, MESITA-7500: "do it like expo";
+//            one box at the foot before, MESITA-7498). Neither drops a list:
+//            each opens the page where you choose, /organizations and /places
+//            ("i don't want dropmenu there, just open page")
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
@@ -26,9 +27,9 @@
 //            holds the email, Sign out, Language, your organizations and Open
 //            Mesita.
 //
-// Rows are 48px with 24px icons and 16px words, the bar 312px wide and dark, the
-// design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar"; white,
-// MESITA-7497; near-black, MESITA-7465).
+// Rows are 44px with 20px icons and 15px words, the bar 280px wide and dark,
+// the design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar",
+// "fix size details"; 48px rows on a white 312px bar, MESITA-7497).
 //
 // The menu was ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -67,7 +68,7 @@ import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { OrganizationSelector, PlaceSelector } from "./Selectors";
-import { MENU_ID, type Choice, type PlaceGroup, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
+import { MENU_ID, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { initialsOf } from "@/lib/initials";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
@@ -78,9 +79,7 @@ import {
   ORGANIZATIONS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
-  organizationHref,
   organizationIdFromPathname,
-  placeHomeHref,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -88,7 +87,7 @@ import {
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
 import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
-import { ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
+import { roleLabel } from "@/lib/roles";
 import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
@@ -224,26 +223,9 @@ export function BusinessShell({
     ...(!placeId && places.length ? { name: t("tabs.label.chooseAPlace"), href: PLACES } : {}),
     role: mine?.role === "owner" || organization ? null : switcher.role,
   };
-  const best = (held: ShellPlace[]): SeatRole | null => held.flatMap((p) => (p.role ? [p.role] : [])).sort((x, y) => ROLE_ORDER[x] - ROLE_ORDER[y])[0] ?? null;
-  const heldBy = (id: string) => places.filter((p) => p.organizationId === id);
-  // Your organizations, each saying Yours or your role there; Offer while
-  // someone offers you a place, which waits on your own organization's page.
-  const organizationChoices: Choice[] = (organizations ?? []).map((o) => ({
-    id: o.id,
-    name: o.name,
-    href: organizationHref(o.id),
-    current: o.id === organization?.id,
-    note: o.owner && o.offered ? t("organization.label.offer") : o.owner ? t("tabs.label.yours") : roleLabel(best(heldBy(o.id))),
-    news: o.owner && !!o.offered,
-  }));
-  // The places of the organization shown, then those in none; every place,
-  // under its organization's name, when none is shown.
-  const listed = (held: ShellPlace[]) => held.map((p) => ({ id: p.id, name: p.name || t("common.label.place"), photo: p.photo, href: placeHomeHref(p.id, bids), current: p.id === placeId }));
-  const groups: PlaceGroup[] = [
-    ...(organization ? [organization] : (organizations ?? [])).map((o) => ({ key: o.id, name: o.name, places: listed(heldBy(o.id)) })),
-    { key: "none", name: null, places: listed(places.filter((p) => !organizations?.some((o) => o.id === p.organizationId))) },
-  ].filter((g) => g.places.length);
   const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
+  // A place someone offered you waits on your own organization's page.
+  const offer = own?.offered ? t("organization.label.offer") : null;
 
   const account: Row = {
     key: "account",
@@ -258,7 +240,9 @@ export function BusinessShell({
 
   // The top bar's title: the place, on every one of its pages.
   const title =
-    onOrganization
+    pathname === ORGANIZATIONS
+      ? t("account.organizationsTitle")
+      : onOrganization
       ? t("organization.label.organization")
       : switcher.active
       ? t("common.label.places")
@@ -274,8 +258,8 @@ export function BusinessShell({
   return (
     <div className="min-h-dvh">
       {/* Dark for everyone (MESITA-7500; white before, MESITA-7497).
-          `.business-rail` swaps the tokens inside the menu only. 312px at
-          every width (MESITA-7465; it was 288px), so a long organization
+          `.business-rail` swaps the tokens inside the menu only. 280px at
+          every width (MESITA-7500; it was 312px), so a long organization
           name has room. From lg the fixed rail; below lg the same menu as a drawer that slides in from
           the left (MESITA-6327), out of sight and out of the Tab order when
           closed. */}
@@ -293,9 +277,9 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-78 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] border-r border-border px-3 pt-[calc(1.75rem_+_env(safe-area-inset-top))] pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-70 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] border-r border-border px-3 pt-[calc(1.5rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
-          "lg:visible lg:z-30 lg:translate-x-0 lg:pt-7 lg:pb-5 lg:shadow-none lg:transition-none",
+          "lg:visible lg:z-30 lg:translate-x-0 lg:pt-6 lg:pb-3 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
         )}
       >
@@ -307,20 +291,27 @@ export function BusinessShell({
           {/* The written word: the brand's wordmark family and tracking
               (--font-wordmark, --type-tracking-wordmark), loaded once by the
               root layout. */}
-          <span className="font-wordmark text-foreground text-[1.625rem] leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
+          <span className="font-wordmark text-foreground text-2xl leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
         </Link>
-        {/* Outside the rows' scroller, so an open list is never clipped, and
-            over the rows it covers. */}
-        <div className="relative z-10 mb-5 flex flex-col gap-2">
-          {organizationChoices.length ? <OrganizationSelector pathname={pathname} choices={organizationChoices} name={organization?.name ?? t("organization.label.organization")} /> : null}
-          <PlaceSelector s={card} pathname={pathname} groups={groups} exploreHref={PLACES} />
+        {/* Outside the rows' scroller: they stay put on a short window. */}
+        <div className="mb-4 flex flex-col gap-2">
+          {organizations?.length ? (
+            <OrganizationSelector
+              href={ORGANIZATIONS}
+              active={onOrganization}
+              name={organization?.name ?? t("organization.label.organization")}
+              face={organization ? initialsOf(organization.name, null) : ""}
+              news={offer}
+            />
+          ) : null}
+          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} />
         </div>
         <nav aria-label={t("tabs.label.business")} className="contents">
           {/* Only the rows scroll, so a short window still reaches every row
               (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
-          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
+          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
             {hasRows ? (
               rows.map((r) => <RailRow key={r.key} row={r} />)
             ) : places.length ? null : (
@@ -350,12 +341,12 @@ export function BusinessShell({
             It stays put while the page scrolls under it (MESITA-6722, Pato:
             "must not be scrollable"); the phone's top bar rides with it. */}
         <div className="sticky top-0 z-30">
-          <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-78">
+          <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-70">
             <AppBar />
           </div>
           <PhoneTop title={title} s={card} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
         </div>
-        <div className="lg:pl-78">
+        <div className="lg:pl-70">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
             <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>

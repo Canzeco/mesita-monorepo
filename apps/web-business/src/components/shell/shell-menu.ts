@@ -25,14 +25,6 @@ export type ShellOrganization = { id: string; name: string; offered?: boolean };
 /** Who is signed in: Google's name and the email, for the Account row's initials (MESITA-7466). */
 export type ShellPerson = { name: string | null; email: string | null };
 
-/** One row of a selector's list (MESITA-7500). `note`: Yours, or your role
- *  there; with `news` it is something waiting for you (Offer). */
-export type Choice = { id: string; name: string; href: string; current: boolean; note?: string | null; news?: boolean };
-
-/** One organization's places in the place selector's list (MESITA-7465).
- *  `name` null: places in no organization, listed with no heading. */
-export type PlaceGroup = { key: string; name: string | null; places: (Choice & { photo: string | null })[] };
-
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link.
  *  `locked` (MESITA-7102): the page waits for payments, so the row wears a
  *  padlock; it stays a link, to the page that says how to open it. */
