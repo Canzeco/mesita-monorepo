@@ -55,6 +55,9 @@ export function camel(name: string): string {
   return name.replace(/-([a-z0-9])/g, (_, ch: string) => ch.toUpperCase());
 }
 
+/** An object key: a bare camelCase name, quoted when it does not start with a letter (`2xl`). */
+const key = (name: string): string => /^[A-Za-z_]/.test(camel(name)) ? camel(name) : JSON.stringify(camel(name));
+
 const px = (v: string): number => {
   const m = /^(-?[\d.]+)px$/.exec(v);
   if (!m) throw new Error(`sync-design: ${v} is not a px value`);
@@ -90,10 +93,10 @@ function phone(): string {
   lines.push("");
   lines.push("export const DS = {");
   lines.push("  color: {");
-  for (const t of tokens.color.tokens) lines.push(`    ${camel(t.name)}: ${q(resolve(t.value))},`);
+  for (const t of tokens.color.tokens) lines.push(`    ${key(t.name)}: ${q(resolve(t.value))},`);
   lines.push("  },");
   lines.push("  family: {");
-  for (const [k, v] of Object.entries(tokens.type.families)) lines.push(`    ${camel(k)}: ${q(v)},`);
+  for (const [k, v] of Object.entries(tokens.type.families)) lines.push(`    ${key(k)}: ${q(v)},`);
   lines.push("  },");
   lines.push("  type: {");
   for (const s of styles) {
@@ -104,20 +107,20 @@ function phone(): string {
       `fontWeight: ${q(String(s.fontWeight))}`,
       ...(ls === undefined ? [] : [`letterSpacing: ${ls}`]),
     ];
-    lines.push(`    ${camel(s.name)}: { ${parts.join(", ")} },`);
+    lines.push(`    ${key(s.name)}: { ${parts.join(", ")} },`);
   }
   lines.push("  },");
   lines.push("  space: {");
-  for (const t of tokens.spacing.tokens) lines.push(`    ${camel(strip(t.name, "space-"))}: ${px(t.value)},`);
+  for (const t of tokens.spacing.tokens) lines.push(`    ${key(strip(t.name, "space-"))}: ${px(t.value)},`);
   lines.push("  },");
   lines.push("  radius: {");
-  for (const t of tokens.radius.tokens) lines.push(`    ${camel(strip(t.name, "radius-"))}: ${px(t.value)},`);
+  for (const t of tokens.radius.tokens) lines.push(`    ${key(strip(t.name, "radius-"))}: ${px(t.value)},`);
   lines.push("  },");
   lines.push("  shadow: {");
-  for (const t of tokens.shadow.tokens) lines.push(`    ${camel(strip(t.name, "shadow-"))}: ${q(t.value)},`);
+  for (const t of tokens.shadow.tokens) lines.push(`    ${key(strip(t.name, "shadow-"))}: ${q(t.value)},`);
   lines.push("  },");
   lines.push("  opacity: {");
-  for (const t of tokens.opacity.tokens) lines.push(`    ${camel(strip(t.name, "opacity-"))}: ${Number(t.value)},`);
+  for (const t of tokens.opacity.tokens) lines.push(`    ${key(strip(t.name, "opacity-"))}: ${Number(t.value)},`);
   lines.push("  },");
   lines.push("} as const;");
   lines.push("");
