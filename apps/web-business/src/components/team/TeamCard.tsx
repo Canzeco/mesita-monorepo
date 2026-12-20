@@ -36,11 +36,12 @@
 // MESITA-7533 (Pato, 2026-12-20): inviting is one open line over the people,
 // and on the Organizations page the title sits outside the card.
 
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
-import { ROW_LINE, ROW_PAD, ROW_PILL_MAIN, ROW_WORD, RowCount, PlainCard, SettingsCard } from "@/components/place-manage/SettingsRows";
+import { COL_ACTS, COL_STATE, Module, ROW_LINE, ROW_PAD, ROW_PILL, ROW_PILL_MAIN, ROW_WORD, SettingsCard } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
@@ -101,12 +102,12 @@ function Initial({ name, email, dashed = false }: { name: string | null; email: 
   );
 }
 
-function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; children?: React.ReactNode }) {
+function Person({ m, role, children, table = false }: { m: TeamMember; role: React.ReactNode; children?: React.ReactNode; /** A module's table (MESITA-7548): role and actions in its columns. */ table?: boolean }) {
   const t = useT();
   const label = m.name ?? m.email ?? t("general.label.unnamed");
   return (
     <li className={ROW}>
-      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4">
+      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4 max-sm:basis-full">
         <Initial name={m.name} email={m.email} />
         <div className="min-w-0 flex-1">
           <p className="text-[0.9375rem] font-semibold break-words">
@@ -121,10 +122,17 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
           )}
         </div>
       </div>
-      <div className={ACTIONS}>
-        {role}
-        {children}
-      </div>
+      {table ? (
+        <>
+          <span className={COL_STATE}>{role}</span>
+          <span className={COL_ACTS}>{children}</span>
+        </>
+      ) : (
+        <div className={ACTIONS}>
+          {role}
+          {children}
+        </div>
+      )}
     </li>
   );
 }
@@ -152,6 +160,7 @@ export function TeamCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [emails, setEmails] = useState("");
   const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
+  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   /** Who staff are about to make the owner. */
@@ -309,21 +318,9 @@ export function TeamCard({
     </form>
   );
 
-  return (
+  const table = organizationName !== undefined;
+  const rows = (
     <>
-    {/* The organization's page (MESITA-7546): Invite in its own card, then People. */}
-    {organizationName !== undefined && invite ? (
-      <PlainCard outside title={t("organization.label.invite")} sub={canInvite ? t("organization.inviteSub", { name: organizationName }) : null}>
-        <div className="p-4 sm:p-5">{invite}</div>
-      </PlainCard>
-    ) : null}
-    <SettingsCard
-      outside={organizationName !== undefined}
-      title={organizationName === undefined ? t("general.label.team") : t("organization.label.people")}
-      sub={organizationName !== undefined && manage ? null : team ? t(you) : t("general.teamAbout")}
-      right={organizationName !== undefined && team ? <RowCount n={team.members.length + team.invites.length} /> : null}
-      lead={organizationName !== undefined ? null : invite}
-    >
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
@@ -353,7 +350,7 @@ export function TeamCard({
         ) : null}
         {team && !owner ? <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
-          <Person m={owner} role={<TagBox strong>{ROLE_LABEL.owner}</TagBox>}>
+          <Person table={table} m={owner} role={<TagBox strong>{ROLE_LABEL.owner}</TagBox>}>
             {staff && revokeOwner ? (
               <button
                 type="button"
@@ -371,6 +368,7 @@ export function TeamCard({
           const name = m.name ?? m.email ?? "member";
           return (
             <Person
+              table={table}
               key={m.id}
               m={m}
               role={
@@ -415,16 +413,17 @@ export function TeamCard({
         })}
         {team?.invites.map((i) => (
           <li key={i.id} className={ROW}>
-            <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4">
+            <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4 max-sm:basis-full">
               <Initial name={null} email={i.email} dashed />
               <div className="min-w-0 flex-1">
                 <p className="text-[0.9375rem] font-semibold break-all">{i.email}</p>
                 <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at, undefined, language) })}</p>
               </div>
             </div>
-            <div className={ACTIONS}>
-              <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>
-              <StatusBox label={t("general.label.invited")} color="amber" />
+            {table ? <span className={COL_STATE}><TagBox strong>{ROLE_LABEL[i.role]}</TagBox></span> : null}
+            <div className={table ? COL_ACTS : ACTIONS}>
+              {table ? null : <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>}
+              {table ? null : <StatusBox label={t("general.label.invited")} color="amber" />}
               {manage && change ? (
                 <>
                   <button
@@ -469,7 +468,43 @@ export function TeamCard({
             </p>
           </li>
         ) : null}
+    </>
+  );
+
+  return (
+    <>
+    {table ? (
+      // The organization's page (MESITA-7548): a module. Invite, its one
+      // button, opens the line inside it.
+      <Module
+        title={t("general.label.team")}
+        count={team ? team.members.length + team.invites.length : null}
+        right={
+          !manage || !canInvite ? null : inviting ? (
+            <button type="button" onClick={() => setInviting(false)} className={ROW_PILL}>
+              {t("common.label.cancel")}
+            </button>
+          ) : (
+            <button type="button" onClick={() => setInviting(true)} className={ROW_PILL_MAIN}>
+              <PlusIcon size={14} weight="bold" aria-hidden />
+              {t("organization.label.invite")}
+            </button>
+          )
+        }
+        open={invite && (inviting || !canInvite) ? <div className="px-4 py-4 sm:px-6">{invite}</div> : null}
+        heads={[t("organization.label.person"), "", t("organization.label.role")]}
+      >
+        <ul className="divide-hairline divide-y">{rows}</ul>
+      </Module>
+    ) : (
+    <SettingsCard
+      title={t("general.label.team")}
+      sub={team ? t(you) : t("general.teamAbout")}
+      lead={invite}
+    >
+      {rows}
     </SettingsCard>
+    )}
       <ConfirmDialog
         open={makeOwner !== undefined && heir !== null}
         danger

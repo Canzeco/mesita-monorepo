@@ -32,7 +32,7 @@ An owner offers one place to another person, who accepts ([Moving a place](joini
 `{ organization_id, action: "leave" }`, for the caller's own seats. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, and it asks first. `organization_member_set` ends every seat they hold there at once, with `revoked_by` `self`.
 
 - No live seat there → 404 `not_found`.
-- The **owner** → 409 `cannot_change_owner`. An owner's row has no Leave: a place leaves through Move or Remove on Places, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)).
+- The **owner** → 409 `cannot_change_owner`. An owner's row has no Leave: a place leaves through Transfer or Remove on Places, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)).
 
 Audit action `organization_leave`. After leaving, the console forgets those places in its side menu. The person can be invited again. Mesita staff have no seat and no Leave.
 

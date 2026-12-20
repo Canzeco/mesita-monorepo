@@ -13,7 +13,7 @@ A place has one owner, and a second person who proves they work there **asks** t
 
 ## Moving a place to another person
 
-One place at a time, never the organization (Pato, 2026-12-19). **Move** on a place's row asks for the other person's email and says, in numbered lines, what will happen; `business-organization-place-move` with `offer` stores the email on the place's `organization_places` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
+One place at a time, never the organization (Pato, 2026-12-19). **Transfer** ("Move" before MESITA-7548) on a place's row asks for the other person's email and says, in numbered lines, what will happen; `business-organization-place-move` with `offer` stores the email on the place's `organization_places` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
 
 **A place whose guests hold credit cannot be offered** (MESITA-7477, Pato's decision d1): the dialog shows the amount and leads to Remove instead, and the server answers `credit` with `owed_cents` and `currency`. The reason is in the money: a purchase settles on the Stripe account that was connected when it opened, so cash paid to the old owner would leave the new one owing the credit. A purchase still open counts as credit. Premier is paid once by a person and its days stay with the place, so nobody keeps being charged after a move.
 

@@ -17,7 +17,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your Google email, Sign out, Settings with Language, your organizations with Leave, Open Mesita |
 | `/organizations` | Organizations | signed in | Opens your own organization's page |
-| `/organizations/<id>` | Places | its team, staff | The organization and its places, one page: pills Places (yours with In use, Switch, Move, Remove; Add a place and its search; what waits), Team (requests, invite, people) and Organization (logo, name, where you work) ([Organizations](../managers/organizations.md)) |
+| `/organizations/<id>` | Places | its team, staff | The organization and its places, one page, three table modules: Places (In use, Switch, Transfer, Remove; Add a place and its search; what waits), Team (Invite, people) and Organization (Edit: logo and name; the organizations you are in) ([Organizations](../managers/organizations.md)) |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
 | `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
 | `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |

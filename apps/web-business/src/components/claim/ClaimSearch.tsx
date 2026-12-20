@@ -85,7 +85,7 @@ const LINE = "text-muted-foreground block truncate";
 
 /** `browse`: nothing typed lists Mesita's places and the field takes the
  *  focus. Off once you run a place, so yours stay right under the field. */
-export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /** Closes the box (MESITA-7544); absent where it cannot close: no place yet. */ onCancel?: () => void }) {
+export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?: boolean; /** Inside a module (MESITA-7548): no title and no box of its own. */ bare?: boolean; /** Closes the box (MESITA-7544); absent where it cannot close: no place yet. */ onCancel?: () => void }) {
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
@@ -292,8 +292,11 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
   const onMesita = (shown ?? []).filter((p): p is FoundPlace & { id: string } => Boolean(p.id));
   const onGoogle = (shown ?? []).filter((p) => !p.id);
 
+  const Box = bare ? "div" : Card;
   return (
     <section>
+      {bare ? null : (
+      <>
       {/* Its own box (MESITA-7544): the title says what it does, Cancel closes it. */}
       <div className="mx-1 mb-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-[1_1_14rem]">
@@ -306,7 +309,9 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
           </button>
         ) : null}
       </div>
-      <Card className="overflow-hidden p-0 sm:p-0">
+      </>
+      )}
+      <Box className={bare ? undefined : "overflow-hidden p-0 sm:p-0"}>
       <div className="flex flex-col gap-3 px-4 py-5 sm:px-6">
       {/* It searches as you type; Enter searches at once. */}
       <form
@@ -416,7 +421,7 @@ export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /**
           </ul>
         </div>
       ) : null}
-      </Card>
+      </Box>
       {returnNote ? (
         <p role="status" className={`mx-1 mt-3 text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
           {returnNote.text}
