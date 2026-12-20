@@ -3,7 +3,7 @@
 // Admin. Each answers the same calls.
 
 import type { Result } from "@/lib/api/core";
-import { changeOrganizationTeam, getOrganizationTeam, handOverOrganization } from "@/lib/api/organization";
+import { changeOrganizationTeam, getOrganizationTeam } from "@/lib/api/organization";
 import { getTeam, inviteMember, type InviteRole, removeMember, setMemberRole, type Team, transferOwner } from "@/lib/api/team";
 
 export type TeamApi = {
@@ -12,11 +12,9 @@ export type TeamApi = {
   setRole: (memberId: string, role: InviteRole) => Promise<Result<unknown>>;
   remove: (memberId: string) => Promise<Result<unknown>>;
   cancelInvite: (inviteId: string) => Promise<Result<unknown>>;
-  /** Absent: the owner cannot be changed here. */
+  /** Absent: the owner cannot be changed here (an organization is never
+   *  handed over, MESITA-7469). */
   makeOwner?: (memberId: string) => Promise<Result<unknown>>;
-  /** An organization's owner offers it and the member must accept; Mesita
-   *  staff give it at once (MESITA-7447). */
-  handOver?: (memberId: string, atOnce: boolean) => Promise<Result<unknown>>;
 };
 
 export type TeamOf = { placeId: string } | { organizationId: string };
@@ -40,6 +38,5 @@ export function teamApi(of: TeamOf): TeamApi {
     setRole: (id, role) => changeOrganizationTeam(organizationId, { action: "role", consumer_id: id, role }),
     remove: (id) => changeOrganizationTeam(organizationId, { action: "remove", consumer_id: id }),
     cancelInvite: (email) => changeOrganizationTeam(organizationId, { action: "cancel", email }),
-    handOver: (id, atOnce) => handOverOrganization(organizationId, { action: atOnce ? "assign" : "offer", consumer_id: id }),
   };
 }

@@ -70,7 +70,6 @@ import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { MENU_ID, type PlaceGroup, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
-import { OrganizationSetup } from "@/components/organization/OrganizationSetup";
 import { initialsOf } from "@/lib/initials";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
@@ -210,15 +209,11 @@ export function BusinessShell({
 
   // The organization: the one whose page is open, else the open place's. A
   // place the caller does not run (Mesita staff) names none.
+  // Everyone has one of their own, made by itself (MESITA-7469): it is the
+  // one shown when no place is open.
+  const own = organizations?.find((o) => o.owner) ?? null;
   const organization =
-    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : organizations[0]?.id))) ?? null;
-  // An owner whose places have no business yet names it first; so does a new
-  // account (MESITA-7443). Mesita staff are never stopped, nor is anyone on
-  // someone else's team; Account and a team invite always open.
-  const unnamed = places.filter((p) => p.role === "owner" && !p.organizationId);
-  const asks = organizations !== null && (unnamed.length > 0 || (!isSuperAdmin && places.length === 0 && organizations.length === 0));
-  const stopped = asks && !isSuperAdmin && pathname !== ACCOUNT && !pathname.startsWith("/join/");
-  const showOrganization = organization !== null || (asks && (mine === null || mine.role === "owner"));
+    organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
 
   // The switcher's second line: the organization, unless it only repeats the
   // place's own name; else your role when you are not the owner.
@@ -242,11 +237,12 @@ export function BusinessShell({
   // Organization, a row in the switcher's list (MESITA-7466); with two or
   // more, Account lists them.
   const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
-  const moreOrganization = showOrganization
+  // A place someone offered you waits on your own organization's page.
+  const moreOrganization = organization
     ? {
-        label: organization ? t("organization.label.organization") : t("organization.label.nameIt"),
-        href: organization ? organizationHref(organization.id) : ORGANIZATIONS,
-        badge: organization?.offered ? t("organization.label.offer") : null,
+        label: t("organization.label.organization"),
+        href: organizationHref((own?.offered ? own : organization).id),
+        badge: own?.offered ? t("organization.label.offer") : null,
       }
     : null;
 
@@ -355,7 +351,7 @@ export function BusinessShell({
         <div className="lg:pl-78">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
-            <PlaceTabFlagsProvider value={flags}>{stopped ? <OrganizationSetup key={unnamed.map((p) => p.id).join()} /> : children}</PlaceTabFlagsProvider>
+            <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
           </main>
         </div>
       </div>

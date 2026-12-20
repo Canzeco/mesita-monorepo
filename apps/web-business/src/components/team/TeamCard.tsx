@@ -139,13 +139,10 @@ export function TeamCard({
   organizationId,
   revokeOwner = false,
   canInvite = true,
-  selling = 0,
 }: (({ placeId: string; organizationId?: undefined }) | ({ organizationId: string; placeId?: undefined })) & {
   revokeOwner?: boolean;
   /** An organization with no place yet has nowhere to invite anyone to. */
   canInvite?: boolean;
-  /** How many of an organization's places sell credit: a handover pauses them. */
-  selling?: number;
 }) {
   const api = useMemo(() => teamApi(placeId !== undefined ? { placeId } : { organizationId }), [placeId, organizationId]);
   const t = useT();
@@ -254,7 +251,7 @@ export function TeamCard({
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
     confirm === key ? void run(key, fn) : setConfirm(key);
 
-  const { makeOwner, handOver } = api;
+  const { makeOwner } = api;
   const manage = team?.role === "owner" || team?.role === "superadmin";
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
@@ -355,11 +352,6 @@ export function TeamCard({
                       className={cn(QUIET, confirm === `own:${m.id}` && ARMED_MAIN)}
                     >
                       {confirm === `own:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.makeOwner")}
-                    </button>
-                  ) : null}
-                  {handOver ? (
-                    <button type="button" disabled={busy !== null || !m.live} onClick={() => setHeir(m)} className={QUIET}>
-                      {t("general.label.makeOwner")}
                     </button>
                   ) : null}
                   <button
@@ -522,26 +514,6 @@ export function TeamCard({
               {error}
             </p>
           </li>
-        ) : null}
-        {handOver && heir ? (
-          <ConfirmDialog
-            open
-            title={t("organization.handTitle", { name: heir.name ?? heir.email ?? t("general.label.unnamed") })}
-            body={
-              <>
-                {t(atOnce ? "organization.handStaff" : "organization.handBody")}
-                {selling > 0 ? ` ${t("organization.handSales", { places: selling })}` : null}
-              </>
-            }
-            confirmLabel={t(atOnce ? "general.label.makeOwner" : "organization.label.sendOffer")}
-            busy={busy === "hand"}
-            error={error}
-            onConfirm={() => void run("hand", () => handOver(heir.id, atOnce)).then((ok) => ok && setHeir(null))}
-            onCancel={() => {
-              setHeir(null);
-              setError(null);
-            }}
-          />
         ) : null}
     </SettingsCard>
   );
