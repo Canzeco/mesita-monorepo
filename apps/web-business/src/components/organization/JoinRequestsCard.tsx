@@ -14,7 +14,7 @@ import { initialsOf } from "@/lib/initials";
 /** People who proved they work at one of the places and ask to join
  *  (MESITA-7447). They have no access until the owner accepts. Only what
  *  Mesita checked is shown: their Google email and how they proved it. */
-export function JoinRequestsCard({ organizationId, name, requests, places }: { organizationId: string; name: string; requests: JoinRequest[]; places: number }) {
+export function JoinRequestsCard({ organizationId, requests, places }: { organizationId: string; requests: JoinRequest[]; places: number }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -41,7 +41,7 @@ export function JoinRequestsCard({ organizationId, name, requests, places }: { o
 
   const who = (r: JoinRequest) => r.email ?? t("general.label.unnamed");
   return (
-    <PlainCard outside title={`${name} · ${t("organization.label.requests")}`} sub={t("organization.requestsAbout")} right={<RowCount n={requests.length} />}>
+    <PlainCard outside title={t("organization.label.requests")} sub={t("organization.requestsAbout")} right={<RowCount n={requests.length} />}>
       <ul className="divide-hairline divide-y">
         {requests.map((r) => (
           <li key={r.id} className={ROW_LINE}>

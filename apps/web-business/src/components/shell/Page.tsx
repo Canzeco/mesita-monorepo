@@ -14,7 +14,10 @@ export function PageHeader({
   sub,
   right,
   mark,
+  below,
 }: {
+  /** Under the title, inside the band (MESITA-7546): the page's pills. */
+  below?: React.ReactNode;
   /** Before the title (MESITA-7545): an organization's logo or initials. */
   mark?: React.ReactNode;
   title: string;
@@ -33,6 +36,7 @@ export function PageHeader({
         </div>
       </div>
       {right}
+      {below ? <div className="basis-full">{below}</div> : null}
     </header>
   );
 }

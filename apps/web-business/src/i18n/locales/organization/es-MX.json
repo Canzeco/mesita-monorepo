@@ -72,11 +72,16 @@
     "accept": "Accept",
     "openActivity": "Open Activity",
     "team": "Team",
-    "sections": "Secciones"
+    "sections": "Secciones",
+    "invite": "Invite",
+    "people": "Personas"
   },
   "yours": "Tu organización",
   "whereYouWork": "Dónde trabajas",
   "whereYouWorkSub": "Tienes lugar en más de una organización. Cambia para trabajar en sus lugares.",
   "nameSub": "Lo que ve tu equipo en esta consola. Los comensales nunca lo ven.",
-  "teamNews": "Alguien pide unirse"
+  "teamNews": "Alguien pide unirse",
+  "people_one": "{{count}} persona",
+  "people_other": "{{count}} personas",
+  "inviteSub": "Todos aquí trabajan en todos los lugares de {{name}}."
 }
