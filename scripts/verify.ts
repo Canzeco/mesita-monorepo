@@ -108,7 +108,7 @@ export const LANES: Lane[] = [
     // Each suite under scripts/ runs with its own permissions, declared in deno.json.
     tests: { root: "scripts/", cwd: ".", cmd: ["deno", "task", "test:scripts"], files: "whole" },
   },
-  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-brand:raster:check", "test:brand") },
+  { name: "brand assets in sync", workflow: "brand.yml", filter: "brand", steps: task("sync-brand:check", "sync-design:check", "sync-brand:raster:check", "test:brand") },
   { name: "shared modules in sync", workflow: "shared.yml", filter: "shared", steps: task("sync-shared:check") },
 ];
 

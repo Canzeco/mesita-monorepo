@@ -25,6 +25,9 @@ on:
       - "scripts/render-brand-raster.mjs"
       # The status colour names are the ticket catalog's (STATUS_COLORS).
       - "packages/place-profile/src/lib/ticket-catalog.ts"
+      - "assets/design-system/**"
+      - "scripts/sync-design.ts"
+      - "apps/mobile/shared/src/generated/design-system.ts"
       - "deno.json"
       - ".github/workflows/brand.yml"
   # Every PR runs this workflow; the `changes` job decides whether the check
@@ -67,6 +70,9 @@ jobs:
               - 'scripts/check-brand-raster.test.ts'
               - 'scripts/render-brand-raster.mjs'
               - 'packages/place-profile/src/lib/ticket-catalog.ts'
+              - 'assets/design-system/**'
+              - 'scripts/sync-design.ts'
+              - 'apps/mobile/shared/src/generated/design-system.ts'
               - 'deno.json'
               - '.github/workflows/brand.yml'
 
@@ -92,6 +98,13 @@ jobs:
       # enforces for the instruction files.
       - name: Check
         run: deno task sync-brand:check
+
+      # The design system's tokens (assets/design-system/tokens.json) are
+      # generated into the phone's generated/design-system.ts and each web
+      # app's DESIGN-SYSTEM block (MESITA-7504); a stale or hand-edited copy
+      # fails here.
+      - name: Check the design system's tokens
+        run: deno task sync-design:check
 
       # png/, pdf/ and favicon/ come from scripts/render-brand-raster.mjs,
       # which needs a local Chrome, so nothing here can redraw them. Their
