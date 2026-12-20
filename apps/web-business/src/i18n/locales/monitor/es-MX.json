@@ -87,7 +87,8 @@
     "available": "En Stripe, listo para ir a tu banco",
     "pending": "Pagos con tarjeta aún en proceso",
     "onTheWay": "En camino desde Stripe, aún no llega a tu banco",
-    "paidOut": "Ya está en tu banco"
+    "paidOut": "Ya está en tu banco",
+    "likes": "Comensales que le dieron like a tu lugar"
   },
   "label": {
     "likes": "Likes",
@@ -97,7 +98,7 @@
     "customerCard": "Customer card",
     "allTheirClicks": "All their clicks",
     "creditYouOwe": "Credit (you owe)",
-    "loadingViews": "Loading Views & Clicks",
+    "loadingViews": "Loading Engagement",
     "loadingVisits": "Loading Visits",
     "loading": "Loading {{label}}",
     "bills": "Bills",

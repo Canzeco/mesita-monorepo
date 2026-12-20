@@ -37,7 +37,7 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
   - `reservation`: a guest's new booking (`reservation-book.ts`, after `reservation_insert_capped`) and every write through the reservation door that touches what the guest sees (`reservation-doc.ts` tells the guest and the place together).
 - **Heard by the web Business console** (`apps/web-business`). `places/[id]/layout.tsx` mounts `<PlaceLive>` once, only when the identity read says `realtime` is on, with one channel for the open place, closed when the owner leaves the place (`lib/realtime/place-channel.tsx`). Monitor, Visits and Customers listen through `usePlaceEvent`. `LiveRefresh` calls `router.refresh` once per burst, or when a hidden tab comes back. `useLivePage` merges the new first page in place, keeps rows already loaded with Older, and highlights new rows for 4 seconds (`lib/realtime/live-page.ts`, `live-merge.ts`).
 - **Heard by the phone's Business side.** `useLivePlace` (`apps/mobile/shared/src/lib/realtime/use-live-place.ts`) holds one channel on the place's topic, on the app's one socket, while a Monitor list or Customers is on screen, the app is in front and the business identity's `flags.realtime` is on. Back in front or back on the page, it rejoins and re-reads once. `useLiveRefresh` (`features/business/monitor/live.ts`) gathers a burst for 600 ms into one re-read through the list's Edge Function, keeps the filter, the scroll and the loaded rows, and tints a new row for 4 seconds.
-- Views & Clicks, Likes and Payouts do not listen.
+- Engagement and Payouts do not listen.
 
 ## The feed topic, `feed:all`
 

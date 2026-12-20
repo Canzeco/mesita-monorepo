@@ -32,7 +32,7 @@ export const ACTIVITY_META: { label: string; icon: Icon } = { get label() { retu
 // are Customers · Views · Likes · Reservations · Visits · Vouchers · Gifts · Payouts, plain
 // linked lists with no charts (MESITA-4538, MESITA-4732).
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
-  views: { get label() { return word("common.label.viewsAndClicks"); }, icon: EyeIcon },
+  views: { get label() { return word("common.label.engagement"); }, icon: EyeIcon },
   // Apart from Views (Pato, MESITA-7262).
   likes: { get label() { return word("tabs.label.likes"); }, icon: HeartIcon },
   // The tables booked through Mesita (Pato, MESITA-7413).

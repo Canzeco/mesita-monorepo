@@ -19,8 +19,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/organizations` | Organization | signed in | Name a business: its places and who reaches them |
 | `/organizations/<id>` | Organization | its team, staff | The name, the one team and the places ([Organizations](../managers/organizations.md)) |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
-| `/places/<id>/activity/views` | Activity › Views & Clicks | team | How often the place is seen, every open and share of the place |
-| `/places/<id>/activity/likes` | Activity › Likes | team | Every like of the place |
+| `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
+| `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
 | `/places/<id>/activity/visits` | Activity › Visits | team | Bills and how they were paid |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |

@@ -60,8 +60,8 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
 | `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
 | `/places/[id]/activity/customers` | Activity › Customers | `(console)/places/[id]/activity/customers` | page | Guests who saved, visited or hold credit here |
-| `/places/[id]/activity/views` | Activity › Views & Clicks | `(console)/places/[id]/activity/views` | page | How many saw the place, and who opened it |
-| `/places/[id]/activity/likes` | Activity › Likes | `(console)/places/[id]/activity/likes` | page | Who liked your place |
+| `/places/[id]/activity/views` | Activity › Engagement | `(console)/places/[id]/activity/views` | page | How many saw the place, who opened it and who liked it |
+| `/places/[id]/activity/likes` | redirect | `(console)/places/[id]/activity/likes` | redirect | To Engagement's Likes list |
 | `/places/[id]/activity/bookings` | Activity › Reservations | `(console)/places/[id]/activity/bookings` | page | Tables guests booked here through Mesita |
 | `/places/[id]/activity/visits` | Activity › Visits | `(console)/places/[id]/activity/visits` | page | Every bill at your place and how it was paid |
 | `/places/[id]/activity/vouchers` | Activity › Vouchers | `(console)/places/[id]/activity/vouchers` | page | Prepayments guests bought here |
