@@ -91,7 +91,7 @@ export function PlaceTabBar({
               // its too hidden"): blue-600, the map's guest blue and the
               // distance arrow's; it was ink like Home's Places | Social.
               active
-                ? "border-ds-tint-text font-bold text-ds-tint-text"
+                ? "border-blue-600 font-bold text-blue-600"
                 : "text-muted-foreground hover:text-foreground border-transparent font-semibold",
             )}
           >

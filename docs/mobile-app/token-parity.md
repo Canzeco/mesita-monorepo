@@ -22,6 +22,7 @@ Only web → phone is listed for tokens: the phone's theme serves every guest sc
 
 ## What stays apart, and why
 
+- Six place screen colours whose move would change what the eye reads (the blue active tab, the #3a3a3a tiles, the sky website mark, the red address pin, the pale green How it works scene, the half-green sold-out voucher) stay until Pato calls them: MESITA-7506 moved only the small details, on his word.
 - The web's Buy Credits confirm, receipt and error steps read catalog keys the phone's own buying screens never use.
 - The phone's Add flow reports a failed create on its own done screen.
 

@@ -37,8 +37,20 @@ type Difference = { id: string; line: string };
 const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
 
 
+/** Why a place screen colour still differs from the system: MESITA-7506 moved
+ *  only the small details (Pato, 2026-12-20: "please don't be invasive with
+ *  the design implementation, just the small details for the moment"). A
+ *  colour that changes what the eye reads waits for his call. */
+const SMALL_DETAILS_ONLY = "a visible colour change, held back by Pato's small-details-only call (MESITA-7506)";
+
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 const ALLOWED: Record<string, string> = {
+  "color:#0084d1": SMALL_DETAILS_ONLY,
+  "color:#00d66f80": SMALL_DETAILS_ONLY,
+  "color:#155dfc": SMALL_DETAILS_ONLY,
+  "color:#3a3a3a": SMALL_DETAILS_ONLY,
+  "color:#f0fdf4": SMALL_DETAILS_ONLY,
+  "color:#fb2c36": SMALL_DETAILS_ONLY,
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
   "word:web-only:bankDeclined": BUY_CREDITS,

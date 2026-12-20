@@ -80,7 +80,7 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
 // No boxes inside boxes. The drawings are the app's own things: the pack,
 // the Wallet's credit card, the clock.
 
-const SCENE_TINT = { prepay: "bg-ds-buy-credits-wash" } as const;
+const SCENE_TINT = { prepay: "bg-green-50" } as const;
 
 function Scene({ n, tint, art, title, text }: { n: number; tint: keyof typeof SCENE_TINT; art: ReactNode; title: string; text: string }) {
   return (

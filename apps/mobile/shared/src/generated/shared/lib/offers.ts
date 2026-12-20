@@ -170,11 +170,10 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
 // MESITA-4207's pale green-200 is gone.
 // The Story offer is gone (MESITA-4641).
 const GREEN = "bg-[#00D66F] text-neutral-950";
-/** A Sold-out voucher card (MESITA-6429): the design system's
- *  buy-credits-wash with its ink, as the phone draws it (MESITA-7506; the
- *  green at half strength before). A literal string, so Tailwind generates
- *  it. */
-export const GREEN_FADED = "bg-ds-buy-credits-wash text-ds-buy-credits-ink";
+/** A Sold-out voucher card (MESITA-6429): the same green at half strength,
+ *  the words at full ink so they stay readable. A literal string, so
+ *  Tailwind generates it. */
+export const GREEN_FADED = "bg-[#00D66F]/50 text-neutral-950";
 
 /** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides, the Home chips
  *  and the Offers page rows (vouchers.tsx FACES) all read it, so the next
