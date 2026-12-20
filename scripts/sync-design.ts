@@ -12,8 +12,9 @@
 //                                   the app's own
 //
 // The web names carry a `ds-` prefix so they never collide with a Tailwind
-// theme name (`--radius-lg`, `--shadow-float`): an app's theme maps its own
-// names onto them.
+// theme name (`--radius-lg`, `--shadow-float`). An `@theme inline` block
+// after them gives Tailwind the same tokens as `ds-` utilities (`bg-ds-tint`,
+// `text-ds-subhead`, `rounded-ds-md`, `shadow-ds-card`, `p-ds-lg`).
 //
 // Run from the repo root:
 //     deno task sync-design
@@ -145,6 +146,22 @@ function cssBlock(): string {
   for (const t of [...tokens.spacing.tokens, ...tokens.radius.tokens, ...tokens.shadow.tokens, ...tokens.opacity.tokens]) {
     out.push(`  --ds-${t.name}: ${t.value};`);
   }
+  out.push("}");
+  // Tailwind names for the same tokens, under a `ds-` namespace so they never
+  // shadow an app's own theme: `bg-ds-tint`, `text-ds-subhead` (size, line
+  // height and tracking; the weight stays the class's own `font-*`),
+  // `rounded-ds-md`, `shadow-ds-card`, `p-ds-lg`, `opacity-ds-disabled`.
+  out.push("@theme inline {");
+  for (const t of tokens.color.tokens) out.push(`  --color-ds-${t.name}: var(--ds-${t.name});`);
+  for (const s of styles) {
+    out.push(`  --text-ds-${s.name}: var(--ds-text-${s.name});`);
+    out.push(`  --text-ds-${s.name}--line-height: var(--ds-text-${s.name}--line-height);`);
+    if (s.letterSpacing) out.push(`  --text-ds-${s.name}--letter-spacing: var(--ds-text-${s.name}--letter-spacing);`);
+  }
+  for (const t of tokens.spacing.tokens) out.push(`  --spacing-ds-${t.name.replace(/^space-/, "")}: var(--ds-${t.name});`);
+  for (const t of tokens.radius.tokens) out.push(`  --radius-ds-${t.name.replace(/^radius-/, "")}: var(--ds-${t.name});`);
+  for (const t of tokens.shadow.tokens) out.push(`  --shadow-ds-${t.name.replace(/^shadow-/, "")}: var(--ds-${t.name});`);
+  for (const t of tokens.opacity.tokens) out.push(`  --opacity-ds-${t.name.replace(/^opacity-/, "")}: var(--ds-${t.name});`);
   out.push("}", CSS_END);
   return out.join("\n");
 }

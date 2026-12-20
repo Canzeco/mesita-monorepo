@@ -24,7 +24,7 @@ export function PlaceEmptyScreen({ icon: Icon, title, line }: PlaceEmptyScreenPr
       </span>
       <h3 className={cn(PLACE_SCREEN_TITLE_CLASS, "mt-4")}>{title}</h3>
       {line ? (
-        <p className="text-muted-foreground mt-1.5 max-w-[30ch] text-sm leading-relaxed">
+        <p className="text-muted-foreground mt-ds-xs max-w-[30ch] text-ds-subhead leading-relaxed">
           {line}
         </p>
       ) : null}

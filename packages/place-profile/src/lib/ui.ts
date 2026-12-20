@@ -6,7 +6,7 @@
  * PLACE_BUTTON_ICON_CLASS (16px).
  */
 export const PLACE_BUTTON_CLASS =
-  "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition active:scale-[0.99]";
+  "inline-flex h-11 min-w-0 items-center justify-center gap-ds-sm rounded-ds-lg px-3 text-ds-subhead font-semibold whitespace-nowrap transition active:scale-[0.99]";
 
 /** The glyph inside a PLACE_BUTTON_CLASS button. */
 export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
@@ -40,27 +40,27 @@ export const PLACE_BUTTON_ICON_CLASS = "h-4 w-4 shrink-0";
  */
 /** A card's title: sentence case, 16px semibold ink. */
 export const PLACE_TITLE_CLASS =
-  "text-foreground font-sans text-base font-semibold tracking-tight";
+  "text-foreground font-sans text-ds-callout font-semibold tracking-tight";
 /** Prose and primary facts inside a card: 14px ink. */
-export const PLACE_BODY_CLASS = "text-foreground text-sm leading-relaxed";
+export const PLACE_BODY_CLASS = "text-foreground text-ds-subhead leading-relaxed";
 /** A secondary line: 12px muted. */
-export const PLACE_META_CLASS = "text-muted-foreground text-xs leading-snug";
+export const PLACE_META_CLASS = "text-muted-foreground text-ds-caption-1 leading-snug";
 /** Information, never a button: 1px hairline, no fill, 13px on a 30px
  *  chip. Tags and Mesita Families both wear it. */
 export const PLACE_OUTLINE_CHIP_CLASS =
-  "border-border text-foreground inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[0.8125rem] leading-normal font-semibold whitespace-nowrap tabular-nums";
+  "border-border text-foreground inline-flex h-ds-size-button-small min-w-0 items-center gap-ds-sm rounded-ds-lg border px-ds-sm text-ds-footnote leading-normal font-semibold whitespace-nowrap tabular-nums";
 /** A screen-level title (Soon, vote, creating): Inter 18px semibold. */
 export const PLACE_SCREEN_TITLE_CLASS =
-  "text-foreground font-sans text-lg font-semibold tracking-tight";
+  "text-foreground font-sans text-ds-body font-semibold tracking-tight";
 /** The one big number a card may show (Stats, the no-photo initial): 24px,
  *  one line box, no ink of its own, like PLACE_BUTTON_CLASS carries no fill;
  *  the site adds the colour. */
-export const PLACE_FIGURE_CLASS = "text-2xl leading-none font-semibold tabular-nums";
+export const PLACE_FIGURE_CLASS = "text-ds-title-2 leading-none font-semibold tabular-nums";
 /** The empty state's tile: a 56px grey square with a 28px ink glyph.
  *  Screen-level, so rounded-xl; a site inside a Box adds rounded-lg, the
  *  ladder's in-card corner. */
 export const PLACE_EMPTY_ICON_CLASS =
-  "bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-xl";
+  "bg-muted text-foreground flex h-14 w-14 items-center justify-center rounded-ds-lg";
 
 /**
  * A block of the place screen that has not loaded yet, sized like what it
@@ -68,11 +68,11 @@ export const PLACE_EMPTY_ICON_CLASS =
  * token), rounded-lg and still, no pulse anywhere. The skeleton's bones and
  * the top bar's pending name both wear it.
  */
-export const PLACE_BONE_CLASS = "bg-[var(--bone,#e6e6e6)] rounded-lg";
+export const PLACE_BONE_CLASS = "bg-ds-fill-strong rounded-ds-lg";
 
 /** An error line inside a card: small, red on a red tint. */
 export const ERROR_BOX_CLASS =
-  "rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive";
+  "rounded-ds-lg bg-destructive/10 px-3 py-2 text-ds-caption-1 text-destructive";
 
 /** A map box before its map paints: the map's green. */
-export const PLACE_MAP_WAIT_CLASS = "bg-[#cdeec4]";
+export const PLACE_MAP_WAIT_CLASS = "bg-ds-map-park";

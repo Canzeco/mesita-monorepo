@@ -64,7 +64,7 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
               aria-controls={`${base}-panel`}
               onClick={() => setSelected(d.day)}
               className={cn(
-                "flex min-h-11 flex-1 items-center justify-center rounded-lg text-xs font-semibold transition",
+                "flex min-h-11 flex-1 items-center justify-center rounded-ds-lg text-ds-caption-1 font-semibold transition",
                 active
                   ? "bg-foreground text-background"
                   : "bg-muted/60 text-muted-foreground",
@@ -81,7 +81,7 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
         aria-labelledby={`${base}-tab-${dayKey(featured.day)}`}
         className="flex flex-col gap-3"
       >
-        <p className="text-xs leading-snug">
+        <p className="text-ds-caption-1 leading-snug">
           <span className="text-muted-foreground">{t("wordBusiest")}{" "}</span>
           <span className="text-foreground font-semibold">{featured.range}</span>
         </p>
@@ -90,7 +90,7 @@ export function PopularTimesBox({ place }: { place: PlaceDetail }) {
             {bars.map((v, i) => (
               <span
                 key={i}
-                className="bg-foreground/80 flex-1 rounded-full"
+                className="bg-foreground/80 flex-1 rounded-ds-full"
                 style={{ height: `${Math.max(Math.min(v, 1), 0.06) * 100}%` }}
               />
             ))}

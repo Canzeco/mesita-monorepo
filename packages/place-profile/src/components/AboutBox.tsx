@@ -53,7 +53,7 @@ export function AboutBox({ text }: { text: string }) {
       {/* THE TEXT IN ITS OWN PANEL (Pato, MESITA-3435: "put presentation text
           inside another box"): a grey rounded panel inside the white card, as
           the photos and the map sit inside theirs. */}
-      <div className="bg-muted flex flex-col rounded-lg px-4 pt-4 pb-2" data-about-panel>
+      <div className="bg-muted flex flex-col rounded-ds-lg px-4 pt-4 pb-2" data-about-panel>
         <p
           className={cn(
             PLACE_BODY_CLASS,
@@ -68,7 +68,7 @@ export function AboutBox({ text }: { text: string }) {
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="text-foreground min-h-11 text-left text-sm font-semibold hover:underline"
+            className="text-foreground min-h-11 text-left text-ds-subhead font-semibold hover:underline"
           >
             {t("wordShowMore")}
           </button>

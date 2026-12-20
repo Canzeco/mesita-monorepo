@@ -30,10 +30,10 @@ export function priceValue(line: VoucherCatalogLine | undefined, currency: strin
 
 /** A section title on the one-screen Offers page: the Panel heading's face,
  *  16px display, as the Reserve page. */
-export const OFFERS_TITLE_CLASS = "text-foreground text-base leading-tight font-semibold tracking-tight";
+export const OFFERS_TITLE_CLASS = "text-foreground text-ds-callout leading-tight font-semibold tracking-tight";
 
 /** A card: one hairline edge, white, rounded. */
-export const CARD = "border-border bg-card rounded-2xl border";
+export const CARD = "border-border bg-card rounded-ds-xl border";
 
 /** "18:40", or "Tue 18:40" when it is not today (MESITA-4224): the one 24-hour
  *  clock (timeOfDay), in the place's `timeZone` when given, else the device's
