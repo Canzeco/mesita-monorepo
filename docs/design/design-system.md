@@ -32,13 +32,15 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Paying | The dark capsule | Pink for the money step |
 | Font | The system font (Inter where there is none), weights 400, 600, 700 | A second font; 500 or 800 |
 | Text sizes | The eleven in the scale, body 17 | A size in between |
-| Corners | 8, 12, 16, 22, or a capsule | Any other radius |
+| Corners | 6 (a segment, a tiny mark), 8, 12, 16, 22, or a capsule | Any other radius |
 | Spacing | 4, 8, 12, 16, 20, 24, 32 | Any other gap |
 | Lines | One 1px hairline | A thicker border, except the ring on a picked voucher |
 | Shadows | Card, float, segment | A new shadow |
 | Button heights | 50, or 30 in a row | Any other height for a capsule |
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
+| The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
+| Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
 Outfit writes the word "mesita." and nothing else. Two vouchers exist, Small and Big; the system draws no Welcome voucher (Pato, 2026-12-19). Premier keeps its gold pill. Every amount carries its currency.
 
@@ -61,5 +63,5 @@ The previews are static HTML and CSS, not running code: each app builds the comp
 
 - **No app wears it yet.** The phone app, the guest web, Admin, Mesita Business and the staff page still draw the looks the rest of this folder, [Brand](../brand/README.md) and [Mobile app › Design system](../mobile-app/design-system.md) describe. Those pages say how the apps look now; this page says where every change must go.
 - **Where they disagree, this page wins** for anything new or changed. A page touched for another reason moves the part it touches to the system; nobody restyles a whole app without its own issue.
-- **Not in the system yet:** the map and its pins, the photo carousel, the like bar with faces, the guest's avatar, the Business side menu, and the icon files (Lucide, by name).
+- **Not in the system yet:** the photo carousel, the like bar with faces, the guest's avatar, the Business side menu, and the icon files (Lucide, by name).
 - **Nothing checks it.** No lint or CI gate compares an app to `tokens.json`; the rule holds by review until one exists.
