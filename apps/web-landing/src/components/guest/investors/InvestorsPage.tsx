@@ -79,7 +79,7 @@ export function InvestorsPage() {
         </ul>
       </section>
 
-      <div className="flex flex-col gap-5 px-5 pt-7 md:justify-center md:gap-6 md:p-0 lg:min-h-0 lg:gap-5 lg:[@media(max-height:820px)]:gap-4">
+      <div className="flex flex-col gap-5 px-5 pt-7 md:justify-center md:gap-6 md:p-0 lg:min-h-0 lg:gap-4 lg:[@media(max-height:820px)]:gap-3">
         <div className="flex flex-wrap gap-2">
           {(["preSeed", "delaware"] as const).map((k) => (
             <span
@@ -90,7 +90,7 @@ export function InvestorsPage() {
             </span>
           ))}
         </div>
-        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[50px] xl:text-[58px] lg:[@media(max-height:820px)]:text-[42px]">
+        <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[44px] xl:text-[52px] lg:[@media(max-height:940px)]:text-[42px] lg:[@media(max-height:820px)]:text-[36px]">
           {t(`${R}.title`)}
         </h1>
         <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px]">{t(`${R}.line`)}</p>
@@ -102,27 +102,39 @@ export function InvestorsPage() {
   );
 }
 
-/** OUR THESIS (MESITA-7547, Pato: "Discovery and Pricing, the two core value
+/** OUR THESIS, VISION, WHY NOW (MESITA-7547, 7550, Pato: "Discovery and Pricing, the two core value
  *  propositions, everything else is secondary"; "dynamic pricing one of the
  *  core of why prepaid discount"), in the right column so the page fits one
  *  screen (MESITA-7549: "this should not be scrollable"). */
 function Thesis() {
   const t = useT();
+  const row = "grid gap-1 border-t border-[#e6e3e7] py-3 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-4 lg:[@media(max-height:820px)]:py-2.5";
+  const label = "pt-0.5 text-[12px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase";
+  const say = "text-[14px] leading-[1.45] text-pretty text-[#3a3238] md:text-[14.5px]";
   return (
-    <section className="border-y border-[#e6e3e7] py-4 lg:[@media(max-height:820px)]:py-3" data-investors-thesis>
-      <p className="text-[12.5px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase">{t(`${T}.label`)}</p>
-      <p className="mt-1.5 text-[16px] leading-snug font-bold text-[#191116] md:text-[17px]">{t(`${T}.intro`)}</p>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-6">
-        {(["discovery", "pricing"] as const).map((k, i) => (
-          <div key={k} className="flex flex-col gap-1">
-            <p className="flex items-baseline gap-2 text-[16px] font-bold text-[#191116] md:text-[17px]">
-              <span className="text-[#ff5c97]">0{i + 1}</span>
-              {t(`${T}.${k}.name`)}
-            </p>
-            <p className="text-[14px] leading-[1.45] text-pretty text-[#3a3238] md:text-[15px]">{t(`${T}.${k}.say`)}</p>
+    <section className="border-b border-[#e6e3e7]" data-investors-thesis>
+      <div className={row}>
+        <p className={label}>{t(`${T}.label`)}</p>
+        <div>
+          <p className="text-[15px] leading-snug font-bold text-[#191116] md:text-[16px]">{t(`${T}.intro`)}</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 sm:gap-5">
+            {(["discovery", "pricing"] as const).map((k, i) => (
+              <p key={k} className={say}>
+                <span className="font-bold text-[#191116]">
+                  <span className="text-[#ff5c97]">0{i + 1}</span> {t(`${T}.${k}.name`)}.
+                </span>{" "}
+                {t(`${T}.${k}.say`)}
+              </p>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
+      {(["vision", "whyNow"] as const).map((k) => (
+        <div key={k} className={row}>
+          <p className={label}>{t(`${T}.${k}.name`)}</p>
+          <p className={say}>{t(`${T}.${k}.say`)}</p>
+        </div>
+      ))}
     </section>
   );
 }
@@ -187,8 +199,8 @@ function InvestorForm() {
   }
 
   return (
-    <form onSubmit={send} noValidate className="flex max-w-[640px] flex-col gap-3" data-investors-form>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={send} noValidate className="flex max-w-[720px] flex-col gap-3" data-investors-form>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input
           className={`${FIELD} h-12`}
           value={name}
@@ -211,18 +223,18 @@ function InvestorForm() {
           maxLength={254}
           required
         />
+        <input
+          className={`${FIELD} h-12`}
+          value={firm}
+          onChange={(e) => setFirm(e.target.value)}
+          placeholder={t(`${R}.firm`)}
+          aria-label={t(`${R}.firm`)}
+          autoComplete="off"
+          maxLength={120}
+        />
       </div>
-      <input
-        className={`${FIELD} h-12`}
-        value={firm}
-        onChange={(e) => setFirm(e.target.value)}
-        placeholder={t(`${R}.firm`)}
-        aria-label={t(`${R}.firm`)}
-        autoComplete="off"
-        maxLength={120}
-      />
       <textarea
-        className={`${FIELD} min-h-[112px] resize-none lg:min-h-[84px] py-3 leading-[22px]`}
+        className={`${FIELD} min-h-[112px] resize-none lg:min-h-[72px] py-3 leading-[22px]`}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder={t(`${R}.notes`)}
@@ -238,7 +250,7 @@ function InvestorForm() {
       <button
         type="submit"
         disabled={busy}
-        className="flex h-12 cursor-pointer items-center justify-center self-start rounded-full bg-[#191116] px-9 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full max-sm:self-stretch md:h-[54px] md:text-lg"
+        className="flex h-12 cursor-pointer items-center justify-center self-start rounded-full bg-[#191116] px-9 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full max-sm:self-stretch md:h-[50px] md:text-lg"
         data-investors-send
       >
         {busy ? t(`${R}.sending`) : t(`${R}.send`)}

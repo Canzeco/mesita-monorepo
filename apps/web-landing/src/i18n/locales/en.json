@@ -288,7 +288,7 @@
           "line": "Long story short: Mesita is a pre-seed startup, a Delaware C-Corp. If you're interested, write to us :)",
           "name": "Name",
           "email": "Email",
-          "firm": "Fund or firm (optional)",
+          "firm": "Fund (optional)",
           "notes": "Notes",
           "send": "Send",
           "sending": "Sending…",
@@ -298,14 +298,22 @@
         },
         "thesis": {
           "label": "Our thesis",
-          "intro": "Going out is two decisions: where to go, and what it costs. Everything else is secondary.",
+          "intro": "Going out is two decisions: where to go, and what it costs. Mesita is built to win both.",
           "discovery": {
             "name": "Discovery",
-            "say": "The best place intelligence there is, built for deciding where to go in seconds."
+            "say": "The best place intelligence there is, for deciding in seconds."
           },
           "pricing": {
             "name": "Pricing",
-            "say": "A table is perishable. Prepaid Discounts let a place price its own demand, cash up front: dynamic pricing for going out."
+            "say": "Tables are perishable. Prepaid Discounts let a place price its own demand: dynamic pricing for going out."
+          },
+          "vision": {
+            "name": "Vision",
+            "say": "Every night out starts on Mesita: every place in every city on one map, every empty table priced to fill."
+          },
+          "whyNow": {
+            "name": "Why now",
+            "say": "AI can finally read every place, menu and review at once, and places still price a slow Tuesday like a Saturday."
           }
         }
       }
