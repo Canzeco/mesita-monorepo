@@ -1,39 +1,41 @@
 # Finding and adding a place
 
-An owner reaches their place in Mesita Business through one search, **Find your place**, on the **Explore places** page (`/places`; `/add` redirects there, MESITA-6720). A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
+An owner reaches their place in Mesita Business through one search, **Find your place**, on the **Places** page (`/places`; `/add` redirects there, MESITA-6720). A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
 
 ## Places
 
-`/places`, titled **Explore places** (`src/app/(console)/places/page.tsx`), is one page (Pato: "add a place and select … must be the same page"): the search (`ClaimSearch`) on top, then `PlacesBoard`, the places you are connected to: an ink **Working on** card for the place the menu is working on (photo, name, role, Edit profile), and **Your places**, one row per place you run, asked to run, or lost. The working place's row says **Working on it**; the others say Select. Open is wine, the Business action colour ([Colour](../brand/colour.md)). A new owner with no place sees only the search.
+`/places`, titled **Places** (`src/app/(console)/places/page.tsx`; MESITA-7533), is one page (Pato: "add a place and select … must be the same page"), top to bottom:
 
-Each Your places row has a state from `business-identity-get` and one next action:
+1. **Find your place**, the search (`ClaimSearch`, below).
+2. **Your places**, with the organization's name (`PlacesBoard` over `OrganizationPlacesCard`): the places of the organization the menu names, one row each. A row opens its place; a tick marks the open one. The owner of the organization also has **Move** and **Remove** ([Joining, moving a place, taking a place out](../managers/joining-and-handing-over.md)); a place on offer or closing says so under its name. Another organization's places show once you pick it on the Organizations page.
+3. **Your requests**, every claim and every ask to join with no seat yet:
 
 | State | Line | Action |
 |---|---|---|
-| `owner` (also editors) | "You run this place" | Select, Open |
 | `pending` | "Mesita is checking your claim. We'll write to you on WhatsApp, usually within a day." | View (the claim's waiting panel) |
 | `expired` | "Your verification ended. Prove it's yours again to keep running it." | Claim again |
 | `rejected` | "Mesita didn't approve this claim.", plus "Mesita's note: …" when there is one | Claim again |
+| an ask to join | "You asked to join. <name> has 30 days to answer.", declined, or not answered | View, or Claim again when it ran out |
 
-Mesita staff with no place of their own keep the board, with an empty Your places list.
+A list with nothing in it is not drawn: a new owner sees only the search.
 
 ## Add a place
 
-The search on `/places` (`components/claim/ClaimSearch.tsx`) shows the label **Find your place**, one big round field ("The name on Google Maps, e.g. Cuerno Calzada"), a wine Search button and a tip to type the name as Google Maps writes it and add the city when the name is common. The old address, `/add` (`src/app/(console)/add/page.tsx`), redirects to it and keeps a Checkout return's query.
+The search on `/places` (`components/claim/ClaimSearch.tsx`) shows the label **Find your place**, one round field ("The name on Google Maps, e.g. Cuerno Calzada"; Enter searches at once) and a tip to type the name as Google Maps writes it and add the city when the name is common. The old address, `/add` (`src/app/(console)/add/page.tsx`), redirects to it and keeps a Checkout return's query.
 
-**The search** starts after two letters, 400 ms after the last key, and calls `business-place-find`. It runs Mesita's Name pipeline with the caps of Discovery's Business search box: Google Autocomplete and Text Search, places only, Google's order, at most 20 rows. It sends no location bias, so the owner types the city. With nothing typed it lists Mesita places, most reviewed first, while the stored `name.admin.emptyQuery` is on (it has no switch); that list reads Mesita alone and costs no Google call. How the Name pipeline works is [Search](../search/README.md).
+**The search** starts after two letters, 400 ms after the last key, and calls `business-place-find`. It runs Mesita's Name pipeline with the caps of Discovery's Business search box: Google Autocomplete and Text Search, places only, Google's order, at most 20 rows. It sends no location bias, so the owner types the city. With nothing typed, and only while you run no place, it lists Mesita places, most reviewed first, while the stored `name.admin.emptyQuery` is on (it has no switch); that list reads Mesita alone and costs no Google call. How the Name pipeline works is [Search](../search/README.md).
 
 **The budget.** Each search, and each Google preview, takes a slot from `business_search_take` before Google is called: 200 a rolling day per account (`SEARCHES_PER_DAY` in `_shared/business/claim-search.ts`). Past it the search says to try tomorrow.
 
-**A result row** shows the photo, the name over its address, a tag from the `sm` breakpoint and one action. Claim and Add and claim are wine, as are the main buttons of the dialogs they open; Open and Claimed are outlined:
+**A result row** shows the photo, the name over one grey line and one action. Claim and Add and claim are wine, as are the main buttons of the dialogs they open; Open and Claimed are outlined:
 
-| Row | Tag | Action |
+| Row | Line | Action |
 |---|---|---|
-| A place you run | "You run this place" (green) | Open (the place's first page, `placeHomeHref`) |
-| A place Mesita holds | "On Mesita" (pink) | Claim (the claim dialog) |
+| A place you run | "You run this place" | Open (the place's first page, `placeHomeHref`) |
+| A place Mesita holds | "On Mesita · <address>" | Claim (the claim dialog) |
 | Your claim waiting or ended | "Mesita is checking your claim" or "Your verification ended" | Claim |
 | Someone else holds the owner seat | "Run on Mesita by p•••@domain" | Claimed |
-| A Google listing Mesita lacks | "Not on Mesita yet" (grey) | Add and claim |
+| A Google listing Mesita lacks | "Not on Mesita yet · <address>" | Add and claim |
 
 A row Mesita holds shows its listing phone masked, so the owner knows which number the claim call will ring. Archived places never appear. While a search runs the list says "Looking on Mesita and Google Maps…"; with no result it says "Google Maps doesn't know that name either. Check the spelling, or add the city."; a failed search keeps the field and offers Try again. The search is the same for everyone, Mesita staff included; staff can still open any place directly.
 

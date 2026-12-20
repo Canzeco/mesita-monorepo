@@ -19,9 +19,8 @@
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // discovery config has `name.admin.emptyQuery` on.
 //
-// MESITA-6642: restyled to the "Mesita Business — Add a place" canvas; no
-// card, the field is the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on Switch
-// place (/places), over your places; /add redirects there.
+// MESITA-7533: a 48px field over one card of 64px rows, as the rest of the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on
+// Places (/places), over your places; /add redirects there.
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
@@ -38,7 +37,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
+import { PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
+import { Card } from "@/components/shell/Page";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
 import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
@@ -49,6 +50,7 @@ import { ClaimDialog } from "./ClaimDialog";
 import { PLACES, claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { attempt } from "@/lib/attempt";
+import { cn } from "@/lib/utils";
 
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 400;
@@ -72,24 +74,15 @@ function newSessionToken(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function Thumb({ photo }: { photo: string | null }) {
-  if (photo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt="" className="size-14 shrink-0 rounded-2xl object-cover" />;
-  }
-  return <span className="bg-muted size-14 shrink-0 rounded-2xl" />;
-}
+// A result row (MESITA-7533): the page's 64px row, the whole of it one
+// button, its action drawn at the end.
+const ROW = cn(ROW_LINE, "hover:bg-muted/50 focus-visible:bg-muted/50 w-full flex-nowrap text-left outline-hidden transition-colors");
+const NAME = "block truncate text-[0.9375rem] font-semibold";
+const LINE = "text-muted-foreground block truncate";
 
-// A result row's look (MESITA-6642): photo, name over its line, a tag, and
-// one action on the right.
-const ROW = "hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-2xl px-2 py-4 text-left transition-colors";
-const NAME = "block truncate text-base font-semibold";
-const LINE = "text-muted-foreground mt-0.5 block truncate text-sm";
-const TAG = "hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold sm:inline";
-const ACT_MAIN = "bg-action-business text-action-business-foreground inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold";
-const ACT_LINE = "border-border inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold";
-
-export function ClaimSearch() {
+/** `browse`: nothing typed lists Mesita's places and the field takes the
+ *  focus. Off once you run a place, so yours stay right under the field. */
+export function ClaimSearch({ browse = true }: { browse?: boolean }) {
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
@@ -141,6 +134,7 @@ export function ClaimSearch() {
   }
 
   useEffect(() => {
+    if (!browse) return;
     let live = true;
     // attempt(): a read that never answers leaves the preliminary list empty.
     void attempt(findPlaces({ q: "" })).then((r) => {
@@ -149,7 +143,7 @@ export function ClaimSearch() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [browse]);
 
   // Checkout's return (MESITA-6478): ask until the paid place is created,
   // then open its claim; any other end says what happened.
@@ -287,61 +281,50 @@ export function ClaimSearch() {
   const empty = typed && rows !== null && rows.length === 0 && !busy;
   // Until anything is typed, the list is the preliminary results. Typed text
   // shows only its own answer: never another query's rows under it.
-  const shown = typed ? rows : preliminary;
+  const shown = typed ? rows : browse ? preliminary : null;
   const unnamed = t("places.unnamed");
 
   return (
-    <section className="flex flex-col gap-5">
-      {/* The search is the page (MESITA-6642): a big outlined field and a
-          wine Search, its title as the field's label and what to type under
-          it (MESITA-3149: Google's name, not what the owner calls it). */}
-      <label htmlFor="claim-search" className="text-sm font-bold">
+    <section className="flex flex-col gap-3">
+      <label htmlFor="claim-search" className="text-muted-foreground mx-1 text-sm font-semibold">
         {t("search.findTitle")}
       </label>
+      {/* It searches as you type; Enter searches at once. */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void search(q);
         }}
-        className="-mt-2 flex gap-2 sm:gap-3"
       >
-        <div className="border-foreground flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full border-2 px-5 sm:h-16 sm:px-6">
-          <Search className="text-muted-foreground size-5 shrink-0" aria-hidden />
-        <input
-          id="claim-search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            // The rows answered the old text: drop them, and let no search
-            // still running for it land under the new text.
-            seq.current++;
-            setRows(null);
-            setBusy(false);
-            setError(null);
-            setTooShort(false);
-          }}
-          placeholder={t("search.placeholder")}
-          className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-lg"
-          aria-label={t("search.aria")}
-          enterKeyHint="search"
-          autoFocus
-        />
+        <div className="border-border bg-card focus-within:border-foreground flex h-12 items-center gap-3 rounded-full border px-5 transition-colors">
+          {busy ? <Loader2 className="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden /> : <Search className="size-5 shrink-0" aria-hidden />}
+          <input
+            id="claim-search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              // The rows answered the old text: drop them, and let no search
+              // still running for it land under the new text.
+              seq.current++;
+              setRows(null);
+              setBusy(false);
+              setError(null);
+              setTooShort(false);
+            }}
+            placeholder={t("search.placeholder")}
+            className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.9375rem]"
+            aria-label={t("search.aria")}
+            enterKeyHint="search"
+            autoFocus={browse}
+          />
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          aria-label={t("claim.label.search")}
-          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-action-business px-5 text-base font-bold text-action-business-foreground transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
-        >
-          {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Search className="size-5 sm:hidden" aria-hidden />}
-          <span className="hidden sm:inline">{busy ? t("claim.label.searching") : t("claim.label.search")}</span>
-        </button>
       </form>
-      <p className="text-muted-foreground -mt-1 text-sm">{t("search.findSub")}</p>
+      {/* What to type (MESITA-3149: Google's name, not what the owner calls it). */}
+      <p className="text-muted-foreground mx-1 text-sm">{t("search.findSub")}</p>
       {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
-        <p role="status" className="text-muted-foreground inline-flex items-center gap-2 text-sm">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("search.searching")}
+        <p role="status" className="text-muted-foreground mx-1 text-sm">
+          {t("search.searching")}
         </p>
       ) : null}
       {error ? (
@@ -356,22 +339,22 @@ export function ClaimSearch() {
       ) : null}
       {empty ? <p className="text-muted-foreground text-sm">{t("search.empty")}</p> : null}
       {!typed && shown && shown.length > 0 ? (
-        <p className="border-border -mb-3 border-b pb-3 text-sm font-bold">{t("search.onMesita")}</p>
+        <p className="text-muted-foreground mx-1 mt-4 text-sm font-semibold">{t("search.onMesita")}</p>
       ) : null}
       {shown && shown.length > 0 && !empty ? (
-        <ul className="divide-border divide-y">
+        <Card className="overflow-hidden p-0 sm:p-0">
+        <ul className="divide-hairline divide-y">
           {shown.map((p) =>
             p.id ? (
               <li key={p.id}>
                 {p.mine === "owner" ? (
                   <Link href={placeHomeHref(p.id, bids)} className={ROW}>
-                    <Thumb photo={p.photo} />
+                    <PlaceFace photo={p.photo} />
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>
-                      <span className={LINE}>{p.address ?? ""}</span>
+                      <span className={LINE}>{t(MINE_KEY.owner)}</span>
                     </span>
-                    <span className={`${TAG} bg-status-green text-status-green-foreground`}>{t(MINE_KEY.owner)}</span>
-                    <span className={ACT_LINE}>{t("common.label.open")}</span>
+                    <span className={ROW_PILL}>{t("common.label.open")}</span>
                   </Link>
                 ) : (
                   <button
@@ -379,15 +362,14 @@ export function ClaimSearch() {
                     onClick={() => setClaiming({ place: p as ClaimablePlace, added: false })}
                     className={ROW}
                   >
-                    <Thumb photo={p.photo} />
+                    <PlaceFace photo={p.photo} />
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>
                       <span className={LINE}>
-                        {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : (p.address ?? "")}
+                        {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : [typed ? t("search.onMesita") : null, p.address].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    {!p.mine && !p.claimed_by ? <span className={`${TAG} bg-[var(--brand-pink-50)] text-[var(--brand-pink-700)]`}>{t("search.onMesita")}</span> : null}
-                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.claimed") : t("claim.label.claim")}</span>
+                    <span className={p.claimed_by && !p.mine ? ROW_PILL : ROW_PILL_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.claimed") : t("claim.label.claim")}</span>
                   </button>
                 )}
               </li>
@@ -398,21 +380,18 @@ export function ClaimSearch() {
                   onClick={() => openAdd(p)}
                   className={ROW}
                 >
-                  <Thumb photo={null} />
+                  <PlaceFace photo={null} />
                   <span className="min-w-0 flex-1">
                     <span className={NAME}>{p.name ?? unnamed}</span>
-                    <span className={LINE}>{p.address ?? ""}</span>
+                    <span className={LINE}>{[t("search.notOnMesita"), p.address].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className={`${TAG} bg-muted text-muted-foreground`}>{t("search.notOnMesita")}</span>
-                  <span className={ACT_MAIN}>
-                    <Plus className="size-4" aria-hidden />
-                    {t("claim.label.addAndClaim")}
-                  </span>
+                  <span className={ROW_PILL_MAIN}>{t("claim.label.addAndClaim")}</span>
                 </button>
               </li>
             ),
           )}
         </ul>
+        </Card>
       ) : null}
       {returnNote ? (
         <p role="status" className={`text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
