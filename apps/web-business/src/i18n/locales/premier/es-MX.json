@@ -50,18 +50,26 @@
   "oneYear": "Un solo pago. No se renueva.",
   "feat": {
     "free": {
-      "1": "Tu perfil en Home, Search y el Mapa",
-      "2": "Reservaciones y pagos de clientes",
-      "3": "Activity y tu equipo"
+      "1": "Tu lugar en Mesita"
     },
     "pro": {
-      "1": "Todo lo de Gratis",
-      "2": "Más arriba en Home y Search",
-      "3": "Etiqueta Premier"
+      "1": "Más visibilidad",
+      "2": "La etiqueta Premier"
     },
     "max": {
-      "1": "Todo lo de Premier",
-      "2": "Máxima visibilidad en Home y Search"
+      "1": "Máxima visibilidad"
+    }
+  },
+  "featSay": {
+    "free": {
+      "1": "En Home, Search y el Mapa."
+    },
+    "pro": {
+      "1": "Tu lugar aparece más arriba en Home y Search.",
+      "2": "Los comensales la ven en tu lugar en toda la app."
+    },
+    "max": {
+      "1": "Tu lugar aparece primero en Home y Search."
     }
   },
   "label": {

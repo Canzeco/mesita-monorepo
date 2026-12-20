@@ -50,18 +50,26 @@
   "oneYear": "One payment. It doesn't renew.",
   "feat": {
     "free": {
-      "1": "Your profile on Home, Search and the Map",
-      "2": "Reservations and guest payments",
-      "3": "Activity and your team"
+      "1": "Your place on Mesita"
     },
     "pro": {
-      "1": "Everything in Free",
-      "2": "Higher on Home and Search",
-      "3": "Premier tag"
+      "1": "More visibility",
+      "2": "The Premier tag"
     },
     "max": {
-      "1": "Everything in Premier",
-      "2": "Top visibility on Home and Search"
+      "1": "Top visibility"
+    }
+  },
+  "featSay": {
+    "free": {
+      "1": "On Home, Search and the Map."
+    },
+    "pro": {
+      "1": "Your place shows higher on Home and Search.",
+      "2": "Guests see it on your place everywhere in the app."
+    },
+    "max": {
+      "1": "Your place shows first on Home and Search."
     }
   },
   "label": {
