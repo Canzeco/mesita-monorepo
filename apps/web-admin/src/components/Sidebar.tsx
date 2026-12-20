@@ -26,7 +26,7 @@ import { CREDIT_LINES_PARENT, creditLinesBadge } from "@/app/(app)/credit-lines/
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments/nav";
-import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_SERVICE } from "@/app/(app)/translation/nav";
+import { TRANSLATION_BUSINESS, TRANSLATION_CONSUMERS, TRANSLATION_GUEST, TRANSLATION_SERVICE } from "@/app/(app)/translation/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
 
@@ -51,8 +51,8 @@ type NavItem = {
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
 
-// The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account at the foot
-// (MESITA-3261): Objects is what staff look up, Settings every page where
+// The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account fixed at the
+// top, under the wordmark (Pato, 2026-12-20, MESITA-7501): Objects is what staff look up, Settings every page where
 // something is set, Translation what the apps say, Revisions what waits for an answer, Activity what
 // happened, Analysis what it costs and whether the vendors answer.
 // THE PAGE SET IS CODE-DEFINED: these arrays are the SoT, never mirror them
@@ -85,7 +85,7 @@ export const SETTINGS_NAV: NavItem[] = [
 
 // Translation: every text of the guest apps and of the Business app, in each
 // language (Pato, 2026-12-18, MESITA-7421).
-export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_CONSUMERS];
+export const TRANSLATION_NAV: NavItem[] = [TRANSLATION_BUSINESS, TRANSLATION_SERVICE, TRANSLATION_CONSUMERS, TRANSLATION_GUEST];
 
 // Revisions: people waiting to run a place (MESITA-5699), places asking for
 // a balance limit or due to be stopped or closed, each with a badge; the refunds
@@ -222,8 +222,8 @@ export function useRailBadges(pathname: string): { creditBadge: string | null; v
 export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = null }: SidebarProps) {
   const pathname = usePathname();
 
-  // Width is the shell's call, so the rail fills its column. Only the groups
-  // scroll, so Account stays reachable on a short window. The scrollbar is on
+  // Width is the shell's call, so the rail fills its column. Mesita and
+  // Account stay fixed at the top; only the groups scroll. The scrollbar is on
   // the rail's left edge, thin and without a track (Pato, 2026-12-18,
   // MESITA-7448): `rtl` puts it there, `-ml-3 pl-3` gives it the rail's own
   // margin, so it never covers a row, and each group reads `ltr` again.
@@ -233,12 +233,19 @@ export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = n
         href={MULTIPLE_PLACES_PARENT.href}
         onClick={onNavigate}
         title="Mesita Admin"
-        className={`mb-5 flex h-10 shrink-0 items-center rounded-lg px-3 ${FOCUS_RING_ON_DARK_CLASS}`}
+        className={`mb-2 flex h-10 shrink-0 items-center rounded-lg px-3 ${FOCUS_RING_ON_DARK_CLASS}`}
       >
         <AdminWordmark />
       </Link>
 
       <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col">
+        <div className="border-background/10 mb-3 shrink-0 border-b pb-3">
+          <NavLink
+            {...ACCOUNT_NAV}
+            active={isNavActive(pathname, ACCOUNT_NAV.href)}
+            onNavigate={onNavigate}
+          />
+        </div>
         <div dir="rtl" className="-mr-1 -ml-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-0.5 pr-1 pl-3 [scrollbar-color:color-mix(in_srgb,var(--background)_25%,transparent)_transparent] [scrollbar-width:thin]">
           {SIDEBAR_SECTIONS.map((section) => (
             <div key={section.id} role="group" dir="ltr" aria-label={section.label} className="flex flex-col gap-0.5">
@@ -262,13 +269,6 @@ export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = n
               ))}
             </div>
           ))}
-        </div>
-        <div className="border-background/10 mt-2 shrink-0 border-t pt-2">
-          <NavLink
-            {...ACCOUNT_NAV}
-            active={isNavActive(pathname, ACCOUNT_NAV.href)}
-            onNavigate={onNavigate}
-          />
         </div>
       </nav>
     </aside>

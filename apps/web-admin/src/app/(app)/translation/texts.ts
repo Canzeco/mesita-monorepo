@@ -1,6 +1,6 @@
 // The rows of Translation and what the page does with them (MESITA-7421).
 
-export type Audience = "consumers" | "business" | "service";
+export type Audience = "consumers" | "guest" | "business" | "service";
 export type Language = "en" | "es-MX";
 /** The text on screen, the one the app shipped with, and when an admin saved over it. */
 type TextCell = { value: string | null; original: string | null; savedAt: string | null };

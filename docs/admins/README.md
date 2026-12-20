@@ -4,7 +4,7 @@ The admin console, `apps/web-admin`, served at admin.mesita.ai, is where Mesita'
 
 Every page reads and writes through `admin-*` Edge Functions (the prefix is the access rule: only a super admin passes). Configuration pages share one pattern: the page reads its section of `app_config` through `admin-config-get` on the server, the admin edits a form, and Save sends only what changed through `admin-config-update`, carrying the time the page loaded the settings. If anyone saved in between, the server answers 409 `config_conflict` and writes nothing, and the page says to reload. What a page does is explained in its FAQs, the last card, never beside a control (Pato, 2026-12-18, MESITA-7449).
 
-The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`, with Account at the foot (Pato, 2026-12-18, MESITA-7364 and MESITA-7367). **Objects** is what staff look up: places and people. **Settings** is every page where something is set. **Translation** is what the apps say, on two pages, Consumer and Business ([Texts from the backend](../languages/backend-texts.md), MESITA-7421). **Revisions** is what waits for staff's answer. **Activity** is what happened. **Analysis** is what things cost and whether the vendors answer. Objects reads Database, Admins, Consumers, Managers, Organizations, Places, Commerces, Multiple Places (Pato's order, 2026-12-18, MESITA-7416); the six between the first and the last are one and the same table (`components/ObjectTable.tsx`): a search over rows and columns, nothing else. Memo's page (`/memo-config`, the chat agent's voice and search) is off the rail while Memo chat is switched off.
+The rail has six groups, defined in code in `apps/web-admin/src/components/Sidebar.tsx`, with Account fixed at the top, under the Mesita name, while the groups scroll (Pato, 2026-12-18, MESITA-7364 and MESITA-7367). **Objects** is what staff look up: places and people. **Settings** is every page where something is set. **Translation** is what the apps say, on four pages, Business, Service, Consumer and Guest ([Texts from the backend](../languages/backend-texts.md), MESITA-7421). **Revisions** is what waits for staff's answer. **Activity** is what happened. **Analysis** is what things cost and whether the vendors answer. Objects reads Database, Admins, Consumers, Managers, Organizations, Places, Commerces, Multiple Places (Pato's order, 2026-12-18, MESITA-7416); the six between the first and the last are one and the same table (`components/ObjectTable.tsx`): a search over rows and columns, nothing else. Memo's page (`/memo-config`, the chat agent's voice and search) is off the rail while Memo chat is switched off.
 
 ## Page map
 
@@ -33,7 +33,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 **Translation**
 
-- Consumer (`/translation/consumers`) and Business (`/translation/business`): every text of those apps in English and Spanish, edited and translated with the model. [Texts from the backend](../languages/backend-texts.md)
+- Business (`/translation/business`), Service (`/translation/service`, the waiter page), Consumer (`/translation/consumers`) and Guest (`/translation/guest`, the guest web): every text of those apps in English and Spanish, edited and translated with the model. [Texts from the backend](../languages/backend-texts.md)
 
 **Revisions**
 
