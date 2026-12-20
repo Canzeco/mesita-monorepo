@@ -188,7 +188,7 @@ export function AppListing({ kind }: { kind: Kind }) {
           fill
           priority
           sizes="(min-width: 768px) 50vw, 100vw"
-          className={`-z-20 object-cover ${consumer ? "object-[52%_45%]" : "object-[64%_20%]"}`}
+          className={`-z-20 object-cover ${consumer ? "object-[50%_55%]" : "object-[64%_20%]"}`}
         />
         <div
           aria-hidden
