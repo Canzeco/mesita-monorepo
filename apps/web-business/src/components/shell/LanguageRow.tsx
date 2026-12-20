@@ -2,7 +2,7 @@
 
 import { SettingsRow } from "@/components/place-manage/SettingsRows";
 import { ACCOUNT_LINE } from "./AccountCard";
-import { pillClass } from "./PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 import { useLanguage, useT } from "@/i18n/useT";
 import { CONSOLE_LANGUAGES, LANGUAGE_NAMES } from "@/i18n/languages";
 import { cn } from "@/lib/utils";

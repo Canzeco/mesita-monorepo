@@ -27,10 +27,6 @@ const CARD_SURFACE_CLASS =
   "border-border bg-card shadow-card rounded-2xl border";
 /** SectionCard's box: the surface, 20px in (24px from sm). */
 const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-5 sm:p-6`;
-/** A block that has not loaded yet: the admin's one skeleton bone (grey,
- *  pulsing, rounded-lg), for every loading state the console draws. */
-export const BONE_CLASS = "bg-muted animate-pulse rounded-lg";
-
 export function SectionCard({
   id,
   icon,

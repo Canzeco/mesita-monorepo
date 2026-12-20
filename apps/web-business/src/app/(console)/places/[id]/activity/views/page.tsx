@@ -8,7 +8,7 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { ViewsLog, ViewsSummaryMissing } from "./ViewsLog";
 import { ViewsAnalytics } from "./ViewsAnalytics";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
-import { pillClass } from "@/components/shell/PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 import { placeTabHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
 

@@ -2,7 +2,7 @@
 // it lands. The Export bar, the summary grid (Views on a full row on a
 // phone, then four pairs; three across from sm) and six log rows of face,
 // two lines and the time. Brand tokens only, like MonitorLoading.
-import { BONE_CLASS } from "@/components/ui/manage";
+import { BONE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { word } from "@/i18n/word";
 
