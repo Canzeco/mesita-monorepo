@@ -104,7 +104,7 @@ export function AccountOrganizations({ places, organizations }: { places: MyPlac
   ].sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
   return (
     <section>
-      <h2 className="text-muted-foreground mb-2.5 ml-1 text-sm font-semibold">{t("account.organizationsTitle")}</h2>
+      <h2 className="text-muted-foreground mb-2.5 ml-1 font-sans text-sm font-semibold">{t("account.organizationsTitle")}</h2>
       <Card className={CARD_OF_LINES}>
         {rows.length === 0 ? (
           <p className={cn(ACCOUNT_LINE, "text-muted-foreground")}>{t("account.organizationsNone")}</p>
