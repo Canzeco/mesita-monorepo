@@ -73,16 +73,19 @@ export function Tier({
         ) : null}
       </div>
       <div>{cta}</div>
-      <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
+      <ul className={cn("flex flex-col gap-4 border-t pt-5", dark ? "border-white/10" : "border-border")}>
         {features.map((key) => (
           <li key={key} className="flex items-start gap-2.5">
             <CheckIcon
               size={16}
               weight="bold"
               aria-hidden
-              className={cn("mt-0.5 shrink-0", dark ? "[color:#E9C46A]" : "text-status-green-foreground")}
+              className={cn("mt-1 shrink-0", dark ? "[color:#E9C46A]" : "text-status-green-foreground")}
             />
-            <span>{t(key)}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-base font-semibold">{t(key)}</span>
+              <span className={cn("text-sm", muted)}>{t(key.replace("premier.feat.", "premier.featSay."))}</span>
+            </span>
           </li>
         ))}
       </ul>
