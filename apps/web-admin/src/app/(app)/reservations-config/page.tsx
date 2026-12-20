@@ -1,6 +1,6 @@
 import { ConfigPageLayout } from "@/components/admin-ui";
-import { listLimits } from "../security/actions";
-import { RESERVATION_LIMITS } from "../security/security-format";
+import { listLimits } from "../limits/actions";
+import { RESERVATION_LIMITS } from "../limits/limits-format";
 import { getReservationsConfig } from "./actions";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
 import { DEFAULT_CONFIG } from "./catalog";

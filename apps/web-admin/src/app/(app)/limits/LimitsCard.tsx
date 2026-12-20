@@ -1,6 +1,6 @@
 "use client";
 
-// Settings › Etcetera › the Limits card: one row per limit, its number and
+// Settings › Limits, its one card: one row per limit, its number and
 // its switch, under the page's one Save. No hits, no Recent hits card: a
 // Settings page shows no logs (Pato, 2026-12-18, MESITA-7374).
 

@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function PaymentsPage() {
   const [pricing, money] = await Promise.all([getPricing(), getMoneyConfig()]);
   // Settings only (MESITA-7316): the prices and the money rules. The legal
-  // lines and the feature flags are on Etcetera (MESITA-7374). The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
+  // lines are on Translation, the feature flags on Etcetera (MESITA-7374). The Prepay preview order left (MESITA-7319); the stored order stays. Sales, money issues and the funnels
   // are on Activity › Sales. The anchor (#money) is stable.
   return (
     <ConfigPageLayout

@@ -10,7 +10,7 @@
 - **The one reader and writer** is `_shared/consumers/saved-addresses.ts`. Every read and write is filtered by the JWT's user id, never a body field, so a guest only ever lists, adds, renames or deletes their own; `saved-addresses.test.ts` pins it.
 - **`consumer-saved-addresses-list`**: `POST {}` → `{ ok, addresses: [{ id, kind, line, lat, lng }] }`, oldest first.
 - **`consumer-saved-address-save`**: `POST { op: "add", kind, line, lat, lng }`, `{ op: "rename", id, kind }` or `{ op: "remove", id }` → `{ ok, addresses }`, the guest's list after the write. A ninth add is 409 `full`; a bad kind, point or op is 400. An id that is not the caller's changes nothing.
-- **The address search** is `consumer-places-suggest` with `mode: "address"` → `{ ok, addresses: [{ placeId, mainText, secondaryText }] }`, at most 8: one Google Autocomplete (New) call per rested term of 3 or more characters, restricted to street addresses (`street_address`, `premise`, `subpremise`, `route`, `intersection`: no places, no cities), biased to the guest's point. The pick reads the point with the same function's `anchorPlaceId` and the same session token, which closes Google's billing session: a whole search and its pick bill as one Details call. Each call takes a slot of `google_suggests_per_caller_hour` (Admin › Etcetera) like every other search.
+- **The address search** is `consumer-places-suggest` with `mode: "address"` → `{ ok, addresses: [{ placeId, mainText, secondaryText }] }`, at most 8: one Google Autocomplete (New) call per rested term of 3 or more characters, restricted to street addresses (`street_address`, `premise`, `subpremise`, `route`, `intersection`: no places, no cities), biased to the guest's point. The pick reads the point with the same function's `anchorPlaceId` and the same session token, which closes Google's billing session: a whole search and its pick bill as one Details call. Each call takes a slot of `google_suggests_per_caller_hour` (Admin › Limits) like every other search.
 - **What a saved address is not.** It has no pin naming, no expiry job and no order column; there is no `saved_locations` table.
 
 ## Naming a point: `consumer-geocode-reverse`
@@ -31,5 +31,5 @@ The phone's Location page calls it to name the area under Current location (`rev
 | `no_area_name` | 200 | Google answered and had no name here; final |
 
 - A broken session is 401 and a suspended guest is refused; no session at all is treated as signed out.
-- **Limit.** Every valid call takes one slot of `reverse_geocodes_per_caller_hour` (Admin › Etcetera), counted by the signed-in user's id, or else a keyed hash of the caller's address. Over it: 429 `google_over_query_limit` with `retry_at`, and the hit is logged.
+- **Limit.** Every valid call takes one slot of `reverse_geocodes_per_caller_hour` (Admin › Limits), counted by the signed-in user's id, or else a keyed hash of the caller's address. Over it: 429 `google_over_query_limit` with `retry_at`, and the hit is logged.
 - One Google Geocoding call per snapped point; repeats are answered from a per-isolate cache, and the app keeps each answer for the visit.

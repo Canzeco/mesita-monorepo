@@ -20,9 +20,9 @@
 import { PhoneIcon, GaugeIcon, RepeatIcon } from "@phosphor-icons/react";
 import { ChoicePill, Notice, SectionCard, SwitchRow, TextField, usePageSave } from "@/components/admin-ui";
 import { useConfigEditor } from "@/components/admin-ui/use-config-editor";
-import type { AdminLimit } from "../security/actions";
-import { LimitRows, perOf } from "../security/LimitRows";
-import { useLimits } from "../security/use-limits";
+import type { AdminLimit } from "../limits/actions";
+import { LimitRows, perOf } from "../limits/LimitRows";
+import { useLimits } from "../limits/use-limits";
 import { getReservationsConfig, updateReservationsConfig } from "./actions";
 import {
   type CallMode,

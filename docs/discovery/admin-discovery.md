@@ -34,4 +34,4 @@ The five periods Rush now averages have no card: they are fixed in code, and the
 
 ## Not here
 
-Family membership is Settings › Places › Categories ([Families](../families/README.md)); there are no family switches, every guest family is always on. The Create-on-open switches are Settings › Places › Creation ([Creation](../creation/README.md)). Premier prices are Admin › Pricing ([Pricing](../pricing/README.md)). The model the Chat Agent uses is Admin › Models. Per-caller limits on Google calls and Ask turns are Admin › Etcetera ([Admins](../admins/README.md)).
+Family membership is Settings › Places › Categories ([Families](../families/README.md)); there are no family switches, every guest family is always on. The Create-on-open switches are Settings › Places › Creation ([Creation](../creation/README.md)). Premier prices are Admin › Pricing ([Pricing](../pricing/README.md)). The model the Chat Agent uses is Admin › Models. Per-caller limits on Google calls and Ask turns are Admin › Limits ([Admins](../admins/README.md)).

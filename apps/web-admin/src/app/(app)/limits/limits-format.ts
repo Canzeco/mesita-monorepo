@@ -1,6 +1,6 @@
-// What Etcetera's and Reservations' Limits share.
+// What the Limits page and Reservations' Limits share.
 
-/** The limits edited on Settings › Reservations, so Etcetera does not list
+/** The limits edited on Settings › Reservations, so /limits does not list
  *  them (MESITA-7452). */
 export const RESERVATION_LIMITS: readonly string[] = ["reservations_per_guest_month", "inbound_calls_per_caller_day"];
 
