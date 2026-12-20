@@ -49,11 +49,11 @@ The server decides and the browser follows, so the first paint and later switche
 3. Else the first Accept-Language tag with a catalog.
 4. Else English.
 
-"Browser language" means the server's reading of Accept-Language, never `navigator.languages`.
+Following the browser means the server's reading of Accept-Language, never `navigator.languages`.
 
-**Why a cookie.** A console account is an auth user with `place_members` rows and no profile row to hold a setting. The cookie sits on the console's own domain for a year (`LANGUAGE_COOKIE_MAX_AGE`), survives sign-out, and is absent for "Browser language".
+**Why a cookie.** A console account is an auth user with `place_members` rows and no profile row to hold a setting. The cookie sits on the console's own domain for a year (`LANGUAGE_COOKIE_MAX_AGE`), survives sign-out, and is absent until the owner picks a language.
 
-**Account › Language** (`src/components/shell/LanguageRow.tsx`) is a select with Browser language, English and Español, hidden while the flag is off. A pick writes or clears the cookie and switches the console at once, with no reload.
+**Account › Language** (`src/components/shell/LanguageRow.tsx`; the same control is a row of Organization › Settings) is two buttons, English and Español, the active one dark (MESITA-7471; it was a select that also offered "Browser language"), hidden while the flag is off. A pick writes the cookie and switches the console at once, with no reload.
 
 **Static routes.** Only the `(console)` layout and its pages call `getConsoleLanguage`; reading cookies elsewhere would force every route to render per request. The landing (`/`) and `/auth/*` build static in English with `html lang="en"`. `PublicI18n` (`src/i18n/I18nProvider.tsx`) then reads the saved cookie in the browser and switches to it; a browser with no saved choice stays English.
 

@@ -4,7 +4,7 @@
   "guestAbout": "Use Mesita as a guest with this same account.",
   "placesTitle": "Your places",
   "placesNone": "No place is yours yet. Use Switch place to find yours.",
-  "sub": "Your sign-in and your organizations.",
+  "sub": "You, and the organizations you are in.",
   "joinTitle": "Join {{place}}",
   "joinOtherTitle": "This invite is for another account",
   "joinOtherBody": "It was sent to {{email}}, as a {{role}}. Sign out, then sign in with Google as {{email}}.",
@@ -15,9 +15,10 @@
   "label": {
     "loadingAccount": "Loading Account"
   },
-  "organizationsTitle": "Your organizations",
+  "organizationsTitle": "Organizations",
   "organizationsNone": "You are in no organization yet.",
-  "organizationsAbout": "Places belong to an organization. Open one to see its places and team.",
   "leaveTitle": "Leave {{name}}?",
-  "leaveBody": "You will stop seeing and changing its places in Mesita Business. Its owner can invite you again."
+  "leaveBody": "You will stop seeing and changing its places in Mesita Business. Its owner can invite you again.",
+  "places_one": "{{count}} place",
+  "places_other": "{{count}} places"
 }

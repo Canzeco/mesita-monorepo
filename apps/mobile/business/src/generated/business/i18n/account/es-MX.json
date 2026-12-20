@@ -1,10 +1,10 @@
 {
   "about": "La cuenta de Google con la que inicias sesión.",
   "signedIn": "Sesión iniciada",
-  "guestAbout": "Usa Mesita como cliente con esta misma cuenta.",
+  "guestAbout": "Usa Mesita como comensal con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Switch place para encontrar el tuyo.",
-  "sub": "Tu inicio de sesión y tus organizaciones.",
+  "sub": "Tú y las organizaciones en las que estás.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
   "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
@@ -15,9 +15,10 @@
   "label": {
     "loadingAccount": "Loading Account"
   },
-  "organizationsTitle": "Tus organizaciones",
+  "organizationsTitle": "Organizaciones",
   "organizationsNone": "Aún no estás en ninguna organización.",
-  "organizationsAbout": "Los lugares pertenecen a una organización. Abre una para ver sus lugares y su equipo.",
   "leaveTitle": "¿Salir de {{name}}?",
-  "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte."
+  "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte.",
+  "places_one": "{{count}} lugar",
+  "places_other": "{{count}} lugares"
 }
