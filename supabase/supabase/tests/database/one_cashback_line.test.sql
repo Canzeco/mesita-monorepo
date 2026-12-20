@@ -4,8 +4,8 @@
 -- pay_bill_quote and the cashback granted when a bill is paid. Welcome has no
 -- rate column (two lines, Welcome and Returning, from MESITA-5072; VIP is
 -- deleted, MESITA-5455; both welcome_bps columns dropped, MESITA-6195 and
--- MESITA-6208): place_cashback_rates answers it as 0. The Welcome offer is
--- the Welcome voucher. MESITA-5134: the rate is the package's
+-- MESITA-6208): place_cashback_rates answers it as 0.
+-- MESITA-5134: the rate is the package's
 -- (cashback_defaults) for every place.
 
 begin;

@@ -238,18 +238,15 @@ export async function readPreviewOrder(admin: SupabaseClient): Promise<PreviewOr
   }
 }
 
-/** A permutation of the three keys, else null. A stored `voucher_welcome`
- *  (MESITA-7490: the row's CHECK asks for it until the schema drops it) is
- *  skipped. */
+/** A permutation of the three keys, else null. */
 export function previewOrderFrom(v: unknown): PreviewOrderKey[] | null {
   if (!Array.isArray(v)) return null;
-  const order = v.filter((k) => k !== "voucher_welcome");
-  if (order.length !== DEFAULT_PREVIEW_ORDER.length) return null;
+  if (v.length !== DEFAULT_PREVIEW_ORDER.length) return null;
   const keys = new Set<string>(DEFAULT_PREVIEW_ORDER);
   const seen = new Set<string>();
-  for (const k of order) {
+  for (const k of v) {
     if (typeof k !== "string" || !keys.has(k) || seen.has(k)) return null;
     seen.add(k);
   }
-  return order as PreviewOrderKey[];
+  return v as PreviewOrderKey[];
 }

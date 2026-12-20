@@ -23,7 +23,7 @@ insert into public.place_cashback_settings (place_id) values
 -- file sets it to 10% (Small +20%, within the ladder); the place rows above
 -- are parked.
 update public.cashback_defaults
-   set returning_bps = 1000, small_bonus_bps = 2000, medium_bonus_bps = 2000, big_bonus_bps = 5000, welcome_bonus_bps = 5000
+   set returning_bps = 1000, small_bonus_bps = 2000, medium_bonus_bps = 2000, big_bonus_bps = 5000
  where id;
 insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256)
 values ('00000000-0000-4000-8000-000000014823', '00000000-0000-4000-8000-0000000f4823', 'owner', 'draft-2026-11', repeat('0', 64));

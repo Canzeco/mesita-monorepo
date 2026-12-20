@@ -1,5 +1,5 @@
 -- MESITA-5134 — one package for every place, each offer its own switch.
--- The numbers live once, in cashback_defaults (cashback 5%, Welcome +50%,
+-- The numbers live once, in cashback_defaults (cashback 5%,
 -- Small +10%, Medium +20%, Big +50%) under the credits agreement v2's
 -- ceilings and the ladder; every reader reads that row for every place; each
 -- save is logged; each voucher needs a charging Stripe account and a signed
@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(36);
+select plan(35);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5134'), ('00000000-0000-4000-8000-0000000a5134'),
   ('00000000-0000-4000-8000-0000000d5134');
@@ -22,21 +22,20 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134'
 -- ━━━ The seed and the rules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(
-  (select (returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
-  '(500,5000,1000,2000,2000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +20% (MESITA-6667)');
+  (select (returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
+  '(500,1000,2000,2000)', 'the package: cashback 5%, Small +10%, Medium +20%, Big +20% (MESITA-6667)');
 select is(
   (select (column_default)::text from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'medium_bonus_bps'),
   '2000', 'a fresh row seeds the package');
 
 select lives_ok(
-  $$update public.cashback_defaults set returning_bps = 100, small_bonus_bps = 1000, medium_bonus_bps = 1000, big_bonus_bps = 5000, welcome_bonus_bps = 5000 where id$$,
+  $$update public.cashback_defaults set returning_bps = 100, small_bonus_bps = 1000, medium_bonus_bps = 1000, big_bonus_bps = 5000 where id$$,
   'values inside the ceilings and the ladder save');
 select throws_ok($$update public.cashback_defaults set returning_bps = 0 where id$$, '23514', null, 'cashback below 1% is refused (0% would print "0% back")');
 select throws_ok($$update public.cashback_defaults set returning_bps = 1100, small_bonus_bps = 2000 where id$$, '23514', null, 'cashback above 10% is refused');
 select throws_ok($$update public.cashback_defaults set big_bonus_bps = 5100 where id$$, '23514', null, 'a bonus above +50% is refused');
 select lives_ok($$update public.cashback_defaults set returning_bps = 1000 where id$$, 'MESITA-6354: cashback is gone, so it no longer has to sit below Small''s bonus');
-select throws_ok($$update public.cashback_defaults set welcome_bonus_bps = 500 where id$$, '23514', null, 'Welcome below Small is refused');
 select throws_ok($$update public.cashback_defaults set medium_bonus_bps = 900 where id$$, '23514', null, 'Medium below Small is refused');
 select throws_ok($$update public.cashback_defaults set big_bonus_bps = 900 where id$$, '23514', null, 'Big below Medium is refused');
 
@@ -192,15 +191,15 @@ select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134'
 
 select is(
   (select preview_order from public.cashback_defaults where id),
-  '{voucher_welcome,voucher_5000,voucher_200,voucher_1000}'::text[],
-  'the preview order defaults to Welcome, Big, Small, Medium (MESITA-6667)');
+  '{voucher_5000,voucher_200,voucher_1000}'::text[],
+  'the preview order defaults to Big, Small, Medium (MESITA-6667)');
 
 select lives_ok(
-  $$update public.cashback_defaults set preview_order = '{voucher_5000,voucher_200,voucher_1000,voucher_welcome}' where id$$,
-  'any order of the four vouchers saves');
+  $$update public.cashback_defaults set preview_order = '{voucher_1000,voucher_5000,voucher_200}' where id$$,
+  'any order of the three vouchers saves');
 
 select throws_ok(
-  $$update public.cashback_defaults set preview_order = '{voucher_welcome,voucher_welcome,voucher_200,voucher_5000}' where id$$,
+  $$update public.cashback_defaults set preview_order = '{voucher_200,voucher_200,voucher_5000}' where id$$,
   '23514', null,
   'an order that repeats or misses a voucher is refused');
 

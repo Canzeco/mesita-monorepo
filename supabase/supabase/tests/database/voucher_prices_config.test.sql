@@ -1,4 +1,4 @@
--- MESITA-5551 — the four voucher prices are configuration. They live on the
+-- MESITA-5551 — the three voucher prices are configuration. They live on the
 -- package row (cashback_defaults): a base per currency (voucher_base_cents)
 -- and a multiplier per voucher; price = base × multiplier. The seed is the
 -- code's own constants (_shared/wallet/money.ts), so nothing moves until a
@@ -19,20 +19,20 @@ select is(
   '{"mxn": 20000, "usd": 1000, "cad": 1000}'::jsonb,
   'the base is MX$200, US$10, CA$10 (MESITA-6667)');
 select is(
-  (select (welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult)::text from public.cashback_defaults where id),
-  '(1,1,5,10)', 'the multipliers are Welcome ×1, Small ×1, Medium ×5, Big ×10');
+  (select (small_price_mult, medium_price_mult, big_price_mult)::text from public.cashback_defaults where id),
+  '(1,5,10)', 'the multipliers are Small ×1, Medium ×5, Big ×10');
 select is(
   (select jsonb_object_agg(c.key, jsonb_build_array(
-            c.value::int * d.welcome_price_mult, c.value::int * d.small_price_mult,
+            c.value::int * d.small_price_mult,
             c.value::int * d.medium_price_mult, c.value::int * d.big_price_mult))
      from public.cashback_defaults d, jsonb_each_text(d.voucher_base_cents) c where d.id),
-  '{"mxn": [20000, 20000, 100000, 200000], "usd": [1000, 1000, 5000, 10000], "cad": [1000, 1000, 5000, 10000]}'::jsonb,
-  'base × multiplier is exactly the twelve prices the code seeds');
+  '{"mxn": [20000, 100000, 200000], "usd": [1000, 5000, 10000], "cad": [1000, 5000, 10000]}'::jsonb,
+  'base × multiplier is exactly the nine prices the code seeds');
 select is(
   (select array_agg(column_name::text || '=' || column_default order by column_name)
      from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name like '%\_price\_mult'),
-  array['big_price_mult=10', 'medium_price_mult=5', 'small_price_mult=1', 'welcome_price_mult=1'],
+  array['big_price_mult=10', 'medium_price_mult=5', 'small_price_mult=1'],
   'a fresh row seeds the same multipliers');
 select is(
   (select trim(both '''' from split_part(column_default, '::', 1))::jsonb from information_schema.columns
@@ -112,7 +112,7 @@ select throws_ok($$update public.cashback_defaults set voucher_base_cents = '{"m
   'a base under 1.00 is refused');
 select throws_ok($$update public.cashback_defaults set voucher_base_cents = '{"mxn": 1000001, "usd": 500, "cad": 500}' where id$$, '23514', null,
   'a base over 10,000.00 is refused');
-select throws_ok($$update public.cashback_defaults set welcome_price_mult = 0 where id$$, '23514', null,
+select throws_ok($$update public.cashback_defaults set small_price_mult = 0 where id$$, '23514', null,
   'a multiplier of 0 is refused: no voucher is free');
 select throws_ok($$update public.cashback_defaults set big_price_mult = 1001 where id$$, '23514', null,
   'a multiplier over 1000 is refused');

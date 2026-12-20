@@ -88,8 +88,6 @@ import {
 Deno.test("preview order: a permutation of the three keys reads; anything else is null (MESITA-5158)", () => {
   const custom: PreviewOrderKey[] = ["voucher_1000", "voucher_5000", "voucher_200"];
   assertEquals(previewOrderFrom(custom), custom);
-  // The stored row still names the deleted Welcome voucher (MESITA-7490): it is skipped.
-  assertEquals(previewOrderFrom(["voucher_welcome", ...custom]), custom);
   for (const bad of [
     ["voucher_200", "voucher_200", "voucher_5000"],
     ["voucher_1000", "voucher_200"],
