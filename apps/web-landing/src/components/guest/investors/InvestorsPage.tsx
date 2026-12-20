@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
 import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
@@ -119,7 +120,12 @@ function Thesis() {
         <p className={label}>{t(`${T}.label`)}</p>
         <div>
           <p className="text-[15px] leading-snug font-bold text-[#191116] md:text-[16px]">{t(`${T}.intro`)}</p>
-          <p className={`${say} mt-1`}>{t(`${T}.belief`)}</p>
+          <p className={`${say} mt-1`}>
+            {t(`${T}.belief`)}{" "}
+            <Link href="/investors/thesis" className="font-semibold whitespace-nowrap text-[#191116] underline underline-offset-2 hover:text-[#ff5c97]">
+              {t("guest.apps.investors.essay.read")}
+            </Link>
+          </p>
         </div>
       </div>
       <div className={row}>

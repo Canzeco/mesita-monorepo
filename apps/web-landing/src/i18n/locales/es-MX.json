@@ -167,7 +167,8 @@
       "create": "Agrega un lugar",
       "referrals": "Referrals",
       "bids": "Bid Credits",
-      "investors": "Mesita para Inversionistas"
+      "investors": "Mesita para Inversionistas",
+      "investorsThesis": "La tesis de Mesita"
     },
     "addYours": {
       "ask": "¿Tu lugar no está en Mesita?",
@@ -317,6 +318,49 @@
             "name": "Por qué ahora",
             "say": "La IA por fin puede leer cada lugar, menú y reseña a la vez, y los lugares aún cobran un martes flojo como un sábado."
           }
+        },
+        "essay": {
+          "title": "La tesis de Mesita",
+          "claim": "Cada restaurante tiene un capital que nunca ha podido gastar: la comida que podría servir en sus mesas vacías. Mesita convierte ese capital en efectivo, comensales y salones más llenos.",
+          "seats": {
+            "h": "Los restaurantes pagan sus mesas antes de que alguien se siente",
+            "p1": "Un restaurante paga renta, sueldos y luz aunque sus mesas no se llenen. Una vez pagados esos costos, servir a un comensal más le cuesta poco más que los ingredientes, pero el comensal valora esa comida al precio completo del menú. La diferencia entre lo que cuesta servir una comida y lo que vale para quien la come es grande, y casi todas las noches una parte se desperdicia. Una mesa vacía a las nueve no gana nada a las diez, y esa noche no se vuelve a vender.",
+            "p2": "Las aerolíneas y los hoteles tienen los mismos costos, altos y fijos, y el mismo lugar perecedero. Lo resolvieron hace décadas dejando que los precios se movieran con la demanda. Los restaurantes nunca lo hicieron. Un menú tiene un solo precio público, y bajarlo para llenar un martes tranquilo también lo baja para cada comensal que habría pagado completo. Así que el precio se queda donde está, y las mesas vacías siguen vacías."
+          },
+          "market": {
+            "h": "Por qué el mercado no lo arregla",
+            "p1": "Los restaurantes son sustitutos cercanos. No son idénticos, pero cualquier noche varios de ellos dejarían satisfecho al mismo comensal, y en la mayoría de los mercados tanta opción empujaría los precios hacia el costo. Aquí lo hace muy poco. Comparar lo que de verdad costará una comida da trabajo, y la comparación termina cuando el comensal se sienta: nadie se levanta por el precio de una bebida. Los economistas describen este patrón desde hace casi un siglo. Muchas empresas parecidas, cada una con algo de poder sobre su precio, trabajan por debajo de su capacidad (Chamberlin, 1933), y hasta un pequeño costo de buscar mantiene los precios por encima del nivel competitivo (Diamond, 1971).",
+            "p2": "El resultado no son restaurantes ricos. Son márgenes delgados, salones llenos dos noches por semana y comensales que pagan precios de sábado un martes. Los dos lados aceptarían un trato entre el costo de la comida y el precio del menú, pero no había forma de hacerlo con un comensal sin hacerlo con todos."
+          },
+          "capital": {
+            "h": "Capital en especie",
+            "p1": "Poder pagar en comida es un activo que no aparece en ningún balance. Un restaurante puede darle a un comensal cien pesos de valor por más o menos el costo de los ingredientes, mucho menos que cien pesos en efectivo. Eso es capital en especie, el dinero más barato que tiene un restaurante. Hasta ahora no se podía gastar. Un proveedor no acepta cenas, ni un banco, y el único comprador que las quiere, el comensal, solo se alcanza a través del menú.",
+            "p2": "Sin gastarse, este capital caduca cada noche con las mesas vacías. El trabajo de Mesita es volverlo gastable."
+          },
+          "credits": {
+            "h": "El crédito prepagado lo vuelve gastable",
+            "p1": "En Mesita un comensal compra crédito en un restaurante: dinero que paga hoy y gasta después en las mesas de ese restaurante, con más para gastar de lo que pagó. Un voucher Small es de {{small}} con {{smallBonus}} extra; uno Big es de {{big}} con {{bigBonus}} extra. La tarjeta del comensal se cobra en la propia cuenta de Stripe del restaurante, así que el dinero va al restaurante, no a Mesita. El crédito nunca caduca, y el comensal puede regalarle una parte a un amigo.",
+            "p2": "Para el restaurante, es la primera forma de pagar las dos cosas que más necesita, efectivo y clientes, con comida en lugar de dinero. Tiene el efectivo antes de comprar los ingredientes, y gana un comensal con una razón para volver. El crédito extra solo le cuesta la comida que se necesita para servirlo.",
+            "p3": "Mesita mantiene lo que este tipo de dinero necesita para ser confiable: un registro de lo que cada lugar le debe a cada comensal, un límite de saldo para que un lugar nunca venda más crédito del que puede cumplir, y el pago en la mesa, donde la cuenta se paga del crédito del comensal con un solo escaneo."
+          },
+          "bids": {
+            "h": "Bid Credits pone el precio",
+            "p1": "Un bono fijo es un comienzo, pero el valor de una mesa vacía cambia cada hora, y solo el restaurante sabe qué tan vacío está su salón. Bid Credits, que llega pronto, deja que ese conocimiento ponga el precio. El comensal elige un monto y se lo ofrece a entre dos y veinte restaurantes a los que iría con gusto. El bono que se ofrece empieza en {{bidStart}} y baja a {{bidFloor}} en {{bidMinutes}} minutos. Gana el primer restaurante que acepta: la tarjeta del comensal se cobra en su cuenta, y el crédito es del comensal para gastarlo ahí.",
+            "p2": "Es una subasta de precio descendente, que ocurre antes de que el comensal elija, cuando la competencia todavía puede cambiar el precio. Cada restaurante enfrenta una sola decisión: aceptar ahora y dar más, o esperar un bono menor y arriesgarse a que otro se lleve el dinero. El que tiene más mesas vacías esta noche, o más interés en este comensal, acepta primero. Nadie tiene que calcular cuánto vale una mesa, porque los restaurantes lo revelan. El menú no cambia, y ningún otro comensal ve el trato.",
+            "p3": "El prepago es lo que lo vuelve un mercado y no un cupón. Una puja que se paga al aceptarse compromete a los dos lados: el restaurante sabe que el comensal es real, y el comensal tiene una razón para llegar."
+          },
+          "find": {
+            "h": "Encontrar el lugar, y conseguir la mesa",
+            "p1": "Un mercado necesita compradores que encuentren a los vendedores. Global Discovery de Mesita muestra en un solo mapa los restaurantes, cafés y bares alrededor del comensal, con fotos y reseñas, y cualquiera puede agregar un lugar que falte. Memo, el agente de Mesita, ayuda al comensal a elegir, y el Reservations Agent le llama al restaurante y reserva la mesa, para que el comensal nunca tenga que llamar. Los lugares llegan al mapa antes de llegar a Mesita, y un dueño hace Claim del suyo cuando está listo para vender."
+          },
+          "test": {
+            "h": "Cómo gana Mesita, y qué nos probaría equivocados",
+            "p1": "Mesita gana cuando los restaurantes ganan: una parte de los vouchers, las cuentas y las pujas que se pagan con Mesita, una tarifa cuando un comensal agrega un lugar, y Premier, una marca anual que un dueño puede comprar pero nunca está obligado. Mesita nunca guarda el dinero del comensal.",
+            "p2": "La tesis tiene una sola prueba. El crédito vendido a un comensal que habría llegado y pagado completo de todos modos es capital gastado en una venta que el restaurante ya tenía. Mesita funciona si la mayor parte de su crédito, y sobre todo sus pujas, trae visitas que no habrían ocurrido de otra forma: comensales nuevos, y comensales en noches tranquilas. Eso es lo que tenemos que probar.",
+            "p3": "Si tenemos razón, el precio de salir a comer va a seguir qué tan lleno está el salón, como pasa con los vuelos y los hoteles. Los comensales van a pagar menos, los restaurantes van a vender mesas que hoy pierden, y Mesita será el mercado entre ellos. Mesita quiere decir mesa pequeña. Queremos llenarla."
+          },
+          "read": "Lee la tesis completa",
+          "back": "Para inversionistas"
         }
       }
     },

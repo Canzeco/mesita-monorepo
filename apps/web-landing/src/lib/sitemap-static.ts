@@ -48,6 +48,7 @@ export function staticSitemap({
     ...(REFERRALS_OPEN ? [entry("/referrals", "monthly", 0.6)] : []),
     entry("/consumer-app", "monthly", 0.5),
     entry("/investors", "monthly", 0.4),
+    entry("/investors/thesis", "monthly", 0.4),
     entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),
     entry("/privacy", "yearly", 0.3),
