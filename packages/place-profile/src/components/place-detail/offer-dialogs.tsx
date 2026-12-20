@@ -44,23 +44,23 @@ export function ConfirmPay({
   // second is now, never "Bonus, lands now".
   const waitSec = bonusWaitSec(wait);
   const at = waitSec > 0 ? timeOfDay(Date.now() + waitSec * 1000, timeZone) : "";
-  const row = "flex items-baseline justify-between gap-3 py-2.5";
+  const row = "flex items-baseline justify-between gap-3 py-ds-md";
   return createPortal(
-    <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-6")} onClick={onCancel} data-offer-confirm>
+    <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-ds-dim p-6")} onClick={onCancel} data-offer-confirm>
       <div
         ref={dialog}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="offer-confirm-title"
-        className="bg-card flex w-full max-w-sm cursor-auto flex-col rounded-2xl p-6 shadow-xl"
+        className="bg-card flex w-full max-w-sm cursor-auto flex-col rounded-ds-xl p-6 shadow-ds-float"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="offer-confirm-title" className="text-foreground text-xl font-bold">
+        <h2 id="offer-confirm-title" className="text-foreground text-ds-title-3 font-bold">
           {t("confirmTitle")}
         </h2>
-        <dl className="divide-border mt-3 flex flex-col divide-y text-base tabular-nums">
+        <dl className="divide-border mt-3 flex flex-col divide-y text-ds-callout tabular-nums">
           <div className={row}>
-            <dt className="text-muted-foreground">{t("confirmPayNow")}{card ? <span className="block text-sm">{card}</span> : null}</dt>
+            <dt className="text-muted-foreground">{t("confirmPayNow")}{card ? <span className="block text-ds-subhead">{card}</span> : null}</dt>
             <dd className="text-foreground font-semibold">{pay}</dd>
           </div>
           <div className={row}>
@@ -71,22 +71,22 @@ export function ConfirmPay({
             <div className={row} data-offer-confirm-bonus>
               <dt className="text-muted-foreground">
                 {waitSec > 0 ? t("confirmBonusLands", { wait: bonusWaitWords(waitSec, locale) }) : t("confirmBonusNow")}
-                {at ? <span className="block text-sm">{t("confirmBonusAt", { time: at })}</span> : null}
+                {at ? <span className="block text-ds-subhead">{t("confirmBonusAt", { time: at })}</span> : null}
               </dt>
-              <dd className="font-semibold text-[#00A85A]">+{bonus}</dd>
+              <dd className="font-semibold text-ds-positive">+{bonus}</dd>
             </div>
           ) : null}
         </dl>
-        <p className="text-muted-foreground mt-3 text-sm">{creditsOwedBy(locale, place)}</p>
+        <p className="text-muted-foreground mt-3 text-ds-subhead">{creditsOwedBy(locale, place)}</p>
         <button
           type="button"
           onClick={onPay}
-          className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#00D66F] text-base font-semibold text-neutral-950 hover:bg-[#00c265]"
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-ds-full bg-ds-buy-credits text-ds-callout font-semibold text-ds-on-buy-credits active:opacity-ds-pressed"
           data-offer-confirm-pay
         >
           {t("payOnly", { pay })}
         </button>
-        <button type="button" onClick={onCancel} className="bg-muted text-foreground mt-2 flex h-12 w-full items-center justify-center rounded-full text-base font-semibold">
+        <button type="button" onClick={onCancel} className="bg-muted text-foreground mt-2 flex h-12 w-full items-center justify-center rounded-ds-full text-ds-callout font-semibold">
           {t("wordCancel")}
         </button>
       </div>
@@ -104,29 +104,29 @@ export function PlaceFull({ name, onClose }: { name: string; onClose: () => void
   const dialog = useModal<HTMLDivElement>(onClose);
   const host = document.getElementById("mesita-app-card");
   return createPortal(
-    <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-6")} onClick={onClose} data-place-full>
+    <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-ds-dim p-6")} onClick={onClose} data-place-full>
       <div
         ref={dialog}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="place-full-title"
         aria-describedby="place-full-line"
-        className="bg-card flex w-full max-w-sm cursor-auto flex-col items-center gap-2 rounded-2xl p-6 text-center shadow-xl"
+        className="bg-card flex w-full max-w-sm cursor-auto flex-col items-center gap-2 rounded-ds-xl p-6 text-center shadow-ds-float"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-[#00D66F]/15 text-[#00A85A]">
+        <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-ds-full bg-ds-buy-credits-wash text-ds-positive">
           <Ticket className="h-8 w-8" strokeWidth={2.25} aria-hidden />
         </span>
-        <h2 id="place-full-title" className="text-foreground text-xl font-bold">
+        <h2 id="place-full-title" className="text-foreground text-ds-title-3 font-bold">
           {t("placeFullTitle")}
         </h2>
-        <p id="place-full-line" className="text-muted-foreground text-base leading-snug">
+        <p id="place-full-line" className="text-muted-foreground text-ds-callout leading-snug">
           {t("placeFullLine", { name })}
         </p>
         <button
           type="button"
           onClick={onClose}
-          className="bg-foreground text-paper mt-4 flex h-12 w-full items-center justify-center rounded-full text-base font-semibold"
+          className="bg-foreground text-paper mt-4 flex h-12 w-full items-center justify-center rounded-ds-full text-ds-callout font-semibold"
         >
           {t("wordGotIt")}
         </button>

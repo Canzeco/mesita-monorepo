@@ -91,7 +91,7 @@ export function LocationBox({
           removed the drawn purple grid, which was never a map. No
           coordinates, no map. */}
       {embedUrl ? (
-        <div className={cn("border-border relative h-36 overflow-hidden rounded-lg border", PLACE_MAP_WAIT_CLASS)}>
+        <div className={cn("border-border relative h-36 overflow-hidden rounded-ds-lg border", PLACE_MAP_WAIT_CLASS)}>
           <MapEmbed key={embedUrl} src={embedUrl} title={t("wordMapOf", { name: place.name })} />
           <OutboundLink
             url={mapsUrl}
@@ -157,7 +157,7 @@ function todayWeekdayLabel(tz: string): string {
  *  look design standardized with respect to the other boxes"), 14px, split by
  *  the list's hairlines; 32px rows in an outlined table until then. */
 export const HOURS_ROW_CLASS =
-  "flex min-w-0 items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0";
+  "flex min-w-0 items-center justify-between gap-3 py-2 text-ds-subhead first:pt-0 last:pb-0";
 
 /** "13:00–22:00" → "1 PM–10 PM": the rows read on the same 12-hour clock as
  *  the Now row. Only the display changes; the stored range stays 24-hour. */
@@ -235,7 +235,7 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
     <Box title={t("wordHours")}>
       {/* IN THE GREY PANEL (Pato, MESITA-3440: "hours must go inside a gray
           box too ... what we did with presentation"): the AboutBox panel. */}
-      <ul className="divide-border bg-muted divide-y rounded-lg px-4 py-3" data-hours-week>
+      <ul className="divide-border bg-muted divide-y rounded-ds-lg px-4 py-3" data-hours-week>
         {/* NOW IS THE FIRST ROW (Pato, MESITA-3436: "time must be on top of
             all days as an eighth row ... joined, same size, but with the text
             ... at the right, and in green"): the same row as the days, the
@@ -243,14 +243,14 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
             coloured chip above the list (MESITA-3368) left. */}
         {stateValue ? (
           <li className={HOURS_ROW_CLASS} data-hours-today>
-            <span className="text-muted-foreground flex shrink-0 items-center gap-1.5">
+            <span className="text-muted-foreground flex shrink-0 items-center gap-ds-sm">
               <Clock className="h-4 w-4 shrink-0" aria-hidden />
               {t("wordNow")}
             </span>
             <span
               className={cn(
                 "min-w-0 truncate text-right font-semibold",
-                live.open_now ? "text-emerald-600" : "text-red-600",
+                live.open_now ? "text-ds-positive" : "text-ds-danger",
               )}
             >
               {stateValue}

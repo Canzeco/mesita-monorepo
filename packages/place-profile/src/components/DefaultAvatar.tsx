@@ -13,17 +13,17 @@ import { usePlaceProfileT } from "../i18n";
 //
 // Deliberately inline SVG rather than a file in /public or a row in storage:
 // it's the no-photo state, so it must render before any network call and can
-// never 404. The greys are literal on purpose — this stands in for a
-// photograph, so it sits outside the theme tokens the way a photo would;
-// both are achromatic (the disc is the consumer's --border grey).
+// never 404. The greys are the design system's (MESITA-7506): the disc is
+// fill-strong, the figure paper, the ring border, each a `--ds-*` property
+// every host's globals.css carries, so nothing waits on the network.
 //
 // Drawn on a 100x100 viewBox: the disc, a head, and shoulders wide enough to
 // run past the disc's edge, clipped back to the circle so they meet it flush
 // instead of floating inside it.
 
-const FIELD = "#dbdbdb";
-const FIGURE = "#ffffff";
-const RING = "#c7c7c7";
+const FIELD = "var(--ds-fill-strong)";
+const FIGURE = "var(--ds-paper)";
+const RING = "var(--ds-border)";
 
 export function DefaultAvatar({ className }: { className?: string }) {
   const t = usePlaceProfileT();

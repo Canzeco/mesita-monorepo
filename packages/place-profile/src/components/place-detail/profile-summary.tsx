@@ -141,8 +141,8 @@ export function ProfileSummary({
           // YELLOW (Pato, 2026-11-27, MESITA-5095: "make it yellow"): the
           // cards' gold, a 1px black border and a black rosette, so the tag
           // matches Home and Search.
-          <ProfileFact data-profile-premier className="border-[#141414] bg-[#E9C46A] text-neutral-950">
-            <PremierRosette decorative className="h-4 w-4" fill="#141414" check="#fff" />
+          <ProfileFact data-profile-premier className="border-ds-premier-ink bg-ds-premier-gold text-ds-on-buy-credits">
+            <PremierRosette decorative className="h-4 w-4" fill="var(--ds-premier-ink)" check="var(--ds-paper)" />
             {PREMIER_TAG}
           </ProfileFact>
         ) : null}
@@ -153,12 +153,12 @@ export function ProfileSummary({
           </ProfileFact>
         )}
         {priceLabel && (
-          <ProfileFact icon={Banknote} iconClassName="text-green-600">
+          <ProfileFact icon={Banknote} iconClassName="text-ds-positive">
             {priceLabel}
           </ProfileFact>
         )}
         {rating != null && (
-          <ProfileFact icon={Star} iconClassName="fill-amber-400 text-amber-400" data-profile-rating>
+          <ProfileFact icon={Star} iconClassName="fill-ds-star text-ds-star" data-profile-rating>
             <span aria-hidden>{rating.toFixed(1)}</span>
             <span className="sr-only">{rating.toFixed(1)}{" "}{t("wordStarsOnGoogle")}</span>
           </ProfileFact>
@@ -167,7 +167,7 @@ export function ProfileSummary({
           <ProfileFact
             icon={Clock}
             strong={isOpen}
-            iconClassName={live.open_now === false ? "text-red-600" : isOpen ? "text-green-600" : undefined}
+            iconClassName={live.open_now === false ? "text-ds-danger" : isOpen ? "text-ds-positive" : undefined}
           >
             {stateValue}
           </ProfileFact>

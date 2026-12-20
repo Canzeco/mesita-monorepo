@@ -204,7 +204,7 @@ export function VouchersPane({
             // two legal lines (MESITA-5655), under the button, so nothing sits
             // below the bar and no void opens above it.
             fine={
-              <p className="text-muted-foreground flex flex-col pt-1 text-center text-xs" data-offers-footer>
+              <p className="text-muted-foreground flex flex-col pt-1 text-center text-ds-caption-1" data-offers-footer>
                 <span data-offers-owed-by>{creditsOwedBy(locale, place.name)}</span>
                 <span>{creditsHelp(locale).footer}</span>
                 <span data-offers-legal>

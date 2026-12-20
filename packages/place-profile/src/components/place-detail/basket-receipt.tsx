@@ -12,9 +12,9 @@ import { CARD, OFFERS_TITLE_CLASS, readyClock } from "./voucher-money";
 /** A row of the receipt: a label at the left, the value at the right. */
 function ReceiptRow({ label, value, green }: { label: string; value: ReactNode; green?: boolean }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 px-4 text-base">
+    <div className="flex min-h-11 items-center justify-between gap-3 px-4 text-ds-callout">
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn("text-right font-semibold tabular-nums", green ? "text-[#00A85A]" : "text-foreground")}>{value}</span>
+      <span className={cn("text-right font-semibold tabular-nums", green ? "text-ds-positive" : "text-foreground")}>{value}</span>
     </div>
   );
 }
@@ -34,9 +34,9 @@ export function BasketReceipt({ receipt, timeZone, onDone }: { receipt: Receipt;
     <div className="-mx-4 -mt-4 flex flex-1 shrink-0 flex-col gap-3 px-4 pt-4 pb-4" data-offer-receipt={receipt.outcome}>
       <section className={cn(CARD, "shrink-0 overflow-hidden")}>
         <div className="flex flex-col items-center gap-2 px-4 pt-5 pb-4 text-center">
-          <CircleCheck className={cn("h-10 w-10", paid ? "text-[#00A85A]" : "text-muted-foreground")} strokeWidth={2.25} aria-hidden />
+          <CircleCheck className={cn("h-10 w-10", paid ? "text-ds-positive" : "text-muted-foreground")} strokeWidth={2.25} aria-hidden />
           <h3 className={OFFERS_TITLE_CLASS}>{paid ? t("wordPaid") : t("receiptConfirmingTitle")}</h3>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ds-subhead">
             {paid
               ? `${t("receiptReady", { amount: receipt.pay })}${receipt.bonusCents > 0 ? ` ${bonusLandsWords(receipt.bonusCents, receipt.currency, receipt.readyAt, { locale, timeZone })}.` : ""}`
               : t("receiptConfirmingLine")}
@@ -56,7 +56,7 @@ export function BasketReceipt({ receipt, timeZone, onDone }: { receipt: Receipt;
           {paid ? <ReceiptRow label={t("receiptYouGet")} value={receipt.get} green /> : null}
         </div>
       </section>
-      <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-full text-base font-semibold" data-offer-done>
+      <button type="button" onClick={onDone} className="bg-foreground text-paper mt-auto flex h-12 w-full shrink-0 items-center justify-center rounded-ds-full text-ds-callout font-semibold" data-offer-done>
         {t("wordDone")}
       </button>
     </div>

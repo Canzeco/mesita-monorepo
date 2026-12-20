@@ -35,11 +35,11 @@ export function PlaceTopBar({
     // column's edge, where the photo under it starts. The stroke itself
     // begins ~8px inside its box; that is the optical call, no px-* step
     // lands the stroke at 16.
-    <header className="bg-card z-20 flex h-14 shrink-0 items-center gap-1 px-1.5">
+    <header className="bg-card z-20 flex h-14 shrink-0 items-center gap-1 px-ds-xs">
       <button
         type="button"
         aria-label={t("wordBack")}
-        className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
+        className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-full transition"
         {...(onBack ? { onClick: onBack } : inertButtonProps(false))}
       >
         <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
@@ -52,7 +52,7 @@ export function PlaceTopBar({
           type="button"
           aria-label={t("wordMoreOptions")}
           aria-haspopup="dialog"
-          className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition"
+          className="text-foreground hover:bg-muted flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-full transition"
           {...(onMore ? { onClick: onMore } : inertButtonProps(false))}
         >
           <MoreHorizontal className="h-6 w-6" strokeWidth={2.25} />

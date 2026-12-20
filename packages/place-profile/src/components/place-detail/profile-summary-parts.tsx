@@ -19,12 +19,12 @@ import { SizedImg } from "../SizedPhoto";
 
 /** ProfilePhoto's frame: 88px, a circle (Pato, MESITA-3432: "make the
  *  profile picture circular"; rounded-xl until then). */
-export const PROFILE_PHOTO_FRAME_CLASS = "h-[88px] w-[88px] shrink-0 rounded-full";
+export const PROFILE_PHOTO_FRAME_CLASS = "h-[88px] w-[88px] shrink-0 rounded-ds-full";
 /** A ProfileStat column. */
 export const PROFILE_STAT_CLASS =
   "flex min-w-0 flex-col items-center justify-center px-0.5 text-center";
 /** The slot over the number that holds the network's 24px mark. */
-export const PROFILE_STAT_MARK_CLASS = "mb-1.5 flex shrink-0";
+export const PROFILE_STAT_MARK_CLASS = "mb-ds-xs flex shrink-0";
 /** The number line: 24px for every column (MESITA-2623). */
 export const PROFILE_STAT_LINE_CLASS =
   "flex h-6 items-center justify-center leading-none";
@@ -126,8 +126,8 @@ export function ProfileStat({
           PROFILE_STAT_LINE_CLASS +
           " " +
           (mention
-            ? "text-muted-foreground text-base font-bold whitespace-nowrap"
-            : "text-foreground text-base font-bold whitespace-nowrap tabular-nums")
+            ? "text-muted-foreground text-ds-callout font-bold whitespace-nowrap"
+            : "text-foreground text-ds-callout font-bold whitespace-nowrap tabular-nums")
         }
       >
         {UnitIcon ? (
@@ -135,7 +135,7 @@ export function ProfileStat({
         ) : null}
         {value}
         {detail ? (
-          <span className="ml-1.5 inline-flex items-center gap-0.5">
+          <span className="ml-ds-xs inline-flex items-center gap-0.5">
             {detail}
             <Star className="h-4 w-4 fill-current" aria-hidden />
           </span>
@@ -179,7 +179,7 @@ export function ProfileFact({
       {...rest}
     >
       {emoji ? (
-        <span className="shrink-0 text-sm leading-none" aria-hidden>
+        <span className="shrink-0 text-ds-subhead leading-none" aria-hidden>
           {emoji}
         </span>
       ) : Icon ? (
