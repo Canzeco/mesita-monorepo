@@ -22,7 +22,9 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // two facts (pre-seed, Delaware C-Corp), "We're raising our seed round.", one
 // line, and a form, name, email, firm and notes, sent to
 // consumer-contact-send with `topic: "investor"`, which files one report,
-// category `investor`, on Admin › Reports (Investors). A phone stacks them.
+// category `investor`, on Admin › Reports (Investors). Under both, Our
+// thesis: Discovery and Pricing, the two core value propositions, dynamic
+// pricing being why Prepaid Discounts exist. A phone stacks them all.
 
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
@@ -37,6 +39,7 @@ const FIELD =
   "w-full rounded-xl border border-[#dcdcd8] bg-white px-4 text-base text-[#171717] outline-none placeholder:text-[#8a8a8a] focus-visible:border-[#ff5c97] focus-visible:ring-2 focus-visible:ring-[#ff5c97]/30";
 
 const R = "guest.apps.investors.raise";
+const T = "guest.apps.investors.thesis";
 
 export function InvestorsPage() {
   const t = useT();
@@ -56,18 +59,18 @@ export function InvestorsPage() {
           {EARNS.map(({ key, figure }, i) => (
             <li
               key={key}
-              className={`flex items-start gap-4 py-4 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
+              className={`flex flex-col gap-1.5 py-4 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
             >
-              <span className="w-[122px] shrink-0 text-[30px] leading-none font-extrabold tracking-[-0.04em] md:w-[190px] md:text-[44px] xl:w-[230px] xl:text-[54px]">
-                {figure}
-              </span>
-              <span className="flex min-w-0 flex-col gap-1 pt-0.5 md:pt-1">
-                <span className="text-[16px] leading-5 font-bold text-white md:text-[19px] md:leading-6">
+              <span className="flex items-baseline gap-3">
+                <span className="text-[30px] leading-none font-extrabold tracking-[-0.04em] md:text-[40px] xl:text-[48px]">
+                  {figure}
+                </span>
+                <span className="text-[16px] leading-5 font-bold text-[#ff9dc0] md:text-[19px]">
                   {t(`guest.apps.investors.${key}.name`)}
                 </span>
-                <span className="text-[14px] leading-[1.4] text-[#bfb3ba] md:text-[15.5px] xl:text-[16.5px]">
-                  {t(`guest.apps.investors.${key}.say`)}
-                </span>
+              </span>
+              <span className="text-[14px] leading-[1.45] text-[#bfb3ba] md:text-[15.5px] xl:text-[16.5px]">
+                {t(`guest.apps.investors.${key}.say`)}
               </span>
             </li>
           ))}
@@ -91,6 +94,27 @@ export function InvestorsPage() {
         <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[18px]">{t(`${R}.line`)}</p>
         <InvestorForm />
       </div>
+
+      {/* OUR THESIS (MESITA-7547, Pato: "Discovery and Pricing, the two core
+          value propositions, everything else is secondary"; "dynamic pricing
+          one of the core of why prepaid discount"), across both halves. */}
+      <section className="mx-5 mt-10 border-t border-[#e6e3e7] pt-8 md:col-span-2 md:mx-0 md:mt-4 md:pt-10" data-investors-thesis>
+        <p className="text-[13px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase md:text-sm">{t(`${T}.label`)}</p>
+        <p className="mt-3 max-w-[900px] text-[22px] leading-[1.25] font-bold tracking-[-0.02em] text-balance text-[#191116] md:text-[30px] lg:text-[34px]">
+          {t(`${T}.intro`)}
+        </p>
+        <div className="mt-7 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-16">
+          {(["discovery", "pricing"] as const).map((k, i) => (
+            <div key={k} className="flex flex-col gap-2">
+              <p className="flex items-baseline gap-3 text-[20px] font-bold tracking-[-0.02em] text-[#191116] md:text-[24px]">
+                <span className="text-[#ff5c97]">0{i + 1}</span>
+                {t(`${T}.${k}.name`)}
+              </p>
+              <p className="text-[15.5px] leading-[1.55] text-pretty text-[#3a3238] md:text-[17px]">{t(`${T}.${k}.say`)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

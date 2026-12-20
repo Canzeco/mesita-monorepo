@@ -295,6 +295,18 @@
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
           "sentLine": "We'll answer at {{email}}."
+        },
+        "thesis": {
+          "label": "Our thesis",
+          "intro": "Going out comes down to two decisions: where to go, and what it costs. Mesita is built to win both. Everything else is secondary.",
+          "discovery": {
+            "name": "Discovery",
+            "say": "The best place intelligence there is, built for deciding. Every restaurant, café and bar on one map, with what's good, what's busy and what's worth it right now, so choosing takes seconds, not an evening of scrolling."
+          },
+          "pricing": {
+            "name": "Pricing",
+            "say": "A table is perishable: an empty seat at 6 pm is gone forever, yet it costs the same as one at 9. Prepaid Discounts let a place price its own demand, a bigger bonus when it needs guests and a smaller one when it's full, with the cash in hand before the guest arrives. Dynamic pricing for going out."
+          }
         }
       }
     },

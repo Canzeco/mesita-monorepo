@@ -295,6 +295,18 @@
           "needName": "Escribe tu nombre.",
           "sent": "Gracias, lo recibimos.",
           "sentLine": "Te responderemos a {{email}}."
+        },
+        "thesis": {
+          "label": "Nuestra tesis",
+          "intro": "Salir se reduce a dos decisiones: a dónde ir y cuánto cuesta. Mesita está hecha para ganar las dos. Todo lo demás es secundario.",
+          "discovery": {
+            "name": "Discovery",
+            "say": "La mejor inteligencia sobre lugares que existe, hecha para decidir. Cada restaurante, café y bar en un mapa, con lo que es bueno, lo que está lleno y lo que vale la pena ahora, para que elegir tome segundos, no una noche entera de scroll."
+          },
+          "pricing": {
+            "name": "Pricing",
+            "say": "Una mesa es perecedera: un lugar vacío a las 6 pm se pierde para siempre, y aun así cuesta lo mismo que uno a las 9. Prepaid Discounts deja que un lugar ponga precio a su propia demanda, más bono cuando necesita comensales y menos cuando está lleno, con el dinero en mano antes de que llegue el comensal. Precios dinámicos para salir."
+          }
         }
       }
     },
