@@ -4,7 +4,7 @@
 //
 //   /                       sign in (Google)
 //   /auth/post-signin       routes a fresh session to its place or Places
-//   /places                 Switch place: the search (Claim, Add and claim) over the places you run
+//   /places                 Explore places: the search (Claim, Add and claim) over the places you run
 //   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
 //   /organizations          name a business (MESITA-7443)

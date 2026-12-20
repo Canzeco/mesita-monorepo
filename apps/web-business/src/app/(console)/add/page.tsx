@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { PLACES } from "@/lib/routes";
 
-// Add a place (MESITA-6273) is part of Switch place (MESITA-6720, Pato:
+// Add a place (MESITA-6273) is part of Explore places (MESITA-6720, Pato:
 // "add a place and select … must be the same page"): its search sits on
 // /places, over your places. Old links land there. A Checkout opened before
 // MESITA-6788 still returns here, so its row and cancel mark go along: without

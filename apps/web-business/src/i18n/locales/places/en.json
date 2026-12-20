@@ -15,6 +15,6 @@
   "join_expired": "{{name}} didn't answer your request to join.",
   "joinOwner": "The owner",
   "label": {
-    "switchPlace": "Switch place"
+    "explorePlaces": "Explore places"
   }
 }

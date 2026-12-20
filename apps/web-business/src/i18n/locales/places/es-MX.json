@@ -15,6 +15,6 @@
   "join_expired": "{{name}} no respondió tu solicitud para unirte.",
   "joinOwner": "El dueño",
   "label": {
-    "switchPlace": "Switch place"
+    "explorePlaces": "Explore places"
   }
 }

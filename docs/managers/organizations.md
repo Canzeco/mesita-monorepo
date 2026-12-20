@@ -67,7 +67,7 @@ There is none, and nothing here may assume one. When it comes, a key belongs to 
 
 ## In the console
 
-- **The menu**: the switcher's second line says the organization's name, and an Organization row in the switcher's list, after Add a place, opens its page (MESITA-7466). With two or more, Account lists them ([the menu](../business-app/overview.md)).
+- **The menu**: the second row of the place box names the organization and opens its page (MESITA-7498). With two or more, Account lists them ([the menu](../business-app/overview.md)).
 - **`/organizations/<id>`**: on your own, **Offered to you** (places someone wants to move to you, each with the day Accept opens, the day the offer ends, Accept and Decline); then in Pato's order (MESITA-7453) the Organization card (the name with Change, and Language), the places with Move, Remove, Open and Add a place, the requests to join and the Team card ([The Team card](the-team-card.md)). With no place left it stays, empty. Opening it moves the menu's place to one of its places.
 - **`/organizations`**: opens your own.
 

@@ -14,7 +14,7 @@
 // what Mesita does and when, and View opens it (/claim/<id> shows the
 // waiting panel); one that ended or was refused says why, with Claim again.
 // The card shows only when there is a place to work on. The search sits
-// above the board on the same page, Switch place (MESITA-6720).
+// above the board on the same page, Explore places (MESITA-6720).
 // Sentences come from the catalogs (places.*); buttons stay English.
 
 import Link from "next/link";
