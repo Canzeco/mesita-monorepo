@@ -11,13 +11,13 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | Address | Page | Who | What it is |
 |---|---|---|---|
 | `/` | Sign-in | everyone | Sign in with Google, no landing (MESITA-6857) |
-| `/places` | Explore places | signed in | The search to claim or add a place, your places, the one you are working on |
+| `/places` | Places | signed in | The search to claim or add a place, your places with Move and Remove, your requests |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
 | `/account` | Account | signed in | Your Google email, Sign out, Language, your organizations with Leave, Open Mesita |
-| `/organizations` | Organization | signed in | Name a business: its places and who reaches them |
-| `/organizations/<id>` | Organization | its team, staff | The name, the one team and the places ([Organizations](../managers/organizations.md)) |
+| `/organizations` | Organizations | signed in | Opens your own organization's page |
+| `/organizations/<id>` | Organizations | its team, staff | Places offered to you, every organization you are in, this one's name, requests and team ([Organizations](../managers/organizations.md)) |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
 | `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
 | `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |

@@ -82,7 +82,7 @@ const ARM_MS = 5000;
 const INVITE_ROLES: readonly InviteRole[] = ["editor", "viewer"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** The emails typed in the Add member field: split on commas, spaces and
+/** The emails typed in the invite field: split on commas, spaces and
  *  new lines, lower-cased, each once. */
 function splitEmails(raw: string): string[] {
   return [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
@@ -194,7 +194,7 @@ export function TeamCard({
     return true;
   }
 
-  /** Add member: one invite per email, one after another; the ones that
+  /** One invite per email, one after another; the ones that
    *  failed stay in the field with their reasons. */
   async function sendInvites() {
     const list = splitEmails(emails);

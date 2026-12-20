@@ -34,10 +34,10 @@ An owner offers one place to another person, who accepts ([Moving a place](joini
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General, for an editor or a viewer. Both ask first. `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on Places. On the phone it is a card on General, for an editor or a viewer. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
-- An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on the Organization page, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.
+- An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on Places, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.
 - An editor or a viewer leaves.
 
 The seat is revoked with `revoked_by` `self`. Audit action `place_leave`, labelled with the role the caller held. After leaving, the console forgets the place in its side menu. The person can claim the place again or be invited again. Mesita staff have no seat and no Leave card.

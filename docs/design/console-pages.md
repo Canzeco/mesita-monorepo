@@ -55,7 +55,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no menu) | `page.tsx` | page | Google sign-in for owners and their teams |
 | `/auth/post-signin` | — | `auth/post-signin` | redirect | Sends a fresh session to its one place, a deep link, or Places |
-| `/places` | Explore places (the menu's place capsule) | `(console)/places` | page | The place switcher: the selected place, yours, and every other place to find and claim |
+| `/places` | Places (the menu's place capsule) | `(console)/places` | page | Find, claim or add a place; the organization's places; your requests |
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
 | `/join/[id]` | — | `(console)/join/[id]` | page | The link in a team invite email: joins and goes to the place, or says which email the invite was for, or that it ended |
 | `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
@@ -76,8 +76,8 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/payments` | Commerce | `(console)/places/[id]/payments` | page | Stripe, the Commerce account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Commerce › Account · Payments, and Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#settings`; the page is gone (MESITA-7443) |
-| `/organizations` | Organizations (the menu's first capsule) | `(console)/organizations` | page | Choose an organization: every one you are in, a tick on the open one |
-| `/organizations/[id]` | Organization (a row of `/organizations`) | `(console)/organizations/[id]` | page | The business's name, its one team and its places |
+| `/organizations` | Organizations | `(console)/organizations` | page | Opens your own organization |
+| `/organizations/[id]` | Organizations (the menu's first capsule) | `(console)/organizations/[id]` | page | Offers, every organization you are in, this one's name, requests and team |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | — | `next.config.ts` | redirect | to `profile`; the page is gone (MESITA-7236) |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |

@@ -4,11 +4,11 @@
 //
 //   /                       sign in (Google)
 //   /auth/post-signin       routes a fresh session to its place or Places
-//   /places                 Explore places: the search (Claim, Add and claim) over the places you run
+//   /places                 Places: the search (Claim, Add and claim), the places you run, your requests
 //   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
-//   /organizations          name a business (MESITA-7443)
-//   /organizations/<id>     its name, team and places
+//   /organizations          opens your own (MESITA-7469)
+//   /organizations/<id>     offers, your organizations, its name, requests and team (MESITA-7533)
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
