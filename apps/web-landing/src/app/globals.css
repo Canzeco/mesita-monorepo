@@ -642,26 +642,28 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-panel: 12px;
-  --ink: #171717;
-  --paper: #ffffff;
-  --page: #f2f2f2;
-  --fill: #efefef;
-  --bone: #e5e5e5;
+  /* The design system's values (MESITA-7528, small details only: each was
+     already the system's value or a hair from it). */
+  --ink: var(--ds-ink);
+  --paper: var(--ds-paper);
+  --page: var(--ds-page);
+  --fill: var(--ds-fill);
+  --bone: var(--ds-fill-strong);
   --background: var(--page);
-  --foreground: #171717;
+  --foreground: var(--ds-ink);
   --card: var(--paper);
-  --card-foreground: #171717;
+  --card-foreground: var(--ds-ink);
   --popover: var(--paper);
-  --popover-foreground: #171717;
-  --primary: #171717;
+  --popover-foreground: var(--ds-ink);
+  --primary: var(--ds-ink);
   --primary-foreground: var(--paper);
   --secondary: #404040;
   --secondary-foreground: var(--paper);
   --muted: var(--fill);
-  --muted-foreground: #5d5d5d;
+  --muted-foreground: var(--ds-muted);
   --accent: var(--fill);
-  --accent-foreground: #171717;
-  --destructive: #e31418;
+  --accent-foreground: var(--ds-ink);
+  --destructive: var(--ds-danger);
   --destructive-foreground: var(--paper);
   /* Reserve is pink on the guest web only (MESITA-7444, Pato 2026-12-18:
      "for reserve use pink, but only on this guest app"); the brand's red
@@ -672,12 +674,12 @@
      the brand's green everywhere else. */
   --buy-credits: #ff5c97;
   --buy-credits-foreground: #191116;
-  --border: #dbdbdb;
+  --border: var(--ds-border);
   --input: var(--fill);
-  --ring: #171717;
-  --on-media: #ffffff;
+  --ring: var(--ds-ink);
+  --on-media: var(--ds-on-dark);
   --on-media-muted: rgba(255, 255, 255, 0.85);
-  --media-glass: rgba(0, 0, 0, 0.55);
+  --media-glass: var(--ds-scrim);
   --media-scrim: linear-gradient(
     to top,
     oklch(0 0 0 / 0.72) 0%,
@@ -688,21 +690,21 @@
      columns and blocks, and a control's border. Open green and Closed red
      are the board's too. */
   --soft: #f4f4f4;
-  --hairline: #e6e6e6;
-  --control-border: #d6d6d6;
-  --fact-open: #157f3c;
+  --hairline: var(--ds-separator);
+  --control-border: var(--ds-border);
+  --fact-open: var(--ds-positive);
   --fact-closed: #b42318;
   --fact-distance: #155dfc;
-  --fact-star: #fabc00;
-  --fact-price: #00813a;
-  --premier: #e9c46a;
-  --premier-foreground: #141414;
-  --premier-strong: #e9c46a;
+  --fact-star: var(--ds-star);
+  --fact-price: var(--ds-positive);
+  --premier: var(--ds-premier-gold);
+  --premier-foreground: var(--ds-premier-ink);
+  --premier-strong: var(--ds-premier-gold);
   --premier-deep: #ffc700;
   --premier-soft: #fbf3dc;
   --premier-soft-foreground: #5c4300;
-  --gradient-pink: #171717;
-  --gradient-brand: #171717;
+  --gradient-pink: var(--ds-ink);
+  --gradient-brand: var(--ds-ink);
   --shadow-rest:
     0 1px 2px oklch(0 0 0 / 0.05), 0 6px 16px -10px oklch(0 0 0 / 0.2);
   --shadow-elev: 0 25px 60px -15px oklch(0 0 0 / 0.14);
