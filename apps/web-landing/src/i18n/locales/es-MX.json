@@ -311,6 +311,13 @@
           "claim": "El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business"
         }
       },
+      "currency": {
+        "label": "Moneda",
+        "pesos": "Pesos",
+        "today": "aprox. hoy",
+        "dollars": "Dólares",
+        "foot": "El precio es {{price}}. Stripe te muestra el monto exacto en pesos; el recibo llega a tu correo."
+      },
       "code": {
         "open": "¿Tienes un código de referido?",
         "placeholder": "Escribe tu código",

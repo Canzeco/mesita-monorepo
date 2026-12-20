@@ -94,9 +94,12 @@ export function useReferralCode(
 export function CodeField({
   code,
   listCents,
+  saved,
 }: {
   code: ReferralCode;
   listCents: number | null;
+  /** The saving as the box shows its prices; absent: US dollars. */
+  saved?: string;
 }) {
   const t = useT();
 
@@ -121,7 +124,7 @@ export function CodeField({
             {listCents !== null
               ? t("guest.create.code.saved", {
                   percent: code.applied.percent,
-                  off: usdCents(listCents - code.charge(listCents)),
+                  off: saved ?? usdCents(listCents - code.charge(listCents)),
                 })
               : t("guest.create.code.percent", {
                   percent: code.applied.percent,

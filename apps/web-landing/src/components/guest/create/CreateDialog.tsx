@@ -9,7 +9,9 @@ import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
 import { usdCents } from "@/lib/platform-prices";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { inMexico, pesosAbout } from "@/lib/pesos";
+import { cn } from "@/lib/utils";
 import { PRIMARY_INK } from "../modal/parts";
 
 // THE PRE-CHECKOUT (MESITA-6759): the place, what adding it gives and costs,
@@ -40,6 +42,7 @@ export function CreateDialog({
   onOpenPlace: (href: string) => void;
 }) {
   const t = useT();
+  const language = useLocale().startsWith("es") ? "es" : "en";
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const code = useReferralCode(pricing ?? null, firstCode);
@@ -47,6 +50,19 @@ export function CreateDialog({
   const listCents = pricing?.priceCents ?? null;
   const charge = code.charge;
   const pricePending = pricing === undefined;
+
+  // PESOS OR DOLLARS (MESITA-7534, Pato: "Build A", then "price is always
+  // 20usd, whatever the conversion for pesos is"): the charge is always US$;
+  // Stripe's own page offers pesos to a payer in Mexico, at its rate. So only
+  // a visitor in Mexico gets the switch, opened in pesos, and the amount is
+  // said as about.
+  const rate = pricing?.pesosPerUsd ?? null;
+  const [mexico] = useState(inMexico);
+  const canSwitch = rate !== null && mexico;
+  const [wantsPesos, setWantsPesos] = useState(true);
+  const pesos = canSwitch && wantsPesos;
+  const show = (cents: number) => (pesos ? `MX$${pesosAbout(cents, rate)}` : usdCents(cents));
+  const saved = listCents !== null && pesos ? `≈ MX$${pesosAbout(listCents, rate) - pesosAbout(charge(listCents), rate)}` : undefined;
 
   const pay = async () => {
     // A code typed and not applied yet: apply it, so the total on the button
@@ -59,6 +75,7 @@ export function CreateDialog({
       name: place.mainText,
       returnUrl: `${window.location.origin}${window.location.pathname}`,
       code: code.applied?.code ?? null,
+      language,
     });
     if (answer.kind === "checkout") {
       window.location.assign(answer.url);
@@ -112,18 +129,44 @@ export function CreateDialog({
       <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
       {listCents !== null || pricePending ? (
         <div className="flex flex-col gap-4 md:gap-5" data-create-price>
-          <span className="flex flex-wrap items-baseline gap-x-2.5">
+          <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
             {listCents === null ? (
               <span className="animate-pulse rounded-[10px] bg-[#f0edf0] text-[34px] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[40px]" aria-hidden>
                 {usdCents(2000)}
               </span>
             ) : (
-              <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] md:text-[40px]">{usdCents(charge(listCents))}</span>
+              <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[40px]">{show(charge(listCents))}</span>
             )}
-            {listCents !== null && charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#6b6068]">{usdCents(listCents)}</s> : null}
-            <span className="text-sm text-[#6b6068] md:text-[15px]">{t("guest.create.choice.once")}</span>
+            {listCents !== null && charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#6b6068]">{show(listCents)}</s> : null}
           </span>
-          <ul className="flex flex-col gap-2.5 md:gap-3">
+          {canSwitch ? (
+            <div role="group" aria-label={t("guest.create.currency.label")} className="flex h-11 shrink-0 items-center rounded-full bg-[#f2f0f2] px-1" data-create-currency>
+              {([true, false] as const).map((mx) => (
+                <button
+                  key={String(mx)}
+                  type="button"
+                  aria-pressed={pesos === mx}
+                  onClick={() => setWantsPesos(mx)}
+                  className="group flex h-11 items-center outline-none"
+                >
+                  <span
+                    className={cn(
+                      "flex h-9 items-center rounded-full px-3 text-sm font-semibold transition-colors group-focus-visible:ring-2 group-focus-visible:ring-[#191116] md:px-3.5",
+                      pesos === mx ? "bg-[#191116] text-white" : "text-[#5c525a]",
+                    )}
+                  >
+                    {t(mx ? "guest.create.currency.pesos" : "guest.create.currency.dollars")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          </div>
+          <span className="text-sm text-balance text-[#6b6068]">{pesos ? `${t("guest.create.currency.today")} · ` : ""}{t("guest.create.choice.once")}</span>
+          </div>
+          <ul className="flex flex-col gap-2.5 text-balance md:gap-3">
             {["built", "facts", "map", "claim"].map((k) => (
               <li key={k} className="flex gap-2.5 text-sm leading-[1.35] text-[#3a3238] md:text-[15px]">
                 <Check className="mt-px size-[18px] shrink-0 text-[#ff5c97]" strokeWidth={2.6} aria-hidden />
@@ -134,7 +177,7 @@ export function CreateDialog({
         </div>
       ) : null}
 
-      {code.on ? <CodeField code={code} listCents={listCents} /> : null}
+      {code.on ? <CodeField code={code} listCents={listCents} saved={saved} /> : null}
 
       <div className="flex flex-col gap-3">
         {error ? (
@@ -150,9 +193,9 @@ export function CreateDialog({
           data-create-pay
         >
           {paying || pricePending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
-          {listCents !== null ? t("guest.addPlace.pay", { price: usdCents(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
+          {listCents !== null ? t("guest.addPlace.pay", { price: `${pesos ? "≈\u00a0" : ""}${show(charge(listCents))}` }) : t("guest.addPlace.payNoPrice")}
         </button>
-        <p className="text-center text-[12.5px] leading-[1.45] text-[#6b6068]">{t("guest.addPlace.stripe")}</p>
+        <p className="text-center text-[12.5px] text-balance leading-[1.45] text-[#6b6068]">{pesos && listCents !== null ? t("guest.create.currency.foot", { price: usdCents(charge(listCents)) }) : t("guest.addPlace.stripe")}</p>
       </div>
       </div>
     </div>
