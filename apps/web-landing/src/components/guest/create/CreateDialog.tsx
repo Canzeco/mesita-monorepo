@@ -54,12 +54,12 @@ export function CreateDialog({
   // PESOS OR DOLLARS (MESITA-7534, Pato: "Build A", then "price is always
   // 20usd, whatever the conversion for pesos is"): the charge is always US$;
   // Stripe's own page offers pesos to a payer in Mexico, at its rate. So only
-  // a visitor in Mexico gets the switch, opened in pesos, and the amount is
-  // said as about.
+  // a visitor in Mexico gets the switch, Dollars first and selected (Pato,
+  // MESITA-7541: "dollars first"), and the peso amount is said as about.
   const rate = pricing?.pesosPerUsd ?? null;
   const [mexico] = useState(inMexico);
   const canSwitch = rate !== null && mexico;
-  const [wantsPesos, setWantsPesos] = useState(true);
+  const [wantsPesos, setWantsPesos] = useState(false);
   const pesos = canSwitch && wantsPesos;
   const show = (cents: number) => (pesos ? `MX$${pesosAbout(cents, rate)}` : usdCents(cents));
   const saved = listCents !== null && pesos ? `≈ MX$${pesosAbout(listCents, rate) - pesosAbout(charge(listCents), rate)}` : undefined;
@@ -143,7 +143,7 @@ export function CreateDialog({
           </span>
           {canSwitch ? (
             <div role="group" aria-label={t("guest.create.currency.label")} className="flex h-11 shrink-0 items-center rounded-full bg-[#f2f0f2] px-1" data-create-currency>
-              {([true, false] as const).map((mx) => (
+              {([false, true] as const).map((mx) => (
                 <button
                   key={String(mx)}
                   type="button"

@@ -80,17 +80,19 @@ const CHECKOUT_ICON = "https://mesita.ai/guest/mesita-icon.png";
 const LOOK_WORDS = {
   en: {
     name: (n: string) => `Add ${n} to Mesita`,
-    page: "A full page on Mesita, built by AI in about 2 minutes: photos, hours, reviews and prices.",
+    page: "A full page on Mesita, visible to everyone: photos, hours, reviews and prices, built by AI in about 2 minutes.",
+    found: "Mesita users find it when they choose where to go. The owner can claim it and manage its profile, Premier and prepaid sales in Mesita Business.",
     once: "One payment, no subscription.",
     photo: (by: string) => `Photo: ${by}`,
-    submit: (n: string) => `${n} will be on Mesita in about 2 minutes. Your receipt goes to your email.`,
+    submit: (n: string) => `${n} will be on Mesita, visible to everyone, in about 2 minutes. Your receipt goes to your email.`,
   },
   es: {
     name: (n: string) => `Agrega ${n} a Mesita`,
-    page: "Una página completa en Mesita, armada por IA en unos 2 minutos: fotos, horario, reseñas y precios.",
+    page: "Una página completa en Mesita, visible para todos: fotos, horario, reseñas y precios, armada por IA en unos 2 minutos.",
+    found: "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir. El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business.",
     once: "Un solo pago, sin suscripción.",
     photo: (by: string) => `Foto: ${by}`,
-    submit: (n: string) => `${n} estará en Mesita en unos 2 minutos. Tu recibo llega a tu correo.`,
+    submit: (n: string) => `${n} estará en Mesita, visible para todos, en unos 2 minutos. Tu recibo llega a tu correo.`,
   },
 };
 
@@ -118,10 +120,13 @@ export function withCheckoutLook(params: Record<string, unknown>, row: PlaceCrea
   })) if (v) facts[k] = v.slice(0, 500);
   const metadata = { ...facts, ...(params.metadata as Record<string, string>) };
   const photo = look.photoUrl && look.photoUrl.startsWith("https://") && look.photoUrl.length <= 2048 ? look.photoUrl : null;
+  // What is bought and who sees it first: Stripe folds the line after two rows
+  // (Pato, MESITA-7541: "mention there that visible to everyone").
   const description = [
-    [look.category, look.address].filter(Boolean).join(" · "),
     words.page,
+    words.found,
     words.once,
+    [look.category, look.address].filter(Boolean).join(" · "),
     photo && look.photoAuthor ? words.photo(look.photoAuthor) : "",
   ].filter(Boolean).map((s) => /[.!?]$/.test(s) ? s : `${s}.`).join(" ").slice(0, 900);
   const [, ...rest] = params.line_items as Record<string, unknown>[];
