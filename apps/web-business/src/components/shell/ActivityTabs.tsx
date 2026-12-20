@@ -19,7 +19,7 @@ import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
 
-const PILLS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "payouts"];
+const PILLS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "past-bids", "gifts", "payouts"];
 
 export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: PlaceTab; locked: boolean }) {
   const t = useT();

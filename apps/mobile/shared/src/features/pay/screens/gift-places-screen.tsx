@@ -10,19 +10,20 @@ import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
 import { shownBalances, toWallet, walletQuery } from "@/features/wallet";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
 import type { PayPlace } from "../places";
 import { BuyTip } from "./buy-tip";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
+import { PlaceButton, placeButtonRow } from "./place-button";
 
 type Row = { place: PayPlace; does: "gift" | "wait" | "none" };
 
 /** GIFT CREDITS' PLACES (Pato, MESITA-7242, MESITA-7257), Buy Credits' list: a
  *  gift comes out of the credits the guest holds AT THAT PLACE, so the places
- *  they hold some at come first with Gift Credits, then every other place says
- *  No credits and has no button. The green tip opens the Buy Credits list.
+ *  they hold some at come first with Gift Credits, then every other place, its
+ *  button blocked (MESITA-7473). The green tip opens the Buy Credits list.
  *  While the wallet cannot send (`can_send`) the page says only what is
  *  coming. */
 export function GiftPlacesScreen({ onBack, onGift, onBuy }: {
@@ -140,17 +141,10 @@ function GiftCard({ row: { place, does }, onGift }: { row: Row; onGift: (placeId
   const name = place.name ?? "A Mesita place";
   return (
     <PlaceBox>
-      <Who place={place} name={name} note={does === "none" ? t("pay.pick.noCredits") : does === "wait" ? t("pay.gift.pending") : null} />
-      {does === "gift" ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("pay.row.sendGift", { place: name })}
-          onPress={() => onGift(place.place_id)}
-          style={({ pressed }) => [styles.gift, pressed && pressedStyle]}
-        >
-          <Text role="strong" tone="onInk">{t("pay.label.giftCredits")}</Text>
-        </Pressable>
-      ) : null}
+      <Who place={place} name={name} note={does === "wait" ? t("pay.gift.pending") : null} />
+      <View style={placeButtonRow}>
+        <PlaceButton look="gift" name={t("pay.label.giftCredits")} label={t("pay.row.sendGift", { place: name })} onPress={does === "gift" ? () => onGift(place.place_id) : undefined} />
+      </View>
     </PlaceBox>
   );
 }
@@ -158,6 +152,5 @@ function GiftCard({ row: { place, does }, onGift }: { row: Row; onGift: (placeId
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   note: { padding: space.lg },
-  gift: { minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.giftInk },
   again: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });

@@ -1,19 +1,19 @@
 # Activity
 
-Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Likes, Reservations and Card payments none), each with one line saying what it means, and one table. Views & Clicks, Likes, Reservations and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (clicks and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations and Card payments none), each with one line saying what it means, and one table. Engagement, Reservations and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (clicks and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
-The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are a row of pills under the header: **Customers · Views & Clicks · Likes · Reservations · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on (the past ones; live bids have their own menu row). The period picker ends the row. Below 768px the pills are one black select.
+The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are a row of pills under the header: **Customers · Engagement · Reservations · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on (the past ones; live bids have their own menu row). The period picker ends the row. Below 768px the pills are one black select.
 
 - **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `visits`, `vouchers`, `past-bids`, `gifts`, `payouts`, and `money` for Card payments), so a link, a filter (`?id=`, `?customer=`) and the browser's Back land on the right one. `/places/<id>/activity` opens Customers. The old addresses, one level up, redirect with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the pills are `components/shell/ActivityTabs.tsx`.
 - **Card payments** has no pill; links from Customers and Visits reach it, and below 768px the select names it while it is open.
-- **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every pill shows. Customers, Views & Clicks, Likes and Reservations work; the money pages wear a small padlock and open one **Activate Commerce first** panel with a button to Commerce ([Overview](overview.md#the-console-grows-with-the-place)).
+- **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every pill shows. Customers, Engagement and Reservations work; the money pages wear a small padlock and open one **Activate Commerce first** panel with a button to Commerce ([Overview](overview.md#the-console-grows-with-the-place)).
 - **The phone** is the same: one Activity row, and under the header a select of the sub-pages beside the period ([The business side](../mobile-app/business-side.md)).
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
-- **Views & Clicks** (Pato, 2026-12-19, MESITA-7470): **Views**, only a number, is the place's card on a guest's screen, opened or not; **Clicks** is the profile opened ([how each is counted](../social/the-two-events.md#views-the-card-was-on-the-screen)). The table is the clicks: the log of every open of the place, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a click, a reload included. A share is only a number on top, counting guests. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the guest web's per-browser visitor id (`anonymous_id`), with no face, handle or customer key; a reopen by the same id within 30 minutes is one click. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only where Social would show it (`place_shown_handle`: a Public adult's saved, shared handle). The owner sees that handle in full.
-- **Likes**: who liked the place, from the same log and by the same naming rule (MESITA-7262). Its count is the table's title; nothing of Views & Clicks repeats. An unlike removes that guest's likes.
+- **Engagement** (Pato, 2026-12-19, MESITA-7474: Views, Clicks and Likes on one page). Two pills under the numbers, **Clicks · Likes**, pick the table's list (`?list=likes`); one guest's clicks show neither. **Views**, only a number, is the place's card on a guest's screen, opened or not; **Clicks** is the profile opened ([how each is counted](../social/the-two-events.md#views-the-card-was-on-the-screen)). The table is the clicks: the log of every open of the place, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a click, a reload included. A share is only a number on top, counting guests. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the guest web's per-browser visitor id (`anonymous_id`), with no face, handle or customer key; a reopen by the same id within 30 minutes is one click. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only where Social would show it (`place_shown_handle`: a Public adult's saved, shared handle). The owner sees that handle in full.
+  - **Likes**: who liked the place, same log, same naming rule. An unlike removes that guest's likes. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line under the title says bookings from the place's phone or another system are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Visits**: bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own card terminal, and Mesita never knows which (MESITA-7272). A payment never mixes a Mesita card and money outside.
 - **Vouchers**: each voucher a guest bought, linked to the credit it added.
@@ -23,7 +23,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 
 ## Which account a row belongs to
 
-Nothing leaves Activity when a Commerce account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Commerce account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Commerce account; from the second, it gains a Commerce account column (`lib/row-account.ts`). Customers, Views & Clicks, Likes and Reservations belong to the place, so they name none.
+Nothing leaves Activity when a Commerce account ends or the Stripe account changes: each bill, voucher, gift, card payment, bid and payout names its own ([how](../credit-lines/commerce-accounts.md#every-row-of-activity-says-its-account)). The row modal ends with **Commerce account** (its number) and **Stripe account** (`acct_…`), and the Export has both columns. The list says nothing while the place has had one Commerce account; from the second, it gains a Commerce account column (`lib/row-account.ts`). Customers, Engagement and Reservations belong to the place, so they name none.
 
 ## The four numbers
 
@@ -32,7 +32,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 | Page | Numbers |
 |---|---|
 | Customers | Customers · Visits · Spent · You owe (the credit guests hold here, for food, products or services) |
-| Views & Clicks | Views · Clicks · Guests who clicked · Shares |
+| Engagement | Views · Clicks · Likes · Shares |
 | Visits | Visits · Bills · Paid in credit · Tips |
 | Vouchers | Vouchers sold · Guests paid ("You got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
 | Gifts | Gifts sent · Received · Waiting · Taken back |
@@ -47,7 +47,7 @@ A round select sits under the header (MESITA-6728): **Last 7 days · Last 30 day
 - **Every Activity sub-page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
   - Visits, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now.
-  - **Views & Clicks** and **Likes:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`) and the log follow it.
+  - **Engagement:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`) and the log follow it.
   - **Reservations:** by the day of the ask, not the booked day.
   - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
@@ -74,7 +74,7 @@ Export (top right of every Activity page, `components/place-manage/ExportButton.
 | Function | Serves |
 |---|---|
 | `business-place-customers-list` | Customers (`place_customers`) |
-| `business-place-views-get` | Views & Clicks' numbers: `impressions` is Views, `views` is Clicks |
+| `business-place-views-get` | Engagement's numbers: `impressions` is Views, `views` is Clicks |
 | `business-place-views-log-list` | Clicks' and Likes' logs (`place_views_log`) |
 | `business-place-reservations-list` | Reservations |
 | `business-place-monitor-list` | Visits, Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to |

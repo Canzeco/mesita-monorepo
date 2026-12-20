@@ -171,7 +171,6 @@
       "buyAt": "Buy credits at {{place}}",
       "payAt": "Pay bill at {{place}}",
       "loadFailed": "Couldn't load the places",
-      "noCredits": "No credits",
       "searchPlace": "Search a place",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",

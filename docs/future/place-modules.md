@@ -6,7 +6,7 @@
 
 Nowhere in Mesita Business now (Pato, 2026-12-17, MESITA-7236). Until then a page there, **All products** (`/places/<id>/all`), listed what a place could use and, under it, these ten with a grey Coming box. They were words only: no link, no form, no sign-up. It made owners ask for things that do not exist. The page and its sentences are in git at commit `bd2741a8e7`, in `apps/web-business/src/app/(console)/places/[id]/all/` and `apps/web-business/src/i18n/locales/all/`.
 
-A guest still sees one of them: the **Menu** tab of every place describes Smart Menu and ends in "Coming soon".
+A guest still sees one of them: the **Menu** tab of every place says "Smart Menu" and "Table orders and takeaway orders. Coming soon."
 
 ## The ten at a glance
 
@@ -27,7 +27,7 @@ A guest still sees one of them: the **Menu** tab of every place describes Smart 
 
 **What it is.** An interactive menu, built by AI from a photo, a file or a website, approved by the place and hosted on Mesita.
 
-**How it would work.** The guest opens it from a QR code or a link, with no account. They see photos and videos of the dishes, ask the AI about ingredients or calories, and order and pay, at the table, for takeaway or from anywhere.
+**How it would work.** The guest opens it from a QR code or a link, with no account. They see photos and videos of the dishes, ask the AI about ingredients or calories, and order and pay. Orders are only table orders and takeaway orders (Pato, 2026-12-19, MESITA-7475), never delivery.
 
 **What exists.** A place can have stored menus, and the phone's Menu tab lists them as files ([The place screen](../mobile-app/place-screen.md)). There are no dishes as data, no ordering, and no payment without the app.
 

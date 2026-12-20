@@ -18,7 +18,7 @@ export function PlaceBox({ children, label }: { children: ReactNode; label?: str
 
 /** WHO (the web's): the photo, the name on two lines, where it is, the credits
  *  at the right. $0 is plain muted type, never a box (MESITA-5249). `note` says
- *  why the place has no button. */
+ *  why the button is blocked when the credits do not. */
 export function Who({ place, name, note }: { place: PayPlace; name: string; note?: string | null }) {
   const t = useT();
   const cents = place.available_cents ?? 0;
