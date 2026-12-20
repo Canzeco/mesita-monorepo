@@ -18,11 +18,13 @@ const CODE_PAUSE_MS = 450;
 /** What each plan gives, as checklist rows. The paid
  *  levels (keyed pro and max, the catalog's names) name their perks only (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", string[]> = {
-  // Free still names everything a place gets (MESITA-6731), in three lines like
-  // Premier's (MESITA-7260, Pato: "write simpler cleaner for the plans").
-  free: [1, 2, 3].map((n) => `premier.feat.free.${n}`),
-  pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
-  max: [1, 2].map((n) => `premier.feat.max.${n}`),
+  // DESIGN A (MESITA-7468, Pato: "rewrite the perks of premier. keep it
+  // cleaner", "the perk … is just more visibility on the app", "that and the
+  // premier tag"): Premier has two perks and Free one. Each is a bold lead
+  // (`premier.feat.*`) over one sentence (`premier.featSay.*`).
+  free: [1].map((n) => `premier.feat.free.${n}`),
+  pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
+  max: [1].map((n) => `premier.feat.max.${n}`),
 };
 
 /** The plans, side by side where the page has room and stacked where it

@@ -31,10 +31,11 @@ const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "
 /** What each plan gives, as checklist rows. Pro and Max
  *  name their perks only (MESITA-6553). */
 const FEATURES: Record<"free" | "pro" | "max", string[]> = {
-  // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
-  free: [1, 2, 3].map((n) => `premier.feat.free.${n}`),
-  pro: [1, 2, 3].map((n) => `premier.feat.pro.${n}`),
-  max: [1, 2].map((n) => `premier.feat.max.${n}`),
+  // Design A, the web's (MESITA-7468): Premier has two perks, Free one, each a
+  // bold lead (`premier.feat.*`) over one sentence (`premier.featSay.*`).
+  free: [1].map((n) => `premier.feat.free.${n}`),
+  pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
+  max: [1].map((n) => `premier.feat.max.${n}`),
 };
 
 /** A plan's period and end, from the server's kind. */
@@ -267,9 +268,14 @@ function Tier({
         {features.map((key) => (
           <View key={key} style={styles.line}>
             <Icon name="check" size={16} strokeWidth={3} color={dark ? colors.premierGold : colors.statusGreenInk} />
-            <Text role="small" style={[styles.flex, { color: ink }]}>
-              {t(key)}
-            </Text>
+            <View style={styles.flex}>
+              <Text role="body" style={[styles.bold, { color: ink }]}>
+                {t(key)}
+              </Text>
+              <Text role="small" style={{ color: soft }}>
+                {t(key.replace("premier.feat.", "premier.featSay."))}
+              </Text>
+            </View>
           </View>
         ))}
       </View>
