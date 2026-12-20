@@ -1,7 +1,8 @@
 // Supabase Edge Function — business-organization-team-set
 //
 // MESITA-7443. The owner (or Mesita staff) changes the one team of an
-// organization; every change reaches every place it holds.
+// organization; every change reaches every place it holds. This is the only
+// door that changes a team: none changes one place's (MESITA-7536).
 //
 // Body: { organization_id: uuid, action, … }
 //   "role"    consumer_id, role: "editor" | "viewer". Also gives the person
@@ -11,6 +12,7 @@
 //   "cancel"  email. Every open invite to it.
 //   "accept"  request_id, role. Someone who asked to join, let into every place.
 //   "decline" request_id. They can ask again after 30 days.
+//   "leave"   the caller's own seat, off every place. For an editor or a viewer.
 // Response: { ok: true } · invite adds `emailed`: "sent" | "skipped" | "failed"
 //   400 bad_action | bad_role | bad_email | self | no_places (or a bad id, no
 //   code) · 403 owner_only · 404 not_found (no such organization or person, or

@@ -1,22 +1,21 @@
 "use client";
 
 // Leave, on each organization of Account an editor or a viewer is in
-// (MESITA-7453; on each place, MESITA-7443; a card on General before). The owner never leaves: staff hand the place over
-// first. The button asks first in the
-// kit's ConfirmDialog (danger); the same leavePlace call runs on confirm, a
-// refusal stays in the dialog, and success goes to the place list as before.
+// (MESITA-7453): every place of it at once (MESITA-7536). The owner never
+// leaves: they move or remove the places. The button asks first in the kit's
+// ConfirmDialog (danger); a refusal stays in the dialog.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { leavePlace } from "@/lib/api/team";
+import { changeOrganizationTeam } from "@/lib/api/organization";
 import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
-export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; name: string }) {
+export function LeaveOrganization({ organizationId, placeIds, name }: { organizationId: string; placeIds: readonly string[]; name: string }) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -26,20 +25,13 @@ export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; na
   async function leave() {
     setBusy(true);
     setError(null);
-    // Every place of the organization, one at a time (MESITA-7453); the first
-    // refusal stops it, and a second press takes up where it stopped.
-    for (const placeId of placeIds) {
-      const r = await attempt(leavePlace(placeId));
-      if (!r.ok && r.code !== "not_found") {
-        setBusy(false);
-        router.refresh();
-        return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
-      }
-      // The side menu stops naming the place you just left (MESITA-6029).
-      forgetShellPlace(placeId);
-    }
-    setAsking(false);
+    const r = await attempt(changeOrganizationTeam(organizationId, { action: "leave" }));
     setBusy(false);
+    // Not found: they are already out of it, in another tab or by the owner.
+    if (!r.ok && r.code !== "not_found") return setError(r.error);
+    // The side menu stops naming the places you just left (MESITA-6029).
+    for (const placeId of placeIds) forgetShellPlace(placeId);
+    setAsking(false);
     router.refresh();
   }
 

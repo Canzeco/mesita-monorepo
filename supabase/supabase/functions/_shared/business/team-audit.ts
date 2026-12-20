@@ -1,18 +1,13 @@
 // A place's team changes leave a record (MESITA-6156): who (actor id + role),
-// what (transfer, remove, role change, invite, resend, leave) and to whom. One row on the operator
+// what and to whom. One row on the operator
 // ledger; best effort, a ledger miss never fails the change.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-type TeamAction =
-  | "owner_transfer"
-  | "member_remove"
-  | "member_role"
-  | "invite_cancel"
-  | "editor_invite"
-  | "invite_resend"
-  | "place_leave";
+/** One place changes only its owner (MESITA-7536); the rest of a team is the
+ *  organization's, below. */
+type TeamAction = "owner_transfer";
 
 /** An organization's changes (MESITA-7443) on the same ledger: the row names
  *  no place, its detail names the organization. */
@@ -25,6 +20,7 @@ export async function recordOrganizationChange(
       | "organization_update"
       | "organization_role"
       | "organization_remove"
+      | "organization_leave"
       | "organization_invite"
       | "organization_invite_cancel"
       | "organization_join_accept"

@@ -119,7 +119,7 @@ update public.places set currency = 'USD' where id = pg_temp.place(1);
 select is(public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('a'), 'close', false, 'test') ->> 'code', 'closing', 'credit sold in another currency keeps it too');
 update public.places set currency = 'MXN' where id = pg_temp.place(1);
 select ok(internal.place_closing(pg_temp.place(1)) and pg_temp.seats('a') = '1:owner', 'it is still theirs while it closes');
-select is(public.place_member_leave(pg_temp.place(1), pg_temp.who('a')), 'take_out', 'the owner cannot walk away from it instead');
+select is(public.organization_member_set(pg_temp.org(), pg_temp.who('a'), null, 'self') ->> 'code', 'cannot_change_owner', 'the owner cannot walk away from it instead');
 select public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('a'), 'cancel', false, 'test');
 select ok(not internal.place_closing(pg_temp.place(1)), 'the owner can cancel');
 select is(public.organization_place_close(pg_temp.org('d'), pg_temp.place(2), pg_temp.who('d'), 'close', false, 'test') ->> 'code', 'removed', 'the new owner can take the moved place out');

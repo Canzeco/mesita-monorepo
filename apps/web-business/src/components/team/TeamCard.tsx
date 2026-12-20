@@ -4,9 +4,10 @@
 // MESITA-3157, Pato: "who runs this place is in settings… with a more
 // friendly UI. One place can only have one owner, and multiple editors").
 // One owner and its editors: an organization's team, the same at every place
-// (MESITA-7443), or, for Mesita staff on Admin, one place's (team-api.ts). Everyone on
-// the team sees it; the owner (and Mesita staff) invite editors by Google
-// email, remove them and cancel invites; staff make a member the owner. Staff
+// (MESITA-7443), or, for Mesita staff on Admin, one place's (team-api.ts),
+// read there and never changed (MESITA-7536). Everyone on the team sees it; the
+// owner (and Mesita staff) invite editors by Google email, remove them and
+// cancel invites on the organization; staff make a member the owner of a place. Staff
 // alone can revoke the owner (business-verification-decide), the door
 // Admin's owner list had. The server enforces every rule; this only draws.
 //
@@ -113,7 +114,6 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
             {m.me ? <span className="text-muted-foreground font-normal">{" "}{t("general.label.you")}</span> : null}
           </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
-          {m.partly ? <p className="text-muted-foreground">{t("organization.somePlaces", m.partly)}</p> : null}
           {m.live ? null : (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <StatusBox label={t("general.label.verificationEnded")} color="amber" />
@@ -143,6 +143,7 @@ export function TeamCard({
   canInvite?: boolean;
 }) {
   const api = useMemo(() => teamApi(placeId !== undefined ? { placeId } : { organizationId }), [placeId, organizationId]);
+  const { change, makeOwner } = api;
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -198,6 +199,7 @@ export function TeamCard({
    *  failed stay in the field with their reasons. */
   async function sendInvites() {
     const list = splitEmails(emails);
+    if (!change) return;
     const bad = list.filter((e) => !EMAIL.test(e));
     if (list.length === 0) return;
     if (bad.length > 0) {
@@ -211,7 +213,7 @@ export function TeamCard({
     const reasons: string[] = [];
     let skipped = 0;
     for (const email of list) {
-      const r = await attempt(api.invite(email, inviteRole));
+      const r = await attempt(change.invite(email, inviteRole));
       if (!r.ok) {
         failed.push(email);
         reasons.push(`${email}: ${errorText(r)}`);
@@ -248,8 +250,8 @@ export function TeamCard({
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
     confirm === key ? void run(key, fn) : setConfirm(key);
 
-  const { makeOwner } = api;
-  const manage = team?.role === "owner" || team?.role === "superadmin";
+  // A place has no `change`: its team is its organization's (MESITA-7536).
+  const manage = change !== undefined && (team?.role === "owner" || team?.role === "superadmin");
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
   const others = team?.members.filter((m) => m.role !== "owner") ?? [];
@@ -366,12 +368,12 @@ export function TeamCard({
               key={m.id}
               m={m}
               role={
-                manage ? (
+                manage && change ? (
                   <select
                     aria-label={t("general.label.sRole", { name })}
                     value={m.role}
                     disabled={busy !== null}
-                    onChange={(e) => void run(`role:${m.id}`, () => api.setRole(m.id, e.target.value as InviteRole))}
+                    onChange={(e) => void run(`role:${m.id}`, () => change.setRole(m.id, e.target.value as InviteRole))}
                     className={ROLE_SELECT}
                   >
                     {INVITE_ROLES.map((r) => (
@@ -385,29 +387,22 @@ export function TeamCard({
                 )
               }
             >
-              {manage ? (
-                <>
-                  {m.partly ? (
-                    <button type="button" disabled={busy !== null} onClick={() => void run(`all:${m.id}`, () => api.setRole(m.id, m.role as InviteRole))} className={QUIET}>
-                      {t("organization.label.giveEveryPlace")}
-                    </button>
-                  ) : null}
-                  {staff && makeOwner ? (
-                    <button type="button" disabled={busy !== null || !m.live} onClick={() => setHeir(m)} className={QUIET}>
-                      {t("general.label.makeOwner")}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    aria-label={t("general.label.remove", { name })}
-                    disabled={busy !== null}
-                    onClick={() => twoTap(`rm:${m.id}`, () => api.remove(m.id))}
-                    onBlur={disarm(`rm:${m.id}`)}
-                    className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
-                  >
-                    {confirm === `rm:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.remove2")}
-                  </button>
-                </>
+              {staff && makeOwner ? (
+                <button type="button" disabled={busy !== null || !m.live} onClick={() => setHeir(m)} className={QUIET}>
+                  {t("general.label.makeOwner")}
+                </button>
+              ) : null}
+              {manage && change ? (
+                <button
+                  type="button"
+                  aria-label={t("general.label.remove", { name })}
+                  disabled={busy !== null}
+                  onClick={() => twoTap(`rm:${m.id}`, () => change.remove(m.id))}
+                  onBlur={disarm(`rm:${m.id}`)}
+                  className={cn(QUIET, confirm === `rm:${m.id}` && ARMED_DANGER)}
+                >
+                  {confirm === `rm:${m.id}` ? t("general.label.tapToConfirm") : t("general.label.remove2")}
+                </button>
               ) : null}
             </Person>
           );
@@ -424,14 +419,14 @@ export function TeamCard({
             <div className={ACTIONS}>
               <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>
               <StatusBox label={t("general.label.invited")} color="amber" />
-              {manage ? (
+              {manage && change ? (
                 <>
                   <button
                     type="button"
                     aria-label={t("general.label.sendTheInviteToAgain", { email: i.email })}
                     disabled={busy !== null}
                     onClick={async () => {
-                      if (await run(`resend:${i.id}`, () => api.invite(i.email, i.role, true))) {
+                      if (await run(`resend:${i.id}`, () => change.invite(i.email, i.role, true))) {
                         setNotice(t("general.teamResent", { email: i.email }));
                       }
                     }}
@@ -443,7 +438,7 @@ export function TeamCard({
                     type="button"
                     aria-label={t("general.label.cancelTheInviteFor", { email: i.email })}
                     disabled={busy !== null}
-                    onClick={() => twoTap(`inv:${i.id}`, () => api.cancelInvite(i.id))}
+                    onClick={() => twoTap(`inv:${i.id}`, () => change.cancelInvite(i.id))}
                     onBlur={disarm(`inv:${i.id}`)}
                     className={cn(QUIET, confirm === `inv:${i.id}` && ARMED_DANGER)}
                   >

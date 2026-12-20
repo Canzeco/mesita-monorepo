@@ -6,7 +6,7 @@ import { Card } from "@/components/shell/Page";
 import { ArrowsLeftRightIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
-import { LeavePlace } from "@/components/team/LeavePlace";
+import { LeaveOrganization } from "@/components/team/LeaveOrganization";
 import type { MyOrganization, MyPlace } from "@/lib/api/identity";
 import { initialsOf } from "@/lib/initials";
 import { CONSUMER_URL, organizationHref, placeHomeHref } from "@/lib/routes";
@@ -95,11 +95,11 @@ export function AccountOrganizations({ places, organizations }: { places: MyPlac
   const rows = [
     ...organizations.map((o) => {
       const held = mine.filter((p) => p.organization_id === o.id);
-      return { id: o.id, name: o.name, href: organizationHref(o.id), held, role: o.owner ? ("owner" as SeatRole) : best(held) };
+      return { id: o.id, organizationId: o.id, name: o.name, href: organizationHref(o.id), held, role: o.owner ? ("owner" as SeatRole) : best(held) };
     }),
     ...mine
       .filter((p) => !organizations.some((o) => o.id === p.organization_id))
-      .map((p) => ({ id: p.place_id, name: p.name ?? t("places.unnamed"), href: placeHomeHref(p.place_id, bids), held: [p], role: best([p]) })),
+      .map((p) => ({ id: p.place_id, organizationId: null, name: p.name ?? t("places.unnamed"), href: placeHomeHref(p.place_id, bids), held: [p], role: best([p]) })),
     // Owner first, then editor, then viewer (MESITA-6944).
   ].sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
   return (
@@ -122,9 +122,9 @@ export function AccountOrganizations({ places, organizations }: { places: MyPlac
                     {r.role === "owner" ? t("tabs.label.yours") : (roleLabel(r.role) ?? ROLE_LABEL.viewer)} · {t("account.places", { count: r.held.length })}
                   </span>
                 </span>
-                {r.role !== "owner" && r.held.length > 0 ? (
+                {r.role !== "owner" && r.organizationId !== null && r.held.length > 0 ? (
                   <span className="relative z-10">
-                    <LeavePlace placeIds={r.held.map((p) => p.place_id)} name={r.name} />
+                    <LeaveOrganization organizationId={r.organizationId} placeIds={r.held.map((p) => p.place_id)} name={r.name} />
                   </span>
                 ) : null}
                 <CaretRightIcon size={18} weight="bold" aria-hidden className="text-muted-foreground shrink-0" />

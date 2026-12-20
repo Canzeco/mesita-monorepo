@@ -61,6 +61,28 @@ async function answerJoin({ admin, user }: { admin: SupabaseClient; user: Authed
   }
 }
 
+/** An editor or a viewer takes their own seat off every place at once
+ *  (MESITA-7536). Anyone on the team may; the owner never leaves. */
+async function leaveOrganization({ admin, user }: { admin: SupabaseClient; user: AuthedUser }, id: string): Promise<Response> {
+  const { data, error } = await admin.rpc("organization_member_set", {
+    p_organization_id: id, p_consumer_id: user.id, p_role: null, p_by: "self",
+  });
+  if (error) return failWithRequestId(FN, "Couldn't leave. Try again.", error, { step: "leave" });
+  const outcome = readOutcome(data);
+  if (!outcome.ok) {
+    if (outcome.code === "cannot_change_owner") {
+      return json({ ok: false, code: outcome.code, error: "The owner can't leave. Move or remove the places instead." }, 409);
+    }
+    return outcome.code === "not_found"
+      ? json({ ok: false, code: "not_found", error: "Organization not found" }, 404)
+      : json({ ok: false, code: outcome.code, error: REFUSED.changed.error }, 409);
+  }
+  await recordOrganizationChange(admin, {
+    source: FN, action: "organization_leave", actorId: user.id, organizationId: id, target: { consumer_id: user.id },
+  });
+  return json({ ok: true });
+}
+
 export async function changeOrganizationTeam(
   { admin, user }: { admin: SupabaseClient; user: AuthedUser },
   body: Record<string, unknown>,
@@ -69,6 +91,7 @@ export async function changeOrganizationTeam(
   if (!isUuid(id)) return json({ ok: false, error: "organization_id must be a uuid" }, 400);
   const onPerson = action === "role" || action === "remove";
   if (action === "accept" || action === "decline") return await answerJoin({ admin, user }, body);
+  if (action === "leave") return await leaveOrganization({ admin, user }, id);
   if (!onPerson && action !== "invite" && action !== "cancel") return json({ ok: false, code: "bad_action", error: "Unknown action" }, 400);
   if (onPerson && !isUuid(consumerId)) return json({ ok: false, error: "consumer_id must be a uuid" }, 400);
   if ((action === "role" || action === "invite") && role !== "editor" && role !== "viewer") {
