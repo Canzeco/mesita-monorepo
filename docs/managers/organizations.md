@@ -45,9 +45,25 @@ Asking to join, moving a place to another person, and taking a place out are [Jo
 - `business-identity-get` adds `organizations` (`{ id, name, owner, offered }`; `offered` on your own while someone offers you a place) and each place's `organization_id` and `join`.
 - `admin-organizations-list`: every organization, for Admin.
 
-The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` (the rename, the table's one writer in TypeScript), `organization-team.ts` and `organization-place-move.ts`. Each write leaves an `admin_operator_events` row.
+[What each door answers](organization-doors.md) lists every refusal, the numbers and the weekly check. The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` (the rename, the table's one writer in TypeScript), `organization-team.ts` and `organization-place-move.ts`. Each write leaves an `admin_operator_events` row.
 
 An invite is one `place_invites` row per place and one email. Accepting is unchanged ([Invites](invites.md)): each row becomes a seat at sign-in.
+
+## What Pato decided (2026-12-19)
+
+1. An owner cannot move a place while guests hold credit there: they remove it, or Mesita staff transfer it.
+2. A staff transfer ends the old owner's and the old team's seats, like a move.
+3. Joining gives a seat at every place of the organization, and Accept says how many.
+4. The Organization page stays for an owner with one place.
+5. An offer can be accepted only 24 hours after it was made.
+
+## Developer API (on hold)
+
+There is none, and nothing here may assume one. When it comes, a key belongs to an organization and these hold:
+
+- The places it reaches are read from `organization_places` on every request, never stored on the key or cached, so a place that moves or is removed is out of the old key's reach at once.
+- Every write by a key is audited with the place id and the key.
+- Errors follow RFC 9457 (`application/problem+json`), with the codes of [the doors](organization-doors.md).
 
 ## In the console
 
