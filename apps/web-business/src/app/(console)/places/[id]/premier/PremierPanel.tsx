@@ -16,34 +16,18 @@
 // multiplier (MESITA-6389).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
-// owner manages the plan here: the plan running now and its end date, then
-// the Premier card carries the read's offer (Buy, Upgrade for the difference
-// with the same end date, Renew), each with the server's
-// amount in its currency (moneyLabel) and its period. A button goes to Stripe Checkout
-// through business-premier-start; on return (`?refill=`) the page polls the
-// read until the purchase settles. An editor reads the plan and the counts
-// and no button. Off, the page reads as before: read-only, guests upgrade the
-// place from the Mesita app.
-//
-// With genesis_partners on too (MESITA-5763; the read's `partner_codes`) an
-// optional Partner code field sits under the plans. The code is upper-cased
-// as typed and checked after a pause (business-partner-code-check, for this
-// place): a valid one shows a tick and the discount, and every plan shows
-// the server's price with a code (`with_code_cents`) beside the struck list
-// price; a wrong one says why. While a typed code is unchecked or wrong no
-// button leads to Stripe. The start sends the code and the server checks it
-// again.
-//
-// The place keeps its code (MESITA-6554, Pato 2026-12-09: "not being required
-// to input code every time"): the first code that checks valid here is saved
-// for the place (business-partner-code-check with save), and from then on the
-// field gives way to a strip in the same card: the code, a green "20% off"
-// box, Change and Remove. Premier says "20% off with your saved code" and
-// show the code's price; every Buy, Upgrade and Renew sends it, and the start
-// checks it again (the server also applies it by itself when the owner sends
-// none). A saved code that stopped working says why in the strip and keeps
-// the buttons off until it is changed or removed. Change opens the field
-// (Cancel goes back); Remove stops future discounts only.
+// owner buys Premier here as a yearly subscription on Mesita's own Stripe
+// account (MESITA-7478, Pato 2026-12-19: bought in the guest app it is a
+// one-time year, bought here it renews). The Premier card shows the server's
+// price per year and one button (SubscriptionAction): Subscribe goes to
+// Stripe Checkout through business-premier-start, and on return (`?refill=`)
+// the page polls the read until it settles. A place with paid days left is
+// first charged the day they end, and the card says the date. Subscribed, the
+// card says when it renews and the owner whose card pays may turn renewal
+// off (Premier stays until the paid days end, nothing refunded) or back on
+// (business-premier-renewal); a failed renewal shows Pay now, Stripe's own
+// page. An editor, or an owner who does not pay it, reads the plan and no
+// button. No referral code here: a code is the one-time year's.
 //
 // Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") prices
 // the same Premier card, which says guests buy it in the Mesita app. No
