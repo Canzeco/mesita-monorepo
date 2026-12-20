@@ -5,6 +5,7 @@
 // across every card; on a phone the label sits above the value and the action
 // under it.
 
+import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,24 @@ export const ROW_ACTION_CLASS = cn(
 /** A row's padding, shared with rows that draw their own content (people). */
 export const ROW_PAD = "px-4 py-4 sm:px-6";
 
-/** The card and its title; `children` draw their own rows or table. */
+/** A row's buttons on the Organizations and Places pages (MESITA-7533): the
+ *  quiet pill, the one main action, and a word with no box. They sit above the
+ *  link that covers the row. */
+const ROW_PILL_BASE = cn(
+  "relative z-10 inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
+  FOCUS_RING_CLASS,
+);
+export const ROW_PILL = cn(ROW_PILL_BASE, "border-border bg-card hover:bg-muted");
+export const ROW_PILL_MAIN = cn(ROW_PILL_BASE, "border-transparent bg-action-business text-action-business-foreground hover:bg-action-business/90");
+export const ROW_WORD = cn(
+  "text-muted-foreground hover:text-foreground relative z-10 inline-flex h-9 shrink-0 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
+  FOCUS_RING_CLASS,
+);
+/** One thing per row on those pages: 64px, its 40px face on the left. */
+export const ROW_LINE = "relative flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6";
+
+/** The card and its title; `children` draw their own rows or table. `outside`
+ *  (MESITA-7533): the title is a small grey line over the card, as Account's. */
 export function PlainCard({
   id,
   title,
@@ -28,6 +46,8 @@ export function PlainCard({
   right,
   children,
   className,
+  outside = false,
+  lead,
 }: {
   id?: string;
   title: React.ReactNode;
@@ -35,7 +55,23 @@ export function PlainCard({
   right?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  outside?: boolean;
+  /** Between the title and the rows: a form that adds one. */
+  lead?: React.ReactNode;
 }) {
+  if (outside) {
+    return (
+      <section id={id} className="scroll-mt-24">
+        <div className="mx-1 mb-2.5 flex items-baseline justify-between gap-3">
+          <h2 className="text-muted-foreground min-w-0 font-sans text-sm font-semibold break-words">{title}</h2>
+          {right}
+        </div>
+        {sub ? <p className="text-muted-foreground mx-1 -mt-1 mb-2.5 text-sm">{sub}</p> : null}
+        {lead ? <div className="mb-3">{lead}</div> : null}
+        <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>{children}</Card>
+      </section>
+    );
+  }
   return (
     <div id={id} className="scroll-mt-4">
       <Card className={cn("flex flex-col overflow-hidden p-0 sm:p-0", className)}>
@@ -46,6 +82,7 @@ export function PlainCard({
           </div>
           {right}
         </div>
+        {lead ? <div className="px-4 pb-4 sm:px-6">{lead}</div> : null}
         {children}
       </Card>
     </div>
@@ -55,7 +92,7 @@ export function PlainCard({
 export function SettingsCard({ children, ...card }: Parameters<typeof PlainCard>[0]) {
   return (
     <PlainCard {...card}>
-      <ul className="@container divide-hairline border-hairline divide-y border-t">{children}</ul>
+      <ul className={cn("@container divide-hairline border-hairline divide-y", !card.outside && "border-t")}>{children}</ul>
     </PlainCard>
   );
 }
@@ -91,4 +128,21 @@ export function SettingsRow({
 /** A value Mesita reads from elsewhere and the owner can't edit: whose it is. */
 export function FromNote({ whose = "Google" }: { whose?: "Google" | "Mesita" | "Foursquare" }) {
   return <span className="text-muted-foreground text-[0.8125rem]">{word("profile.label.from")}{" "}{whose}</span>;
+}
+
+/** How many rows, at the end of a title that sits outside its card. */
+export function RowCount({ n }: { n: number }) {
+  return <span className="text-muted-foreground shrink-0 text-sm tabular-nums">{n}</span>;
+}
+
+/** A place's 40px photo on a row, or a shop when it has none. */
+export function PlaceFace({ photo }: { photo: string | null }) {
+  return photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" className="size-10 shrink-0 rounded-[0.625rem] object-cover" />
+  ) : (
+    <span className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-[0.625rem]" aria-hidden>
+      <StorefrontIcon size={20} />
+    </span>
+  );
 }

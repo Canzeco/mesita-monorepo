@@ -96,14 +96,9 @@ function confirm(id: string) {
   for (const fn of listeners) fn();
 }
 
-/** Makes this the place the side menu works on (MESITA-3152). */
-export function selectShellPlace(place: NamedPlace) {
-  set(place);
-}
-
 /** Moves the menu's place into this list when it is not in it: the places of
  *  the organization whose page is open (MESITA-7443). */
-export function keepShellPlaceIn(places: readonly NamedPlace[]) {
+function keepShellPlaceIn(places: readonly NamedPlace[]) {
   if (places.length > 0 && !places.some((p) => p.id === current?.id)) set(places[0]);
 }
 
@@ -280,5 +275,12 @@ export function ForgetShellPlace() {
   useEffect(() => {
     if (id) forgetShellPlace(id);
   }, [id]);
+  return null;
+}
+
+/** Rendered by an organization's page: the menu's place becomes one of its
+ *  places, so the two capsules never disagree (MESITA-7443). */
+export function ShellPlaceIn({ places }: { places: NamedPlace[] }) {
+  useEffect(() => keepShellPlaceIn(places), [places]);
   return null;
 }

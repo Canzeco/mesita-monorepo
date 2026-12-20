@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PlainCard, ROW_ACTION_CLASS, ROW_PAD } from "@/components/place-manage/SettingsRows";
+import { PlaceFace, PlainCard, ROW_LINE, ROW_PILL, ROW_PILL_MAIN, RowCount } from "@/components/place-manage/SettingsRows";
 import { useBrowserTimezone } from "@/components/organization/OrganizationPlacesCard";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -10,7 +10,6 @@ import { moveOrganizationPlace, type PlaceOffer } from "@/lib/api/organization";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { commerceHref } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 
 type Held = { owed_cents: number; currency: string | null };
 
@@ -67,18 +66,13 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
   const waits = (o: PlaceOffer) => (o.opens_at ? new Date(o.opens_at).getTime() > openedAt : false);
   const credit = asking ? held(asking.offer) : null;
   return (
-    <PlainCard title={t("organization.label.offeredToYou")}>
-      <ul className="divide-hairline border-hairline divide-y border-t">
+    <PlainCard outside title={t("organization.label.offeredToYou")} right={<RowCount n={offers.length} />}>
+      <ul className="divide-hairline divide-y">
         {offers.map((o) => (
-          <li key={o.place_id} className={cn("flex flex-col gap-3 text-sm sm:flex-row sm:items-center", ROW_PAD)}>
-            {o.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={o.photo} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
-            ) : (
-              <span className="bg-muted size-8 shrink-0 rounded-lg" aria-hidden />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold break-words">{name(o)}</p>
+          <li key={o.place_id} className={ROW_LINE}>
+            <PlaceFace photo={o.photo} />
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <p className="text-[0.9375rem] font-semibold break-words">{name(o)}</p>
               <p className="text-muted-foreground break-words">{t("organization.offerFrom", { from: o.from ?? t("general.label.unnamed") })}</p>
               {o.opens_at && o.ends_at ? (
                 <p className="text-muted-foreground">
@@ -88,11 +82,11 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              {(["accept", "decline"] as const).filter((action) => action === "decline" || !waits(o)).map((action) => (
+              {(["decline", "accept"] as const).filter((action) => action === "decline" || !waits(o)).map((action) => (
                 <button
                   key={action}
                   type="button"
-                  className={ROW_ACTION_CLASS}
+                  className={action === "accept" ? ROW_PILL_MAIN : ROW_PILL}
                   onClick={() => {
                     setError(null);
                     setFresh(null);

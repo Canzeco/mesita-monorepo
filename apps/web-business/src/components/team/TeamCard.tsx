@@ -31,22 +31,25 @@
 // card's grey line says who you are here ("You are the owner", "You are an
 // editor", "Mesita staff"), and your own row reads "<name> · You" beside its
 // role box.
+//
+// MESITA-7533 (Pato, 2026-12-20): inviting is one open line over the people,
+// and on the Organizations page the title sits outside the card.
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
-import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
-import { Button } from "@/components/ui/config";
+import { ROW_LINE, ROW_PAD, ROW_PILL_MAIN, ROW_WORD, RowCount, SettingsCard } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
 import { teamApi } from "./team-api";
 import { decideVerification } from "@/lib/api/verifications";
 import { day } from "@/lib/format";
+import { initialsOf } from "@/lib/initials";
 import { attempt } from "@/lib/attempt";
 import { ROLE_LABEL } from "@/lib/roles";
-import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 const ERROR_CODES = new Set([
@@ -65,17 +68,13 @@ const ERROR_CODES = new Set([
   "not_member",
 ]);
 
-// Dense rows (MESITA-7453).
-const ROW = "flex flex-col gap-3 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:px-6";
-const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-13 sm:pl-0";
-const QUIET = cn(
-  "border-border hover:bg-muted inline-flex h-8 shrink-0 items-center justify-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors disabled:opacity-50",
-  FOCUS_RING_CLASS,
-);
+const ROW = ROW_LINE;
+const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-14 sm:pl-0";
+const QUIET = ROW_WORD;
 /** The role dropdown on a member's row: the same height as the row's buttons. */
-const ROLE_SELECT = cn(INPUT_BASE, "h-8 w-28 cursor-pointer rounded-lg px-2 text-[0.8125rem] font-medium disabled:opacity-50");
+const ROLE_SELECT = cn(INPUT_BASE, "h-9 w-28 cursor-pointer rounded-lg px-2 text-sm font-medium disabled:opacity-50");
 /** An armed two-tap button: the second tap takes access away. */
-const ARMED_DANGER = "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive hover:opacity-90";
+const ARMED_DANGER = "bg-destructive text-destructive-foreground hover:text-destructive-foreground px-3 hover:opacity-90";
 
 /** How long an armed two-tap button waits for its second tap. */
 const ARM_MS = 5000;
@@ -89,17 +88,14 @@ function splitEmails(raw: string): string[] {
   return [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
 }
 
-/** A person's initial in a grey disc, the place every row's face sits. */
-function Initial({ text, dashed = false }: { text: string; dashed?: boolean }) {
+/** A person by their initials (MESITA-7453), dashed until they join. */
+function Initial({ name, email, dashed = false }: { name: string | null; email: string | null; dashed?: boolean }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase",
-        dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted text-muted-foreground",
-      )}
+      className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold", dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted")}
     >
-      {text.trim().charAt(0) || "?"}
+      {initialsOf(name, email)}
     </span>
   );
 }
@@ -109,10 +105,10 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
   const label = m.name ?? m.email ?? t("general.label.unnamed");
   return (
     <li className={ROW}>
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Initial text={label} />
+      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4">
+        <Initial name={m.name} email={m.email} />
         <div className="min-w-0 flex-1">
-          <p className="font-medium break-words">
+          <p className="text-[0.9375rem] font-semibold break-words">
             {label}
             {m.me ? <span className="text-muted-foreground font-normal">{" "}{t("general.label.you")}</span> : null}
           </p>
@@ -136,9 +132,12 @@ function Person({ m, role, children }: { m: TeamMember; role: React.ReactNode; c
 export function TeamCard({
   placeId,
   organizationId,
+  organizationName,
   revokeOwner = false,
   canInvite = true,
 }: (({ placeId: string; organizationId?: undefined }) | ({ organizationId: string; placeId?: undefined })) & {
+  /** The Organizations page's card: its title sits outside, after this name. */
+  organizationName?: string;
   revokeOwner?: boolean;
   /** An organization with no place yet has nowhere to invite anyone to. */
   canInvite?: boolean;
@@ -152,7 +151,6 @@ export function TeamCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [emails, setEmails] = useState("");
   const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
-  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   /** Who staff are about to make the owner. */
@@ -225,7 +223,6 @@ export function TeamCard({
     const sent = list.length - failed.length;
     if (sent > 0) {
       setNotice(skipped > 0 ? t("general.teamInvitesNoEmail", { n: sent }) : t("general.teamInvitesSent", { n: sent }));
-      if (failed.length === 0) setInviting(false);
       await load();
     }
   }
@@ -262,9 +259,63 @@ export function TeamCard({
     : team?.role === "viewer" ? "general.teamYouViewer"
     : "general.teamYouEditor";
 
+  // One open line over the people (MESITA-7533, Pato: "what about the
+  // invitations"): the emails, the role they get and Invite. It was a Members
+  // row that opened on Add member.
+  const typed = splitEmails(emails).length;
+  const invite = !manage ? null : !canInvite ? (
+    <p className="text-muted-foreground mx-1 text-sm">{t("organization.addPlaceFirst")}</p>
+  ) : (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void sendInvites();
+      }}
+      className="flex flex-col gap-2"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          inputMode="email"
+          autoComplete="off"
+          value={emails}
+          onChange={(e) => setEmails(e.target.value)}
+          placeholder={t("general.teamEmailsPlaceholder")}
+          aria-label={t("general.label.theirGoogleEmails")}
+          // 16 px on a phone, so iOS does not zoom into the field.
+          className={cn(INPUT_BASE, "bg-card h-11 w-auto min-w-0 flex-[1_1_14rem] px-4 text-base sm:text-sm")}
+        />
+        <select
+          aria-label={t("general.label.role")}
+          value={inviteRole}
+          onChange={(e) => setInviteRole(e.target.value as InviteRole)}
+          className={cn(INPUT_BASE, "bg-card h-11 w-32 shrink-0 cursor-pointer px-3 text-base sm:text-sm")}
+        >
+          {INVITE_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {ROLE_LABEL[r]}
+            </option>
+          ))}
+        </select>
+        <button type="submit" disabled={busy !== null || typed === 0} className={cn(ROW_PILL_MAIN, "h-11 px-5")}>
+          {busy === "invite" ? t("common.label.sending") : typed > 1 ? t("general.label.sendInvites", { number: typed }) : t("general.label.sendInvite")}
+        </button>
+      </div>
+      <p className="text-muted-foreground mx-1 text-sm">
+        {t(`general.teamRole_${inviteRole}`)} {t("general.teamLinkDays")}
+      </p>
+    </form>
+  );
+
   return (
     <>
-    <SettingsCard title={t("general.label.team")} sub={team ? t(you) : t("general.teamAbout")}>
+    <SettingsCard
+      outside={organizationName !== undefined}
+      title={organizationName === undefined ? t("general.label.team") : `${organizationName} · ${t("general.label.team")}`}
+      sub={organizationName !== undefined && manage ? null : team ? t(you) : t("general.teamAbout")}
+      right={organizationName !== undefined && team ? <RowCount n={team.members.length + team.invites.length} /> : null}
+      lead={invite}
+    >
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
@@ -363,10 +414,10 @@ export function TeamCard({
         })}
         {team?.invites.map((i) => (
           <li key={i.id} className={ROW}>
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              <Initial text={i.email} dashed />
+            <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4">
+              <Initial name={null} email={i.email} dashed />
               <div className="min-w-0 flex-1">
-                <p className="font-medium break-all">{i.email}</p>
+                <p className="text-[0.9375rem] font-semibold break-all">{i.email}</p>
                 <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at, undefined, language) })}</p>
               </div>
             </div>
@@ -403,96 +454,6 @@ export function TeamCard({
             </div>
           </li>
         ))}
-        {team ? (
-          <SettingsRow
-            label={t("general.label.members")}
-            action={
-              manage && canInvite && !inviting ? (
-                <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => setInviting(true)}>
-                  {t("general.label.addMember")}
-                </button>
-              ) : null
-            }
-          >
-            {inviting ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void sendInvites();
-                }}
-                className="flex flex-col gap-3"
-              >
-                <input
-                  type="text"
-                  inputMode="email"
-                  autoComplete="off"
-                  value={emails}
-                  onChange={(e) => setEmails(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setInviting(false);
-                  }}
-                  // The field opens on the owner's own tap: take the focus.
-                  ref={(el) => el?.focus()}
-                  placeholder={t("general.teamEmailsPlaceholder")}
-                  aria-label={t("general.label.theirGoogleEmails")}
-                  // 16 px on a phone, so iOS does not zoom into the field.
-                  className={cn(INPUT_BASE, "h-8 w-full min-w-0 px-3 text-base sm:text-sm")}
-                />
-                <div role="radiogroup" aria-label={t("general.label.role")} className="flex flex-col gap-2 sm:flex-row">
-                  {INVITE_ROLES.map((r) => (
-                    <label
-                      key={r}
-                      className={cn(
-                        "flex flex-1 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3",
-                        inviteRole === r ? "border-foreground bg-muted/40" : "border-border",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="invite-role"
-                        value={r}
-                        checked={inviteRole === r}
-                        onChange={() => setInviteRole(r)}
-                        className="accent-foreground mt-1"
-                      />
-                      <span className="min-w-0">
-                        <span className="block font-semibold">{ROLE_LABEL[r]}</span>
-                        <span className="text-muted-foreground block">{t(`general.teamRole_${r}`)}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="submit" pending={busy === "invite"} disabled={busy !== null || splitEmails(emails).length === 0}>
-                    {busy === "invite"
-                      ? t("common.label.sending")
-                      : splitEmails(emails).length > 1
-                        ? t("general.label.sendInvites", { number: splitEmails(emails).length })
-                        : t("general.label.sendInvite")}
-                  </Button>
-                  <button
-                    type="button"
-                    className={ROW_ACTION_CLASS}
-                    disabled={busy !== null}
-                    onClick={() => {
-                      setInviting(false);
-                      setEmails("");
-                    }}
-                  >
-                    {t("common.label.cancel")}
-                  </button>
-                  <span className="text-muted-foreground text-[0.8125rem]">{t("general.teamLinkDays")}</span>
-                </div>
-              </form>
-            ) : (
-              <span className="text-muted-foreground">
-                {!canInvite ? t("organization.addPlaceFirst") : others.length + team.invites.length === 0
-                  ? t("general.teamNoEditors")
-                  : t("general.teamEditorsCount", { n: others.length + team.invites.length })}
-              </span>
-            )}
-          </SettingsRow>
-        ) : null}
         {team && notice ? (
           <li className={ROW_PAD}>
             <p role="status" className="bg-status-green text-status-green-foreground rounded-xl px-4 py-3 text-sm">

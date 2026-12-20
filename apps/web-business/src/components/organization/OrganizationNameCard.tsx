@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
+import { ROW_LINE, ROW_PILL, ROW_PILL_MAIN, SettingsCard } from "@/components/place-manage/SettingsRows";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { renameOrganization } from "@/lib/api/organization";
+import { initialsOf } from "@/lib/initials";
 import { attempt } from "@/lib/attempt";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -34,21 +35,22 @@ export function OrganizationNameCard({ id, name, canEdit, children }: { id: stri
   }
 
   return (
-    <SettingsCard title={t("organization.label.organization")}>
-      <SettingsRow
-        label={t("organization.label.name")}
-        action={
-          canEdit && draft === null ? (
-            <button type="button" className={ROW_ACTION_CLASS} onClick={() => setDraft(name)}>
-              {t("general.label.change")}
-            </button>
-          ) : null
-        }
-      >
+    <SettingsCard outside title={t("organization.label.name")}>
+      <li className={ROW_LINE}>
+        <span aria-hidden className="bg-foreground text-paper grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold">
+          {initialsOf(name, null)}
+        </span>
         {draft === null ? (
           <>
-            <p className="font-semibold break-words">{name}</p>
-            <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{t("organization.nameAbout")}</p>
+            <div className="min-w-0 flex-[1_1_12rem]">
+              <p className="text-[0.9375rem] font-semibold break-words">{name}</p>
+              <p className="text-muted-foreground">{t("organization.nameAbout")}</p>
+            </div>
+            {canEdit ? (
+              <button type="button" className={ROW_PILL} onClick={() => setDraft(name)}>
+                {t("general.label.change")}
+              </button>
+            ) : null}
           </>
         ) : (
           <form
@@ -56,7 +58,7 @@ export function OrganizationNameCard({ id, name, canEdit, children }: { id: stri
               e.preventDefault();
               void save();
             }}
-            className="flex flex-wrap items-center gap-2"
+            className="flex min-w-0 flex-[1_1_12rem] flex-wrap items-center gap-2"
           >
             <input
               value={draft}
@@ -67,22 +69,18 @@ export function OrganizationNameCard({ id, name, canEdit, children }: { id: stri
               maxLength={80}
               autoFocus
               aria-label={t("organization.label.name")}
-              className={cn(INPUT_BASE, "h-8 min-w-0 flex-1 px-3 text-base sm:max-w-96 sm:text-sm")}
+              className={cn(INPUT_BASE, "h-9 w-auto min-w-0 flex-[1_1_10rem] px-3 text-base sm:text-sm")}
             />
-            <button
-              type="submit"
-              disabled={busy || !draft.trim()}
-              className={cn(ROW_ACTION_CLASS, "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business/90")}
-            >
-              {busy ? t("general.label.saving") : t("general.label.save")}
-            </button>
-            <button type="button" className={ROW_ACTION_CLASS} disabled={busy} onClick={() => setDraft(null)}>
+            <button type="button" className={ROW_PILL} disabled={busy} onClick={() => setDraft(null)}>
               {t("common.label.cancel")}
+            </button>
+            <button type="submit" disabled={busy || !draft.trim()} className={ROW_PILL_MAIN}>
+              {busy ? t("general.label.saving") : t("general.label.save")}
             </button>
           </form>
         )}
-        {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "mt-2")}>{error}</p> : null}
-      </SettingsRow>
+        {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "w-full")}>{error}</p> : null}
+      </li>
       {children}
     </SettingsCard>
   );

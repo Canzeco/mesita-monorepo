@@ -77,6 +77,7 @@ import {
   ADD_PLACE,
   MONITOR_TABS,
   ORGANIZATIONS,
+  organizationHref,
   PAYMENTS_LOCKED_TABS,
   PLACES,
   organizationIdFromPathname,
@@ -240,10 +241,8 @@ export function BusinessShell({
 
   // The top bar's title: the place, on every one of its pages.
   const title =
-    pathname === ORGANIZATIONS
+    onOrganization
       ? t("account.organizationsTitle")
-      : onOrganization
-      ? t("organization.label.organization")
       : switcher.active
       ? t("common.label.places")
       : pathname === ACCOUNT
@@ -297,7 +296,8 @@ export function BusinessShell({
         <div className="mb-4 flex flex-col gap-2">
           {organizations?.length ? (
             <OrganizationSelector
-              href={ORGANIZATIONS}
+              // The page of the one it names, which lists the others (MESITA-7533).
+              href={organization ? organizationHref(organization.id) : ORGANIZATIONS}
               active={onOrganization}
               name={organization?.name ?? t("organization.label.organization")}
               face={organization ? initialsOf(organization.name, null) : ""}
