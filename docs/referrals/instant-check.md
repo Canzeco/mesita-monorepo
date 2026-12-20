@@ -9,7 +9,7 @@ Four Edge Functions give the same answer, one per caller: two behind a sign-in a
 - `consumer-partner-code-check`: the phone app's Add a place card, its Business side's Add and claim, and the Upgrade page.
 - `consumer-place-create-anonymous-get` with `partner_code` and `list_cents`: mesita.ai's Add page (`/add`), with no sign-in. The daily limit counts the sender's hashed address instead of an account.
 - `consumer-premier-anonymous-get` with `place_id`, `partner_code` and `list_cents`: a place's Upgrade page on mesita.ai, with no sign-in, counted by hashed address the same way.
-- `business-partner-code-check`: the Business Console's Add and claim. It can also save or remove the place's code ([The saved code](saved-code.md)); the Console's Premier page no longer has a code field (MESITA-7478).
+- `business-partner-code-check`: the Business Console's Premier page. It can also save or remove the place's code ([The saved code](saved-code.md)).
 
 The body is `{ code, place_id?, list_cents? }`: the place being paid for when one exists, and up to eight list amounts the screen shows. A body `{ probe: true }` answers only whether codes are on: one flag read, no limit slot, no lookup. A paid card uses it to decide whether to show the field at all.
 

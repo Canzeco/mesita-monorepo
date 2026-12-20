@@ -11,6 +11,7 @@
   "gaveUp": "esto puede tardar un minuto; vuelve a cargar para revisar otra vez.",
   "notYours": "Ese pago no es uno de los tuyos en este lugar.",
   "ownerOnly": "Solo el dueño administra el plan.",
+  "percentOff": "{{percent}}% de descuento",
   "refused": {
     "archived": "Este lugar está cerrado en Mesita.",
     "unlisted": "Este lugar está oculto en Mesita ahora.",
@@ -22,19 +23,20 @@
     "stripe_unavailable": "Los pagos no están disponibles ahora.",
     "not_available": "Comprar Premier aquí todavía no está disponible.",
     "owner_only": "Solo el dueño administra el plan.",
-    "subscribed": "Este lugar ya renueva Premier solo."
+    "below_minimum": "Este monto es muy pequeño para pagar con tarjeta usando un código."
   },
-  "sub": {
-    "yearly": "Se renueva cada año. Cancela cuando quieras.",
-    "renewsOn": "Se renueva el {{date}}.",
-    "wontRenew": "No se renovará. Premier sigue hasta el {{date}}.",
-    "wontRenewPlain": "No se renovará.",
-    "ownerChanged": "No se renovará: el dueño que pagó ya no es dueño de este lugar.",
-    "pastDue": "El pago de la renovación falló. Premier terminará si no se paga.",
-    "firstCharge": "El primer cargo a tu tarjeta será el {{date}}, cuando terminen los días pagados. Después, cada año.",
-    "notMine": "Solo el dueño que paga la suscripción puede administrarla.",
-    "cancelAsk": "Premier sigue hasta el {{date}} y luego termina. No hay reembolso.",
-    "cancelAskPlain": "Premier sigue hasta que terminen los días pagados. No hay reembolso."
+  "codeUnchecked": "No pudimos revisar el código",
+  "withSavedCode": "{{percent}}% de descuento con tu código guardado",
+  "savedCodeNote": "Guardado para este lugar: cada compra de Premier aquí lo aplica sola.",
+  "codeSaved": "Guardado para este lugar. La próxima vez se aplica solo.",
+  "codeNotSaved": "El código funciona, pero no se pudo guardar. Sí aplica a esta compra.",
+  "savedCodeChange": "Cambiar",
+  "savedCodeRemove": "Quitar",
+  "codeCancel": "Cancelar",
+  "savedRefused": {
+    "not_found": "Tu código guardado ya no existe. Cámbialo o quítalo para comprar.",
+    "expired": "Tu código guardado ya expiró. Cámbialo o quítalo para comprar.",
+    "own_code": "Es tu propio código, así que no se puede usar aquí. Cámbialo o quítalo para comprar."
   },
   "origin": {
     "mesita": "Regalado por Mesita",
@@ -71,7 +73,10 @@
     }
   },
   "label": {
+    "code": "Code",
+    "optional": "(optional)",
     "openingCheckout": "Opening checkout…",
+    "referralCode": "Referral code",
     "upgrades": "Upgrades",
     "upgrade": "Upgrade",
     "from": "From",
@@ -81,16 +86,13 @@
     "premier": "Premier",
     "noPremier": "No Premier",
     "max": "Max",
+    "upgradeTo": "Upgrade to {{name}}",
+    "renew": "Renew {{name}}",
+    "buy": "Buy {{name}}",
+    "theCodeCouldNotBeChecked": "The code could not be checked",
     "thePurchaseDidntStart": "The purchase didn't start.",
     "givenByMesita": "Given by Mesita",
     "boughtByAGuest": "Bought by a guest",
-    "boughtByTheOwner": "Bought by the owner",
-    "subscribe": "Subscribe",
-    "cancelRenewal": "Cancel renewal",
-    "turnOffRenewal": "Turn off renewal",
-    "keepIt": "Keep it",
-    "keepRenewing": "Keep renewing",
-    "payNow": "Pay now",
-    "saving": "Saving…"
+    "boughtByTheOwner": "Bought by the owner"
   }
 }

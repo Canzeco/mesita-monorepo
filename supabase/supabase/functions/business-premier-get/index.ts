@@ -11,12 +11,9 @@
 // adds the plan running now, both plans with what the server would sell
 // (the same quote consumer-premier-refill-get answers), the no-refunds line,
 // and with `session_id` (Checkout's return, `?refill=`) what became of that
-// purchase. What the owner buys here is a yearly Stripe subscription on
-// Mesita's own account (MESITA-7478, business-premier-start): the read also
-// reads it again from Stripe and adds `subscription` ({ status: active |
-// past_due, renews, period_end, amount_cents, currency, mine, stop_reason,
-// invoice_url? } or null) and `subscribe` ({ available, code?, price_cents,
-// currency, first_charge_at }). Off, the read is the one from before.
+// purchase. The purchase itself starts at business-premier-start. One payment
+// per purchase on Mesita's own Stripe account: no subscription, no invoice,
+// no automatic renewal. Off, the read is the one from before.
 //
 // Body: { place_id: uuid, session_id?: string }
 // Response: { ok, role, level: 0|1|2,

@@ -4,7 +4,8 @@
 // Who may buy (MESITA-6931, Pato 2026-12-14: "anyone can upgrade a place,
 // even if they don't own the place"): anyone, for any place, claimed or not.
 // Owning a place never gates the sale; it only decides whether the place's
-// saved partner code applies (the payer is its live owner).
+// saved partner code applies (the payer is its live owner). The Business
+// Console's door (startOwnerRefill) stays the owner's own.
 //
 // With genesis_premier_plans on (MESITA-5703) the server names the purchase
 // (new, upgrade for the difference, renew) and its amount, and a place holds
@@ -18,12 +19,11 @@
 // a paid Pro year while Max days are left, so a renewal paid around an
 // upgrade is refunded, never queued behind Max.
 //
-// Two doors share startRefill: consumer-premier-refill-start (any signed-in
-// guest, the place page in the app) and consumer-premier-anonymous-start (no
-// sign-in, mesita.ai). Mesita Business sells no one-time year since
-// MESITA-7478: its door is the owner's yearly subscription
-// (premier-subscription.ts), and a place whose subscription renews by itself
-// is refused here with `subscribed`.
+// Two doors share startRefill (MESITA-5733): consumer-premier-refill-start
+// (any signed-in guest, the place page in the app) and business-premier-start
+// (startOwnerRefill: the owner, the Business Console's Premier page). Kind,
+// amount, refusals, the purchase row (consumer_id is the buyer) and settling
+// are the same for both.
 //
 // A partner code (MESITA-5752, behind genesis_partners): the body's optional
 // `partner_code` is checked here again (code.ts partnerCodeForStart; since
@@ -62,7 +62,7 @@ import type { OpenRequest } from "../core/request.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
-import { isLiveManager, MANAGER_COLUMNS, type ManagerRow } from "../business/place-access.ts";
+import { canManage, isLiveManager, MANAGER_COLUMNS, type ManagerRow, ownerOnly, placeAccess } from "../business/place-access.ts";
 import { PREMIER_CURRENCY } from "./boost.ts";
 import {
   checkRefill,
@@ -90,7 +90,6 @@ import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
 import { readSavedCode, saveCode } from "../partners/saved-code.ts";
 import { placeHadPremierPurchase } from "./first-purchase.ts";
-import { placeRenews } from "./premier-subscription-read.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
@@ -243,10 +242,6 @@ export async function startRefill(
 
   const { stripe, livemode } = money;
   if (!stripe) return json({ ok: false, code: "stripe_unavailable", error: REFILL_REFUSED.stripe_unavailable }, 503);
-
-  // MESITA-7478: a place whose owner's subscription renews by itself is sold
-  // no one-time year: nobody pays for a year that is already covered.
-  if (await placeRenews(admin, start.placeId, livemode)) return refused("subscribed");
 
   // The partner code, checked again here (MESITA-5752). A refused code opens
   // nothing; it never falls back to the full price.
@@ -435,7 +430,7 @@ export async function startRefill(
   return json({ ok: false, error: "Couldn't open checkout. Try again.", request_id: requestId }, 502);
 }
 
-// ── The owner's page: where business-premier-start returns (MESITA-5733) ───
+// ── The owner's door: business-premier-start (MESITA-5733) ─────────────────
 
 /** Is this the place's Premier page in the Business Console, where Checkout
  *  sends the owner back? A Mesita address (isAllowedReturnUrl) whose path is
@@ -444,6 +439,43 @@ export function isPremierPageUrl(raw: string, placeId: string): boolean {
   if (!isAllowedReturnUrl(raw)) return false;
   const path = new URL(raw).pathname.replace(/\/+$/, "");
   return path === `/places/${placeId}/premier`;
+}
+
+/** The answer while genesis_premier_plans is off: the door does not exist yet. */
+function premierNotAvailable(): Response {
+  return json({ ok: false, code: "not_available", error: "Buying Premier here isn't available yet" }, 404);
+}
+
+/** business-premier-start past the Google door: the flag, the body, the
+ *  caller's seat at the place, owner only, then the very start the guest's
+ *  door runs (startRefill). Body { place_id, tier, return_url }; return_url
+ *  must be the place's Premier page. A caller with no seat at the place, or
+ *  an editor, gets 403 owner_only before any purchase row or Stripe call. */
+export async function startOwnerRefill(
+  ctx: { admin: SupabaseClient; user: AuthedUser },
+  body: Record<string, unknown>,
+  money?: RefillStripe,
+): Promise<Response> {
+  const { admin, user } = ctx;
+  if (!(await flagOn(admin, "genesis_premier_plans"))) return premierNotAvailable();
+
+  const parsed = parseRefillStart(body);
+  if (!parsed.ok) return json({ ok: false, code: parsed.code, error: parsed.error }, 400);
+  const { start } = parsed;
+  if (!isPremierPageUrl(start.returnUrl, start.placeId)) {
+    return json({ ok: false, code: "return_url_invalid", error: "return_url is not this place's Premier page" }, 400);
+  }
+
+  let access;
+  try {
+    access = await placeAccess(admin, user, start.placeId);
+  } catch (err) {
+    return failWithRequestId("business-premier-start", "Couldn't check your access. Try again.", err);
+  }
+  // No seat here, or an editor's: the plan is the owner's alone.
+  if (!access || !canManage(access.role)) return ownerOnly();
+
+  return await startRefill(ctx, start, money ?? envStripe(), "business-premier-start");
 }
 
 // ── The door with no sign-in: consumer-premier-anonymous-start (MESITA-6904) ─

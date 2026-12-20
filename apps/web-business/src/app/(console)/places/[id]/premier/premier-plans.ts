@@ -1,7 +1,10 @@
-// The Premier page's plan words (MESITA-6297): the level names and the
-// refusals the owner reads. Shared by PremierPanel, PlanTiers and
-// SubscriptionAction.
+// The Premier page's plan words (MESITA-6297): the level names, the refusals
+// the owner reads, and a pack's button and period. Shared by PremierPanel,
+// PlanTiers.
 
+import type { PremierPack } from "@/lib/api/premier";
+import type { useT } from "@/i18n/useT";
+import { day } from "@/lib/format";
 import { word } from "@/i18n/word";
 
 /** The level's name, by Premier level. */
@@ -23,5 +26,27 @@ export const REFUSED = new Set([
   "stripe_unavailable",
   "not_available",
   "owner_only",
-  "subscribed",
+  "below_minimum",
 ]);
+
+type T = ReturnType<typeof useT>;
+
+/** The button's words (English) and the plan's period, from the server's
+ *  kind: a new plan reads "per year" (or its days), an upgrade "the
+ *  difference" with the same end date, a renewal its new end date. */
+export function packLabel(t: T, p: PremierPack, lng?: string): { action: string; period: string; until: string | null } {
+  const name = levelName(p.tier);
+  const until = p.ends_at ? day(p.ends_at, undefined, lng) : null;
+  switch (p.kind) {
+    case "upgrade":
+      return { action: t("premier.label.upgradeTo", { name }), period: t("premier.periodUpgrade"), until };
+    case "renew":
+      return { action: t("premier.label.renew", { name }), period: t("premier.periodRenew"), until };
+    default:
+      return {
+        action: t("premier.label.buy", { name }),
+        period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }),
+        until,
+      };
+  }
+}

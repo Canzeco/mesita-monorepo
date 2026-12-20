@@ -8,8 +8,9 @@ Five Edge Functions start a payment a place makes to Mesita, and each takes an o
 - `business-place-create` with `action: "start"`: the Business Console's Add and claim, on the web and on the phone; the same shared start.
 - `consumer-place-create-anonymous-start`: mesita.ai's Add page (`/add`), with no sign-in. There is no payer to compare with the code's referrer, and the sender's address takes its hourly slot before the code is looked up.
 - `consumer-premier-refill-start`: a Premier pack from the phone's Upgrade page (`_shared/premier/refill-checkout.ts`).
+- `business-premier-start`: a Premier pack from the Business Console's Premier page (same file).
 
-`business-premier-start` takes no code: Mesita Business sells Premier as a yearly subscription (MESITA-7478, [Premier subscriptions](../premier/subscriptions.md)), and a code is the one-time year's. [Premier at add](../premier/at-add.md) covers the add.
+The two Premier starts no longer sell a subscription (MESITA-7311); [Premier at add](../premier/at-add.md) covers the add.
 
 ## What a start does with a code
 
