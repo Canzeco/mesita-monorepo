@@ -10,13 +10,6 @@ import { cn } from "@/lib/utils";
 
 /** A row of pills on one white capsule; below `md` a PillSelect stands in. */
 export const PILL_ROW_CLASS = "scrollbar-none border-border bg-card hidden min-w-0 gap-0.5 overflow-x-auto rounded-full border p-1 md:flex";
-export const pillClass = (on: boolean) =>
-  cn(
-    "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
-    on ? "bg-foreground text-paper" : "text-foreground/80 hover:bg-muted",
-    FOCUS_RING_CLASS,
-    "focus-visible:ring-inset focus-visible:ring-offset-0",
-  );
 
 /** One native select drawn as a pill: the page picker on a phone, the period,
  *  and Profile's box picker on a phone. */

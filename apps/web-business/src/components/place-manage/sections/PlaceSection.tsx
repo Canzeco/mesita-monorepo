@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { AdminPlace } from "../actions";
-import { PILL_ROW_CLASS, PillSelect, pillClass } from "@/components/shell/PerformanceTabs";
+import { PILL_ROW_CLASS, PillSelect } from "@/components/shell/PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { usePlaceContext } from "../PlaceContext";
 import { ReservationsPanel } from "@/components/place-manage/sections/ReservationsPanel";

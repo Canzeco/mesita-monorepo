@@ -15,7 +15,8 @@ import { useRouter } from "next/navigation";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { PAYMENTS_LOCKED_TABS, placeTabHref, type PlaceTab } from "@/lib/routes";
 import { PERIOD_SLOT_ID } from "./HeaderActions";
-import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
+import { PILL_ROW_CLASS, PillSelect } from "./PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
 

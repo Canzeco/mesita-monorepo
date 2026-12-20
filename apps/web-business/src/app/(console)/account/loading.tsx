@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/shell/Page";
-import { BONE_CLASS } from "@/components/ui/manage";
+import { BONE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_COLUMN } from "./column";
 import { word } from "@/i18n/word";

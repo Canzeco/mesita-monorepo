@@ -10,7 +10,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { commerceHref, type CommerceView } from "@/lib/routes";
-import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
+import { PILL_ROW_CLASS, PillSelect } from "./PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 

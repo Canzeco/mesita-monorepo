@@ -7,7 +7,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ADMIN_VIEWS, adminHref, type AdminView } from "@/lib/routes";
-import { PILL_ROW_CLASS, PillSelect, pillClass } from "./PerformanceTabs";
+import { PILL_ROW_CLASS, PillSelect } from "./PerformanceTabs";
+import { pillClass } from "@/lib/ui-classes";
 
 const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
 

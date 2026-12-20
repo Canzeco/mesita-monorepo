@@ -1,4 +1,4 @@
-import { BONE_CLASS } from "@/components/ui/manage";
+import { BONE_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { word } from "@/i18n/word";
 
