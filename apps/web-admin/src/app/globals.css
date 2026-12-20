@@ -479,31 +479,33 @@
      borders, and body text carry only a whisper of the brand hue (chroma
      ≤0.012) so white cards read crisp and the pink stays an ACCENT — the
      old rose-washed background made everything blend and lowered contrast. */
-  --background: oklch(0.978 0.005 15);
-  --foreground: oklch(0.16 0.035 15);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.06 15);
+  /* The design system's values (MESITA-7530, small details only: each was
+     the system's value or a hair from it; the pink primary stays). */
+  --background: var(--ds-page);
+  --foreground: var(--ds-ink);
+  --card: var(--ds-paper);
+  --card-foreground: var(--ds-ink);
 
   /* Hot pink-red primary (buttons, brand) */
-  --primary: var(--brand-pink);
+  --primary: var(--ds-tint);
   --primary-foreground: oklch(0.99 0.005 10);
 
   /* Deeper rose for accents / "part" italics */
   --secondary: var(--brand-pink-deep);
   --secondary-foreground: oklch(0.99 0.005 10);
 
-  --muted: oklch(0.955 0.006 15);
+  --muted: var(--ds-fill);
   /* Darker than the old 0.48 — this is the workhorse for 11–12px labels and
      hints, so it must clear WCAG-ish contrast on white cards. */
-  --muted-foreground: oklch(0.42 0.035 15);
-  --destructive: oklch(0.58 0.24 28);
+  --muted-foreground: var(--ds-muted);
+  --destructive: var(--ds-danger);
   --destructive-foreground: oklch(0.99 0.005 10);
-  --border: oklch(0.875 0.012 15);
+  --border: var(--ds-border);
   /* Paper token for the Single Place surface (MESITA-2086). Verbatim from
      deleted web-business globals.css (MESITA-2089); admin has no dark theme. */
-  --paper: oklch(1 0 0);
-  --input: oklch(0.93 0.008 15);
-  --ring: var(--brand-pink);
+  --paper: var(--ds-paper);
+  --input: var(--ds-separator);
+  --ring: var(--ds-tint);
 
   --gradient-hero:
     radial-gradient(
@@ -717,31 +719,31 @@
 /* The member phone is the consumer surface. Admin's page ground stays the
    warm near-white; these tokens apply only inside the frame. */
 .member-phone {
-  --paper: oklch(1 0 0);
+  --paper: var(--ds-paper);
   /* As the web guest app had it (MESITA-2634): the ground a step darker, the fill
      at the old grey. */
-  --page: oklch(0.925 0 0);
-  --fill: oklch(0.952 0 0);
+  --page: var(--ds-page);
+  --fill: var(--ds-fill);
   --background: var(--page);
-  --foreground: oklch(0.205 0 0);
+  --foreground: var(--ds-ink);
   --card: var(--paper);
-  --card-foreground: oklch(0.205 0 0);
+  --card-foreground: var(--ds-ink);
   --popover: var(--paper);
-  --popover-foreground: oklch(0.205 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: var(--ds-ink);
+  --primary: var(--ds-ink);
   --primary-foreground: var(--paper);
   --secondary: oklch(0.371 0 0);
   --secondary-foreground: var(--paper);
   --muted: var(--fill);
-  --muted-foreground: oklch(0.48 0 0);
+  --muted-foreground: var(--ds-muted);
   --accent: var(--fill);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.58 0.24 28);
+  --accent-foreground: var(--ds-ink);
+  --destructive: var(--ds-danger);
   --destructive-foreground: var(--paper);
-  --border: oklch(0.891 0 0);
+  --border: var(--ds-border);
   --input: var(--fill);
-  --ring: oklch(0.205 0 0);
-  --gradient-pink: oklch(0.205 0 0);
+  --ring: var(--ds-ink);
+  --gradient-pink: var(--ds-ink);
   --shadow-elev: 0 25px 60px -15px oklch(0 0 0 / 0.14);
   --shadow-glow-sm: 0 14px 32px -16px oklch(0 0 0 / 0.22);
   --shadow-glow: 0 30px 80px -20px oklch(0 0 0 / 0.14);
