@@ -7,7 +7,7 @@ import { word } from "@/i18n/word";
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on sizes"):
  *  48px tall at every width, a 24px icon, 16px words and a wide gap (Pato,
  *  2026-12-19, MESITA-7465: airy, not enterprise; it was 36px from lg). */
-export const RAIL_ROW = "text-foreground flex h-12 items-center gap-4 rounded-xl px-3 text-base transition-colors";
+export const RAIL_ROW = "text-foreground flex h-12 shrink-0 items-center gap-4 rounded-xl px-3 text-base transition-colors";
 
 export function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
@@ -20,7 +20,8 @@ export function RailRow({ row }: { row: Row }) {
             {row.face}
           </span>
         ) : (
-          // Solid on the open page (Pato, MESITA-3235).
+          // Solid on the open page (Pato, MESITA-3235), which with the bold
+          // word is its whole mark: no grey box (MESITA-7493).
           <RowIcon size={24} weight={row.active ? "fill" : "regular"} aria-hidden />
         )}
       </span>
@@ -51,7 +52,7 @@ export function RailRow({ row }: { row: Row }) {
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
       aria-label={row.locked ? word("tabs.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
       aria-current={row.active ? "page" : undefined}
-      className={cn(RAIL_ROW, row.active ? "bg-muted font-bold" : "hover:bg-muted/60")}
+      className={cn(RAIL_ROW, "hover:bg-muted/60", row.active && "font-bold")}
     >
       {inner}
     </Link>

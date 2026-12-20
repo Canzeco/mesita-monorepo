@@ -1,30 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { BuildingsIcon, CaretDownIcon, CheckIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
+import { BuildingsIcon, CaretUpIcon, CheckIcon, PlusIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import type { PlaceGroup, Switcher } from "./shell-menu";
 import { POPOVER, POPOVER_ROW, usePopover } from "./use-popover";
 import { word } from "@/i18n/word";
 
-function Photo({ src }: { src: string | null }) {
+function Photo({ src, size = "size-7" }: { src: string | null; size?: "size-6" | "size-7" }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+    <img src={src} alt="" className={cn(size, "shrink-0 rounded-full object-cover")} />
   ) : (
-    <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+    <span className={cn(size, "bg-(--rail-pill) text-foreground flex shrink-0 items-center justify-center rounded-full")}>
       <StorefrontIcon size={14} aria-hidden />
     </span>
   );
 }
 
-// A box, lighter than the black rail and edged (Pato, 2026-12-19,
-// MESITA-7476: "in a box to differentiate from black background").
-const ROW = "bg-muted flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ring-white/10 transition-colors ring-inset";
+// A plain row, its photo and words in line with the pages' icons and words
+// (MESITA-7493; a box in MESITA-7476, while it sat on top of them).
+const ROW = "flex min-h-16 w-full items-center gap-4 rounded-xl px-3 py-2.5 text-left transition-colors";
 
-/** The place switcher (a box since MESITA-7476; a plain row in MESITA-7465):
- *  the open place by a 28px photo, its name, its organization under it and a
- *  caret. It opens a list of every place you run, grouped by organization,
+/** The place switcher, at the menu's foot (MESITA-7493):
+ *  the open place by a 24px photo, its name, its organization under it and a
+ *  caret. It opens, upward, a list of every place you run, grouped by organization,
  *  then Add a place and Organization, the open place's (Pato, 2026-12-19,
  *  MESITA-7466: it was inside More, which he hated). With no place it is one link: add your first, or for
  *  Mesita staff, choose one. */
@@ -61,8 +61,8 @@ export function PlaceSwitcher({
     // No place, so no list: the box, then Account as a plain row under it.
     return (
       <div className="flex flex-col gap-1">
-      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "ring-white/25" : "hover:ring-white/25")}>
-        <span className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+      <Link href={s.href} aria-current={s.active ? "page" : undefined} className={cn(ROW, s.active ? "bg-muted" : "hover:bg-muted/60")}>
+        <span className="bg-(--rail-pill) text-foreground flex size-6 shrink-0 items-center justify-center rounded-full">
           <PlusIcon size={14} weight="bold" aria-hidden />
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-base font-bold">{s.name}</span>
@@ -79,18 +79,18 @@ export function PlaceSwitcher({
         onClick={toggle}
         aria-expanded={open}
         aria-label={word("profile.label.switchPlace2", { name: s.name })}
-        className={cn(ROW, open || s.active ? "ring-white/25" : "hover:ring-white/25")}
+        className={cn(ROW, open || s.active ? "bg-muted" : "hover:bg-muted/60")}
       >
-        <Photo src={s.photo} />
+        <Photo src={s.photo} size="size-6" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-foreground truncate text-base leading-tight font-bold">{s.name}</span>
           {sub ? <span className="text-muted-foreground truncate text-xs">{sub}</span> : null}
         </span>
         {organization?.badge ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}
-        <CaretDownIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />
+        <CaretUpIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />
       </button>
       {open ? (
-        <div className={cn(POPOVER, "top-full mt-1 max-h-[70dvh] overflow-y-auto overscroll-contain")}>
+        <div className={cn(POPOVER, "bottom-full mb-1 max-h-[70dvh] overflow-y-auto overscroll-contain")}>
           {groups.map((g) => (
             <div key={g.key} role="group" aria-label={g.name ?? word("common.label.places")} className="flex flex-col">
               {g.name ? (
