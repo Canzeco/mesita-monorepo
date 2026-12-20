@@ -288,7 +288,7 @@
           "line": "En corto: Mesita es una startup pre-seed, una C-Corp de Delaware. Si te interesa, escríbenos :)",
           "name": "Nombre",
           "email": "Correo",
-          "firm": "Fondo o firma (opcional)",
+          "firm": "Fondo (opcional)",
           "notes": "Notas",
           "send": "Enviar",
           "sending": "Enviando…",
@@ -298,14 +298,22 @@
         },
         "thesis": {
           "label": "Nuestra tesis",
-          "intro": "Salir son dos decisiones: a dónde ir y cuánto cuesta. Todo lo demás es secundario.",
+          "intro": "Salir son dos decisiones: a dónde ir y cuánto cuesta. Mesita está hecha para ganar las dos.",
           "discovery": {
             "name": "Discovery",
-            "say": "La mejor inteligencia sobre lugares que existe, hecha para decidir a dónde ir en segundos."
+            "say": "La mejor inteligencia sobre lugares que existe, para decidir en segundos."
           },
           "pricing": {
             "name": "Pricing",
-            "say": "Una mesa es perecedera. Prepaid Discounts deja que un lugar ponga precio a su propia demanda, con el dinero por adelantado: precios dinámicos para salir."
+            "say": "Una mesa es perecedera. Prepaid Discounts deja que un lugar ponga precio a su propia demanda: precios dinámicos para salir."
+          },
+          "vision": {
+            "name": "Visión",
+            "say": "Cada salida empieza en Mesita: cada lugar de cada ciudad en un mapa, cada mesa vacía con un precio para llenarse."
+          },
+          "whyNow": {
+            "name": "Por qué ahora",
+            "say": "La IA por fin puede leer cada lugar, menú y reseña a la vez, y los lugares aún cobran un martes flojo como un sábado."
           }
         }
       }
