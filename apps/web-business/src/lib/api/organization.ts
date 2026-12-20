@@ -17,12 +17,29 @@ export type OrganizationPlace = {
   sells?: boolean;
   /** The owner is taking it out, and its guests still hold credit. */
   closing?: { since: string; owed_cents: number; currency: string | null } | null;
-  /** Its owner offered it to this email, who has not answered. */
-  move?: { email: string; offered_at: string } | null;
+  /** Its owner offered it to this email, who has not answered. `opens_at`:
+   *  from when they can accept (24 hours after the offer); `ends_at`: when the
+   *  offer ends. Both absent from an older server. */
+  move?: { email: string; offered_at: string; opens_at?: string; ends_at?: string } | null;
+  /** What guests hold there now (MESITA-7477). `blocked`: it cannot be
+   *  offered, because they hold credit or a payment is on its way. Null or
+   *  absent: not known. */
+  credit?: { owed_cents: number; currency: string | null; blocked: boolean } | null;
 };
 export type JoinRequest = { id: string; email: string | null; method: "phone_code" | "review"; place_id: string; place: string | null; created_at: string };
 /** A place another person offered the caller. */
-export type PlaceOffer = { place_id: string; name: string | null; photo: string | null; from: string | null; offered_at: string };
+export type PlaceOffer = {
+  place_id: string;
+  name: string | null;
+  photo: string | null;
+  from: string | null;
+  offered_at: string;
+  opens_at?: string;
+  ends_at?: string;
+  /** What guests hold there now; null or absent: not known. */
+  owed_cents?: number | null;
+  currency?: string | null;
+};
 
 type OrganizationPage = {
   organization: { id: string; name: string };
@@ -84,14 +101,37 @@ export async function changeOrganizationTeam(
   return r.ok ? { ok: true, data: { emailed: r.data.emailed ?? null } } : fail(r);
 }
 
-/** One place to another person (MESITA-7469): its owner offers it to an
- *  email, and the person signed in with that email accepts or declines. */
+type MoveChange =
+  | { action: "offer"; email: string }
+  | { action: "cancel" | "decline" }
+  /** `owed_cents` and `currency`: the guest credit the Accept dialog showed. */
+  | { action: "accept"; owed_cents?: number; currency?: string };
+export type MoveRefusal = {
+  ok: false;
+  error: string;
+  code: string | null;
+  /** 500: the server could not say whether it changed anything. */
+  status: number;
+  /** With `changed` and `credit`: what guests hold now. */
+  owed_cents?: number;
+  currency?: string | null;
+};
+
+/** One place to another person (MESITA-7469, MESITA-7477): its owner offers
+ *  it to an email, and the person signed in with that email accepts, from 24
+ *  hours later, or declines. `email_sent` false: the offer is saved and its
+ *  email did not go. */
 export async function moveOrganizationPlace(
   placeId: string,
-  change: { action: "offer"; email: string } | { action: "cancel" | "accept" | "decline" },
-): Promise<Result<null>> {
-  const r = await efInvoke<{ ok: true }>("business-organization-place-move", { place_id: placeId, ...change });
-  return r.ok ? { ok: true, data: null } : fail(r);
+  change: MoveChange,
+): Promise<{ ok: true; data: { email_sent: boolean | null } } | MoveRefusal> {
+  const r = await efInvoke<{ ok: true; email_sent?: boolean }>("business-organization-place-move", { place_id: placeId, ...change });
+  if (r.ok) return { ok: true, data: { email_sent: r.data.email_sent ?? null } };
+  const body = (r.data ?? {}) as { owed_cents?: unknown; currency?: unknown };
+  return {
+    ok: false, error: r.error, code: r.code, status: r.status,
+    ...(typeof body.owed_cents === "number" ? { owed_cents: body.owed_cents, currency: typeof body.currency === "string" ? body.currency : null } : {}),
+  };
 }
 
 /** Takes a place out, or stops taking it out. `closing`: guests hold credit. */

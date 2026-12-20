@@ -26,7 +26,10 @@ create function pg_temp.org(x text default 'a') returns uuid language sql as $$ 
 create function pg_temp.asked(x text) returns uuid language sql as $$
   select id from public.place_join_requests where consumer_id = pg_temp.who(x) and status = 'waiting' $$;
 create function pg_temp.move(n int, p_action text, p_actor text, p_email text default null) returns text language sql as $$
-  select public.organization_place_move(pg_temp.place(n), p_action, pg_temp.who(p_actor), p_email, 'test') ->> 'code' $$;
+  select public.organization_place_move(pg_temp.place(n), p_action, pg_temp.who(p_actor), p_email, 'test', false, null, null) ->> 'code' $$;
+-- An offer can be accepted 24 hours after it was made (MESITA-7477).
+create function pg_temp.age(n int, p_age interval) returns void language sql as $$
+  update public.organization_places set move_at = now() - p_age where place_id = pg_temp.place(n) $$;
 create function pg_temp.prove(x text, n int) returns uuid language sql as $$
   select public.place_verification_approve(pg_temp.place(n), pg_temp.who(x), 'review', 365) $$;
 
@@ -74,12 +77,13 @@ select is(pg_temp.move(2, 'accept', 'c', 'c@7447.test'), 'no_offer', 'nobody els
 do $$ begin perform pg_temp.move(2, 'cancel', 'a'); end $$;
 select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'no_offer', 'a cancelled offer is gone');
 do $$ begin perform pg_temp.move(2, 'offer', 'a', 'd@7447.test'); end $$;
-update public.organization_places set move_at = now() - interval '31 days' where place_id = pg_temp.place(2);
-select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'no_offer', 'an offer over 30 days old is gone');
+select pg_temp.age(2, '31 days');
+select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'expired', 'an offer over 30 days old has ended');
 do $$ begin perform pg_temp.move(2, 'offer', 'a', 'd@7447.test'); end $$;
 select is(pg_temp.move(2, 'decline', 'd', 'd@7447.test'), 'ok', 'they can decline');
 select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'no_offer', 'and then there is nothing to accept');
 do $$ begin perform pg_temp.move(2, 'offer', 'a', 'd@7447.test'); end $$;
+select pg_temp.age(2, '25 hours');
 select is(pg_temp.move(2, 'accept', 'd', 'd@7447.test'), 'ok', 'they accept');
 select is(pg_temp.seats('a') || ' / ' || pg_temp.seats('b') || ' / ' || pg_temp.seats('c') || ' / ' || pg_temp.seats('d'),
   '1:owner / 1:editor / 1:viewer / 2:owner', 'the place is theirs and everyone who was there is out');
@@ -93,12 +97,13 @@ select is(public.organization_place_close(pg_temp.org(), pg_temp.place(3), pg_te
 -- Taking a place out.
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values (pg_temp.place(1), 'acct_test_7447', false, true);
+-- Offered while its guests hold nothing: an offer is refused once they do.
+do $$ begin perform pg_temp.move(1, 'offer', 'a', 'd@7447.test'); end $$;
 insert into public.wallet_purchases (id, consumer_id, place_id, amount_cents, currency, status, stripe_account_id,
                                      voucher, bonus_cents, application_fee_cents, stripe_checkout_session_id)
 values (pg_temp.who('e'), pg_temp.who('d'), pg_temp.place(1), 20000, 'mxn', 'open', 'acct_test_7447', 'voucher_200', 2000, 0, 'cs_test_7447');
 select public.wallet_credit_purchase(pg_temp.who('e'), 'pi_test_7447', now() - interval '2 days', now() - interval '2 days');
 update public.wallet_purchases set paid_at = now() - interval '2 days' where id = pg_temp.who('e');
-do $$ begin perform pg_temp.move(1, 'offer', 'a', 'd@7447.test'); end $$;
 select is(public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('b'), 'close', false, 'test') ->> 'code', 'not_found', 'only the owner takes a place out');
 select is(
   public.organization_place_close(pg_temp.org(), pg_temp.place(1), pg_temp.who('a'), 'close', false, 'test') - 'ok',
