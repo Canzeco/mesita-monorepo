@@ -21,18 +21,18 @@ export function RailRow({ row }: { row: Row }) {
           </span>
         ) : (
           // Thin, and bold on the open page, as Instagram draws it; the open
-          // row is also soft grey (MESITA-7497, menu 1).
+          // row is also one step lighter (MESITA-7500).
           <RowIcon size={24} weight={row.active ? "bold" : "regular"} aria-hidden />
         )}
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
-        <span className="bg-wine inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold text-white tabular-nums" aria-hidden>
+        <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums" aria-hidden>
           {row.live}
         </span>
       ) : null}
-      {/* A filled wine pill on the white menu (MESITA-7497). */}
-      {row.badge ? <span className="shrink-0 bg-wine rounded-full px-3 py-1 text-[0.8125rem] font-bold text-white">{row.badge}</span> : null}
+      {/* A pink pill with ink words on the dark menu (MESITA-7500). */}
+      {row.badge ? <span className="bg-(--rail-news) text-(--rail-news-foreground) shrink-0 rounded-full px-3 py-1 text-[0.8125rem] font-bold">{row.badge}</span> : null}
       {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>

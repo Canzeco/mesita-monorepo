@@ -7,7 +7,7 @@ import type { Choice, PlaceGroup, Switcher } from "./shell-menu";
 import { usePopover } from "./use-popover";
 import { word } from "@/i18n/word";
 
-// Two white capsules on the menu's pale ground, the organization, then its
+// Two capsules, one step lighter than the dark menu, the organization, then its
 // place, each opening its own list under it (Pato, 2026-12-20, MESITA-7500:
 // "do it like expo"; one box at the foot before, MESITA-7498).
 const CAPSULE = "border-border bg-(--rail-card) text-foreground flex h-12 w-full items-center gap-3 rounded-full border pr-4 pl-2.5 text-left text-[0.9375rem] font-medium shadow-xs transition-colors hover:bg-(--rail-pill)";
@@ -49,7 +49,7 @@ function Selector({ pathname, label, mark, name, note, children }: { pathname: s
   );
 }
 
-/** One choice of a list: a tick and a soft grey capsule on the open one. */
+/** One choice of a list: a tick and a lit capsule on the open one. */
 function Item({ c, mark, close }: { c: Choice; mark: React.ReactNode; close: () => void }) {
   return (
     <Link href={c.href} onClick={close} aria-current={c.current ? "true" : undefined} className={cn(ITEM, c.current && "bg-(--rail-pill) font-medium")}>

@@ -6,7 +6,7 @@
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153),
 //            with no Beta tag (Pato's canvas, 2026-12-19, MESITA-7465)
 //   <organization> ⌄  and, under it,  <photo> <place> ⌄
-//          — two white capsules, each opening its own list under it (Pato,
+//          — two capsules, each opening its own list under it (Pato,
 //            2026-12-20, MESITA-7500: "do it like expo"; one box at the foot
 //            before, MESITA-7498). The place list is the organization's
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine
@@ -26,9 +26,9 @@
 //            holds the email, Sign out, Language, your organizations and Open
 //            Mesita.
 //
-// Rows are 48px with 24px icons and 16px words, the bar 312px wide, pale grey
-// with a hairline on its right, so the white capsules stand out (MESITA-7500;
-// white, MESITA-7497; near-black, MESITA-7465).
+// Rows are 48px with 24px icons and 16px words, the bar 312px wide and dark, the
+// design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar"; white,
+// MESITA-7497; near-black, MESITA-7465).
 //
 // The menu was ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -273,7 +273,7 @@ export function BusinessShell({
   const hasRows = !!placeId || isSuperAdmin;
   return (
     <div className="min-h-dvh">
-      {/* Pale grey for everyone (MESITA-7500; white before, MESITA-7497).
+      {/* Dark for everyone (MESITA-7500; white before, MESITA-7497).
           `.business-rail` swaps the tokens inside the menu only. 312px at
           every width (MESITA-7465; it was 288px), so a long organization
           name has room. From lg the fixed rail; below lg the same menu as a drawer that slides in from

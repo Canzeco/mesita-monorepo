@@ -385,24 +385,27 @@
   --destructive: #ffd9d2;
 }
 
-/* The side menu (MESITA-7500, Pato, 2026-12-20: "do it like expo"; white,
-   MESITA-7497; near-black, MESITA-7465, and ink, grey, plum, wine and pink
-   before that). The design system's grouped grey with a hairline on its
-   right, so the two white capsules and their lists stand out; ink words, the
-   open page on a stronger grey row, a row's word of news (Activate) a wine
-   pill. Only the tokens the menu draws with change, and only inside it. */
+/* The side menu (MESITA-7500, Pato, 2026-12-20: "do it like expo", then
+   "dark sidebar"; white, MESITA-7497; near-black, MESITA-7465, and ink, grey,
+   plum, wine and pink before that). The design system's ink with its on-dark
+   words; the capsules, their lists and the open page are ink lifted by 10%
+   white, a lit row by 18%; a row's word of news (Activate) is the Mesita pink
+   with ink words. Only the tokens the menu draws with change, and only inside
+   it. */
 .business-rail {
-  --card: #f2f2f2;
-  --foreground: #1a0708;
-  --muted: #e5e5e5;
-  --muted-foreground: #5d5d5d;
-  --border: #e6e6e6;
-  --ring: #1a0708;
-  --background: #ffffff;
-  --rail-card: #ffffff;
-  --rail-pill: #efefef;
-  --rail-link: #99053f;
-  color-scheme: light;
+  --card: #1a0708;
+  --foreground: #ffffff;
+  --muted: #312021;
+  --muted-foreground: rgb(255 255 255 / 0.72);
+  --border: #433435;
+  --ring: #ffffff;
+  --background: #1a0708;
+  --rail-card: #312021;
+  --rail-pill: #433435;
+  --rail-link: var(--brand-pink-200);
+  --rail-news: var(--brand-pink-500);
+  --rail-news-foreground: #1a0708;
+  color-scheme: dark;
 }
 
 /* The member phone is the consumer surface. Admin's page ground stays the

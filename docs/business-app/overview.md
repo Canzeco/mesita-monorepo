@@ -1,6 +1,6 @@
 # The console
 
-business.mesita.ai is a Next.js app, `apps/web-business`, that frames every page the same way: a thin bar pointing to the phone app, a white side menu that is the only navigation, and a wine header band on each page. This file explains that frame, how the console picks the place you are working on, how its pages load, and its routes. Each page's own content has its own file in this folder.
+business.mesita.ai is a Next.js app, `apps/web-business`, that frames every page the same way: a thin bar pointing to the phone app, a dark side menu that is the only navigation, and a wine header band on each page. This file explains that frame, how the console picks the place you are working on, how its pages load, and its routes. Each page's own content has its own file in this folder.
 
 ## Two faces, one product
 
@@ -19,7 +19,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Profile** · **Premier** · **Commerce**, and **Admin** for Mesita super-admins only.
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place; before payments are turned on Customers, Engagement and Reservations work and its money pages wear a padlock ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
-  - **Commerce** wears a wine **Activate** pill while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
+  - **Commerce** wears a pink **Activate** pill while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
 - **Account** (`/account`) is the one row at the foot, your initials and your name. Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
 
 ## The console grows with the place
@@ -47,7 +47,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 
 A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
 
-The menu is pale grey with a hairline on its right, so its white capsules and lists stand out, with ink words and monochrome Phosphor icons, a fire for Bids. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the capsules and the account stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is dark, the design system's ink (Pato, 2026-12-20, MESITA-7500), its capsules and lists one step lighter, with white words and monochrome Phosphor icons, a fire for Bids. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the capsules and the account stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. With no place at all, Mesita staff read "Choose a place" over every row, greyed and not a link.
 
