@@ -25,7 +25,7 @@ export function Box({
       className={cn(
         // 12px corners (Pato, MESITA-3325: "the borders are just extremely
         // rounded. Maybe can be a bit less").
-        "border-border bg-card flex flex-col rounded-xl border",
+        "border-border bg-card flex flex-col rounded-ds-lg border",
         bare ? "overflow-hidden" : "gap-3 p-4",
         className,
       )}

@@ -1,6 +1,6 @@
 # The state of a place
 
-A place has no single status. It carries a set of independent facts, shown on the place's Admin tab, in two groups: **Profile States** (what Google or Mesita says about the profile) and **Place States** (what the business has decided). Underneath sit three columns on `places`: `status` (active, paused, archived, building), `business_status` (Google's word) and `content_status`, the pipeline's flag, which code and JSON call `content_state`. The words are one list so both consoles say the same thing: `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts` for Profile States, `packages/place-profile/src/lib/place-states.ts` for Place States.
+A place has no single status. It carries a set of independent facts, shown on the place's Admin tab as one list (MESITA-7539, [Admin](../business-app/admin.md#states)), of two kinds: **Profile States** (what Google or Mesita says about the profile) and **Place States** (what the business has decided). Underneath sit three columns on `places`: `status` (active, paused, archived, building), `business_status` (Google's word) and `content_status`, the pipeline's flag, which code and JSON call `content_state`. The words are one list so both consoles say the same thing: `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts` for Profile States, `packages/place-profile/src/lib/place-states.ts` for Place States.
 
 ## Profile States
 
@@ -35,11 +35,13 @@ What the business decides, shown read-only beside Profile States, in this order 
 - **Pay Bill**: the owner's switch for paying the bill at the table ([Pay bill](../pay-bill/README.md)).
 - **Vouchers**: on when the place sells vouchers ([Vouchers](../vouchers/README.md)).
 
+These six are the admin console's columns. Mesita Business splits the money ones further: Pay Bill, Pay Bill by card, Small voucher, Big voucher and Bids, each On only when a guest can use it now.
+
 A value that failed to load shows "?", never a false "no".
 
-## Links Found
+## Links found
 
-Yes or no per source: Google, Instagram, Facebook (the flags `google_found`, `instagram_found`, `facebook_found`), Foursquare (linked by Foursquare's own search), and Uber Eats, OpenTable, Website and WhatsApp (a link is stored). Stars, review snippets and follower counts are display, not states, and nothing gates on these flags.
+The flags `google_found`, `instagram_found` and `facebook_found` say whether Enrich resolved each source. No page lists them (MESITA-7539: the links themselves are on Business › Profile › Links), and nothing gates on them. Stars, review snippets and follower counts are display, not states.
 
 ## Clicks and auto-enrich
 

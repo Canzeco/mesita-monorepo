@@ -5,7 +5,7 @@ Mesita sets every word in Inter, gives the two consoles a serif for titles, writ
 ## The families
 
 - **Body: Inter.** Every word of every product. In the guest app, the guest web and the landing it is also the titles, semibold at their own size.
-- **Display: Fraunces**, tracking −0.015em, on the two consoles only (web-admin and web-business): `h1` to `h3` and `.font-display`. web-landing, web-service and the phone load no display face; web-landing maps `.font-display` to Inter.
+- **Display: Fraunces**, tracking −0.015em, on web-admin only: `h1` to `h3` and `.font-display`. web-business sets its body, titles and `.font-display` in the design system's sans (`--ds-font-sans`: Apple's system font, Inter where there is none; MESITA-7529). web-landing, web-service and the phone load no display face; web-landing maps `.font-display` to Inter.
 - **The written word "Mesita": Outfit 700**, tracking −0.03em (`--font-wordmark`, `--type-tracking-wordmark`), given to web-admin, web-landing, web-business and the phone. It writes the name in the phone's Home header and side menu, both consoles' menus, the sign-in covers and the share card. Mesita Business's sign-in page also sets its headlines in it. web-landing loads Outfit with `preload: false`, but nothing there draws it: the guest web's menus (the top bar from `lg`, the phone header below it) set "Mesita" in the body family, extrabold, beside the white mark.
 
 Each web app's root `src/app/layout.tsx` loads its families with `next/font/google` and puts each one's custom property on `<html>`: `--font-body`, `--font-display` and `--font-wordmark` where given.

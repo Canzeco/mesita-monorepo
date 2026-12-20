@@ -1,6 +1,7 @@
 // The one writer of place_members (MESITA-5448): every insert, update and
 // delete on the table from an Edge Function goes through here. Reads stay
-// with their callers; approval and handover write it inside their RPCs.
+// with their callers; approval, handover and the organization's team write it
+// inside their RPCs.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -31,36 +32,6 @@ export async function decideVerificationRpc(
     p_actor: a.actorUserId,
     p_days: a.days,
   });
-}
-
-/** The owner (or staff) removes an editor or a viewer (business-member-remove).
- *  Only a live non-owner seat of this place is touched: a member made owner in
- *  the meantime (business-owner-transfer) is not one, so no row comes
- *  back and the caller answers 409. */
-export async function revokeMember(admin: SupabaseClient, managerId: string, placeId: string, revokedBy: string, now: string) {
-  return await admin.from("place_members")
-    .update({ revoked_at: now, revoked_by: revokedBy, updated_at: now })
-    .eq("id", managerId)
-    .eq("place_id", placeId)
-    .in("role", ["editor", "viewer"])
-    .is("revoked_at", null)
-    .select("id")
-    .maybeSingle();
-}
-
-/** The owner (or staff) makes a member an editor or a viewer
- *  (business-member-role-set, MESITA-6944). Only a live non-owner seat is
- *  touched, so the owner's row never changes here and a member handed the
- *  place in the meantime answers no row (the caller's 409). */
-export async function setMemberRole(admin: SupabaseClient, managerId: string, placeId: string, role: "editor" | "viewer", now: string) {
-  return await admin.from("place_members")
-    .update({ role, updated_at: now })
-    .eq("id", managerId)
-    .eq("place_id", placeId)
-    .in("role", ["editor", "viewer"])
-    .is("revoked_at", null)
-    .select("id, role")
-    .maybeSingle();
 }
 
 /** A member's own phone notification switches (MESITA-6552,

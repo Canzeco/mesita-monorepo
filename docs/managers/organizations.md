@@ -20,7 +20,7 @@ Every place with an owner is in its owner's organization. A place nobody owns is
 - **Mesita staff** can open and change any organization.
 - **A stranger** gets 404.
 
-A person who joined one place before the organization existed, or through a place's own claim, may sit on some of its places only. The page says "At 1 of 3 places." on their row, with **Give every place**.
+**A team is changed here and nowhere else** (MESITA-7536, Pato, 2026-12-20: "team and permission is decided at the org level, always, never place"). No door invites, changes a role, removes or leaves at one place, and an invite seats the person at every place the organization has on the day they join, so nobody is at some of its places only.
 
 ## Made by itself
 
@@ -45,14 +45,14 @@ Asking to join, moving a place to another person, and taking a place out are [Jo
 - `business-organization-get`: with `{ organization_id }` the page (name, your role, places, team, open invites, requests, and `offers`: places offered to you, on your own page); with none, your own, made now if you had none.
 - `business-organization-set`: `{ organization_id, name }` renames it, and `{ organization_id, logo: null }` removes its logo. Refusals: `bad_name`, `bad_logo`, `owner_only`, `not_found`.
 - `business-organization-logo-upload`: a form with `organization_id` and `file` sets its logo. Refusals: `owner_only`, `not_found`, `not_a_photo`, `photo_too_large`, `photo_refused`, `photo_check_unavailable`.
-- `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once, or `accept` (`request_id`, `role`) and `decline` (`request_id`) for a request to join. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
+- `business-organization-team-set`: `{ organization_id, action }`, where `action` is `role`, `remove`, `invite` or `cancel`, at every place at once, `leave` (an editor or a viewer, their own seat everywhere), or `accept` (`request_id`, `role`) and `decline` (`request_id`) for a request to join. Refusals: `owner_only`, `self`, `no_places`, `cannot_change_owner`, `already_member`, `already_invited`, `changed`.
 - `business-organization-place-move`, `business-organization-place-remove`: [the other page](joining-and-handing-over.md).
 - `business-identity-get` adds `organizations` (`{ id, name, logo, owner, offered }`; `offered` on your own while someone offers you a place) and each place's `organization_id` and `join`.
 - `admin-organizations-list`: every organization, for Admin.
 
 [What each door answers](organization-doors.md) lists every refusal, the numbers and the weekly check. The logic is in `_shared/business/organizations.ts` (reads), `organization-save.ts` (the name and removing the logo, the table's one writer in TypeScript), `organization-logo.ts` (the upload), `organization-team.ts` and `organization-place-move.ts`. Each write leaves an `admin_operator_events` row.
 
-An invite is one `place_invites` row per place and one email. Accepting is unchanged ([Invites](invites.md)): each row becomes a seat at sign-in.
+An invite is one `place_invites` row per place and one email. Signing in takes them all and seats the person at every place, one added since included ([Invites](invites.md#accepting)).
 
 ## What Pato decided (2026-12-19)
 

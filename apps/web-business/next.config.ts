@@ -35,9 +35,9 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   // Billing folded into Premier (MESITA-3620); old Checkout returns ride along.
   { source: "/places/:id/billing", destination: "/places/:id/premier" },
   // General is gone (MESITA-7443): its switches are Profile › Settings.
-  { source: "/places/:id/general", destination: "/places/:id/profile#settings" },
-  { source: "/places/:id/reservations", destination: "/places/:id/profile#settings" },
-  { source: "/places/:id/settings", destination: "/places/:id/profile#settings" },
+  { source: "/places/:id/general", destination: "/places/:id/profile#reservations" },
+  { source: "/places/:id/reservations", destination: "/places/:id/profile#reservations" },
+  { source: "/places/:id/settings", destination: "/places/:id/profile#reservations" },
   // All products and its older names are gone (MESITA-7236). Payments is a
   // page again (MESITA-3296).
   { source: "/places/:id/all", destination: "/places/:id/profile" },

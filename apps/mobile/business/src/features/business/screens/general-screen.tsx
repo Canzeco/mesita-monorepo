@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { FormScroll } from "@/components/form-scroll";
 import { ErrorState } from "@/components/error-state";
@@ -15,14 +14,13 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import { PLACES, TAB_META } from "../access/menu";
-import { businessKeys, useBusinessIdentity } from "../access/queries";
-import { forgetPlace } from "../access/side";
+import { TAB_META } from "../access/menu";
+import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
-import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
-import { getGeneral, leavePlace, saveGeneral, type GeneralPlace } from "../general/api";
+import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
+import { getGeneral, saveGeneral, type GeneralPlace } from "../general/api";
 import { NotificationsCard } from "../general/notifications-card";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
@@ -32,9 +30,7 @@ import { attempt } from "../payments/rules";
 // order: Reservations (the switch saves at once; the booking phone opens
 // its field on Change), Visibility's status box in its own card (MESITA-6693), Notifications
 // (your own switch per event, then Phone settings with Open; none for Mesita
-// staff), Team (your role in its grey line; owner, editors with Make owner and
-// Remove, invites with Cancel, all two taps; Invite editor), and Leave place
-// (not for Mesita staff or the owner). The Place card is gone (MESITA-6552). One column on
+// staff), and Team, read only (MESITA-7536: the team is the organization's). The Place card is gone (MESITA-6552). One column on
 // the phone; All products is the header's quiet pill. Every rule is the
 // server's.
 
@@ -64,8 +60,6 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           <Reservations place={read.data} queryKey={key} t={t} />
           <NotificationsCard place={read.data} queryKey={key} t={t} />
           <TeamCard placeId={placeId} t={t} lng={lng} onChanged={() => void read.refetch()} />
-          {/* An owner never leaves: the server answers take_out (MESITA-7469). */}
-          {read.data.staff || read.data.manager?.role === "owner" ? null : <LeaveCard placeId={placeId} t={t} />}
         </>
       )}
     </FormScroll>
@@ -165,66 +159,13 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
   );
 }
 
-function LeaveCard({ placeId, t }: { placeId: string; t: BusinessT }) {
-  const router = useRouter();
-  const client = useQueryClient();
-  const { guestId } = useSession();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function ask() {
-    setError(null);
-    Alert.alert(t("general.leaveTitle"), t("general.leaveConfirm"), [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Leave place",
-        style: "destructive",
-        onPress: () => {
-          setBusy(true);
-          void attempt(leavePlace(placeId)).then((r) => {
-            if (!r.ok) {
-              setBusy(false);
-              return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
-            }
-            // The side menu stops naming the place you just left.
-            forgetPlace(placeId);
-            void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
-            router.replace(PLACES as Href);
-          });
-        },
-      },
-    ]);
-  }
-
-  return (
-    <>
-      <PlainCard title="Leave place">
-        <FreeRow style={styles.leave}>
-          <View style={styles.cardHead}>
-            <Text role="small">{t("general.leaveAbout")}</Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={ask} style={({ pressed }) => [styles.leaveButton, (pressed || busy) && pressedStyle]}>
-            <Text role="label" tone="danger">
-              Leave place
-            </Text>
-          </Pressable>
-        </FreeRow>
-      </PlainCard>
-      <ErrorLine text={error} />
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   bone: { height: 160, borderRadius: radius["2xl"] },
-  cardHead: { gap: 2 },
   edit: { gap: space.sm, marginTop: space.xs },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   underline: { textDecorationLine: "underline" },
   num: { fontVariant: ["tabular-nums"] },
   start: { flexDirection: "row", marginTop: 2 },
-  leave: { gap: space.md },
-  leaveButton: { height: 40, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 16, borderRadius: radius.full, borderWidth: 1, borderColor: colors.danger },
 });

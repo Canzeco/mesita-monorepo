@@ -21,7 +21,7 @@ export function MediaBox({ place }: { place: PlaceDetail }) {
         photos={place.photos}
         alt={place.name}
         aspect="aspect-square"
-        rounded="rounded-lg"
+        rounded="rounded-ds-lg"
       />
     </Box>
   );

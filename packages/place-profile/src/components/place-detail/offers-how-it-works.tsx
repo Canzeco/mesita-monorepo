@@ -31,7 +31,7 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className={cn("text-muted-foreground hover:text-foreground flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-sm font-semibold", start ? "self-start" : "self-center")}
+        className={cn("text-muted-foreground hover:text-foreground flex min-h-11 shrink-0 items-center gap-ds-sm px-1 text-ds-subhead font-semibold", start ? "self-start" : "self-center")}
         data-how-it-works={tab}
       >
         {/* CENTRED (Pato, 2026-11-23, MESITA-4779: "how it works button maybe be centered"). */}
@@ -40,26 +40,26 @@ function HowItWorks({ title, lead, tab, menu, start, children }: { title: string
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
-            <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-black/40 p-4")} onClick={() => setOpen(false)} data-how-it-works-dialog={tab}>
+            <div className={cn(host ? "absolute" : "fixed", "inset-0 z-[135] flex items-center justify-center bg-ds-dim p-4")} onClick={() => setOpen(false)} data-how-it-works-dialog={tab}>
               <div
                 ref={dialog}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={`how-${tab}-title`}
-                className="bg-card flex max-h-full w-full max-w-md cursor-auto flex-col overflow-hidden rounded-2xl shadow-xl"
+                className="bg-card flex max-h-full w-full max-w-md cursor-auto flex-col overflow-hidden rounded-ds-xl shadow-ds-float"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="bg-card border-border flex h-14 shrink-0 items-center justify-between border-b pr-1.5 pl-4">
-                  <h2 id={`how-${tab}-title`} className="text-foreground text-base font-semibold">
+                <div className="bg-card border-border flex h-14 shrink-0 items-center justify-between border-b pr-ds-xs pl-4">
+                  <h2 id={`how-${tab}-title`} className="text-foreground text-ds-callout font-semibold">
                     {title}
                   </h2>
-                  <button type="button" aria-label={t("wordClose")} onClick={() => setOpen(false)} className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-full transition">
+                  <button type="button" aria-label={t("wordClose")} onClick={() => setOpen(false)} className="text-foreground hover:bg-muted flex h-11 w-11 items-center justify-center rounded-ds-full transition">
                     <X className="h-6 w-6" strokeWidth={2.25} />
                   </button>
                 </div>
                 {menu}
                 <div key={title} className="scrollbar-thin-dark flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
-                  <p className="text-foreground text-base leading-snug" data-how-lead>
+                  <p className="text-foreground text-ds-callout leading-snug" data-how-lead>
                     {lead}
                   </p>
                   {children}
@@ -85,14 +85,14 @@ const SCENE_TINT = { prepay: "bg-green-50" } as const;
 function Scene({ n, tint, art, title, text }: { n: number; tint: keyof typeof SCENE_TINT; art: ReactNode; title: string; text: string }) {
   return (
     <li className="flex flex-col" data-how-scene={n}>
-      <div className={cn("flex h-32 items-center justify-center gap-3 overflow-hidden rounded-2xl px-3", SCENE_TINT[tint])} aria-hidden>
+      <div className={cn("flex h-32 items-center justify-center gap-3 overflow-hidden rounded-ds-xl px-3", SCENE_TINT[tint])} aria-hidden>
         {art}
       </div>
-      <h4 className="text-foreground mt-3 flex items-center gap-2 text-lg leading-tight font-semibold">
-        <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">{n}</span>
+      <h4 className="text-foreground mt-3 flex items-center gap-2 text-ds-body leading-tight font-semibold">
+        <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-ds-full text-ds-caption-1 font-semibold tabular-nums">{n}</span>
         {title}
       </h4>
-      <p className="text-muted-foreground mt-1 text-base leading-snug">{text}</p>
+      <p className="text-muted-foreground mt-1 text-ds-callout leading-snug">{text}</p>
     </li>
   );
 }
@@ -103,7 +103,7 @@ function Scenes({ children, note }: { children: ReactNode; note: string }) {
       <ol className="mt-1 flex flex-col gap-6" data-how-steps>
         {children}
       </ol>
-      <p className="text-muted-foreground border-border mt-3 border-t pt-4 text-sm leading-relaxed">{note}</p>
+      <p className="text-muted-foreground border-border mt-3 border-t pt-4 text-ds-subhead leading-relaxed">{note}</p>
     </>
   );
 }
@@ -115,13 +115,13 @@ function Scenes({ children, note }: { children: ReactNode; note: string }) {
 function InPersonNote() {
   const IN_PERSON = creditsHelp(usePlaceProfileLocale()).inPerson;
   return (
-    <div className="bg-muted flex items-start gap-3 rounded-2xl p-4" data-how-in-person>
-      <span className="bg-foreground text-background flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-hidden>
+    <div className="bg-muted flex items-start gap-3 rounded-ds-xl p-4" data-how-in-person>
+      <span className="bg-foreground text-background flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-full" aria-hidden>
         <Store className="h-5 w-5" strokeWidth={2.25} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-foreground text-base leading-tight font-semibold">{IN_PERSON.title}</span>
-        <span className="text-foreground text-sm leading-snug">{IN_PERSON.text}</span>
+        <span className="text-foreground text-ds-callout leading-tight font-semibold">{IN_PERSON.title}</span>
+        <span className="text-foreground text-ds-subhead leading-snug">{IN_PERSON.text}</span>
       </span>
     </div>
   );
@@ -140,11 +140,11 @@ export function CreditsHowItWorks() {
       <ol className="mt-1 flex flex-col gap-4" data-how-steps>
         {rules.map((r, i) => (
           <li key={r.title} className="flex flex-col" data-how-rule={i + 1}>
-            <h4 className="text-foreground flex items-center gap-2 text-base leading-tight font-semibold">
-              <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">{i + 1}</span>
+            <h4 className="text-foreground flex items-center gap-2 text-ds-callout leading-tight font-semibold">
+              <span className="bg-foreground text-background flex h-6 w-6 shrink-0 items-center justify-center rounded-ds-full text-ds-caption-1 font-semibold tabular-nums">{i + 1}</span>
               {r.title}
             </h4>
-            <p className="text-muted-foreground mt-1 pl-8 text-base leading-snug">{r.text}</p>
+            <p className="text-muted-foreground mt-1 pl-8 text-ds-callout leading-snug">{r.text}</p>
           </li>
         ))}
       </ol>
@@ -155,12 +155,12 @@ export function CreditsHowItWorks() {
 /** The guest's credit at the place: the Wallet's black card. */
 function ArtCredit({ label, amount }: { label: string; amount: string }) {
   return (
-    <span className="bg-foreground text-background flex h-[5.5rem] w-40 min-w-0 flex-col justify-between rounded-2xl px-4 py-3 shadow-sm">
-      <span className="flex items-center justify-between text-sm">
+    <span className="bg-foreground text-background flex h-[5.5rem] w-40 min-w-0 flex-col justify-between rounded-ds-xl px-4 py-3 shadow-ds-card">
+      <span className="flex items-center justify-between text-ds-subhead">
         {label}
         <Wallet className="h-4 w-4" strokeWidth={2.25} />
       </span>
-      <span className="text-2xl leading-none font-bold tabular-nums">{amount}</span>
+      <span className="text-ds-title-2 leading-none font-bold tabular-nums">{amount}</span>
     </span>
   );
 }
@@ -168,10 +168,10 @@ function ArtCredit({ label, amount }: { label: string; amount: string }) {
 function ArtClock({ text }: { text: string }) {
   return (
     <span className="flex flex-col items-center gap-1">
-      <span className="bg-card text-foreground flex h-14 w-14 items-center justify-center rounded-full shadow-sm">
+      <span className="bg-card text-foreground flex h-14 w-14 items-center justify-center rounded-ds-full shadow-ds-card">
         <Clock className="h-7 w-7" strokeWidth={2} />
       </span>
-      <span className="text-foreground text-sm font-semibold">{text}</span>
+      <span className="text-foreground text-ds-subhead font-semibold">{text}</span>
     </span>
   );
 }
@@ -205,11 +205,11 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
     {
       art: (
         <>
-          <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#00D66F] text-neutral-950 tabular-nums shadow-sm">
-            <span className="text-sm leading-none font-semibold">{t(p.short)}</span>
-            <span className="text-2xl leading-none font-bold">{prepayRowWords(line, currency, locale).pct ?? UNREAD}</span>
+          <span className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center gap-1 rounded-ds-xl bg-ds-buy-credits text-ds-on-buy-credits tabular-nums shadow-ds-card">
+            <span className="text-ds-subhead leading-none font-semibold">{t(p.short)}</span>
+            <span className="text-ds-title-2 leading-none font-bold">{prepayRowWords(line, currency, locale).pct ?? UNREAD}</span>
           </span>
-          <span className="text-foreground text-2xl leading-tight font-bold tabular-nums">{t("payOnly", { pay })}</span>
+          <span className="text-foreground text-ds-title-2 leading-tight font-bold tabular-nums">{t("payOnly", { pay })}</span>
         </>
       ),
       title: t("payOnly", { pay }),
@@ -246,7 +246,7 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
                 aria-selected={x.key === p.key}
                 onClick={() => setPicked(x.key)}
                 className={cn(
-                  "h-11 min-w-0 flex-1 truncate rounded-xl px-1 text-sm font-semibold transition",
+                  "h-11 min-w-0 flex-1 truncate rounded-ds-lg px-1 text-ds-subhead font-semibold transition",
                   x.key === p.key ? "bg-foreground text-background" : "bg-muted text-foreground",
                 )}
                 data-how-pick={x.key}

@@ -36,7 +36,7 @@ export function CarouselPillDots({
           >
             <span
               className={cn(
-                "h-1.5 bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] rounded-full transition-all duration-200",
+                "h-1.5 bg-ds-paper drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] rounded-ds-full transition-all duration-200",
                 i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
               )}
             />
@@ -46,12 +46,12 @@ export function CarouselPillDots({
     );
   }
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center gap-1.5">
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center gap-ds-sm">
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
           className={cn(
-            "h-1.5 rounded-full bg-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] transition-all duration-200",
+            "h-1.5 rounded-ds-full bg-ds-paper drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] transition-all duration-200",
             i === activeIdx ? "w-5 opacity-100" : "w-1.5 opacity-60",
           )}
         />
@@ -122,7 +122,7 @@ export function CarouselSlideCounter({
   return (
     // The pill corner and the scale's 12px floor (MESITA-3379; it was a
     // rounded-full pill on the host's 10px type-meta utility).
-    <div className="pointer-events-none shadow-[0_1px_4px_rgba(0,0,0,0.5)] absolute top-3 right-3 z-10 rounded-md bg-black/60 px-2 py-0.5 text-xs leading-none font-semibold text-white backdrop-blur">
+    <div className="pointer-events-none shadow-ds-float absolute top-3 right-3 z-10 rounded-ds-md bg-ds-scrim px-2 py-0.5 text-ds-caption-1 leading-none font-semibold text-ds-on-dark backdrop-blur">
       {idx + 1} / {count}
     </div>
   );

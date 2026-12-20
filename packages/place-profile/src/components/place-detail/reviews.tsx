@@ -142,7 +142,7 @@ export function GoogleReviewsBox({
     <section className="flex flex-col pb-4" aria-label={t("wordReviews")}>
       {/* 16px under the strip like every tab (the column's gap-3 plus the
           strip's mb-1, MESITA-3379); this row sat 32px down until then. */}
-      <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <div className="text-muted-foreground flex items-center gap-ds-sm text-ds-caption-1">
         <GoogleLogo tiny />
         <span className="flex-1">{t("reviewsNamesHidden")}</span>
         {sorted.length > 1 && (
@@ -158,7 +158,7 @@ export function GoogleReviewsBox({
                 setSort(e.target.value as ReviewSort);
                 setShown(REVIEW_PAGE);
               }}
-              className="h-11 cursor-pointer appearance-none bg-transparent pr-5 pl-3 text-xs font-semibold"
+              className="h-11 cursor-pointer appearance-none bg-transparent pr-5 pl-3 text-ds-caption-1 font-semibold"
             >
               {(Object.keys(SORT_LABEL) as ReviewSort[]).map((key) => (
                 <option key={key} value={key}>
@@ -174,7 +174,7 @@ export function GoogleReviewsBox({
           </div>
         )}
       </div>
-      <div className="bg-card border-border divide-border mt-3 flex flex-col divide-y overflow-hidden rounded-xl border">
+      <div className="bg-card border-border divide-border mt-3 flex flex-col divide-y overflow-hidden rounded-ds-lg border">
         <ul className="divide-border divide-y">
           {sorted.slice(0, shown).map((review, i) => (
             <li key={`google-${review.date}-${i}`} className="p-4">
@@ -186,7 +186,7 @@ export function GoogleReviewsBox({
           <button
             type="button"
             onClick={() => setShown((n) => n + REVIEW_PAGE)}
-            className="text-foreground hover:bg-muted/50 h-11 w-full text-sm font-semibold"
+            className="text-foreground hover:bg-muted/50 h-11 w-full text-ds-subhead font-semibold"
           >
             {t("wordShowMore")}
           </button>

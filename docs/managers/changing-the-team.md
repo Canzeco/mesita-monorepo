@@ -1,28 +1,23 @@
 # Changing the team
 
-On the website the owner changes the team of the whole [organization](organizations.md), every place at once; the doors below change one place, for Mesita staff on Admin and the deprecated phone app. Six things change a place's team: a member's role changes, a member is removed, or the place is handed to a member; a member leaves; Mesita staff revoke a seat; or the place is deleted. The ones that end seats set `revoked_at`, never delete rows, and each keeps two promises: a place has at most one owner, and a team is never left with members but no owner.
+**A team is the organization's, always, never one place's** (MESITA-7536, Pato, 2026-12-20). Its owner changes a role, removes a person or invites one for every place of the [organization](organizations.md) at once, and a member leaves every place at once. One door does it all, `business-organization-team-set`. What still changes one place's seats is about the place itself: Mesita staff hand it to another owner or revoke its owner, or it is deleted. The changes that end seats set `revoked_at`, never delete rows, and each keeps two promises: a place has at most one owner, and a team is never left with members but no owner.
 
 ## The place lock
 
-The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_verification_approve`, `place_verification_decide`, `place_transfer_owner`, `place_member_leave` and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or an owner leaving while an editor is being approved, cannot interleave. Removing a member and changing a role are the changes outside the lock; they guard themselves instead (below). All these functions are callable by the service role only.
+The changes that could collide run inside SQL functions that first take `pg_advisory_xact_lock(hashtext('place_verification:' || place_id))`: `place_invite_accept`, `place_verification_approve`, `place_verification_decide`, `place_transfer_owner`, `organization_member_set` (every place of the organization, in order) and `place_archive`. Two of them on the same place run one after the other, so an invite accepted at the moment its place is deleted, or a person removed while a place joins, cannot interleave. All these functions are callable by the service role only.
 
 ## Changing a role
 
-`business-member-role-set` with `{ place_id, manager_id, role }`, where `role` is `editor` or `viewer` (else 400 `bad_role`), owner or staff only (403 `owner_only`).
+`{ organization_id, action: "role", consumer_id, role }`, where `role` is `editor` or `viewer` (else 400 `bad_role`), owner or staff only (403 `owner_only`). `organization_member_set` gives the person that role at every place, one they did not have yet included.
 
-- The seat must be live on this place, else 404 "Member not found".
-- The owner's seat has no role to change: 409 `cannot_change_owner`, "Make someone else the owner first".
-- `setMemberRole` (`_shared/business/place-managers.ts`) updates only a row that is still a live editor or viewer of this place. If a handover or a remove got there first, no row changes and the door answers 409 `member_changed`.
-- Audit action `member_role`, with the new role.
+- They must hold a live seat in the organization, else 404 "Member not found".
+- The owner has no role to change: 409 `cannot_change_owner`.
+- If the organization's places changed while it waited for the locks, nothing is written: 409 `changed`.
+- Audit action `organization_role`, with the new role.
 
 ## Removing a member
 
-`business-member-remove` with `{ place_id, manager_id }`, owner or staff only (403 `owner_only`).
-
-- The seat must be live on this place, else 404 "Member not found".
-- The owner's seat cannot be removed here: 409 `cannot_remove_owner`, "Make someone else the owner first".
-- `revokeMember` revokes only a row that is still a live **editor or viewer** of this place, recording the remover's email (or id) in `revoked_by`. If a handover made that member the owner between the read and the write, or another remove got there first, no row changes and the door answers 409 `member_changed`, "This member changed. Reload the team and try again."
-- Audit action `member_remove`.
+`{ organization_id, action: "remove", consumer_id }`, with the same refusals. The same function ends every seat the person holds in the organization, with the remover's email (or id) in `revoked_by`. Audit action `organization_remove`.
 
 The removed person can be invited again, or claim the place again through [Verifications](../verifications/README.md).
 
@@ -34,13 +29,12 @@ An owner offers one place to another person, who accepts ([Moving a place](joini
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on Places. On the phone it is a card on General, for an editor or a viewer. Both ask first. `place_member_leave` decides under the lock:
+`{ organization_id, action: "leave" }`, for the caller's own seats. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, and it asks first. `organization_member_set` ends every seat they hold there at once, with `revoked_by` `self`.
 
-- No live seat → `not_found` (404).
-- An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on Places, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.
-- An editor or a viewer leaves.
+- No live seat there → 404 `not_found`.
+- The **owner** → 409 `cannot_change_owner`. An owner's row has no Leave: a place leaves through Move or Remove on Places, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)).
 
-The seat is revoked with `revoked_by` `self`. Audit action `place_leave`, labelled with the role the caller held. After leaving, the console forgets the place in its side menu. The person can claim the place again or be invited again. Mesita staff have no seat and no Leave card.
+Audit action `organization_leave`. After leaving, the console forgets those places in its side menu. The person can be invited again. Mesita staff have no seat and no Leave.
 
 ## Mesita staff revoke a seat
 
@@ -58,9 +52,9 @@ Deleting a place in Admin (`admin-place-delete`) archives it through `place_arch
 
 ## The audit row
 
-Every change made from Business leaves one row in `admin_operator_events` through `recordTeamChange` (`_shared/business/team-audit.ts`):
+Every change made from Business leaves one row in `admin_operator_events`, through `recordOrganizationChange`, or `recordTeamChange` for a handover (`_shared/business/team-audit.ts`):
 
-- `verb` `edit`, `outcome` `succeeded`, `place_id`, `actor_user_id`, and `source` the Edge Function's name.
-- `detail` `{ action, actor_role, …target }`, where `action` is `owner_transfer`, `member_role`, `member_remove`, `invite_cancel`, `invite_resend`, `editor_invite` or `place_leave`, `actor_role` is `owner`, `editor`, `viewer` or `superadmin`, and the target is the `manager_id`, `invite_id`, `email`, `role` or `member_id` (an invite also records `emailed`).
+- `verb` `edit`, `outcome` `succeeded`, `actor_user_id`, and `source` the Edge Function's name; a handover also has its `place_id`.
+- `detail` `{ action, organization_id, …target }`, where `action` is `organization_role`, `organization_remove`, `organization_leave`, `organization_invite`, `organization_invite_cancel`, `organization_join_accept` or `organization_join_decline`, and the target is the `consumer_id`, `request_id`, `email` or `role` (an invite also records `emailed`). A handover's is `{ action: "owner_transfer", actor_role, manager_id }`.
 
 It is best effort: the row is written after the change, and a failed write never undoes or fails the change. Staff decisions write their own row inside `place_verification_decide` instead, in the same transaction as the decision.

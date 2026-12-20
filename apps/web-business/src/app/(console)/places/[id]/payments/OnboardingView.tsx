@@ -47,7 +47,7 @@ import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 
-/** The board's wine (#940543), the one colour on the page. */
+/** The page's one colour: `bg-wine`, the design system's ink since MESITA-7529. */
 const BUTTON = cn(
   "inline-flex h-12 shrink-0 items-center rounded-full px-6 text-base font-semibold bg-wine text-white transition hover:opacity-90 disabled:opacity-50",
   FOCUS_RING_CLASS,

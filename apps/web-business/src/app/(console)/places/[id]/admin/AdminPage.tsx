@@ -2,6 +2,7 @@ import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { notFound, redirect } from "next/navigation";
 import { adminHref, type AdminView, placeTabHref } from "@/lib/routes";
 import { getManagePlace } from "@/lib/place-view";
+import { flagOn } from "@/lib/identity";
 import { listVerifications } from "@/lib/api/verifications";
 import { SectionCard } from "@/components/ui/manage";
 import { AdminTabs } from "@/components/shell/AdminTabs";
@@ -23,7 +24,7 @@ import { AdminCards } from "./AdminCards";
 export async function AdminPage({ id, view }: { id: string; view: AdminView }) {
   // Both at once (MESITA-5466). An owner's verifications call is refused by
   // the Edge Function and wasted; the page is staff-only either way.
-  const [manage, queue] = await Promise.all([getManagePlace(id), listVerifications(id)]);
+  const [manage, queue, bidsLive] = await Promise.all([getManagePlace(id), listVerifications(id), flagOn("bids")]);
   if (!manage) notFound();
   if (manage.role !== "superadmin") redirect(placeTabHref(id, "profile"));
   const waiting = queue.ok ? queue.data.pending.length : 0;
@@ -32,7 +33,7 @@ export async function AdminPage({ id, view }: { id: string; view: AdminView }) {
     <div className="flex flex-col gap-4 sm:gap-6">
       <AdminTabs placeId={id} view={view} waiting={waiting} />
       {view !== "team" ? (
-        <AdminCards view={view} />
+        <AdminCards view={view} bidsLive={bidsLive} />
       ) : (
         <div className="flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10">
           {/* Verification only (MESITA-3157, Pato: "a box called Verification"):

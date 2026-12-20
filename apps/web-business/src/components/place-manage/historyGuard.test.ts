@@ -16,7 +16,7 @@ describe("leavesPlaceTo", () => {
   it("lets a tab of the same place through: the draft stays mounted", () => {
     expect(leavesPlaceTo(`/places/${PLACE}/visits`, ORIGIN, PLACE)).toBeNull();
     expect(leavesPlaceTo(`/places/${PLACE}`, ORIGIN, PLACE)).toBeNull();
-    expect(leavesPlaceTo(`/places/${PLACE}/profile#settings`, ORIGIN, PLACE)).toBeNull();
+    expect(leavesPlaceTo(`/places/${PLACE}/profile#reservations`, ORIGIN, PLACE)).toBeNull();
   });
 
   it("never mistakes a place whose id starts with this one for it", () => {
