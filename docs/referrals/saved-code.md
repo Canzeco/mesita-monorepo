@@ -10,14 +10,14 @@ A place keeps the referral code its owner used for Premier, so the owner types i
 
 The first code that checks valid for the place's owner is saved, and a later valid one replaces it. There are two ways in:
 
-- `business-partner-code-check` with `save: true`. The Business Console's field sends it on every check, and the answer adds `saved`.
+- `business-partner-code-check` with `save: true`; the answer adds `saved`. No screen sends it today: the Business Console's Premier page lost its code field when it began to sell the subscription (MESITA-7478).
 - A Premier start sent a valid code by the place's live owner. So the phone's Upgrade page saves a code too.
 
 Only an owner, or a super-admin in the Business Console, may save; an editor gets 403 `owner_only`. A refused code is never saved. An owner may save their own code; it takes the discount but earns nothing when the owner who pays is its referrer ([The deal](deal.md)). A saved code applies only to the place's first Premier purchase, and a later start skips it.
 
 ## How it is used
 
-When the payer of `consumer-premier-refill-start` or `business-premier-start` is the place's live owner and sends no code, the start uses the saved one and checks it exactly like a typed code ([The discount at payment](discount-at-payment.md)).
+When the payer of `consumer-premier-refill-start` is the place's live owner and sends no code, the start uses the saved one and checks it exactly like a typed code ([The discount at payment](discount-at-payment.md)).
 
 - A saved code that expired, was turned off, or became the owner's own is skipped, and the start charges the list price. That is what a screen that sent no code showed.
 - A screen that shows the saved code's discount sends the code itself. If that sent code is refused, the start stops; it never charges the full price behind a "20% off".
@@ -34,6 +34,6 @@ When the payer of `consumer-premier-refill-start` or `business-premier-start` is
 
 ## On the screens
 
-- **Business Console › Premier** shows the saved code as a strip above the plans: the code, a green "20% off" box, **Change** and **Remove** ([Business Premier](../business-app/premier.md)). Pro and Max say "20% off with your saved code" and show the discounted price. A saved code that stopped working says why in the strip and keeps the buttons off until it is changed or removed.
+- **Business Console › Premier** shows no code: it sells the subscription, which takes none (MESITA-7478, [Business Premier](../business-app/premier.md)).
 - **The phone's Upgrade page** starts its code field with the saved code while it checks ok (a dead one is not shown, and the start skips it). The field checks it as typed, and its line adds "Saved for this place". A cleared field keeps Pay off, since the server would apply the saved code anyway ([The Upgrade page](../premier/upgrade-page.md)).
 - **The phone's Business side** draws no code, saved or typed: it never sells Premier.

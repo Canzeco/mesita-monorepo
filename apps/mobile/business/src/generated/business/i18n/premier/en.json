@@ -11,7 +11,6 @@
   "gaveUp": "this can take a minute; reload to check again.",
   "notYours": "That payment isn't one of yours at this place.",
   "ownerOnly": "Only the owner manages the plan.",
-  "percentOff": "{{percent}}% off",
   "refused": {
     "archived": "This place is closed on Mesita.",
     "unlisted": "This place is hidden on Mesita right now.",
@@ -23,20 +22,19 @@
     "stripe_unavailable": "Payments are not available right now.",
     "not_available": "Buying Premier here isn't available yet.",
     "owner_only": "Only the owner manages the plan.",
-    "below_minimum": "This amount is too small to pay by card with a code."
+    "subscribed": "This place already renews Premier by itself."
   },
-  "codeUnchecked": "The code could not be checked",
-  "withSavedCode": "{{percent}}% off with your saved code",
-  "savedCodeNote": "Saved for this place: every Premier checkout here takes it off by itself.",
-  "codeSaved": "Saved for this place. Next time it applies by itself.",
-  "codeNotSaved": "The code works, but it couldn't be saved. It still applies to this checkout.",
-  "savedCodeChange": "Change",
-  "savedCodeRemove": "Remove",
-  "codeCancel": "Cancel",
-  "savedRefused": {
-    "not_found": "Your saved code no longer exists. Change it or remove it to buy.",
-    "expired": "Your saved code has expired. Change it or remove it to buy.",
-    "own_code": "This is your own code, so it can't be used here. Change it or remove it to buy."
+  "sub": {
+    "yearly": "Renews every year. Cancel any time.",
+    "renewsOn": "Renews on {{date}}.",
+    "wontRenew": "It won't renew. Premier stays until {{date}}.",
+    "wontRenewPlain": "It won't renew.",
+    "ownerChanged": "It won't renew: the owner who paid no longer owns this place.",
+    "pastDue": "The renewal payment failed. Premier ends unless it is paid.",
+    "firstCharge": "Your card is first charged on {{date}}, when the paid days end. Then every year.",
+    "notMine": "Only the owner who pays the subscription manages it.",
+    "cancelAsk": "Premier stays until {{date}} and then ends. Nothing is refunded.",
+    "cancelAskPlain": "Premier stays until the paid days end. Nothing is refunded."
   },
   "origin": {
     "mesita": "Given by Mesita",
@@ -73,10 +71,7 @@
     }
   },
   "label": {
-    "code": "Code",
-    "optional": "(optional)",
     "openingCheckout": "Opening checkout…",
-    "referralCode": "Referral code",
     "upgrades": "Upgrades",
     "upgrade": "Upgrade",
     "from": "From",
@@ -86,13 +81,16 @@
     "premier": "Premier",
     "noPremier": "No Premier",
     "max": "Max",
-    "upgradeTo": "Upgrade to {{name}}",
-    "renew": "Renew {{name}}",
-    "buy": "Buy {{name}}",
-    "theCodeCouldNotBeChecked": "The code could not be checked",
     "thePurchaseDidntStart": "The purchase didn't start.",
     "givenByMesita": "Given by Mesita",
     "boughtByAGuest": "Bought by a guest",
-    "boughtByTheOwner": "Bought by the owner"
+    "boughtByTheOwner": "Bought by the owner",
+    "subscribe": "Subscribe",
+    "cancelRenewal": "Cancel renewal",
+    "turnOffRenewal": "Turn off renewal",
+    "keepIt": "Keep it",
+    "keepRenewing": "Keep renewing",
+    "payNow": "Pay now",
+    "saving": "Saving…"
   }
 }

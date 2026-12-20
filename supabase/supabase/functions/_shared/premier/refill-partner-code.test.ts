@@ -1,5 +1,6 @@
-// MESITA-5752 — a partner code on the Premier starts (consumer-premier-refill-start
-// and business-premier-start share startRefill). Against an in-memory
+// MESITA-5752 — a partner code on the one-time Premier start
+// (consumer-premier-refill-start, startRefill; the Business door sells a
+// subscription with no code since MESITA-7478). Against an in-memory
 // database and a recording Stripe: 20% off the amount the server named,
 // rounded half up (a year of Premier 9900 → 7920; the upgrade quote 49315 →
 // 39452); the row stores code, list and discount; a refused code opens no
@@ -12,13 +13,13 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { startOwnerRefill, startRefill } from "./refill-checkout.ts";
+import { startRefill } from "./refill-checkout.ts";
 import { parseRefillStart, type RefillPurchase, settleRefillPurchase } from "./premier-purchase.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
 const OWNER = "00000000-0000-4000-8000-00000000d001";
 const PARTNER = "00000000-0000-4000-8000-00000000d009";
-const RETURN = `https://business.mesita.ai/places/${PLACE}/premier`;
+const RETURN = "https://mesita.ai/place/x";
 const PRO_ENDS = "2027-06-22T12:00:00Z";
 const YEAR_ON = "2027-12-05T12:00:00Z";
 
@@ -184,7 +185,9 @@ function world(place: Place, opts: { partners: boolean; saved?: string; owner?: 
 const google = (id: string) => ({ id, email: `${id}@gmail.com`, emailLower: `${id}@gmail.com`, phone: null }) as unknown as AuthedUser;
 
 async function start(w: ReturnType<typeof world>, body: Record<string, unknown> = {}) {
-  const res = await startOwnerRefill({ admin: w.admin, user: google(OWNER) }, { place_id: PLACE, tier: 1, return_url: RETURN, ...body }, w.money);
+  const parsed = parseRefillStart({ place_id: PLACE, tier: 1, return_url: RETURN, ...body });
+  if (!parsed.ok) throw new Error(`bad start: ${parsed.code}`);
+  const res = await startRefill({ admin: w.admin, user: google(OWNER) }, parsed.start, w.money);
   return { status: res.status, body: await res.json() as Record<string, unknown> };
 }
 
