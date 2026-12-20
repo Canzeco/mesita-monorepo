@@ -28,10 +28,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // One page for an organization and its places (Pato, 2026-12-20, MESITA-7545:
 // "merge organization and places into one button, and the same page"; they
 // were two pages behind two capsules, MESITA-7533). The header is the
-// organization: its logo, its name, whose it is and how many places, and the
-// one button, Add a place. Three pills under it:
+// organization: its logo, its name, whose it is, how many places and people,
+// the one button, Add a place, and three pills (inside it, MESITA-7546):
 //   Places        the places offered to you, its places, what waits for an answer
-//   Team          who asks to join, Invite and the people
+//   Team          who asks to join, Invite and People
 //   Organization  its logo and name, and where else you work
 // No money: each place has its own Commerce account. The server 404s anyone
 // with no seat on any of its places; only its owner and Mesita staff change
@@ -55,7 +55,7 @@ export default async function OrganizationPage({
       </>
     );
   }
-  const { organization, role, places, requests = [] } = r.data;
+  const { organization, role, places, members, requests = [] } = r.data;
   const manages = role === "owner" || role === "superadmin";
   const organizations = identity.ok ? (identity.data.organizations ?? []) : [];
   const mine = identity.ok ? identity.data.places : [];
@@ -72,7 +72,7 @@ export default async function OrganizationPage({
   for (const p of mine) if (p.state === "owner" && p.role && p.role !== "owner") roles[p.place_id] = roleLabel(p.role) ?? "";
   const pills: [OrganizationTab, string, number | null, string | null][] = [
     ["places", t("common.label.places"), places.length, own?.offered && yours ? t("organization.label.offer") : null],
-    ["team", t("organization.label.team"), null, requests.length > 0 ? t("organization.teamNews") : null],
+    ["team", t("organization.label.team"), members.length, requests.length > 0 ? t("organization.teamNews") : null],
     ["organization", t("organization.label.organization"), null, null],
   ];
   return (
@@ -80,7 +80,18 @@ export default async function OrganizationPage({
       <PageHeader
         mark={<OrganizationMark name={organization.name} logo={organization.logo} className="bg-foreground text-wine size-12 text-base sm:size-16 sm:text-xl" />}
         title={organization.name}
-        sub={`${yours ? t("organization.yours") : (role === "superadmin" ? t("tabs.label.mesitaStaff") : roleLabel(role))} · ${t("account.places", { count: places.length })}`}
+        sub={`${yours ? t("organization.yours") : (role === "superadmin" ? t("tabs.label.mesitaStaff") : roleLabel(role))} · ${t("account.places", { count: places.length })} · ${t("organization.people", { count: members.length })}`}
+        below={
+          <nav aria-label={t("organization.label.sections")} className="scrollbar-none -mx-1 flex max-w-full gap-1 overflow-x-auto p-1">
+            {pills.map(([key, label, count, news]) => (
+              <Link key={key} href={organizationTabHref(organization.id, key)} aria-current={key === tab ? "page" : undefined} aria-label={news ? `${label}, ${news}` : undefined} className={cn(pillClass(false), key === tab ? "bg-foreground text-wine hover:bg-foreground" : "text-foreground")}>
+                {label}
+                {count !== null ? <span className="font-normal opacity-70">{count}</span> : null}
+                {news ? <span className={cn("size-2 rounded-full", key === tab ? "bg-secondary" : "bg-foreground")} aria-hidden /> : null}
+              </Link>
+            ))}
+          </nav>
+        }
         right={
           yours && !first && !(tab === "places" && adding) ? (
             <Link href={organizationTabHref(organization.id, "places", true)} className={cn(HEAD_BUTTON, "bg-foreground text-wine hover:bg-foreground/90 self-start border-transparent lg:self-center")}>
@@ -92,15 +103,6 @@ export default async function OrganizationPage({
       />
       <ShellPlaceIn places={places.map((p) => ({ id: p.place_id, name: p.name, photo: p.photo }))} />
       <div className="flex w-full flex-col gap-7">
-        <nav aria-label={t("organization.label.sections")} className="scrollbar-none border-border bg-card flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border p-1">
-          {pills.map(([key, label, count, news]) => (
-            <Link key={key} href={organizationTabHref(organization.id, key)} aria-current={key === tab ? "page" : undefined} aria-label={news ? `${label}, ${news}` : undefined} className={pillClass(key === tab)}>
-              {label}
-              {count !== null ? <span className="font-normal opacity-70">{count}</span> : null}
-              {news ? <span className="bg-secondary size-2 rounded-full" aria-hidden /> : null}
-            </Link>
-          ))}
-        </nav>
         {tab === "places" ? (
           <>
             {offers.length > 0 ? <PlaceOffersCard offers={offers} /> : null}
@@ -119,7 +121,7 @@ export default async function OrganizationPage({
           </>
         ) : tab === "team" ? (
           <>
-            {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} name={organization.name} requests={requests} places={places.length} /> : null}
+            {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} requests={requests} places={places.length} /> : null}
             <TeamCard key={`${organization.id}:${requests.length}:${places.length}`} organizationId={organization.id} organizationName={organization.name} canInvite={places.length > 0} />
           </>
         ) : (

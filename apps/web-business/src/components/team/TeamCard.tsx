@@ -40,7 +40,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { LoadFailed } from "@/components/shell/Page";
-import { ROW_LINE, ROW_PAD, ROW_PILL_MAIN, ROW_WORD, RowCount, SettingsCard } from "@/components/place-manage/SettingsRows";
+import { ROW_LINE, ROW_PAD, ROW_PILL_MAIN, ROW_WORD, RowCount, PlainCard, SettingsCard } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { InviteRole, Team, TeamMember } from "@/lib/api/team";
@@ -311,12 +311,18 @@ export function TeamCard({
 
   return (
     <>
+    {/* The organization's page (MESITA-7546): Invite in its own card, then People. */}
+    {organizationName !== undefined && invite ? (
+      <PlainCard outside title={t("organization.label.invite")} sub={canInvite ? t("organization.inviteSub", { name: organizationName }) : null}>
+        <div className="p-4 sm:p-5">{invite}</div>
+      </PlainCard>
+    ) : null}
     <SettingsCard
       outside={organizationName !== undefined}
-      title={organizationName === undefined ? t("general.label.team") : `${organizationName} · ${t("general.label.team")}`}
+      title={organizationName === undefined ? t("general.label.team") : t("organization.label.people")}
       sub={organizationName !== undefined && manage ? null : team ? t(you) : t("general.teamAbout")}
       right={organizationName !== undefined && team ? <RowCount n={team.members.length + team.invites.length} /> : null}
-      lead={invite}
+      lead={organizationName !== undefined ? null : invite}
     >
         {team === null && !error
           ? [0, 1].map((i) => (
