@@ -3,7 +3,7 @@
 // MESITA-3120, MESITA-6944. A place's team for the Team card: the owner, the
 // editors, the viewers and (for the owner and Mesita staff) the open invites
 // with the role each becomes. Any member may read it.
-// One place's seats; an organization's team is business-organization-get.
+// A team is one place's (MESITA-7554).
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, role, members: [{ id, name, email, role, live,

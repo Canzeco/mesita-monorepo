@@ -4,7 +4,7 @@
 //
 // The doors that call this are the hand edits and nothing else: a place's
 // photo upload and profile save from Business, a guest's profile save, the
-// guest's own "Use my Instagram photo", and an organization's logo. Create, Enrich, Fast Update and
+// guest's own "Use my Instagram photo". Create, Enrich, Fast Update and
 // Deep Update never do (edition-callers.test.ts pins the list).
 //
 // If the check cannot run (no key, OpenAI down, a timeout), the edit is
@@ -17,7 +17,7 @@ import { json } from "../core/http.ts";
 import { moderate, type ModerationCategory, type ModerationInput, type ModerationResult } from "../integrations/openai/moderation.ts";
 import { type EditionConfig, loadEditionConfig } from "./edition-config.ts";
 
-type EditionDoor = "place-photo" | "place-text" | "guest-photo" | "guest-text" | "guest-instagram-photo" | "organization-logo";
+type EditionDoor = "place-photo" | "place-text" | "guest-photo" | "guest-text" | "guest-instagram-photo";
 type CheckKind = "photo" | "text";
 
 export type CheckVerdict =

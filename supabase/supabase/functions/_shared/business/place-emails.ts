@@ -1,5 +1,5 @@
-// The emails an organization sends besides an invite (MESITA-7447,
-// MESITA-7469, MESITA-7477): to the owner when someone asks to join, to that
+// The emails about a place's owner and team besides an invite (MESITA-7447,
+// MESITA-7469, MESITA-7477, MESITA-7554): to the owner when someone asks to join, to that
 // person when they are let in, and around a move: to the person a place is
 // offered to, to the owner in whose name the offer was made, to the old owner
 // when it is accepted or declined or Mesita staff moved it (MESITA-7480), and to each person whose seat ended. Each
@@ -34,7 +34,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} offers you ${v.name} on Mesita`,
-      body: (v) => `${v.who} wants to move ${v.name} to you. If you accept, it is yours and goes into your organization on Mesita Business. You can accept from 24 hours after this email, and nothing changes until you do. The offer ends in 30 days.`,
+      body: (v) => `${v.who} wants to transfer ${v.name} to you. If you accept, it is yours on Mesita Business. You can accept from 24 hours after this email, and nothing changes until you do. The offer ends in 30 days.`,
       button: "See the offer",
     },
     offer_made: {
@@ -54,7 +54,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     staff_moved: {
       subject: (v) => `${v.name} has a new owner on Mesita`,
-      body: (v) => `Mesita made ${v.who} the owner of ${v.name}. It left your organization, and your team's access to it ended. If you did not expect this, write to support@mesita.ai.`,
+      body: (v) => `Mesita made ${v.who} the owner of ${v.name}. It is no longer yours, and your team's access to it ended. If you did not expect this, write to support@mesita.ai.`,
       button: "Open Mesita Business",
     },
     seat_ended: {
@@ -76,7 +76,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     offered: {
       subject: (v) => `${v.who} te ofrece ${v.name} en Mesita`,
-      body: (v) => `${v.who} quiere pasarte ${v.name}. Si aceptas, es tuyo y queda en tu organización en Mesita Business. Puedes aceptar 24 horas después de este correo, y nada cambia hasta que lo hagas. La oferta vence en 30 días.`,
+      body: (v) => `${v.who} quiere transferirte ${v.name}. Si aceptas, es tuyo en Mesita Business. Puedes aceptar 24 horas después de este correo, y nada cambia hasta que lo hagas. La oferta vence en 30 días.`,
       button: "Ver la oferta",
     },
     offer_made: {
@@ -96,7 +96,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     staff_moved: {
       subject: (v) => `${v.name} tiene un nuevo dueño en Mesita`,
-      body: (v) => `Mesita hizo a ${v.who} dueño de ${v.name}. Salió de tu organización, y tu equipo ya no tiene acceso a él. Si no lo esperabas, escribe a support@mesita.ai.`,
+      body: (v) => `Mesita hizo a ${v.who} dueño de ${v.name}. Ya no es tuyo, y tu equipo ya no tiene acceso a él. Si no lo esperabas, escribe a support@mesita.ai.`,
       button: "Abrir Mesita Business",
     },
     seat_ended: {
@@ -132,8 +132,8 @@ async function send(a: { kind: Kind; lang: EmailLanguage; to: string; vars: Vars
 <tr><td><a href="${esc(link)}" style="display:inline-block;background:#940543;color:#ffffff;border-radius:999px;padding:13px 28px;font-weight:600;font-size:15px;text-decoration:none">${esc(t.button)}</a></td></tr>
 </table></td></tr></table></body></html>`;
   const r = await sendEmail({ to: a.to, subject: t.subject(a.vars), text: `${body}\n\n${t.button}: ${link}`, html, idempotencyKey: a.key }, deps);
-  if (r.status === "failed") console.error(`[organization-emails] ${a.key}: ${r.error}`);
-  if (r.status === "skipped") console.warn(`[organization-emails] ${a.key} skipped: ${r.reason}`);
+  if (r.status === "failed") console.error(`[place-emails] ${a.key}: ${r.error}`);
+  if (r.status === "skipped") console.warn(`[place-emails] ${a.key} skipped: ${r.reason}`);
   return r.status === "sent";
 }
 
@@ -150,7 +150,7 @@ async function quietly(what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (err) {
-    console.error(`[organization-emails] ${what}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[place-emails] ${what}: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -158,36 +158,33 @@ async function quietly(what: string, run: () => Promise<void>): Promise<void> {
 export function sendJoinAskEmail(admin: SupabaseClient, ask: { consumerId: string; placeId: string } | null, deps: EmailDeps = {}): Promise<void> {
   return quietly("asked", async () => {
     if (!ask) return;
-    const [request, owner, held, place] = await Promise.all([
+    const [request, owner, place] = await Promise.all([
       admin.from("place_join_requests").select("id").eq("place_id", ask.placeId).eq("consumer_id", ask.consumerId).eq("status", "waiting").maybeSingle(),
       admin.from("place_members").select("consumer_id").eq("place_id", ask.placeId).eq("role", "owner").is("revoked_at", null).maybeSingle(),
-      admin.from("organization_places").select("organization_id").eq("place_id", ask.placeId).maybeSingle(),
       placeFacts(admin, ask.placeId),
     ]);
-    const failed = request.error ?? owner.error ?? held.error;
+    const failed = request.error ?? owner.error;
     if (failed) throw new Error(failed.message);
     if (!request.data || !owner.data) return;
     const emails = await memberEmails(admin, [owner.data.consumer_id, ask.consumerId]);
     const to = emails.get(owner.data.consumer_id);
     const who = emails.get(ask.consumerId);
     if (!to || !who) return;
-    // /organizations opens the owner's own.
-    const path = held.data ? `/organizations/${held.data.organization_id}` : "/organizations";
-    await send({ kind: "asked", lang: place.lang, to, vars: { who, name: place.name }, path, key: `join-asked-${request.data.id}` }, deps);
+    await send({ kind: "asked", lang: place.lang, to, vars: { who, name: place.name }, path: "/places", key: `join-asked-${request.data.id}` }, deps);
   });
 }
 
 /** To the person the owner let in. */
 export function sendJoinAcceptedEmail(
   admin: SupabaseClient,
-  a: { requestId: string; consumerId: string; organization: string; placeId: string | undefined },
+  a: { requestId: string; consumerId: string; placeId: string },
   deps: EmailDeps = {},
 ): Promise<void> {
   return quietly("accepted", async () => {
     const [emails, place] = await Promise.all([memberEmails(admin, [a.consumerId]), placeFacts(admin, a.placeId)]);
     const to = emails.get(a.consumerId);
     if (!to) return;
-    await send({ kind: "accepted", lang: place.lang, to, vars: { who: "", name: a.organization }, path: "/places", key: `join-accepted-${a.requestId}` }, deps);
+    await send({ kind: "accepted", lang: place.lang, to, vars: { who: "", name: place.name }, path: "/places", key: `join-accepted-${a.requestId}` }, deps);
   });
 }
 
@@ -200,17 +197,16 @@ async function each(log: MoveLog, sends: { recipient: string; run: () => Promise
   return await Promise.all(sends.map(async (s) => {
     try {
       const sent = await s.run();
-      if (!sent) console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: "not sent" }));
+      if (!sent) console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: "not sent" }));
       return sent;
     } catch (err) {
-      console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: err instanceof Error ? err.message : String(err) }));
+      console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, recipient: s.recipient, error: err instanceof Error ? err.message : String(err) }));
       return false;
     }
   }));
 }
 
-/** An offer: to the person it is for (/organizations opens their own
- *  organization, where the offer waits) and to the owner in whose name it was
+/** An offer: to the person it is for (/places, where the offer waits) and to the owner in whose name it was
  *  made, where Cancel is. Answers whether the first one went. */
 export async function sendMoveOfferEmails(
   admin: SupabaseClient,
@@ -223,17 +219,17 @@ export async function sendMoveOfferEmails(
   try {
     [place, saved] = await Promise.all([placeFacts(admin, a.placeId), savedLanguages(admin, [a.ownerId])]);
   } catch (err) {
-    console.error("[organization-emails]", JSON.stringify({ request_id: a.requestId, place_id: a.placeId, action: "offer", error: err instanceof Error ? err.message : String(err) }));
+    console.error("[place-emails]", JSON.stringify({ request_id: a.requestId, place_id: a.placeId, action: "offer", error: err instanceof Error ? err.message : String(err) }));
   }
   const [sent] = await each({ requestId: a.requestId, placeId: a.placeId, action: "offer" }, [
     {
       recipient: "offered",
-      run: () => send({ kind: "offered", lang: place.lang, to: a.to, vars: { who: a.ownerEmail ?? "The owner", name: place.name }, path: "/organizations", key: `move-${a.placeId}-${a.to}-${day}` }, deps),
+      run: () => send({ kind: "offered", lang: place.lang, to: a.to, vars: { who: a.ownerEmail ?? "The owner", name: place.name }, path: "/places", key: `move-${a.placeId}-${a.to}-${day}` }, deps),
     },
     {
       recipient: a.ownerId,
       run: () => a.ownerEmail
-        ? send({ kind: "offer_made", lang: saved.get(a.ownerId) ?? place.lang, to: a.ownerEmail, vars: { who: a.to, name: place.name }, path: "/organizations", key: `move-made-${a.placeId}-${a.to}-${day}` }, deps)
+        ? send({ kind: "offer_made", lang: saved.get(a.ownerId) ?? place.lang, to: a.ownerEmail, vars: { who: a.to, name: place.name }, path: "/places", key: `move-made-${a.placeId}-${a.to}-${day}` }, deps)
         : Promise.resolve(false),
     },
   ]);
@@ -260,7 +256,7 @@ export async function sendMoveAnswerEmails(
       run: () => {
         const to = emails.get(id);
         return to
-          ? send({ kind, lang: saved.get(id) ?? place.lang, to, vars: { who: who ?? (a.action === "staff" ? (saved.get(id) ?? place.lang) === "en" ? "someone else" : "otra persona" : "They"), name: place.name }, path: "/organizations", key }, deps)
+          ? send({ kind, lang: saved.get(id) ?? place.lang, to, vars: { who: who ?? (a.action === "staff" ? (saved.get(id) ?? place.lang) === "en" ? "someone else" : "otra persona" : "They"), name: place.name }, path: "/places", key }, deps)
           : Promise.resolve(false);
       },
     });
@@ -269,6 +265,6 @@ export async function sendMoveAnswerEmails(
       ...a.ended.filter((id) => id !== a.from).map((id) => one(id, "seat_ended", `move-seat-${a.placeId}-${id}-${day}`)),
     ]);
   } catch (err) {
-    console.error("[organization-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, error: err instanceof Error ? err.message : String(err) }));
+    console.error("[place-emails]", JSON.stringify({ request_id: log.requestId, place_id: log.placeId, action: log.action, error: err instanceof Error ? err.message : String(err) }));
   }
 }

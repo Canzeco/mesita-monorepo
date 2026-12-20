@@ -39,6 +39,7 @@ const FORBIDDEN = [
   "organization_invites",
   "organization_guest_customers",
   "organization_payment_accounts",
+  "organization_places",
   "organization_id",
   "org_plans",
   // the identifiers the TypeScript side used
@@ -51,6 +52,12 @@ const FORBIDDEN = [
   "claim_place_into_org",
   "release_place_from_org",
   "org_mesita_pay_enabled",
+  // MESITA-7554: the second layer's functions
+  "organization_ensure",
+  "organization_place_move",
+  "organization_place_close",
+  "organization_join_decide",
+  "organization_member_set",
 ] as const;
 
 /** Strips block comments and line comments. Nothing else.
@@ -108,37 +115,13 @@ const SELF = [
   "dropped-table-refs.test.ts",
 ];
 
-/** The concept's own files (MESITA-7443): the name, the page and the team. */
+/** MESITA-7554: organizations are gone. Until the contract migration drops the
+ *  table, closing a guest account still clears a row of theirs in it. */
 const MAY_NAME_ONE = [
-  "_shared/admin/organizations-list.ts",
-  "admin-organizations-list/index.ts",
-  "_shared/business/identity.ts",
-  "_shared/business/organization-emails.ts",
-  "_shared/business/organization-logo.ts",
-  "_shared/business/organization-logo-file.ts",
-  "_shared/business/organization-logo.test.ts",
-  "_shared/business/organization-place-move.ts",
-  "_shared/business/organization-place-remove.test.ts",
-  "_shared/business/organization-place-remove.ts",
-  "_shared/business/organization-save.ts",
-  "_shared/business/organization-team.test.ts",
-  "_shared/business/organization-team.ts",
-  "_shared/business/organizations.ts",
-  "_shared/business/team-audit.ts",
   "_shared/consumers/delete-history-free.ts",
-  "_shared/guards/write-surface.test.ts",
-  // The apps' copy, generated: Account says "your organizations" (MESITA-7453).
-  "_shared/texts/catalogs.ts",
-  "business-identity-get/index.ts",
-  "business-organization-get/index.ts",
-  "business-organization-place-move/index.ts",
-  "business-organization-place-remove/index.ts",
-  "business-organization-set/index.ts",
-  "business-organization-logo-upload/index.ts",
-  "business-organization-team-set/index.ts",
 ];
-/** The words of the new layer; the rest of FORBIDDEN stays banned even there. */
-const NEW_WORDS: readonly string[] = ["organizations", "organization_id", "organizationId"];
+/** The word that may stay there; the rest of FORBIDDEN stays banned even there. */
+const NEW_WORDS: readonly string[] = ["organizations"];
 
 Deno.test("no Edge Function code carries the organization layer", () => {
   const offenders: string[] = [];
@@ -168,7 +151,7 @@ Deno.test("no Edge Function code carries the organization layer", () => {
   assertEquals(
     offenders,
     [],
-    `An organization is a name over places (MESITA-7443), never money or access. These carry it where it does not belong:\n  ${
+    `There are no organizations (MESITA-7554): a place is its owner's. These still carry one:\n  ${
       offenders.join("\n  ")
     }\n\nThe place is the tenant: money, guests and access belong to a place, and every\nguard reads place_members. Widening that is a schema decision and an issue of its own.`,
   );

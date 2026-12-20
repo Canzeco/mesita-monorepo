@@ -6,7 +6,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
-import { MOVE_REFUSED, moveOrganizationPlace } from "./organization-place-move.ts";
+import { MOVE_REFUSED, transferPlace } from "./place-transfer.ts";
 
 const PLACE = "00000000-0000-4000-8000-000000007469";
 const ME = "00000000-0000-4000-8000-00000000aaaa";
@@ -52,7 +52,7 @@ function world(answer: Record<string, unknown>, opts: { ledger?: "throws"; provi
 }
 const user = (emailLower: string | null) => ({ id: ME, email: emailLower, emailLower, phone: null }) as unknown as AuthedUser;
 const move = (w: ReturnType<typeof world>, body: Record<string, unknown>, email: string | null = "me@example.com") =>
-  moveOrganizationPlace({ admin: w.admin, user: user(email) }, { place_id: PLACE, ...body }, w.deps);
+  transferPlace({ admin: w.admin, user: user(email) }, { place_id: PLACE, ...body }, w.deps);
 
 Deno.test("an answer is checked against the session's email, never the body's", async () => {
   const w = world({ ok: true, code: "ok", from: OLD_OWNER });

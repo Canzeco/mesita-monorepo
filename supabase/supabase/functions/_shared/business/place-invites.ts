@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 /** How long an invite stays open (MESITA-6171); place_invite_accept holds the same 14 days. */
 export const INVITE_DAYS = 14;
 
-/** A new invite (business-organization-team-set, one per place) for an editor or a viewer
+/** A new invite (business-editor-invite) for an editor or a viewer
  *  (MESITA-6944); 23505 when the email is already invited. */
 export async function insertInvite(
   admin: SupabaseClient,
@@ -26,8 +26,15 @@ export async function insertInvite(
     .single();
 }
 
-/** Ends this place's open invite to `email`: a cancel, or a resend, whose new
- *  one (new 14 days, new email) takes its place (MESITA-6944). */
+/** Cancels an open invite (business-member-remove): not accepted, not already revoked. */
+export async function revokeInvite(admin: SupabaseClient, inviteId: string, placeId: string, now: string) {
+  return await admin.from("place_invites").update({ revoked_at: now })
+    .eq("id", inviteId).eq("place_id", placeId).is("accepted_at", null).is("revoked_at", null).select("id").maybeSingle();
+}
+
+
+/** Resend (MESITA-6944): ends this place's open invite to `email` so a new one,
+ *  with a new 14 days and a new email, can take its place. */
 export async function revokeOpenInviteTo(admin: SupabaseClient, placeId: string, email: string, now: string) {
   return await admin.from("place_invites").update({ revoked_at: now })
     .eq("place_id", placeId).eq("email", email).is("accepted_at", null).is("revoked_at", null);

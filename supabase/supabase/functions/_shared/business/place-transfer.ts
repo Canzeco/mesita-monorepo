@@ -1,7 +1,7 @@
-// The work of business-organization-place-move (MESITA-7469, MESITA-7477):
+// The work of business-place-transfer (MESITA-7469, MESITA-7477, MESITA-7554):
 // the body, its checks and answers are in that function's header.
 //
-// Once organization_place_move has answered ok the change is written, so this
+// Once place_transfer has answered ok the change is written, so this
 // answers ok whatever comes after: the ledger row and the emails are copies,
 // and one that fails is only logged (the record of a move is the
 // place_owner_changes row the function wrote in its own transaction).
@@ -14,10 +14,10 @@ import type { EmailDeps } from "../integrations/email/email.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
 import { ensureConsumer } from "./business-request.ts";
-import { sendMoveAnswerEmails, sendMoveOfferEmails } from "./organization-emails.ts";
-import { recordOrganizationChange } from "./team-audit.ts";
+import { sendMoveAnswerEmails, sendMoveOfferEmails } from "./place-emails.ts";
+import { recordTeamChange } from "./team-audit.ts";
 
-const FN = "business-organization-place-move";
+const FN = "business-place-transfer";
 const UNSURE = "We could not confirm this. Reload before trying again.";
 const ACTIONS = ["offer", "cancel", "accept", "decline"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -40,7 +40,7 @@ const REFUSAL_FACTS = ["owed_cents", "currency", "opens_at"] as const;
 
 type Moved = { from?: string | null; to?: string | null; owed_cents?: number | null; currency?: string | null; ended?: string[]; already?: boolean };
 
-export async function moveOrganizationPlace(
+export async function transferPlace(
   { admin, user }: { admin: SupabaseClient; user: AuthedUser },
   body: Record<string, unknown>,
   deps: EmailDeps = {},
@@ -67,7 +67,7 @@ export async function moveOrganizationPlace(
       const consumer = await ensureConsumer(admin, user);
       if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
     }
-    const moved = await admin.rpc("organization_place_move", {
+    const moved = await admin.rpc("place_transfer", {
       p_place_id: placeId, p_action: action, p_actor: user.id, p_email: email, p_by: user.emailLower ?? user.id,
       p_livemode: paymentsLivemode(), p_owed_cents: shown, p_currency: shownCurrency,
     });
@@ -89,10 +89,9 @@ export async function moveOrganizationPlace(
   let emailSent: boolean | null = null;
   if (!done.already) {
     try {
-      await recordOrganizationChange(admin, {
-        source: FN, action: `organization_place_move_${action}`, actorId: user.id, organizationId: null,
-        target: {
-          moving_place_id: placeId, to: email ?? done.to ?? null, from: done.from ?? (answers ? null : user.id),
+      await recordTeamChange(admin, {
+        source: FN, action: `place_transfer_${action}`, placeId, actorId: user.id, actorRole: offers || action === "cancel" ? "owner" : "recipient",
+        target: { to: email ?? done.to ?? null, from: done.from ?? (answers ? null : user.id),
           ...(action === "accept" ? { owed_cents: done.owed_cents ?? null, currency: done.currency ?? null, seats_ended: ended.length } : {}),
         },
       });

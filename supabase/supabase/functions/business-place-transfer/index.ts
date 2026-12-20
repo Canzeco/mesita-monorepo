@@ -1,9 +1,9 @@
-// Supabase Edge Function — business-organization-place-move
+// Supabase Edge Function — business-place-transfer
 //
-// MESITA-7469, MESITA-7477. An owner moves one place to another person. The
+// MESITA-7469, MESITA-7477, MESITA-7554. An owner moves one place to another person. The
 // person is named by the email they sign in with, and nothing changes until
 // they accept, which they can from 24 hours after the offer. Then the place
-// is theirs, in their own organization: everyone who had a seat there loses
+// is theirs: everyone who had a seat there loses
 // it, open invites and requests end, and the place stops selling credit until
 // the new owner confirms its Stripe account and signs (the triggers of
 // MESITA-7108). Guests keep spending what they hold, and what they held at
@@ -42,11 +42,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { moveOrganizationPlace } from "../_shared/business/organization-place-move.ts";
+import { transferPlace } from "../_shared/business/place-transfer.ts";
 
-serveJson("business-organization-place-move", async (req) => {
+serveJson("business-place-transfer", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
   const body = await readJson<Record<string, unknown>>(req);
-  return body.ok ? await moveOrganizationPlace(ctx, body.body) : body.response;
+  return body.ok ? await transferPlace(ctx, body.body) : body.response;
 });

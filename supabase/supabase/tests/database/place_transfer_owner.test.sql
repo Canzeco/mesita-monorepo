@@ -48,16 +48,15 @@ select is(pg_temp.give(1, 'a') ->> 'code', 'not_an_editor', 'nor the person who 
 
 -- A pending offer, then the transfer.
 do $$ begin
-  perform public.organization_place_move(pg_temp.place(1), 'offer', pg_temp.who('a'), 'e@7480.test', 'test', false, null, null);
+  perform public.place_transfer(pg_temp.place(1), 'offer', pg_temp.who('a'), 'e@7480.test', 'test', false, null, null);
 end $$;
 create temp table took as select pg_temp.give(1, 'c') as j;
 select is((select j ->> 'code' from took), 'ok', 'staff make the viewer the owner at once');
 select is((select (j ->> 'from')::uuid from took), pg_temp.who('a'), 'the answer names the owner it left');
-select is((select j -> 'ended' from took), jsonb_build_array(pg_temp.who('b')), 'and the one person whose seat ended: not Dani, who is on the new owner''s team');
-select is(pg_temp.seats(1), 'c:owner d:editor', 'the old owner and the old team keep no seat');
-select is((select organization_id from public.organization_places where place_id = pg_temp.place(1)),
-  (select id from public.organizations where owner_id = pg_temp.who('c')), 'the place is in the new owner''s organization');
-select ok((select move_to_email is null and move_at is null from public.organization_places where place_id = pg_temp.place(1)), 'the old owner''s offer is gone');
+select is((select j -> 'ended' from took), jsonb_build_array(pg_temp.who('b'), pg_temp.who('d')), 'and the people whose seat ended: a team is the place''s (MESITA-7554)');
+select is(pg_temp.seats(1), 'c:owner', 'the old owner and the old team keep no seat');
+select ok(internal.place_owner(pg_temp.place(1)) = pg_temp.who('c'), 'the place is the new owner''s');
+select ok(not exists (select 1 from public.place_handovers where place_id = pg_temp.place(1)), 'the old owner''s offer is gone');
 select is((select count(*)::int from public.place_invites where place_id = pg_temp.place(1) and accepted_at is null and revoked_at is null), 0, 'and so are the open invites');
 select is(
   (select string_agg(concat_ws('|', substr(from_owner::text, 32, 1), substr(to_owner::text, 32, 1), via, coalesce(owed_cents::text, '-'), substr(actor_id::text, 32, 1)), ',')
@@ -75,12 +74,12 @@ do $$ begin
   perform public.wallet_credit_purchase(pg_temp.who('e'), 'pi_test_7480_2', now() - interval '2 days', now() - interval '2 days');
   update public.wallet_purchases set paid_at = now() - interval '2 days' where id = pg_temp.who('e');
 end $$;
-select is(public.organization_place_close((select id from public.organizations where owner_id = pg_temp.who('a')), pg_temp.place(2), pg_temp.who('a'), 'close', false, 'test') ->> 'code',
+select is(public.place_close(pg_temp.place(2), pg_temp.who('a'), 'close', false, 'test') ->> 'code',
   'closing', 'the owner starts taking the place out');
 select is(pg_temp.give(2, 'b') - 'from' - 'to' - 'ended' - 'ok', '{"code": "ok", "owed_cents": 22000, "currency": "mxn"}'::jsonb, 'staff can still give a Closing place away');
 select is((select concat_ws('|', via, owed_cents, currency, livemode::text) from public.place_owner_changes where place_id = pg_temp.place(2)),
   'staff|22000|mxn|false', 'and the record keeps what guests held');
-select ok((select closing_at is null from public.organization_places where place_id = pg_temp.place(2)), 'it is not Closing for its new owner');
+select ok(not internal.place_closing(pg_temp.place(2)), 'it is not Closing for its new owner');
 
 select is(public.place_transfer_owner(pg_temp.place(2), gen_random_uuid()) ->> 'code', 'retry', 'the old 2-argument form changes nothing');
 select ok(not has_function_privilege('authenticated', 'public.place_transfer_owner(uuid, uuid, uuid, text, boolean)', 'EXECUTE'), 'and the new one is service-role only');

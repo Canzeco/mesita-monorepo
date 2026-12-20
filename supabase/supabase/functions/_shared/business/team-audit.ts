@@ -1,50 +1,28 @@
 // A place's team changes leave a record (MESITA-6156): who (actor id + role),
-// what and to whom. One row on the operator
+// what (transfer, remove, role change, invite, resend, leave, a join request,
+// taking the place out) and to whom. One row on the operator
 // ledger; best effort, a ledger miss never fails the change.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
 
-/** One place changes only its owner (MESITA-7536); the rest of a team is the
- *  organization's, below. */
-type TeamAction = "owner_transfer";
-
-/** An organization's changes (MESITA-7443) on the same ledger: the row names
- *  no place, its detail names the organization. */
-export async function recordOrganizationChange(
-  admin: SupabaseClient,
-  rec: {
-    source: string;
-    action:
-      | "organization_create"
-      | "organization_update"
-      | "organization_role"
-      | "organization_remove"
-      | "organization_leave"
-      | "organization_invite"
-      | "organization_invite_cancel"
-      | "organization_join_accept"
-      | "organization_join_decline"
-      | "organization_place_move_offer"
-      | "organization_place_move_cancel"
-      | "organization_place_move_accept"
-      | "organization_place_move_decline"
-      | "organization_place_close"
-      | "organization_place_cancel";
-    actorId: string;
-    /** Null: the change is to one place (its id is in `target`). */
-    organizationId: string | null;
-    target: Record<string, unknown>;
-  },
-): Promise<void> {
-  await recordAdminOperatorEvent(admin, {
-    verb: "edit",
-    outcome: "succeeded",
-    actorUserId: rec.actorId,
-    source: rec.source,
-    detail: { action: rec.action, organization_id: rec.organizationId, ...rec.target },
-  });
-}
+type TeamAction =
+  | "owner_transfer"
+  | "member_remove"
+  | "member_role"
+  | "invite_cancel"
+  | "editor_invite"
+  | "invite_resend"
+  | "place_leave"
+  // MESITA-7554: what an organization did, now one place's.
+  | "join_accept"
+  | "join_decline"
+  | "place_close"
+  | "place_close_cancel"
+  | "place_transfer_offer"
+  | "place_transfer_cancel"
+  | "place_transfer_accept"
+  | "place_transfer_decline";
 
 export async function recordTeamChange(
   admin: SupabaseClient,

@@ -6,6 +6,9 @@ import { canEdit, canManage, ownerOnly, seatRole, viewerRefused } from "./place-
 import { OWNER_ONLY_LINE } from "../wallet/bid-accept.ts";
 
 const OWNER_DOORS = [
+  "business-editor-invite",
+  "business-member-remove",
+  "business-member-role-set",
   "business-owner-transfer",
   "business-place-payouts-get",
 ];

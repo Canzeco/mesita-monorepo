@@ -8,8 +8,8 @@
 // Body: {}
 // Response: { ok: true, email, phone, isSuperAdmin,
 //             places: [{ place_id, name, photo, state, role, method, expires_at, decision_note,
-//                        onboarding: { ever_approved_line }, organization_id, join }],
-//             organizations: [{ id, name, logo, owner, offered }] | null,
+//                        onboarding: { ever_approved_line }, join }],
+//             offered: boolean,
 //             flags: { <flag>: boolean } }
 //   invite_error: present only when taking the caller's team invites failed
 //          (MESITA-6171); the rest of the answer is still true.
@@ -18,12 +18,9 @@
 //   onboarding.ever_approved_line (MESITA-5865): the place ever held a credit
 //          line approved in the payments mode, ended or not; null when the
 //          read failed. The Business menu's Onboard gate, from the first frame.
-//   organizations (MESITA-7443, MESITA-7469): the caller's own, made on this
-//          call if they had none, and the ones that hold a place they can
-//          open. null when the read failed.
-//          `offered`, on their own: someone offered them a place.
-//   join (MESITA-7447): { status: waiting | declined | expired, organization,
-//          asked_at } when they asked its owner to join; its state is then
+//   offered (MESITA-7469, MESITA-7554): someone offered them a place; it waits
+//          on /places. false when the read failed.
+//   join (MESITA-7447): { status: waiting | declined | expired, asked_at } when they asked its owner to join; its state is then
 //          pending or rejected.
 //   flags: every feature flag's state (MESITA-5537), read on each call. The
 //          Business app shows unfinished work only where its flag is true;
@@ -38,7 +35,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { callerIdentity } from "../_shared/core/identity.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
-import { listOrganizations } from "../_shared/business/organizations.ts";
+import { placeOffers } from "../_shared/business/my-places.ts";
 import { readFlags } from "../_shared/core/flags.ts";
 
 serveJson("business-identity-get", async (req) => {
@@ -56,9 +53,9 @@ serveJson("business-identity-get", async (req) => {
   const listed = await listBusinessPlaces(admin, user, consumer.consumerId);
   if (listed instanceof Response) return listed;
   const { places, inviteError } = listed;
-  const held = await listOrganizations(admin, user.id, places.filter((p) => p.state === "owner").map((p) => p.place_id), user.emailLower).catch((err) => {
-    console.error("[business-identity-get] organizations:", err instanceof Error ? err.message : err);
-    return null;
+  const offered = await placeOffers(admin, user.emailLower).then((o) => o.length > 0, (err) => {
+    console.error("[business-identity-get] offers:", err instanceof Error ? err.message : err);
+    return false;
   });
 
   return json({
@@ -66,8 +63,8 @@ serveJson("business-identity-get", async (req) => {
     email: user.email,
     phone: user.phone,
     isSuperAdmin,
-    places: places.map((p) => ({ ...p, organization_id: held?.byPlace.get(p.place_id) ?? null })),
-    organizations: held?.organizations ?? null,
+    places,
+    offered,
     ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
   });
