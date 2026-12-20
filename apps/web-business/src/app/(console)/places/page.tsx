@@ -7,7 +7,7 @@ import { PLACES } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
 export const dynamic = "force-dynamic";
-export const metadata = { get title() { return word("places.label.switchPlace"); } };
+export const metadata = { get title() { return word("places.label.explorePlaces"); } };
 
 export default async function PlacesPage() {
   const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
@@ -16,20 +16,20 @@ export default async function PlacesPage() {
     // other console page (MESITA-5811), under the same sub line (MESITA-5943).
     return (
       <>
-        <PageHeader title={t("places.label.switchPlace")} sub={t("places.sub")} />
+        <PageHeader title={t("places.label.explorePlaces")} sub={t("places.sub")} />
         <LoadFailed title={t("places.loadError")} message={identity.error} retryHref={PLACES} />
       </>
     );
   }
   const { places, organizations, isSuperAdmin, inviteError } = identity.data;
 
-  // Switch place (MESITA-6720, Pato: "add a place and select … must be the
+  // Explore places (Switch place until MESITA-7498; MESITA-6720, Pato: "add a place and select … must be the
   // same page … the feed also has list of your places"): the search (on
   // Mesita or Google Maps; Claim, or Create and claim) over Your places
   // (the Working on card, then the rows). /add redirects here.
   return (
     <>
-      <PageHeader title={t("places.label.switchPlace")} sub={t("places.sub")} />
+      <PageHeader title={t("places.label.explorePlaces")} sub={t("places.sub")} />
       {/* A failed invite read could be why the list is empty: say so (MESITA-6708). */}
       {inviteError ? (
         <p role="alert" className="text-destructive text-sm">

@@ -36,4 +36,4 @@ export type PlaceGroup = { key: string; name: string | null; tag: string | null;
 export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; /** Initials in place of the icon: the Account row (MESITA-7466). */ face?: string };
 
 /** The Places row: the current place, or plain Places without one. */
-export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; /** Its organization's name, the second line (MESITA-7453). */ organization?: string | null };
+export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; };

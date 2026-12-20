@@ -215,11 +215,10 @@ export function BusinessShell({
   const organization =
     organizations?.find((o) => o.id === (inOrganization ?? (mine ? mine.organizationId : own?.id))) ?? (mine ? null : own);
 
-  // The switcher's second line: the organization, always (MESITA-7476), even
-  // when it repeats the place's name; else your role when you are not the owner.
+  // With no organization to name, the place's row says your role when you are
+  // not the owner.
   const card: Switcher = {
     ...switcher,
-    organization: organization?.name ?? null,
     role: mine?.role === "owner" ? null : switcher.role,
   };
   // The switcher's list: every place you run, under its organization, which
@@ -234,13 +233,14 @@ export function BusinessShell({
     }),
     ...(loose.length ? [{ key: "none", name: null, tag: null, places: listed(loose) }] : []),
   ];
-  // Organization, a row in the switcher's list (MESITA-7466); with two or
-  // more, Account lists them.
+  // Organization, the box's second row (MESITA-7498); with two or more,
+  // Account lists them.
   const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
   // A place someone offered you waits on your own organization's page.
   const moreOrganization = organization
     ? {
-        label: t("organization.label.organization"),
+        label: organization.name,
+        active: onOrganization,
         href: organizationHref((own?.offered ? own : organization).id),
         badge: own?.offered ? t("organization.label.offer") : null,
       }
@@ -273,7 +273,7 @@ export function BusinessShell({
 
   const hasRows = !!placeId || isSuperAdmin;
   const switcherRow = (
-    <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: person.name || person.email || account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
+    <PlaceSwitcher s={card} pathname={pathname} groups={groups} exploreHref={PLACES} organization={moreOrganization} account={{ label: person.name || person.email || account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
   );
 
   return (

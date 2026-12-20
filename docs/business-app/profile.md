@@ -32,7 +32,7 @@ An added photo is shrunk in the browser to a 2048 px JPEG and stored at once by 
 
 ## Profile picture
 
-The round photo guests see beside the place's name, and the photo on the menu's place switcher. Until the team picks one it follows the cover ("Your cover photo · Changes when the cover changes"). **Change** opens the gallery as round tiles plus an upload tile; a pick reads "Your pick · Stays when the gallery changes" with **Use the cover** to go back. It saves with the page's Save.
+The round photo guests see beside the place's name, and the photo on the menu's place box. Until the team picks one it follows the cover ("Your cover photo · Changes when the cover changes"). **Change** opens the gallery as round tiles plus an upload tile; a pick reads "Your pick · Stays when the gallery changes" with **Use the cover** to go back. It saves with the page's Save.
 
 ## Hours
 
