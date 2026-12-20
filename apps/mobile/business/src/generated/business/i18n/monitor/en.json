@@ -69,8 +69,6 @@
     "owe": "Credit guests can still use here for food, products or services",
     "views": "Times your place showed on a guest's screen, counted since 19 Dec 2026",
     "clicks": "Times a guest opened your profile",
-    "guestsWhoClicked": "Signed-in guests who opened it, each counted once",
-    "shares": "Guests who shared your profile",
     "visits": "Bills guests paid",
     "bills": "What those bills add up to, before tips",
     "paidInCredit": "The part paid with credits",
@@ -92,7 +90,6 @@
   },
   "label": {
     "likes": "Likes",
-    "guestsWhoClicked": "Guests who clicked",
     "shares": "Shares",
     "when": "When",
     "customerCard": "Customer card",

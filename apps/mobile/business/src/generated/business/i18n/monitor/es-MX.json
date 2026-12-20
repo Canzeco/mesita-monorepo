@@ -69,8 +69,6 @@
     "owe": "Crédito que los clientes aún pueden usar aquí en comida, productos o servicios",
     "views": "Veces que tu lugar apareció en la pantalla de un cliente, contadas desde el 19 dic 2026",
     "clicks": "Veces que un cliente abrió tu perfil",
-    "guestsWhoClicked": "Clientes con cuenta que lo abrieron, cada uno una vez",
-    "shares": "Clientes que compartieron tu perfil",
     "visits": "Cuentas que pagaron los clientes",
     "bills": "La suma de esas cuentas, sin propinas",
     "paidInCredit": "La parte pagada con crédito",
@@ -92,7 +90,6 @@
   },
   "label": {
     "likes": "Likes",
-    "guestsWhoClicked": "Guests who clicked",
     "shares": "Shares",
     "when": "When",
     "customerCard": "Customer card",

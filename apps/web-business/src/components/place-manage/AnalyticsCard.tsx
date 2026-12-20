@@ -19,13 +19,15 @@ import { cn } from "@/lib/utils";
 type AnalyticsRow = [label: string, value: string, note: string, ink?: "green" | "red"];
 /** Exactly four, so every Monitor page reads the same. */
 export type FourNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow, AnalyticsRow];
+/** Engagement only: Views · Clicks · Likes (MESITA-7496). Three across from `sm`, stacked below it. */
+type ThreeNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow];
 
 export const count = (n: number) => n.toLocaleString("en-US");
 
-export function AnalyticsCard({ rows }: { rows: FourNumbers }) {
+export function AnalyticsCard({ rows }: { rows: FourNumbers | ThreeNumbers }) {
   return (
     <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
-      <dl className="-mr-px -mb-px grid grid-cols-2 xl:grid-cols-4">
+      <dl className={cn("-mr-px -mb-px grid", rows.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 xl:grid-cols-4")}>
         {rows.map(([label, value, note, ink]) => (
           <div key={label} className="border-hairline flex min-w-0 flex-col gap-1.5 border-r border-b p-4 sm:px-6 sm:py-5.5">
             <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
