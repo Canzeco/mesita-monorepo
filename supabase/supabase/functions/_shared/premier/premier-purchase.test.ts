@@ -402,7 +402,7 @@ Deno.test("plans on: renewing a running Pro year charges the full price once, qu
   assertEquals(s.rpcs.some((r) => r.name === "premier_upgrade_quote"), false);
   const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; product_data: { name: string } } }> }).line_items[0];
   assertEquals(line.price_data.unit_amount, 9900);
-  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Premier · Shows up higher · US$99 for one more year · Bar");
+  assertEquals(line.price_data.product_data.name, "Another year · Mesita Premier · Shows up higher · US$99 for one more year · Bar");
   assertEquals([s.rows[0].kind, s.rows[0].days, s.rows[0].amount_cents], ["renew", 365, 9900]);
 
   // A second press while the first Checkout is open answers that Checkout,

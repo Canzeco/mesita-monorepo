@@ -484,7 +484,7 @@
     "boughtPlace": "Place added",
     "boughtPlaceWith": "Place added with {{plan}}",
     "boughtUpgrade": "Upgrade to Max",
-    "boughtRenewalOf": "Renewal of {{plan}}",
+    "boughtAnotherYear": "{{plan}}, another year",
     "statusVoid": "No commission",
     "bankBody": "Add the bank account we pay your commissions to. You type it on Stripe's form; Mesita never sees or stores it.",
     "transfersTitle": "Payouts to your bank",

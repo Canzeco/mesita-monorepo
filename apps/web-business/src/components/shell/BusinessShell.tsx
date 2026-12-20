@@ -271,6 +271,11 @@ export function BusinessShell({
   const liveNow = rows.find((r) => r.live)?.live;
   const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (rows.find((r) => r.dot)?.dot ?? null);
 
+  const hasRows = !!placeId || isSuperAdmin;
+  const switcherRow = (
+    <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
+  );
+
   return (
     <div className="min-h-dvh">
       {/* Ink for everyone (MESITA-6555, the phone's menu from
@@ -282,6 +287,10 @@ export function BusinessShell({
           closed. */}
       <aside
         id={MENU_ID}
+        // Three rows, as Instagram has them (Pato, 2026-12-19, MESITA-7493:
+        // "more instagramish, vertically centered items"): the word on top, the
+        // pages in the exact middle, the place at the foot. In a short window the
+        // pages give way and scroll.
         ref={drawer}
         tabIndex={-1}
         aria-label={t("tabs.label.menu")}
@@ -291,7 +300,7 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-78 max-w-[calc(100vw_-_2.5rem)] flex-col px-3 pt-[calc(1.75rem_+_env(safe-area-inset-top))] pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-78 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[minmax(min-content,1fr)_minmax(0,auto)_minmax(min-content,1fr)] px-3 pt-[calc(1.75rem_+_env(safe-area-inset-top))] pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
           "lg:visible lg:z-30 lg:translate-x-0 lg:pt-7 lg:pb-5 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
@@ -301,25 +310,36 @@ export function BusinessShell({
             say Mesita like in the consumer app"): the word "Mesita" in
             Outfit, as the consumer app's header draws it. No Beta tag here
             (MESITA-7465; it had one since MESITA-5741). */}
-        <Link href={PLACES} className="mb-7 flex shrink-0 items-center px-3">
+        <Link href={PLACES} className="mb-7 flex items-center self-start px-3">
           {/* The written word: the brand's wordmark family and tracking
               (--font-wordmark, --type-tracking-wordmark), loaded once by the
               root layout. */}
           <span className="font-wordmark text-foreground text-[1.625rem] leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
         </Link>
-        <nav aria-label={t("tabs.label.business")} className="flex min-h-0 flex-1 flex-col gap-1">
-          {/* Over the rows and outside their scroller, so its list is never
-              clipped. */}
-          <div role="group" aria-label={t("common.label.place")} className="shrink-0">
-            <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
-          </div>
+        <nav aria-label={t("tabs.label.business")} className="contents">
           {/* Only the rows scroll, so a short window still reaches every row
               (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
-          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
-            {placeId || isSuperAdmin ? rows.map((r) => <RailRow key={r.key} row={r} />) : <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>}
+          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-1 py-0.5">
+            {hasRows ? (
+              rows.map((r) => <RailRow key={r.key} row={r} />)
+            ) : (
+              <>
+                {switcherRow}
+                <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>
+              </>
+            )}
           </div>
+          {/* The place, at the foot (Pato, 2026-12-19, MESITA-7493: "place at
+              the foot"), outside the rows' scroller, so its list, which opens
+              upward, is never clipped. With no place it sits in the middle, where the
+              pages will be. */}
+          {hasRows ? (
+            <div role="group" aria-label={t("common.label.place")} className="self-end">
+              {switcherRow}
+            </div>
+          ) : null}
         </nav>
       </aside>
 
