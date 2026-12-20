@@ -82,11 +82,11 @@
     "refunded": "Dinero devuelto a los clientes",
     "giftsSent": "Veces que un cliente le envió crédito a otro",
     "received": "Regalos que el otro cliente aceptó",
-    "waiting": "Enviados, aún sin aceptar",
-    "takenBack": "Cancelados por el cliente que los envió",
+    "waiting": "Aún sin aceptar",
+    "takenBack": "El cliente que los envió los retiró",
     "available": "En Stripe, listo para ir a tu banco",
     "pending": "Pagos con tarjeta aún en proceso",
-    "onTheWay": "Enviado, aún no llega a tu banco",
+    "onTheWay": "En camino desde Stripe, aún no llega a tu banco",
     "paidOut": "Ya está en tu banco"
   },
   "label": {

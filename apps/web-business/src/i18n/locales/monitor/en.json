@@ -82,11 +82,11 @@
     "refunded": "Money returned to guests",
     "giftsSent": "Times a guest sent credit to another",
     "received": "Gifts the other guest accepted",
-    "waiting": "Sent, not accepted yet",
-    "takenBack": "Cancelled by the guest who sent them",
+    "waiting": "Not accepted yet",
+    "takenBack": "The guest who gave them took them back",
     "available": "In Stripe, ready to go to your bank",
     "pending": "Card payments still clearing",
-    "onTheWay": "Sent, not in your bank yet",
+    "onTheWay": "On the way from Stripe, not in your bank yet",
     "paidOut": "Already in your bank"
   },
   "label": {

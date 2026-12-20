@@ -33,6 +33,9 @@ jest.mock("react-native-maps", () => {
   };
 });
 
+// Search asks if its tab is the one on screen (MESITA-7470); here there is no tab.
+jest.mock("expo-router", () => ({ ...jest.requireActual("expo-router"), useIsFocused: () => true }));
+
 const nothing = () => undefined;
 const error = { kind: "error" as const, message: "No.", offline: false, requestId: "r1" };
 const homeError = { kind: "error" as const, offline: false };
