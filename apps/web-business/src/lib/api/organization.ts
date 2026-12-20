@@ -42,7 +42,8 @@ export type PlaceOffer = {
 };
 
 type OrganizationPage = {
-  organization: { id: string; name: string };
+  /** `logo` absent from an older server. */
+  organization: { id: string; name: string; logo?: string | null };
   role: SeatRole | "superadmin";
   places: OrganizationPlace[];
   members: { consumer_id: string; name: string | null; email: string | null; role: SeatRole; places: number; everywhere: boolean; me: boolean }[];
@@ -77,6 +78,17 @@ export async function getOrganizationTeam(id: string): Promise<Result<Team>> {
 
 export async function renameOrganization(id: string, name: string): Promise<Result<null>> {
   const r = await efInvoke<{ ok: true }>("business-organization-set", { organization_id: id, name });
+  return r.ok ? { ok: true, data: null } : fail(r);
+}
+
+/** `form`: organization_id and file. Saved at once (MESITA-7537). */
+export async function uploadOrganizationLogo(form: FormData): Promise<Result<null>> {
+  const r = await efInvoke<{ logo: string }>("business-organization-logo-upload", form);
+  return r.ok ? { ok: true, data: null } : fail(r);
+}
+
+export async function removeOrganizationLogo(id: string): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-organization-set", { organization_id: id, logo: null });
   return r.ok ? { ok: true, data: null } : fail(r);
 }
 

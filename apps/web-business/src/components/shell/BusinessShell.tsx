@@ -289,8 +289,7 @@ export function BusinessShell({
               // The page of the one it names, which lists the others (MESITA-7533).
               href={organization ? organizationHref(organization.id) : ORGANIZATIONS}
               active={onOrganization}
-              name={organization?.name ?? t("organization.label.organization")}
-              face={organization ? initialsOf(organization.name, null) : ""}
+              organization={organization}
               news={offer}
             />
           ) : null}

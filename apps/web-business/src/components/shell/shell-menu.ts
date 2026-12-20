@@ -19,8 +19,8 @@ export type ShellPlace = {
   organizationId?: string | null;
 };
 
-/** MESITA-7443; drawn by its initials, never a logo (MESITA-7453). */
-export type ShellOrganization = { id: string; name: string; offered?: boolean };
+/** MESITA-7443; drawn by its logo, else its initials (MESITA-7537). */
+export type ShellOrganization = { id: string; name: string; logo?: string | null; offered?: boolean };
 
 /** Who is signed in: Google's name and the email, for the Account row's initials (MESITA-7466). */
 export type ShellPerson = { name: string | null; email: string | null };

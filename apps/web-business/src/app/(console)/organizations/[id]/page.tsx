@@ -55,7 +55,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
       <div className="flex w-full flex-col gap-7">
         {offers.length > 0 ? <PlaceOffersCard offers={offers} /> : null}
         {identity.ok && organizations.length > 0 ? <OrganizationsList organizations={organizations} places={identity.data.places} current={organization.id} /> : null}
-        <OrganizationNameCard key={organization.id} id={organization.id} name={organization.name} canEdit={manages} />
+        <OrganizationNameCard key={organization.id} id={organization.id} name={organization.name} logo={organization.logo ?? null} canEdit={manages} />
         {role === "superadmin" && organization.id !== own?.id ? (
           <OrganizationPlacesCard organizationId={organization.id} title={`${organization.name} · ${t("common.label.places")}`} places={places} canRemove canMove={false} />
         ) : null}

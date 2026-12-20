@@ -1,4 +1,6 @@
 {
+  "logoAbout": "JPG, PNG or WEBP. Only your team sees it.",
+  "logoNone": "None yet: your initials show instead.",
   "sub": "Your places and the team that runs them. Each place keeps its own Commerce account.",
   "loadError": "Your organization didn't load.",
   "noPlaces": "No place here yet. Add your first one.",
@@ -50,6 +52,8 @@
   "refuseBody": "It stays with its owner.",
   "nameAbout": "What your team sees in this console. Guests never see it.",
   "label": {
+    "logo": "Logo",
+    "addLogo": "Add logo",
     "organization": "Organization",
     "name": "Organization name",
     "requests": "Requests",

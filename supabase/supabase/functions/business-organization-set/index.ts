@@ -1,15 +1,16 @@
 // Supabase Edge Function — business-organization-set
 //
-// MESITA-7443, MESITA-7469. Renames an organization. Nothing else is set here:
+// MESITA-7443, MESITA-7469. Renames an organization, or removes its logo
+// (MESITA-7537; business-organization-logo-upload sets one). Nothing else is set here:
 // a person's one organization is made by itself (organization_ensure), every
 // place they own is in it by a trigger, and it is never deleted.
 //
-// Body: { organization_id: uuid, name: string (1 to 80 characters) }
+// Body: { organization_id: uuid, name: string (1 to 80 characters) } or { organization_id: uuid, logo: null }
 // Response: { ok: true, organization_id }
-//   400 bad_name (or a bad id, no code) · 403 owner_only (a member, not the
+//   400 bad_name, bad_logo (or a bad id, no code) · 403 owner_only (a member, not the
 //   owner) · 404 not_found · 500 with a request_id
 //
-// Its owner renames it, and Mesita staff may rename any.
+// Its owner changes it, and Mesita staff may change any.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";
