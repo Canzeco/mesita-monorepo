@@ -4,11 +4,11 @@
 --    organization, so a place added after the invite went out is not left out. The 14 days, the
 --    archived places it skips, the spent invite of someone already on the team and the count it
 --    answers are unchanged.
--- 2. place_member_leave is dropped: a person leaves the organization
---    (organization_member_set with no role), never one place.
+-- 2. Nothing calls place_member_leave any more: a person leaves the organization
+--    (organization_member_set with no role), never one place. It is dropped in the
+--    next release (MESITA-7537), once the functions that called it are gone.
 --
--- Rollback: re-create place_invite_accept (20270201150000) and place_member_leave
---           (20270126095200, with the patch in 20270206190000).
+-- Rollback: re-create place_invite_accept (20270201150000).
 
 create or replace function public.place_invite_accept(p_email text, p_consumer_id uuid)
  returns integer
@@ -94,5 +94,3 @@ begin
   return v_count;
 end;
 $function$;
-
-drop function public.place_member_leave(uuid, uuid);

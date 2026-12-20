@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(20);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
@@ -90,7 +90,6 @@ select is(pg_temp.leave('00000000-0000-4000-8000-0000000b3120'), 'cannot_change_
 select is(pg_temp.leave('00000000-0000-4000-8000-0000000a3120'), 'ok', 'an editor leaves');
 select is(pg_temp.leave('00000000-0000-4000-8000-0000000a3120'), 'not_found', 'leaving twice finds nothing');
 select is(pg_temp.leave('00000000-0000-4000-8000-0000000c3120'), 'ok', 'the last editor leaves');
-select ok(to_regprocedure('public.place_member_leave(uuid, uuid)') is null, 'nobody leaves one place');
 
 -- Viewers (MESITA-6944): an invite carries its role, and staff can make a
 -- viewer the owner.
