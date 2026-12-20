@@ -485,7 +485,7 @@
     "boughtPlace": "Lugar agregado",
     "boughtPlaceWith": "Lugar agregado con {{plan}}",
     "boughtUpgrade": "Upgrade a Max",
-    "boughtRenewalOf": "Renovación de {{plan}}",
+    "boughtAnotherYear": "{{plan}}, otro año",
     "statusVoid": "Sin comisión",
     "bankBody": "Agrega la cuenta bancaria donde te pagamos tus comisiones. La escribes en el formulario de Stripe; Mesita nunca la ve ni la guarda.",
     "transfersTitle": "Pagos a tu banco",
