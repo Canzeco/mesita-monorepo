@@ -80,7 +80,7 @@ export function boughtWords(t: T, p: Pick<PartnerPurchase, "bought" | "plan">): 
     case "upgrade":
       return t("mePartners.boughtUpgrade");
     case "renewal":
-      return t("mePartners.boughtRenewalOf", { plan });
+      return t("mePartners.boughtAnotherYear", { plan });
     case "max":
     case "pro":
       return t("mePartners.boughtYear", { plan });

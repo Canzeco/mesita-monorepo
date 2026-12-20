@@ -260,7 +260,7 @@ export function refillCheckoutParams(args: {
   const name = offer?.kind === "upgrade"
     ? `Upgrade · Mesita Pro to Mesita Max · ${refillPerk(2)} · ${price} until ${shortDay(offer.ends_at)} · ${args.placeName}`
     : offer?.kind === "renew"
-    ? `Renewal · ${refillLabel(args.tier)} · ${refillPerk(args.tier)} · ${price} for one more year · ${args.placeName}`
+    ? `Another year · ${refillLabel(args.tier)} · ${refillPerk(args.tier)} · ${price} for one more year · ${args.placeName}`
     : `Upgrade · ${refillLabel(args.tier)} · ${refillPerk(args.tier)} · ${price} for one year · ${args.placeName}`;
   return {
     mode: "payment",
