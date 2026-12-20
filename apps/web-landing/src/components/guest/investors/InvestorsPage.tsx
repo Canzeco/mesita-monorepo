@@ -24,9 +24,9 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // consumer-contact-send with `topic: "investor"`, which files one report,
 // category `investor`, on Admin › Reports (Investors). Between the line and
 // the form, Our thesis: Discovery and Pricing, the two core value
-// propositions, dynamic pricing being why Prepaid Discounts exist. From lg the
-// page is the window under the top bar and never scrolls (MESITA-7549); a
-// phone stacks it all and scrolls.
+// propositions, dynamic pricing being why Prepaid Discounts exist. In a window
+// at least 1280 by 760 the page is the window under the top bar and never
+// scrolls (MESITA-7549, 7551); anything smaller scrolls, so the form is never cut.
 
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
@@ -47,7 +47,7 @@ export function InvestorsPage() {
   const t = useT();
   return (
     <main
-      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#141414] md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 md:pb-24 lg:h-[calc(100dvh-4rem)] lg:gap-12 lg:overflow-hidden lg:p-8 lg:pb-8 lg:pr-14 xl:gap-16 xl:pr-[72px]"
+      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#141414] md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:gap-8 md:p-6 md:pb-24 lg:min-h-[calc(100dvh-4rem)] lg:gap-12 xl:[@media(min-height:760px)]:h-[calc(100dvh-4rem)] xl:[@media(min-height:760px)]:overflow-hidden lg:p-8 lg:pb-8 lg:pr-14 xl:gap-16 xl:pr-[72px]"
       data-guest-investors
     >
       <PhoneMesitaHeader className="md:hidden" />
@@ -84,7 +84,7 @@ export function InvestorsPage() {
           {(["preSeed", "delaware"] as const).map((k) => (
             <span
               key={k}
-              className="flex h-8 items-center rounded-full bg-[#fde4ee] px-3.5 text-[13.5px] font-semibold text-[#191116] md:h-9 md:text-[15px]"
+              className="flex h-8 items-center rounded-full bg-[#fde4ee] px-3.5 text-[13.5px] font-semibold text-[#191116] md:h-9 md:text-[15px] lg:[@media(max-height:820px)]:h-7 lg:[@media(max-height:820px)]:text-[13.5px]"
             >
               {t(`${R}.${k}`)}
             </span>
@@ -93,7 +93,7 @@ export function InvestorsPage() {
         <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[44px] xl:text-[52px] lg:[@media(max-height:940px)]:text-[42px] lg:[@media(max-height:820px)]:text-[36px]">
           {t(`${R}.title`)}
         </h1>
-        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px]">{t(`${R}.line`)}</p>
+        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px] lg:[@media(max-height:820px)]:text-[15.5px]">{t(`${R}.line`)}</p>
         <Thesis />
         <InvestorForm />
       </div>
@@ -108,25 +108,31 @@ export function InvestorsPage() {
  *  screen (MESITA-7549: "this should not be scrollable"). */
 function Thesis() {
   const t = useT();
-  const row = "grid gap-1 border-t border-[#e6e3e7] py-3 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-4 lg:[@media(max-height:820px)]:py-2.5";
+  const row = "grid gap-1 border-t border-[#e6e3e7] py-3 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-4 lg:[@media(max-height:820px)]:py-2";
   const label = "pt-0.5 text-[12px] font-semibold tracking-[0.08em] text-[#6b6068] uppercase";
-  const say = "text-[14px] leading-[1.45] text-pretty text-[#3a3238] md:text-[14.5px]";
+  const say = "text-[14px] leading-[1.45] text-pretty text-[#3a3238] md:text-[14.5px] lg:[@media(max-height:820px)]:text-[13.5px] lg:[@media(max-height:820px)]:leading-[1.4]";
   return (
     <section className="border-b border-[#e6e3e7]" data-investors-thesis>
+      {/* MESITA-7551, Pato: "Use the E + A + C mix": the category claim over
+          the belief, then today's two products, then the vision in three acts. */}
       <div className={row}>
         <p className={label}>{t(`${T}.label`)}</p>
         <div>
           <p className="text-[15px] leading-snug font-bold text-[#191116] md:text-[16px]">{t(`${T}.intro`)}</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 sm:gap-5">
-            {(["discovery", "pricing"] as const).map((k, i) => (
-              <p key={k} className={say}>
-                <span className="font-bold text-[#191116]">
-                  <span className="text-[#ff5c97]">0{i + 1}</span> {t(`${T}.${k}.name`)}.
-                </span>{" "}
-                {t(`${T}.${k}.say`)}
-              </p>
-            ))}
-          </div>
+          <p className={`${say} mt-1`}>{t(`${T}.belief`)}</p>
+        </div>
+      </div>
+      <div className={row}>
+        <p className={label}>{t(`${T}.today`)}</p>
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-5">
+          {(["discovery", "pricing"] as const).map((k, i) => (
+            <p key={k} className={say}>
+              <span className="font-bold text-[#191116]">
+                <span className="text-[#ff5c97]">0{i + 1}</span> {t(`${T}.${k}.name`)}.
+              </span>{" "}
+              {t(`${T}.${k}.say`)}
+            </p>
+          ))}
         </div>
       </div>
       {(["vision", "whyNow"] as const).map((k) => (
@@ -233,28 +239,30 @@ function InvestorForm() {
           maxLength={120}
         />
       </div>
-      <textarea
-        className={`${FIELD} min-h-[112px] resize-none lg:min-h-[72px] py-3 leading-[22px]`}
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder={t(`${R}.notes`)}
-        aria-label={t(`${R}.notes`)}
-        maxLength={850}
-        required
-      />
       {error ? (
         <p role="alert" className="text-[14px] font-semibold text-[#b3131f]">
           {error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={busy}
-        className="flex h-12 cursor-pointer items-center justify-center self-start rounded-full bg-[#191116] px-9 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full max-sm:self-stretch md:h-[50px] md:text-lg"
-        data-investors-send
-      >
-        {busy ? t(`${R}.sending`) : t(`${R}.send`)}
-      </button>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+        <textarea
+          className={`${FIELD} min-h-[112px] resize-none py-3 lg:min-h-[72px] lg:flex-1 lg:[@media(max-height:820px)]:min-h-[56px] lg:[@media(max-height:820px)]:py-2 leading-[22px]`}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={t(`${R}.notes`)}
+          aria-label={t(`${R}.notes`)}
+          maxLength={850}
+          required
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="flex h-12 cursor-pointer items-center justify-center self-start rounded-full bg-[#191116] px-9 lg:shrink-0 lg:self-end text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full max-sm:self-stretch md:h-[50px] md:text-lg"
+          data-investors-send
+        >
+          {busy ? t(`${R}.sending`) : t(`${R}.send`)}
+        </button>
+      </div>
     </form>
   );
 }
