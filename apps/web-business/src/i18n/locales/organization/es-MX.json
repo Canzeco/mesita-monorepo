@@ -2,7 +2,6 @@
   "sub": "Tus lugares y el equipo que los maneja. Cada lugar conserva su propia cuenta de Commerce.",
   "loadError": "Tu organización no cargó.",
   "noPlaces": "Aún no hay lugares aquí. Agrega el primero.",
-  "somePlaces": "En {{places}} de {{total}} lugares.",
   "addPlaceFirst": "Primero agrega un lugar y después invita a tu equipo.",
   "requestsAbout": "Trabajan en uno de tus lugares y piden unirse. No tienen acceso hasta que aceptes.",
   "proof_phone_code": "Contestó el teléfono de {{place}}, {{date}}",
@@ -53,7 +52,6 @@
   "label": {
     "organization": "Organization",
     "name": "Organization name",
-    "giveEveryPlace": "Give every place",
     "requests": "Requests",
     "acceptEditor": "Accept as editor",
     "acceptViewer": "Accept as viewer",

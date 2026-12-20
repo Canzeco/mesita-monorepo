@@ -1,7 +1,7 @@
 // _shared/business/invite-email.ts — the email an invited member gets
 // (MESITA-6944).
 //
-// business-editor-invite sends ONE email per invite (and one more on Resend)
+// business-organization-team-set sends ONE email per invite (and one more on Resend)
 // through the one sender, _shared/integrations/email (Resend). It links to
 // business.mesita.ai/join/<invite id>: that page signs the person in with
 // Google, and the invite turns into a seat when the invited email signs in

@@ -63,14 +63,12 @@ export async function getOrganization(id: string | null): Promise<Result<Organiz
 export async function getOrganizationTeam(id: string): Promise<Result<Team>> {
   const r = await getOrganization(id);
   if (!r.ok) return r;
-  const total = r.data.places.length;
   return {
     ok: true,
     data: {
       role: r.data.role,
       members: r.data.members.map((m) => ({
         id: m.consumer_id, name: m.name, email: m.email, role: m.role, live: true, expires_at: "infinity", me: m.me,
-        ...(m.everywhere || m.role === "owner" ? {} : { partly: { places: m.places, total } }),
       })),
       invites: r.data.invites.map((i) => ({ id: i.email, email: i.email, role: i.role, created_at: i.created_at })),
     },
@@ -88,7 +86,9 @@ type TeamChange =
   | { action: "invite"; email: string; role: InviteRole; resend?: boolean }
   | { action: "cancel"; email: string }
   | { action: "accept"; request_id: string; role: InviteRole }
-  | { action: "decline"; request_id: string };
+  | { action: "decline"; request_id: string }
+  /** The caller's own seat, off every place. */
+  | { action: "leave" };
 
 export async function changeOrganizationTeam(
   organizationId: string,

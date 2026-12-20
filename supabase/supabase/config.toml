@@ -984,15 +984,6 @@ verify_jwt = true
 [functions.business-team-get]
 verify_jwt = true
 
-[functions.business-editor-invite]
-verify_jwt = true
-
-[functions.business-member-remove]
-verify_jwt = true
-
-[functions.business-member-role-set]
-verify_jwt = true
-
 [functions.business-invite-get]
 verify_jwt = true
 
@@ -1040,9 +1031,6 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-verification-decide]
-verify_jwt = true
-
-[functions.business-place-leave]
 verify_jwt = true
 
 # MESITA-6552: a team member's own phone notification switches for a place

@@ -118,7 +118,6 @@ export type TeamMember = z.infer<typeof member>;
 export type TeamInvite = z.infer<typeof invite>;
 /** `role` is yours here (MESITA-6552: Team's grey line says it). */
 export type Team = { role: "owner" | "editor" | "viewer" | "superadmin"; manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
-export type InviteRole = "editor" | "viewer";
 
 /** business-team-get: the owner, the editors, the viewers and the open invites. */
 export async function getTeam(placeId: string, signal?: AbortSignal): Promise<Team> {
@@ -129,29 +128,6 @@ export async function getTeam(placeId: string, signal?: AbortSignal): Promise<Te
 
 const ok = z.unknown();
 
-const inviteAnswer = z.object({ emailed: z.enum(["sent", "skipped", "failed"]).nullish().catch(null) });
-
-/** Invites one email as an editor or a viewer; Mesita emails them a join link
- *  (MESITA-6944). `resend` ends this email's open invite first. Answers
- *  whether the email went out. */
-export async function inviteMember(placeId: string, email: string, role: InviteRole, resend = false): Promise<"sent" | "skipped" | "failed" | null> {
-  const r = await callBusiness("business-editor-invite", { place_id: placeId, email, role, ...(resend ? { resend: true } : {}) }, inviteAnswer, { mutation: true });
-  return r.emailed ?? null;
-}
-
-/** The owner makes a member an editor or a viewer (MESITA-6944). */
-export async function setMemberRole(placeId: string, managerId: string, role: InviteRole): Promise<void> {
-  await callBusiness("business-member-role-set", { place_id: placeId, manager_id: managerId, role }, ok, { mutation: true });
-}
-
-export async function removeMember(placeId: string, target: { managerId?: string; inviteId?: string }): Promise<void> {
-  await callBusiness("business-member-remove", { place_id: placeId, manager_id: target.managerId, invite_id: target.inviteId }, ok, { mutation: true });
-}
-
 export async function transferOwner(placeId: string, managerId: string): Promise<void> {
   await callBusiness("business-owner-transfer", { place_id: placeId, manager_id: managerId }, ok, { mutation: true });
-}
-
-export async function leavePlace(placeId: string): Promise<void> {
-  await callBusiness("business-place-leave", { place_id: placeId }, ok, { mutation: true });
 }

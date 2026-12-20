@@ -41,7 +41,7 @@ One word each: an owner **moves** a place (to another person) or **removes** it 
 | `changed` | 409 | its places changed meanwhile | asks for a reload |
 | none | 500 | the write could not be confirmed, or a read failed | shows the sentence, which says which of the two it was |
 
-**`business-organization-team-set`** (`role`, `remove`, `invite`, `cancel`, `accept`, `decline`)
+**`business-organization-team-set`** (`role`, `remove`, `invite`, `cancel`, `accept`, `decline`, `leave`)
 
 | Code | Status | When | What the page does next |
 |---|---|---|---|
@@ -93,4 +93,4 @@ select
 
 - `owners_without_one_organization`: run `organization_ensure(person)`.
 - `owned_places_misfiled`: the trigger `place_members_organization` did not run; find the write that skipped it.
-- `people_at_some_places`: **Give every place** on the person's row of the Organization page.
+- `people_at_some_places`: change the person's role on the Organizations page, which writes it at every place; then find the write that left them out.

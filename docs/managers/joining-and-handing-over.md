@@ -47,6 +47,6 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 
 Once the database has written, the door answers ok whatever happens to the audit row. A 500 from the write says "We could not confirm this. Reload before trying again.", because the place may have left; only a failed read says nothing changed.
 
-An owner cannot get around it by leaving: `place_member_leave` answers `take_out` (409) for the owner of a place in an organization. Staff can remove and keep as the owner can.
+An owner cannot get around it by leaving: nobody leaves one place, and `leave` on the organization answers its owner `cannot_change_owner` (409). Staff can remove and keep as the owner can.
 
 Each write leaves an `admin_operator_events` row. The bodies are `organization-place-move.ts`, `organization-place-remove.ts`, `organization-team.ts` and `organization-emails.ts` in `_shared/business/`; the rules are in the database, pinned by `organizations_step_two.test.sql` and `organization_place_move.test.sql`.

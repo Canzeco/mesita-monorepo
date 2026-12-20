@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(25);
 
 -- Ana (a) owns places 1 and 2 (and later 3); Beto (b) edits place 1; Caro (c)
 -- owns place 4 and has no name; Dani (d) reads Mesita in Spanish.
@@ -91,6 +91,18 @@ select is(
     where consumer_id = pg_temp.who('a') and role = 'owner' and revoked_at is null),
   3, 'and leaves the owner''s'
 );
+
+-- An invite is to the organization (MESITA-7536): one that went out before
+-- place 3 was added still seats the person at every place, with one role.
+insert into public.place_invites (place_id, email, role)
+select ('00000000-0000-4000-8000-00000001744' || n)::uuid, 'beto@7443.test', 'viewer' from generate_series(1, 2) n;
+select is(public.place_invite_accept('beto@7443.test', pg_temp.who('b')), 2, 'both invites are taken');
+select is(pg_temp.beto(), '1:viewer 2:viewer 3:viewer', 'and they are at every place');
+insert into public.place_invites (place_id, email, role)
+values ('00000000-0000-4000-8000-000000017442', 'beto@7443.test', 'editor');
+select is(public.place_invite_accept('beto@7443.test', pg_temp.who('b')), 1, 'an invite to someone on the team is spent');
+select is(pg_temp.beto(), '1:viewer 2:viewer 3:viewer', 'and changes nothing');
+select public.organization_member_set(pg_temp.org(), pg_temp.who('b'), null, 'test');
 
 -- A place that changes hands goes to the new owner's organization.
 insert into public.place_members (place_id, consumer_id, method, expires_at, role)
