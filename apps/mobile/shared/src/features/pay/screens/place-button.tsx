@@ -1,0 +1,56 @@
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Icon } from "@/components/icon";
+import { Text } from "@/components/text";
+import { useT } from "@/lib/i18n/useT";
+import { colors, pressedStyle, radius, space } from "@/theme";
+
+const LOOK = {
+  pay: { fill: colors.payBill, tone: "onPayBill" },
+  buy: { fill: colors.prepay, tone: "onPrepay" },
+  gift: { fill: colors.giftInk, tone: "onInk" },
+} as const;
+
+/** ONE BUTTON FOR THE THREE LISTS (Pato, MESITA-7473): Pay Bill, a voucher and
+ *  Gift Credits share its height, corners and type; only the color is the
+ *  door's. With no `onPress` it is blocked: the same button in grey, a lock by
+ *  its name and Not available under it. */
+export function PlaceButton({ look, name, line, label, onPress }: {
+  look: keyof typeof LOOK;
+  name: string;
+  /** A short line under the name: a voucher's price. */
+  line?: string | null;
+  /** What a screen reader says on the open button. */
+  label: string;
+  onPress?: () => void;
+}) {
+  const t = useT();
+  if (!onPress) {
+    const off = t("pay.pick.notAvailable");
+    return (
+      <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${name}. ${off}`} style={[styles.button, styles.off]}>
+        <View style={styles.name}>
+          <Icon name="lock" size={14} strokeWidth={2} color={colors.offInk} />
+          <Text role="tileValue" tone="offInk" numberOfLines={1}>{name}</Text>
+        </View>
+        <Text role="tileLabel" tone="offInk" numberOfLines={1}>{off}</Text>
+      </View>
+    );
+  }
+  const { fill, tone } = LOOK[look];
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.button, { backgroundColor: fill }, pressed && pressedStyle]}>
+      <Text role="tileValue" tone={tone} numberOfLines={1}>{name}</Text>
+      {line ? <Text role="tileLabel" tone={tone} numberOfLines={1}>{line}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** The card's buttons side by side, each an equal share of the row. */
+export const placeButtonRow = StyleSheet.create({ row: { flexDirection: "row", gap: space.sm } }).row;
+
+const styles = StyleSheet.create({
+  button: { flexGrow: 1, flexBasis: 0, minHeight: 56, borderRadius: radius.md, gap: 2, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center" },
+  off: { backgroundColor: colors.fill },
+  name: { flexDirection: "row", alignItems: "center", gap: space.xs },
+});

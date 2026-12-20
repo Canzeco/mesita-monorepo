@@ -4,19 +4,19 @@ import { useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { Icon } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, radius, space } from "@/theme";
 
 import { listPayPlacesPage } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
 import { BuyTip } from "./buy-tip";
 import { PlacePhoto } from "./photo";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
+import { PlaceButton, placeButtonRow } from "./place-button";
 
 /** PAY BILL OR BUY CREDITS, ONE LIST EACH (MESITA-5197; the canvas Pato
  *  approved, MESITA-6779): the search, then one card per place (PlaceBox)
@@ -181,22 +181,9 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
     return (
       <PlaceBox>
         <Who place={place} name={name} />
-        {on ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pick.payAt", { place: name })} onPress={() => onPay(place.place_id)} style={({ pressed }) => [styles.pay, pressed && pressedStyle]}>
-            <Text role="strong" tone="onPayBill">{t("pay.payBill")}</Text>
-          </Pressable>
-        ) : (
-          <View
-            accessible
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            accessibilityLabel={`${t("pay.payBill")}. ${t("pay.pick.notAvailable")}`}
-            style={[styles.pay, styles.payOff]}
-          >
-            <Icon name="lock" size={16} strokeWidth={2} color={colors.offInk} />
-            <Text role="strong" tone="offInk">{`${t("pay.payBill")} · ${t("pay.pick.notAvailable")}`}</Text>
-          </View>
-        )}
+        <View style={placeButtonRow}>
+          <PlaceButton look="pay" name={t("pay.payBill")} label={t("pay.pick.payAt", { place: name })} onPress={on ? () => onPay(place.place_id) : undefined} />
+        </View>
       </PlaceBox>
     );
   }
@@ -204,32 +191,23 @@ function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayD
   return (
     <PlaceBox>
       <Who place={place} name={name} />
-      <View style={styles.vouchers}>
+      <View style={placeButtonRow}>
         {VOUCHERS.map((key, i) => {
           const pct = bonuses[i] ?? null;
-          if (pct === null) {
-            return (
-              <View key={key} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${prepayTileName(i)}. ${t("pay.pick.notAvailable")}`} style={[styles.voucher, styles.voucherOff]}>
-                <Text role="tileValue" tone="offInk">{prepayTileName(i)}</Text>
-                <Text role="tileLabel" tone="offInk" numberOfLines={1}>{t("pay.pick.notAvailable")}</Text>
-              </View>
-            );
-          }
+          if (pct === null) return <PlaceButton key={key} look="buy" name={prepayTileName(i)} label={prepayTileName(i)} />;
           // The server's price; an older server sends none and the button
           // shows the bonus alone.
           const cents = place.offers?.voucher_cents?.[key];
           const price = cents ? t("pay.offer.payAmount", { amount: moneyLabel(cents, place.currency ?? "mxn") }) : null;
           return (
-            <Pressable
+            <PlaceButton
               key={key}
-              accessibilityRole="button"
-              accessibilityLabel={`${t("pay.pick.buyAt", { place: name })}: ${prepayTileName(i)} +${pct}%${price ? `, ${price}` : ""}`}
+              look="buy"
+              name={`${prepayTileName(i)} +${pct}%`}
+              line={price}
+              label={`${t("pay.pick.buyAt", { place: name })}: ${prepayTileName(i)} +${pct}%${price ? `, ${price}` : ""}`}
               onPress={() => onPick(place.place_id, key)}
-              style={({ pressed }) => [styles.voucher, styles.voucherOn, pressed && pressedStyle]}
-            >
-              <Text role="tileValue" tone="onPrepay">{`${prepayTileName(i)} +${pct}%`}</Text>
-              {price ? <Text role="tileLabel" tone="onPrepay" numberOfLines={1}>{price}</Text> : null}
-            </Pressable>
+            />
           );
         })}
       </View>
@@ -242,12 +220,6 @@ const styles = StyleSheet.create({
   google: { gap: space.md, marginTop: space.md },
   who: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md },
   name: { flex: 1 },
-  vouchers: { flexDirection: "row", gap: space.sm },
-  voucher: { flex: 1, minHeight: 56, borderRadius: radius.sm, gap: 2, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center" },
-  voucherOn: { backgroundColor: colors.prepay },
-  voucherOff: { backgroundColor: colors.fill },
-  payOff: { flexDirection: "row", gap: space.sm, backgroundColor: colors.fill },
-  pay: { minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.payBill },
   note: { padding: space.lg },
   empty: { padding: space.sm },
   notOn: { borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.sm, paddingVertical: space.xs },

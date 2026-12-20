@@ -171,7 +171,6 @@
       "buyAt": "Comprar créditos en {{place}}",
       "payAt": "Pagar la cuenta en {{place}}",
       "loadFailed": "No pudimos cargar los lugares",
-      "noCredits": "Sin créditos",
       "searchPlace": "Busca un lugar",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
