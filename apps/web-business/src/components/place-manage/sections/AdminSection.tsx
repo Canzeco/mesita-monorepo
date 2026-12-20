@@ -5,9 +5,10 @@ import { Braces, ChevronDown, Fingerprint } from "lucide-react";
 import { type AdminPlace } from "../actions";
 import { CopyIdButton, ReadField } from "@/components/ui/manage";
 import { SpecialActionsCard } from "./SpecialActionsCard";
-import { StateCard } from "./StateCard";
-import { PlaceStatesCard } from "./PlaceStatesCard";
-import { LinksFoundCard } from "./LinksFoundCard";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { SectionCard } from "@/components/ui/manage";
+import { ProfileStateRows } from "./StateRows";
+import { PlaceStateRows } from "./PlaceStateRows";
 import { GoogleIdCard } from "./GoogleIdCard";
 import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
@@ -20,14 +21,12 @@ import type { AdminView } from "@/lib/routes";
 //   Ranking  `scores`: Scores (Mesita popularity and its parts, MESITA-4556)
 //   Rush     `rush`: the Rush table
 //   Actions  `actions`: Special actions
-//   States   `status`: Profile States (Created · Pulsing · Enriched · Premier ·
-//              Disabled; no step ladder) · Place States (Owned · Stripe
-//              Account · Reservations · Commerce · Pay Bill · Vouchers,
-//              MESITA-3588, docs/places/place-states.md) · Special actions
-//              (Enrich · Fast Update · Deep Update · Enable, Disable,
-//              the five staff writes, MESITA-3159)
-//   Sources  Links Found (yes or no, MESITA-4551, MESITA-4569) · Google ID ·
-//              Foursquare
+//   States   `status`: one list (MESITA-7539): Building · Pulsing · Rebuilding ·
+//              Built · Premier · Disabled, then Owned · Stripe Account ·
+//              Commerce account · Reservations · Pay Bill · Pay Bill by card ·
+//              Small voucher · Big voucher · Bids (docs/places/place-states.md)
+//   Sources  Google ID · Foursquare (no Links Found, MESITA-7539: the links
+//              are on Profile › Links)
 //   Team     the page's own (Verification, then Team with the owner's Revoke)
 //   Data     Vectors · Metadata (UID & audit). The SERP Summary box went with
 //              the enrichment stage path (MESITA-2424).
@@ -43,7 +42,7 @@ const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
 /** The sub-pages drawn here; Team is the page's own. */
 export type AdminCardsView = Exclude<AdminView, "team">;
 
-export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCardsView }) {
+export function AdminSection({ place, view, bidsLive = false }: { place: AdminPlace; view: AdminCardsView; /** Mesita's `bids` flag. */ bidsLive?: boolean }) {
   return (
     <div className={ADMIN_COLUMNS_CLASS}>
       {view === "scores" ? (
@@ -62,13 +61,17 @@ export function AdminSection({ place, view }: { place: AdminPlace; view: AdminCa
         </>
       ) : view === "status" ? (
         <>
-          <StateCard place={place} />
-          {/* key remounts the reads when the operator switches places. */}
-          <PlaceStatesCard key={`place-states-${place.id}`} place={place} />
+          {/* One list (MESITA-7539): the profile's states, then the business's. */}
+          <SectionCard icon={<CheckCircleIcon size={20} />} title="States">
+            <div className="mt-5 flex flex-col">
+              <ProfileStateRows place={place} />
+              {/* key remounts the reads when the operator switches places. */}
+              <PlaceStateRows key={`place-states-${place.id}`} place={place} bidsLive={bidsLive} />
+            </div>
+          </SectionCard>
         </>
       ) : view === "sources" ? (
         <>
-          <LinksFoundCard place={place} />
           {/* The Google listing it is tied to, and staff's way to set it (MESITA-7107). */}
           <GoogleIdCard key={`google-id-${place.id}`} place={place} />
           {/* What Foursquare says about the matched place (MESITA-4552). */}
