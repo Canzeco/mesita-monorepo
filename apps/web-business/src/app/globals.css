@@ -385,32 +385,24 @@
   --destructive: #ffd9d2;
 }
 
-/* The menu everyone sees (MESITA-6555, the phone's menu from MESITA-6536).
-   Ink #141414 (MESITA-6781, Pato's canvas; dark grey #18181b MESITA-6691, Pato 2026-12-11: "that wine is repulsive
-   … not black but dark"; plum #47071f MESITA-6661, wine MESITA-6651, hot
-   pink MESITA-6644, ink before): white words, the open page a white-20%
-   pill. Only the tokens the rail draws with change, and only inside it. The
-   place card is one step lighter (#27272a), and the Mesita app tile turns
-   white with dark words, so it still stands out on the dark.
-   Near-black #0f0f0f since MESITA-7465 (Pato, 2026-12-19: "keep bar dark, but
-   more Instagram-ish than enterprise"): the open page and a floating menu are
-   #262626, a row inside a floating menu lights #3a3a3a, the second line is
-   grey #a8a8a8 and a row's word of news (Activate) is a white pill. */
+/* The side menu (MESITA-7497, Pato, 2026-12-19: "Build menu 1", the white
+   one of ten mockups; it was near-black #0f0f0f, MESITA-7465, and ink, grey,
+   plum, wine and pink before that). White with a hairline on its right, ink
+   words, the open page on a soft warm grey row, a floating menu white with a
+   hairline, and a row's word of news (Activate) a wine pill. Only the tokens
+   the menu draws with change, and only inside it. */
 .business-rail {
-  --card: #0f0f0f;
-  --foreground: #ffffff;
-  --muted: #262626;
-  --muted-foreground: #a8a8a8;
-  --border: #3a3a3a;
-  --ring: #ffffff;
-  --background: #0f0f0f;
-  --rail-card: #262626;
-  --rail-pill: #3a3a3a;
-  --rail-link: #8fb4ff;
-  --rail-mesita: #ffffff;
-  --rail-mesita-hover: rgb(255 255 255 / 0.9);
-  --rail-mesita-foreground: #141414;
-  color-scheme: dark;
+  --card: #ffffff;
+  --foreground: #1a0d10;
+  --muted: #f3efec;
+  --muted-foreground: #77686b;
+  --border: #e3dcd7;
+  --ring: #1a0d10;
+  --background: #ffffff;
+  --rail-card: #ffffff;
+  --rail-pill: #f3efec;
+  --rail-link: #99053f;
+  color-scheme: light;
 }
 
 /* The member phone is the consumer surface. Admin's page ground stays the

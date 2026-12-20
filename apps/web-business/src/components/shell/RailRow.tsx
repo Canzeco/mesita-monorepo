@@ -20,9 +20,9 @@ export function RailRow({ row }: { row: Row }) {
             {row.face}
           </span>
         ) : (
-          // Solid on the open page (Pato, MESITA-3235), which with the bold
-          // word is its whole mark: no grey box (MESITA-7493).
-          <RowIcon size={24} weight={row.active ? "fill" : "regular"} aria-hidden />
+          // Thin, and bold on the open page, as Instagram draws it; the open
+          // row is also soft grey (MESITA-7497, menu 1).
+          <RowIcon size={24} weight={row.active ? "bold" : "regular"} aria-hidden />
         )}
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
@@ -31,8 +31,8 @@ export function RailRow({ row }: { row: Row }) {
           {row.live}
         </span>
       ) : null}
-      {/* A filled white pill (Pato 2026-12-19: "must be far more visible"). */}
-      {row.badge ? <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[0.8125rem] font-bold text-black">{row.badge}</span> : null}
+      {/* A filled wine pill on the white menu (MESITA-7497). */}
+      {row.badge ? <span className="shrink-0 bg-wine rounded-full px-3 py-1 text-[0.8125rem] font-bold text-white">{row.badge}</span> : null}
       {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
@@ -52,7 +52,7 @@ export function RailRow({ row }: { row: Row }) {
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
       aria-label={row.locked ? word("tabs.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? word("tabs.label.live", { label: row.label, live: row.live }) : row.label}
       aria-current={row.active ? "page" : undefined}
-      className={cn(RAIL_ROW, "hover:bg-muted/60", row.active && "font-bold")}
+      className={cn(RAIL_ROW, "hover:bg-muted/60", row.active && "bg-muted font-bold")}
     >
       {inner}
     </Link>
