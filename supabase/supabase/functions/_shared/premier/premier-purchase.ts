@@ -215,7 +215,6 @@ export const REFILL_REFUSED: Record<string, string> = {
   no_pro: "This place's Mesita Pro has ended; reload to see the plans.",
   in_progress: "A payment for a plan at this place is already open. Try again in a few minutes.",
   stripe_unavailable: "Payments are not available right now.",
-  subscribed: "This place already renews Premier by itself.",
 };
 
 /** What Checkout first shows for an upgrade: the same end date, the difference. */

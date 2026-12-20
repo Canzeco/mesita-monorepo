@@ -23,14 +23,6 @@
 // Mesita gave it (an admin grant or a code). A purchase's buyer is its
 // granted_by, the paying guest's id; the owner is today's live owner seat.
 //
-// MESITA-7478: what the owner buys here is a yearly Stripe subscription
-// (premier-subscription.ts). The read adds `subscription` (the place's live
-// one: status, whether it renews, the next charge, and `mine` when the
-// reader's card pays it) and `subscribe` (what the Subscribe button would do
-// now: available or a refusal code, the yearly price, and the first charge
-// day when the place has paid days left). `packs` stays as the one-time
-// year's quote, for readers that only show it.
-//
 // Every read carries `catalog` (MESITA-6246, Pato: "show, no buy button"):
 // Premier (the one sold tier) at the list price and period a guest pays in the Mesita app
 // (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
@@ -44,9 +36,7 @@ import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
 import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD_TIERS } from "./premier-purchase.ts";
-import { isPlaceOwner, type RefillStripe, refillSeats } from "./refill-checkout.ts";
-import type { SubscriptionRow } from "./premier-subscription-read.ts";
-import { readSubscriptionForPage, subscribeOffer, subscriptionView } from "./premier-subscription.ts";
+import { type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/checkout-copy-read.ts";
@@ -104,22 +94,11 @@ export async function readPlacePremier(
 
   // ── The caller's own purchases here, settled first (flag on) ────────────
   let purchase: PurchaseState | undefined;
-  // MESITA-7478: the place's subscription, read from Stripe before the days
-  // are read, so a year a paid invoice just added shows on this very read.
-  let subscription: SubscriptionRow | null = null;
   if (plans && opts.user) {
     const money = opts.money ?? envMoney();
     const mine = await settleOwnPurchases(admin, money.stripe, opts.user.id, placeId, money.livemode, opts.sessionId ?? null);
     if (!mine.ok) return json({ ok: false, error: mine.error }, 500);
     purchase = mine.purchase;
-    try {
-      const sub = await readSubscriptionForPage(admin, money.stripe, placeId, money.livemode, { userId: opts.user.id, sessionId: opts.sessionId ?? null });
-      subscription = sub.row;
-      // Checkout's return names a subscription's session, not a purchase's.
-      if (sub.purchase) purchase = sub.purchase;
-    } catch (err) {
-      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500);
-    }
   }
 
   const now = new Date().toISOString();
@@ -189,18 +168,6 @@ export async function readPlacePremier(
   // MESITA-6554: the place's saved code, checked now for this owner; only
   // for whoever may keep it (owner, super-admin), and only with codes on.
   const savedCode = partners && canManage(role) && opts.user ? await readSavedCodeView(admin, placeId, opts.user.id) : null;
-  // MESITA-7478: what this page sells is the yearly subscription, to the
-  // owner's own seat (the card that pays is theirs).
-  const userId = opts.user?.id ?? null;
-  const subscribe = subscribeOffer({
-    row: subscription,
-    check: checks[0],
-    owner: isPlaceOwner(seatsRead ?? [], userId),
-    userId,
-    busy,
-    priceCents: packs[0]?.price_cents ?? REFILL_PACK_CENTS[1],
-    nowMs: Date.now(),
-  });
 
   return json({
     ...base,
@@ -209,8 +176,6 @@ export async function readPlacePremier(
     saved_code: savedCode,
     plan: currentPlan(level, days),
     packs,
-    subscription: subscriptionView(subscription, userId),
-    subscribe,
     no_refund: noRefund,
     ...(purchase === undefined ? {} : { purchase }),
   });

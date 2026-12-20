@@ -45,8 +45,6 @@ const LIVEMODE_TABLES = [
   "place_payment_accounts",
   "place_payment_accounts_other",
   "premier_refill_purchases",
-  // MESITA-7478: a Business Premier subscription in Stripe's live mode.
-  "premier_subscriptions",
   "wallet_dispute_holds",
   "wallet_entries",
   "wallet_gifts",

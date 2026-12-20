@@ -1,6 +1,6 @@
 # Premier
 
-Premier (`/places/<id>/premier`, `PremierPanel.tsx`; its cards are siblings: `PlanTiers.tsx` with `Tier.tsx`, `UpgradesCard.tsx`, `SubscriptionAction.tsx`, and the plan words in `premier-plans.ts`) is the plan page: it shows the place's visibility plan and lets the owner subscribe to it. A place is Free or Premier (one plan, US$200 a year, MESITA-6902); Premier shows the place higher on Home and Search, with a Premier tag for guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
+Premier (`/places/<id>/premier`, `PremierPanel.tsx`; its cards are siblings: `PlanTiers.tsx` with `Tier.tsx`, `UpgradesCard.tsx`, `PartnerCode.tsx`, and the plan words in `premier-plans.ts`) is the plan page: it shows the place's visibility plan and lets the owner buy, upgrade or renew it. A place is Free or Premier (one plan, US$200 for a year, MESITA-6902); Premier shows the place higher on Home and Search, with a Premier tag for guests. Max is retired: no card sells it, and a place keeps the Max days it bought until they run out. What the plans are, how they are priced, bought, renewed and ranked is [Premier](../premier/README.md); this file is the page.
 
 ## What it shows
 
@@ -10,33 +10,26 @@ Every level, date, amount and count comes from `business-premier-get`. Sentences
 
 ## Who may buy
 
-Only the owner. An editor or a viewer sees the plan and "Only the owner manages the plan." with no button. Once the place is subscribed, only the owner whose card pays manages the renewal; another owner or an editor reads "Only the owner who pays the subscription manages it."
+Only the owner. An editor or a viewer (or anyone every plan refuses as `owner_only`) sees the plan and "Only the owner manages the plan." with no button.
 
-## Two modes
+## Three modes
 
-**Show only** (`genesis_premier_plans` off). The page is read-only and the start answers 404. One line says anyone can buy Premier for the place in the Mesita app, and the Premier card shows its price from the read's `catalog` (`[{ tier, days, price_cents, currency }]`, priced from Admin › Pricing) with "Guests buy it for this place in the Mesita app." where the button would be.
+The page has three modes, set by flags.
 
-**The subscription** (`genesis_premier_plans` on; MESITA-7478). What the owner buys here renews every year ([Premier subscriptions](../premier/subscriptions.md)); the one-time year is the guest app's. The read adds `subscribe` (what the button would do: `available` or a refusal `code`, the yearly price, and `first_charge_at` when the place has paid days left) and `subscription` (the place's live one: `status`, `renews`, `period_end`, `mine`, `stop_reason`, and `invoice_url` for a failed renewal). The Premier card shows the price "per year", one line and one button:
+**Show only** (`genesis_premier_plans` off). The page is read-only and the buy door answers 404. One line says guests can upgrade the place from the Mesita app, and the Premier card shows its price from the read's `catalog` (`[{ tier, days, price_cents, currency }]`, priced from Admin › Pricing, the price a guest pays) with "Guests buy it for this place in the Mesita app." where the button would be.
 
-| The place | The line | The button |
-|---|---|---|
-| Not subscribed | "Renews every year. Cancel any time." | **Subscribe** |
-| Not subscribed, paid days left | "Your card is first charged on \<date>, when the paid days end. Then every year." | **Subscribe** |
-| Subscribed | "Renews on \<date>." | **Cancel renewal** |
-| Renewal off | "It won't renew. Premier stays until \<date>." | **Keep renewing** (only when the owner turned it off) |
-| A renewal failed | "The renewal payment failed. Premier ends unless it is paid." | **Pay now** (Stripe's page), **Cancel renewal** |
-| The payer no longer owns the place | "It won't renew: the owner who paid no longer owns this place." | none |
+**Plans for a year** (`genesis_premier_plans` on). Each plan is a year bought in one Stripe Checkout payment on Mesita's own account, with no renewal by itself. The read offers each pack with its kind and amount, and the Premier card carries the matching button: **Buy Premier** or **Renew Premier** (one more year, bought again by hand; nothing renews by itself). A plan the server refuses for a reason the owner can act on shows one grey line (cap reached, payment already open, payments unavailable). A button calls `business-premier-start` with this page as `return_url` and goes to Checkout; a refusal shows in a red box. Back from Checkout (`?refill=`), the purchase's line shows ("Waiting for payment", "Added: …") and the page reads again every 2.5 s for up to a minute until the purchase settles, then drops `?refill=`.
 
-Subscribe calls `business-premier-start` with this page as `return_url` and goes to Stripe Checkout; a refusal shows in a red box. Back from Checkout (`?refill=`), the purchase's line shows ("Waiting for payment", "Subscribed: Mesita Premier, next charge \<date>") and the page reads again every 2.5 s for up to a minute until it settles, then drops `?refill=`. Cancel renewal asks once more in the card ("Premier stays until \<date> and then ends. Nothing is refunded." with **Keep it** and **Turn off renewal**) and calls `business-premier-renewal`.
+**Subscriptions** are gone: Premier is sold one-time. The page has no subscription card, toggle, Portal or Subscribe button (MESITA-7305), the renewal and Portal doors are deleted (MESITA-7310), and the `premier_subscriptions` flag is deleted (MESITA-7313); the rest of the path leaves with MESITA-7304. The rules are in [Premier](../premier/README.md).
 
 ## Referral codes
 
-None here. A referral code is the one-time year's ([Referrals](../referrals/README.md)), so the page has no code field (MESITA-7478).
+Off today: `genesis_partners` is off, so no field shows ([Referrals](../referrals/README.md)).
 
-## The phone
+When the read says `partner_codes: true` (`genesis_premier_plans` and `genesis_partners` both on) and there is a plan to buy, an optional **Referral code** field sits in its own card under the plans. It upper-cases, strips spaces, caps at 15 characters and checks the code 450 ms after the last key through `business-partner-code-check` with the `place_id`, so the owner's own code reads "You can't use your own code". A valid code shows a tick and "20% off", and every button shows the price with the code (`with_code_cents`). A wrong code, one still checking, or a failed check shows its sentence and turns every button off.
 
-The phone's Business › Premier screen (`apps/mobile/business/.../premier-screen.tsx`) reads the same function and sells nothing: it shows the level, the price and the paid days. It has no Subscribe or Cancel button; the owner subscribes on the web.
+**The saved code.** The first valid code is saved for the place (`save: true`), and the field gives way to the code itself: a green "20% off" box, **Change** and **Remove**. Premier then says "20% off with your saved code", and every Buy, Upgrade and Renew sends it; the server checks it again. A saved code that stopped working says why there and keeps the buttons off. Change opens the field with Cancel; Remove deletes the code without touching anything already paid. A failed read of the partner flag means no field, never a failed page. How codes and commissions work is [Referrals](../referrals/README.md).
 
 ## Functions
 
-`business-premier-get` (the read), `business-premier-start` (the subscription's Checkout), `business-premier-renewal` (renewal off and on). They share `_shared/premier/` with the guest doors. `/places/<id>/billing` redirects here.
+`business-premier-get` (the read), `business-premier-start` (Checkout for a pack or a subscription), `business-partner-code-check`. They share the `_shared/premier/` flows with the guest and admin doors. `/places/<id>/billing` redirects here.
