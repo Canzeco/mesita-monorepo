@@ -4,14 +4,15 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 ## From `lg`: the top bar
 
-`components/guest/shell/TopBar.tsx` draws a dark plum `#191116` 64px band across the window's top, sticky, with pale words, the lit one pink on a plum pill (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same on every guest route, `/business-portal` included: Mesita at the left, the phone bar's five items (`nav-items.ts`) centred in the band, plain words with no icons and no sub-rows, and at the right **EN / ES** (the visitor's language choice, kept a year in the `mesita_lang` cookie; it wins over the device's language) and a pink **Contact** pill, which opens the contact form (`shell/ContactDialog.tsx`, MESITA-7445): name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
+`components/guest/shell/TopBar.tsx` draws a dark plum `#191116` 64px band across the window's top, sticky, with pale words, the lit one pink on a plum pill (Pato, 2026-12-18, MESITA-7442: "try kind dark", "I like D", replacing MESITA-7441's white; earlier: Pato, 2026-12-18, MESITA-7434: "move sidebar menu to the top … sidebar looks no professional", replacing MESITA-7100's side bar; white, MESITA-7441: "that gray and menu look like a 2010s page", replacing MESITA-7435's wine). There is no side menu. It is the same on every guest route, `/business-portal` included: Mesita at the left, the phone bar's items (`nav-items.ts`) and For Investors centred in the band, plain words with no icons and no sub-rows, and at the right **EN / ES** (the visitor's language choice, kept a year in the `mesita_lang` cookie; it wins over the device's language) and a pink **Contact** pill, which opens the contact form (`shell/ContactDialog.tsx`, MESITA-7445): name (optional), email and message, sent through `consumer-contact-send` to Admin › Reports ([Reports](../admins/reports.md)), then "Message sent" with the address the answer goes to (`decision:` an email until a contact page exists):
 
 - **Mesita**, the M and the word in white: a link to `/discover`;
 - **Discover** (a compass), a link to `/discover`;
 - **Add** (a plus in a circle), a link to `/add`;
 - **Referrals** (a gift), hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals));
 - **For Consumers** (a phone), a link to `/consumer-app`;
-- **For Businesses** (a shop), a link to `/business-portal`, its own tab in `routes.ts`.
+- **For Businesses** (a shop), a link to `/business-portal`, its own tab in `routes.ts`;
+- **For Investors**, a link to `/investors` ([the page](app-and-business.md#investors)), in this bar only: the phone's bottom bar leaves it out (`wideOnly` in `nav-items.ts`; Pato, 2026-12-20, MESITA-7543: "only visible on web").
 
 Items are 40px pills, 15px, white at 80%; a hover lays a faint white pill.
 

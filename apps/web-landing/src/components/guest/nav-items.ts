@@ -1,11 +1,12 @@
 import type { ComponentType } from "react";
-import { CirclePlus, Compass, Gift, Smartphone, Store } from "lucide-react";
+import { ChartLine, CirclePlus, Compass, Gift, Smartphone, Store } from "lucide-react";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
 import { routeHref, type GuestTab } from "./routes";
 
 // THE PHONE BAR'S ITEMS (MESITA-6826): Discover · Add · For Consumers ·
 // For Businesses (Pato, MESITA-7384), with Referrals after Add while it is open (MESITA-7215). The
-// wide top bar draws the same list (shell/TopBar).
+// wide top bar draws the same list (shell/TopBar), plus For Investors, which
+// the phone bar leaves out (`wideOnly`, MESITA-7543).
 // For Consumers opens /consumer-app, the page with Get the app's QR; the web
 // never signs anyone in.
 
@@ -17,6 +18,8 @@ type NavItem = {
   labelKey: string;
   /** The tab this item is; routes.ts says which screens light it. */
   tab: GuestTab;
+  /** The wide top bar only, never the phone's bottom bar (MESITA-7543). */
+  wideOnly?: boolean;
 };
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -31,4 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // because guests use the phone app; a shop for the places (MESITA-7384).
   { href: routeHref("consumerApp"), Icon: Smartphone, labelKey: "guest.nav.consumerApp", tab: "consumerApp" },
   { href: routeHref("businessPortal"), Icon: Store, labelKey: "guest.nav.businessApp", tab: "businessPortal" },
+  // For Investors (MESITA-7543, Pato 2026-12-20: "add a third section called
+  // for investors, but only visible on web"): the wide top bar only.
+  { href: routeHref("investors"), Icon: ChartLine, labelKey: "guest.nav.investors", tab: "investors", wideOnly: true },
 ];

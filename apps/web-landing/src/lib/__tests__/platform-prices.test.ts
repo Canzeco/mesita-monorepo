@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  MESITA_FEE_BPS,
   PLATFORM_PRICE_CENTS,
   REFERRAL_EARN_PERCENT,
   referralEarnCents,
@@ -48,6 +49,17 @@ describe("the landing's prices", () => {
     expect(code).toContain(`PARTNER_COMMISSION_PERCENT = ${REFERRAL_EARN_PERCENT};`);
     expect(referralEarnCents("place_create_cents")).toBe(8_00);
     expect(referralEarnCents("premier_pro_cents")).toBe(80_00);
+  });
+
+  // The For Investors page states Mesita's fees (MESITA-7543).
+  it("Mesita's fees equal the server's", () => {
+    const money = readFileSync(
+      join(__dirname, "../../../../../supabase/supabase/functions/_shared/wallet/money.ts"),
+      "utf8",
+    );
+    expect(money).toContain(`MESITA_FEE_BPS_VOUCHER = ${MESITA_FEE_BPS.voucher};`);
+    expect(money).toContain(`MESITA_FEE_BPS_BILL = ${MESITA_FEE_BPS.bill};`);
+    expect(money).toContain(`MESITA_FEE_BPS_BID = ${MESITA_FEE_BPS.bid};`);
   });
 
   it("always carry the currency", () => {

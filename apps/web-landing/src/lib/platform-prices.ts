@@ -59,3 +59,13 @@ export function referralEarnCents(key: PlatformPriceKey): number {
   const paid = (PLATFORM_PRICE_CENTS[key] * (100 - REFERRAL_DISCOUNT_PERCENT)) / 100;
   return Math.round((paid * REFERRAL_EARN_PERCENT) / 100);
 }
+
+// MESITA'S FEES (MESITA-7543): the For Investors page says them. TWINS of
+// MESITA_FEE_BPS_VOUCHER, MESITA_FEE_BPS_BILL and MESITA_FEE_BPS_BID in
+// supabase/supabase/functions/_shared/wallet/money.ts; `platform-prices.test.ts`
+// fails when they disagree. Basis points: 500 is 5%.
+export const MESITA_FEE_BPS = {
+  voucher: 500,
+  bill: 500,
+  bid: 1000,
+} as const;

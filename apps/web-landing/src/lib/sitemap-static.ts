@@ -13,7 +13,8 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// The guest pages (/discover, /business-portal, /add, /referrals, /consumer-app)
+// The guest pages (/discover, /business-portal, /add, /referrals, /consumer-app,
+// /investors)
 // are listed in both switch states: an entry that 404s while the switch is
 // off is harmless, and one list keeps the test honest. `/` has no page of
 // its own (proxy.ts sends it to /discover), so it is not listed.
@@ -46,6 +47,7 @@ export function staticSitemap({
     entry("/add", "monthly", 0.6),
     ...(REFERRALS_OPEN ? [entry("/referrals", "monthly", 0.6)] : []),
     entry("/consumer-app", "monthly", 0.5),
+    entry("/investors", "monthly", 0.4),
     entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),
     entry("/privacy", "yearly", 0.3),

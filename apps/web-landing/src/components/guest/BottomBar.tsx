@@ -45,7 +45,7 @@ export function BottomBar() {
       data-guest-bar
     >
       <div className="flex items-end justify-around">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => !item.wideOnly).map((item) => {
           const { Icon } = item;
           const label = t(item.labelKey);
           const active = litTab === item.tab;
