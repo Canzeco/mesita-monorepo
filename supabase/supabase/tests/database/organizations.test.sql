@@ -97,7 +97,7 @@ insert into public.place_members (place_id, consumer_id, method, expires_at, rol
 values ('00000000-0000-4000-8000-000000017441', pg_temp.who('c'), 'invite', 'infinity', 'editor');
 select public.place_transfer_owner('00000000-0000-4000-8000-000000017441',
   (select id from public.place_members where place_id = '00000000-0000-4000-8000-000000017441'
-     and consumer_id = pg_temp.who('c') and revoked_at is null));
+     and consumer_id = pg_temp.who('c') and revoked_at is null), pg_temp.who('a'), 'staff', false);
 select is(pg_temp.held('a') || ' / ' || pg_temp.held('c'), '2 3 / 1 4', 'a place handed to someone else is in their organization');
 select is((select count(*)::int from public.organizations where owner_id = pg_temp.who('c')), 1, 'and they still have one');
 

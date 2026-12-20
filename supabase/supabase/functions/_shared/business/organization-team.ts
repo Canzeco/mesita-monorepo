@@ -126,6 +126,8 @@ export async function changeOrganizationTeam(
     if (page.members.some((m) => m.email?.toLowerCase() === email && m.places > 0)) {
       return json({ ok: false, code: "already_member", error: "That person is already on the team" }, 409);
     }
+    // Read before the invites are written, so nothing after them can fail.
+    const inviter = (await personName(admin, user.id)) ?? (user.emailLower ?? "Mesita").split("@")[0];
     let first: { id: string; created_at: string; place_id: string } | null = null;
     for (const placeId of placeIds) {
       const ended = await revokeOpenInviteTo(admin, placeId, email, now);
@@ -143,7 +145,7 @@ export async function changeOrganizationTeam(
       toName: organization.name,
       email,
       role: role as "editor" | "viewer",
-      inviter: (await personName(admin, user.id)) ?? (user.emailLower ?? "Mesita").split("@")[0],
+      inviter,
       createdAt: first!.created_at,
       days: INVITE_DAYS,
     });

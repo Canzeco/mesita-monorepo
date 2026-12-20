@@ -28,13 +28,21 @@ The removed person can be invited again, or claim the place again through [Verif
 
 ## Handing the place over
 
-An owner hands over the whole organization ([Handing it over](joining-and-handing-over.md#handing-it-over)). One place alone is for Mesita staff, on its Admin page, and takes it out of its old owner's organization.
+An owner moves a place by offering it to another person, who accepts ([Joining and handing over](joining-and-handing-over.md)). Mesita staff hand one over at once, on its Admin page: for an owner who cannot be reached, and the only way a place whose guests hold credit changes owner, a Closing place included (MESITA-7481).
 
-`business-owner-transfer` with `{ place_id, manager_id }`, staff only: an owner gets 403 `staff_only`. It calls `place_transfer_owner`, which under the lock checks that `manager_id` is a live editor or viewer of this place (else 409 `not_an_editor`, "Only a member of the team can become the owner"), turns the current owner into an editor, then makes the chosen member the owner. The old owner keeps their seat as an editor. The new owner now holds the team and the money. Card payments and credit sales pause until the new owner confirms or connects Stripe and signs the Commerce account ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); the same holds for every other way a place changes owner. Audit action `owner_transfer`.
+`business-owner-transfer` with `{ place_id, manager_id }`, staff only: an owner gets 403 `staff_only`, which names Move on their Organization page. It calls `place_transfer_owner`, which in one transaction, under the place lock and the place's sale lock:
+
+- checks that `manager_id` is a live editor or viewer of this place, else 409 `not_an_editor`, "Only a member of the team can become the owner";
+- refuses with 409 `in_flight` while a payment is on its way there, because it would settle with the old owner;
+- ends every other seat, the old owner's too, with the open invites and the waiting requests to join. A pending offer and Closing end with the old owner;
+- makes the chosen member the owner. The place goes to their organization, whose team gets its seats;
+- writes a `place_owner_changes` row with `via` `staff`, the staff member, and the credit guests held.
+
+Pressing again answers ok, `already`, and changes nothing. The old owner and each person whose seat ended get an email (`staff_moved` and `seat_ended` in `organization-emails.ts`). Once the database has written, the door answers ok whatever happens to the audit row or the emails. A database error answers 500 with a request id and "We could not confirm this. Reload before trying again.", never the database's own words. Card payments and credit sales pause until the new owner confirms or connects Stripe and signs the Commerce account ([A new owner](../stripe-connect/connect-stripe.md#a-new-owner)); the same holds for every other way a place changes owner. Audit action `owner_transfer`.
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General, which an owner does not see. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
 - An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on the Organization page, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.

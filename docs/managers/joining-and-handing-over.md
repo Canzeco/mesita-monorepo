@@ -8,7 +8,7 @@ A place has one owner, and a second person who proves they work there **asks** t
 
 - **The proof** is the call to the place (Ask to join on "Someone else runs this place", `business-place-code-call` with `join: true`) or a hand check Mesita approves ([What an approval writes](../verifications/approval.md)). While calls are off (`claim_calls_live`) only the hand check works: the test code proves nothing to an owner.
 - **The request** is a `place_join_requests` row: `waiting`, then `accepted`, `declined` or, read 30 days after it was made, `expired`. One waits per person and place. After a decline the same person cannot ask for 30 days (`join_declined`), and a place takes 10 new ones in 30 days (`join_limit`).
-- **The owner** gets an email with a link to the Organization page, and no accept button in the email. The Requests card shows only what Mesita checked: the Google email, how they proved it, the place and the day. Accept as editor and Accept as viewer give the role at **every** place of the organization; Decline gives nothing. Staff can answer too.
+- **The owner** gets an email with a link to the Organization page, and no accept button in the email. The Requests card shows only what Mesita checked: the Google email, how they proved it, the place and the day. Accept as editor and Accept as viewer give the role at **every** place of the organization, and the dialog says how many that is; Decline gives nothing. Staff can answer too.
 - **The person** reads "You asked to join" on the claim and on Places, then the answer. Ask Mesita to check is always there.
 
 ## Moving a place to another person
@@ -34,7 +34,7 @@ Accepting twice answers ok both times (`already`), so a double click or a retry 
 
 An offer ends 30 days after it was made (`expired`). An owner makes at most 10 offers in 24 hours (`too_many`). A place that is Closing cannot be offered (`closing`), and starting to take a place out clears its offer. Other refusals: `bad_email`, `yourself` (the email is the owner's own), `no_offer` (cancelled, or not for this person), `not_found`. When the door answers 500 the page reloads before saying anything, because the move may have been written.
 
-**Staff** move a place at once from Admin (`business-owner-transfer`), for an owner who cannot be reached.
+**Staff** move a place at once from Admin (`business-owner-transfer`), to a member of its team: for an owner who cannot be reached, and for a place whose guests hold credit, which its owner cannot offer. The seats end, the record is written and the people are told as in an accept ([Handing the place over](changing-the-team.md#handing-the-place-over)).
 
 ## Taking a place out
 

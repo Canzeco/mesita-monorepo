@@ -9,10 +9,10 @@
 // Body: { place_id: uuid }
 // Response: { ok: true }   400 bad place_id · 409 transfer_first | take_out (its owner, and it is in an
 //   organization: MESITA-7447) · 404
-//   not_found (the caller holds no live seat) · 500 the leave failed
+//   not_found (the caller holds no live seat) · 500 with a request_id
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { recordTeamChange } from "../_shared/business/team-audit.ts";
@@ -36,7 +36,7 @@ serveJson("business-place-leave", async (req) => {
   // One transaction under the place lock (place_member_leave): the owner
   // check, the open invites and the revoke cannot interleave with an accept.
   const { data, error } = await admin.rpc("place_member_leave", { p_place_id: placeId, p_consumer_id: user.id });
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) return failWithRequestId("business-place-leave", "We could not confirm this. Reload before trying again.", error, { step: "leave" });
   if (data === "transfer_first") {
     return json({ ok: false, code: "transfer_first", error: "Make someone else on the team the owner before you leave" }, 409);
   }

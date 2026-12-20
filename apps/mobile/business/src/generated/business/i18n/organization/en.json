@@ -8,7 +8,7 @@
   "proof_phone_code": "Answered the phone at {{place}}, {{date}}",
   "proof_review": "Checked by Mesita for {{place}}, {{date}}",
   "acceptTitle": "Let {{name}} in?",
-  "acceptBody": "At every place of this organization.",
+  "acceptBody": "They get every place of this organization: {{n}} today.",
   "declineTitle": "Decline {{name}}?",
   "declineBody": "They can ask again after 30 days.",
   "closingOwes": "Guests still hold {{amount}}. It leaves once they spend it.",

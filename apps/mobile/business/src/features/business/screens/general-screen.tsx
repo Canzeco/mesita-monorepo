@@ -64,7 +64,9 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           <Reservations place={read.data} queryKey={key} t={t} />
           <NotificationsCard place={read.data} queryKey={key} t={t} />
           <TeamCard placeId={placeId} t={t} lng={lng} onChanged={() => void read.refetch()} />
-          {read.data.staff ? null : <LeaveCard placeId={placeId} owner={read.data.manager?.role === "owner"} t={t} />}
+          {/* An owner never leaves: their place goes by Move or Remove on the
+              website's Organization page (MESITA-7469). */}
+          {read.data.staff || read.data.manager?.role === "owner" ? null : <LeaveCard placeId={placeId} t={t} />}
         </>
       )}
     </FormScroll>
@@ -164,7 +166,7 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
   );
 }
 
-function LeaveCard({ placeId, owner, t }: { placeId: string; owner: boolean; t: BusinessT }) {
+function LeaveCard({ placeId, t }: { placeId: string; t: BusinessT }) {
   const router = useRouter();
   const client = useQueryClient();
   const { guestId } = useSession();
@@ -199,14 +201,7 @@ function LeaveCard({ placeId, owner, t }: { placeId: string; owner: boolean; t: 
     <>
       <PlainCard title="Leave place">
         <FreeRow style={styles.leave}>
-          <View style={styles.cardHead}>
-            <Text role="small">{t("general.leaveAbout")}</Text>
-            {owner ? (
-              <Text role="voucherNote" tone="muted">
-                {t("general.leaveOwnerAbout")}
-              </Text>
-            ) : null}
-          </View>
+          <Text role="small">{t("general.leaveAbout")}</Text>
           <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={ask} style={({ pressed }) => [styles.leaveButton, (pressed || busy) && pressedStyle]}>
             <Text role="label" tone="danger">
               Leave place
@@ -223,7 +218,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   bone: { height: 160, borderRadius: radius["2xl"] },
-  cardHead: { gap: 2 },
   edit: { gap: space.sm, marginTop: space.xs },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   underline: { textDecorationLine: "underline" },

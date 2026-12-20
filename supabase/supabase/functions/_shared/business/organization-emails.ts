@@ -2,8 +2,8 @@
 // MESITA-7469, MESITA-7477): to the owner when someone asks to join, to that
 // person when they are let in, and around a move: to the person a place is
 // offered to, to the owner in whose name the offer was made, to the old owner
-// when it is accepted or declined, and to each person whose seat ended. Each
-// one links to the console and decides nothing: no email has an accept button.
+// when it is accepted or declined, or when Mesita staff transfer the place, and
+// to each person whose seat ended. Each one links to the console and decides nothing: no email has an accept button.
 //
 // The language is the recipient's saved one when they have an account with
 // one, else the place's currency, like invite-email.ts. NEVER throws: the
@@ -16,7 +16,7 @@ import { readPlaces } from "../places/place-read.ts";
 import { memberEmails } from "./member-emails.ts";
 import { readGuestLocales } from "../consumers/consumer-doc.ts";
 
-type Kind = "asked" | "accepted" | "offered" | "offer_made" | "move_accepted" | "move_declined" | "seat_ended";
+type Kind = "asked" | "accepted" | "offered" | "offer_made" | "move_accepted" | "move_declined" | "staff_moved" | "seat_ended";
 type Vars = { who: string; name: string };
 type Text = { subject: (v: Vars) => string; body: (v: Vars) => string; button: string };
 
@@ -50,6 +50,11 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     move_declined: {
       subject: (v) => `${v.who} declined ${v.name}`,
       body: (v) => `${v.who} declined ${v.name}. It stays yours and nothing changed.`,
+      button: "Open Mesita Business",
+    },
+    staff_moved: {
+      subject: (v) => `${v.name} has a new owner on Mesita`,
+      body: (v) => `Mesita made another member of your team the owner of ${v.name}. You no longer own it, and the access you and your team had through it ended. If you did not expect this, write to support@mesita.ai.`,
       button: "Open Mesita Business",
     },
     seat_ended: {
@@ -87,6 +92,11 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     move_declined: {
       subject: (v) => `${v.who} rechazó ${v.name}`,
       body: (v) => `${v.who} rechazó ${v.name}. Sigue siendo tuyo y nada cambió.`,
+      button: "Abrir Mesita Business",
+    },
+    staff_moved: {
+      subject: (v) => `${v.name} tiene un nuevo dueño en Mesita`,
+      body: (v) => `Mesita hizo dueño de ${v.name} a otra persona de tu equipo. Ya no es tuyo, y terminó el acceso que tú y tu equipo tenían por él. Si no lo esperabas, escribe a support@mesita.ai.`,
       button: "Abrir Mesita Business",
     },
     seat_ended: {
@@ -230,11 +240,14 @@ export async function sendMoveOfferEmails(
   return sent;
 }
 
+const ANSWER_KIND = { accept: "move_accepted", decline: "move_declined", staff: "staff_moved" } as const;
+
 /** An answer: to the owner the place left (accept) or stays with (decline),
- *  and on accept to each person whose seat there ended. */
+ *  and on accept to each person whose seat there ended. A transfer by Mesita
+ *  staff (staff) tells the same people. */
 export async function sendMoveAnswerEmails(
   admin: SupabaseClient,
-  a: { placeId: string; action: "accept" | "decline"; from: string | null; by: string | null; ended: string[]; requestId: string },
+  a: { placeId: string; action: "accept" | "decline" | "staff"; from: string | null; by: string | null; ended: string[]; requestId: string },
   deps: EmailDeps = {},
 ): Promise<void> {
   const log = { requestId: a.requestId, placeId: a.placeId, action: a.action };
@@ -253,7 +266,7 @@ export async function sendMoveAnswerEmails(
       },
     });
     await each(log, [
-      ...(a.from ? [one(a.from, a.action === "accept" ? "move_accepted" : "move_declined", `move-${a.action}-${a.placeId}-${a.from}-${day}`)] : []),
+      ...(a.from ? [one(a.from, ANSWER_KIND[a.action], `move-${a.action}-${a.placeId}-${a.from}-${day}`)] : []),
       ...a.ended.filter((id) => id !== a.from).map((id) => one(id, "seat_ended", `move-seat-${a.placeId}-${id}-${day}`)),
     ]);
   } catch (err) {

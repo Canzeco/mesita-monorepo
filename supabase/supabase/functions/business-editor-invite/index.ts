@@ -55,6 +55,9 @@ serveJson("business-editor-invite", async (req) => {
     const ended = await revokeOpenInviteTo(admin, placeId, email, new Date().toISOString());
     if (ended.error) return failWithRequestId("business-editor-invite", "Couldn't resend the invite. Try again.", ended.error, { step: "invite_resend" });
   }
+  // "Ana Ríos", else the part of the email before the @. Read before the
+  // invite is written, so nothing after it can fail.
+  const inviter = (await personName(admin, user.id)) ?? (user.emailLower ?? "Mesita").split("@")[0];
   const { data, error } = await insertInvite(admin, { place_id: placeId, email, role, invited_by: access.role === "superadmin" ? null : user.id });
   if (error) {
     if (error.code === "23505") return json({ ok: false, code: "already_invited", error: "That email is already invited" }, 409);
@@ -67,8 +70,7 @@ serveJson("business-editor-invite", async (req) => {
     placeId,
     email,
     role,
-    // "Ana Ríos", else the part of the email before the @.
-    inviter: (await personName(admin, user.id)) ?? (user.emailLower ?? "Mesita").split("@")[0],
+    inviter,
     createdAt: invite.created_at,
     days: INVITE_DAYS,
   });

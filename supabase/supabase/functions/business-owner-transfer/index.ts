@@ -1,24 +1,28 @@
 // Supabase Edge Function — business-owner-transfer
 //
-// MESITA-3120. Mesita staff make one of the place's live
-// editors or viewers (MESITA-6944) its owner; the old owner stays on as an
-// editor. One owner per place
-// holds throughout (place_transfer_owner, under the place lock).
+// MESITA-3120, MESITA-7481. Mesita staff make one of the place's live editors
+// or viewers its owner, at once: for an owner who cannot be reached, and the
+// only way a place whose guests hold credit changes owner. As in a move, every
+// other seat there ends (the old owner's too), with its open invites, waiting
+// requests, a pending offer and Closing, and place_owner_changes keeps the
+// guest credit it carried (place_transfer_owner, one transaction under the
+// place lock). The old owner and everyone whose seat ended get an email.
 //
 // Body: { place_id: uuid, manager_id: uuid }
-// Response: { ok: true }   400 a bad place_id or manager_id · 409 not_an_editor
-//   (not a live member of this place's team) · 403 owner_only, or staff_only for
-//   an owner: they offer the place to another person, who accepts
-//   (business-organization-place-move, MESITA-7469) · 404 not_found
-//   (no access to the place) · 500 the transfer failed
+// Response: { ok: true, already }   already: this transfer was done before
+//   400 a bad place_id or manager_id · 403 owner_only, or staff_only for an
+//   owner: they offer the place to another person, who accepts
+//   (business-organization-place-move, MESITA-7469) · 404 not_found (no access
+//   to the place) · 409 not_an_editor (not a live member of this place's team)
+//   | in_flight (a payment is on its way there) · 500 with a request_id: the
+//   transfer may have been written, so reload before trying again
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { recordTeamChange } from "../_shared/business/team-audit.ts";
-import { readOutcome } from "../_shared/core/rpc-outcome.ts";
+import { transferPlace } from "../_shared/business/place-transfer.ts";
 
 serveJson("business-owner-transfer", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -34,19 +38,8 @@ serveJson("business-owner-transfer", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
   if (access.role !== "superadmin") {
-    return json({ ok: false, code: "staff_only", error: "Hand over the whole organization on the Mesita Business website" }, 403);
+    return json({ ok: false, code: "staff_only", error: "Use Move on your Organization page, on the Mesita Business website" }, 403);
   }
 
-  const { data, error } = await admin.rpc("place_transfer_owner", { p_place_id: placeId, p_to_manager_id: managerId });
-  if (error) return json({ ok: false, error: error.message }, 500);
-  if (!readOutcome(data).ok) return json({ ok: false, code: "not_an_editor", error: "Only a member of the team can become the owner" }, 409);
-  await recordTeamChange(admin, {
-    source: "business-owner-transfer",
-    action: "owner_transfer",
-    placeId,
-    actorId: user.id,
-    actorRole: access.role,
-    target: { manager_id: managerId },
-  });
-  return json({ ok: true });
+  return await transferPlace({ admin, user }, { placeId, managerId });
 });

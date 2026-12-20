@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Field } from "@/components/field";
 import { Skeleton } from "@/components/skeleton";
@@ -21,10 +21,10 @@ import { getTeam, type InviteRole, inviteMember, removeMember, setMemberRole, tr
 
 // TEAM (web-business components/team/TeamCard, MESITA-3120, 5805, 6031,
 // 6301): the owner and the editors, each an initial, name, email and chips;
-// the owner (and staff) make an editor the owner, remove one, cancel an
-// invite (two taps each, disarmed after five quiet seconds) and invite by
-// Google email. A team write reads the team, the frame and the identity
-// again, so a handover's new role shows everywhere. The server enforces
+// the owner (and staff) remove one or cancel an invite (two taps each,
+// disarmed after five quiet seconds) and invite by Google email. Staff alone
+// make a member the owner (MESITA-7481), in an alert that says whose access
+// ends. A team write reads the team, the frame and the identity again, so a handover's new role shows everywhere. The server enforces
 // every rule.
 // MESITA-6552 (web TeamCard): the grey line under the title says who you are
 // here ("You are the owner", "You are an editor", "Mesita staff"), and your
@@ -44,6 +44,7 @@ const TEAM_CODES = new Set([
   "cannot_change_owner",
   "member_changed",
   "not_an_editor",
+  "in_flight",
 ]);
 const INVITE_ROLES = [
   ["editor", ROLE_LABEL.editor],
@@ -186,6 +187,11 @@ export function TeamCard({
       await read.refetch();
     }
   };
+  const askOwner = (m: TeamMember) =>
+    Alert.alert(t("general.makeOwnerTitle", { name: m.name ?? m.email ?? "Unnamed" }), t("general.makeOwnerBody"), [
+      { text: "Cancel", style: "cancel" },
+      { text: "Make owner", style: "destructive", onPress: () => void run(`own:${m.id}`, () => transferOwner(placeId, m.id)) },
+    ]);
   const count = others.length + (team?.invites.length ?? 0);
   const n = splitEmails(email).length;
 
@@ -248,9 +254,7 @@ export function TeamCard({
             >
               {manage ? (
                 <>
-                  {ownerAction ? (
-                    <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
-                  ) : null}
+                  {ownerAction && team.role === "superadmin" && m.live ? <Pill label={busy === `own:${m.id}` ? "Saving…" : "Make owner"} onPress={() => busy === null && askOwner(m)} /> : null}
                   <TwoTapButton label="Remove" danger busy={busy === `rm:${m.id}`} disabled={busy !== null} onConfirm={() => void run(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))} />
                 </>
               ) : null}
