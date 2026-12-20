@@ -7,7 +7,7 @@
   "verifiedBody": "Next, look over its profile, then set up how guests prepay at your place.",
   "pendingTitle": "Mesita is checking your claim",
   "pendingBody": "A person at Mesita reviews it and writes to you on WhatsApp, usually within a day. You don't need to do anything else.",
-  "pendingMeanwhile": "Meanwhile it waits under Yours on Places, and you can look for another place you run.",
+  "pendingMeanwhile": "Meanwhile it waits on Places, under Waiting for an answer, and you can add another place you run.",
   "claimedTitle": "Someone else runs this place",
   "claimedBy": "This place is run on Mesita by {{who}}.",
   "claimedUnknown": "Someone else already runs this place on Mesita.",

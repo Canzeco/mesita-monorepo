@@ -11,7 +11,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | Address | Page | Who | What it is |
 |---|---|---|---|
 | `/` | Sign-in | everyone | Sign in with Google, no landing (MESITA-6857) |
-| `/places` | Places | signed in | The search to claim or add a place, your places with Move and Remove, your requests |
+| `/places` | Places | signed in | Your places (In use, Switch, Move, Remove), Add a place, which opens the search to claim or add one, and what waits for an answer |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |

@@ -39,6 +39,9 @@ export function OrganizationPlacesCard({
   lineOf,
   canRemove,
   canMove,
+  sub,
+  right,
+  pill = false,
 }: {
   /** Null: places no organization you own holds, so nothing to remove. */
   organizationId?: string | null;
@@ -50,6 +53,11 @@ export function OrganizationPlacesCard({
   canRemove: boolean;
   /** Only the owner moves a place; Mesita staff use Admin. */
   canMove: boolean;
+  /** Places (MESITA-7544): the big head with its grey line and one action,
+   *  and each row ends in In use or Switch instead of a tick. */
+  sub?: string;
+  right?: React.ReactNode;
+  pill?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -93,7 +101,7 @@ export function OrganizationPlacesCard({
 
   const { bids } = usePlaceTabFlags();
   return (
-    <PlainCard outside title={title} right={<RowCount n={places.length} />}>
+    <PlainCard outside big={pill} title={title} sub={sub} right={pill ? right : <RowCount n={places.length} />}>
       {places.length === 0 ? (
         <p className={cn(ROW_LINE, "text-muted-foreground")}>{t("organization.noPlaces")}</p>
       ) : (
@@ -105,7 +113,8 @@ export function OrganizationPlacesCard({
             return (
               <li key={p.place_id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 transition-colors")}>
                 <PlaceFace photo={p.photo} />
-                <div className="min-w-0 flex-[1_1_10rem]">
+                {/* On a phone (MESITA-7544) the name takes the first line and the actions the second, In use or Switch at its end. */}
+                <div className={cn("min-w-0 flex-[1_1_10rem]", pill && "max-sm:basis-[calc(100%-3.5rem)]")}>
                   {/* The link covers the row; its buttons sit above it. */}
                   <Link
                     href={placeHomeHref(p.place_id, bids)}
@@ -171,7 +180,15 @@ export function OrganizationPlacesCard({
                     {t("general.label.remove2")}
                   </button>
                 ) : null}
-                {openId ? <span className="flex w-5 shrink-0 justify-center">{open ? <CheckIcon size={18} weight="bold" aria-hidden /> : null}</span> : null}
+                {pill ? (
+                  // Not a button: the row's link opens the place, which is the switch.
+                  <span className={cn("inline-flex h-9 w-28 shrink-0 items-center max-sm:ml-auto justify-center gap-1.5 rounded-full border text-sm font-semibold", open ? "bg-foreground text-background border-transparent" : "border-border bg-card")}>
+                    {open ? <CheckIcon size={14} weight="bold" aria-hidden /> : null}
+                    {t(open ? "places.label.inUse" : "places.label.switch")}
+                  </span>
+                ) : openId ? (
+                  <span className="flex w-5 shrink-0 justify-center">{open ? <CheckIcon size={18} weight="bold" aria-hidden /> : null}</span>
+                ) : null}
               </li>
             );
           })}

@@ -2,8 +2,7 @@ import { getOrganization } from "@/lib/api/organization";
 import { getIdentityCached } from "@/lib/identity";
 import { getServerT } from "@/i18n/server";
 import { LoadFailed, PageHeader } from "@/components/shell/Page";
-import { PlacesBoard } from "@/components/claim/PlacesBoard";
-import { ClaimSearch } from "@/components/claim/ClaimSearch";
+import { PlacesBody } from "@/components/claim/PlacesBody";
 import { PLACES } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
@@ -25,8 +24,9 @@ export default async function PlacesPage() {
   const { places, organizations, isSuperAdmin, inviteError } = identity.data;
 
   // Places (Explore places until MESITA-7533; MESITA-6720, Pato: "add a place
-  // and select … must be the same page"): the search (Claim, or Add and
-  // claim), then the places of the menu's organization, then your requests.
+  // and select … must be the same page"): the places of the menu's
+  // organization with Add a place, which opens the search (Claim, or Add and
+  // claim) on top, then your requests (MESITA-7544, PlacesBody).
   // /add redirects here.
   return (
     <>
@@ -37,12 +37,7 @@ export default async function PlacesPage() {
           {inviteError}
         </p>
       ) : null}
-      <div className="flex w-full flex-col gap-7">
-        <div id="find" className="scroll-mt-24">
-          <ClaimSearch browse={!places.some((p) => p.state === "owner")} />
-        </div>
-        <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} organizations={organizations ?? []} ownPlaces={own.ok ? own.data.places : null} />
-      </div>
+      <PlacesBody places={places} isSuperAdmin={isSuperAdmin} organizations={organizations ?? []} ownPlaces={own.ok ? own.data.places : null} />
     </>
   );
 }

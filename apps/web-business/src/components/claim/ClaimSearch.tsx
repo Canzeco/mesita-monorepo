@@ -19,6 +19,9 @@
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // discovery config has `name.admin.emptyQuery` on.
 //
+// MESITA-7544 (Pato, 2026-12-20: "the add new place … must be clearer"): its
+// own box, titled Add your first place or Add another place, the field inside
+// it and the results in two groups, each under what its button does.
 // MESITA-7533: a 48px field over one card of 64px rows, as the rest of the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on
 // Places (/places), over your places; /add redirects there.
 // While a search runs the list says so; a failed search keeps the field and
@@ -38,7 +41,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
-import { PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
+import { HEAD_BUTTON, PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
 import { Card } from "@/components/shell/Page";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
@@ -82,7 +85,7 @@ const LINE = "text-muted-foreground block truncate";
 
 /** `browse`: nothing typed lists Mesita's places and the field takes the
  *  focus. Off once you run a place, so yours stay right under the field. */
-export function ClaimSearch({ browse = true }: { browse?: boolean }) {
+export function ClaimSearch({ browse = true, onCancel }: { browse?: boolean; /** Closes the box (MESITA-7544); absent where it cannot close: no place yet. */ onCancel?: () => void }) {
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
@@ -283,12 +286,25 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
   // shows only its own answer: never another query's rows under it.
   const shown = typed ? rows : browse ? preliminary : null;
   const unnamed = t("places.unnamed");
+  const onMesita = (shown ?? []).filter((p): p is FoundPlace & { id: string } => Boolean(p.id));
+  const onGoogle = (shown ?? []).filter((p) => !p.id);
 
   return (
-    <section className="flex flex-col gap-3">
-      <label htmlFor="claim-search" className="text-muted-foreground mx-1 text-sm font-semibold">
-        {t("search.findTitle")}
-      </label>
+    <section>
+      {/* Its own box (MESITA-7544): the title says what it does, Cancel closes it. */}
+      <div className="mx-1 mb-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-[1_1_14rem]">
+          <h2 className="font-sans text-xl font-bold break-words">{t(onCancel ? "places.addAnother" : "places.addFirst")}</h2>
+          <p className="text-muted-foreground mt-0.5 text-sm">{t("places.addSub")}</p>
+        </div>
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className={cn(HEAD_BUTTON, "border-border bg-card hover:bg-muted")}>
+            {t("common.label.cancel")}
+          </button>
+        ) : null}
+      </div>
+      <Card className="overflow-hidden p-0 sm:p-0">
+      <div className="flex flex-col gap-3 px-4 py-5 sm:px-6">
       {/* It searches as you type; Enter searches at once. */}
       <form
         onSubmit={(e) => {
@@ -296,7 +312,7 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
           void search(q);
         }}
       >
-        <div className="border-border bg-card focus-within:border-foreground flex h-12 items-center gap-3 rounded-full border px-5 transition-colors">
+        <div className="border-foreground bg-card flex h-12 items-center gap-3 rounded-full border px-5 transition-colors">
           {busy ? <Loader2 className="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden /> : <Search className="size-5 shrink-0" aria-hidden />}
           <input
             id="claim-search"
@@ -315,12 +331,10 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
             className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.9375rem]"
             aria-label={t("search.aria")}
             enterKeyHint="search"
-            autoFocus={browse}
+            autoFocus
           />
         </div>
       </form>
-      {/* What to type (MESITA-3149: Google's name, not what the owner calls it). */}
-      <p className="text-muted-foreground mx-1 text-sm">{t("search.findSub")}</p>
       {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
         <p role="status" className="text-muted-foreground mx-1 text-sm">
@@ -338,14 +352,13 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
         </div>
       ) : null}
       {empty ? <p className="text-muted-foreground text-sm">{t("search.empty")}</p> : null}
-      {!typed && shown && shown.length > 0 ? (
-        <p className="text-muted-foreground mx-1 mt-4 text-sm font-semibold">{t("search.onMesita")}</p>
-      ) : null}
-      {shown && shown.length > 0 && !empty ? (
-        <Card className="overflow-hidden p-0 sm:p-0">
-        <ul className="divide-hairline divide-y">
-          {shown.map((p) =>
-            p.id ? (
+      </div>
+      {/* Two groups, each under what its button does (MESITA-7544). */}
+      {onMesita.length > 0 && !empty ? (
+        <div className="border-hairline border-t">
+          <p className="text-muted-foreground px-4 pt-3.5 pb-1.5 text-sm font-semibold sm:px-6">{t("search.groupOnMesita")}</p>
+          <ul className="divide-hairline divide-y">
+            {onMesita.map((p) => (
               <li key={p.id}>
                 {p.mine === "owner" ? (
                   <Link href={placeHomeHref(p.id, bids)} className={ROW}>
@@ -366,14 +379,22 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>
                       <span className={LINE}>
-                        {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : [typed ? t("search.onMesita") : null, p.address].filter(Boolean).join(" · ")}
+                        {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : p.address}
                       </span>
                     </span>
                     <span className={p.claimed_by && !p.mine ? ROW_PILL : ROW_PILL_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.claimed") : t("claim.label.claim")}</span>
                   </button>
                 )}
               </li>
-            ) : (
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {onGoogle.length > 0 && !empty ? (
+        <div className="border-hairline border-t">
+          <p className="text-muted-foreground px-4 pt-3.5 pb-1.5 text-sm font-semibold sm:px-6">{t("search.groupNew")}</p>
+          <ul className="divide-hairline divide-y">
+            {onGoogle.map((p) => (
               <li key={p.google_place_id ?? p.name}>
                 <button
                   type="button"
@@ -383,18 +404,18 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
                   <PlaceFace photo={null} />
                   <span className="min-w-0 flex-1">
                     <span className={NAME}>{p.name ?? unnamed}</span>
-                    <span className={LINE}>{[t("search.notOnMesita"), p.address].filter(Boolean).join(" · ")}</span>
+                    <span className={LINE}>{p.address}</span>
                   </span>
                   <span className={ROW_PILL_MAIN}>{t("claim.label.addAndClaim")}</span>
                 </button>
               </li>
-            ),
-          )}
-        </ul>
-        </Card>
+            ))}
+          </ul>
+        </div>
       ) : null}
+      </Card>
       {returnNote ? (
-        <p role="status" className={`text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
+        <p role="status" className={`mx-1 mt-3 text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
           {returnNote.text}
         </p>
       ) : null}
