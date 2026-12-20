@@ -41,7 +41,7 @@ export function packLabel(t: T, p: PremierPack, lng?: string): { action: string;
     case "upgrade":
       return { action: t("premier.label.upgradeTo", { name }), period: t("premier.periodUpgrade"), until };
     case "renew":
-      return { action: t("premier.label.renew", { name }), period: t("premier.periodRenew"), until };
+      return { action: t("premier.label.anotherYear"), period: t("premier.periodRenew"), until };
     default:
       return {
         action: t("premier.label.buy", { name }),

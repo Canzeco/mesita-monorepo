@@ -87,7 +87,7 @@
     "noPremier": "No Premier",
     "max": "Max",
     "upgradeTo": "Upgrade to {{name}}",
-    "renew": "Renew {{name}}",
+    "anotherYear": "Comprar otro año",
     "buy": "Buy {{name}}",
     "theCodeCouldNotBeChecked": "The code could not be checked",
     "thePurchaseDidntStart": "The purchase didn't start.",
