@@ -52,10 +52,8 @@ import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
-  addPricing,
   previewToAdd,
   type AddPreview,
-  type AddPricing,
   type AddSuggestion,
 } from "@/lib/api/add-place";
 import {
@@ -106,6 +104,7 @@ import { useSearchQuery } from "./use-search-query";
 import { useSuggest } from "./use-suggest";
 import { LocalDialog } from "../home/LocalDialog";
 import { CreateDialog } from "../create/CreateDialog";
+import { useAddPrice } from "../create/useAddPrice";
 
 /** Omit over each member of a union, keeping it a union. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
@@ -363,7 +362,9 @@ export function SearchClient({
   const [addPreview, setAddPreview] = useState<AddPreview | null | undefined>(
     undefined,
   );
-  const [addPrice, setAddPrice] = useState<AddPricing | null>(null);
+  const { price: addPrice, ask: askPrice } = useAddPrice(
+    suggest.rows.some((r) => r.kind === "place" && !r.mesita),
+  );
   const [addCode, setAddCode] = useState("");
   const addWanted = useRef("");
   const startAdd = async (
@@ -383,8 +384,7 @@ export function SearchClient({
     void previewToAdd(supabase, place.placeId).then((p) => {
       if (addWanted.current === place.placeId) setAddPreview(p);
     });
-    const price = addPrice ?? (await addPricing(supabase));
-    setAddPrice(price);
+    const price = await askPrice();
     if (price && !price.paid) {
       setAdding(null);
       openApp();

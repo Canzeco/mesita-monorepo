@@ -30,8 +30,10 @@ export function CreateDialog({
   place: AddSuggestion;
   /** undefined while it loads, null when it could not be read. */
   preview: AddPreview | null | undefined;
-  /** null when the price could not be read: Continue still opens Checkout. */
-  pricing: AddPricing | null;
+  /** undefined while it loads: the box holds its place and the button waits
+   *  (MESITA-7487). null when it could not be read: Continue still opens
+   *  Checkout, which shows the price. */
+  pricing: AddPricing | null | undefined;
   /** The code a referral link brought (/add?code=…). */
   firstCode: string;
   onClose: () => void;
@@ -40,10 +42,11 @@ export function CreateDialog({
   const t = useT();
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const code = useReferralCode(pricing, firstCode);
+  const code = useReferralCode(pricing ?? null, firstCode);
 
   const listCents = pricing?.priceCents ?? null;
   const charge = code.charge;
+  const pricePending = pricing === undefined;
 
   const pay = async () => {
     // A code typed and not applied yet: apply it, so the total on the button
@@ -107,11 +110,17 @@ export function CreateDialog({
       </div>
 
       <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
-      {listCents !== null ? (
+      {listCents !== null || pricePending ? (
         <div className="flex flex-col gap-4 md:gap-5" data-create-price>
           <span className="flex flex-wrap items-baseline gap-x-2.5">
-            <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] md:text-[40px]">{usdCents(charge(listCents))}</span>
-            {charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#6b6068]">{usdCents(listCents)}</s> : null}
+            {listCents === null ? (
+              <span className="animate-pulse rounded-[10px] bg-[#f0edf0] text-[34px] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[40px]" aria-hidden>
+                {usdCents(2000)}
+              </span>
+            ) : (
+              <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] md:text-[40px]">{usdCents(charge(listCents))}</span>
+            )}
+            {listCents !== null && charge(listCents) !== listCents ? <s className="text-[17px] font-semibold text-[#6b6068]">{usdCents(listCents)}</s> : null}
             <span className="text-sm text-[#6b6068] md:text-[15px]">{t("guest.create.choice.once")}</span>
           </span>
           <ul className="flex flex-col gap-2.5 md:gap-3">
@@ -135,12 +144,12 @@ export function CreateDialog({
         ) : null}
         <button
           type="button"
-          disabled={paying || code.checking}
+          disabled={paying || pricePending || code.checking}
           onClick={() => void pay()}
           className={PRIMARY_INK}
           data-create-pay
         >
-          {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
+          {paying || pricePending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
           {listCents !== null ? t("guest.addPlace.pay", { price: usdCents(charge(listCents)) }) : t("guest.addPlace.payNoPrice")}
         </button>
         <p className="text-center text-[12.5px] leading-[1.45] text-[#6b6068]">{t("guest.addPlace.stripe")}</p>
