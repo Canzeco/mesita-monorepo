@@ -4,11 +4,12 @@ An organization is the folder that holds the places one person owns, with one te
 
 ## What it is in the data
 
-- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. No logo: it is drawn by its initials.
+- `organizations`: `id`, `name` (1 to 80 characters), `owner_id` (unique: one per person), `created_at`, `updated_at`. No logo: it is drawn by its initials. `move_offers_since` and `move_offers` count the offers its owner made in the current 24 hours.
 - `organization_places`: one row per place (`place_id` is the key, so a place is in at most one organization), its `organization_id`, `closing_at` (the owner is taking it out), and `move_to_email` with `move_at` (the owner offered it to that person, who has not answered).
+- `place_owner_changes`: the record of every time a place got a new owner by a move: `place_id`, `from_owner`, `to_owner`, `via` (`move`, or `staff` once Admin writes it), `owed_cents` and `currency` (the credit guests held at that moment), `livemode`, `actor_id`, `created_at`. It is written inside the move's own transaction and can only be added to: an update, a delete and a truncate are refused.
 - `place_join_requests`: someone who proved they work at a place and asks its owner to let them in ([Asking to join](joining-and-handing-over.md)).
 
-All three are Edge-Function-only. **There is no members table.** The team is read from the seats of the organization's places (`place_members`, [Seats and roles](seats-and-roles.md)), so access still has one source: a person can open a place only through a live seat on that place. An organization write adds, changes or ends those seats, the same rows for every place at once.
+All four are Edge-Function-only. **There is no members table.** The team is read from the seats of the organization's places (`place_members`, [Seats and roles](seats-and-roles.md)), so access still has one source: a person can open a place only through a live seat on that place. An organization write adds, changes or ends those seats, the same rows for every place at once.
 
 Every place with an owner is in its owner's organization. A place nobody owns is in none, and every reader treats that as normal: nothing about a place, its money or its page asks for one.
 
@@ -51,7 +52,7 @@ An invite is one `place_invites` row per place and one email. Accepting is uncha
 ## In the console
 
 - **The menu**: the switcher's second line says the organization's name, and an Organization row in the switcher's list, after Add a place, opens its page (MESITA-7466). With two or more, Account lists them ([the menu](../business-app/overview.md)).
-- **`/organizations/<id>`**: on your own, **Offered to you** (places someone wants to move to you, each with Accept and Decline); then in Pato's order (MESITA-7453) the Organization card (the name with Change, and Language), the places with Move, Remove, Open and Add a place, the requests to join and the Team card ([The Team card](the-team-card.md)). With no place left it stays, empty. Opening it moves the menu's place to one of its places.
+- **`/organizations/<id>`**: on your own, **Offered to you** (places someone wants to move to you, each with the day Accept opens, the day the offer ends, Accept and Decline); then in Pato's order (MESITA-7453) the Organization card (the name with Change, and Language), the places with Move, Remove, Open and Add a place, the requests to join and the Team card ([The Team card](the-team-card.md)). With no place left it stays, empty. Opening it moves the menu's place to one of its places.
 - **`/organizations`**: opens your own.
 
 ## In Admin
