@@ -38,7 +38,7 @@ export type MyPlace = {
 export type JoinAsk = { status: "waiting" | "declined" | "expired"; organization: string | null; asked_at: string };
 
 /** An organization the caller owns, or one that holds a place they can open. */
-export type MyOrganization = { id: string; name: string; /** Absent from an older server. */ logo?: string | null; owner: boolean; /** On their own: someone offered them a place (MESITA-7469). */ offered?: boolean };
+export type MyOrganization = { id: string; name: string; /** Absent from an older server. */ logo?: string | null; owner: boolean; /** On their own: someone offered them a place (MESITA-7469). */ offered?: boolean; /** On their own: false until they save its name, asked at sign-up (MESITA-7552). Absent from an older server, which asks nothing. */ named?: boolean };
 
 type Identity = {
   email: string | null;
