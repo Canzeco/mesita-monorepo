@@ -15,12 +15,14 @@
 //   Referrals    referrals   /referrals (what a code earns; the app makes it)
 //   For Consumers consumerApp /consumer-app (the phone app; the web never signs in)
 //   For Businesses businessPortal /business-portal (Mesita Business)
+//   For Investors investors   /investors (how Mesita earns; the wide top bar
+//                            only, MESITA-7543)
 //
 // A place keeps its own permanent address, /place/<slug>: the phone's Share
 // sends it and the app links claim it. It lights Discover.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "discover" | "add" | "referrals" | "consumerApp" | "businessPortal";
+export type GuestTab = "discover" | "add" | "referrals" | "consumerApp" | "businessPortal" | "investors";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 type RouteKind = "tab" | "page" | "panel";
@@ -60,6 +62,8 @@ const ROUTE_MAP = {
   consumerApp: row("/consumer-app", "consumerApp", "tab", null),
   // The For Businesses page, Mesita Business (MESITA-6886).
   businessPortal: row("/business-portal", "businessPortal", "tab", null),
+  // The For Investors page (MESITA-7543): a tab of the wide top bar only.
+  investors: row("/investors", "investors", "tab", null),
 } as const satisfies Record<string, RouteRow>;
 
 type RouteId = keyof typeof ROUTE_MAP;

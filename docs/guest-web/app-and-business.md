@@ -1,6 +1,6 @@
 # The Consumers, Referrals and Business pages and the legal pages
 
-Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `/consumer-app`, the For Consumers page and the address the QR codes point at; `/business-portal`, the pitch to restaurants; and the pricing and legal pages. The old addresses `/app`, `/consumers`, `/business`, `/businesses` and `/about` answer a 308 to them, query kept (`next.config.ts`); `/app/return` is a separate route. Every number on these pages comes from config twins pinned by tests, never typed into the words.
+Besides Discover, the place and Add, mesita.ai has three kinds of fixed pages: `/consumer-app`, the For Consumers page and the address the QR codes point at; `/business-portal`, the pitch to restaurants; `/investors`, how Mesita earns; and the pricing and legal pages. The old addresses `/app`, `/consumers`, `/business`, `/businesses` and `/about` answer a 308 to them, query kept (`next.config.ts`); `/app/return` is a separate route. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
 ## `/consumer-app`
 
@@ -31,7 +31,11 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 The page names no bids, no fees and no plan prices, so no flag switches any of it.
 
-**The numbers.** On the landing's pricing page, Premier's price comes from `src/lib/platform-prices.ts`, a twin of the server's seed; no page prints Mesita's fee. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+**The numbers.** On the landing's pricing page, Premier's price comes from `src/lib/platform-prices.ts`, a twin of the server's seed; only `/investors` prints Mesita's fees, from `MESITA_FEE_BPS` in the same file, twins of `MESITA_FEE_BPS_VOUCHER`, `_BILL` and `_BID` in `_shared/wallet/money.ts`. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+
+## `/investors`
+
+`components/guest/investors/InvestorsPage.tsx` is **For Investors** (Pato, 2026-12-20, MESITA-7543: "add a third section called for investors, but only visible on web"). The wide top bar links it after For Businesses; the phone's bottom bar does not, though the address opens on any screen and is in the sitemap. It keeps the app pages' layout with the photo's place taken by a dark plum card, **How Mesita earns**, four figures: 5% of every voucher and bill paid through Mesita, 10% of every Bid Credit once they launch, US$20 for each place a guest adds, US$200 a year for Premier, paid by the owner. On the right the slogan, "Where people choose where to go, and pay before they arrive.", the three guest products as For Consumers names them (Global Discovery, Prepaid Discounts, Reservations Agent) and a dark **Contact us** button that opens the top bar's contact form. No traction, forecast or round is stated: the page says only what the code charges.
 
 ## `/pricing`, `/terms`, `/privacy`
 

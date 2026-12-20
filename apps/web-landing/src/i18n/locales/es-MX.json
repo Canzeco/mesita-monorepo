@@ -7,7 +7,8 @@
       "referrals": "Referrals",
       "create": "Agregar",
       "consumerApp": "Para usuarios",
-      "businessApp": "Para negocios"
+      "businessApp": "Para negocios",
+      "investors": "Para inversionistas"
     },
     "getApp": {
       "close": "Cerrar",
@@ -165,7 +166,8 @@
       "referral": "Código de Referrals",
       "create": "Agrega un lugar",
       "referrals": "Referrals",
-      "bids": "Bid Credits"
+      "bids": "Bid Credits",
+      "investors": "Mesita para Inversionistas"
     },
     "addYours": {
       "ask": "¿Tu lugar no está en Mesita?",
@@ -258,7 +260,27 @@
         "scanShort": "Escanea con tu teléfono"
       },
       "businessIphone": "Mesita Business para iPhone",
-      "businessAndroid": "Mesita Business para Android"
+      "businessAndroid": "Mesita Business para Android",
+      "investors": {
+        "header": "Mesita para Inversionistas",
+        "headerLine": "Cómo funciona Mesita y cómo gana.",
+        "line": "Donde la gente elige a dónde ir, y paga antes de llegar.",
+        "earns": "Cómo gana Mesita",
+        "fee": {
+          "say": "de cada crédito prepagado y cada cuenta pagada con Mesita."
+        },
+        "bids": {
+          "say": "de cada Bid Credit, cuando se lancen."
+        },
+        "add": {
+          "say": "por cada lugar que un comensal agrega al mapa."
+        },
+        "premier": {
+          "say": "al año por Premier, que paga el dueño."
+        },
+        "contact": "Contáctanos",
+        "contactLine": "¿Preguntas, o quieres platicar? Escríbenos."
+      }
     },
     "addPlace": {
       "title": "Agrega un lugar a Mesita",
