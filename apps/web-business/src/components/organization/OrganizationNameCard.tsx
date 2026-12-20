@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ROW_LINE, ROW_PILL, ROW_PILL_MAIN, SettingsCard } from "@/components/place-manage/SettingsRows";
+import { ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { removeOrganizationLogo, renameOrganization, uploadOrganizationLogo } from "@/lib/api/organization";
@@ -19,6 +19,7 @@ const MAX_SEND_BYTES = 3.8 * 1024 * 1024;
 /** The organization's logo (MESITA-7537: saved the moment it is picked; with
  *  none, its initials) and its name (MESITA-7443). Guests never see either. */
 export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; name: string; logo: string | null; canEdit: boolean }) {
+  // Inside the Organization module (MESITA-7548), opened by its Edit button.
   const t = useT();
   const router = useRouter();
   const [draft, setDraft] = useState<string | null>(null);
@@ -63,7 +64,7 @@ export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; 
   }
 
   return (
-    <SettingsCard outside title={t("organization.label.organization")}>
+    <ul className="divide-hairline divide-y">
       {canEdit ? (
         <li className={ROW_LINE}>
           <OrganizationMark name={name} logo={logo} className="bg-foreground text-paper size-10 text-sm" />
@@ -139,6 +140,6 @@ export function OrganizationNameCard({ id, name, logo, canEdit }: { id: string; 
         )}
         {error ? <p role="alert" className={cn(ERROR_BOX_CLASS, "w-full")}>{error}</p> : null}
       </li>
-    </SettingsCard>
+    </ul>
   );
 }

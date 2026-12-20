@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { PlaceFace, PlainCard, ROW_LINE, ROW_PILL, ROW_WORD, RowCount } from "@/components/place-manage/SettingsRows";
+import { COL_ACTS, COL_MID, COL_STATE, Module, PlaceFace, ROW_LINE, ROW_PILL, ROW_WORD, UseState } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -23,15 +22,16 @@ export function useBrowserTimezone(): string {
   return useSyncExternalStore(noSubscription, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "UTC");
 }
 
-/** The places of one organization (MESITA-7533), on Places for the one the
- *  menu names and, for Mesita staff, on the organization's own page. A row
- *  opens its place; a tick marks the open one. Its owner also gets Remove
- *  (MESITA-7447) and Move (MESITA-7469, MESITA-7477): offer one place to
- *  another person by email, who can accept from 24 hours later, and nothing
- *  changes until they do. A place whose guests hold credit cannot be offered:
- *  its Move dialog says so and leads to Remove. One whose guests still hold
- *  credit is Closing until they spend it. */
+/** The Places module of the organization's page (MESITA-7548; a list under
+ *  a title before, MESITA-7533): a table, a row a place. The row opens its
+ *  place; its state is In use or Switch. Its owner also gets Remove
+ *  (MESITA-7447) and Transfer (MESITA-7469, MESITA-7477; "Move" before): offer
+ *  one place to another person by email, who can accept from 24 hours later,
+ *  and nothing changes until they do. A place whose guests hold credit cannot
+ *  be offered: its dialog says so and leads to Remove. One whose guests still
+ *  hold credit is Closing until they spend it. */
 export function OrganizationPlacesCard({
+  id,
   organizationId = null,
   title,
   places,
@@ -39,25 +39,26 @@ export function OrganizationPlacesCard({
   lineOf,
   canRemove,
   canMove,
-  sub,
   right,
-  pill = false,
+  open,
+  after,
 }: {
+  id?: string;
   /** Null: places no organization you own holds, so nothing to remove. */
   organizationId?: string | null;
   title: string;
   places: OrganizationPlace[];
   openId?: string | null;
-  /** The grey line under a place with nothing else to say. */
+  /** The "You are" column: your role there. */
   lineOf?: (placeId: string) => string | null;
   canRemove: boolean;
-  /** Only the owner moves a place; Mesita staff use Admin. */
+  /** Only the owner transfers a place; Mesita staff use Admin. */
   canMove: boolean;
-  /** Places (MESITA-7544): the big head with its grey line and one action,
-   *  and each row ends in In use or Switch instead of a tick. */
-  sub?: string;
+  /** The module's one button, and what it opened. */
   right?: React.ReactNode;
-  pill?: boolean;
+  open?: React.ReactNode;
+  /** More rows of the same table: what waits for an answer. */
+  after?: React.ReactNode;
 }) {
   const t = useT();
   const router = useRouter();
@@ -101,29 +102,27 @@ export function OrganizationPlacesCard({
 
   const { bids } = usePlaceTabFlags();
   return (
-    <PlainCard outside big={pill} title={title} sub={sub} right={pill ? right : <RowCount n={places.length} />}>
-      {places.length === 0 ? (
-        <p className={cn(ROW_LINE, "text-muted-foreground")}>{t("organization.noPlaces")}</p>
+    <Module id={id} title={title} count={places.length} right={right} open={open} heads={places.length === 0 && !after ? undefined : [t("organization.label.place"), t("organization.label.youAre"), t("organization.label.state")]}>
+      {places.length === 0 && !after ? (
+        open ? null : <p className={cn(ROW_LINE, "text-muted-foreground")}>{t("organization.noPlaces")}</p>
       ) : (
         <ul className="divide-hairline divide-y">
           {places.map((p) => {
             const name = p.name ?? t("places.unnamed");
-            const open = p.place_id === openId;
-            const line = p.closing || p.move ? null : lineOf?.(p.place_id);
+            const on = p.place_id === openId;
             return (
               <li key={p.place_id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 transition-colors")}>
                 <PlaceFace photo={p.photo} />
-                {/* On a phone (MESITA-7544) the name takes the first line and the actions the second, In use or Switch at its end. */}
-                <div className={cn("min-w-0 flex-[1_1_10rem]", pill && "max-sm:basis-[calc(100%-3.5rem)]")}>
+                {/* On a phone the name takes the first line, its state and actions the second. */}
+                <div className="min-w-0 flex-[1_1_10rem] max-sm:basis-[calc(100%-3.5rem)]">
                   {/* The link covers the row; its buttons sit above it. */}
                   <Link
                     href={placeHomeHref(p.place_id, bids)}
-                    aria-current={open ? "true" : undefined}
-                    className={cn("line-clamp-2 text-[0.9375rem] break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", open ? "font-bold" : "font-semibold")}
+                    aria-current={on ? "true" : undefined}
+                    className={cn("line-clamp-2 text-[0.9375rem] break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", on ? "font-bold" : "font-semibold")}
                   >
                     {name}
                   </Link>
-                  {line ? <p className="text-muted-foreground">{line}</p> : null}
                   {p.closing ? (
                     <p className="text-muted-foreground">
                       {p.closing.owed_cents > 0 && p.closing.currency
@@ -139,59 +138,54 @@ export function OrganizationPlacesCard({
                     </p>
                   ) : null}
                 </div>
-                {p.move && canMove ? (
-                  <button type="button" disabled={busy} onClick={() => void move(p, { action: "cancel" })} className={ROW_PILL}>
-                    {t("organization.label.cancelOffer")}
-                  </button>
-                ) : null}
-                {canMove && !p.move && !p.closing ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label={t("organization.label.moveName", { name })}
-                    onClick={() => {
-                      setError(null);
-                      setNotice(null);
-                      setEmail("");
-                      setMoving(p);
-                    }}
-                    className={ROW_WORD}
-                  >
-                    {t("organization.label.move")}
-                  </button>
-                ) : null}
-                {p.closing ? <StatusBox label={t("organization.label.closing")} color="amber" /> : null}
-                {p.closing && canRemove ? (
-                  <button type="button" disabled={busy} onClick={() => void act(p, "cancel")} className={ROW_PILL}>
-                    {t("organization.label.keepPlace")}
-                  </button>
-                ) : null}
-                {canRemove && (!p.closing || p.closing.owed_cents === 0) ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label={t("general.label.remove", { name })}
-                    onClick={() => {
-                      setError(null);
-                      setAsking(p);
-                    }}
-                    className={ROW_WORD}
-                  >
-                    {t("general.label.remove2")}
-                  </button>
-                ) : null}
-                {pill ? (
-                  // Not a button: the row's link opens the place, which is the switch.
-                  <span className={cn("inline-flex h-9 w-28 shrink-0 items-center max-sm:ml-auto justify-center gap-1.5 rounded-full border text-sm font-semibold", open ? "bg-foreground text-background border-transparent" : "border-border bg-card")}>
-                    {open ? <CheckIcon size={14} weight="bold" aria-hidden /> : null}
-                    {t(open ? "places.label.inUse" : "places.label.switch")}
-                  </span>
-                ) : openId ? (
-                  <span className="flex w-5 shrink-0 justify-center">{open ? <CheckIcon size={18} weight="bold" aria-hidden /> : null}</span>
-                ) : null}
+                <span className={COL_MID}>{lineOf?.(p.place_id)}</span>
+                <span className={COL_STATE}>{p.closing ? <StatusBox label={t("organization.label.closing")} color="amber" /> : <UseState on={on} />}</span>
+                <span className={COL_ACTS}>
+                  {p.move && canMove ? (
+                    <button type="button" disabled={busy} onClick={() => void move(p, { action: "cancel" })} className={ROW_PILL}>
+                      {t("organization.label.cancelOffer")}
+                    </button>
+                  ) : null}
+                  {canMove && !p.move && !p.closing ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={t("organization.label.moveName", { name })}
+                      onClick={() => {
+                        setError(null);
+                        setNotice(null);
+                        setEmail("");
+                        setMoving(p);
+                      }}
+                      className={ROW_WORD}
+                    >
+                      {t("organization.label.move")}
+                    </button>
+                  ) : null}
+                  {p.closing && canRemove ? (
+                    <button type="button" disabled={busy} onClick={() => void act(p, "cancel")} className={ROW_PILL}>
+                      {t("organization.label.keepPlace")}
+                    </button>
+                  ) : null}
+                  {canRemove && (!p.closing || p.closing.owed_cents === 0) ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={t("general.label.remove", { name })}
+                      onClick={() => {
+                        setError(null);
+                        setAsking(p);
+                      }}
+                      className={ROW_WORD}
+                    >
+                      {t("general.label.remove2")}
+                    </button>
+                  ) : null}
+                </span>
               </li>
             );
           })}
+          {after}
         </ul>
       )}
       {error && !asking && !moving ? <p role="alert" className={cn(ERROR_BOX_CLASS, "m-4 sm:mx-6")}>{error}</p> : null}
@@ -274,6 +268,6 @@ export function OrganizationPlacesCard({
           onCancel={() => setMoving(null)}
         />
       )}
-    </PlainCard>
+    </Module>
   );
 }

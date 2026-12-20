@@ -1,53 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
-import { PlainCard, ROW_LINE } from "@/components/place-manage/SettingsRows";
+import { useState } from "react";
+import { OrganizationMark } from "@/components/organization/OrganizationMark";
+import { OrganizationNameCard } from "@/components/organization/OrganizationNameCard";
+import { COL_ACTS, COL_MID, COL_STATE, Module, ROW_LINE, ROW_PILL, UseState } from "@/components/place-manage/SettingsRows";
 import { useT } from "@/i18n/useT";
-import type { MyOrganization, MyPlace } from "@/lib/api/identity";
-import { OrganizationMark } from "./OrganizationMark";
 import { organizationHref } from "@/lib/routes";
-import { ROLE_LABEL, ROLE_ORDER, roleLabel, type SeatRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
-/** Where you work (MESITA-7545; a list on top of the Organizations page
- *  before, MESITA-7533): the organizations you are in, on the Organization
- *  pill, drawn only when there is more than one. One row each, by its logo or
- *  initials, saying Yours or your role there and how many places you reach,
- *  ending in In use or Switch. A row opens that organization's page, and the
- *  menu follows. Offer: someone offered you a place, waiting on your own. */
-export function OrganizationsList({ organizations, places, current }: { organizations: MyOrganization[]; places: MyPlace[]; current: string }) {
+export type OrganizationRow = { id: string; name: string; logo?: string | null; /** Owner, Editor, Mesita staff. */ you: string; places: number; /** Someone offered you a place, waiting on your own. */ offered?: boolean };
+
+/** The Organization module (MESITA-7548; two cards on a pill before,
+ *  MESITA-7545): the organizations you are in, a row each, by logo or
+ *  initials: who you are there, how many of its places you reach, and In use
+ *  or Switch. Most people see one row, their own: everyone has exactly one,
+ *  made for them, and no way to make another (Pato, 2026-12-20: "yours is
+ *  yours"); an invitation adds a row. A row opens that organization's page,
+ *  and the menu follows. Edit, the module's one button, opens the open one's
+ *  logo and name, for its owner and Mesita staff. */
+export function OrganizationsList({ rows, current, canEdit }: { rows: OrganizationRow[]; current: string; canEdit: boolean }) {
   const t = useT();
-  const mine = places.filter((p) => p.state === "owner");
-  const role = (o: MyOrganization): SeatRole =>
-    o.owner ? "owner" : (mine.filter((p) => p.organization_id === o.id).map((p) => p.role ?? "viewer").sort((x, y) => ROLE_ORDER[x] - ROLE_ORDER[y])[0] ?? "viewer");
-  const rows = organizations.map((o) => ({ ...o, role: role(o), held: mine.filter((p) => p.organization_id === o.id).length })).sort((x, y) => ROLE_ORDER[x.role] - ROLE_ORDER[y.role]);
+  const [editing, setEditing] = useState(false);
+  const open = rows.find((o) => o.id === current);
   return (
-    <PlainCard outside big title={t("organization.whereYouWork")} sub={t("organization.whereYouWorkSub")}>
+    <Module
+      title={t("organization.label.organization")}
+      right={
+        canEdit && open ? (
+          <button type="button" onClick={() => setEditing((e) => !e)} className={ROW_PILL}>
+            {t(editing ? "common.label.close" : "organization.label.edit")}
+          </button>
+        ) : null
+      }
+      open={editing && open ? <OrganizationNameCard key={open.id} id={open.id} name={open.name} logo={open.logo ?? null} canEdit /> : null}
+      heads={[t("organization.label.nameHead"), t("organization.label.youAre"), t("organization.label.state")]}
+    >
       <ul className="divide-hairline divide-y">
         {rows.map((o) => (
-          <li key={o.id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 flex-nowrap transition-colors")}>
+          <li key={o.id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 transition-colors")}>
             <OrganizationMark name={o.name} logo={o.logo} className="bg-foreground text-paper size-10 text-sm" />
-            <span className="min-w-0 flex-1">
-            <Link
-              href={organizationHref(o.id)}
-              aria-current={o.id === current ? "true" : undefined}
-              className={cn("block text-[0.9375rem] break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", o.id === current ? "font-bold" : "font-semibold")}
-            >
-              {o.name}
-            </Link>
-              <span className={cn("block", o.owner && o.offered ? "text-secondary font-semibold" : "text-muted-foreground")}>
-                {o.owner && o.offered ? t("organization.label.offer") : `${o.owner ? t("tabs.label.yours") : (roleLabel(o.role) ?? ROLE_LABEL.viewer)} · ${t("account.places", { count: o.held })}`}
+            <span className="min-w-0 flex-[1_1_10rem] max-sm:basis-[calc(100%-3.5rem)]">
+              <Link
+                href={organizationHref(o.id)}
+                aria-current={o.id === current ? "true" : undefined}
+                className={cn("block text-[0.9375rem] break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", o.id === current ? "font-bold" : "font-semibold")}
+              >
+                {o.name}
+              </Link>
+              <span className={cn("block", o.offered ? "text-secondary font-semibold" : "text-muted-foreground md:hidden")}>
+                {o.offered ? t("organization.label.offer") : `${o.you} · ${t("account.places", { count: o.places })}`}
               </span>
             </span>
-            {/* Not a button: the row's link opens that organization, which is the switch. */}
-            <span className={cn("inline-flex h-9 w-28 shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-semibold", o.id === current ? "bg-foreground text-background border-transparent" : "border-border bg-card")}>
-              {o.id === current ? <CheckIcon size={14} weight="bold" aria-hidden /> : null}
-              {t(o.id === current ? "places.label.inUse" : "places.label.switch")}
+            <span className={COL_MID}>{`${o.you} · ${t("account.places", { count: o.places })}`}</span>
+            <span className={COL_STATE}>
+              <UseState on={o.id === current} />
             </span>
+            <span className={COL_ACTS} />
           </li>
         ))}
       </ul>
-    </PlainCard>
+    </Module>
   );
 }

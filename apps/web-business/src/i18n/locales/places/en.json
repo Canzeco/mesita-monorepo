@@ -17,7 +17,9 @@
   "label": {
     "explorePlaces": "Explore places",
     "inUse": "In use",
-    "switch": "Switch"
+    "switch": "Switch",
+    "waiting": "Waiting",
+    "ended": "Ended"
   },
   "yourPlacesSub": "The menu shows the one in use. Switch to work on another.",
   "waitingTitle": "Waiting for an answer",

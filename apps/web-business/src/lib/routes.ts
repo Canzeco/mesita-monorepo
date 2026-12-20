@@ -8,7 +8,7 @@
 //   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
 //   /organizations          opens your own (MESITA-7469)
-//   /organizations/<id>     one page, three pills: its places, its team, the organization (MESITA-7545)
+//   /organizations/<id>     one page, three modules: its places, its team, the organization (MESITA-7548)
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
@@ -32,16 +32,6 @@ export const ORGANIZATIONS = "/organizations";
 
 export function organizationHref(id: string): string {
   return `${ORGANIZATIONS}/${encodeURIComponent(id)}`;
-}
-
-/** A pill of the organization's page (MESITA-7545): Places is the plain
- *  address; `add` opens its search. */
-export type OrganizationTab = "places" | "team" | "organization";
-export function organizationTabHref(id: string, tab: OrganizationTab, add = false): string {
-  const query = new URLSearchParams();
-  if (tab !== "places") query.set("tab", tab);
-  if (add) query.set("add", "1");
-  return `${organizationHref(id)}${query.size > 0 ? `?${query}` : ""}`;
 }
 
 /** The organization id in a pathname, or null. */

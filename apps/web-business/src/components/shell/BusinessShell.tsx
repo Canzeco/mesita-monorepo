@@ -229,15 +229,6 @@ export function BusinessShell({
     active: switcher.active || onOrganization,
     role: mine?.role === "owner" || organization ? null : switcher.role,
   };
-  // Under the place: its organization, or how many places it holds where the
-  // two are named the same (a single place's organization is named after it).
-  const under = !organization
-    ? null
-    : placeId && organization.name.trim() !== (card.name ?? "").trim()
-      ? organization.name
-      : placeId
-        ? t("account.places", { count: places.filter((p) => p.organizationId === organization.id).length })
-        : null;
 
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
@@ -295,7 +286,7 @@ export function BusinessShell({
         {/* Outside the rows' scroller: they stay put on a short window. */}
         <div className="mb-4 flex flex-col gap-2">
           {/* One button (MESITA-7545): the place in use over its organization. */}
-          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} under={under} news={offer} />
+          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} organization={placeId ? organization : null} news={offer} />
         </div>
         <nav aria-label={t("tabs.label.business")} className="contents">
           {/* Only the rows scroll, so a short window still reaches every row

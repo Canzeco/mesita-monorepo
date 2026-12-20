@@ -39,6 +39,68 @@ export const ROW_WORD = cn(
 /** One thing per row on those pages: 64px, its 40px face on the left. */
 export const ROW_LINE = "relative flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6";
 
+/** A module's table columns (MESITA-7548): the middle one, the state and the
+ *  row's actions, each one width so rows line up under the column heads. */
+export const COL_MID = "text-muted-foreground w-36 shrink-0 truncate max-md:hidden";
+export const COL_STATE = "flex w-28 shrink-0 items-center";
+export const COL_ACTS = "flex w-44 shrink-0 flex-wrap items-center justify-end gap-x-1 max-sm:ml-auto max-sm:w-auto";
+
+/** One module of the organization's page (Pato, 2026-12-20, MESITA-7548:
+ *  "cleaner, more modular"): a white box with its title, its count and its
+ *  one button in its own top line, what that button opens, then a table with
+ *  column heads. */
+export function Module({
+  id,
+  title,
+  count,
+  right,
+  open,
+  heads,
+  children,
+}: {
+  id?: string;
+  title: string;
+  count?: number | null;
+  right?: React.ReactNode;
+  /** What the module's button opened: a search, a form. */
+  open?: React.ReactNode;
+  /** The first, middle and state columns' names. */
+  heads?: [string, string, string];
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24">
+      <Card className="overflow-hidden p-0 sm:p-0">
+        <div className="flex min-h-17 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
+          <h2 className="font-sans text-lg font-bold">{title}</h2>
+          {count != null ? <span className="text-muted-foreground text-[0.9375rem] tabular-nums">{count}</span> : null}
+          <span className="flex-1" />
+          {right}
+        </div>
+        {open ? <div className="border-hairline bg-muted/40 border-t">{open}</div> : null}
+        {heads ? (
+          <div className="border-hairline bg-muted/40 text-muted-foreground flex items-center gap-x-4 border-t type-eyebrow px-4 py-2.5 max-sm:hidden sm:px-6">
+            <span className="min-w-0 flex-1">{heads[0]}</span>
+            <span className={COL_MID}>{heads[1]}</span>
+            <span className={COL_STATE}>{heads[2]}</span>
+            <span className={COL_ACTS} />
+          </div>
+        ) : null}
+        <div className="border-hairline border-t empty:hidden">{children}</div>
+      </Card>
+    </section>
+  );
+}
+
+/** In use, or Switch (MESITA-7544): not a button, the row's link is the switch. */
+export function UseState({ on }: { on: boolean }) {
+  return on ? (
+    <span className="bg-muted inline-flex h-7 items-center rounded-full px-3 text-[0.8125rem] font-semibold whitespace-nowrap">{word("places.label.inUse")}</span>
+  ) : (
+    <span className="border-border bg-card inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap">{word("places.label.switch")}</span>
+  );
+}
+
 /** The card and its title; `children` draw their own rows or table. `outside`
  *  (MESITA-7533): the title is a small grey line over the card, as Account's. */
 export function PlainCard({

@@ -55,7 +55,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no menu) | `page.tsx` | page | Google sign-in for owners and their teams |
 | `/auth/post-signin` | — | `auth/post-signin` | redirect | Sends a fresh session to its one place, a deep link, or Places |
-| `/places` | Places (the menu's capsule) | `(console)/places` | redirect | Opens the organization's page, `/organizations/<id>`: pills Places · Team · Organization (MESITA-7545) |
+| `/places` | Places (the menu's top button) | `(console)/places` | redirect | Opens the organization's page, `/organizations/<id>` |
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
 | `/join/[id]` | — | `(console)/join/[id]` | page | The link in a team invite email: joins and goes to the place, or says which email the invite was for, or that it ended |
 | `/add` | — | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
@@ -77,7 +77,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/payments/[view]` | Commerce › Account · Payments, and Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#reservations`; the page is gone (MESITA-7443) |
 | `/organizations` | Organizations | `(console)/organizations` | page | Opens your own organization |
-| `/organizations/[id]` | Places (the menu's capsule) | `(console)/organizations/[id]` | page | The organization and its places: pills Places · Team · Organization |
+| `/organizations/[id]` | Places (the menu's top button) | `(console)/organizations/[id]` | page | The organization and its places: modules Places · Team · Organization (MESITA-7548) |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | — | `next.config.ts` | redirect | to `profile`; the page is gone (MESITA-7236) |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
