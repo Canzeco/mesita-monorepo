@@ -28,8 +28,8 @@
 //            Organization is a row in the switcher's list.
 //
 // Rows are 48px with 24px icons and 16px words, the bar 312px wide and
-// near-black #0f0f0f (Pato, 2026-12-19, MESITA-7465: "keep bar dark, but make
-// it feel more Instagram-ish than enterprise").
+// white with a hairline on its right (Pato, 2026-12-19, MESITA-7497: menu 1
+// of ten mockups; it was near-black, MESITA-7465).
 //
 // The menu was ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -273,13 +273,12 @@ export function BusinessShell({
 
   const hasRows = !!placeId || isSuperAdmin;
   const switcherRow = (
-    <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
+    <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: person.name || person.email || account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
   );
 
   return (
     <div className="min-h-dvh">
-      {/* Ink for everyone (MESITA-6555, the phone's menu from
-          MESITA-6536, reversing MESITA-3297's staff-only dark rail).
+      {/* White for everyone (MESITA-7497; ink before, MESITA-6555).
           `.business-rail` swaps the tokens inside the menu only. 312px at
           every width (MESITA-7465; it was 288px), so a long organization
           name has room. From lg the fixed rail; below lg the same menu as a drawer that slides in from
@@ -287,10 +286,9 @@ export function BusinessShell({
           closed. */}
       <aside
         id={MENU_ID}
-        // Three rows, as Instagram has them (Pato, 2026-12-19, MESITA-7493:
-        // "more instagramish, vertically centered items"): the word on top, the
-        // pages in the exact middle, the place at the foot. In a short window the
-        // pages give way and scroll.
+        // Menu 1 of ten (Pato, 2026-12-19, MESITA-7497): white, the word on
+        // top, the pages right under it, the place box at the foot. In a
+        // short window the pages scroll. (They were centered, MESITA-7493.)
         ref={drawer}
         tabIndex={-1}
         aria-label={t("tabs.label.menu")}
@@ -300,7 +298,7 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-78 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[minmax(min-content,1fr)_minmax(0,auto)_minmax(min-content,1fr)] px-3 pt-[calc(1.75rem_+_env(safe-area-inset-top))] pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-78 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] border-r border-border px-3 pt-[calc(1.75rem_+_env(safe-area-inset-top))] pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
           "lg:visible lg:z-30 lg:translate-x-0 lg:pt-7 lg:pb-5 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
@@ -321,7 +319,7 @@ export function BusinessShell({
               (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
-          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-1 py-0.5">
+          <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
             {hasRows ? (
               rows.map((r) => <RailRow key={r.key} row={r} />)
             ) : (

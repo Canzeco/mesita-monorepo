@@ -40,5 +40,5 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 - Chip tones are the brand status colours, and `StatusChip` is the brand status box (`xs`, the catalog word's own case; Unknown is the grey box in title case).
 - Titles take the brand display tracking.
 - Every kit button is a 44 × 44px touch target.
-- The rail is the console's near-black ink; it opens, closes and navigates at 375px with no sideways scroll.
+- The rail is near-black ink in Admin and white with a hairline in Mesita Business (MESITA-7497); it opens, closes and navigates at 375px with no sideways scroll.
 - Every page band has a one-sentence line (in Admin every page is `ConfigPageLayout`); every list that can be empty has an `EmptyState`; every `Notice` wears its real tone (a note is info, a stop is warning, a done line is success); every amount reads MX$ or US$.
