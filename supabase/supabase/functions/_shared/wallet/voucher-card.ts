@@ -65,7 +65,7 @@ import type { AccountRow } from "../business/payments.ts";
 import { type PurchaseStore, purchaseStore } from "./purchase-pi.ts";
 import type { CardStep } from "../bills/tab-card.ts";
 import { type VoucherCatalogLine, voucherName } from "./vouchers.ts";
-import { type BuyRefusal, openPurchaseRow, REFUSAL_FOR, voucherMetadata } from "./voucher-open.ts";
+import { type BuyRefusal, openPurchaseRow, voucherMetadata } from "./voucher-open.ts";
 import { type PurchaseOrigin, sameUnits } from "./voucher-basket.ts";
 import { availableAtFor, type VoucherPlace } from "./wallet.ts";
 import { type StripeCall, StripeError, stripeErrorCode } from "../integrations/stripe/stripe.ts";
