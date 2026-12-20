@@ -1,7 +1,7 @@
 "use client";
 
-// Leave, on each organization of Account an editor or a viewer is in
-// (MESITA-7453; on each place, MESITA-7443; a card on General before). The owner never leaves: staff hand the place over
+// Leave, on each place of Places an editor or a viewer is on (MESITA-7554;
+// on Account's organizations, MESITA-7453; a card on General before). The owner never leaves: staff hand the place over
 // first. The button asks first in the
 // kit's ConfirmDialog (danger); the same leavePlace call runs on confirm, a
 // refusal stays in the dialog, and success goes to the place list as before.

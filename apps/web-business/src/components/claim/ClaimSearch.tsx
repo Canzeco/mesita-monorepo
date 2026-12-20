@@ -89,7 +89,7 @@ export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
-  // The organization's page it is drawn on (MESITA-7545): a Checkout return
+  // The Places page it is drawn on (MESITA-7545): a Checkout return
   // drops its query here, without leaving, so the claim it opens stays open.
   const home = usePathname();
   const [q, setQ] = useState("");

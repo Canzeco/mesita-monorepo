@@ -36,8 +36,8 @@ import c32 from "./onboard/en.json";
 import c33 from "./onboard/es-MX.json";
 import c34 from "./onboarding/en.json";
 import c35 from "./onboarding/es-MX.json";
-import c36 from "./organization/en.json";
-import c37 from "./organization/es-MX.json";
+import c36 from "./owner/en.json";
+import c37 from "./owner/es-MX.json";
 import c38 from "./payouts/en.json";
 import c39 from "./payouts/es-MX.json";
 import c40 from "./places/en.json";
@@ -75,7 +75,7 @@ export const BUSINESS_CATALOGS = {
     "offers": c30,
     "onboard": c32,
     "onboarding": c34,
-    "organization": c36,
+    "owner": c36,
     "payouts": c38,
     "places": c40,
     "premier": c42,
@@ -104,7 +104,7 @@ export const BUSINESS_CATALOGS = {
     "offers": c31,
     "onboard": c33,
     "onboarding": c35,
-    "organization": c37,
+    "owner": c37,
     "payouts": c39,
     "places": c41,
     "premier": c43,

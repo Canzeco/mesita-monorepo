@@ -116,7 +116,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
     return (
       <Panel icon={Clock} title={t("claim.askedTitle")}>
         <p className="text-muted-foreground max-w-xs text-sm">
-          {join?.organization ? t("claim.askedBody", { name: join.organization }) : t("claim.askedBodyOwner")}
+          {t("claim.askedBodyOwner")}
         </p>
         <div className="flex w-full flex-col gap-2">
           <Link href={PLACES} className={SECONDARY}>

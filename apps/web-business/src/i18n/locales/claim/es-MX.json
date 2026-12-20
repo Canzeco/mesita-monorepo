@@ -39,7 +39,6 @@
   "tooManyCalls": "No hay más llamadas a este lugar por hoy. Inténtalo mañana, o pide que Mesita lo revise a mano.",
   "claimed": "Otra persona ya maneja este lugar en Mesita. Si es un error, repórtalo a Mesita.",
   "askedTitle": "Pediste unirte",
-  "askedBody": "{{name}} tiene 30 días para responder. Te escribimos por correo cuando acepte. Hasta entonces no puedes abrir el lugar.",
   "askedBodyOwner": "El dueño tiene 30 días para responder. Te escribimos por correo cuando acepte. Hasta entonces no puedes abrir el lugar.",
   "askedStuck": "¿De verdad es tu lugar?",
   "joinDeclined": "El dueño rechazó tu solicitud. Puedes pedirlo otra vez 30 días después.",

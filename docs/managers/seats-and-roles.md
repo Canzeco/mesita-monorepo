@@ -14,9 +14,9 @@ A seat is one live `place_members` row: one person on one place, with a role. Th
 - `revoked_at`, `revoked_by`: set when the seat ends. Only a row with `revoked_at` empty is live.
 - `notify`: the member's own phone notification switches for this place (below).
 
-Two unique indexes hold the shape: `place_members_one_owner` allows at most one live owner per place, and `place_members_one_per_guest` allows one live row per person and place. The table is Edge-Function-only: row-level security is on and client roles hold no grants. Every insert, update and delete from an Edge Function goes through `_shared/business/place-managers.ts`; approval, handover, archive and the organization's team (a role, a remove, a leave, an accepted invite) write it inside their SQL functions.
+Two unique indexes hold the shape: `place_members_one_owner` allows at most one live owner per place, and `place_members_one_per_guest` allows one live row per person and place. The table is Edge-Function-only: row-level security is on and client roles hold no grants. Every insert, update and delete from an Edge Function goes through `_shared/business/place-managers.ts`; approval, an accepted invite or join request, a leave, a transfer, a removal, a handover and archive write it inside their SQL functions.
 
-`revoked_by` records who ended the seat: the remover's email (or user id) when the owner removes an editor or a viewer, `self` when the member leaves, the staff member's email on a staff revoke, `place_archived` when the place is deleted, and `expired` on very old rows whose finite end date passed.
+`revoked_by` records who ended the seat: the remover's email (or user id) when the owner removes an editor or a viewer, `self` when the member leaves, the staff member's email on a staff revoke, the actor's email or id when a transfer or a removal ends the seat, `place_archived` when the place is deleted, and `expired` on very old rows whose finite end date passed.
 
 ## The roles
 
@@ -30,13 +30,13 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 | Accept a bid, receive cash | yes | yes | no | yes |
 | Buy or stop Premier, payments, Stripe, payouts, balance limit | yes | no | no | yes |
 | See the team | yes | yes | yes | yes |
-| Invite, change a role, remove (the team, at every place of the [organization](organizations.md)); move the place to another person | yes | no | no | yes |
+| Invite, change a role, remove (this place's team); answer a request to join; transfer or remove the place | yes | no | no | yes |
 | Revoke the owner | no | no | no | yes |
-| Leave the organization | no, they move or remove its places | yes | yes | no seat to leave |
+| Leave the place | no, they transfer or remove it | yes | yes | no seat to leave |
 
 `place-access.ts` holds the two tests. `canManage(role)` is the owner column: true for `owner` and `superadmin`. `canEdit(role)` is the editor column: true for everyone but `viewer`. `seatRole` reads a seat's role, and any value it does not know reads as `viewer`, the narrowest, so a new role can never widen access by accident.
 
-An owner-only door answers 403 `owner_only`, "Only the place's owner can do this". The doors that ask it include `business-organization-team-set` ("Only the organization's owner can do this"; its `leave` is for the others), `business-owner-transfer` (which then lets only Mesita staff through, 403 `staff_only`), `business-place-payouts-get`, `business-payment-set`, `business-payment-onboarding-start`, `business-payment-account-confirm`, `business-payment-dashboard-open` and `business-loyalty-cards-contract-sign`. The balance limit doors (`business-credit-line-request`, `business-credit-line-withdraw`) ask `canManage` too but answer 403 `not_owner`; `business-payments-get` reads it to decide what an editor may see (`canEdit` in its answer).
+An owner-only door answers 403 `owner_only`, "Only the place's owner can do this". The doors that ask it include `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-join-request-decide`, `business-place-remove`, `business-owner-transfer` (which then lets only Mesita staff through, 403 `staff_only`), `business-place-payouts-get`, `business-payment-set`, `business-payment-onboarding-start`, `business-payment-account-confirm`, `business-payment-dashboard-open` and `business-loyalty-cards-contract-sign`. The balance limit doors (`business-credit-line-request`, `business-credit-line-withdraw`) ask `canManage` too but answer 403 `not_owner`; `business-payments-get` reads it to decide what an editor may see (`canEdit` in its answer).
 
 A door closed to viewers answers 403 `viewer_only` (`viewerRefused`). They are `business-place-update`, `business-place-photo-upload`, `business-place-customers-list`, `business-bid-accept` ("Viewers can't accept a bid.") and `business-cash-receive`; `business-bid-list` answers `can_accept` from `canEdit`. `business-place-monitor-list` splits by list: payments and credits are the owner's, visits are anyone's, vouchers and gifts need `canEdit`. `_shared/business/business-owner-only.test.ts` pins that every one of these doors asks before it does any work. What each of those systems does is in its own folder ([Premier](../premier/README.md), [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md)).
 

@@ -20,8 +20,7 @@ A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `
 2. `/auth/post-signin` (`src/app/auth/post-signin/page.tsx`) draws nothing: it calls `business-identity-get` and answers with a plain redirect. It has no loading screen on purpose (MESITA-6867): one made Next paint a "Signing you in…" page with the onboarding steps before every hop, on each return visit too.
 3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands in the invite's role, editor or viewer), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
 4. Then it routes, first match wins:
-   - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`;
-   - their own organization never named → `/welcome` (`src/app/welcome/page.tsx`), with the deep link riding as `next` (MESITA-7552, Pato, 2026-12-20: "when onboarding, user creating account, ask name of org"). On the sign-in page's two panels it asks **Name your organization**, "Your places and your team live in it. Only your team sees this name.", one field holding the name it was made with, and **Continue**, then "You can change it later on your organization's page." Continue saves the name, even unchanged, through `business-organization-set` and comes back here; it is asked once;
+   - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`; nothing is asked of a new account before its first page (the `/welcome` naming step of MESITA-7552 was removed with organizations, MESITA-7554);
    - a parked deep link → there;
    - the identity read failed → `/places`;
    - exactly one place they run (any seat) → that place's first page, Bids while the `bids` flag is on, else Customers (`placeHomeHref`);
@@ -37,7 +36,7 @@ A signed-out visit to any console address goes to `/?next=<path>`, and the path 
 
 ## Account
 
-`/account` (the row at the menu's foot) shows who is signed in (Google's name and email) with Sign out and, while the `business_language` flag is on, **Settings** with Language: English or Español. A pick switches the console at once and is kept in a cookie on this browser. Then **Open Mesita**, the switch to the guest web, and the organizations this account is in, each with "Yours" or its role. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
+`/account` (the row at the menu's foot) shows who is signed in (Google's name and email) with Sign out and, while the `business_language` flag is on, **Settings** with Language: English or Español. A pick switches the console at once and is kept in a cookie on this browser. Then **Open Mesita**, the switch to the guest web, and the places this account runs, each with its role, and Leave for an editor or a viewer. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
 
 ## Languages
 

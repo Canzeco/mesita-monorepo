@@ -4,11 +4,9 @@
 //
 //   /                       sign in (Google)
 //   /auth/post-signin       routes a fresh session to its place or Places
-//   /places                 Places: the search (Claim, Add and claim), the places you run, your requests
+//   /places                 Places: the places you are on, Add a place, offers, who asks to join (MESITA-7554)
 //   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
-//   /organizations          opens your own (MESITA-7469)
-//   /organizations/<id>     one page, three modules: its places, its team, the organization (MESITA-7548)
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /join/<id>              a team invite's join link (MESITA-6944)
 //   /places/<id>/<tab>      one place's page
@@ -25,22 +23,8 @@
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
-/** The sign-up step that asks the organization's name (MESITA-7552). */
-export const NAME_ORGANIZATION = "/welcome";
 /** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
 export const CONSUMER_URL = "https://mesita.ai";
-/** Name a business and say which places are in it (MESITA-7443). */
-export const ORGANIZATIONS = "/organizations";
-
-export function organizationHref(id: string): string {
-  return `${ORGANIZATIONS}/${encodeURIComponent(id)}`;
-}
-
-/** The organization id in a pathname, or null. */
-export function organizationIdFromPathname(pathname: string): string | null {
-  const parts = pathname.split("/");
-  return parts[1] === "organizations" && parts[2] ? decodeURIComponent(parts[2]) : null;
-}
 /** Add a place (MESITA-6273): redirects to the search on /places (MESITA-6720).
  *  Not /places/new, so the place-id parser below never reads "new" as a place. */
 export const ADD_PLACE = "/add";
@@ -55,7 +39,8 @@ export const ADD_PLACE = "/add";
 // a place's ways to pay live on Payments.
 // No Reviews tab (MESITA-3393, Pato: "move reviews inside Profile"): the
 // reviews boxes sit under the Profile editor; /reviews redirects there.
-// No General (MESITA-7443): its Reservations are Profile's last pill; the team is the Organization page's; Leave is on Account.
+// No General (MESITA-7443): its Reservations are Profile's last pill. Team is
+// its own page (MESITA-7554: each place has its own team, no organization); Leave is on Places.
 // No Stories (MESITA-4766); /stories redirects to Offers.
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
@@ -67,7 +52,7 @@ export const ADD_PLACE = "/add";
 // address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "admin"] as const;
+const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "team", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until

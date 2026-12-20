@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PlaceFace, PlainCard, ROW_LINE, ROW_PILL, ROW_PILL_MAIN, RowCount } from "@/components/place-manage/SettingsRows";
-import { useBrowserTimezone } from "@/components/organization/OrganizationPlacesCard";
+import { useBrowserTimezone } from "@/components/places/OwnedPlacesCard";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { moveOrganizationPlace, type PlaceOffer } from "@/lib/api/organization";
+import { type PlaceOffer, transferPlace } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { commerceHref } from "@/lib/routes";
@@ -14,8 +14,8 @@ import { commerceHref } from "@/lib/routes";
 type Held = { owed_cents: number; currency: string | null };
 
 /** Places another person offered you (MESITA-7469, MESITA-7477). You can
- *  accept from 24 hours after the offer. Accepting makes the place yours, in
- *  your own organization, with the credit its guests hold, and cannot be
+ *  accept from 24 hours after the offer. Accepting makes the place yours, with
+ *  the credit its guests hold, and cannot be
  *  undone: the dialog says the amount, and asks again when it rose since the
  *  page was read. Then it opens the place's Commerce steps, because it sells
  *  nothing until you connect Stripe and sign. */
@@ -42,7 +42,7 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
     setBusy(true);
     setError(null);
     const r = await attempt(
-      moveOrganizationPlace(
+      transferPlace(
         offer.place_id,
         action === "accept" && shown ? { action, owed_cents: shown.owed_cents, ...(shown.currency ? { currency: shown.currency } : {}) } : { action },
       ),
@@ -51,11 +51,11 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
     if (!r.ok) {
       if (r.code === "changed" && "owed_cents" in r && typeof r.owed_cents === "number") {
         setFresh({ owed_cents: r.owed_cents, currency: r.currency ?? null });
-        return setError(t("organization.takeChanged", { amount: r.currency ? money(r.owed_cents, r.currency) : String(r.owed_cents / 100) }));
+        return setError(t("owner.takeChanged", { amount: r.currency ? money(r.owed_cents, r.currency) : String(r.owed_cents / 100) }));
       }
       // No answer, or a 500: the server may have written it. Show what is true.
       if (!("status" in r) || r.status >= 500) router.refresh();
-      return setError(r.code ? t(`organization.refused.${r.code}`, { defaultValue: r.error }) : r.error);
+      return setError(r.code ? t(`owner.refused.${r.code}`, { defaultValue: r.error }) : r.error);
     }
     setAsking(null);
     if (action === "accept") return router.push(commerceHref(offer.place_id, "setup"));
@@ -66,18 +66,18 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
   const waits = (o: PlaceOffer) => (o.opens_at ? new Date(o.opens_at).getTime() > openedAt : false);
   const credit = asking ? held(asking.offer) : null;
   return (
-    <PlainCard outside title={t("organization.label.offeredToYou")} right={<RowCount n={offers.length} />}>
+    <PlainCard outside title={t("owner.label.offeredToYou")} right={<RowCount n={offers.length} />}>
       <ul className="divide-hairline divide-y">
         {offers.map((o) => (
           <li key={o.place_id} className={ROW_LINE}>
             <PlaceFace photo={o.photo} />
             <div className="min-w-0 flex-[1_1_12rem]">
               <p className="text-[0.9375rem] font-semibold break-words">{name(o)}</p>
-              <p className="text-muted-foreground break-words">{t("organization.offerFrom", { from: o.from ?? t("general.label.unnamed") })}</p>
+              <p className="text-muted-foreground break-words">{t("owner.offerFrom", { from: o.from ?? t("general.label.unnamed") })}</p>
               {o.opens_at && o.ends_at ? (
                 <p className="text-muted-foreground">
-                  {waits(o) ? `${t("organization.offerOpens", { opens: when(o.opens_at, timezone, language) })} ` : null}
-                  {t("organization.offerEnds", { ends: day(o.ends_at, timezone, language) })}
+                  {waits(o) ? `${t("owner.offerOpens", { opens: when(o.opens_at, timezone, language) })} ` : null}
+                  {t("owner.offerEnds", { ends: day(o.ends_at, timezone, language) })}
                 </p>
               ) : null}
             </div>
@@ -93,7 +93,7 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
                     setAsking({ offer: o, action });
                   }}
                 >
-                  {t(action === "accept" ? "organization.label.accept" : "organization.label.decline")}
+                  {t(action === "accept" ? "owner.label.accept" : "owner.label.decline")}
                 </button>
               ))}
             </div>
@@ -103,29 +103,29 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
       <ConfirmDialog
         open={asking !== null}
         danger
-        title={asking ? t(asking.action === "accept" ? "organization.takeTitle" : "organization.refuseTitle", { name: name(asking.offer) }) : ""}
+        title={asking ? t(asking.action === "accept" ? "owner.takeTitle" : "owner.refuseTitle", { name: name(asking.offer) }) : ""}
         body={
           !asking ? null : asking.action === "decline" ? (
-            t("organization.refuseBody")
+            t("owner.refuseBody")
           ) : (
             <>
               {credit ? (
                 <p className="text-foreground font-medium">
                   {credit.owed_cents > 0 && credit.currency
-                    ? t("organization.takeCredit", { amount: money(credit.owed_cents, credit.currency) })
-                    : t("organization.takeNoCredit")}
+                    ? t("owner.takeCredit", { amount: money(credit.owed_cents, credit.currency) })
+                    : t("owner.takeNoCredit")}
                 </p>
               ) : null}
               <ol className="mt-3 list-decimal space-y-1.5 pl-5">
-                <li>{t("organization.takeStep1")}</li>
-                <li>{t("organization.takeStep2")}</li>
-                <li>{t("organization.takeStep3")}</li>
+                <li>{t("owner.takeStep1")}</li>
+                <li>{t("owner.takeStep2")}</li>
+                <li>{t("owner.takeStep3")}</li>
               </ol>
-              <p className="text-foreground mt-3 font-semibold">{t("organization.cannotUndo")}</p>
+              <p className="text-foreground mt-3 font-semibold">{t("owner.cannotUndo")}</p>
             </>
           )
         }
-        confirmLabel={t(asking?.action === "decline" ? "organization.label.decline" : "organization.label.accept")}
+        confirmLabel={t(asking?.action === "decline" ? "owner.label.decline" : "owner.label.accept")}
         busy={busy}
         error={error}
         onConfirm={() => void answer()}

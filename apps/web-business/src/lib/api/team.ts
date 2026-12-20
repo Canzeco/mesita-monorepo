@@ -19,8 +19,6 @@ export type TeamMember = {
   live: boolean;
   expires_at: string;
   me: boolean;
-  /** An organization's member who is not yet at all of its places (MESITA-7443). */
-  partly?: { places: number; total: number };
 };
 
 export type InviteRole = "editor" | "viewer";

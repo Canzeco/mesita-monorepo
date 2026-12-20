@@ -49,7 +49,7 @@
   "teamError_already_member": "Esa persona ya está en el equipo.",
   "leaveAbout": "Quita este lugar de tu cuenta. Dejas de verlo y de cambiarlo aquí.",
   "makeOwnerTitle": "¿Hacer dueño a {{name}}?",
-  "makeOwnerBody": "El lugar pasa ahora a su organización. El dueño y todos los demás del equipo pierden el acceso y reciben un correo. Las ventas se detienen hasta que el nuevo dueño conecte Stripe y firme los términos de Commerce. Los comensales conservan el crédito que tienen.",
+  "makeOwnerBody": "El lugar es suyo ahora. El dueño y todos los demás del equipo pierden el acceso y reciben un correo. Las ventas se detienen hasta que el nuevo dueño conecte Stripe y firme los términos de Commerce. Los comensales conservan el crédito que tienen.",
   "teamError_in_flight": "Hay un pago en proceso en este lugar. Intenta de nuevo en unos minutos.",
   "teamError_not_member": "Esa persona ya no está en el equipo.",
   "label": {

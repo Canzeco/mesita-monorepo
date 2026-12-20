@@ -5,16 +5,17 @@ import { useState } from "react";
 import { PlainCard, ROW_LINE, ROW_PILL, ROW_PILL_MAIN, RowCount } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { changeOrganizationTeam, type JoinRequest } from "@/lib/api/organization";
+import { decideJoinRequest, type JoinRequest } from "@/lib/api/my-places";
 import type { InviteRole } from "@/lib/api/team";
 import { attempt } from "@/lib/attempt";
 import { day } from "@/lib/format";
 import { initialsOf } from "@/lib/initials";
 
-/** People who proved they work at one of the places and ask to join
- *  (MESITA-7447). They have no access until the owner accepts. Only what
+/** People who proved they work at one of your places and ask to join its
+ *  team (MESITA-7447; that place's only, MESITA-7554). They have no access
+ *  until the owner accepts. Only what
  *  Mesita checked is shown: their Google email and how they proved it. */
-export function JoinRequestsCard({ organizationId, requests, places }: { organizationId: string; requests: JoinRequest[]; places: number }) {
+export function JoinRequestsCard({ requests }: { requests: JoinRequest[] }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -27,9 +28,7 @@ export function JoinRequestsCard({ organizationId, requests, places }: { organiz
     const { request, role } = asking;
     setBusy(true);
     setError(null);
-    const r = await attempt(
-      changeOrganizationTeam(organizationId, role ? { action: "accept", request_id: request.id, role } : { action: "decline", request_id: request.id }),
-    );
+    const r = await attempt(decideJoinRequest(request.id, role));
     setBusy(false);
     if (!r.ok) {
       setError(r.error);
@@ -41,7 +40,7 @@ export function JoinRequestsCard({ organizationId, requests, places }: { organiz
 
   const who = (r: JoinRequest) => r.email ?? t("general.label.unnamed");
   return (
-    <PlainCard outside title={t("organization.label.requests")} sub={t("organization.requestsAbout")} right={<RowCount n={requests.length} />}>
+    <PlainCard outside title={t("owner.label.requests")} sub={t("owner.requestsAbout")} right={<RowCount n={requests.length} />}>
       <ul className="divide-hairline divide-y">
         {requests.map((r) => (
           <li key={r.id} className={ROW_LINE}>
@@ -51,7 +50,7 @@ export function JoinRequestsCard({ organizationId, requests, places }: { organiz
             <div className="min-w-0 flex-[1_1_12rem]">
               <p className="text-[0.9375rem] font-semibold break-all">{who(r)}</p>
               <p className="text-muted-foreground">
-                {t(`organization.proof_${r.method}`, { place: r.place ?? t("places.unnamed"), date: day(r.created_at, undefined, language) })}
+                {t(`owner.proof_${r.method}`, { place: r.place ?? t("places.unnamed"), date: day(r.created_at, undefined, language) })}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -65,7 +64,7 @@ export function JoinRequestsCard({ organizationId, requests, places }: { organiz
                     setAsking({ request: r, role });
                   }}
                 >
-                  {t(role === "editor" ? "organization.label.acceptEditor" : role === "viewer" ? "organization.label.acceptViewer" : "organization.label.decline")}
+                  {t(role === "editor" ? "owner.label.acceptEditor" : role === "viewer" ? "owner.label.acceptViewer" : "owner.label.decline")}
                 </button>
               ))}
             </div>
@@ -75,14 +74,14 @@ export function JoinRequestsCard({ organizationId, requests, places }: { organiz
       <ConfirmDialog
         open={asking !== null}
         danger={asking?.role === null}
-        title={asking ? t(asking.role ? "organization.acceptTitle" : "organization.declineTitle", { name: who(asking.request) }) : ""}
+        title={asking ? t(asking.role ? "owner.acceptTitle" : "owner.declineTitle", { name: who(asking.request) }) : ""}
         body={
           <>
-            {asking ? t(asking.role ? `general.teamRole_${asking.role}` : "organization.declineBody") : null}
-            {asking?.role ? ` ${t("organization.acceptBody", { count: places })}` : null}
+            {asking ? t(asking.role ? `general.teamRole_${asking.role}` : "owner.declineBody") : null}
+            {asking?.role ? ` ${t("owner.acceptBody", { place: asking.request.place ?? t("places.unnamed") })}` : null}
           </>
         }
-        confirmLabel={t(asking?.role === "editor" ? "organization.label.acceptEditor" : asking?.role ? "organization.label.acceptViewer" : "organization.label.decline")}
+        confirmLabel={t(asking?.role === "editor" ? "owner.label.acceptEditor" : asking?.role ? "owner.label.acceptViewer" : "owner.label.decline")}
         busy={busy}
         error={error}
         onConfirm={() => void answer()}

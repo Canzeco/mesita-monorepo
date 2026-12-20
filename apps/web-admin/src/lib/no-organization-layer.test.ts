@@ -1,8 +1,8 @@
 // MESITA-1892 — the organization layer does not come back to this app.
 //
-// MESITA-7447 (Pato, 2026-12-18) brought back a lighter one: a name over some
-// places, with no money. Only its one table may name it, and these files; the
-// place is still the tenant everywhere else.
+// MESITA-7447 (Pato, 2026-12-18) brought back a lighter one, a name over some
+// places; MESITA-7554 (2026-12-20) removed it again with its Admin page. The
+// place is the tenant everywhere.
 //
 // The layer LIVED in web-business, which carried the long version of this
 // guard (with the /orgs redirect table carved out) until MESITA-2089 deleted
@@ -26,7 +26,7 @@ import { join } from "node:path";
 const SRC = join(process.cwd(), "src");
 const SELF = "no-organization-layer.test.ts";
 
-const MAY_NAME_ONE = ["app/(app)/organizations/", "app/(app)/page-faqs.tsx", "components/Sidebar.tsx", "lib/business-url.ts"];
+const MAY_NAME_ONE: string[] = [];
 
 const FORBIDDEN = [
   "organizations",

@@ -2,13 +2,12 @@
 //
 // MESITA-3103. The caller stops running a place: their own row is revoked.
 // Settings › "Remove this place from my account". They can claim it again.
-// An owner never leaves (MESITA-7469): every place is in its owner's
-// organization, so they move it or take it out there (code take_out).
+// An owner never leaves (MESITA-7469): they transfer the place or remove it
+// on Places (code take_out; MESITA-7554).
 // transfer_first is still answered by place_member_leave and reached by no place.
 //
 // Body: { place_id: uuid }
-// Response: { ok: true }   400 bad place_id · 409 transfer_first | take_out (its owner, and it is in an
-//   organization: MESITA-7447) · 404
+// Response: { ok: true }   400 bad place_id · 409 transfer_first | take_out (its owner) · 404
 //   not_found (the caller holds no live seat) · 500 the leave failed
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -41,7 +40,7 @@ serveJson("business-place-leave", async (req) => {
     return json({ ok: false, code: "transfer_first", error: "Make someone else on the team the owner before you leave" }, 409);
   }
   if (data === "take_out") {
-    return json({ ok: false, code: "take_out", error: "Take the place out on its Organization page" }, 409);
+    return json({ ok: false, code: "take_out", error: "You own this place. Transfer it or remove it on Places" }, 409);
   }
   if (data !== "left") return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
   await recordTeamChange(admin, {

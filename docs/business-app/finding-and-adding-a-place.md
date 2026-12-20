@@ -1,21 +1,23 @@
 # Finding and adding a place
 
-An owner reaches their place in Mesita Business through one search on the **Places** pill of their organization's page (`/places` and `/add` lead there, MESITA-6720). A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
+An owner reaches their place in Mesita Business through one search on the **Places** page (`/places`; `/add` leads there, MESITA-6720). A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
 
 ## Places
 
-Places is the first module of the organization's page (`/organizations/<id>`, `src/app/(console)/organizations/[id]/page.tsx` over `components/claim/PlacesBody.tsx`; MESITA-7548, Pato, 2026-12-20: "no subpages", "cleaner, more modular"). `/places` redirects to it ([Organizations](../managers/organizations.md#in-the-console)). It is one white box: **Places**, its count and one button, then a table (`OrganizationPlacesCard`) with the columns **Place · You are · State**:
+Places (`/places`, the menu's top button) is the page of the places you run (MESITA-7554). It reads `business-my-places-get` and the identity ([The place doors](../managers/place-doors.md#the-reads)). From the top, each part drawn only when it has rows:
 
-1. **The organization's places**, one row each. A row opens its place; **You are** is your role there; **State** is a grey **In use** on the open one, an outlined **Switch** on the others. The owner of the organization also has **Transfer** ("Move" before) and **Remove** ([Joining, moving a place, taking a place out](../managers/joining-and-handing-over.md)); a place on offer or closing says so under its name.
-2. **Add a place**, the module's one button, on your own organization, opens the search (`ClaimSearch`, below) inside the module, over the table, and becomes **Cancel**. An organization of yours with no place yet shows the search open, with nothing to cancel; a return from Checkout, or `?add=1`, opens it too.
-3. **What waits for an answer**, more rows of the same table: every claim and every ask to join with no seat yet, tagged **Waiting** (yellow) or **Ended** (grey).
+1. **Offered to you**: places someone wants to transfer to you, with Accept and Decline ([Transferring a place](../managers/joining-and-handing-over.md#transferring-a-place-to-another-person)).
+2. **Requests**: who asks to join a place you own, with Accept as editor, Accept as viewer and Decline ([Asking to join](../managers/joining-and-handing-over.md#asking-to-join)).
+3. **Places**, its count and one button, **Add a place**, then a table (`OwnedPlacesCard`) with the columns **Place · You are · State**. A row opens its place; **You are** is your role there; **State** is a grey **In use** on the open one, an outlined **Switch** on the others. On a place you own you also have **Transfer** and **Remove** ([Joining, transferring, removing](../managers/joining-and-handing-over.md)); on one you don't, **Leave**. A place on offer or Closing says so under its name.
+4. **Add a place** opens the search (`ClaimSearch`, below) over the table and becomes **Cancel**. With no place yet the search is open, with nothing to cancel; a return from Checkout, or `?add=1`, opens it too.
+5. **What waits for an answer**, more rows of the same table: every claim and every ask to join with no seat yet, tagged **Waiting** (yellow) or **Ended** (grey).
 
 | State | Line | Action |
 |---|---|---|
 | `pending` | "Mesita is checking your claim. We'll write to you on WhatsApp, usually within a day." | View (the claim's waiting panel) |
 | `expired` | "Your verification ended. Prove it's yours again to keep running it." | Claim again |
 | `rejected` | "Mesita didn't approve this claim.", plus "Mesita's note: …" when there is one | Claim again |
-| an ask to join | "You asked to join. <name> has 30 days to answer.", declined, or not answered | View, or Claim again when it ran out |
+| an ask to join | "You asked to join. The owner has 30 days to answer.", declined, or not answered | View, or Claim again when it ran out |
 
 A list with nothing in it is not drawn: a new owner sees only the search box.
 

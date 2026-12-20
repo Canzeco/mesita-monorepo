@@ -31,6 +31,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
 | [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
+| [Organizations](organizations.md), one holder for an owner's places and one team | Built, then removed | Owners who run several places; credit stays per place even then |
 
 ### For the company
 

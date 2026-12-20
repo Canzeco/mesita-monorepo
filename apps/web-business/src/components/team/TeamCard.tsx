@@ -3,11 +3,10 @@
 // Team (MESITA-3120; Settings' one box for it since
 // MESITA-3157, Pato: "who runs this place is in settings… with a more
 // friendly UI. One place can only have one owner, and multiple editors").
-// One owner and its editors: an organization's team, the same at every place
-// (MESITA-7443), or, for Mesita staff on Admin, one place's (team-api.ts),
-// read there and never changed (MESITA-7536). Everyone on the team sees it; the
-// owner (and Mesita staff) invite editors by Google email, remove them and
-// cancel invites on the organization; staff make a member the owner of a place. Staff
+// One owner and its editors and viewers: one place's team, the only kind
+// (MESITA-7554; an organization's from MESITA-7443 to 7536). Everyone on the
+// team sees it; the owner (and Mesita staff) invite by Google email, change a
+// role, remove people and cancel invites; staff make a member the owner. Staff
 // alone can revoke the owner (business-verification-decide), the door
 // Admin's owner list had. The server enforces every rule; this only draws.
 //
@@ -33,8 +32,8 @@
 // editor", "Mesita staff"), and your own row reads "<name> · You" beside its
 // role box.
 //
-// MESITA-7533 (Pato, 2026-12-20): inviting is one open line over the people,
-// and on the Organizations page the title sits outside the card.
+// MESITA-7533 (Pato, 2026-12-20): inviting is one open line over the people.
+// On the place's Team page it is a module (`table`, MESITA-7548's shape).
 
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
@@ -139,19 +138,17 @@ function Person({ m, role, children, table = false }: { m: TeamMember; role: Rea
 
 export function TeamCard({
   placeId,
-  organizationId,
-  organizationName,
+  table = false,
   revokeOwner = false,
-  canInvite = true,
-}: (({ placeId: string; organizationId?: undefined }) | ({ organizationId: string; placeId?: undefined })) & {
-  /** The Organizations page's card: its title sits outside, after this name. */
-  organizationName?: string;
+}: {
+  placeId: string;
+  /** The Team page's module; Admin keeps the settings card. */
+  table?: boolean;
   revokeOwner?: boolean;
-  /** An organization with no place yet has nowhere to invite anyone to. */
-  canInvite?: boolean;
 }) {
-  const api = useMemo(() => teamApi(placeId !== undefined ? { placeId } : { organizationId }), [placeId, organizationId]);
-  const { change, makeOwner } = api;
+  const api = useMemo(() => teamApi(placeId), [placeId]);
+  const change = api;
+  const { makeOwner } = api;
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -208,7 +205,6 @@ export function TeamCard({
    *  failed stay in the field with their reasons. */
   async function sendInvites() {
     const list = splitEmails(emails);
-    if (!change) return;
     const bad = list.filter((e) => !EMAIL.test(e));
     if (list.length === 0) return;
     if (bad.length > 0) {
@@ -259,8 +255,7 @@ export function TeamCard({
   const twoTap = (key: string, fn: () => Promise<{ ok: boolean; error?: string; code?: string | null }>) =>
     confirm === key ? void run(key, fn) : setConfirm(key);
 
-  // A place has no `change`: its team is its organization's (MESITA-7536).
-  const manage = change !== undefined && (team?.role === "owner" || team?.role === "superadmin");
+  const manage = team?.role === "owner" || team?.role === "superadmin";
   const staff = team?.role === "superadmin";
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
   const others = team?.members.filter((m) => m.role !== "owner") ?? [];
@@ -274,9 +269,7 @@ export function TeamCard({
   // invitations"): the emails, the role they get and Invite. It was a Members
   // row that opened on Add member.
   const typed = splitEmails(emails).length;
-  const invite = !manage ? null : !canInvite ? (
-    <p className="text-muted-foreground mx-1 text-sm">{t("organization.addPlaceFirst")}</p>
-  ) : (
+  const invite = !manage ? null : (
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -318,7 +311,6 @@ export function TeamCard({
     </form>
   );
 
-  const table = organizationName !== undefined;
   const rows = (
     <>
         {team === null && !error
@@ -372,7 +364,7 @@ export function TeamCard({
               key={m.id}
               m={m}
               role={
-                manage && change ? (
+                manage ? (
                   <select
                     aria-label={t("general.label.sRole", { name })}
                     value={m.role}
@@ -391,12 +383,12 @@ export function TeamCard({
                 )
               }
             >
-              {staff && makeOwner ? (
+              {staff ? (
                 <button type="button" disabled={busy !== null || !m.live} onClick={() => setHeir(m)} className={QUIET}>
                   {t("general.label.makeOwner")}
                 </button>
               ) : null}
-              {manage && change ? (
+              {manage ? (
                 <button
                   type="button"
                   aria-label={t("general.label.remove", { name })}
@@ -424,7 +416,7 @@ export function TeamCard({
             <div className={table ? COL_ACTS : ACTIONS}>
               {table ? null : <TagBox strong>{ROLE_LABEL[i.role]}</TagBox>}
               {table ? null : <StatusBox label={t("general.label.invited")} color="amber" />}
-              {manage && change ? (
+              {manage ? (
                 <>
                   <button
                     type="button"
@@ -474,25 +466,25 @@ export function TeamCard({
   return (
     <>
     {table ? (
-      // The organization's page (MESITA-7548): a module. Invite, its one
-      // button, opens the line inside it.
+      // The place's Team page: a module (MESITA-7548's shape). Invite, its
+      // one button, opens the line inside it.
       <Module
         title={t("general.label.team")}
         count={team ? team.members.length + team.invites.length : null}
         right={
-          !manage || !canInvite ? null : inviting ? (
+          !manage ? null : inviting ? (
             <button type="button" onClick={() => setInviting(false)} className={ROW_PILL}>
               {t("common.label.cancel")}
             </button>
           ) : (
             <button type="button" onClick={() => setInviting(true)} className={ROW_PILL_MAIN}>
               <PlusIcon size={14} weight="bold" aria-hidden />
-              {t("organization.label.invite")}
+              {t("owner.label.invite")}
             </button>
           )
         }
-        open={invite && (inviting || !canInvite) ? <div className="px-4 py-4 sm:px-6">{invite}</div> : null}
-        heads={[t("organization.label.person"), "", t("organization.label.role")]}
+        open={invite && inviting ? <div className="px-4 py-4 sm:px-6">{invite}</div> : null}
+        heads={[t("owner.label.person"), "", t("owner.label.role")]}
       >
         <ul className="divide-hairline divide-y">{rows}</ul>
       </Module>
@@ -506,14 +498,14 @@ export function TeamCard({
     </SettingsCard>
     )}
       <ConfirmDialog
-        open={makeOwner !== undefined && heir !== null}
+        open={heir !== null}
         danger
         title={t("general.makeOwnerTitle", { name: heir?.name ?? heir?.email ?? t("general.label.unnamed") })}
         body={t("general.makeOwnerBody")}
         confirmLabel={t("general.label.makeOwner")}
         busy={busy !== null}
         onConfirm={() => {
-          if (heir && makeOwner) void run(`own:${heir.id}`, () => makeOwner(heir.id)).then(() => setHeir(null));
+          if (heir) void run(`own:${heir.id}`, () => makeOwner(heir.id)).then(() => setHeir(null));
         }}
         onCancel={() => setHeir(null)}
       />

@@ -2,7 +2,7 @@
 
 Mesita Business is where a restaurant's own people run their place on Mesita. It has two faces that do the same things: the web console `apps/web-business` at business.mesita.ai, and the phone app Mesita Business in `apps/mobile`, [a mirror of the website, deprecated](../mobile-app/business-app-later.md): places use the website. Both are optional for a place; guests never see them. Everyone who uses them signs in with Google and is either the place's **owner**, one of its **editors**, or **Mesita staff**, who can open any place. Every page reads and writes through a `business-*` Edge Function, and each of those asks the server who you are at that place before it answers; hiding a menu row is never the lock.
 
-**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Commerce** and walk its steps: accept the terms, connect Stripe, request a balance limit of US$1,000 or US$10,000, and wait for Mesita to approve it. Once the limit is live the place is onboarded: Commerce › Payments opens, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **Profile › Settings** holds reservations and visibility, and the **Organization** page holds the business's name, its one team and its places.
+**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Commerce** and walk its steps: accept the terms, connect Stripe, request a balance limit of US$1,000 or US$10,000, and wait for Mesita to approve it. Once the limit is live the place is onboarded: Commerce › Payments opens, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **Profile › Settings** holds reservations and visibility, and **Places** holds the places they own, with Transfer and Remove. Each place has its own team: its owner invites editors and viewers to that place only ([Managers](../managers/README.md)).
 
 **Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held a live balance limit. *Activity* is the one page of read-only record sub-pages (Monitor in the code).
 
@@ -11,13 +11,11 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | Address | Page | Who | What it is |
 |---|---|---|---|
 | `/` | Sign-in | everyone | Sign in with Google, no landing (MESITA-6857) |
-| `/places` | Places | signed in | Redirects to the organization's page: yours, or the one you run places in |
+| `/places` | Places | signed in | The places you run: Offered to you, Requests, your places (In use, Switch, Transfer, Remove, Leave), Add a place and its search, what waits ([Places](finding-and-adding-a-place.md#places)) |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
-| `/account` | Account | signed in | Your Google email, Sign out, Settings with Language, your organizations with Leave, Open Mesita |
-| `/organizations` | Organizations | signed in | Opens your own organization's page |
-| `/organizations/<id>` | Places | its team, staff | The organization and its places, one page, three table modules: Places (In use, Switch, Transfer, Remove; Add a place and its search; what waits), Team (Invite, people) and Organization (Edit: logo and name; the organizations you are in) ([Organizations](../managers/organizations.md)) |
+| `/account` | Account | signed in | Your Google email, Sign out, Settings with Language, Open Mesita |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
 | `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
 | `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |
@@ -31,6 +29,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/money` | Activity › Card payments | owner, staff | Stripe card charges (no pill; links reach it) |
 | `/places/<id>/profile` | Profile | team | The place editor, Reservations and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
+| `/places/<id>/team` | Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
