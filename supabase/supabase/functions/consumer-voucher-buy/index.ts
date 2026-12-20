@@ -33,11 +33,10 @@
 // current `lines`, before any row or charge.
 // A basket with a Big (voucher_5000) asks the bank for 3-D Secure.
 //
-// MESITA-6212, WELCOME IS GONE FOR THE MVP: a basket naming voucher_welcome
-// (alone or with others) answers 409 not_available, "This place does not
-// sell that voucher", before any row or charge.
+// A basket naming a deleted voucher (voucher-basket.ts RETIRED_VOUCHERS)
+// answers 409 voucher_retired, before any row or charge.
 //
-// Body: { place_id: uuid, voucher: voucher_200|voucher_1000|voucher_welcome|…,
+// Body: { place_id: uuid, voucher: voucher_200|voucher_5000,
 //         expected_cents: { price_cents, credit_cents } (with voucher),
 //         items?: [{ voucher, qty, expected_cents: { price_cents, credit_cents } }] (in place of voucher),
 //         request_id: uuid (one per basket and card; every retry after an

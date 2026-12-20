@@ -3,7 +3,7 @@
 //   deno task pipeline-audit                     audit origin/main; a markdown report on stdout
 //   deno task pipeline-audit --ef-deploy <sha>   did every function <sha> changed redeploy after it?
 //   deno task pipeline-audit --public            the CI run: the repo is public, so the offer-numbers
-//                                                and welcome-gift details leave the report and go to
+//                                                details leave the report and go to
 //                                                one Low Linear issue (LINEAR_API_KEY), never the log
 //
 // Every PR already runs the static gates: scripts/sync-rules.test.ts pins the one gating pattern,
@@ -22,9 +22,6 @@
 //                     each type's switch equal to the category gate's answer (MESITA-2974)
 //   offer numbers     cloud cashback_defaults (the package) vs the landing's OFFER_NUMBERS
 //                     (MESITA-5134): an Admin save the landing did not follow
-//   welcome gift      a number to watch, never a finding (MESITA-5139): how many Welcome
-//                     purchases had their credit sent onward as a gift within 7 days, and
-//                     to how many distinct receivers
 //   search path       every SECURITY DEFINER function of ours pins search_path with pg_catalog
 //                     first and pg_temp last (MESITA-6202)
 //   vercel deploys    each Vercel project's newest main commit its ignore step builds has a READY
@@ -112,7 +109,7 @@ export type Io = {
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
-type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
+type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "search-path" | "vercel-deploys";
 /** skipped: why a check did not run by decision (never an outage); it neither passes nor fails the sweep. */
 type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
 
@@ -567,26 +564,24 @@ async function checkMembership(io: Io): Promise<Omit<CheckResult, "check">> {
 
 /** The read the offer-numbers check runs against the cloud. */
 const OFFERS_SQL =
-  "select returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
+  "select returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, (voucher_base_cents->>'mxn')::numeric / 100 as base_mxn, small_price_mult, medium_price_mult, big_price_mult from public.cashback_defaults where id";
 
 /** The landing constant's key for each cashback_defaults column the landing
  *  prints. returning_bps (Cashback) is not printed: Cashback is off in the
  *  MVP (MESITA-5145), so the live row's rate is no promise. */
 const OFFER_COLUMNS: Record<string, keyof typeof OFFER_NUMBERS> = {
-  welcome_bonus_bps: "welcomeBonusBps",
   small_bonus_bps: "smallBonusBps",
   medium_bonus_bps: "mediumBonusBps",
   big_bonus_bps: "bigBonusBps",
-  // The voucher prices the landing prints (MESITA-6129): the peso base and the four multipliers.
+  // The voucher prices the landing prints (MESITA-6129): the peso base and the three multipliers.
   base_mxn: "baseMxn",
-  welcome_price_mult: "welcomeMult",
   small_price_mult: "smallMult",
   medium_price_mult: "mediumMult",
   big_price_mult: "bigMult",
 };
 
 // One package for every place lives in the cashback_defaults row, which Admin › Offers saves
-// for every place at once; the landing prints the same four voucher bonuses and prices from OFFER_NUMBERS
+// for every place at once; the landing prints the same voucher bonuses and prices from OFFER_NUMBERS
 // (apps/web-landing/src/lib/offer-numbers.ts), and its own test pins them to the seed only.
 // A save the landing did not follow is a promise the product no longer keeps.
 async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER_NUMBERS): Promise<Omit<CheckResult, "check">> {
@@ -606,78 +601,6 @@ async function checkOfferNumbers(io: Io, landing: Record<string, number> = OFFER
   return {
     findings: [{ code: "PA-OFFER-DRIFT:landing", detail: `the live package and the landing disagree (${off.join("; ")}): update apps/web-landing/src/lib/offer-numbers.ts and the seed, or undo the Admin save from cashback_defaults_history` }],
     notes: [],
-  };
-}
-
-// ── Welcome credit gifted onward (MESITA-5139) ──────────────────────────────
-
-/** A Welcome purchase older than this is no longer read. */
-const WELCOME_GIFT_LOOKBACK_DAYS = 30;
-/** A gift sent within this many days of the purchase counts as "onward". */
-const WELCOME_GIFT_WINDOW_DAYS = 7;
-
-/** The read the welcome-gift check runs against the cloud: every gift a
- *  live, paid Welcome buyer's own (sender_id, place_id, livemode) sent, any
- *  time — the window and the status are judged in TS so the test suite can
- *  drive every case from plain rows, the way parseMembership does. */
-const WELCOME_GIFT_SQL = `select wp.id as purchase_id, wp.paid_at, wg.created_at as gift_at, wg.status, wg.recipient_id
-  from public.wallet_purchases wp
-  join public.wallet_gifts wg
-    on wg.sender_id = wp.consumer_id
-   and wg.place_id = wp.place_id
-   and wg.livemode = wp.livemode
- where wp.voucher = 'voucher_welcome'
-   and wp.status = 'paid'
-   and wp.livemode
-   and wp.paid_at >= now() - interval '${WELCOME_GIFT_LOOKBACK_DAYS} days'`;
-
-export type WelcomeGiftRow = { purchase_id: string; paid_at: string; gift_at: string; status: string; recipient_id: string | null };
-
-export function parseWelcomeGiftRows(data: unknown): WelcomeGiftRow[] {
-  if (!Array.isArray(data)) throw new Error("the welcome-gift query did not return a JSON list");
-  return data.map((r) => {
-    if (typeof r?.purchase_id !== "string" || typeof r?.paid_at !== "string" || typeof r?.gift_at !== "string" || typeof r?.status !== "string") {
-      throw new Error(`unreadable welcome-gift row: ${JSON.stringify(r).slice(0, 120)}`);
-    }
-    return { purchase_id: r.purchase_id, paid_at: r.paid_at, gift_at: r.gift_at, status: r.status, recipient_id: typeof r.recipient_id === "string" ? r.recipient_id : null };
-  });
-}
-
-type WelcomeGiftStats = { purchases: number; receivers: number };
-
-/**
- * Of every gift a Welcome buyer's own sender_id/place_id sent (any time),
- * how many distinct purchases had at least one sent onward — open or
- * claimed, within WELCOME_GIFT_WINDOW_DAYS of paid_at — and to how many
- * distinct receivers. A receiver only exists once a gift is claimed, so an
- * open gift counts the purchase but not a receiver; taken_back and a gift
- * outside the window count neither. This is a number to watch (MESITA-5139:
- * "watch the numbers first; build no block until the numbers say so"),
- * never a finding.
- */
-export function welcomeGiftStats(rows: WelcomeGiftRow[]): WelcomeGiftStats {
-  const windowMs = WELCOME_GIFT_WINDOW_DAYS * DAY_MS;
-  const purchases = new Set<string>();
-  const receivers = new Set<string>();
-  for (const r of rows) {
-    if (r.status !== "open" && r.status !== "claimed") continue;
-    const delta = Date.parse(r.gift_at) - Date.parse(r.paid_at);
-    if (delta < 0 || delta > windowMs) continue;
-    purchases.add(r.purchase_id);
-    if (r.recipient_id) receivers.add(r.recipient_id);
-  }
-  return { purchases: purchases.size, receivers: receivers.size };
-}
-
-async function checkWelcomeGift(io: Io): Promise<Omit<CheckResult, "check">> {
-  const got = await io.sql(WELCOME_GIFT_SQL);
-  if (!got.ok) {
-    throw new Blind({ endpoint: `supabase db query --linked "${WELCOME_GIFT_SQL.replace(/\s+/g, " ").trim()}"`, status: got.status, permission: NEEDS.membership, message: got.message });
-  }
-  const { purchases, receivers } = welcomeGiftStats(parseWelcomeGiftRows(got.data));
-  return {
-    findings: [],
-    notes: [`${purchases} Welcome purchase(s) in the last ${WELCOME_GIFT_LOOKBACK_DAYS} days had their credit gifted onward within ${WELCOME_GIFT_WINDOW_DAYS} days, to ${receivers} distinct receiver(s): watch this, no block yet (MESITA-5139)`],
   };
 }
 
@@ -849,7 +772,6 @@ const CHECKS: [CheckId, (io: Io) => Promise<Omit<CheckResult, "check">>][] = [
   ["bot-prs", checkBots],
   ["catalog-membership", checkMembership],
   ["offer-numbers", (io) => checkOfferNumbers(io)],
-  ["welcome-gift", checkWelcomeGift],
   ["search-path", checkSearchPath],
   ["vercel-deploys", checkVercel],
 ];
@@ -931,10 +853,9 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
 
 // ── The public view ─────────────────────────────────────────────────────────
 
-/** The checks whose details are live business numbers (the package's values, Welcome gift
- *  counts). The repo is public, and so are its job summaries and logs: there the sweep
+/** The checks whose details are live business numbers (the package's values). The repo is public, and so are its job summaries and logs: there the sweep
  *  prints only their codes and verdicts, and the details go to Linear. */
-const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers", "welcome-gift"]);
+const PRIVATE_CHECKS: ReadonlySet<CheckId> = new Set<CheckId>(["offer-numbers"]);
 const WITHHELD = "withheld from the public log (live business numbers)";
 
 /** A row a private check owns, or an accepted-file row about one (PA-ACCEPTED-*:PA-OFFER-DRIFT:…). */

@@ -131,15 +131,13 @@ type VoucherEntry = {
 
 /** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
  *  package fits all"; "Small: 100 · Medium: 1,000 · Big: 10,000", "10% 15%
- *  50%"): cashback 5 %, Welcome +50 % (the guest's first Small at a place),
- *  Small +10 %, Big +20 % (Pato, 2026-12-11, MESITA-6667: two vouchers sell;
+ *  50%"): cashback 5 %, Small +10 %, Big +20 % (Pato, 2026-12-11, MESITA-6667: two vouchers sell;
  *  Medium +20 % is off sale and keeps its number). The live numbers are the
  *  cashback_defaults row, edited in Admin › Offers for every place at once
  *  (range and ladder CHECKs in SQL); these are its seed and the fallback when
- *  the row is missing. pgTAP pins the seed to the same five. */
+ *  the row is missing. pgTAP pins the seed to the same four. */
 export const OFFER_PACKAGE = {
   returning_bps: 500,
-  welcome_bonus_bps: 5000,
   small_bonus_bps: 1000,
   medium_bonus_bps: 2000,
   big_bonus_bps: 2000,
@@ -154,8 +152,6 @@ export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
   voucher_200: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_5000: { price_cents: 2_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
-  // Welcome: the guest's first Small at each place, once per guest per place.
-  voucher_welcome: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
 };
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
@@ -163,9 +159,8 @@ export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
  *  keep their names (a renamed key resets live config): voucher_200 sells
  *  MX$200 and voucher_5000 MX$2,000. Every surface reads this, never the
  *  number in a key's name. */
-export type VoucherSize = "welcome" | "small" | "medium" | "big";
+export type VoucherSize = "small" | "medium" | "big";
 export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multiplier: number }> = {
-  voucher_welcome: { size: "welcome", multiplier: 1 },
   voucher_200: { size: "small", multiplier: 1 },
   voucher_1000: { size: "medium", multiplier: 5 },
   voucher_5000: { size: "big", multiplier: 10 },
@@ -178,15 +173,15 @@ export type VoucherPriceTable = Record<string, Record<MoneyVoucherKey, number>>;
  *  currency (places.currency, MESITA-3913); a currency missing here sells
  *  none. The bonus and the wait are the package's, the same everywhere.
  *  Filled from VOUCHER_CURRENCY_LIST below: the base times VOUCHER_SIZES'
- *  multiplier (MESITA-6667: Welcome and Small ×1, Medium ×5, Big ×10).
+ *  multiplier (MESITA-6667: Small ×1, Medium ×5, Big ×10).
  *  MESITA-5551: THE LIVE PRICES ARE CONFIGURATION, the package row
- *  (cashback_defaults.voucher_base_cents and the four *_price_mult); this
+ *  (cashback_defaults.voucher_base_cents and the three *_price_mult); this
  *  table is its seed and the fallback when the row or a number is missing.
  *  Which currencies sell stays here, in code. */
 export const VOUCHER_PRICE_CENTS: VoucherPriceTable = {};
 
 /** The currencies that sell vouchers (MESITA-3919). `small` is the base,
- *  Small's and Welcome's price in whole units: MX$200, US$10, CA$10 (MESITA-6667,
+ *  Small's price in whole units: MX$200, US$10, CA$10 (MESITA-6667,
  *  MX$20 ≈ US$1); Medium is 5× it and Big 10×. */
 // THREE SINCE MESITA-3943 (Pato, 2026-11-14: "just leave mex and usa and
 // canada"): the launch countries. Europe, the UK and Japan wait (tax work:
@@ -236,7 +231,6 @@ const isWholePositive = (v: unknown): v is number => typeof v === "number" && Nu
 
 /** Each voucher's multiplier column on the package row (MESITA-5551). */
 export const VOUCHER_PRICE_MULT_FIELDS = {
-  voucher_welcome: "welcome_price_mult",
   voucher_200: "small_price_mult",
   voucher_1000: "medium_price_mult",
   voucher_5000: "big_price_mult",
@@ -247,7 +241,6 @@ type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[MoneyVoucherKey]
 export type VoucherPriceRow = {
   /** The base (Small's price) per currency, lower case, in centavos. */
   voucher_base_cents?: unknown;
-  welcome_price_mult?: unknown;
   small_price_mult?: unknown;
   medium_price_mult?: unknown;
   big_price_mult?: unknown;
@@ -259,15 +252,15 @@ export type VoucherPriceRow = {
 };
 
 /** The price configuration as numbers (MESITA-5586): the base per selling
- *  currency (lower case, centavos) and the four multipliers, in the row's own
+ *  currency (lower case, centavos) and the three multipliers, in the row's own
  *  column names. */
 export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<VoucherPriceMultField, number>;
 
 const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
-const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
+const SIZE_NAME: Record<VoucherSize, string> = { small: "Small", medium: "Medium", big: "Big" };
 
 /** The stored price configuration (MESITA-5586): for every currency that
- *  sells (never one the row adds) the stored base, and the four stored
+ *  sells (never one the row adds) the stored base, and the three stored
  *  multipliers. A missing row, or a missing or out-of-range number, reads the
  *  code's own (VOUCHER_CURRENCY_LIST, VOUCHER_SIZES), one number at a time.
  *  Pure. */
@@ -302,11 +295,10 @@ export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): Vouc
   const out: VoucherPriceTable = {};
   for (const r of VOUCHER_CURRENCY_LIST) {
     const cur = r.code.toLowerCase();
-    // MESITA-6354: the typed prices of Admin › Pricing win; Welcome (off sale)
-    // reads Small's.
+    // MESITA-6354: the typed prices of Admin › Pricing win.
     const t = typed[cur];
     if (t) {
-      out[cur] = { voucher_welcome: t.voucher_200, voucher_200: t.voucher_200, voucher_1000: t.voucher_1000, voucher_5000: t.voucher_5000 };
+      out[cur] = { voucher_200: t.voucher_200, voucher_1000: t.voucher_1000, voucher_5000: t.voucher_5000 };
       continue;
     }
     out[cur] = Object.fromEntries(VOUCHER_KEYS.map((k) => {
@@ -317,8 +309,7 @@ export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): Vouc
   return out;
 }
 
-/** The three vouchers Admin › Pricing prices (MESITA-6354); Welcome is off
- *  sale (MESITA-6212) and reads Small's. */
+/** The three vouchers Admin › Pricing prices (MESITA-6354). */
 export const PRICED_VOUCHERS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 export type PricedVoucher = (typeof PRICED_VOUCHERS)[number];
 export type TypedVoucherPrices = Record<string, Record<PricedVoucher, number>>;
@@ -391,11 +382,9 @@ export function voucherBonusCents(key: MoneyVoucherKey, currency: string = MONEY
 
 /** The best bonus among the vouchers a place sells now, as a whole percent
  *  for the list card's "Prepay N%" pill (MESITA-3312); null when it sells
- *  none. Welcome is left out (MESITA-5134): it is once per guest, so the
- *  line says what every guest gets (Big's 50 % today). The client prints it,
- *  never computes it. */
+ *  none. The client prints it, never computes it. */
 export function vouchersUpToPct(sell: readonly MoneyVoucherKey[], bonus?: VoucherBonusBps | null): number | null {
   let best = 0;
-  for (const key of sell) if (key !== "voucher_welcome") best = Math.max(best, voucherBonusBps(key, bonus));
+  for (const key of sell) best = Math.max(best, voucherBonusBps(key, bonus));
   return best > 0 ? Math.floor(best / 100) : null;
 }

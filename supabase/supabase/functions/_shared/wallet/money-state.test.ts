@@ -5,7 +5,6 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { type MoneySettings, moneyState } from "./money-state.ts";
 
 const off: MoneySettings = {
-  voucher_welcome: false,
   voucher_200: false,
   voucher_1000: false,
   voucher_5000: false,
@@ -13,7 +12,6 @@ const off: MoneySettings = {
 const allOn: MoneySettings = {
   loyalty_cards: true,
   cash_payments: true,
-  voucher_welcome: true,
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
@@ -21,15 +19,15 @@ const allOn: MoneySettings = {
 const can = { charges_enabled: true };
 const cannot = { charges_enabled: false };
 
-Deno.test("a switch on with charges_enabled sells: Small and Big; Welcome and Medium are gone for the MVP (MESITA-6212, MESITA-6667)", () => {
+Deno.test("a switch on with charges_enabled sells: Small and Big; Medium is gone for the MVP (MESITA-6667)", () => {
   const s = moneyState(allOn, can, null);
   assertEquals(s.sell, ["voucher_200", "voucher_5000"]);
   assertEquals(s.unavailable, {});
   assertEquals(s.preview_voucher, "voucher_5000");
-  // Welcome and Medium are in neither list, whatever their stored switches read.
+  // Medium is in neither list, whatever its stored switch reads.
   for (const w of [true, false]) {
-    const x = moneyState({ ...off, voucher_welcome: w, voucher_1000: w }, can, null);
-    assertEquals([x.sell, "voucher_welcome" in x.unavailable, "voucher_1000" in x.unavailable, x.vouchers_on_sale, x.mesita_pay, x.preview_voucher], [[], false, false, false, false, null]);
+    const x = moneyState({ ...off, voucher_1000: w }, can, null);
+    assertEquals([x.sell, "voucher_1000" in x.unavailable, x.vouchers_on_sale, x.mesita_pay, x.preview_voucher], [[], false, false, false, null]);
   }
 });
 

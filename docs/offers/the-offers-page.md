@@ -6,7 +6,7 @@ What a guest sees of a place's offers, from the one server answer every surface 
 
 The server builds one answer per place and guest, `voucherOffer` in `_shared/wallet/vouchers.ts`, and two Edge Functions carry it: `consumer-vouchers-list` (the place's offer alone) and `consumer-place-get` (the place screen, as its `money`). A signed-out caller gets the offer without a balance. It carries:
 
-- `sell`: the vouchers this guest can buy here now; `unavailable`: every other voucher and its reason. Off-sale vouchers (Welcome, Medium) are in neither.
+- `sell`: the vouchers this guest can buy here now; `unavailable`: every other voucher and its reason. Medium, off sale, is in neither.
 - `catalog`: per voucher, `price_cents`, `bonus_cents`, `credit_cents` (their sum, so no client adds) and when each part turns spendable (`available_after_sec` 0, `bonus_after_sec` 3 hours).
 - `balance`: the guest's Available, Pending, held and spendable credit here, and `next_ready_at`.
 - `vouchers_on_sale` and `vouchers_paused`: the one Prepay flag and its reason.

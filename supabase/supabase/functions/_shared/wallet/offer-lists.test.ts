@@ -27,7 +27,6 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
     voucher_200: true,
     voucher_1000: true,
     voucher_5000: true,
-    voucher_welcome: true,
   };
   return {
     // MESITA-5744: the page's one batched room read (place_credit_room_batch);
@@ -58,14 +57,6 @@ function admin(opts: { paused: boolean; handle: string | null; followers: number
     },
   };
 }
-
-Deno.test("MESITA-6212: a list row never sells Welcome, even with its stored switch on", async () => {
-  Deno.env.set("PAYMENTS_STRIPE_MODE", "test");
-  const rows = await withVouchersUpTo(admin({ paused: false, handle: null, followers: 0, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
-  assertEquals(rows[0].offers.sell.includes("voucher_welcome"), false);
-  assertEquals(rows[0].preview_voucher, "voucher_5000");
-  assertEquals("voucher_welcome" in rows[0].offers.voucher_pct, false);
-});
 
 Deno.test("withVouchersUpTo sells nothing while buying is paused", async () => {
   Deno.env.set("PAYMENTS_STRIPE_MODE", "test");

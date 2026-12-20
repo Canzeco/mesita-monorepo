@@ -136,7 +136,7 @@ Deno.test("settleAll: a Stripe that never answers is cut by the budget; the read
 
 Deno.test("availableAtFor splits paid and bonus: paid at once, bonus 3 hours later; an unknown part throws (MESITA-5145)", () => {
   const now = Date.parse("2026-11-07T00:05:00Z");
-  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "voucher_welcome"]) {
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000"]) {
     assertEquals(availableAtFor(key, now, "paid"), "2026-11-07T00:05:00.000Z", key);
     assertEquals(availableAtFor(key, now, "bonus"), "2026-11-07T03:05:00.000Z", key);
   }

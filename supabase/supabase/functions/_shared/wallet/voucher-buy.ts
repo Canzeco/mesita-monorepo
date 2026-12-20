@@ -78,7 +78,7 @@ export async function buyVoucher(
   },
 ): Promise<Response> {
   const { placeId, requestId, express, cardPmId } = input;
-  // One row per unit, the lead first (Welcome leads when it is in it).
+  // One row per unit, the lead first (the smallest kind).
   const units = basketUnits(input.items);
   const voucher = units[0];
   const followers = units.slice(1);
@@ -97,7 +97,7 @@ export async function buyVoucher(
 
   // The same saved-card tap again (the screen asks once Stripe.js finished
   // a bank check, or after a lost answer): the gates ran when its row was
-  // opened, and they would now count that very row (Welcome used, one per
+  // opened, and they would now count that very row (one per
   // visit), so it only reads where its PaymentIntent stands.
   {
     const replay = await readRequestRow(admin, userId, requestId);

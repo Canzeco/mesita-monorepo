@@ -118,8 +118,7 @@
       "place_cap": "This place can't take more credit for now. Try again later.",
       "price_changed": "Prices here changed. Check the new amounts.",
       "stripe_unreachable": "We couldn't reach the bank. Try again.",
-      "voucher_retired": "This voucher isn't sold any more.",
-      "welcome_used": "You already had your Welcome voucher here."
+      "voucher_retired": "This voucher isn't sold any more."
     },
     "buy": {
       "stillConfirming": "Your payment is still being confirmed. Nothing was added yet. Tap Pay to check again: you won't be charged twice.",
@@ -1921,8 +1920,7 @@
     "gone": "This place is gone",
     "offers": {
       "fewer": "One less",
-      "more": "One more",
-      "onePerGuest": "Only one per guest"
+      "more": "One more"
     },
     "creditsLabel": "{{amount}}. Opens Credits.",
     "menu": {
@@ -1997,9 +1995,7 @@
       "openFull": "Open full",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
-      "welcomeBonus": "Welcome Bonus",
       "mediumBonus": "Medium Bonus",
-      "welcome": "Welcome",
       "medium": "Medium",
       "presentation": "Presentation",
       "destination": "Destination",

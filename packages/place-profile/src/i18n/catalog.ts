@@ -87,7 +87,7 @@ export type PlaceProfileCatalogKey =
   // THE SHARED WORD MODULES (MESITA-5923): the sentences lib/credits-help.ts
   // and lib/offers.ts write, read here by locale (placeProfileWord) so one
   // catalog serves the place screen, Settings › FAQs, the tickets and the
-  // phone. Lock words, buttons and product names (Pay, Get, Prepay, Welcome,
+  // phone. Lock words, buttons and product names (Pay, Get, Prepay,
   // Small, Medium, Big, Sold out, Processing) stay English.
   | "inPersonTitle"
   | "inPersonText"
@@ -134,7 +134,6 @@ export type PlaceProfileCatalogKey =
   | "faqVerifiedA"
   | "faqAddQ"
   | "faqAddA"
-  | "lockUsed"
   | "lockOff"
   | "lockPaused"
   | "lockGuestFull"
@@ -299,7 +298,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinute: "1 minute",
     waitSpanMinutes: "{n} minutes",
     prepayHowNote:
-      "Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
+      "You can buy Small and Big again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift.",
     priceChanged: "Prices here changed. Check the new amounts.",
     bankDeclined: "Your bank didn't approve the payment.",
     soldOutAll: "This place has sold all its credit for now.",
@@ -363,7 +362,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
       "Verified means you proved the handle is yours by sending us a one-time code from that account. Not verified means it's saved but not checked.",
     faqAddQ: "How do I add a place?",
     faqAddA: "Tap Add a place on Home or Search and find it. An AI builds its profile from the web. If adding costs something, you see the price before you pay.",
-    lockUsed: "You had yours here",
     lockOff: "Not available",
     lockPaused: "Paused for now",
     lockGuestFull: "Over what you can hold here",
@@ -522,7 +520,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitSpanMinute: "1 minuto",
     waitSpanMinutes: "{n} minutos",
     prepayHowNote:
-      "Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
+      "Small y Big los puedes volver a comprar mientras el lugar tenga crédito para vender. Para usar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo.",
     priceChanged: "Los precios aquí cambiaron. Revisa los nuevos montos.",
     bankDeclined: "Tu banco no aprobó el pago.",
     soldOutAll: "Este lugar vendió todo su crédito por ahora.",
@@ -586,7 +584,6 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
       "Verified significa que demostraste que la cuenta es tuya enviándonos un código de un solo uso desde ella. Not verified significa que está guardada pero sin comprobar.",
     faqAddQ: "¿Cómo agrego un lugar?",
     faqAddA: "Toca Add a place en Home o Search y búscalo. Una IA arma su perfil con lo que hay en la web. Si agregarlo cuesta algo, ves el precio antes de pagar.",
-    lockUsed: "Ya tuviste el tuyo aquí",
     lockOff: "No disponible",
     lockPaused: "En pausa por ahora",
     lockGuestFull: "Pasa de lo que puedes tener aquí",

@@ -122,7 +122,7 @@ Deno.test("vouchers switched off by Mesita: the vouchers read not on sale and a 
   assertEquals(offer.mesita_pay, false);
   assertEquals(offer.preview_voucher, null);
   assertEquals(offer.unavailable, { voucher_200: "off", voucher_5000: "off" });
-  for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
+  for (const k of ["voucher_200", "voucher_1000", "voucher_5000"] as const) {
     assertEquals(buyRefusal(offer, k, ACCOUNT)?.code, "not_available", k);
   }
   // Pay Bill is another switch: a bill still opens.

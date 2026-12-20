@@ -3,12 +3,10 @@
 import i18n from "@/lib/i18n/config";
 import { prepayOnSale, voucherPct } from "@/generated/shared/lib/offers";
 
-export type VisitLine = "welcome" | "welcome_vip" | "returning" | "returning_vip";
+export type VisitLine = "returning" | "returning_vip";
 
 export type PayOffers = {
   sell: string[];
-  welcome_pct?: number | null;
-  welcome_vip_pct?: number | null;
   returning_pct?: number | null;
   returning_vip_pct?: number | null;
   voucher_pct?: Record<string, number>;
@@ -58,8 +56,8 @@ export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string 
   return far && address ? `${far} · ${address}` : (far ?? address);
 }
 
-/** The vouchers a place may sell: Small, then Big (Welcome left for the MVP,
- *  MESITA-6212; Medium went off sale, MESITA-6667). */
+/** The vouchers a place may sell: Small, then Big (Medium went off sale,
+ *  MESITA-6667). */
 export const VOUCHERS = ["voucher_200", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
@@ -70,8 +68,7 @@ function bonusPct(offers: PayOffers | null | undefined, key: string): number {
 
 /** The bonus in each Prepay column for this guest (the web's
  *  prepayBonuses): each voucher's own where the place sells it to this
- *  guest; null where nothing is on sale (a dash). Welcome took Small's cell
- *  until MESITA-5178. */
+ *  guest; null where nothing is on sale (a dash). */
 export function prepayBonuses(p: Pick<PayPlace, "offers" | "vouchers_on_sale">): (number | null)[] {
   const o = p.offers;
   if (!o || !prepayOnSale({ sell: o.sell, vouchers_on_sale: p.vouchers_on_sale })) return VOUCHERS.map(() => null);

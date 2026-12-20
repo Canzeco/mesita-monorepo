@@ -35,7 +35,7 @@ import {
 import { cardDots, type MethodCard } from "./method";
 import type { GuestBill } from "./visit";
 
-const RETRY_KEYS = ["voucher_welcome", "voucher_200", "voucher_5000"] as const;
+const RETRY_KEYS = ["voucher_200", "voucher_5000"] as const;
 
 type Phase = "idle" | "processing" | "bought" | "dismissed" | "card";
 
@@ -120,7 +120,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
   const offer = lost
     ? lost.offer
     : money && card && prepayOnSale(money)
-      ? pickBillOffer({ remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude })
+      ? pickBillOffer({ remainderCents: left, sell: money.sell, catalog: money.catalog, exclude })
       : null;
   const showing = active && phase === "idle" && offer !== null;
 
@@ -247,7 +247,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
     const why = errorOfCode(code);
     if (why === "place_cap" && !retried) {
       // The next larger voucher, once, under the same rules (2×; Small then Big, MESITA-6667).
-      const input = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, welcomeUsed: false, exclude } : null;
+      const input = money ? { remainderCents: left, sell: money.sell, catalog: money.catalog, exclude } : null;
       const next = input ? retryBillOffer(input, offer.voucher) : null;
       setRetried(true);
       // As retryBillOffer: the refused voucher and every one no larger are out.

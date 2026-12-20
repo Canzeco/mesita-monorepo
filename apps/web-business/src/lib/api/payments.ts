@@ -37,9 +37,7 @@ export type PaymentKey =
 /** `admin_vouchers_off` and `admin_pay_off` are Mesita's switches above the
  *  owner's (MESITA-5557): read-only here, never a key this app sets; absent
  *  from an older server. */
-/** `voucher_welcome` is no switch (MESITA-6514; business-payment-set
- *  refuses it, On or Off); the server still answers it, always false. */
-export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: boolean; admin_vouchers_off?: boolean; admin_pay_off?: boolean };
+export type PaymentSettings = Record<PaymentKey, boolean> & { admin_vouchers_off?: boolean; admin_pay_off?: boolean };
 /** The Loyalty Cards Agreement (MESITA-3589), independent of Stripe. */
 /** `signed` only at the current terms version (MESITA-5134); `outdated`: an
  *  older version is live, so the place signs the new one. */

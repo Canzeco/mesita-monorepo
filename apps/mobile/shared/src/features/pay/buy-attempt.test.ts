@@ -49,7 +49,7 @@ test("a refusal frees the attempt only when the server says the purchase is clos
   for (const code of ["closed", "card_declined", "card_needs_auth"]) expect(buyAttemptClosed(code, false)).toBe(true);
   expect(buyAttemptClosed("card_failed", true)).toBe(true);
   // A 4xx on the replay of a purchase still under review keeps the id.
-  for (const code of ["card_not_found", "place_cap", "welcome_used", "price_changed", "in_progress", "stripe_unreachable", null]) {
+  for (const code of ["card_not_found", "place_cap", "price_changed", "in_progress", "stripe_unreachable", null]) {
     expect(buyAttemptClosed(code, false)).toBe(false);
   }
   expect(buyAttemptClosed("card_failed", false)).toBe(false);

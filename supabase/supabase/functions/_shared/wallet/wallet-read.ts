@@ -337,7 +337,7 @@ export async function readWallet(
   // THE OFFERS (MESITA-4262, Pato: "important to display offers inside
   // wallet too … a super important selling point"): each card's switching
   // offers, the list rows' rule (listRowMoney, the buying_paused kill
-  // switch), never an off-sale voucher (guestSell: Welcome, MESITA-6212). MESITA-4702: the Loyalty Card
+  // switch), never an off-sale voucher (guestSell). MESITA-4702: the Loyalty Card
   // carousel's green "Pay · N% Cashback" slide where Loyalty Cards is On;
   // MESITA-4766: only where credit is born.
   const credits = (id: string) => settingsFromRow(settingsById.get(id) ?? null).loyalty_cards === true;

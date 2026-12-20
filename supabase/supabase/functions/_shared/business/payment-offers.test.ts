@@ -59,8 +59,6 @@ Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", (
   assertEquals(anyOfferOn(OFF), false);
   // Medium is off sale (MESITA-6667): its stored switch is no offer.
   for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), key !== "voucher_1000", key);
-  // MESITA-6514: Welcome is no switch, and a settings object naming it On still holds nothing.
-  assertEquals(anyOfferOn({ ...OFF, voucher_welcome: true }), false);
   assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
 });
 

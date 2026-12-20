@@ -1,7 +1,7 @@
-// admin-voucher-sales-get' pure half (MESITA-5138): how many Welcome,
+// admin-voucher-sales-get' pure half (MESITA-5138): how many
 // Small, Medium and Big vouchers sold, and for how much, per place and in
 // total, by week — the numbers the team reads to learn whether the fixed
-// voucher rates (Rules the package: Welcome +50%, Small +10%, Medium +15%,
+// voucher rates (Rules the package: Small +10%, Medium +15%,
 // Big +50%, MESITA-5134) are the right ones. Plus every voucher purchase a
 // Stripe dispute has ever touched, so a chargeback — Big first, MX$10,000 at
 // +50% bonus — is an alert Pato sees here, not a line in a log only
@@ -17,15 +17,14 @@
 
 import { type TicketStatusKey, voucherTicketStatus } from "../tickets/catalog.ts";
 
-/** The four sizes the Offers page sells (MESITA-5134); any other key is
+/** The three sizes the Offers page sells (MESITA-5134); any other key is
  *  never counted here. */
-export const VOUCHER_SIZE_OF: Record<string, "welcome" | "small" | "medium" | "big"> = {
-  voucher_welcome: "welcome",
+export const VOUCHER_SIZE_OF: Record<string, "small" | "medium" | "big"> = {
   voucher_200: "small",
   voucher_1000: "medium",
   voucher_5000: "big",
 };
-export const VOUCHER_SIZES = ["welcome", "small", "medium", "big"] as const;
+export const VOUCHER_SIZES = ["small", "medium", "big"] as const;
 export type VoucherSize = (typeof VOUCHER_SIZES)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,7 +47,6 @@ export type SizeTotal = { count: number; amount_cents: number; bonus_cents: numb
 
 function emptyTotals(): Record<VoucherSize, SizeTotal> {
   return {
-    welcome: { count: 0, amount_cents: 0, bonus_cents: 0 },
     small: { count: 0, amount_cents: 0, bonus_cents: 0 },
     medium: { count: 0, amount_cents: 0, bonus_cents: 0 },
     big: { count: 0, amount_cents: 0, bonus_cents: 0 },
@@ -149,7 +147,7 @@ export function voucherSalesByWeek(
     add(week.total[size], p);
     let place = week.places.find((r) => r.place_id === p.place_id);
     if (!place) {
-      place = { place_id: p.place_id, place_name: placeNameOf(p.place_id), currency, welcome: { count: 0, amount_cents: 0, bonus_cents: 0 }, small: { count: 0, amount_cents: 0, bonus_cents: 0 }, medium: { count: 0, amount_cents: 0, bonus_cents: 0 }, big: { count: 0, amount_cents: 0, bonus_cents: 0 } };
+      place = { place_id: p.place_id, place_name: placeNameOf(p.place_id), currency, small: { count: 0, amount_cents: 0, bonus_cents: 0 }, medium: { count: 0, amount_cents: 0, bonus_cents: 0 }, big: { count: 0, amount_cents: 0, bonus_cents: 0 } };
       week.places.push(place);
     }
     add(place[size], p);

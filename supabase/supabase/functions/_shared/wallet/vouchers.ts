@@ -25,7 +25,7 @@ import { type GuestCheckoutCopy, guestCheckoutCopy } from "./checkout-copy.ts";
 import { readCheckoutCopy } from "./checkout-copy-read.ts";
 import { readVoucherPlace, type VoucherPlace } from "./wallet.ts";
 import { type CreditRoom, hasNoLine, roomPause } from "./credit-room.ts";
-import { BASKET_MAX_QTY, BASKET_ONE_ONLY } from "./voucher-basket.ts";
+import { BASKET_MAX_QTY } from "./voucher-basket.ts";
 import { placesAwaitingSignature, readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
 import { moneyLabel } from "../core/money-label.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
@@ -161,7 +161,7 @@ export function offerStock(room: CreditRoom, lines: Record<MoneyVoucherKey, Vouc
   for (const k of SELLING_VOUCHERS) {
     const n = left[k];
     const own = guest && lines[k].credit_cents > 0 ? Math.floor((guest.limit_cents - guest.held_cents) / lines[k].credit_cents) : BASKET_MAX_QTY;
-    const cap = Math.min(BASKET_ONE_ONLY.has(k) ? 1 : BASKET_MAX_QTY, own);
+    const cap = Math.min(BASKET_MAX_QTY, own);
     out[k] = { state: n <= 0 ? "sold_out" : "plenty", max_qty: Math.max(Math.min(n, cap), 0) };
   }
   return out;
@@ -199,8 +199,8 @@ export function vouchersOnSale(
   return { vouchers_on_sale: true, vouchers_paused: null };
 }
 
-/** The vouchers a guest can be sold: Small and Big (Welcome and Medium are
- *  off sale for the MVP, MESITA-6212 and MESITA-6667: OFF_SALE_VOUCHERS). */
+/** The vouchers a guest can be sold: Small and Big (Medium is off sale
+ *  for the MVP, MESITA-6667: OFF_SALE_VOUCHERS). */
 const SELLING_VOUCHERS: readonly MoneyVoucherKey[] = MONEY_VOUCHER_KEYS.filter((k) => !OFF_SALE_VOUCHERS.has(k));
 
 /** The catalog in one currency (MESITA-3914); a currency without voucher
@@ -258,8 +258,6 @@ export function offerFrom(i: OfferInput): VoucherOfferCore {
     if (i.paused) unavailable[k] = "paused";
     else sell.push(k);
   }
-  // WELCOME IS GONE FOR THE MVP (MESITA-6212): moneyState never lists it,
-  // so it is in neither `sell` nor `unavailable`, and never the preview.
   const catalog = catalogLines(i.currency, i.voucherBonus);
   const onSale = vouchersOnSale(state, i.paused, i.room ?? null, catalog);
   // The guest's offer carries the voucher switches alone; the Mesita Payments switch
@@ -317,7 +315,7 @@ export async function readPlaceBalance(
 }
 
 /** The vouchers a place's list row sells, as a guest reads them: never an
- *  off-sale voucher (MESITA-6212: Welcome). moneyState already leaves them
+ *  off-sale voucher. moneyState already leaves them
  *  out; this keeps a row built from anything else honest too. Pure. */
 export function guestSell(sell: readonly MoneyVoucherKey[]): MoneyVoucherKey[] {
   return sell.filter((k) => !OFF_SALE_VOUCHERS.has(k));
@@ -404,7 +402,6 @@ export function voucherName(k: MoneyVoucherKey, currency: string = MONEY_CURRENC
     case "voucher_1000":
     case "voucher_5000":
       return `${moneyLabel(priceCents ?? catalogLines(currency)[k].price_cents, currency)} voucher`;
-    case "voucher_welcome": return "Welcome voucher";
   }
 }
 

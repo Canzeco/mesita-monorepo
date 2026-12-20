@@ -85,13 +85,6 @@ export const colors = {
   onCredits: "#172554",
   pay: "#00d66f",
   onPay: "#0a0a0a",
-  /** Sky blue with ink type (MESITA-5177), the Welcome voucher; the Pay
-   *  Bill tile was sky until MESITA-6548 made it black. */
-  sky: "#38bdf8",
-  onSky: "#0a0a0a",
-  /** Welcome's box on the Offers page only (MESITA-5291). */
-  turquoise: "#2dd4bf",
-  onTurquoise: "#0a0a0a",
   /** PAY BILL IS BLACK (Pato, 2026-12-09, MESITA-6548: "make pay black"):
    *  the tile and the Pay button on a place row, white words on it and a
    *  white circle behind the tile's QR. Sky blue (#38bdf8) before. */
@@ -476,12 +469,10 @@ export const bandColors: Palette = {
 export const tileHeight = 52;
 
 /** The generated VOUCHER_TONE's web classes as fills: a voucher's colour is
- *  read from there, never re-typed (Welcome sky, the rest green, MESITA-5177).
+ *  read from there, never re-typed (all green).
  *  An unknown class falls back to Prepay's green. */
 const TONE_FILL: Record<string, { bg: string; ink: string }> = {
   "bg-[#00D66F] text-neutral-950": { bg: colors.prepay, ink: colors.onPrepay },
-  "bg-[#38BDF8] text-neutral-950": { bg: colors.sky, ink: colors.onSky },
-  "bg-[#2DD4BF] text-neutral-950": { bg: colors.turquoise, ink: colors.onTurquoise },
 };
 export function toneFill(tone: string): { bg: string; ink: string } {
   return TONE_FILL[tone] ?? { bg: colors.prepay, ink: colors.onPrepay };

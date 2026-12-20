@@ -177,7 +177,7 @@ function ArtClock({ text }: { text: string }) {
 }
 
 /** PREPAY'S HOW IT WORKS, FOUR STEPS, ONE OFFER AT A TIME (Pato, 2026-11-30,
- *  MESITA-5254: "use a top selector menu to see how it works ... Welcome,
+ *  MESITA-5254: "use a top selector menu to see how it works ...
  *  Small, Medium, Big ... 1. Pay X 2. Get Y 3. Wait 3 hours 4. Get Z. It's
  *  four steps, not three, it's clearer"): a selector of this place's own
  *  offers on top, the middle one picked, and its numbers in the steps: pay,

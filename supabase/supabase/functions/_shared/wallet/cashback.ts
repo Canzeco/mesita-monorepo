@@ -3,15 +3,13 @@
 // docs/vouchers/catalog-and-prices.md.
 //
 // A paid bill earns credit at the place at ONE rate, the first bill here
-// like every later one. The rate and the four voucher bonuses live once, in
+// like every later one. The rate and the three voucher bonuses live once, in
 // the cashback_defaults row, which Admin › Pricing edits for every place at
 // once (admin-pricing-save); every reader here reads that row
 // for every place. The place's own columns (place_cashback_settings) are
 // parked, never read: per-place numbers come back by pointing these readers
 // at them again. The rate lives in `returning_bps` and a new bill's line is
-// "returning" (a renamed key resets live config); the retired `welcome_bps`
-// column is dropped, and the one wire shape that still carries it
-// (placeCashbackFor) writes a literal 0 so old readers parse. VIP is deleted (MESITA-5455): its two rate columns are
+// "returning" (a renamed key resets live config). VIP is deleted (MESITA-5455): its two rate columns are
 // neither read nor written here. Loyalty Cards (the Offers switch) is
 // the only off: a rate is never 0. Earned on the part not paid with credit
 // (never the tip), Pending 1 hour, only where Loyalty Cards is On, at most
@@ -31,7 +29,7 @@ import {
 /** The package's ceilings and ladder (MESITA-5134, the credits agreement
  *  v2's ceilings). TWIN of the CHECKs on public.cashback_defaults
  *  (20261128230000_offers_one_package.sql): each bonus 0..+50 %, cashback
- *  1..10 % and below Small's bonus, Welcome ≥ Small, Small ≤ Medium ≤ Big. */
+ *  1..10 % and below Small's bonus, Small ≤ Medium ≤ Big. */
 export const PACKAGE_BONUS_MAX_BPS = 5000;
 const PACKAGE_CASHBACK_MIN_BPS = 100;
 const PACKAGE_CASHBACK_MAX_BPS = 1000;
@@ -41,7 +39,7 @@ export const CASHBACK_CAP_CENTS = 100_000;
 
 /** The line a bill falls in. The VIP two are deleted (MESITA-5455; retired
  *  since MESITA-5072, no entry ever named them in production). */
-type CashbackLine = "welcome" | "returning";
+type CashbackLine = "returning";
 
 export type CashbackRates = {
   /** The one Cashback rate, every bill (MESITA-5124). */
@@ -52,13 +50,10 @@ export type CashbackRates = {
   small_bonus_bps: number;
   medium_bonus_bps: number;
   big_bonus_bps: number;
-  /** The Welcome voucher's bonus (the guest's first Small here), 50 %. */
-  welcome_bonus_bps: number;
 };
 
 /** MESITA-4762: each voucher bonus field and its voucher. */
 const VOUCHER_BONUS_FIELDS = {
-  welcome_bonus_bps: "voucher_welcome",
   small_bonus_bps: "voucher_200",
   medium_bonus_bps: "voucher_1000",
   big_bonus_bps: "voucher_5000",
@@ -78,31 +73,29 @@ export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusFiel
 }
 
 /** The columns every rates read selects. */
-export const CASHBACK_RATE_COLUMNS = "returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps, welcome_bonus_bps";
+export const CASHBACK_RATE_COLUMNS = "returning_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps";
 
 /** The last fallback: cashback_defaults' seed (the package, MESITA-5134),
  *  read when the row is missing. */
 export const CASHBACK_DEFAULTS: CashbackRates = {
   returning_bps: OFFER_PACKAGE.returning_bps,
-  welcome_bonus_bps: OFFER_PACKAGE.welcome_bonus_bps,
   small_bonus_bps: OFFER_PACKAGE.small_bonus_bps,
   medium_bonus_bps: OFFER_PACKAGE.medium_bonus_bps,
   big_bonus_bps: OFFER_PACKAGE.big_bonus_bps,
 };
 
-/** The five numbers Admin › Offers saves. */
-export const PACKAGE_FIELDS = ["returning_bps", "welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
+/** The four numbers Admin › Offers saves. */
+export const PACKAGE_FIELDS = ["returning_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const;
 export type PackageField = (typeof PACKAGE_FIELDS)[number];
 type PackageRates = Record<PackageField, number>;
 
 const pctText = (bps: number) => `${bps / 100}%`;
 
-/** The package's ceilings and ladder on five numbers, or the first rule
+/** The package's ceilings and ladder on four numbers, or the first rule
  *  broken in a sentence Admin shows as is. Pure; TWIN of the SQL CHECKs. */
 export function packageRuleBroken(p: PackageRates): string | null {
   const names: Record<PackageField, string> = {
     returning_bps: "Cashback",
-    welcome_bonus_bps: "Welcome's bonus",
     small_bonus_bps: "Small's bonus",
     medium_bonus_bps: "Medium's bonus",
     big_bonus_bps: "Big's bonus",
@@ -113,11 +106,10 @@ export function packageRuleBroken(p: PackageRates): string | null {
   if (p.returning_bps < PACKAGE_CASHBACK_MIN_BPS || p.returning_bps > PACKAGE_CASHBACK_MAX_BPS) {
     return `Cashback must be between ${pctText(PACKAGE_CASHBACK_MIN_BPS)} and ${pctText(PACKAGE_CASHBACK_MAX_BPS)}.`;
   }
-  for (const f of ["welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
+  for (const f of ["small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
     if (p[f] < 0 || p[f] > PACKAGE_BONUS_MAX_BPS) return `${names[f]} must be between 0% and ${pctText(PACKAGE_BONUS_MAX_BPS)}.`;
   }
   // MESITA-6354: cashback is gone, so Small's bonus no longer has to exceed it.
-  if (p.welcome_bonus_bps < p.small_bonus_bps) return `Welcome's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
   if (p.medium_bonus_bps < p.small_bonus_bps) return `Medium's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
   if (p.big_bonus_bps < p.medium_bonus_bps) return `Big's bonus must be at least Medium's (${pctText(p.medium_bonus_bps)}).`;
   return null;
@@ -130,16 +122,10 @@ export function cashbackLine(): CashbackLine {
   return "returning";
 }
 
-function rateFor(rates: CashbackRates, line: CashbackLine): number {
-  if (line === "returning") return rates.returning_bps;
-  // A retired line (Welcome) earns nothing new.
-  return 0;
-}
-
 /** What a bill earns: the rate on the part not paid with credit (no tip),
  *  rounded down, at most CASHBACK_CAP_CENTS a bill (MESITA-4831). Pure (mirrors pay_bill_pay). */
 export function cashbackCents(rates: CashbackRates, line: CashbackLine, earnCents: number): number {
-  const bps = rateFor(rates, line);
+  const bps = line === "returning" ? rates.returning_bps : 0;
   if (bps <= 0 || earnCents <= 0) return 0;
   return Math.min(Math.floor((earnCents * bps) / 10000), CASHBACK_CAP_CENTS);
 }
@@ -173,7 +159,7 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
 // shape (which several screens receive whole) does not change.
 
 /** The price columns of the package row. */
-export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult, voucher_prices_cents";
+export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, small_price_mult, medium_price_mult, big_price_mult, voucher_prices_cents";
 
 /** The package row's price columns. A failed read THROWS (a buy never falls
  *  back to a price the configuration replaced), except the one case where
@@ -214,13 +200,11 @@ export async function readCashbackRatesMany(admin: SupabaseClient, placeIds: str
 export async function placeCashbackFor(
   admin: SupabaseClient,
   args: { placeId: string; consumerId: string | null; livemode: boolean; loyaltyCards: boolean; who: string },
-): Promise<(CashbackRates & { welcome_bps: 0; line: CashbackLine | null }) | null> {
+): Promise<(CashbackRates & { line: CashbackLine | null }) | null> {
   try {
     const rates = await readCashbackRates(admin, args.placeId);
     if (!args.loyaltyCards) return null;
-    // welcome_bps: the place screens parse it (place-profile's PlaceMoney);
-    // the column is gone, so the wire says 0 as it always has.
-    return { ...rates, welcome_bps: 0, line: args.consumerId ? cashbackLine() : null };
+    return { ...rates, line: args.consumerId ? cashbackLine() : null };
   } catch (err) {
     console.error(`[${args.who}] cashback`, err instanceof Error ? err.message : String(err));
     return null;
@@ -228,20 +212,16 @@ export async function placeCashbackFor(
 }
 
 // ── THE PREVIEW ORDER (MESITA-5158) ───────────────────────────────────────
-// Pato, 2026-11-28: "first the welcome if available, then medium if
-// available, then small if available, then big available … add that
-// configuration to decide which item must be shown at the top". One order
-// for every place, on the package row (cashback_defaults.preview_order),
-// edited from Admin › Offers › Prepay preview. The server only CARRIES it in
-// every `offers` object; the client's `previewVoucherOf` applies it (after
-// Welcome takes Small's place). Read on its own, never with the rates, so a
+// One order for every place, on the package row
+// (cashback_defaults.preview_order). The server only CARRIES it in every
+// `offers` object; the client's `previewVoucherOf` applies it. Read on its own, never with the rates, so a
 // missing column or a failed read never fails a rates read or a buy.
 
-/** The four voucher keys in today's fixed order (PREVIEW_ORDER,
+/** The three voucher keys in today's fixed order (PREVIEW_ORDER,
  *  money-state.ts): the seed and every fallback. */
 // BIG FIRST SINCE MESITA-6667 (two vouchers sell, Small and Big; Big does
 // the job Medium did, so a card says its +20%).
-export const DEFAULT_PREVIEW_ORDER = ["voucher_welcome", "voucher_5000", "voucher_200", "voucher_1000"] as const;
+export const DEFAULT_PREVIEW_ORDER = ["voucher_5000", "voucher_200", "voucher_1000"] as const;
 export type PreviewOrderKey = (typeof DEFAULT_PREVIEW_ORDER)[number];
 
 /** The saved order, or DEFAULT_PREVIEW_ORDER when the read fails or the row
@@ -258,14 +238,18 @@ export async function readPreviewOrder(admin: SupabaseClient): Promise<PreviewOr
   }
 }
 
-/** A permutation of the four keys, else null (the DB's CHECK, twice). */
+/** A permutation of the three keys, else null. A stored `voucher_welcome`
+ *  (MESITA-7490: the row's CHECK asks for it until the schema drops it) is
+ *  skipped. */
 export function previewOrderFrom(v: unknown): PreviewOrderKey[] | null {
-  if (!Array.isArray(v) || v.length !== DEFAULT_PREVIEW_ORDER.length) return null;
+  if (!Array.isArray(v)) return null;
+  const order = v.filter((k) => k !== "voucher_welcome");
+  if (order.length !== DEFAULT_PREVIEW_ORDER.length) return null;
   const keys = new Set<string>(DEFAULT_PREVIEW_ORDER);
   const seen = new Set<string>();
-  for (const k of v) {
+  for (const k of order) {
     if (typeof k !== "string" || !keys.has(k) || seen.has(k)) return null;
     seen.add(k);
   }
-  return v as PreviewOrderKey[];
+  return order as PreviewOrderKey[];
 }

@@ -32,15 +32,11 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   needs_card_payments: { code: "needs_card_payments", error: "This voucher needs card payments, which are not on yet" },
   needs_instagram: { code: "needs_instagram", error: "This voucher needs the Instagram connection, which is not on yet" },
   paused: { code: "paused", error: "Voucher sales are paused for a moment" },
-  // The three Welcome reasons below are never given since MESITA-6212
-  // (Welcome is off sale); kept because VoucherReason still names them.
-  used: { code: "welcome_used", error: "You already had your Welcome voucher here" },
-  requirements_missing: { code: "requirements_missing", error: "Welcome needs a verified phone number, an Instagram handle and a profile photo" },
 };
 
 /** Why a voucher cannot be bought right now, or null when it can. */
 export function buyRefusal(offer: VoucherOfferCore, voucher: MoneyVoucherKey, account: AccountRow | null): BuyRefusal | null {
-  // MESITA-6212: Welcome is not sold anywhere, whatever the place's switch.
+  // An off-sale voucher is not sold anywhere, whatever the place's switch.
   if (OFF_SALE_VOUCHERS.has(voucher)) return { ok: false, status: 409, ...REFUSAL_FOR.off };
   if (voucherPriceCents(voucher, offer.currency) === null) {
     return { ok: false, status: 409, code: "currency_mismatch", error: "Vouchers aren't sold in this place's currency" };
@@ -144,8 +140,7 @@ export function overCreditLimit(
 
 /** The Credits Limit, then one `opening` row under the guest's request_id;
  *  the Checkout path and the saved-card path (MESITA-3552) both start here.
- *  `duplicate`: the request_id (or Welcome's once-per-guest index) already
- *  has a row; the caller resumes it. MESITA-5848: `twinId` when the guest
+ *  `duplicate`: the request_id already has a row; the caller resumes it. MESITA-5848: `twinId` when the guest
  *  already has an OPEN purchase of the same units at the place under another
  *  request_id (a reload or a restart forgot the id): wallet_open_purchase
  *  wrote nothing, and the caller resumes that purchase instead.
@@ -191,7 +186,7 @@ export async function openPurchaseRow(
   },
 ): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true; twinId?: string } | BuyRefusal> {
   const followers = args.followers ?? [];
-  // MESITA-6212: an off-sale voucher (Welcome) never opens a row, whoever calls.
+  // MESITA-6212: an off-sale voucher never opens a row, whoever calls.
   if ([args.voucher, ...followers].some((k) => OFF_SALE_VOUCHERS.has(k))) return { ok: false, status: 409, ...REFUSAL_FOR.off };
   const [outstanding, terms, rates, prices] = await Promise.all([
     readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
@@ -254,8 +249,5 @@ export async function openPurchaseRow(
       detail: { held_cents: res.held_cents, limit_cents: res.limit_cents, currency: args.currency },
     };
   }
-  // Welcome's once-per-guest index; unreachable since MESITA-6212 (no
-  // Welcome row is opened), kept so an old answer still reads honestly.
-  if (res.code === "welcome_used") return { ok: false, status: 409, ...REFUSAL_FOR.used };
   throw new Error(`wallet_open_purchase: ${res.code ?? "unknown"}`);
 }

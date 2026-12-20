@@ -10,8 +10,8 @@
 //   - the smallest voucher on sale whose price covers the remainder, but only
 //     when that price is at most 2x the remainder;
 //   - Small or Big, the two vouchers on sale (MESITA-6667: Big, MX$2,000
-//     +20%, does the job Medium did); never Welcome or Medium, both off sale
-//     for the MVP (MESITA-6212, MESITA-6667).
+//     +20%, does the job Medium did); never Medium, off sale for
+//     the MVP (MESITA-6667).
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
 // here is a discount on a sale the place already had (independent CEO
 // review, finding 1). If the buy door refuses the pick with place_cap, the
@@ -19,7 +19,7 @@
 // rules; otherwise it hides.
 
 /** A voucher key as the catalog names it (money-state's MoneyVoucherKey). */
-export type BillOfferKey = "voucher_welcome" | "voucher_200" | "voucher_1000" | "voucher_5000";
+export type BillOfferKey = "voucher_200" | "voucher_1000" | "voucher_5000";
 
 /** One catalog line as the place's money state carries it. */
 export type BillOfferLine = { price_cents: number; bonus_cents: number; bonus_after_sec?: number };
@@ -31,9 +31,6 @@ export type BillOfferInput = {
   catalog: Partial<Record<BillOfferKey, BillOfferLine>>;
   /** The vouchers this guest can buy here now. */
   sell: readonly string[];
-  /** This guest's Welcome at this place is used (or bought). Unread since
-   *  MESITA-6212 (Welcome is never offered); kept so callers compile. */
-  welcomeUsed?: boolean;
   /** Keys the box must not offer (a refused pick, on the retry). */
   exclude?: readonly string[];
 };
@@ -56,8 +53,8 @@ export const BILL_OFFER_MAX_MULTIPLE = 2;
 const BONUS_WAIT_SEC = 3 * 60 * 60;
 
 /** The vouchers the box may offer, in the order among equal prices: Small
- *  and Big, the two on sale (MESITA-6667). Welcome and Medium are not here:
- *  both are off sale for the MVP (MESITA-6212, MESITA-6667). The 2x cap is
+ *  and Big, the two on sale (MESITA-6667). Medium is not here:
+ *  it is off sale for the MVP (MESITA-6667). The 2x cap is
  *  what keeps a large voucher off a small bill. */
 const TIE_ORDER: readonly BillOfferKey[] = ["voucher_200", "voucher_5000"];
 

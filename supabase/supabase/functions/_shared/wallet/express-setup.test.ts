@@ -85,7 +85,6 @@ const SETTINGS = {
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
-  voucher_welcome: false,
   voucher_200: true,
   voucher_1000: false,
   voucher_5000: false,

@@ -12,22 +12,20 @@ import {
   retryBillOffer,
 } from "./bill-offer";
 
-// MX$ prices (MESITA-6667): Welcome and Small MX$200, Big MX$2,000; Medium
+// MX$ prices (MESITA-6667): Small MX$200, Big MX$2,000; Medium
 // (MX$1,000) keeps its line and is off sale.
 const catalog = {
-  voucher_welcome: { price_cents: 20_000, bonus_cents: 10_000 },
   voucher_200: { price_cents: 20_000, bonus_cents: 2_000 },
   voucher_1000: { price_cents: 100_000, bonus_cents: 20_000 },
   voucher_5000: { price_cents: 200_000, bonus_cents: 40_000 },
 };
-const all = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+const all = ["voucher_200", "voucher_1000", "voucher_5000"];
 
-const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCents, sell, catalog, welcomeUsed: false });
+const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCents, sell, catalog });
 
 test("the phone reads the shared pick: smallest that covers, at most twice what is left, Small or Big, never Medium", () => {
   expect(pick(150_000)?.voucher).toBe("voucher_5000");
-  expect(pick(15_000)?.voucher).toBe("voucher_200"); // never Welcome (MESITA-6212)
-  expect(pick(15_000, all.filter((k) => k !== "voucher_welcome"))?.voucher).toBe("voucher_200");
+  expect(pick(15_000)?.voucher).toBe("voucher_200");
   // MX$500 left: Small does not cover, Big is over twice; Medium is off sale (MESITA-6667).
   expect(pick(50_000)).toBeNull();
   expect(pick(2_000_000)).toBeNull();
@@ -35,8 +33,8 @@ test("the phone reads the shared pick: smallest that covers, at most twice what 
 });
 
 test("the retry after place_cap keeps the 2× rule and never offers Medium", () => {
-  expect(retryBillOffer({ remainderCents: 15_000, sell: all, catalog, welcomeUsed: false }, "voucher_200")).toBeNull();
-  expect(retryBillOffer({ remainderCents: 150_000, sell: all, catalog, welcomeUsed: false }, "voucher_5000")).toBeNull();
+  expect(retryBillOffer({ remainderCents: 15_000, sell: all, catalog }, "voucher_200")).toBeNull();
+  expect(retryBillOffer({ remainderCents: 150_000, sell: all, catalog }, "voucher_5000")).toBeNull();
 });
 
 test("what is left is the bill before tip minus the credit applied", () => {

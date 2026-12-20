@@ -12,7 +12,7 @@ name: pipeline audit
 # token that reads team canzeco's deployments): Pato declined it (MESITA-5820),
 # so that check prints SKIPPED and does not fail the sweep (MESITA-6821); the
 # weekly Doctor reads Vercel deploys instead. OPTIONAL LINEAR_API_KEY: where the
-# private details of the offer-numbers and welcome-gift checks go.
+# private details of the offer-numbers check go.
 on:
   # Monday, after supabase-deploy's daily cleanup (07:23 UTC), off the top of
   # the hour, when GitHub's scheduler is busiest and drops or delays runs.
@@ -74,7 +74,7 @@ jobs:
 
       # The report goes to the job summary as well as the log. The repo is
       # public, so --public keeps the live business numbers (the package's
-      # values, Welcome gift counts) out of both: the codes and verdicts stay,
+      # values) out of both: the codes and verdicts stay,
       # the details go to one Low Linear issue through LINEAR_API_KEY (unset,
       # the report says to run the sweep locally to read them).
       - name: Audit

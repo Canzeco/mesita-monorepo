@@ -62,7 +62,6 @@ A guest's balance, the place's outstanding, its limit, its live lines, its live 
 - **A gift link from a terminated account** went back to its sender when the account ended; a link that could not reads as gone.
 - **The nightly check** looks for negative balances account by account, so one account can never hide a hole in another.
 - **Dated figures stay whole.** What a place sold and how many guests bought are the place's history, across all its accounts; only what it owes now is the open account's.
-- **Welcome is once per guest per place,** not per account: a new Commerce account is not a new restaurant.
 
 An old account is readable by staff: its lines stay under History on Admin › Approvals. Every account of every place, open or ended, is one row of Admin › Objects › Commerces (`admin-commerces-list`), which only reads.
 

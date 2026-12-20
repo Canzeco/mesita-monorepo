@@ -6,7 +6,7 @@
 import type { MoneyVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
-export const VOUCHER_KEYS = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const;
+export const VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 export type VoucherKey = (typeof VOUCHER_KEYS)[number];
 
 /** One catalog line as the server prices it (MESITA-3303). The client shows
@@ -91,15 +91,13 @@ export type PlaceMoney = {
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).
- *  ONE RATE SINCE MESITA-5124: `returning_bps`, every bill; `welcome_bps` reads
- *  0 and `line` is "returning". Before: Welcome the guest's first paid bill
- *  here, Returning every later one (MESITA-4709).
+ *  ONE RATE SINCE MESITA-5124: `returning_bps`, every bill, and
+ *  `line` is "returning".
  *  `line` is the one this guest's next bill falls in (null signed out); the
  *  server decides it. */
 export type PlaceCashback = {
-  welcome_bps: number;
   returning_bps: number;
-  line: "welcome" | "returning" | null;
+  line: "returning" | null;
 };
 
 /** The Catalog's score for one place, the server's numbers (MESITA-2379):

@@ -25,7 +25,6 @@ const offersSchema = z
     sell: z.array(z.string()).catch([]),
     cashback_pct: percent,
     cashback_flat: z.boolean().optional().catch(undefined),
-    welcome_pct: percent,
     returning_pct: percent,
     voucher_pct: z.record(z.string(), z.number()).nullish().catch(null),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).

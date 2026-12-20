@@ -70,8 +70,6 @@ export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
   return typeof v === "string" && (OFFER_SWITCH_KEYS as readonly string[]).includes(v);
 }
 /** The voucher switches that sell; `prepayments` is On exactly while one is.
- *  MESITA-6514: Welcome's switch left the schema (MESITA-6212 took it off
- *  sale), so it is no key, no column read and no offer.
  *  MESITA-6667: Medium is off sale for the MVP, so its stored switch
  *  (voucher_1000, still a column) neither keeps Prepayments on nor counts
  *  as an offer. */
@@ -93,22 +91,15 @@ export const SETTINGS_COLUMNS = [...PAYMENT_KEYS, ...ADMIN_OFF_KEYS].join(", ");
 
 /** The admin pair is optional in the type (a hand-built settings object
  *  need not name it; absent reads not set); settingsFromRow always sets it.
- *  `voucher_welcome` is no column since MESITA-6514: settingsFromRow sets it
- *  false, so every answer that carries settings still names it Off for a
- *  shipped phone build, and moneyState (which lists it as an off-sale
- *  catalog key) reads it. */
-export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: boolean } & Partial<Record<AdminOffKey, boolean>>;
+ */
+export type PaymentSettings = Record<PaymentKey, boolean> & Partial<Record<AdminOffKey, boolean>>;
 
 /** No row = everything Off (MESITA-3599, Pato: "neither Mesita Pay nor
  *  Mesita Payments can be enabled without the Stripe Account"): Mesita Payments
  *  is On only when the row says `true`, which the set EF and SQL allow only
  *  once the place's Stripe account takes cards. */
 export function settingsFromRow(row: Partial<Record<PaymentKey | AdminOffKey, unknown>> | null): PaymentSettings {
-  // MESITA-6514: Welcome's switch is no column; it reads Off everywhere.
-  // MESITA-6517: a literal key, not `out.voucher_welcome = …`, so the
-  // dropped-column guard (which reads an assigned key as a patch column)
-  // can pin the dropped column.
-  const out = { voucher_welcome: false } as PaymentSettings;
+  const out = {} as PaymentSettings;
   for (const k of PAYMENT_KEYS) out[k] = row?.[k] === true;
   // Mesita's switches (MESITA-5557): set only by an explicit true.
   for (const k of ADMIN_OFF_KEYS) out[k] = row?.[k] === true;

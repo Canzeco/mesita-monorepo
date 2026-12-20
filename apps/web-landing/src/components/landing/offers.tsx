@@ -8,7 +8,7 @@ import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 // Big, MESITA-6667; Medium is off sale), read from
 // OFFER_NUMBERS (the twin of the
 // `cashback_defaults` row). No credit back on bills: cashback is off in the
-// MVP (MESITA-5145). No Welcome voucher in the MVP (MESITA-6212).
+// MVP (MESITA-5145).
 // Every reward is credit: there are no discounts. No Post
 // reward is named while Post is not built. Guest words: credit and bonus.
 const mx = (pesos: number) => `MX$${pesos.toLocaleString("en-US")}`;

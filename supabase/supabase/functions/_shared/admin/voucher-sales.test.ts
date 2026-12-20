@@ -17,11 +17,11 @@ function voucher(over: Partial<SoldVoucher>): SoldVoucher {
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 
-Deno.test("sales: grouped by week and place, Welcome/Small/Medium/Big each their own bucket", () => {
+Deno.test("sales: grouped by week and place, Small/Medium/Big each their own bucket", () => {
   const weeks = voucherSalesByWeek(
     [
       voucher({ id: "a", place_id: "p1", voucher: "voucher_200", amount_cents: 10000, bonus_cents: 1000 }),
-      voucher({ id: "b", place_id: "p1", voucher: "voucher_welcome", amount_cents: 10000, bonus_cents: 5000 }),
+      voucher({ id: "b", place_id: "p1", voucher: "voucher_1000", amount_cents: 50000, bonus_cents: 10000 }),
       voucher({ id: "c", place_id: "p2", voucher: "voucher_5000", amount_cents: 1000000, bonus_cents: 500000, paid_at: "2026-12-01T09:00:00Z" }),
     ],
     nameOf,
@@ -31,13 +31,12 @@ Deno.test("sales: grouped by week and place, Welcome/Small/Medium/Big each their
   const w = weeks[0];
   assertEquals(w.week_start, "2026-11-30");
   assertEquals(w.total.small, { count: 1, amount_cents: 10000, bonus_cents: 1000 });
-  assertEquals(w.total.welcome, { count: 1, amount_cents: 10000, bonus_cents: 5000 });
   assertEquals(w.total.big, { count: 1, amount_cents: 1000000, bonus_cents: 500000 });
-  assertEquals(w.total.medium, { count: 0, amount_cents: 0, bonus_cents: 0 });
+  assertEquals(w.total.medium, { count: 1, amount_cents: 50000, bonus_cents: 10000 });
   // El Jardin's one Big (MX$1,500,000 total) outranks La Terraza's two small ones.
   assertEquals(w.places.map((r) => r.place_name), ["El Jardin", "La Terraza"]);
   assertEquals(w.places[1].small.count, 1);
-  assertEquals(w.places[1].welcome.count, 1);
+  assertEquals(w.places[1].medium.count, 1);
 });
 
 Deno.test("sales: a purchase outside the window, unpaid, or a voucher this page doesn't sell is dropped", () => {

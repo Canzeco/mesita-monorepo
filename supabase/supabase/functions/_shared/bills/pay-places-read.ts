@@ -231,8 +231,7 @@ export async function listPayPlaces(
   // The offer slides (MESITA-4519): one batched read for the listed places,
   // the same rule as Home's rows. It logs its own failures and answers no
   // offers then, so Pay still lists.
-  // MESITA-6212: `offers.sell` never carries Welcome (off sale for the MVP;
-  // guestSell), so there is no guest read any more.
+  // `offers.sell` never carries an off-sale voucher (guestSell).
   const listedIds = listed.map((p) => p.place_id);
   const withOffers = await withVouchersUpTo(admin, listedIds.map((id) => ({ id })));
   const offers = new Map(withOffers.map((r) => [r.id, { ...r.offers, sell: guestSell(r.offers.sell) }]));

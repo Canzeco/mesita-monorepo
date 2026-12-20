@@ -11,8 +11,8 @@
 // Response: { ok: true, money: { test_mode, currency, charges_enabled, vouchers,
 //                               sell, unavailable, catalog, balance, paused },
 //            in_wallet?: boolean (MESITA-3582, signed in only),
-//            cashback: null | { welcome_bps, returning_bps,
-//                               line: welcome|returning|null } }
+//            cashback: null | { returning_bps,
+//                               line: returning|null } }
 //   MESITA-5583 (Genesis B4): money.place_credit = { available_cents,
 //   limit_cents }, the credit the place can still issue and its limit, from
 //   the same room the buy door counts (readCreditRoom); null when that read

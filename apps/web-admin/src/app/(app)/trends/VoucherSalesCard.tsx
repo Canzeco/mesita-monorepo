@@ -7,15 +7,14 @@ import type { SizeTotal, VoucherPurchaseRow, VoucherSalesWeek } from "../payment
 import { VOUCHER_SIZES, type VoucherSize } from "../payments/package-rules";
 
 // VOUCHER SALES BY WEEK (MESITA-5138): the count and money of Small, Medium
-// and Big voucher sales (no Welcome in the MVP, MESITA-6212: a Welcome column
-// shows only for a week that holds an old Welcome sale), per place and in total, by week —
+// and Big voucher sales, per place and in total, by week —
 // how the team learns whether the fixed package (Admin › Offers'
 // Admin › Pricing) is the right one. Server-grouped by
 // admin-voucher-sales-get; nothing here computes a total.
 // Under the weeks, the newest purchases; one opens as a ticket on Tickets ›
 // Vouchers (VoucherTicketPanel.tsx).
 
-export const SIZE_NAME: Record<VoucherSize, string> = { welcome: "Welcome", small: "Small", medium: "Medium", big: "Big" };
+export const SIZE_NAME: Record<VoucherSize, string> = { small: "Small", medium: "Medium", big: "Big" };
 
 function cell(t: SizeTotal, currency: string): string {
   if (t.count === 0) return "—";
@@ -23,7 +22,6 @@ function cell(t: SizeTotal, currency: string): string {
 }
 
 function WeekTable({ week }: { week: VoucherSalesWeek }) {
-  const sizes: readonly VoucherSize[] = week.total.welcome.count > 0 ? ["welcome", ...VOUCHER_SIZES] : VOUCHER_SIZES;
   return (
     <div className="mt-6" data-admin-voucher-week={week.week_start}>
       <p className="text-sm font-semibold">
@@ -34,7 +32,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
           <THead>
             <Tr>
               <Th sticky>Place</Th>
-              {sizes.map((s) => (
+              {VOUCHER_SIZES.map((s) => (
                 <Th key={s} numeric>
                   {SIZE_NAME[s]}
                 </Th>
@@ -46,7 +44,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
               <Td sticky className="font-semibold">
                 Total
               </Td>
-              {sizes.map((s) => (
+              {VOUCHER_SIZES.map((s) => (
                 <Td key={s} numeric className="font-semibold whitespace-nowrap">
                   {cell(week.total[s], week.currency)}
                 </Td>
@@ -55,7 +53,7 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
             {week.places.map((p) => (
               <Tr key={p.place_id} data-voucher-week-place={p.place_id}>
                 <Td sticky>{p.place_name}</Td>
-                {sizes.map((s) => (
+                {VOUCHER_SIZES.map((s) => (
                   <Td key={s} numeric className="whitespace-nowrap">
                     {cell(p[s], p.currency)}
                   </Td>

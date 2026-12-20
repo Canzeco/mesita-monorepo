@@ -5,14 +5,13 @@ import { billOfferRequestId, type BillOfferInput, pickBillOffer, retryBillOffer,
 import { catalogLines } from "../wallet/vouchers.ts";
 
 // The package in pesos (MESITA-6667): Small MX$200 and Big MX$2,000 sell;
-// Welcome (MX$200) and Medium (MX$1,000) are in the catalog and off sale.
+// Medium (MX$1,000) is in the catalog and off sale.
 const catalog = catalogLines("mxn");
-const SELL = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
+const SELL = ["voucher_200", "voucher_1000", "voucher_5000"];
 const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOfferInput => ({
   remainderCents,
   catalog,
   sell: SELL,
-  welcomeUsed: false,
   ...more,
 });
 
@@ -27,11 +26,8 @@ Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$400 in 3 hours",
   });
 });
 
-Deno.test("bill 100: Small, never Welcome (gone for the MVP, MESITA-6212)", () => {
+Deno.test("bill 100: Small", () => {
   assertEquals(pickBillOffer(at(100_00))?.voucher, "voucher_200");
-  assertEquals(pickBillOffer(at(100_00, { welcomeUsed: true }))?.voucher, "voucher_200");
-  // Even a sell list naming only Welcome gets no box.
-  assertEquals(pickBillOffer(at(100_00, { sell: ["voucher_welcome"] })), null);
 });
 
 Deno.test("never Medium (off sale, MESITA-6667), even when the sell list names it; a bill no voucher covers gets no box", () => {
@@ -62,14 +58,12 @@ Deno.test("nothing on sale: no box; only Big on sale offers Big inside 2x", () =
 
 Deno.test("the retry after place_cap keeps the 2x rule and offers only a larger voucher", () => {
   // Small refused on a 120 bill: Big is over 2x, so no box.
-  assertEquals(retryBillOffer(at(120_00, { welcomeUsed: true }), "voucher_200"), null);
-  // Welcome refused: Small is not larger, so it is skipped too; Big over 2x.
-  assertEquals(retryBillOffer(at(120_00), "voucher_welcome"), null);
+  assertEquals(retryBillOffer(at(120_00), "voucher_200"), null);
   // Big refused on a 1,200 bill: nothing is larger.
   assertEquals(retryBillOffer(at(1_200_00), "voucher_5000"), null);
   // A larger voucher within 2x: offered (a catalog where Big is 300).
   const close = { ...catalog, voucher_5000: { ...catalog.voucher_5000, price_cents: 300_00 } };
-  assertEquals(retryBillOffer(at(180_00, { catalog: close, welcomeUsed: true }), "voucher_200")?.voucher, "voucher_5000");
+  assertEquals(retryBillOffer(at(180_00, { catalog: close }), "voucher_200")?.voucher, "voucher_5000");
 });
 
 /** A reference UUIDv5 on WebCrypto's SHA-1, to check the pure one against. */

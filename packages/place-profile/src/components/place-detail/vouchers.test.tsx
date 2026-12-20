@@ -13,12 +13,12 @@ import { payGetAmounts, pesos, readyClock, VouchersPane } from "./vouchers";
 const OFFER: PlaceMoney = {
   charges_enabled: true,
   mesita_pay: true,
-  vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true },
+  vouchers: { voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: true,
   currency: "mxn",
   // The two packs on sale since MESITA-6667: Small MX$200 +10%, Big MX$2,000 +20%.
   sell: ["voucher_200", "voucher_5000"],
-  unavailable: { voucher_welcome: "used" },
+  unavailable: {},
   catalog: {
     voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 10800 },
     voucher_5000: { price_cents: 200000, bonus_cents: 40000, credit_cents: 240000, available_after_sec: 10800 },
@@ -32,7 +32,7 @@ const STALE_SELL: PlaceMoney = {
   test_mode: false,
   // A stale server's retired key, outside the client's key type.
   sell: ["voucher_200", "voucher_5000", "voucher_story"] as unknown as PlaceMoney["sell"],
-  unavailable: { voucher_welcome: "used" },
+  unavailable: {},
 };
 
 function render(money: PlaceMoney | undefined, onBuyVoucher?: () => void): string {
@@ -124,8 +124,8 @@ describe("Vouchers tab", () => {
     expect(render({ ...OFFER, test_mode: false })).not.toContain(TEST_BAND_TEXT);
   });
 
-  // THE TWO, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding; Welcome
-  // gone, MESITA-6212; Medium gone, MESITA-6667): Small and Big are on every
+  // THE TWO, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding;
+  // Medium gone, MESITA-6667): Small and Big are on every
   // page; what the guest can't buy is locked.
   it("shows the two always, locking what the server doesn't sell; Buy only on `sell`; never Medium", () => {
     const html = render({ ...OFFER, test_mode: false, sell: ["voucher_200"], unavailable: { voucher_5000: "not_yet" } }, () => {});
@@ -136,10 +136,6 @@ describe("Vouchers tab", () => {
     const stale = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], catalog: { ...OFFER.catalog, voucher_1000: medium } }, () => {});
     expect(stale).not.toContain('data-voucher="voucher_1000"');
     expect(html).not.toContain('data-voucher="voucher_1000"');
-    // Welcome never shows, even when the server still sells it (MESITA-6212).
-    expect(html).not.toContain('data-voucher="voucher_welcome"');
-    const sold = render({ ...OFFER, test_mode: false, sell: ["voucher_welcome", "voucher_200"], catalog: { ...OFFER.catalog, voucher_welcome: OFFER.catalog.voucher_200! } }, () => {});
-    expect(sold).not.toContain('data-voucher="voucher_welcome"');
     // An older read: switches on, no `sell`: the two still show, all locked.
     const older = render({ ...placeMoneyFrom({ charges_enabled: true, vouchers: { voucher_200: true } })!, test_mode: false }, () => {});
     for (const k of ["voucher_200", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
