@@ -227,7 +227,7 @@
         "businessHeader": "Descarga la app, o úsala en la web.",
         "businessWeb": "Desde cualquier computadora o teléfono.",
         "find": {
-          "title": "Place Discovery",
+          "title": "Global Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
           "say": "Restaurantes, cafés y bares a tu alrededor, en un mapa."
         },
@@ -246,7 +246,7 @@
           "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo."
         },
         "discovery": {
-          "title": "Place Discovery",
+          "title": "Global Discovery",
           "line": "Los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
           "say": "Los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
