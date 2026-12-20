@@ -60,7 +60,7 @@ begin
     return jsonb_build_object('ok', false, 'code', 'not_an_editor');
   end if;
 
-  -- The sale lock, as organization_place_move takes it: no credit is sold
+  -- The sale lock, as a move takes it: no credit is sold
   -- between the amount read here and the change of owner.
   perform pg_advisory_xact_lock(hashtextextended('wallet_purchase_cap:' || p_place_id::text, 0));
   v_credit := internal.place_guest_credit(p_place_id, p_livemode);
@@ -81,8 +81,8 @@ begin
    where m.place_id = p_place_id and m.revoked_at is null and m.expires_at > now()
      and m.consumer_id <> v_to and m.consumer_id is distinct from v_owner;
   -- The old owner first: a place has one owner seat (place_members_one_owner).
-  -- The trigger place_members_organization takes the place out of their
-  -- organization with it, and a pending offer and a Closing go with that row.
+  -- A trigger on place_members files the place with its new owner, and a
+  -- pending offer and a Closing go with the old row.
   update public.place_members set revoked_at = now(), revoked_by = p_by, updated_at = now()
    where place_id = p_place_id and revoked_at is null and id <> p_to_manager_id;
   update public.place_members set role = 'owner', expires_at = 'infinity'::timestamptz, updated_at = now()
