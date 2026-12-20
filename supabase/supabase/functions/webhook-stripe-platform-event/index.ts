@@ -8,8 +8,11 @@
 // MESITA-5786) and charge.dispute.closed (a won dispute is logged for Pato); and, for a voucher charge's fee (an ApplicationFee
 // lives on Mesita's account), application_fee.refunded (MESITA-5839) and
 // application_fee.created (MESITA-5888), run with the payments universe's
-// key and mode. Premier's yearly subscriptions are gone (MESITA-7314): their
-// customer.subscription.* and invoice.* events answer ignored unhandled.
+// key and mode. A Premier subscription bought in Mesita Business
+// (MESITA-7478): its Checkout's events, invoice.paid, invoice.payment_failed
+// and customer.subscription.updated | deleted name the row, which is read
+// again from Stripe (premier-subscription.ts); another product's answer
+// ignored not_mesita.
 // The signature on the raw body with
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).

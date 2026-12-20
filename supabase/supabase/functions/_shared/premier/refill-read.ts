@@ -21,6 +21,7 @@
 // open Checkout nobody signed in for never reads as someone else's: the start
 // resumes or replaces it, so the pack stays available.
 
+import { placeRenews } from "./premier-subscription-read.ts";
 import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
@@ -114,7 +115,14 @@ export async function readRefill(
 
   const busy = (plans || input.anonymousBuyer === true) &&
     (await othersCheckoutOpen(admin, placeId, livemode, user?.id ?? null, Date.now(), input.anonymousBuyer === true));
-  const packs = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
+  const quoted = await quotePacks(admin, placeId, plans, checks, mayBuy, busy);
+  // MESITA-7478: a place whose owner's subscription renews by itself is sold
+  // no one-time year. A failed read leaves the packs: the start refuses.
+  const subscribed = await placeRenews(admin, placeId, livemode).catch((err: unknown) => {
+    console.error("[premier-refill-read] subscription", String(err));
+    return false;
+  });
+  const packs = subscribed ? quoted.map((p) => ({ ...p, available: false, code: p.code ?? "subscribed" })) : quoted;
   // MESITA-6554: the place's saved partner code, for its live owner only
   // (the one a start applies it for), checked now; codes on only.
   const savedCode = user && plans && isPlaceOwner(managers.rows, user.id) && (await flagOn(admin, "genesis_partners").catch(() => false))
