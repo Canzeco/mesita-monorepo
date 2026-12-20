@@ -691,7 +691,6 @@ const BUY_REFUSAL_KEYS: Partial<Record<MoneyCode | CardStepCode, string>> = {
   not_available: "pay.buyRefusal.not_available",
   not_yet: "pay.buyRefusal.not_yet",
   needs_card_payments: "pay.buyRefusal.needs_card_payments",
-  welcome_used: "pay.buyRefusal.welcome_used",
   price_changed: "pay.buyRefusal.price_changed",
   needs_instagram: "pay.buyRefusal.needs_instagram",
   voucher_retired: "pay.buyRefusal.voucher_retired",
