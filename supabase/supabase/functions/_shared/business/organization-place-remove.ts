@@ -36,7 +36,7 @@ export async function removeOrganizationPlace(
       p_organization_id: id, p_place_id: placeId, p_owner: organization.owner_id, p_action: action,
       p_livemode: paymentsLivemode(), p_by: user.emailLower ?? user.id,
     });
-    if (error) return failWithRequestId(FN, UNSURE, error, { step: "close" });
+    if (error) return failWithRequestId(FN, UNSURE, new Error(error.message), { step: "close" });
     d = data as typeof d;
     if (!d.ok) {
       return d.code === "not_found"

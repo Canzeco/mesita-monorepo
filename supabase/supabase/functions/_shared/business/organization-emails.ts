@@ -2,8 +2,8 @@
 // MESITA-7469, MESITA-7477): to the owner when someone asks to join, to that
 // person when they are let in, and around a move: to the person a place is
 // offered to, to the owner in whose name the offer was made, to the old owner
-// when it is accepted or declined, or when Mesita staff transfer the place, and
-// to each person whose seat ended. Each one links to the console and decides nothing: no email has an accept button.
+// when it is accepted or declined or Mesita staff moved it (MESITA-7480), and to each person whose seat ended. Each
+// one links to the console and decides nothing: no email has an accept button.
 //
 // The language is the recipient's saved one when they have an account with
 // one, else the place's currency, like invite-email.ts. NEVER throws: the
@@ -54,7 +54,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     staff_moved: {
       subject: (v) => `${v.name} has a new owner on Mesita`,
-      body: (v) => `Mesita made another member of your team the owner of ${v.name}. You no longer own it, and the access you and your team had through it ended. If you did not expect this, write to support@mesita.ai.`,
+      body: (v) => `Mesita made ${v.who} the owner of ${v.name}. It left your organization, and your team's access to it ended. If you did not expect this, write to support@mesita.ai.`,
       button: "Open Mesita Business",
     },
     seat_ended: {
@@ -96,7 +96,7 @@ const TEXTS: Record<EmailLanguage, Record<Kind, Text>> = {
     },
     staff_moved: {
       subject: (v) => `${v.name} tiene un nuevo dueño en Mesita`,
-      body: (v) => `Mesita hizo dueño de ${v.name} a otra persona de tu equipo. Ya no es tuyo, y terminó el acceso que tú y tu equipo tenían por él. Si no lo esperabas, escribe a support@mesita.ai.`,
+      body: (v) => `Mesita hizo a ${v.who} dueño de ${v.name}. Salió de tu organización, y tu equipo ya no tiene acceso a él. Si no lo esperabas, escribe a support@mesita.ai.`,
       button: "Abrir Mesita Business",
     },
     seat_ended: {
@@ -240,14 +240,12 @@ export async function sendMoveOfferEmails(
   return sent;
 }
 
-const ANSWER_KIND = { accept: "move_accepted", decline: "move_declined", staff: "staff_moved" } as const;
-
-/** An answer: to the owner the place left (accept) or stays with (decline),
- *  and on accept to each person whose seat there ended. A transfer by Mesita
- *  staff (staff) tells the same people. */
+/** An answer: to the owner the place left (accept, or staff moved it) or stays
+ *  with (decline), and to each person whose seat there ended. `by` is who
+ *  answered; a staff transfer names the new owner (`to`) instead. */
 export async function sendMoveAnswerEmails(
   admin: SupabaseClient,
-  a: { placeId: string; action: "accept" | "decline" | "staff"; from: string | null; by: string | null; ended: string[]; requestId: string },
+  a: { placeId: string; action: "accept" | "decline" | "staff"; from: string | null; to?: string | null; by: string | null; ended: string[]; requestId: string },
   deps: EmailDeps = {},
 ): Promise<void> {
   const log = { requestId: a.requestId, placeId: a.placeId, action: a.action };
@@ -255,18 +253,19 @@ export async function sendMoveAnswerEmails(
   if (ids.length === 0) return;
   try {
     const [place, emails, saved] = await Promise.all([placeFacts(admin, a.placeId), memberEmails(admin, ids), savedLanguages(admin, ids)]);
+    const who = a.by ?? (a.to ? (await memberEmails(admin, [a.to])).get(a.to) : null) ?? null;
     const day = new Date().toISOString().slice(0, 10);
     const one = (id: string, kind: Kind, key: string) => ({
       recipient: id,
       run: () => {
         const to = emails.get(id);
         return to
-          ? send({ kind, lang: saved.get(id) ?? place.lang, to, vars: { who: a.by ?? "They", name: place.name }, path: "/organizations", key }, deps)
+          ? send({ kind, lang: saved.get(id) ?? place.lang, to, vars: { who: who ?? (a.action === "staff" ? (saved.get(id) ?? place.lang) === "en" ? "someone else" : "otra persona" : "They"), name: place.name }, path: "/organizations", key }, deps)
           : Promise.resolve(false);
       },
     });
     await each(log, [
-      ...(a.from ? [one(a.from, ANSWER_KIND[a.action], `move-${a.action}-${a.placeId}-${a.from}-${day}`)] : []),
+      ...(a.from ? [one(a.from, a.action === "accept" ? "move_accepted" : a.action === "staff" ? "staff_moved" : "move_declined", `move-${a.action}-${a.placeId}-${a.from}-${day}`)] : []),
       ...a.ended.filter((id) => id !== a.from).map((id) => one(id, "seat_ended", `move-seat-${a.placeId}-${id}-${day}`)),
     ]);
   } catch (err) {

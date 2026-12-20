@@ -34,7 +34,7 @@ Accepting twice answers ok both times (`already`), so a double click or a retry 
 
 An offer ends 30 days after it was made (`expired`). An owner makes at most 10 offers in 24 hours (`too_many`). A place that is Closing cannot be offered (`closing`), and starting to take a place out clears its offer. Other refusals: `bad_email`, `yourself` (the email is the owner's own), `no_offer` (cancelled, or not for this person), `not_found`. When the door answers 500 the page reloads before saying anything, because the move may have been written.
 
-**Staff** move a place at once from Admin (`business-owner-transfer`), to a member of its team: for an owner who cannot be reached, and for a place whose guests hold credit, which its owner cannot offer. The seats end, the record is written and the people are told as in an accept ([Handing the place over](changing-the-team.md#handing-the-place-over)).
+**Staff** make a member of the place's team its owner at once, from the place's Admin page (`business-owner-transfer`, [Handing the place over](changing-the-team.md#handing-the-place-over)): for an owner who cannot be reached, or a place whose guests hold credit. It ends the same seats as a move, writes the same record with the amount, and needs no acceptance.
 
 ## Taking a place out
 
@@ -42,6 +42,8 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 
 - **Nothing owed and nothing in flight**: it leaves at once. Every seat and invite there ends, the owner's too, so the place has nobody and anyone who works there can claim it.
 - **Guests still hold credit**: it is **Closing**. It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The row says how much is left. **Keep it** (`cancel`) puts everything back. When the balance reaches zero the row offers Remove again; it never leaves by itself.
+
+Once the database has written, the door answers ok whatever happens to the audit row. A 500 from the write says "We could not confirm this. Reload before trying again.", because the place may have left; only a failed read says nothing changed.
 
 An owner cannot get around it by leaving: `place_member_leave` answers `take_out` (409) for the owner of a place in an organization. Staff can remove and keep as the owner can.
 

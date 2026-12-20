@@ -13,10 +13,8 @@ import { cn } from "@/lib/utils";
 
 /** People who proved they work at one of the places and ask to join
  *  (MESITA-7447). They have no access until the owner accepts. Only what
- *  Mesita checked is shown: their Google email and how they proved it. Accept
- *  says how many places they get: all of them, not only the one they proved
- *  (MESITA-7481). */
-export function JoinRequestsCard({ organizationId, places, requests }: { organizationId: string; places: number; requests: JoinRequest[] }) {
+ *  Mesita checked is shown: their Google email and how they proved it. */
+export function JoinRequestsCard({ organizationId, requests, places }: { organizationId: string; requests: JoinRequest[]; places: number }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -78,7 +76,7 @@ export function JoinRequestsCard({ organizationId, places, requests }: { organiz
         body={
           <>
             {asking ? t(asking.role ? `general.teamRole_${asking.role}` : "organization.declineBody") : null}
-            {asking?.role ? ` ${t("organization.acceptBody", { n: places })}` : null}
+            {asking?.role ? ` ${t("organization.acceptBody", { count: places })}` : null}
           </>
         }
         confirmLabel={t(asking?.role === "editor" ? "organization.label.acceptEditor" : asking?.role ? "organization.label.acceptViewer" : "organization.label.decline")}
