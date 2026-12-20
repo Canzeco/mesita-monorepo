@@ -257,7 +257,7 @@ export function ViewsLog({
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
-          clearHref={placeTabHref(placeId, "views")}
+          clearHref={`${placeTabHref(placeId, "views")}?list=clicks`}
         />
       ) : null}
       {events.length === 0 ? (

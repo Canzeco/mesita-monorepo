@@ -45,6 +45,7 @@ Activity is one menu row and one page; its sub-pages are pills under the header,
 - [Onboarding: the claim](onboarding-claim.md)
 - [Onboarding: Commerce](onboarding-payments.md)
 - [Activity](monitor.md)
+- [Engagement](engagement.md)
 - [Profile](profile.md)
 - [Commerce](payments.md)
 - [Premier](premier.md)

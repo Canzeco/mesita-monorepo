@@ -10,7 +10,11 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 
 // ── Views (MESITA-3206) ──────────────────────────
 
-type PlaceViewsDay = { day: string; views: number; likes: number; shares: number };
+/** One day: `impressions` is the page's Views, `views` its Clicks. `impressions`
+ *  is absent from an older server. */
+export type PlaceViewsDay = { day: string; impressions?: number; views: number; likes: number; shares: number };
+/** Where the card was seen (MESITA-7542). */
+export type PlaceViewsSources = { home: number; search: number; memo: number; social: number };
 
 /** Synthesized by the EF from the raw view events on every load (MESITA-4675). */
 type PlaceViewsAnalytics = {
@@ -33,6 +37,8 @@ export type PlaceViews = {
   shares: number;
   timezone: string;
   days: PlaceViewsDay[];
+  /** Null from an older server. */
+  sources: PlaceViewsSources | null;
   analytics: PlaceViewsAnalytics;
 };
 
@@ -41,10 +47,10 @@ const NO_ANALYTICS: PlaceViewsAnalytics = { views: 0, anonymous: 0, viewers: 0, 
 export async function getPlaceViews(placeId: string, period?: MonitorPeriod | null): Promise<Result<PlaceViews>> {
   const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId, ...(period ? { period } : {}) });
   if (!r.ok) return fail(r);
-  const { impressions, views, likes, shares, timezone, days, analytics } = r.data;
+  const { impressions, views, likes, shares, timezone, days, sources, analytics } = r.data;
   return {
     ok: true,
-    data: { impressions: impressions ?? null, views, likes, shares, timezone, days: days ?? [], analytics: analytics ?? { ...NO_ANALYTICS, views } },
+    data: { impressions: impressions ?? null, views, likes, shares, timezone, days: days ?? [], sources: sources ?? null, analytics: analytics ?? { ...NO_ANALYTICS, views } },
   };
 }
 

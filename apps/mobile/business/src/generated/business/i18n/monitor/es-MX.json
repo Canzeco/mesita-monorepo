@@ -86,7 +86,14 @@
     "pending": "Pagos con tarjeta aún en proceso",
     "onTheWay": "En camino desde Stripe, aún no llega a tu banco",
     "paidOut": "Ya está en tu banco",
-    "likes": "Comensales que le dieron like a tu lugar"
+    "likes": "Comensales que le dieron like a tu lugar",
+    "home": "Visto en Home",
+    "search": "Visto en resultados de Search",
+    "memo": "Mostrado por Memo, el asistente",
+    "social": "Visto en Social",
+    "guests": "Comensales distintos que abrieron tu perfil",
+    "cameBack": "Comensales que lo abrieron en dos o más días",
+    "anonymous": "Aperturas de personas sin iniciar sesión"
   },
   "label": {
     "likes": "Likes",
@@ -173,6 +180,17 @@
     "guestName": "Guest name",
     "customerNo": "Customer no.",
     "split": "Split · {{shares}}",
-    "balanceLimitUsed": "Balance limit used"
+    "balanceLimitUsed": "Balance limit used",
+    "home": "Home",
+    "search": "Search",
+    "memo": "Memo",
+    "social": "Social",
+    "guests": "Comensales",
+    "cameBack": "Regresaron",
+    "anonymous": "Anónimos",
+    "likeRate": "{{rate}} de los clicks se volvieron like",
+    "perDay": "{{what}} por día",
+    "lastDays": "Últimos {{days}} días",
+    "mostInADay": "Máximo en un día: {{n}}"
   }
 }

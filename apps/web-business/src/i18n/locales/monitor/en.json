@@ -86,7 +86,14 @@
     "pending": "Card payments still clearing",
     "onTheWay": "On the way from Stripe, not in your bank yet",
     "paidOut": "Already in your bank",
-    "likes": "Guests who liked your place"
+    "likes": "Guests who liked your place",
+    "home": "Seen on Home",
+    "search": "Seen in Search results",
+    "memo": "Shown by Memo, the assistant",
+    "social": "Seen in Social",
+    "guests": "Different guests who opened your profile",
+    "cameBack": "Guests who opened it on two or more days",
+    "anonymous": "Opens by people who are not signed in"
   },
   "label": {
     "likes": "Likes",
@@ -173,6 +180,17 @@
     "guestName": "Guest name",
     "customerNo": "Customer no.",
     "split": "Split · {{shares}}",
-    "balanceLimitUsed": "Balance limit used"
+    "balanceLimitUsed": "Balance limit used",
+    "home": "Home",
+    "search": "Search",
+    "memo": "Memo",
+    "social": "Social",
+    "guests": "Guests",
+    "cameBack": "Came back",
+    "anonymous": "Anonymous",
+    "likeRate": "{{rate}} of clicks became a like",
+    "perDay": "{{what}} per day",
+    "lastDays": "Last {{days}} days",
+    "mostInADay": "Most in a day: {{n}}"
   }
 }
