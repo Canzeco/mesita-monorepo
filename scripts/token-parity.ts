@@ -10,8 +10,8 @@
 //
 // TOKENS: every Tailwind value packages/place-profile/src writes (colours,
 // corner radii, shadows, type sizes) against the phone's tokens
-// (apps/mobile/shared/src/theme.ts, which reads design-tokens.ts and the
-// generated brand.ts). A web value with no equal phone token is a difference.
+// (apps/mobile/shared/src/theme.ts, which reads the design system's
+// generated/design-system.ts, MESITA-7505). A web value with no equal phone token is a difference.
 // The reverse is not listed: the phone's theme serves every guest screen, not
 // only the place screen. Radii and named shadows resolve through the host's
 // theme (apps/web-business/src/app/globals.css, the place screen's console
@@ -36,8 +36,43 @@ type Difference = { id: string; line: string };
 /** Why a Buy Credits key stays web-only (MESITA-6387). */
 const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
 
+/** Why a place screen value differs while the phone already wears the design
+ *  system: packages/place-profile moves onto it in MESITA-7506, which deletes
+ *  these entries (a stale one fails --strict). */
+const PLACE_PROFILE_NEXT = "the phone wears the design system (MESITA-7505); the place screen package moves onto it in MESITA-7506";
+
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 const ALLOWED: Record<string, string> = {
+  "color:#00000099": PLACE_PROFILE_NEXT,
+  "color:#0084d1": PLACE_PROFILE_NEXT,
+  "color:#009966": PLACE_PROFILE_NEXT,
+  "color:#00a63e": PLACE_PROFILE_NEXT,
+  "color:#00a85a": PLACE_PROFILE_NEXT,
+  "color:#00d66f26": PLACE_PROFILE_NEXT,
+  "color:#00d66f80": PLACE_PROFILE_NEXT,
+  "color:#0a0a0a80": PLACE_PROFILE_NEXT,
+  "color:#155dfc": PLACE_PROFILE_NEXT,
+  "color:#1877f2": PLACE_PROFILE_NEXT,
+  "color:#3a3a3a": PLACE_PROFILE_NEXT,
+  "color:#9810fa": PLACE_PROFILE_NEXT,
+  "color:#e7000b": PLACE_PROFILE_NEXT,
+  "color:#f0fdf4": PLACE_PROFILE_NEXT,
+  "color:#f6339a": PLACE_PROFILE_NEXT,
+  "color:#fb2c36": PLACE_PROFILE_NEXT,
+  "color:#fbbc04": PLACE_PROFILE_NEXT,
+  "color:#ff8904": PLACE_PROFILE_NEXT,
+  "color:#ffb900": PLACE_PROFILE_NEXT,
+  "radius:rounded": PLACE_PROFILE_NEXT,
+  "radius:rounded-lg": PLACE_PROFILE_NEXT,
+  "radius:rounded-xl": PLACE_PROFILE_NEXT,
+  "shadow:shadow-sm": PLACE_PROFILE_NEXT,
+  "shadow:shadow-xl": PLACE_PROFILE_NEXT,
+  "text:text-2xl": PLACE_PROFILE_NEXT,
+  "text:text-3xl": PLACE_PROFILE_NEXT,
+  "text:text-base": PLACE_PROFILE_NEXT,
+  "text:text-lg": PLACE_PROFILE_NEXT,
+  "text:text-sm": PLACE_PROFILE_NEXT,
+  "text:text-xl": PLACE_PROFILE_NEXT,
   "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
@@ -111,21 +146,19 @@ function normalizeColor(value: string, alpha = 1): string | null {
   return `#${rgb.map(hh).join("")}${a >= 0.999 ? "" : hh(a * 255)}`;
 }
 
-/** The phone's colour tokens: name → normalized value. */
-function phoneColors(theme: string, designTokens: string, brand: string): Map<string, string> {
-  const consts = (text: string, name: string) => {
-    const body = text.match(new RegExp(`export const ${name} = \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
-    return new Map([...body.matchAll(/^\s*"?([\w-]+)"?:\s*"([^"]+)"/gm)].map((m) => [m[1], m[2]]));
-  };
-  const web = consts(designTokens, "WEB_COLORS");
-  const brandColors = consts(brand, "BRAND");
-  const body = theme.match(/export const colors = \{([\s\S]*?)\n\} as const;/)?.[1];
-  if (!body) throw new Error(`${PHONE}/theme.ts: no \`export const colors = { … } as const;\``);
+/** One block of the generated DS (`  color: {` … `  },`) as name → raw text after the colon. */
+function dsBlock(ds: string, name: string): Map<string, string> {
+  const body = ds.match(new RegExp(`\\n  ${name}: \\{\\n([\\s\\S]*?)\\n  \\},`))?.[1];
+  if (!body) throw new Error(`${PHONE}/generated/design-system.ts: no \`${name}\` block`);
+  return new Map([...body.matchAll(/^\s*"?([\w-]+)"?:\s*(.+?),?$/gm)].map((m) => [m[1], m[2]]));
+}
+
+/** The phone's colour tokens: every colour of the design system, name → normalized value. */
+function phoneColors(ds: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of body.matchAll(/^\s*(\w+):\s*(?:"([^"]+)"|WEB_COLORS\.(\w+)|BRAND\.(\w+))/gm)) {
-    const raw = m[2] ?? (m[3] ? web.get(m[3]) : brandColors.get(m[4]));
-    const value = raw ? normalizeColor(raw) : null;
-    if (value) out.set(m[1], value);
+  for (const [name, raw] of dsBlock(ds, "color")) {
+    const value = normalizeColor(JSON.parse(raw));
+    if (value) out.set(name, value);
   }
   return out;
 }
@@ -162,12 +195,12 @@ function hostRadii(css: string): Record<string, number> {
   return out;
 }
 
-/** The phone's radius scale: base, WEB_RADII's steps, full. */
-function phoneRadii(theme: string, designTokens: string): Record<string, number> {
-  const body = designTokens.match(/export const WEB_RADII = \{([\s\S]*?)\n\}/)?.[1] ?? "";
-  const out: Record<string, number> = Object.fromEntries([...body.matchAll(/"?([\w]+)"?:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
-  const radius = theme.match(/export const radius = \{([^}]*)\}/)?.[1] ?? "";
-  for (const m of radius.matchAll(/(\w+):\s*(\d+)/g)) out[m[1]] = Number(m[2]);
+/** The phone's radius scale: theme.ts's step names, each a DS.radius token. */
+function phoneRadii(theme: string, ds: string): Record<string, number> {
+  const system = dsBlock(ds, "radius");
+  const body = theme.match(/export const radius = \{([\s\S]*?)\} as const;/)?.[1] ?? "";
+  const out: Record<string, number> = {};
+  for (const m of body.matchAll(/"?(\w+)"?:\s*DS\.radius\.(\w+)/g)) out[m[1]] = Number(system.get(m[2]));
   return out;
 }
 
@@ -199,20 +232,24 @@ const TEXT: Record<string, [number, number]> = {
   "2xl": [24, 32], "3xl": [30, 36], "4xl": [36, 40], "5xl": [48, 48],
 };
 
-/** The phone's type: BRAND_TYPE.scale's steps (size, line height) and every font size theme.ts types by hand. */
-function phoneType(theme: string, brand: string): { scale: Record<string, [number, number]>; sizes: Set<number> } {
+/** The phone's type: theme.ts's `text` steps (size, line height), each a DS.type style, and every size the system has. */
+function phoneType(theme: string, ds: string): { scale: Record<string, [number, number]>; sizes: Set<number> } {
+  const system = new Map([...dsBlock(ds, "type")].map(([k, v]) => {
+    const n = (f: string) => Number(v.match(new RegExp(`${f}: ([\\d.]+)`))?.[1]);
+    return [k, [n("fontSize"), n("lineHeight")] as [number, number]];
+  }));
+  const body = theme.match(/export const text = \{([\s\S]*?)\n\} as const;/)?.[1] ?? "";
   const scale: Record<string, [number, number]> = {};
-  for (const m of brand.matchAll(/^\s*"?(\w+)"?:\s*\{[^}]*fontSize:\s*([\d.]+),\s*lineHeight:\s*([\d.]+)/gm)) scale[m[1]] = [Number(m[2]), Number(m[3])];
-  const sizes = new Set([...Object.values(scale).map(([s]) => s), ...[...theme.matchAll(/fontSize:\s*([\d.]+)/g)].map((m) => Number(m[1]))]);
-  return { scale, sizes };
+  for (const m of body.matchAll(/^\s*"?(\w+)"?:\s*(?:\{\s*\.\.\.)?ds\("(\w+)"\)/gm)) scale[m[1]] = system.get(m[2])!;
+  return { scale, sizes: new Set([...system.values()].map(([size]) => size)) };
 }
 
 // ── The comparison ──────────────────────────────────────────────────────────
 
 type Inputs = {
   theme: string;
-  designTokens: string;
-  brand: string;
+  /** The design system's generated tokens (apps/mobile/shared/src/generated/design-system.ts). */
+  ds: string;
   hostCss: string;
   /** place-profile's sources, catalog and tests left out. */
   web: string[];
@@ -225,7 +262,7 @@ type Inputs = {
 
 function tokenDifferences(i: Inputs): Difference[] {
   const out: Difference[] = [];
-  const colors = phoneColors(i.theme, i.designTokens, i.brand);
+  const colors = phoneColors(i.ds);
   const values = new Map<string, string[]>();
   for (const [name, v] of colors) (values.get(v) ?? values.set(v, []).get(v)!).push(name);
   for (const [value, classes] of [...webColors(i.web)].sort(([a], [b]) => a.localeCompare(b))) {
@@ -235,7 +272,7 @@ function tokenDifferences(i: Inputs): Difference[] {
   }
 
   const host = hostRadii(i.hostCss);
-  const phone = phoneRadii(i.theme, i.designTokens);
+  const phone = phoneRadii(i.theme, i.ds);
   const used = new Set([...i.web.join("\n").matchAll(/(?<![\w-])rounded(?:-(?:[trblse]{1,2}|[se]{2}))?(?:-(\w+))?(?![\w-])/g)].map((m) => m[1] ?? ""));
   for (const step of [...used].sort()) {
     if (step === "none" || step === "full") continue;
@@ -247,7 +284,7 @@ function tokenDifferences(i: Inputs): Difference[] {
     else if (phone[key] !== px) out.push({ id: `radius:${cls}`, line: `radius: the web's ${cls} is ${px}px; the phone's radius.${key} is ${phone[key] ?? "missing"}` });
   }
 
-  const phoneShadows = [...(i.theme.match(/export const shadow = \{([\s\S]*?)\n\} as const;/)?.[1] ?? "").matchAll(/^\s*\w+:\s*"([^"]+)"/gm)].map((m) => normalizeShadow(m[1]));
+  const phoneShadows = [...dsBlock(i.ds, "shadow").values()].map((raw) => normalizeShadow(JSON.parse(raw)));
   const hostShadow = (step: string) => i.hostCss.match(new RegExp(`--shadow-${step}:\\s*([^;]+);`))?.[1];
   for (const step of [...new Set([...i.web.join("\n").matchAll(/(?<![\w-])shadow(?:-([\w-]+))?(?![\w-])/g)].map((m) => m[1] ?? ""))].sort()) {
     const cls = step ? `shadow-${step}` : "shadow";
@@ -257,7 +294,7 @@ function tokenDifferences(i: Inputs): Difference[] {
     else if (!phoneShadows.includes(normalizeShadow(css))) out.push({ id: `shadow:${cls}`, line: `shadow: the web's ${cls} (${css}) is no phone shadow token` });
   }
 
-  const type = phoneType(i.theme, i.brand);
+  const type = phoneType(i.theme, i.ds);
   for (const m of [...new Set([...i.web.join("\n").matchAll(/(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl|\[[\d.]+(?:rem|px)\])(?![\w-])/g)].map((m) => m[1]))].sort()) {
     if (m.startsWith("[")) {
       const px = m.endsWith("rem]") ? parseFloat(m.slice(1)) * 16 : parseFloat(m.slice(1));
@@ -360,8 +397,7 @@ function readInputs(): Inputs {
   }
   return {
     theme: read(`${PHONE}/theme.ts`),
-    designTokens: read(`${PHONE}/design-tokens.ts`),
-    brand: read(`${PHONE}/generated/brand.ts`),
+    ds: read(`${PHONE}/generated/design-system.ts`),
     hostCss: read(HOST_CSS),
     web: sources(WEB, (p) => p === `${WEB}/i18n/catalog.ts`),
     // Both phone apps' code: the shared folder and each app's own (MESITA-6935).

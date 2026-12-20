@@ -1,9 +1,7 @@
-import { StyleSheet, View } from "react-native";
-import Svg, { G, Path, Rect } from "react-native-svg";
+import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg";
 
-import { Text } from "@/components/text";
 import { guestTag } from "@/lib/i18n/date-tag";
-import { colors, radius } from "@/theme";
+import { colors, radius, weight } from "@/theme";
 
 // EACH CALENDAR WEARS ITS OWN ICON (Pato, MESITA-7256: "use icons, the real
 // one"). 28px, decorative: the row around it is labelled.
@@ -26,16 +24,19 @@ function GoogleCalendar() {
   );
 }
 
-/** Apple's icon, which shows today: the weekday in red over the day. */
+/** Apple's icon, which shows today: the weekday in red over the day. Drawn,
+ *  like the other two marks: its letters are part of the picture, not text
+ *  on the type scale. */
 function AppleCalendar() {
   const now = new Date();
   return (
-    <View style={styles.apple} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Text role="calendarWeekday" tone="danger" allowFontScaling={false}>
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 28 28" accessible={false}>
+      <Rect x={0.5} y={0.5} width={27} height={27} rx={radius.sm} fill={colors.paper} stroke={colors.border} strokeWidth={1} />
+      <SvgText x={14} y={10} fontSize={7} fontWeight={weight.semibold} fill={colors.danger} textAnchor="middle">
         {now.toLocaleDateString(guestTag(), { weekday: "short" }).replace(".", "").toUpperCase()}
-      </Text>
-      <Text role="calendarDay" allowFontScaling={false}>{now.getDate()}</Text>
-    </View>
+      </SvgText>
+      <SvgText x={14} y={23} fontSize={15} fill={colors.ink} textAnchor="middle">{now.getDate()}</SvgText>
+    </Svg>
   );
 }
 
@@ -64,7 +65,3 @@ export function CalendarMark({ of }: { of: "google" | "apple" | "outlook" }) {
   if (of === "google") return <GoogleCalendar />;
   return of === "apple" ? <AppleCalendar /> : <Outlook />;
 }
-
-const styles = StyleSheet.create({
-  apple: { width: SIZE, height: SIZE, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
-});

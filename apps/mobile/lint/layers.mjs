@@ -77,8 +77,8 @@ function zones({ shared: src, routes, business }) {
     {
       target: at("theme.ts"),
       from: src,
-      except: ["./generated/brand.ts", "./design-tokens.ts"],
-      message: "theme.ts may import only generated/brand.ts and design-tokens.ts.",
+      except: ["./generated/brand.ts", "./generated/design-system.ts"],
+      message: "theme.ts may import only generated/brand.ts and generated/design-system.ts.",
     },
     ...["lib", "generated"].flatMap((target) =>
       [...ROUTES, at("features"), business, at("components")].map((from) => ({
@@ -118,7 +118,7 @@ function zones({ shared: src, routes, business }) {
 }
 
 const COLOR = "/^(#[0-9a-fA-F]{3,8}|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\\(.*)$/";
-const COLOR_MESSAGE = "A color literal lives only in shared/src/theme.ts or shared/src/design-tokens.ts: use a token from @/theme.";
+const COLOR_MESSAGE = "A color literal lives only in the design system (shared/src/generated/design-system.ts, read by shared/src/theme.ts): use a token from @/theme.";
 const SIZE_MESSAGE = "A raw font size lives only in shared/src/theme.ts: spread a type role from @/theme.";
 const TOKENS = [
   { selector: `Literal[value=${COLOR}]`, message: COLOR_MESSAGE },
@@ -185,7 +185,7 @@ export function layers(layout = APP_LAYOUT) {
     },
     {
       files: all,
-      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`, ...files(business)],
+      ignores: [`${src}/theme.ts`, `${src}/${SHEET}`, ...files(business)],
       rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_BUSINESS] },
     },
     // The Business side: the same, the other way round.

@@ -4,11 +4,11 @@
 
 - **Two apps** (docs/mobile-app/two-apps.md): `consumer/` Mesita, `business/` Mesita Business, `shared/` both. Mesita never imports Business.
 - **Layers:** `app → features → components · theme · lib · generated`. A route renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
-- **Tokens:** a color or a font size is written only in `shared/src/theme.ts` or `shared/src/design-tokens.ts`.
-- **Generated:** each `src/generated/` comes from `deno task sync-shared` (`shared/`) and `sync-brand` (`brand.ts`). Never re-type a rule from there or their sources.
+- **Tokens:** every value is the design system's (`shared/src/generated/design-system.ts`, from `deno task sync-design`); `shared/src/theme.ts` names them, and a color or a font size is written nowhere else.
+- **Generated:** each `src/generated/` comes from `deno task sync-shared` (`shared/`), `sync-brand` (`brand.ts`) and `sync-design` (`design-system.ts`). Never re-type a rule from there or their sources.
 - **Edge Functions:** `consumer-*`; `business-*`, `admin-place-reviews-reload` only under `features/business` (docs/mobile-app/business-side.md). Never the database. Amounts are the server's.
 - **Commands:** the `package.json` scripts; `pnpm check` is CI. Add a package with `pnpm exec expo install` in both apps. An `eas` command carries `--non-interactive --json`; an SDK upgrade is its own issue.
 - **Expo first:** read the SDK's docs before using an API.
 - **Never:** a web target, Expo Go, `ios/` or `android/` in git, a secret in the bundle.
-- **Looks:** this app sets the guest look; the web copies it; the bottom bar and headers are drawn, never the system's (MESITA-5102).
+- **Looks:** the design system (docs/design/design-system.md); the guest web looks the same; the bottom bar and headers are drawn, never the system's (MESITA-5102).
 - **Mesita Business is deprecated** (Rules §2, docs/mobile-app/business-app-later.md): build nothing in `business/`; keep it compiling when `shared/` changes.

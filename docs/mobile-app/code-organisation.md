@@ -35,8 +35,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
       features/            THE PRODUCT. One folder per noun
       components/          THE DESIGN SYSTEM. Primitives that know nothing of Mesita's data
       lib/                 PLUMBING. supabase, edge, query, storage, realtime/, i18n/, toast, report
-      generated/           shared/ (copied rules), brand.ts. Written by generators, never by hand
-      design-tokens.ts     the colour and radius scale (hand-owned)
+      generated/           shared/ (copied rules), brand.ts, design-system.ts. Written by generators, never by hand
       theme.ts             the tokens screens use
 ```
 
@@ -54,10 +53,10 @@ app  →  features  →  components · theme · lib · generated
 - A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
 - Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `notifications`, `reservations`, `ask`, `offers`, `wallet`, `pay`, `tickets`, `social`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side, and only Mesita Business's routes (`business/src/app`) import it ([Two apps](two-apps.md)). `shared/` imports neither app's routes.
 - `components` imports only `theme` and the catalog's `lib/i18n/useT.ts`, for the words a part says itself (Back, Close, Try again); never a feature, `lib/supabase` or a query.
-- `theme.ts` imports only `design-tokens.ts` and `generated/brand.ts`.
+- `theme.ts` imports only `generated/design-system.ts` and `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
 
-ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts`, `design-tokens.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Two more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, and `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself.
+ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off in every `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Two more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, and `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself.
 
 ## A feature
 
