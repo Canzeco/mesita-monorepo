@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(12);
 
 select ok(
   exists (select 1 from pg_constraint
@@ -21,7 +21,7 @@ select ok(
 
 select ok(
   (select voucher_base_cents = '{"mxn": 20000, "usd": 1000, "cad": 1000}'::jsonb
-          and (welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult) = (1, 1, 5, 10)
+          and (small_price_mult, medium_price_mult, big_price_mult) = (1, 5, 10)
      from public.cashback_defaults where id),
   'the seed row holds today''s base and multipliers');
 select lives_ok(
@@ -58,10 +58,6 @@ select throws_ok(
 select throws_ok(
   $$update public.cashback_defaults set voucher_base_cents = '{"mxn": 10000, "usd": 500, "cad": 1000000}' where id$$,
   '23514', null, 'the same for CA$');
-select throws_ok(
-  $$update public.cashback_defaults
-       set voucher_base_cents = '{"mxn": 200000, "usd": 500, "cad": 500}', welcome_price_mult = 1000 where id$$,
-  '23514', null, 'Welcome is under the cap too, though it is outside the size ladder');
 
 -- ━━━ Two saves that meet: each fine on the row it read ━━━━━━━━━━━━━━━━━━━━━
 -- One admin raises the base, another raises Big's multiplier. Each number is

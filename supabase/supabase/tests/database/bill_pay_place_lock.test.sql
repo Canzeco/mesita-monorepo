@@ -1,4 +1,4 @@
--- MESITA-5875 — a bill paid and a Welcome opened at one place wait on one
+-- MESITA-5875 — a bill paid and a purchase opened at one place wait on one
 -- lock. wallet_open_purchase checks "no paid bill here" under the place's
 -- `wallet_purchase_cap` advisory lock; pay_bill_pay (the one door that sets a
 -- bill paid) now takes the same lock before it writes, even for a cash bill

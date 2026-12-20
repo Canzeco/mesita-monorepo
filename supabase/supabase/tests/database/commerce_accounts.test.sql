@@ -5,15 +5,14 @@
 --     and Google says the place is operating;
 --   · credit of account 1 never shows in, and never spends at, account 2,
 --     which starts with no debt, no limit and an unconfirmed Stripe account;
---   · money that lands late stays in the account it belongs to;
---   · Welcome stays once per guest per place.
+--   · money that lands late stays in the account it belongs to.
 -- One transaction that rolls back.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(40);
+select plan(39);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a7123'), ('00000000-0000-4000-8000-0000000b7123'),
@@ -66,7 +65,7 @@ create function pg_temp.buy(p_place uuid, p_voucher text default 'voucher_200') 
   select coalesce(r ->> 'code', r ->> 'ok') from (select public.wallet_open_purchase(jsonb_build_object(
     'consumer_id', pg_temp.beto(), 'place_id', p_place, 'amount_cents', 20000, 'bonus_cents', 2000, 'currency', 'mxn',
     'livemode', false, 'request_id', gen_random_uuid(), 'stripe_account_id', 'acct_test_7123', 'voucher', p_voucher,
-    'application_fee_cents', 0, 'welcome_rules', true), '[]'::jsonb, null) r) x; $$;
+    'application_fee_cents', 0), '[]'::jsonb, null) r) x; $$;
 
 -- ━━━ Account 1 opens by itself ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -224,11 +223,6 @@ select is(
             (select sum(amount_cents) from public.wallet_entries
               where consumer_id = pg_temp.ana() and commerce_account_id = pg_temp.account(pg_temp.p1(), 1))),
   '22000|22000|0', 'both land in account 1, and account 2 does not move');
-
--- ━━━ Welcome is the place's ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-select is(pg_temp.buy(pg_temp.p1(), 'voucher_welcome'), 'welcome_used',
-  'a guest who bought at account 1 gets no second Welcome at account 2');
 
 -- ━━━ A place can still be deleted, an ended account cannot ━━━━━━━━━━━━━━━━━━
 

@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(191);
+select plan(192);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1861,6 +1861,15 @@ select hasnt_table('public', 'sign_in_codes',
 
 -- MESITA-6517: Welcome's switch column is dropped (its readers left in MESITA-6514).
 select hasnt_column('public', 'place_settings', 'voucher_welcome', 'place_settings.voucher_welcome is gone (MESITA-6517)');
+-- MESITA-7494: the rest of the Welcome voucher left the schema.
+select is(
+  (select count(*)::integer from information_schema.columns
+    where table_schema = 'public'
+      and (table_name, column_name) in (('cashback_defaults', 'welcome_bonus_bps'), ('cashback_defaults', 'welcome_price_mult'),
+                                        ('wallet_purchases', 'welcome_phone_hash')))
+  + (select count(*)::integer from pg_constraint where conname = 'wallet_purchases_voucher_check' and pg_get_constraintdef(oid) like '%welcome%')
+  + (select count(*)::integer from pg_proc where proname = 'wallet_open_purchase' and prosrc ilike '%welcome%'),
+  0, 'no column, voucher key or buy rule names Welcome (MESITA-7494)');
 
 -- MESITA-7211: a typed number is not proof of ownership, so it never blocks another sign-up.
 select is_empty(
