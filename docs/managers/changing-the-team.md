@@ -34,7 +34,7 @@ An owner hands over the whole organization ([Handing it over](joining-and-handin
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Your organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the organization's row of Account › Organizations, for an editor or a viewer, one call per place of it; an owner's row has none, and takes the place out on the Organization page. On the phone it is a card on General. Both ask first. `place_member_leave` decides under the lock:
 
 - No live seat → `not_found` (404).
 - An **owner** → `take_out`, 409, with a team or alone: every place is in its owner's organization (MESITA-7469), so it leaves through Move or Remove on the Organization page, and guest credit is honoured ([Taking a place out](joining-and-handing-over.md#taking-a-place-out)). The older answers (`transfer_first`, and a sole owner leaving with the place's open invites) are still in the function and reached by no place.
