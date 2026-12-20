@@ -54,6 +54,7 @@ export const LIMITS = {
   ask_turns_visitors_day: { counts: "Memo turns on the guest web", per: "every visitor together" },
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
+  impression_batches_per_caller_hour: { counts: "Batches of place impressions", per: "caller" },
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   contact_messages_per_caller_hour: { counts: "Contact messages from mesita.ai", per: "visitor address" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },

@@ -187,6 +187,7 @@ select results_eq(
     ('contact_messages_per_caller_hour',            5,    3600, true),
     ('credit_requests_per_place_month'::text,       3, 2592000, true),
     ('google_suggests_per_caller_hour',           600,    3600, true),
+    ('impression_batches_per_caller_hour',        400,    3600, true),
     ('inbound_calls_per_caller_day',                5,   86400, true),
     ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
