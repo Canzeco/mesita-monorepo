@@ -19,7 +19,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place; before payments are turned on Customers, Engagement and Reservations work and its money pages wear a padlock ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no pill; links reach it.
   - **Commerce** wears a white **Activate** pill while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
-- **At the foot**, one row, **Account** (`/account`), by the account's initials, never its photo (Pato, 2026-12-19, MESITA-7466: "i fucking hate more button"; More and its menu lasted one PR). Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
+- **Account** (`/account`) is the last row of the switcher's list, by the account's initials, never its photo (Pato, 2026-12-19, MESITA-7476: no row at the menu's foot; place, organization and account are picked in the one box). With no place it is a plain row under the box. Sign out, Language, your organizations and **Open Mesita** (https://mesita.ai, same tab) are on that page.
 
 ## The console grows with the place
 
@@ -46,7 +46,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 
 A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
 
-The menu is near-black (`#0f0f0f`, MESITA-7465, Pato: "more Instagram-ish than enterprise") for everyone, with white rows and monochrome Phosphor icons, a fire for Bids; the open page is a `#262626` pill in bold. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the switcher and Account stay pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is near-black (`#0f0f0f`, MESITA-7465, Pato: "more Instagram-ish than enterprise") for everyone, with white rows and monochrome Phosphor icons, a fire for Bids; the open page is a `#262626` pill in bold. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 312 px wide. On a short window the rows scroll; the switcher stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. With no place at all, Mesita staff read "Choose a place" over every row, greyed and not a link.
 

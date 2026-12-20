@@ -314,7 +314,7 @@ export function BusinessShell({
             <PlaceSwitcher s={{ ...card, active: card.active || onOrganization }} pathname={pathname} groups={groups} addHref={ADD_PLACE} allHref={isSuperAdmin ? PLACES : null} organization={moreOrganization} account={{ label: account.label, href: ACCOUNT, face: account.face ?? "", active: pathname === ACCOUNT }} />
           </div>
           {/* Only the rows scroll, so a short window still reaches every row
-              and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
+              (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines from clipping at the edge. Flat: no indent, no line
               (Pato, 2026-12-18, MESITA-7453). */}
           <div role="group" aria-label={t("tabs.label.pages")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-0.5">
