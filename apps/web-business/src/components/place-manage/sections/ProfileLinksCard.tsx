@@ -3,7 +3,7 @@
 // Profile › Links (MESITA-7019 split it out of PlaceSection.tsx).
 
 import type { ReactNode } from "react";
-import { Star, type LucideIcon } from "lucide-react";
+import { Phone, Star, type LucideIcon } from "lucide-react";
 import type { AdminPlace } from "../actions";
 import { OpenLink, PhoneField, INPUT_BASE } from "@/components/ui/manage";
 import { numberOrNull } from "@/lib/utils";
@@ -229,7 +229,15 @@ export function ProfileLinksCard({
       })}
       {/* Country code is mandatory (the update EF rejects phones without
           +CC): the flag picker bakes it in. */}
-      <SettingsRow label={t("profile.label.phone")} action={form.phone.trim() ? <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} /> : undefined}>
+      <SettingsRow
+        // An icon, as every row above has one (Pato, 2026-12-20, MESITA-7499).
+        label={
+          <span className="inline-flex items-center gap-2">
+            <ChannelLabelIcon Icon={Phone} />
+            {t("profile.label.phone")}
+          </span>
+        }
+        action={form.phone.trim() ? <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} /> : undefined}>
         <PhoneField bare label={t("profile.label.phone")} value={form.phone} onChange={(x) => set("phone", x)} placeholder="81 8378 2164" disabled={anyPending} />
       </SettingsRow>
     </SettingsCard>
