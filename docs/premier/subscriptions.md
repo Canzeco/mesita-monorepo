@@ -2,7 +2,7 @@
 
 **There are none. Premier is only ever a one-time purchase, on every door, and it never renews by itself** (Pato, 2026-12-19: "Premier is never a subscription. It's just a one time purchase. … You never renew it."). One payment buys [one year](purchases.md); when it ends, Premier ends unless somebody buys another year. Never build a Premier subscription again without a new ruling from Pato.
 
-It was built twice and never sold. The second time, a yearly subscription in Mesita Business was live for a few hours on 2026-12-19 (MESITA-7478), nobody subscribed, and it was removed the same day (MESITA-7484). Its empty table `premier_subscriptions` is read by no function and is dropped next.
+It was built twice and never sold. The second time, a yearly subscription in Mesita Business was live for a few hours on 2026-12-19 (MESITA-7478), nobody subscribed, and it was removed the same day (MESITA-7484). Its empty table `premier_subscriptions` was dropped after it (MESITA-7485).
 
 ## The first build
 

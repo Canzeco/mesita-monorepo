@@ -25,7 +25,7 @@ In every build, on both platforms:
 - **Reserve**, while Mesita One is on, offers the same Mesita One step to a guest at the monthly cap; a submit refused with `reservation_limit_reached` says the limit is reached and offers "See your plan" ([Reservations](../reservations/README.md)).
 - **The place screen** has Upgrade in the menu its Claim tile and its dots open. It opens the Upgrade page (`place/[id]/upgrade`): a year of Premier for the place (US$200), one Stripe Checkout payment.
 - **Add a place** charges through Stripe Checkout while Admin's "Charge to add a place" is on ([The money screens](buy-and-pay-screens.md)).
-- **The Business side's Premier page** sells nothing: where the web has Buy, Upgrade or Renew, the phone shows the web's non-buyer line ([Two sides](business-side.md)).
+- **The Business side's Premier page** sells nothing: where the web has a purchase button, the phone shows the web's non-buyer line ([Two sides](business-side.md)).
 
 ## Open risk
 
