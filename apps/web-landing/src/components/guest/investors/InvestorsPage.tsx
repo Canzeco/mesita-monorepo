@@ -55,7 +55,7 @@ export function InvestorsPage() {
               key={key}
               className={`flex items-baseline gap-4 py-3.5 md:py-5 ${i ? "border-t border-[#3a2a33]" : ""}`}
             >
-              <span className="w-[104px] shrink-0 text-[30px] leading-none font-extrabold tracking-[-0.04em] md:w-[150px] md:text-[44px] xl:w-[180px] xl:text-[54px]">
+              <span className="w-[122px] shrink-0 text-[30px] leading-none font-extrabold tracking-[-0.04em] md:w-[190px] md:text-[44px] xl:w-[230px] xl:text-[54px]">
                 {figure}
               </span>
               <span className="text-[15px] leading-[1.35] text-[#d4c9cf] md:text-[17px] xl:text-[19px]">
