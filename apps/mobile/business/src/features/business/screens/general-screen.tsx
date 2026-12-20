@@ -34,7 +34,7 @@ import { attempt } from "../payments/rules";
 // (your own switch per event, then Phone settings with Open; none for Mesita
 // staff), Team (your role in its grey line; owner, editors with Make owner and
 // Remove, invites with Cancel, all two taps; Invite editor), and Leave place
-// (not for Mesita staff). The Place card is gone (MESITA-6552). One column on
+// (not for Mesita staff or the owner). The Place card is gone (MESITA-6552). One column on
 // the phone; All products is the header's quiet pill. Every rule is the
 // server's.
 
@@ -64,7 +64,8 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           <Reservations place={read.data} queryKey={key} t={t} />
           <NotificationsCard place={read.data} queryKey={key} t={t} />
           <TeamCard placeId={placeId} t={t} lng={lng} onChanged={() => void read.refetch()} />
-          {read.data.staff ? null : <LeaveCard placeId={placeId} owner={read.data.manager?.role === "owner"} t={t} />}
+          {/* An owner never leaves: the server answers take_out (MESITA-7469). */}
+          {read.data.staff || read.data.manager?.role === "owner" ? null : <LeaveCard placeId={placeId} t={t} />}
         </>
       )}
     </FormScroll>
@@ -164,7 +165,7 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
   );
 }
 
-function LeaveCard({ placeId, owner, t }: { placeId: string; owner: boolean; t: BusinessT }) {
+function LeaveCard({ placeId, t }: { placeId: string; t: BusinessT }) {
   const router = useRouter();
   const client = useQueryClient();
   const { guestId } = useSession();
@@ -201,11 +202,6 @@ function LeaveCard({ placeId, owner, t }: { placeId: string; owner: boolean; t: 
         <FreeRow style={styles.leave}>
           <View style={styles.cardHead}>
             <Text role="small">{t("general.leaveAbout")}</Text>
-            {owner ? (
-              <Text role="voucherNote" tone="muted">
-                {t("general.leaveOwnerAbout")}
-              </Text>
-            ) : null}
           </View>
           <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={ask} style={({ pressed }) => [styles.leaveButton, (pressed || busy) && pressedStyle]}>
             <Text role="label" tone="danger">

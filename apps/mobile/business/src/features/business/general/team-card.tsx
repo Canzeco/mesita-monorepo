@@ -44,6 +44,7 @@ const TEAM_CODES = new Set([
   "cannot_change_owner",
   "member_changed",
   "not_an_editor",
+  "in_flight",
 ]);
 const INVITE_ROLES = [
   ["editor", ROLE_LABEL.editor],
@@ -248,7 +249,7 @@ export function TeamCard({
             >
               {manage ? (
                 <>
-                  {ownerAction ? (
+                  {ownerAction && team.role === "superadmin" ? (
                     <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
                   ) : null}
                   <TwoTapButton label="Remove" danger busy={busy === `rm:${m.id}`} disabled={busy !== null} onConfirm={() => void run(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))} />

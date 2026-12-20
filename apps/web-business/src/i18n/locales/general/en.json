@@ -22,7 +22,6 @@
   "teamError_owner_only": "Only the owner can manage the team.",
   "teamError_cannot_remove_owner": "Make someone else the owner first.",
   "teamError_not_an_editor": "Only a member of the team can become the owner.",
-  "leaveOwnerAbout": "To hand a place to someone else, ask Mesita.",
   "leaveConfirm": "You will stop seeing and changing this place in Mesita Business. Its owner can invite you again.",
   "leaveTransferFirst": "You own this place. Ask Mesita to hand it to its new owner first.",
   "leaveTitle": "Leave this place?",
@@ -49,6 +48,9 @@
   "teamError_changed": "The places changed. Reload and try again.",
   "teamError_already_member": "That person is already on the team.",
   "leaveAbout": "Takes this place off your account. You stop seeing and changing it here.",
+  "makeOwnerTitle": "Make {{name}} the owner?",
+  "makeOwnerBody": "The place goes to their organization now. The owner and everyone else on this team lose access and get an email. Sales stop until the new owner connects Stripe and signs the Commerce terms. Guests keep the credit they hold.",
+  "teamError_in_flight": "A payment is in progress at this place. Try again in a few minutes.",
   "teamError_not_member": "That person is no longer on the team.",
   "label": {
     "reservations": "Reservations",

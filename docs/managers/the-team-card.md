@@ -36,15 +36,15 @@ Only the owner and staff see them.
 
 - **Role** on an editor or a viewer: the picker above (`business-member-role-set`, [Changing the team](changing-the-team.md#changing-a-role)).
 - **Give every place** on the Organization page, for a person at only some places: their role, everywhere.
-- **Make owner** on an editor or a viewer. On the Organization page it opens a dialog and offers them the whole organization, or gives it at once when staff press it ([Handing it over](joining-and-handing-over.md#handing-it-over)). On Admin it hands over that one place ([Changing the team](changing-the-team.md)).
+- **Make owner** on an editor or a viewer, on the Admin page only, for staff. It hands over that one place, and a dialog first says what that does: everyone else on the team loses access, and sales stop until the new owner connects Stripe ([Changing the team](changing-the-team.md#handing-the-place-over)). An owner moves a place from the Organization page instead.
 - **Remove** on an editor or a viewer.
 - **Resend** on an invite: ends the open invite and sends a new one with the same role, so the 14 days start again and a new email goes out ("New invite on its way to <email>.").
 - **Cancel** on an invite.
 - **Revoke** on the owner, on the Admin page only, for staff.
 
-Make owner on Admin, Remove, Cancel and Revoke take two taps. The first arms the button, which reads "Tap to confirm" and wears its consequence: Remove, Cancel and Revoke turn the destructive colour, Make owner turns the owner's main-action colour. A second tap runs it. Leaving the button (blur), Escape or five quiet seconds disarm it. While one action runs, the others are disabled.
+Remove, Cancel and Revoke take two taps (on the phone, Make owner too). The first arms the button, which reads "Tap to confirm" and wears its consequence: it turns the destructive colour. A second tap runs it. Leaving the button (blur), Escape or five quiet seconds disarm it. While one action runs, the others are disabled.
 
-The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `bad_role`, `self`, `owner_only`, `cannot_remove_owner`, `cannot_change_owner`, `member_changed`, `not_an_editor`, `already_member`, `changed`, `not_member`. Any other failure shows the server's own words.
+The server's refusals show as one line under the card, in the reader's language: `already_invited`, `bad_email`, `bad_role`, `self`, `owner_only`, `cannot_remove_owner`, `cannot_change_owner`, `member_changed`, `not_an_editor`, `in_flight`, `already_member`, `changed`, `not_member`. Any other failure shows the server's own words.
 
 ## After a change
 

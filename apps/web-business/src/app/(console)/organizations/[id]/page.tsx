@@ -49,7 +49,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ i
         </OrganizationNameCard>
         {/* Organization, Places, Team: Pato's order (MESITA-7453). */}
         <OrganizationPlacesCard organizationId={organization.id} places={places} canAdd={role === "owner"} canRemove={manages} canMove={mine} />
-        {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} requests={requests} /> : null}
+        {requests.length > 0 ? <JoinRequestsCard organizationId={organization.id} requests={requests} places={places.length} /> : null}
         <TeamCard
           key={`${organization.id}:${requests.length}:${places.length}`}
           organizationId={organization.id}
