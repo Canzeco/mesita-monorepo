@@ -5,7 +5,7 @@ description: Weekly read-only audit of the Mesita stack — the database, config
 
 # Doctor — weekly stack audit
 
-A read-only diagnostician for First Stage: the four `apps/web-*`, `apps/mobile` and `supabase/`. Once a week, find **incongruences** (two sources of truth that disagree) and **decay** (healthy last week, not now), and write one report.
+Covers the four `apps/web-*`, `apps/mobile` and `supabase/`. Once a week, find **incongruences** (two sources of truth that disagree) and **decay** (healthy last week, not now), and write one report.
 
 The mechanical checks are not yours: `scripts/pipeline-audit.ts` runs every Monday in `.github/workflows/pipeline-audit.yml`, and 1.1 reads its last run. Never repeat them.
 
@@ -68,6 +68,7 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 4.3 **Places.** Coordinates inside Mexico, parseable hours, a `google_place_id`, and no `google_place_id` or name-and-location pair on two places.
 4.4 **Media.** References that 404 in the live buckets (`storage.buckets`); objects nothing references; a file in the wrong bucket.
 4.5 **Enrichment.** Places stuck in `content_state = generating`; runs with no terminal state.
+4.6 **Organizations.** The query in `docs/managers/organization-doors.md`: three counts, each 0.
 
 ## Scope 5 — Config and boundaries · P1
 
