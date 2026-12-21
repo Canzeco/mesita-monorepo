@@ -35,7 +35,9 @@ export type TaskHeaderProps = {
 /** THE ONE HEADER OF PAY, TICKETS AND RESERVE (Pato, 2026-12-12: "have a
  *  standard and keep it clean"): how to leave, what it is and where, the
  *  clock; then a task's steps, one short segment each; a hairline closes it.
- *  No circle, no pill, no colour but a clock about to end. It pads the status
+ *  The design system's TaskHeader (assets/design-system/build.py, MESITA-7514):
+ *  the leaving word in tint-text 17, the title 17 semibold, the place 13 muted,
+ *  the steps ink over fill-strong. No circle, no pill. It pads the status
  *  bar, so its route hides the stack header (lint/check-top-band.mjs).
  *
  *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" leave={{ label: "Cancel", onPress }}
@@ -61,7 +63,7 @@ export function TaskHeader({ title, line, onLine, back, leave, right, steps, pro
               onPress={leave.onPress}
               style={({ pressed }) => [styles.leave, leave.disabled && styles.off, pressed && pressedStyle]}
             >
-              <Text role="taskAction" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{leave.label}</Text>
+              <Text role="taskAction" tone="tabActive" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{leave.label}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -84,7 +86,7 @@ export function TaskHeader({ title, line, onLine, back, leave, right, steps, pro
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
+  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.hairline },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.lg },
   // Both sides grow alike, so the title stays in the middle.
   side: { flex: 1, minWidth: 56, alignItems: "flex-start" },
@@ -95,6 +97,6 @@ const styles = StyleSheet.create({
   leave: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   off: { opacity: disabledOpacity },
   steps: { flexDirection: "row", gap: space.xs, paddingTop: 6, paddingHorizontal: space.lg, paddingBottom: space.md },
-  step: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  step: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bone },
   done: { backgroundColor: colors.ink },
 });

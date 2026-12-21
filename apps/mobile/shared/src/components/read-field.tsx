@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { businessColors as colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 /** A read-only field (web-business ui/manage ReadField): the label, an
@@ -33,7 +33,7 @@ export function ReadField({
       <View style={styles.head}>
         <View style={styles.labelRow}>
           {icon ? <Icon name={icon} size={14} color={colors.muted} /> : null}
-          <Text role={boxed ? "label" : "tag"} tone={boxed ? "ink" : "muted"} style={!boxed && styles.eyebrow}>
+          <Text role={boxed ? "note" : "tag"} tone="muted" style={boxed ? styles.label : styles.eyebrow}>
             {label}
           </Text>
           {auto ? (
@@ -48,7 +48,7 @@ export function ReadField({
         {labelRight}
       </View>
       <View style={styles.valueRow}>
-        <View style={[styles.value, boxed && styles.boxed]}>{typeof children === "string" ? <Text role="small">{children}</Text> : children}</View>
+        <View style={[styles.value, boxed && styles.boxed]}>{typeof children === "string" ? <Text role="ticketFact">{children}</Text> : children}</View>
         {trailing}
       </View>
     </View>
@@ -100,10 +100,13 @@ const styles = StyleSheet.create({
   wrap: { gap: 6, minWidth: 0 },
   head: { minHeight: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  label: { fontWeight: weight.semibold },
   eyebrow: { textTransform: "uppercase", letterSpacing: 1.2 },
   auto: { flexDirection: "row", alignItems: "center", gap: 2 },
   valueRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   value: { flex: 1, minWidth: 0, minHeight: 36, justifyContent: "center" },
-  boxed: { minHeight: 40, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, paddingHorizontal: 14 },
+  // The system's Field box (MESITA-7508): 48 tall, 1px `border` edge, 12px
+  // corner, 16 inset. It keeps the grey fill: a value you cannot type into.
+  boxed: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, paddingHorizontal: space.lg },
   inline: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 32 },
 });
