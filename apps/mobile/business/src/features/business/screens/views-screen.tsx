@@ -8,7 +8,6 @@ import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { Skeleton } from "@/components/skeleton";
-import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
@@ -44,12 +43,12 @@ const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 /** Engagement's three lists (the web's EngagementTab, MESITA-7542). */
 type EngagementTab = "views" | "clicks" | "likes";
 
-/** ACTIVITY › ENGAGEMENT (web views/page.tsx + ViewsAnalytics + ViewsLog,
- *  MESITA-7474, MESITA-7586): Views · Opens · Likes on top, each with its
- *  one-line meaning; then three pills of the same names, each with its own
- *  analytics. Opens and Likes end with their table; Views has none, since a
- *  view never says who. The Likes route opens on Likes; ?customer= shows one
- *  guest's clicks, with no numbers and no pills. */
+/** ACTIVITY › ENGAGEMENT (web views/page.tsx + EngagementCard + ViewsLog,
+ *  MESITA-7474, MESITA-7586, MESITA-7634): one card whose rows Views ·
+ *  Opens · Likes are the numbers and the picker, with the open one's own
+ *  numbers under them. Opens and Likes end with their table; Views has none,
+ *  since a view never says who. The Likes route opens on Likes; ?customer=
+ *  shows one guest's clicks, with no card. */
 export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
   const customer = customerParam(customerRaw);
   const router = useRouter();
@@ -79,7 +78,6 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
   const s = summary.data;
-  const a = s?.analytics ?? (s ? { views: s.views, anonymous: 0, viewers: 0, returning: 0, views7d: 0, views30d: 0, viewers30d: 0 } : null);
   const viewsOnly = tab === "views";
   const label = (k: EngagementTab) => (k === "views" ? t("common.label.views") : k === "clicks" ? t("common.label.clicks") : t("monitor.label.likes"));
 
@@ -96,43 +94,18 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
         if (!customer) void summary.refetch();
       }}
     >
-      {customer ? null : s && a ? (
-        <StatGrid
-          stats={[
-            { label: t("common.label.views"), value: s.impressions === null ? "—" : count(s.impressions), note: t("monitor.note.views") },
-            { label: t("common.label.clicks"), value: count(a.views), note: t("monitor.note.clicks") },
-            { label: t("monitor.label.likes"), value: count(s.likes), note: t("monitor.note.likes") },
-          ]}
-        />
-      ) : summary.isError ? (
-        <View style={styles.missing} accessibilityRole="text">
-          <Text role="small" tone="muted">
-            {t("views.summaryError")}
-          </Text>
-        </View>
-      ) : null}
       {customer ? null : (
-        <View style={styles.pills} accessibilityRole="tablist" accessibilityLabel={t("common.label.engagement")}>
-          {(["views", "clicks", "likes"] as const).map((k) => {
-            const lit = k === tab;
-            return (
-              <Pressable
-                key={k}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: lit }}
-                onPress={() => setTab(k)}
-                hitSlop={4}
-                style={({ pressed }) => [styles.pill, lit && styles.lit, pressed && pressedStyle]}
-              >
-                <Text role="label" tone={lit ? "onInk" : "muted"} numberOfLines={1}>
-                  {label(k)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <>
+          {summary.isError ? (
+            <View style={styles.missing} accessibilityRole="text">
+              <Text role="small" tone="muted">
+                {t("views.summaryError")}
+              </Text>
+            </View>
+          ) : null}
+          <EngagementCard tab={tab} data={s ?? null} t={t} onPick={setTab} label={label} />
+        </>
       )}
-      {customer || !s ? null : <EngagementNumbers tab={tab} data={s} t={t} />}
       {!viewsOnly && log.data ? (
         <MonitorCard>
           <TableHead title={label(tab)} total={total} />
@@ -163,42 +136,98 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   );
 }
 
-/** Each list's own numbers (the web's EngagementAnalytics, MESITA-7542, no
- *  chart yet): Views, where the card was seen; Opens, how many guests, how
- *  many came back, how many were signed out; Likes, how many clicks became one. */
-function EngagementNumbers({ tab, data, t }: { tab: EngagementTab; data: PlaceViews; t: BusinessT }) {
-  const a = data.analytics;
-  const src = data.sources;
-  const n = (v: number | undefined) => (v === undefined ? "—" : count(v));
-  if (tab === "views") {
-    return (
-      <StatGrid
-        stats={[
-          { label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
-          { label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
-          { label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
-          { label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
-        ]}
-      />
-    );
-  }
-  if (tab === "clicks") {
-    return a ? (
-      <StatGrid
-        stats={[
-          { label: t("monitor.label.guests"), value: count(a.viewers), note: t("monitor.note.guests") },
-          { label: t("monitor.label.cameBack"), value: count(a.returning), note: t("monitor.note.cameBack") },
-          { label: t("monitor.label.anonymous"), value: count(a.anonymous), note: t("monitor.note.anonymous"), wide: true },
-        ]}
-      />
-    ) : null;
-  }
-  const clicks = a?.views ?? data.views;
-  return clicks > 0 ? (
-    <Text role="small" tone="muted">
-      {t("monitor.label.likeRate", { rate: `${Math.round((data.likes / clicks) * 100)}%` })}
-    </Text>
-  ) : null;
+type EngagementRow = { key: string; label: string; value: string; note: string };
+
+/** A row's words: the label, then its one-line meaning (MESITA-7470). */
+function RowWords({ label, note }: { label: string; note: string }) {
+  return (
+    <View style={styles.words}>
+      <Text role="rowStrong">{label}</Text>
+      <Text role="voucherNote" tone="muted">
+        {note}
+      </Text>
+    </View>
+  );
+}
+
+/** Engagement in one card (the web's EngagementCard, MESITA-7634, Pato
+ *  2026-12-21: "engagement views and all that"): Views · Opens · Likes, one
+ *  row each with its one-line meaning and its number; the row is the picker,
+ *  so no pills repeat the words; the open one sits on `fill`. Under them, in
+ *  the same card, what only the open one can say: Views, where the card was
+ *  seen; Opens, how many guests, how many came back, how many were signed
+ *  out; Likes, how many clicks became one. No chart yet. */
+function EngagementCard({
+  tab,
+  data,
+  t,
+  onPick,
+  label,
+}: {
+  tab: EngagementTab;
+  data: PlaceViews | null;
+  t: BusinessT;
+  onPick: (k: EngagementTab) => void;
+  label: (k: EngagementTab) => string;
+}) {
+  const a = data?.analytics;
+  const src = data?.sources;
+  const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
+  const top: Record<EngagementTab, { value: string; note: string }> = {
+    views: { value: n(data?.impressions), note: t("monitor.note.views") },
+    clicks: { value: n(a?.views ?? data?.views), note: t("monitor.note.clicks") },
+    likes: { value: n(data?.likes), note: t("monitor.note.likes") },
+  };
+  const clicks = a?.views ?? data?.views ?? 0;
+  const more: EngagementRow[] = !data
+    ? []
+    : tab === "views"
+      ? [
+          { key: "home", label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
+          { key: "search", label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
+          { key: "memo", label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
+          { key: "social", label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
+        ]
+      : tab === "clicks" && a
+        ? [
+            { key: "guests", label: t("monitor.label.guests"), value: count(a.viewers), note: t("monitor.note.guests") },
+            { key: "back", label: t("monitor.label.cameBack"), value: count(a.returning), note: t("monitor.note.cameBack") },
+            { key: "anon", label: t("monitor.label.anonymous"), value: count(a.anonymous), note: t("monitor.note.anonymous") },
+          ]
+        : [];
+  return (
+    <View style={styles.card} accessibilityRole="tablist" accessibilityLabel={t("common.label.engagement")}>
+      {(["views", "clicks", "likes"] as const).map((k, i) => {
+        const on = k === tab;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${label(k)}: ${top[k].value}`}
+            onPress={() => onPick(k)}
+            style={({ pressed }) => [styles.row, i > 0 && styles.line, on && styles.lit, pressed && pressedStyle]}
+          >
+            <RowWords label={label(k)} note={top[k].note} />
+            <Text role="figure">{top[k].value}</Text>
+          </Pressable>
+        );
+      })}
+      {more.map((r) => (
+        <View key={r.key} style={[styles.row, styles.line]} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+          <RowWords label={r.label} note={r.note} />
+          <Text role="rowValue">{r.value}</Text>
+        </View>
+      ))}
+      {tab === "likes" && data && clicks > 0 ? (
+        <View style={[styles.row, styles.line]}>
+          <Text role="voucherNote" tone="muted">
+            {t("monitor.label.likeRate", { rate: `${Math.round((data.likes / clicks) * 100)}%` })}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 /** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
@@ -295,9 +324,11 @@ function EventSheet({
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: "row", alignSelf: "flex-start", gap: 2, padding: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  pill: { minHeight: 36, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.full },
-  lit: { backgroundColor: colors.ink },
+  card: { borderRadius: radius.lg, backgroundColor: colors.paper, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 64 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  lit: { backgroundColor: colors.fill },
+  words: { flex: 1, minWidth: 0, gap: 2 },
   missing: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg, paddingVertical: space.md },
   bones: { gap: space.sm },
   bone: { height: 20, borderRadius: radius.md },

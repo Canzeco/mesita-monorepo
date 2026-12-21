@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export function SetUpPaymentsPanel({ placeId, body }: { placeId: string; body?: string }) {
   const t = useT();
   return (
-    <div className="bg-ds-paper flex flex-col items-center gap-ds-lg rounded-ds-xl px-ds-2xl py-ds-3xl text-center">
+    <div className="bg-ds-paper mx-auto flex w-full flex-col items-center justify-center gap-ds-lg rounded-ds-xl px-ds-2xl py-ds-3xl text-center">
       {/* The system's EmptyState (MESITA-7626): a 56px tint-soft square. */}
       <span className="bg-ds-tint-soft text-ds-tint-soft-text flex size-14 items-center justify-center rounded-ds-lg">
         <LockSimpleIcon size={22} weight="bold" aria-hidden />
