@@ -2,25 +2,14 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
-// GENERAL's reads and writes (web-business places/[id]/general, settings/,
-// reservations/ and components/team): the place's booking switch and phone,
-// whether guests see it, who you are to it, your phone notifications for it
-// (MESITA-6552), its team, and leaving it. The
-// server enforces every rule; these only carry the answers.
+// TEAM's reads and writes (web-business places/[id]/team, components/team
+// and lib/api/team): one place's team, your own push switches on its seat
+// (MESITA-6552), and leaving it. General, which also held the booking switch,
+// the phone and visibility, is gone (MESITA-7589): those live in Profile's
+// Reservations pill and on Admin. The server enforces every rule; these only
+// carry the answers.
 
 const str = z.string().nullish().catch(null);
-const generalRead = z.object({
-  place: z.object({
-    id: z.string(),
-    reservations_enabled: z.boolean().nullish().catch(null),
-    reservation_target: str,
-    phone: str,
-    listed: z.boolean().nullish().catch(null),
-  }),
-  role: str,
-  manager: z.object({ role: z.enum(["owner", "editor", "viewer"]).catch("viewer"), method: z.string().catch("other") }).nullish().catch(null),
-  notifications: z.unknown().optional(),
-});
 
 /** The team's phone events (MESITA-6552), in the card's order; the server's
  *  events and defaults are _shared/business/team-push.ts. */
@@ -29,8 +18,8 @@ export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 /** Your own switch per event for this place. */
 export type Notifications = Record<NotificationEvent, boolean>;
 
-/** The server's switches; null when it sent none (Mesita staff, a failed
- *  read). An event it left out reads on, the server's default. */
+/** The server's switches; null when it sent none (Mesita staff without a
+ *  seat, a failed read). An event it left out reads on, the server's default. */
 function readNotifications(raw: unknown): Notifications | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -39,55 +28,10 @@ function readNotifications(raw: unknown): Notifications | null {
   return out;
 }
 
-/** How you run the place: owner, editor or viewer, and how you proved it. */
-export type YourRole = { role: "owner" | "editor" | "viewer"; method: string };
-
-export type GeneralPlace = {
-  id: string;
-  reservationsOn: boolean;
-  /** The place's own booking number; null uses Google's. */
-  own: string;
-  google: string;
-  listed: boolean;
-  staff: boolean;
-  manager: YourRole | null;
-  /** Your phone notification switches here; null for Mesita staff. */
-  notifications: Notifications | null;
-};
-
-/** business-place-get, read for General. */
-export async function getGeneral(placeId: string, signal?: AbortSignal): Promise<GeneralPlace> {
-  const r = await callBusiness("business-place-get", { place_id: placeId }, generalRead, { signal });
-  return fromPlace(r.place, r.role === "superadmin", r.manager ?? null, readNotifications(r.notifications));
-}
-
-function fromPlace(
-  p: z.infer<typeof generalRead>["place"],
-  staff: boolean,
-  manager: YourRole | null,
-  notifications: Notifications | null,
-): GeneralPlace {
-  return {
-    id: p.id,
-    reservationsOn: p.reservations_enabled === true,
-    own: (p.reservation_target ?? "").trim(),
-    google: (p.phone ?? "").trim(),
-    listed: p.listed !== false,
-    staff,
-    manager,
-    notifications,
-  };
-}
-
-/** business-place-update for General's two writes: the switch (saved as the
- *  operator's answer, web reservationsPatch) and the booking phone (null
- *  goes back to Google's). The fresh row comes back. */
-export async function saveGeneral(
-  current: GeneralPlace,
-  patch: { reservations_enabled: boolean } | { reservation_target: string | null },
-): Promise<GeneralPlace> {
-  const r = await callBusiness("business-place-update", { id: current.id, ...patch }, z.object({ place: generalRead.shape.place }), { mutation: true });
-  return fromPlace(r.place, current.staff, current.manager, current.notifications);
+/** business-place-get, read for your switches here: null when you hold no seat. */
+export async function getNotifications(placeId: string, signal?: AbortSignal): Promise<Notifications | null> {
+  const r = await callBusiness("business-place-get", { place_id: placeId }, z.object({ notifications: z.unknown().optional() }), { signal });
+  return readNotifications(r.notifications);
 }
 
 /** business-notifications-set: one of your own switches for this place
