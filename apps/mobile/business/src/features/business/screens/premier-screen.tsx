@@ -47,8 +47,8 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
 }
 
 /** PREMIER (web PremierPanel, MESITA-6782): the running plan's end date as a
- *  pill in the header; Free (white) over Premier (the dark card with its gold
- *  mark), who buys Premier while nothing is sold, then the Upgrades card when there
+ *  pill in the header; Free (white) beside Premier (the dark card with its
+ *  gold mark, one payment for a year, never a subscription), who buys Premier while nothing is sold, then the Upgrades card when there
  *  are any (MESITA-7106). The phone never
  *  sells Premier nor points to where it is sold (docs/mobile-app/
  *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
@@ -161,32 +161,36 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
 
   return (
     <>
-      <Tier
-        name={t("premier.free")}
-        amount={moneyLabel(0, currency)}
-        period={t("premier.always")}
-        features={FEATURES.free}
-        cta={level === 0 ? <CurrentMark t={t} /> : null}
-        t={t}
-      />
-      {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
-      {([1] as const).map((tier) => {
-        const p = price(tier);
-        return (
-          <Tier
-            key={tier}
-            name={LEVEL_NAME[tier]}
-            flag={level === tier ? t("premier.currentPlan") : null}
-            amount={p ? moneyLabel(p.cents, currency) : "—"}
-            period={p?.period ?? ""}
-            note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-            features={FEATURES[tier === 1 ? "pro" : "max"]}
-            dark
-            cta={action(tier, level === tier, true)}
-            t={t}
-          />
-        );
-      })}
+      {/* Free and Premier side by side, as on the web (MESITA-7106, 7588),
+          the same height, each half the row. */}
+      <View style={styles.tiers}>
+        <Tier
+          name={t("premier.free")}
+          amount={moneyLabel(0, currency)}
+          period={t("premier.always")}
+          features={FEATURES.free}
+          cta={level === 0 ? <CurrentMark t={t} /> : null}
+          t={t}
+        />
+        {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
+        {([1] as const).map((tier) => {
+          const p = price(tier);
+          return (
+            <Tier
+              key={tier}
+              name={LEVEL_NAME[tier]}
+              flag={level === tier ? t("premier.currentPlan") : null}
+              amount={p ? moneyLabel(p.cents, currency) : "—"}
+              period={p?.period ?? ""}
+              note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+              features={FEATURES[tier === 1 ? "pro" : "max"]}
+              dark
+              cta={action(tier, level === tier, true)}
+              t={t}
+            />
+          );
+        })}
+      </View>
       {footnote ? (
         <Text role="small" tone="muted">
           {footnote}
@@ -237,7 +241,7 @@ function Tier({
   const ink = dark ? colors.onInk : colors.ink;
   const soft = dark ? colors.onInkSoft : colors.muted;
   return (
-    <View style={[styles.tier, dark && styles.tierDark, flag ? styles.flagged : null]}>
+    <View style={[styles.tier, dark && styles.tierDark]}>
       {flag ? (
         <View style={styles.flag}>
           <Text role="caption" tone="premierInk" style={styles.bold}>
@@ -250,7 +254,8 @@ function Tier({
       </Text>
       <View>
         <View style={styles.priceRow}>
-          <Text role="planPrice" style={[styles.num, { color: ink }]}>
+          {/* Half a phone's row: a long price shrinks to fit, never wraps. */}
+          <Text role="planPrice" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.num, styles.price, { color: ink }]}>
             {amount}
           </Text>
           <Text role="small" style={{ color: soft }}>
@@ -297,14 +302,15 @@ const styles = StyleSheet.create({
   upgrade: { paddingVertical: 14, gap: 2 },
   until: { height: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.full, borderWidth: 1, borderColor: colors.onInk },
   between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-  tier: { gap: 18, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  tiers: { flexDirection: "row", alignItems: "stretch", gap: space.sm, paddingTop: space.sm },
+  tier: { flex: 1, minWidth: 0, gap: space.lg, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   tierDark: { borderColor: colors.offerBox, backgroundColor: colors.offerBox },
-  flagged: { marginTop: space.sm },
-  flag: { position: "absolute", top: -12, left: space.xl, paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.offerBox, backgroundColor: colors.premierGold },
+  flag: { position: "absolute", top: -12, left: space.md, paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.offerBox, backgroundColor: colors.premierGold },
+  price: { maxWidth: "100%" },
   priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
   cta: { justifyContent: "center" },
   current: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
   currentDark: { backgroundColor: colors.onInkLine },
   line: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
-  features: { gap: 10, paddingTop: 20, borderTopWidth: 1 },
+  features: { gap: 10, paddingTop: space.lg, borderTopWidth: 1 },
 });
