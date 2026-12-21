@@ -69,6 +69,12 @@ export const PUSH_EVENTS = {
     label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
     default: true,
   },
+  // MESITA-7598: bids opened, to the guests who asked to be told
+  // (bid_interest), once each, sent by admin-bid-interest-notify.
+  bids_open: {
+    label: "Bids: the guests who asked hear that Bid Credits are here",
+    default: true,
+  },
   // MESITA-7124: a place's Commerce account ended: the guests whose credit
   // there is locked, the place's owner and editors, and its guarantor.
   commerce_ended: {

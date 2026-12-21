@@ -54,7 +54,7 @@ A bid is a race. It needs several places near the guest that watch their phones 
 
 1. **Pushes that reach a team.** The place learns of a bid by push only. On 2026-12-17 no phone had a registered push token. The team's push goes to the Mesita Business phone app, which is itself on hold ([Business phone app](business-phone-app.md)). Without it, a place must have its Bids page open on the website. Opening bids means solving this first.
 2. **A way to open one city.** The flag is for everyone. Opening one city means building that, or turning bids off at each place elsewhere.
-3. **The message to those who asked.** Nothing is sent by itself to the guests in `bid_interest`.
+3. **The message to those who asked.** Nothing is sent by itself to the guests in `bid_interest`; `admin-bid-interest-notify` is built to tell them once, and is run by hand ([Telling them](../bids/launching-bids.md#telling-them)).
 4. **Mesita's 10%.** The switch for every fee, `money_config.collect_fee`, is off until a live test passes.
 
 ## Steps to bring it back
