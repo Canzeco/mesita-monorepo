@@ -20,7 +20,7 @@ It holds nothing else. Each place keeps its own Commerce account, Stripe account
 - **One team for every place.** An invite seated the person at every place of the organization, with one role (MESITA-7536). Leaving left every place at once.
 - **Places moved between people, never organizations.** An organization was never handed over. An owner offered one place to another person, who accepted it into their own organization. An owner could also take a place out, and it went Closing while guests held credit.
 - **One page.** `/organizations/<id>` had three boxes: Places, Team and Organization. The menu's top button showed the place over its organization.
-- **The data.** `organizations` (name, owner, logo, `named_at`, the offer count) and `organization_places` (which organization held a place, plus its offer and Closing). The team was still the seats on `place_members`, copied to every place by a trigger. The contract migration after `20270207200200_places_without_organizations.sql` drops both tables and every `organization_*` function; git keeps them.
+- **The data.** `organizations` (name, owner, logo, `named_at`, the offer count) and `organization_places` (which organization held a place, plus its offer and Closing). The team was still the seats on `place_members`, copied to every place by a trigger. `20270207200300_drop_organizations.sql` (MESITA-7556) dropped both tables and every `organization_*` function; git keeps them.
 
 ## Why it was removed
 

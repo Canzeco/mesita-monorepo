@@ -1,9 +1,8 @@
 // MESITA-1892 — the old organization layer does not come back.
 //
-// MESITA-7443 brought back a NAME over places, on Pato's word: `organizations`
-// and `organization_places`. This guard now holds the half that stays true:
-// an organization has no money, no members table and no access of its own, and
-// only the doors in MAY_NAME_ONE speak of one. Every place guard still reads
+// MESITA-7443 brought back a NAME over places (`organizations`,
+// `organization_places`); MESITA-7554 moved everything off it and MESITA-7556
+// dropped it. No Edge Function speaks of one again. Every place guard reads
 // place_members alone.
 //
 // The issue's acceptance criterion is a NEGATIVE: "the active schema contains
@@ -115,13 +114,10 @@ const SELF = [
   "dropped-table-refs.test.ts",
 ];
 
-/** MESITA-7554: organizations are gone. Until the contract migration drops the
- *  table, closing a guest account still clears a row of theirs in it. */
-const MAY_NAME_ONE = [
-  "_shared/consumers/delete-history-free.ts",
-];
-/** The word that may stay there; the rest of FORBIDDEN stays banned even there. */
-const NEW_WORDS: readonly string[] = ["organizations"];
+/** MESITA-7556: the tables are dropped, so no file may name one. */
+const MAY_NAME_ONE: readonly string[] = [];
+/** The words that may stay there; none since MESITA-7556. */
+const NEW_WORDS: readonly string[] = [];
 
 Deno.test("no Edge Function code carries the organization layer", () => {
   const offenders: string[] = [];

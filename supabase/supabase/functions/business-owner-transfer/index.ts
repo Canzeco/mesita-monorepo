@@ -3,7 +3,7 @@
 // MESITA-3120, MESITA-7480. Mesita staff make one of the place's live editors
 // or viewers (MESITA-6944) its owner, at once. It ends the way a move does:
 // the old owner and everyone else with a seat there lose it, open invites and
-// join requests end, the place goes to the new owner's organization, and
+// join requests end, the place becomes the new owner's, and
 // place_owner_changes keeps the guest credit it carried. Allowed while guests
 // hold credit and while the place is Closing: an owner cannot move those. The
 // old owner and each person whose seat ended are emailed.
@@ -13,7 +13,7 @@
 //     made the owner by a call before this one)
 //   400 a bad place_id or manager_id
 //   403 owner_only, or staff_only for an owner: they offer the place to
-//     another person, who accepts (business-organization-place-move)
+//     another person, who accepts (business-place-transfer)
 //   404 not_found (no access to the place)
 //   409 not_an_editor (not a live member of this place's team)
 //     | in_flight (a payment is on its way)
@@ -40,7 +40,7 @@ serveJson("business-owner-transfer", async (req) => {
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
   if (access.role !== "superadmin") {
-    return json({ ok: false, code: "staff_only", error: "Move the place to another person on its Organization page" }, 403);
+    return json({ ok: false, code: "staff_only", error: "Transfer the place to another person on the Places page" }, 403);
   }
 
   return await transferPlaceOwner({ admin, user, role: access.role }, { placeId, managerId });
