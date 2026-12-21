@@ -16,10 +16,10 @@ export function Steps({ labels, current }: { labels: readonly string[]; current:
         const now = i === current;
         return (
           <View key={label} style={styles.step}>
-            <View style={[styles.rule, { backgroundColor: now ? colors.ink : done ? colors.inkRing : colors.border }]} />
+            <View style={[styles.rule, { backgroundColor: now ? colors.ink : done ? colors.inkRing : colors.bone }]} />
             <View style={styles.label}>
               {done ? <Icon name="check" size={12} color={colors.muted} /> : null}
-              <Text role={now ? "button" : "caption"} tone={now ? "ink" : "muted"} numberOfLines={1}>
+              <Text role={now ? "status" : "caption"} tone={now ? "ink" : "muted"} numberOfLines={1}>
                 {label}
               </Text>
             </View>

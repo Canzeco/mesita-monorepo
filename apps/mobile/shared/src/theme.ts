@@ -206,6 +206,7 @@ export const colors = {
   statusBlueInk: C.statusBlueInk,
   statusRed: C.statusRed,
   statusRedInk: C.statusRedInk,
+  statusGrey: C.statusGrey,
   statusGreyInk: C.statusGreyInk,
   testBanner: C.statusAmber,
   testBannerInk: C.statusAmberInk,
