@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { buttonHeight, colors, disabledOpacity, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 /** The web's Use-your-Instagram-photo ask (MESITA-5342): what happens, then
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   box: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: radius.base,
     borderWidth: 2,
     borderColor: colors.ink,
     alignItems: "center",
@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: space.sm, marginTop: space.md },
   cancel: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: buttonHeight.main,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: "center",
@@ -146,11 +146,11 @@ const styles = StyleSheet.create({
   },
   use: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: buttonHeight.main,
+    borderRadius: radius.full,
     backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },
-  useOff: { opacity: 0.4 },
+  useOff: { opacity: disabledOpacity },
 });

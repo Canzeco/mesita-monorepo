@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   mark: { width: 48, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   plus: { backgroundColor: colors.ink, borderColor: colors.ink },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  radio: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   radioOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   remove: { width: 44, height: 72, marginRight: space.xs, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center" },
