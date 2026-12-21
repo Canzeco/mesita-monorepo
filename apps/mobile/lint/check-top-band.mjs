@@ -47,7 +47,6 @@ export const OWN_TOP_BAND = {
   "reserve/[placeId].tsx": "components/task-header.tsx",
   // Centred pages, and a redirect: nothing at the top.
   "update.tsx": null,
-  "suspended.tsx": null,
   "reservations/index.tsx": null,
   "reservations/[id]/index.tsx": "components/task-header.tsx",
   "reservations/[id]/reschedule.tsx": "components/task-header.tsx",
@@ -63,7 +62,6 @@ export const BUSINESS_OWN_TOP_BAND = {
   // A redirect, and the centred pages: nothing at the top.
   "index.tsx": null,
   "update.tsx": null,
-  "suspended.tsx": null,
   // The frame draws the top bar over every page but the Google step, which
   // pads its own.
   "business/google.tsx": "features/business/screens/google-screen.tsx",

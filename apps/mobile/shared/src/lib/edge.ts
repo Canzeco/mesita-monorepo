@@ -58,7 +58,6 @@ export class EdgeError extends Error {
 /** What the auth feature hears: the refusals that move the gate. */
 export type Refusal =
   | { code: "update_app" }
-  | { code: "suspended"; message: string }
   | { code: "session" }
   // A business-* door takes only an account with a Google identity
   // (MESITA-3105); the Business side's door hears it (docs/mobile-app/business-side.md).
@@ -311,9 +310,8 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
       ? rawError
       : i18n.t("app.label.somethingWentWrong");
     if (code === "update_app") emit({ code });
-    if (code === "suspended") emit({ code, message });
     if (code === "google_only") emit({ code });
-    const retry: EdgeRetry = code === "update_app" || code === "suspended" ? "never" : "after-fix";
+    const retry: EdgeRetry = code === "update_app" ? "never" : "after-fix";
     throw make("refusal", retry, code, message, extra);
   }
 

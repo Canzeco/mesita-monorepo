@@ -4,7 +4,7 @@
 
 The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `consumer/src/app` (Mesita) and `business/src/app` (Mesita Business) render screens from product folders under `shared/src/features`, which use a design system (`shared/src/components`, `shared/src/theme.ts`) and plumbing (`shared/src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
 
-Key words: a **gate** is the app-wide state (starting, update required, suspended, onboarding, open); a **member** is a signed-in account past onboarding; the **app** is Mesita or Mesita Business (its folder, `consumer/` or `business/`); the **contract** is the integer in `shared/src/lib/build.ts` sent as `x-mesita-contract`.
+Key words: a **gate** is the app-wide state (starting, update required, onboarding, open); a **member** is a signed-in account past onboarding; the **app** is Mesita or Mesita Business (its folder, `consumer/` or `business/`); the **contract** is the integer in `shared/src/lib/build.ts` sent as `x-mesita-contract`.
 
 ## The app at a glance
 
@@ -16,7 +16,7 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 | **Me** tab | The guest's card and nine tiles, three by three (Profile, Instagram, Liked, Reservations, Tickets, Notifications, Business, which opens Mesita Business, Feedback, Settings) |
 | Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place; Location |
 | Windows | Categories, Add card |
-| Gate screens | Sign-in, Onboarding, Update required, Suspended |
+| Gate screens | Sign-in, Onboarding, Update required |
 | **Mesita Business**, its own app (`/business`) | Sign in with Google; Places, Add, Claim, Account; per place: Customers, Views & Clicks, Likes, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Commerce, General, Bids, Admin |
 
 ## Topics

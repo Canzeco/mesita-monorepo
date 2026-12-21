@@ -13,7 +13,7 @@
 //
 // A guest, or a visitor with no account (the guest web, MESITA-7170): no
 // session (or the project key) is a visitor, a broken session a 401
-// `session_invalid`, a suspended guest a 403 `suspended`. A visitor gets the
+// `session_invalid`. A visitor gets the
 // tools that look places up and no other, and `proposal` is always null. Each
 // turn takes a slot before OpenAI or Google is asked: a guest's of
 // ask_turns_per_member_day; a visitor's of ask_turns_per_visitor_day (their

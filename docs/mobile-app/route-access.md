@@ -10,11 +10,10 @@ The guards live in one file, `consumer/src/app/_layout.tsx`. It reads `gate`, `s
 | --- | --- | --- |
 | Starting | Fonts, the stored session and the persisted reads still loading from the device. Nothing here waits for the network | The splash; the navigator is not rendered |
 | Update required | Any call answered `update_app` ([Surviving a backend that changes daily](surviving-backend-changes.md)) | Only `update` |
-| Suspended | Any call answered 403 `suspended` (the backend's `refuseSuspended`) | Only `suspended` |
 | Onboarding | A profile read that succeeded and lacks a first name, a last name, sex or year of birth, or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
 | Open | Everything else, including a signed-in guest whose profile could not be read | Signed out: only `sign-in`. A member: the app |
 
-When two gates apply, the higher row wins. Each gate has one way out. Update required ends when an update is applied. Suspended ends on sign-out or account deletion, both on that screen (a suspended guest can still call `consumer-profile-get` and `consumer-account-delete`). Onboarding ends when the profile saves, or by Sign out on that screen, so a guest who typed the wrong number is not trapped.
+When two gates apply, the higher row wins. Each gate has one way out. There is no Suspended gate: guests are never suspended (MESITA-7275). Update required ends when an update is applied. Onboarding ends when the profile saves, or by Sign out on that screen, so a guest who typed the wrong number is not trapped.
 
 A 401 answered `sign_in` or `session_invalid` is the third refusal `onRefusal` carries: `auth` drops the session on the device, clears the persisted reads, and the app is back on sign-in, which says "You were signed out. Sign in again."
 
@@ -29,7 +28,6 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Group | Who | Routes |
 | --- | --- | --- |
 | Update | The update gate | `update` |
-| Suspended | The suspended gate | `suspended` |
 | Signed out | The open gate with no session | `sign-in` |
 | Onboarding | A session that owes its profile | `onboarding` |
 | Member | An account past onboarding | `(tabs)`, `add-card`, `ask`, `categories`, `location`, `pay`, `place`, `reserve`, `reservations`, `social`, `tickets`, `wallet` |
@@ -37,7 +35,6 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 ```ts
 <Stack>
   <Stack.Protected guard={gate === "update"}>{/* update */}</Stack.Protected>
-  <Stack.Protected guard={gate === "suspended"}>{/* suspended */}</Stack.Protected>
   <Stack.Protected guard={open && !signedIn}>{/* sign-in */}</Stack.Protected>
   <Stack.Protected guard={onboarding}>{/* onboarding */}</Stack.Protected>
   <Stack.Protected guard={open && member} redirectTo={wall}>{/* the app */}</Stack.Protected>
@@ -54,7 +51,7 @@ Its own layout (`business/src/app/_layout.tsx`) has the same gates and renders f
 
 | Group | Routes |
 | --- | --- |
-| Update, Suspended | `update`, `suspended`, as in Mesita |
+| Update | `update`, as in Mesita |
 | Everyone | `index` (a redirect to the frame or to Sign in), `kit` |
 | Anonymous only | `sign-in`: Google or an 8-digit email code |
 | Signed in | `business`, `delete-account` |

@@ -2,13 +2,15 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/text";
-import { colors, radius, shadow, space } from "@/theme";
+import { colors, radius, shadow, space, toastBox } from "@/theme";
 
 /** The tab bar's height: the line floats over it. */
 const BAR = 56;
 
-/** The app's passing line (the web's toast): an ink pill near the bottom,
- *  over the screen. It never takes a tap. */
+/** The system's Toast (assets/design-system/build.py, MESITA-7525): white
+ *  words (subhead, semibold) on an ink capsule, at least 44 tall, 20 at the
+ *  sides, `shadow-float`, near the bottom over the screen. It never takes a
+ *  tap. */
 export function ToastLine({ message }: { message: string | null }) {
   const insets = useSafeAreaInsets();
   if (!message) return null;
@@ -27,9 +29,13 @@ const styles = StyleSheet.create({
   wrap: { position: "absolute", left: space.lg, right: space.lg, alignItems: "center" },
   pill: {
     maxWidth: 420,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderRadius: radius.xl,
+    minHeight: toastBox.minHeight,
+    justifyContent: "center",
+    paddingHorizontal: toastBox.side,
+    // The spec's capsule has no top or bottom padding; a line that wraps
+    // keeps a small one so its words never touch the edge.
+    paddingVertical: space.sm,
+    borderRadius: radius.full,
     backgroundColor: colors.ink,
     boxShadow: shadow.float,
   },

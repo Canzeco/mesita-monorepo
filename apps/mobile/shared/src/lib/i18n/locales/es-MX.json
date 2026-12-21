@@ -1485,11 +1485,6 @@
       "failed": "No se pudo descargar la actualización.",
       "store": "Esta versión es demasiado antigua para continuar."
     },
-    "suspended": {
-      "title": "Tu cuenta está suspendida",
-      "line": "Se cerraron demasiados de tus tickets. Tus créditos están a salvo.",
-      "deleteBody": "Esto no se puede deshacer."
-    },
     "openFailed": {
       "title": "No se pudo abrir el enlace",
       "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde."

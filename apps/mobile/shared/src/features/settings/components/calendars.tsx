@@ -16,7 +16,8 @@ import { openExternal } from "@/lib/open-external";
 
 /** Google, Apple and Outlook, on Reservations › Calendar and Integrations (MESITA-6795). A
  *  calendar that has read its link switches on and off. */
-export function Calendars() {
+/** `onPaper`: shown on a white page, so the group wears its hairline. */
+export function Calendars({ onPaper = false }: { onPaper?: boolean } = {}) {
   const t = useT();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const copy = useErrorCopy(query.error);
@@ -70,7 +71,7 @@ export function Calendars() {
 
   return (
     <View style={styles.page}>
-      <SettingsGroup title={t("bookings.calendar.yours")}>
+      <SettingsGroup onPaper={onPaper} title={t("bookings.calendar.yours")}>
         {ROWS.map((row) => (
           <CalendarRow
             key={row.kind}

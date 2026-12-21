@@ -1,4 +1,3 @@
-import { waitFor } from "@testing-library/react-native";
 import kv from "expo-sqlite/kv-store";
 
 import { callEdge, EdgeError } from "@/lib/edge";
@@ -106,14 +105,6 @@ test("deleting the account does too; a refused deletion keeps everything", async
   call.mockResolvedValueOnce({});
   await deleteAccount();
   nothingLeft();
-});
-
-test("a suspension empties the reads and says the server's sentence", async () => {
-  await memberWithReads();
-  hear({ code: "suspended", message: "Write to us." });
-  // forgetReads is not handed back by hear: wait on what it does, not on a clock.
-  await waitFor(nothingLeft);
-  expect(getSession()).toMatchObject({ guestId: "g1", suspended: "Write to us." });
 });
 
 test("an expired session drops the session and the reads, says why, and keeps the target", async () => {
