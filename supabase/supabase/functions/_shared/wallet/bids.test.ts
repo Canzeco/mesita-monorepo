@@ -16,6 +16,7 @@ import { BID_AMOUNTS_BY_CURRENCY, isBidAmountIn } from "./bid-amounts.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC } from "./money.ts";
+import { FEE_AT_CHARGE } from "./fee.ts";
 import { checkCard } from "./card-check.ts";
 
 const T0 = Date.parse("2026-12-09T20:00:00Z");
@@ -201,13 +202,13 @@ Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee o
   assertEquals(placeBidSplit(100000, false), { fee_cents: 0, place_cents: 100000 });
   assertEquals(placeBidSplit(20000, false), { fee_cents: 0, place_cents: 20000 });
   // Won with the fee carried: the stored fee, even with the switch off now.
-  const carried = { application_fee_cents: 10000, fee_collected: "application_fee" };
+  const carried = { application_fee_cents: 10000, fee_collected: FEE_AT_CHARGE };
   assertEquals(placeBidSplit(100000, false, carried), { fee_cents: 10000, place_cents: 90000 });
   // Won without it (the row's default 'invoice'): no fee, even with the switch on now.
   const none = { application_fee_cents: 10000, fee_collected: "invoice" };
   assertEquals(placeBidSplit(100000, true, none), { fee_cents: 0, place_cents: 100000 });
   // A stored fee never exceeds the price.
-  assertEquals(placeBidSplit(1000, true, { application_fee_cents: 5000, fee_collected: "application_fee" }), { fee_cents: 1000, place_cents: 0 });
+  assertEquals(placeBidSplit(1000, true, { application_fee_cents: 5000, fee_collected: FEE_AT_CHARGE }), { fee_cents: 1000, place_cents: 0 });
 
   // The four numbers: You received follows the same rule.
   const past = new Date(T0 - 10 * 60_000).toISOString();
