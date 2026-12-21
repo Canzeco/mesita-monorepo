@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +14,7 @@ import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 import { uploadPlacePhoto, type ProfilePlace } from "./api";
+import { readPhotoAnalysis } from "./photo-analysis";
 import { pickPhotos, shrinkPhoto } from "./photo-pick";
 
 // Profile's Photos box (web-business sections/PhotosCard.tsx): the gallery a
@@ -35,13 +36,13 @@ function onHost(url: string, domains: readonly string[]): boolean {
 }
 
 /** Where a photo came from, in words; what nothing proves says so. */
-function sourceLabel(place: ProfilePlace, url: string): string {
+function sourceLabel(place: ProfilePlace, url: string, t: BusinessT): string {
   const source = place.photo_source?.[url];
   if (source === "google") return "Google";
   if (source === "instagram") return "Instagram";
-  if (url.includes("/place-images/business/")) return "Uploaded here";
+  if (url.includes("/place-images/business/")) return t("profile.label.uploadedHere");
   if (onHost(url, GOOGLE_PHOTO_HOSTS)) return "Google";
-  return "Unknown source";
+  return t("profile.label.unknownSource");
 }
 
 export function PhotosBox({
@@ -206,96 +207,216 @@ export function PhotosBox({
         </Text>
       ) : null}
       </FreeRow>
-      <PhotoViewer place={place} photos={photos} index={open} staff={staff} onIndex={setOpen} t={t} />
+      <PhotoViewer
+        place={place}
+        photos={photos}
+        index={open}
+        staff={staff}
+        busy={busy}
+        onIndex={setOpen}
+        onMakeCover={(i) => {
+          makeCover(i);
+          setOpen(0);
+        }}
+        onRemove={(i) => {
+          remove(i);
+          setOpen(photos.length <= 1 ? null : Math.min(i, photos.length - 2));
+        }}
+        t={t}
+      />
     </PlainCard>
   );
 }
 
-/** The big view (web PhotoDialog): the photo, swiped left and right, its
- *  place in the gallery, where it came from, what Enrich saw; staff also
- *  read the Images step's two prompts. */
+/** The big view (web PhotoDialog, MESITA-7570): the photo large on dark,
+ *  swiped or stepped with the arrows, every photo in a row under it, then a
+ *  white panel: Photo N of M · Cover, where it came from, what it shows in
+ *  one sentence, the rest of Enrich's description as a short table (Shows,
+ *  Quality of 5, Light, Shape, how early Enrich puts it), and Make cover and
+ *  Remove, kept at the page's Save. Staff read how Enrich picks in two
+ *  lines; the prompts themselves live in Admin's Configurations. */
 function PhotoViewer({
   place,
   photos,
   index,
   staff,
+  busy,
   onIndex,
+  onMakeCover,
+  onRemove,
   t,
 }: {
   place: ProfilePlace;
   photos: string[];
   index: number | null;
   staff: boolean;
+  busy: boolean;
   onIndex: (i: number | null) => void;
+  onMakeCover: (i: number) => void;
+  onRemove: (i: number) => void;
   t: BusinessT;
 }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const open = index !== null && photos[index] !== undefined;
-  const url = open ? photos[index] : null;
-  const description = url ? (place.photo_analysis?.[url]?.trim() ?? "") : "";
-  const prompts = place.photo_prompts;
+  const at = open ? index : 0;
+  const count = photos.length;
+  const url = open ? photos[at] : null;
+  // A tap on a thumbnail or an arrow moves the pager; a swipe moves the index.
+  useEffect(() => {
+    if (open) pager.current?.scrollTo({ x: at * width, animated: false });
+  }, [open, at, width]);
+  const a = url ? readPhotoAnalysis(place.photo_analysis?.[url]) : null;
+  const tag = (v: string) => t(`profile.tag.${v}`, { defaultValue: v.charAt(0).toUpperCase() + v.slice(1) });
+  const facts: { label: string; value: ReactNode }[] = [];
+  if (a?.kind) facts.push({ label: t("profile.label.factShows"), value: <Text role="label">{tag(a.kind)}</Text> });
+  if (a?.quality) {
+    const q = a.quality;
+    facts.push({
+      label: t("profile.label.factQuality"),
+      value: (
+        <View style={styles.inline}>
+          <View style={styles.dots}>
+            {[1, 2, 3, 4, 5].map((k) => (
+              <View key={k} style={[styles.dot, { backgroundColor: k <= q ? colors.ink : colors.border }]} />
+            ))}
+          </View>
+          <Text role="label" style={styles.num}>
+            {t("profile.qualityOf", { n: q })}
+          </Text>
+        </View>
+      ),
+    });
+  }
+  if (a?.light) facts.push({ label: t("profile.label.factLight"), value: <Text role="label">{tag(a.light)}</Text> });
+  if (a?.shape) facts.push({ label: t("profile.label.factShape"), value: <Text role="label">{tag(a.shape)}</Text> });
+  if (a?.verdict)
+    facts.push({
+      label: t("profile.label.factEnrich"),
+      value: (
+        <Text role="label" tone={a.verdict === "white" ? "good" : a.verdict === "black" ? "danger" : "ink"}>
+          {t(`profile.verdict.${a.verdict}`)}
+        </Text>
+      ),
+    });
+  const go = (to: number) => {
+    if (to >= 0 && to < count) onIndex(to);
+  };
+
   return (
     <Sheet open={open} onClose={() => onIndex(null)} flush>
       <View style={styles.viewer}>
         <View style={styles.viewerHead}>
-          <View style={styles.words}>
-            <Text role="strong">
-              Photo {(index ?? 0) + 1} of {photos.length}
-              {index === 0 ? " · Cover" : ""}
-            </Text>
-            {url ? (
-              <Text role="small" tone="muted">
-                {sourceLabel(place, url)}
-              </Text>
-            ) : null}
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={() => onIndex(null)}>
-            <Icon name="x" size={22} />
+          <Text role="small" tone="onPhoto" style={styles.num}>
+            {at + 1} / {count}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.label.close")} hitSlop={10} onPress={() => onIndex(null)}>
+            <Icon name="x" size={24} color={colors.onPhoto} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            contentOffset={{ x: (index ?? 0) * width, y: 0 }}
-            onMomentumScrollEnd={(e) => onIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-            style={styles.black}
-          >
-            {photos.map((src, i) => (
-              <Image key={src} accessibilityLabel={`Photo ${i + 1}`} source={{ uri: photoUrl(src, "full") }} style={{ width, height: width }} contentFit="contain" />
-            ))}
-          </ScrollView>
-          <View style={styles.aside}>
-            <View style={styles.section}>
-              <Text role="caption" tone="muted" style={styles.eyebrow}>
-                What Enrich saw
-              </Text>
-              <Text role="small">{description || t("profile.photoNoDescription")}</Text>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }} style={styles.paper}>
+          <View style={styles.dark}>
+            <View>
+              <ScrollView
+                ref={pager}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={(e) => go(Math.round(e.nativeEvent.contentOffset.x / width))}
+              >
+                {photos.map((src, i) => (
+                  <View key={src} style={[styles.slide, { width, height: width }]}>
+                    <Image accessibilityLabel={i === at && a?.shows ? a.shows : t("profile.label.photo", { number: i + 1 })} source={{ uri: photoUrl(src, "full") }} style={styles.big} contentFit="contain" />
+                  </View>
+                ))}
+              </ScrollView>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.previousPhoto")} disabled={at === 0} onPress={() => go(at - 1)} style={[styles.arrow, styles.arrowLeft, at === 0 && styles.faint]}>
+                <Icon name="arrow-left" size={20} color={colors.onPhoto} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("profile.label.nextPhoto")} disabled={at === count - 1} onPress={() => go(at + 1)} style={[styles.arrow, styles.arrowRight, at === count - 1 && styles.faint]}>
+                <Icon name="arrow-right" size={20} color={colors.onPhoto} />
+              </Pressable>
             </View>
-            {staff && prompts ? (
-              <>
-                <View style={styles.section}>
-                  <Text role="caption" tone="muted" style={styles.eyebrow}>
-                    Analysis prompt (describes each photo)
-                  </Text>
-                  <Text role="caption" style={styles.prompt}>
-                    {prompts.analysis}
-                  </Text>
-                </View>
-                <View style={styles.section}>
-                  <Text role="caption" tone="muted" style={styles.eyebrow}>
-                    Sorting prompt (reads every description, returns one order)
-                  </Text>
-                  <Text role="caption" style={styles.prompt}>
-                    {prompts.sorting}
-                  </Text>
-                </View>
-                <Text role="caption" tone="muted">
-                  Today&apos;s prompts from Configurations › Enriching › Images{prompts.vision ? "" : " (Vision is off)"}. A description was written by the prompt live when that Enrich ran.
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("profile.label.everyPhoto")} contentContainerStyle={styles.thumbs}>
+              {photos.map((src, k) => (
+                <Pressable
+                  key={src}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={t("profile.label.photoOf", { number: k + 1, total: count })}
+                  accessibilityState={{ selected: k === at }}
+                  onPress={() => go(k)}
+                  style={[styles.thumb, k === at ? styles.thumbOn : styles.faint]}
+                >
+                  <Image source={{ uri: photoUrl(src, "card") }} style={styles.fill} contentFit="cover" />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+          <View style={styles.aside} accessibilityLabel={t("profile.label.aboutThisPhoto")}>
+            <View style={styles.section}>
+              <View style={styles.inline}>
+                <Text role="title">{t("profile.label.photoOf", { number: at + 1, total: count })}</Text>
+                {at === 0 ? (
+                  <View style={styles.coverTag}>
+                    <Text role="tag" tone="onInk">
+                      {t("profile.label.cover")}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              {url ? (
+                <Text role="small" tone="muted">
+                  {t("profile.fromSource", { source: sourceLabel(place, url, t) })}
                 </Text>
-              </>
+              ) : null}
+            </View>
+            {a?.shows ? <Text role="body">{a.shows}</Text> : <Text role="small" tone="muted">{t("profile.photoNoDescription")}</Text>}
+            {a?.why ? (
+              <Text role="small" tone="muted">
+                {a.why}
+              </Text>
+            ) : null}
+            {facts.length > 0 ? (
+              <View style={styles.facts}>
+                {facts.map((f) => (
+                  <View key={f.label} style={styles.fact}>
+                    <Text role="small" tone="muted">
+                      {f.label}
+                    </Text>
+                    {f.value}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy || at === 0}
+                onPress={() => onMakeCover(at)}
+                style={({ pressed }) => [styles.action, styles.actionInk, pressed && pressedStyle, (busy || at === 0) && styles.off]}
+              >
+                <Text role="label" tone="onInk">
+                  {t("profile.label.makeCover")}
+                </Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={() => onRemove(at)} style={({ pressed }) => [styles.action, styles.actionLine, pressed && pressedStyle, busy && styles.off]}>
+                <Text role="label">{t("profile.label.remove")}</Text>
+              </Pressable>
+            </View>
+            <Text role="caption" tone="muted">
+              {t("profile.photoOrderNote")}
+            </Text>
+            {staff ? (
+              <View style={[styles.section, styles.how]}>
+                <Text role="label">{t("profile.label.howEnrichPicks")}</Text>
+                <Text role="small">1. {t("profile.howAnalysis")}</Text>
+                <Text role="small">2. {t("profile.howSorting")}</Text>
+                <Text role="small" tone="muted">
+                  {t("profile.howWhere")}
+                  {place.photo_prompts && !place.photo_prompts.vision ? ` ${t("profile.label.visionIsOff")}` : ""}
+                </Text>
+              </View>
             ) : null}
           </View>
         </ScrollView>
@@ -320,12 +441,29 @@ const styles = StyleSheet.create({
   topRight: { position: "absolute", top: 6, right: 6 },
   bottom: { position: "absolute", left: 6, right: 6, bottom: 6, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   off: { opacity: disabledOpacity },
-  viewer: { flex: 1, backgroundColor: colors.paper },
-  viewerHead: { flexDirection: "row", alignItems: "flex-start", gap: space.md, padding: space.lg },
-  words: { flex: 1, minWidth: 0 },
-  black: { backgroundColor: colors.ink },
-  aside: { padding: space.lg, gap: space.lg },
+  viewer: { flex: 1, backgroundColor: colors.ink },
+  viewerHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 52, paddingHorizontal: space.lg },
+  paper: { flex: 1, backgroundColor: colors.paper },
+  dark: { backgroundColor: colors.ink, paddingBottom: space.md },
+  slide: { alignItems: "center", justifyContent: "center", paddingHorizontal: space.md },
+  big: { width: "100%", height: "100%", borderRadius: radius.xl },
+  arrow: { position: "absolute", top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.counterScrim },
+  arrowLeft: { left: space.md },
+  arrowRight: { right: space.md },
+  faint: { opacity: disabledOpacity },
+  thumbs: { gap: 10, paddingHorizontal: space.lg, paddingTop: space.md },
+  thumb: { width: 56, height: 56, borderRadius: radius.lg, overflow: "hidden" },
+  thumbOn: { borderWidth: 2, borderColor: colors.onPhoto },
+  aside: { padding: space.lg, gap: space.md, backgroundColor: colors.paper },
   section: { gap: space.xs },
-  eyebrow: { textTransform: "uppercase", letterSpacing: 0.6 },
-  prompt: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fillSoft },
+  coverTag: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.ink },
+  dots: { flexDirection: "row", gap: 4 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  facts: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  fact: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  actions: { flexDirection: "row", gap: 10, marginTop: space.sm },
+  action: { flex: 1, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  actionInk: { backgroundColor: colors.ink },
+  actionLine: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  how: { borderTopWidth: 1, borderTopColor: colors.hairline, paddingTop: space.md, marginTop: space.sm },
 });
