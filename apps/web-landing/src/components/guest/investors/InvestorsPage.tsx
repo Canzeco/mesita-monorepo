@@ -22,7 +22,8 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // eyebrow (Pre-seed · Delaware C-Corp), the title, one line, a link to the
 // thesis (Pato: "don't even explain this here", only the link), and the form, labels over the fields, sent to
 // consumer-contact-send with `topic: "investor"` (one `investor` report on
-// Admin › Reports). Send is the page's one pink thing. A phone stacks them.
+// Admin › Reports). Send is the page's one pink thing. The white runs to the window's edges; the
+// two halves stay within 1312px, centred (MESITA-7568). A phone stacks them.
 
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
@@ -45,7 +46,7 @@ export function InvestorsPage() {
   const t = useT();
   return (
     <main
-      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#1a0708] md:mx-auto md:grid md:max-w-[1376px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:p-8 lg:min-h-[calc(100dvh-4rem)]"
+      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#1a0708] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:px-[max(2rem,calc((100%-1312px)/2))] md:py-8 lg:min-h-[calc(100dvh-4rem)]"
       data-guest-investors
     >
       <PhoneMesitaHeader className="md:hidden" />
