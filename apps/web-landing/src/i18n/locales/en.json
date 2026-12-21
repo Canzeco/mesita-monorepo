@@ -284,10 +284,8 @@
           "say": "A year among Mesita's featured places. One payment, never a subscription."
         },
         "raise": {
-          "preSeed": "Pre-seed",
-          "delaware": "Delaware C-Corp",
           "title": "We're raising our seed round.",
-          "line": "If you're interested, write to us.",
+          "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. If you're interested, write to us.",
           "name": "Name",
           "email": "Email",
           "firm": "Fund (optional)",

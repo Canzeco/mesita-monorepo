@@ -18,9 +18,10 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // Design A (MESITA-7566, Pato: "far cleaner", "Build A"), in the Mesita design
 // system's sizes (34 / 17 / 15 / 13) and colours. Left, the dark card (Pato:
 // "i love the left black box"): How Mesita earns, four streams, each figure
-// in a fixed column with its name and one line beside it. Right: one muted
-// eyebrow (Pre-seed · Delaware C-Corp), the title, one line, a link to the
-// thesis (Pato: "don't even explain this here", only the link), and the form, labels over the fields, sent to
+// in a fixed column with its name and one line beside it. Right: the title,
+// one line of who we are (MESITA-7569: Canzeco Inc, a pre-seed Delaware
+// C-Corp), a link to the thesis (Pato: "don't even explain this here"), and
+// the form, labels over the fields, sent to
 // consumer-contact-send with `topic: "investor"` (one `investor` report on
 // Admin › Reports). Send is the page's one pink thing. The white runs to the window's edges; the
 // two halves stay within 1312px, centred (MESITA-7568). A phone stacks them.
@@ -34,7 +35,6 @@ const EARNS = [
   { key: "premier", figure: usd("premier_pro_cents"), soon: false },
 ] as const;
 
-const EYEBROW = "text-[13px] leading-[18px] font-semibold tracking-[0.05em] text-[#5d5d5d] uppercase";
 const LABEL = "flex flex-col gap-2 text-[13px] leading-[18px] font-semibold text-[#5d5d5d]";
 const FIELD =
   "w-full rounded-xl border border-[#dbdbdb] bg-white px-4 text-[17px] font-normal text-[#1a0708] outline-none focus-visible:border-[#e10069] focus-visible:ring-2 focus-visible:ring-[#e10069]/30";
@@ -81,9 +81,6 @@ export function InvestorsPage() {
 
       <div className="flex flex-col gap-8 px-4 pt-8 md:justify-center md:p-0 md:py-2">
         <div>
-          <p className={`${EYEBROW} mb-2`}>
-            {t(`${R}.preSeed`)} · {t(`${R}.delaware`)}
-          </p>
           <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance">{t(`${R}.title`)}</h1>
           <p className="mt-2 text-[17px] leading-[22px] text-[#5d5d5d]">{t(`${R}.line`)}</p>
           <Link
