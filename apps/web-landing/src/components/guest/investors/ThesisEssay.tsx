@@ -3,38 +3,24 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
-import { BID_BONUS, bidFallMinutes, mxn, pct, VOUCHERS } from "@/lib/credit-terms";
+import { pct } from "@/lib/credit-terms";
+import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
+import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 
-// /investors/thesis, THE MESITA THESIS (MESITA-7553, Pato 2026-12-20: "a 1000
-// words thesis of what is mesita", "bids credits centric", "in kind capital").
-// One reading column of plain paragraphs under seven headings. The voucher
-// and bid numbers come from the credit twins (lib/credit-terms.ts), never
-// typed into the words. No traction, forecast or round, as on /investors.
+// /investors/thesis, THE MESITA THESIS (MESITA-7553, 7555, Pato 2026-12-20:
+// "more concise", "better hook", "Dynamic Pricing. market inefficiency. Bid
+// credits. discovery and prepayments is the infrastructure"). A hook, four
+// short paragraphs and three diagrams: the inefficiency, dynamic pricing as
+// the mechanism, Bid Credits as the way, the infrastructure underneath.
+// The bid bonus (100% to 0%) is Pato's dictated wording for a product that is
+// off; the fee is the twin's (lib/platform-prices.ts).
 
 const E = "guest.apps.investors.essay";
-
-const SECTIONS: { key: string; paras: number }[] = [
-  { key: "seats", paras: 2 },
-  { key: "market", paras: 2 },
-  { key: "capital", paras: 2 },
-  { key: "credits", paras: 3 },
-  { key: "bids", paras: 3 },
-  { key: "find", paras: 1 },
-  { key: "test", paras: 3 },
-];
+const P = "mt-6 text-[16.5px] leading-[1.65] text-pretty text-[#3a3238] md:text-[18px]";
 
 export function ThesisEssay() {
   const t = useT();
-  const vars = {
-    small: mxn(VOUCHERS.small.price_cents),
-    smallBonus: pct(VOUCHERS.small.bonus_bps),
-    big: mxn(VOUCHERS.big.price_cents),
-    bigBonus: pct(VOUCHERS.big.bonus_bps),
-    bidStart: pct(BID_BONUS.start_bps),
-    bidFloor: pct(BID_BONUS.floor_bps),
-    bidMinutes: bidFallMinutes(),
-  };
   return (
     <main className="guest-web min-h-full bg-white pb-24 text-[#141414]" data-guest-investors-thesis>
       <PhoneMesitaHeader className="md:hidden" />
@@ -50,20 +36,15 @@ export function ThesisEssay() {
           {t(`${E}.title`)}
         </h1>
         <p className="mt-5 text-[19px] leading-[1.45] font-semibold text-pretty text-[#191116] md:text-[22px]">
-          {t(`${E}.claim`)}
+          {t(`${E}.hook`)}
         </p>
-        {SECTIONS.map(({ key, paras }) => (
-          <section key={key} className="mt-10 border-t border-[#e6e3e7] pt-6">
-            <h2 className="text-[21px] leading-tight font-bold tracking-[-0.02em] text-[#191116] md:text-[24px]">
-              {t(`${E}.${key}.h`)}
-            </h2>
-            {Array.from({ length: paras }, (_, i) => (
-              <p key={i} className="mt-4 text-[16.5px] leading-[1.65] text-pretty text-[#3a3238] md:text-[18px]">
-                {t(`${E}.${key}.p${i + 1}`, vars)}
-              </p>
-            ))}
-          </section>
-        ))}
+        <p className={P}>{t(`${E}.p1`)}</p>
+        <HoursFigure />
+        <LostFigure />
+        <p className={P}>{t(`${E}.p2`)}</p>
+        <p className={P}>{t(`${E}.p3`)}</p>
+        <BidsFigure />
+        <p className={P}>{t(`${E}.p4`, { fee: pct(MESITA_FEE_BPS.bid) })}</p>
       </article>
     </main>
   );

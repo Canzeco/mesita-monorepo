@@ -321,46 +321,42 @@
         },
         "essay": {
           "title": "La tesis de Mesita",
-          "claim": "Cada restaurante tiene un capital que nunca ha podido gastar: la comida que podría servir en sus mesas vacías. Mesita convierte ese capital en efectivo, comensales y salones más llenos.",
-          "seats": {
-            "h": "Los restaurantes pagan sus mesas antes de que alguien se siente",
-            "p1": "Un restaurante paga renta, sueldos y luz aunque sus mesas no se llenen. Una vez pagados esos costos, servir a un comensal más le cuesta poco más que los ingredientes, pero el comensal valora esa comida al precio completo del menú. La diferencia entre lo que cuesta servir una comida y lo que vale para quien la come es grande, y casi todas las noches una parte se desperdicia. Una mesa vacía a las nueve no gana nada a las diez, y esa noche no se vuelve a vender.",
-            "p2": "Las aerolíneas y los hoteles tienen los mismos costos, altos y fijos, y el mismo lugar perecedero. Lo resolvieron hace décadas dejando que los precios se movieran con la demanda. Los restaurantes nunca lo hicieron. Un menú tiene un solo precio público, y bajarlo para llenar un martes tranquilo también lo baja para cada comensal que habría pagado completo. Así que el precio se queda donde está, y las mesas vacías siguen vacías."
-          },
-          "market": {
-            "h": "Por qué el mercado no lo arregla",
-            "p1": "Los restaurantes son sustitutos cercanos. No son idénticos, pero cualquier noche varios de ellos dejarían satisfecho al mismo comensal, y en la mayoría de los mercados tanta opción empujaría los precios hacia el costo. Aquí lo hace muy poco. Comparar lo que de verdad costará una comida da trabajo, y la comparación termina cuando el comensal se sienta: nadie se levanta por el precio de una bebida. Los economistas describen este patrón desde hace casi un siglo. Muchas empresas parecidas, cada una con algo de poder sobre su precio, trabajan por debajo de su capacidad (Chamberlin, 1933), y hasta un pequeño costo de buscar mantiene los precios por encima del nivel competitivo (Diamond, 1971).",
-            "p2": "El resultado no son restaurantes ricos. Son márgenes delgados, salones llenos dos noches por semana y comensales que pagan precios de sábado un martes. Los dos lados aceptarían un trato entre el costo de la comida y el precio del menú, pero no había forma de hacerlo con un comensal sin hacerlo con todos."
-          },
-          "capital": {
-            "h": "Capital en especie",
-            "p1": "Poder pagar en comida es un activo que no aparece en ningún balance. Un restaurante puede darle a un comensal cien pesos de valor por más o menos el costo de los ingredientes, mucho menos que cien pesos en efectivo. Eso es capital en especie, el dinero más barato que tiene un restaurante. Hasta ahora no se podía gastar. Un proveedor no acepta cenas, ni un banco, y el único comprador que las quiere, el comensal, solo se alcanza a través del menú.",
-            "p2": "Sin gastarse, este capital caduca cada noche con las mesas vacías. El trabajo de Mesita es volverlo gastable."
-          },
-          "credits": {
-            "h": "El crédito prepagado lo vuelve gastable",
-            "p1": "En Mesita un comensal compra crédito en un restaurante: dinero que paga hoy y gasta después en las mesas de ese restaurante, con más para gastar de lo que pagó. Un voucher Small es de {{small}} con {{smallBonus}} extra; uno Big es de {{big}} con {{bigBonus}} extra. La tarjeta del comensal se cobra en la propia cuenta de Stripe del restaurante, así que el dinero va al restaurante, no a Mesita. El crédito nunca caduca, y el comensal puede regalarle una parte a un amigo.",
-            "p2": "Para el restaurante, es la primera forma de pagar las dos cosas que más necesita, efectivo y clientes, con comida en lugar de dinero. Tiene el efectivo antes de comprar los ingredientes, y gana un comensal con una razón para volver. El crédito extra solo le cuesta la comida que se necesita para servirlo.",
-            "p3": "Mesita mantiene lo que este tipo de dinero necesita para ser confiable: un registro de lo que cada lugar le debe a cada comensal, un límite de saldo para que un lugar nunca venda más crédito del que puede cumplir, y el pago en la mesa, donde la cuenta se paga del crédito del comensal con un solo escaneo."
-          },
-          "bids": {
-            "h": "Bid Credits pone el precio",
-            "p1": "Un bono fijo es un comienzo, pero el valor de una mesa vacía cambia cada hora, y solo el restaurante sabe qué tan vacío está su salón. Bid Credits, que llega pronto, deja que ese conocimiento ponga el precio. El comensal elige un monto y se lo ofrece a entre dos y veinte restaurantes a los que iría con gusto. El bono que se ofrece empieza en {{bidStart}} y baja a {{bidFloor}} en {{bidMinutes}} minutos. Gana el primer restaurante que acepta: la tarjeta del comensal se cobra en su cuenta, y el crédito es del comensal para gastarlo ahí.",
-            "p2": "Es una subasta de precio descendente, que ocurre antes de que el comensal elija, cuando la competencia todavía puede cambiar el precio. Cada restaurante enfrenta una sola decisión: aceptar ahora y dar más, o esperar un bono menor y arriesgarse a que otro se lleve el dinero. El que tiene más mesas vacías esta noche, o más interés en este comensal, acepta primero. Nadie tiene que calcular cuánto vale una mesa, porque los restaurantes lo revelan. El menú no cambia, y ningún otro comensal ve el trato.",
-            "p3": "El prepago es lo que lo vuelve un mercado y no un cupón. Una puja que se paga al aceptarse compromete a los dos lados: el restaurante sabe que el comensal es real, y el comensal tiene una razón para llegar."
-          },
-          "find": {
-            "h": "Encontrar el lugar, y conseguir la mesa",
-            "p1": "Un mercado necesita compradores que encuentren a los vendedores. Global Discovery de Mesita muestra en un solo mapa los restaurantes, cafés y bares alrededor del comensal, con fotos y reseñas, y cualquiera puede agregar un lugar que falte. Memo, el agente de Mesita, ayuda al comensal a elegir, y el Reservations Agent le llama al restaurante y reserva la mesa, para que el comensal nunca tenga que llamar. Los lugares llegan al mapa antes de llegar a Mesita, y un dueño hace Claim del suyo cuando está listo para vender."
-          },
-          "test": {
-            "h": "Cómo gana Mesita, y qué nos probaría equivocados",
-            "p1": "Mesita gana cuando los restaurantes ganan: una parte de los vouchers, las cuentas y las pujas que se pagan con Mesita, una tarifa cuando un comensal agrega un lugar, y Premier, una marca anual que un dueño puede comprar pero nunca está obligado. Mesita nunca guarda el dinero del comensal.",
-            "p2": "La tesis tiene una sola prueba. El crédito vendido a un comensal que habría llegado y pagado completo de todos modos es capital gastado en una venta que el restaurante ya tenía. Mesita funciona si la mayor parte de su crédito, y sobre todo sus pujas, trae visitas que no habrían ocurrido de otra forma: comensales nuevos, y comensales en noches tranquilas. Eso es lo que tenemos que probar.",
-            "p3": "Si tenemos razón, el precio de salir a comer va a seguir qué tan lleno está el salón, como pasa con los vuelos y los hoteles. Los comensales van a pagar menos, los restaurantes van a vender mesas que hoy pierden, y Mesita será el mercado entre ellos. Mesita quiere decir mesa pequeña. Queremos llenarla."
-          },
+          "back": "Para inversionistas",
           "read": "Lee la tesis completa",
-          "back": "Para inversionistas"
+          "hook": "Un vuelo cuesta menos un martes. Un cuarto de hotel cuesta menos en temporada baja. Una cena cuesta lo mismo a las 5 pm que a las 9 pm, un martes que un sábado.",
+          "p1": "Eso es una ineficiencia de mercado. Los costos de un restaurante son casi todos fijos: la renta y los sueldos se pagan aunque sus mesas no se llenen, y un comensal más cuesta poco más que los ingredientes. Pero la demanda cambia cada hora. La semana de un restaurante se divide en tres tipos de horas: vacías, a medias y llenas. Solo las llenas tienen el precio correcto. En las demás, mesas que podrían venderse por menos que el precio del menú, y aun así por más de lo que cuesta servirlas, no ganan nada.",
+          "p2": "El mejor mecanismo para esto son los precios dinámicos: dejar que el precio siga a la demanda, para que las horas tranquilas cuesten menos y se llenen. Las aerolíneas y los hoteles lo hacen desde hace décadas. Los restaurantes no pueden, porque un menú es un solo precio público, y un descuento para llenar una hora tranquila también se lo lleva cada comensal que habría pagado completo.",
+          "p3": "Bid Credits, que llega pronto, es la forma en que los restaurantes obtienen precios dinámicos. Un comensal ofrece un monto a varios restaurantes a la vez, con un bono que empieza en 100% y baja a 0% en una hora. El primer restaurante que acepta recibe el pago de inmediato, y el comensal recibe el monto más el bono para gastarlo ahí. El salón más vacío acepta primero, así que el precio sigue a la demanda. El trato es privado, así que el menú queda igual para todos los demás.",
+          "p4": "Discovery y el prepago son la infraestructura que lo sostiene. Discovery trae a los comensales: todos los restaurantes en un mapa, y un agente que reserva la mesa. El prepago vuelve firme cada puja, porque el dinero del comensal queda comprometido en el momento en que un restaurante acepta. Mesita se queda con {{fee}} de cada puja aceptada.",
+          "fig": {
+            "hoursTitle": "Un precio, tres tipos de horas",
+            "bidsTitle": "Bid Credits vende las mesas vacías",
+            "lostTitle": "Lo que pierde un precio fijo",
+            "filled": "Mesas ocupadas",
+            "emptyKey": "Mesas vacías",
+            "illustrative": "Ilustrativo, no son datos",
+            "capacity": "Capacidad",
+            "h1": "Horas vacías",
+            "h2": "Horas a medias",
+            "h3": "Horas llenas",
+            "e1": "Martes, 5 pm",
+            "e2": "Jueves, 8 pm",
+            "e3": "Sábado, 9 pm",
+            "menu": "Precio del menú",
+            "same": "El mismo en las tres",
+            "price": "Precio",
+            "axis": "Mesas en una hora tranquila",
+            "cost1": "Costo de un",
+            "cost2": "comensal más",
+            "demand": "Demanda: lo que pagarían los comensales",
+            "sold": "Mesas vendidas",
+            "empty": "Mesas vacías",
+            "lost": "Valor perdido",
+            "lostSub": "cada hora tranquila",
+            "saves": "El comensal ahorra",
+            "earns": "El restaurante gana",
+            "byBids": "Mesas vendidas con pujas"
+          }
         }
       }
     },
