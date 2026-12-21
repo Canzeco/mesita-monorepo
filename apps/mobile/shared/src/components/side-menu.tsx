@@ -3,17 +3,15 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BetaTag } from "@/components/beta-tag";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
-import { StatusBox } from "@/components/status-box";
-import { businessColors as colors, radius, space, type as roles, weight } from "@/theme";
+import { businessColors as colors, radius, space, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
-// (MESITA-6536, MESITA-6782): the word; the place
+// (MESITA-6536, MESITA-6782): the word, with no Beta tag (the web's MESITA-7465); the place
 // as one card one step lighter that is itself the switch (MESITA-6852: no Switch place pill); then the rows in one
 // list with no titles (Pato, 2026-12-16, MESITA-7177), the open page a soft grey pill; at the foot one
 // Account row (MESITA-6720) wearing the account's photo or initials, where the switch to the guest app lives. A row, the scrim or
@@ -23,7 +21,8 @@ const MENU_WIDTH = 288;
 const SLIDE_MS = 200;
 
 /** `onPress` null: no place is chosen, so the row is greyed and inert.
- *  `badge` (MESITA-6729, Payments' "Complete") is a blue status box. */
+ *  `badge` (MESITA-6729, Commerce's "Activate") is the web's pink pill with
+ *  white words (MESITA-7500, MESITA-7572). */
 export type MenuItem = {
   key: string;
   label: string;
@@ -86,7 +85,6 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
           <Text role="wordmark" style={styles.onInk}>
             Mesita
           </Text>
-          <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.onInk} />
         </Pressable>
         <ScrollView style={styles.groups} contentContainerStyle={styles.groupsInner} showsVerticalScrollIndicator={false}>
           {/* The place is one card, the switch itself (Pato's pick A, 2026-12-13, MESITA-6852):
@@ -156,7 +154,13 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
           </Text>
         </View>
       ) : null}
-      {row.badge ? <StatusBox status={{ label: row.badge, tone: "blue" }} /> : null}
+      {row.badge ? (
+        <View style={styles.news}>
+          <Text role="status" maxFontSizeMultiplier={1} style={styles.onInk}>
+            {row.badge}
+          </Text>
+        </View>
+      ) : null}
       {row.locked ? <Icon name="lock" size={16} color={colors.onMenuSoft} strokeWidth={2.5} /> : null}
       {row.dot ? <View style={styles.dot} /> : null}
     </>
@@ -208,6 +212,7 @@ const styles = StyleSheet.create({
   row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: radius.xl },
   pill: { backgroundColor: colors.menuRow },
   live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
+  news: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.brand },
   liveCount: { fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   iconSlot: { width: 24, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },

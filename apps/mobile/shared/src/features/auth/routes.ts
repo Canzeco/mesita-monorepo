@@ -58,7 +58,14 @@ export type BusinessRootRoute = (typeof BUSINESS_ROUTE_GROUPS)[keyof typeof BUSI
 
 /** Mesita Business's addresses (docs/mobile-app/two-apps.md): the only ones
  *  that app opens, and none of Mesita's. */
-const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google)$/, /^\/business\/claim\/[^/]+$/, /^\/business\/place\/[^/]+(\/[a-z-]+)?$/];
+const BUSINESS_PATHS = [
+  /^\/business$/,
+  /^\/business\/(places|add|account|google)$/,
+  /^\/business\/(claim|join)\/[^/]+$/,
+  /^\/business\/place\/[^/]+(\/[a-z-]+)?$/,
+  // Commerce's and Admin's sub-pages (MESITA-7581).
+  /^\/business\/place\/[^/]+\/(payments|admin)\/[a-z]+$/,
+];
 
 /** The addresses a link may open, as patterns. vip-code and vip-agency are
  *  gone (MESITA-5391): web's own /me/vip/code and /me/vip/agency are just

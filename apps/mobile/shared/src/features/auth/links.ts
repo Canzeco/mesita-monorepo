@@ -6,14 +6,16 @@ const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
 const BUSINESS_HOST = "business.mesita.ai";
 
 /** The web Business app's pages, by their web name: the app's own name
- *  (docs/mobile-app/business-side.md). Reservations and Settings are General's sections; Credits is
- *  Payments; Reviews is inside Profile; /money is Card payments. */
+ *  (docs/mobile-app/business-side.md). General and its Reservations and
+ *  Settings open Team, the page General became (MESITA-7581); Credits is
+ *  Commerce; Reviews is inside Profile; /money is Card payments. */
 const BUSINESS_TABS: Record<string, string> = {
   customers: "customers",
   bids: "bids",
   "past-bids": "past-bids",
   views: "views",
   likes: "likes",
+  bookings: "bookings",
   visits: "visits",
   vouchers: "vouchers",
   gifts: "gifts",
@@ -26,11 +28,12 @@ const BUSINESS_TABS: Record<string, string> = {
   onboard: "payments",
   payments: "payments",
   credits: "payments",
-  general: "general",
-  reservations: "general",
-  settings: "general",
+  team: "team",
+  general: "team",
+  reservations: "team",
+  settings: "team",
   // All products is gone (MESITA-7236).
-  all: "general",
+  all: "profile",
   admin: "admin",
 };
 
@@ -39,6 +42,12 @@ function businessLink(bare: string): string {
   if (bare === "/places" || bare === "/add" || bare === "/account") return `/business${bare}`;
   const claim = bare.match(/^\/claim\/([^/]+)$/);
   if (claim) return `/business/claim/${segment(claim[1])}`;
+  // A team invite (MESITA-6944).
+  const join = bare.match(/^\/join\/([^/]+)$/);
+  if (join) return `/business/join/${segment(join[1])}`;
+  // Commerce's and Admin's sub-pages (MESITA-7230, MESITA-7260), as the app names them.
+  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin)\/([a-z]+)$/);
+  if (sub) return `/business/place/${segment(sub[1])}/${sub[2]}/${sub[3]}`;
   const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
   // No page named, or the old Inbox: where the place opens.
   if (page && (!page[2] || page[2] === "inbox")) return `/business/place/${segment(page[1])}`;

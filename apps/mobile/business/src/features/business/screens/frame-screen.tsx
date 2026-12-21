@@ -98,6 +98,8 @@ function Frame({ children }: { children: ReactNode }) {
   const face = { photo: text("avatar_url") ?? text("picture"), initials: initialsOf(text("full_name") ?? text("name"), data?.email ?? text("email")) };
   const menu = menuOf({
     face,
+    person: text("full_name") ?? text("name") ?? data?.email ?? text("email"),
+    hasPlaces: owned.length > 0,
     pathname,
     placeId,
     place: current,
@@ -161,7 +163,7 @@ function Frame({ children }: { children: ReactNode }) {
         open={open}
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
-        place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
+        place={{ ...menu.switcher, onPress: () => router.replace(menu.switcher.href as Href) }}
         rows={menu.rows.map(item)}
         account={item(menu.account)}
       />
