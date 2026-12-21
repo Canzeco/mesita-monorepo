@@ -30,7 +30,7 @@ function allCountries(): Country[] {
   return countries;
 }
 
-const OPTION_CLASS = "hover:bg-muted w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-sm";
+const OPTION_CLASS = "hover:bg-ds-fill text-ds-subhead w-full cursor-pointer rounded-ds-sm px-ds-md py-ds-sm text-left";
 
 export function RegionField({
   value,
@@ -110,12 +110,12 @@ export function RegionField({
           setHi(0);
           setOpen((v) => !v);
         }}
-        className={cn(INPUT_FRAME_CLASS, "inline-flex max-w-[10.5rem] items-center justify-between gap-1.5 px-3 text-left")}
+        className={cn(INPUT_FRAME_CLASS, "inline-flex max-w-[10.5rem] items-center justify-between gap-ds-xs px-ds-md text-left")}
       >
-        <span className={cn("truncate", selected ? "text-foreground" : "text-muted-foreground")}>
+        <span className={cn("truncate", selected ? "text-ds-ink" : "text-ds-faint")}>
           {selected ? selected.name : "Country"}
         </span>
-        <ChevronDown aria-hidden className="text-muted-foreground h-4 w-4 shrink-0" />
+        <ChevronDown aria-hidden className="text-ds-faint h-4 w-4 shrink-0" />
       </button>
       {shown ? (
         <div className={cn(OVERLAY_SURFACE_CLASS, "absolute right-0 z-30 mt-1 w-64 overflow-hidden")}>
@@ -149,9 +149,9 @@ export function RegionField({
             }}
             placeholder="Search countries"
             aria-label="Filter countries"
-            className={cn("border-border w-full border-b bg-transparent px-3 py-2 text-base sm:text-sm", FOCUS_RING_CLASS)}
+            className={cn("border-ds-separator text-ds-body w-full border-b bg-transparent px-ds-md py-ds-sm", FOCUS_RING_CLASS)}
           />
-          <ul id={listId} role="listbox" aria-label="Countries" className="max-h-56 overflow-y-auto p-1">
+          <ul id={listId} role="listbox" aria-label="Countries" className="max-h-56 overflow-y-auto p-ds-xs">
             {rows.map((c, i) => (
               <li
                 key={c.code || "any"}
@@ -162,13 +162,13 @@ export function RegionField({
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setHi(i)}
                 onClick={() => pick(c.code)}
-                className={cn(OPTION_CLASS, i === hi && "bg-muted", c.code && c.code === value && "text-foreground font-medium")}
+                className={cn(OPTION_CLASS, i === hi && "bg-ds-fill", c.code && c.code === value && "text-ds-ink font-semibold")}
               >
                 {c.name}
               </li>
             ))}
             {filtered.length === 0 ? (
-              <li role="presentation" className="text-muted-foreground type-meta px-3 py-2">
+              <li role="presentation" className="text-ds-muted text-ds-footnote px-ds-md py-ds-sm">
                 No match
               </li>
             ) : null}

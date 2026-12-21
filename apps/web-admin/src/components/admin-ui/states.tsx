@@ -7,7 +7,7 @@ import { Skeleton as Bone } from "./ui/skeleton";
  *  whose hidden text names what is loading; the bones are decoration. */
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" aria-busy className="flex flex-col gap-3 py-4">
+    <div role="status" aria-busy className="flex flex-col gap-ds-md py-ds-lg">
       <span className="sr-only">{label}</span>
       <Bone className="h-4 w-40" />
       <Bone className="h-8 w-full" />
@@ -32,7 +32,7 @@ export function Skeleton({
 }) {
   if (variant === "table") {
     return (
-      <div role="status" aria-busy className={cn(CARD_CLASS, "flex flex-col gap-3", className)}>
+      <div role="status" aria-busy className={cn(CARD_CLASS, "flex flex-col gap-ds-md", className)}>
         <span className="sr-only">{label}</span>
         <Bone className="h-4 w-40" />
         {Array.from({ length: 6 }, (_, i) => (
@@ -42,10 +42,10 @@ export function Skeleton({
     );
   }
   return (
-    <div role="status" aria-busy className={cn("flex flex-col gap-6 sm:gap-8", className)}>
+    <div role="status" aria-busy className={cn("flex flex-col gap-ds-2xl", className)}>
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={cn(CARD_CLASS, "flex flex-col gap-3")}>
+        <div key={i} className={cn(CARD_CLASS, "flex flex-col gap-ds-md")}>
           <Bone className="h-4 w-40" />
           <Bone className="h-3 w-64 max-w-full" />
           <Bone className="h-24 w-full" />
@@ -64,7 +64,7 @@ export function PageSkeleton({ variant = "cards" }: { variant?: "cards" | "table
   return (
     <PageContainer>
       <div aria-hidden className={PAGE_BAND_CLASS}>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-ds-sm">
           <Bone className="h-8 w-40" />
           <Bone className="h-4 w-72 max-w-full" />
         </div>
@@ -76,7 +76,8 @@ export function PageSkeleton({ variant = "cards" }: { variant?: "cards" | "table
   );
 }
 
-/** A list with zero rows says so in place, muted, with an optional action. */
+/** A list with zero rows says so in place, the design system's EmptyState
+ *  (MESITA-7627): centred, one 15px muted line, an optional action under it. */
 export function EmptyState({
   children,
   action,
@@ -87,7 +88,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("text-muted-foreground flex flex-col items-start gap-3 py-6 text-sm", className)}>
+    <div className={cn("text-ds-muted text-ds-subhead flex flex-col items-center gap-ds-xl py-ds-3xl text-center", className)}>
       <p>{children}</p>
       {action}
     </div>

@@ -40,9 +40,9 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 **Files:** `apps/web-admin/src/components/admin-ui/**`, `components/Sidebar.tsx`, `components/AppShell.tsx`. The full kit, templates and lint guard are the [web-admin design map](design-map-web-admin.md).
 
-- Colours come only from brand tokens; no hex or oklch in the kit.
-- Chip tones are the brand status colours, and `StatusChip` is the brand status box (`xs`, the catalog word's own case; Unknown is the grey box in title case).
-- Titles take the brand display tracking.
+- The kit draws only with the [design system](design-system.md)'s `ds-` utilities (MESITA-7627): no hex, no oklch, no brand or role colour in a kit file.
+- Chip tones are the system's status tones, at the Badge's size; `StatusChip` is the system's StatusBox (12px, the catalog word's own case; Unknown is the grey box in title case).
+- Titles are the system's sans in its type styles.
 - Every kit button is a 44 × 44px touch target.
-- The rail is near-black ink in Admin and the design system's ink in Mesita Business (MESITA-7500); it opens, closes and navigates at 375px with no sideways scroll.
+- The rail is the design system's ink in both consoles (MESITA-7500); in Admin its links are the system's WebNav capsules. It opens, closes and navigates at 375px with no sideways scroll.
 - Every page band has a one-sentence line (in Admin every page is `ConfigPageLayout`); every list that can be empty has an `EmptyState`; every `Notice` wears its real tone (a note is info, a stop is warning, a done line is success); every amount reads MX$ or US$.

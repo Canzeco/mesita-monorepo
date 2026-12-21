@@ -68,7 +68,7 @@ export function ObjectTable<R>({
       title={title}
       right={
         loadError ? null : (
-          <span className="type-label text-muted-foreground tabular-nums" aria-live="polite">
+          <span className="text-ds-muted text-ds-footnote tabular-nums" aria-live="polite">
             {needle ? `${formatCount(found.length)} of ${formatCount(rows.length)}` : formatCount(rows.length)}
           </span>
         )
@@ -110,7 +110,7 @@ export function ObjectTable<R>({
               <TBody>
                 {found.slice(0, limit).map((row) => (
                   <Tr key={rowKey(row)}>
-                    <Td sticky className="min-w-36 font-medium [overflow-wrap:anywhere]">
+                    <Td sticky className="min-w-36 font-semibold [overflow-wrap:anywhere]">
                       {first.cell(row)}
                     </Td>
                     {rest.map((c) => (
