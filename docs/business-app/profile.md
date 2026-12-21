@@ -53,7 +53,7 @@ A new place is built before anyone sees it ([Create](../creation/create.md)); th
 The last pill, at `#reservations` (it read Settings until MESITA-7538, and `#settings` still opens it; `components/place-manage/sections/ReservationsPanel.tsx`; General's until MESITA-7443). Its rows save on their own tap, not with the form's Save.
 
 - **Table requests**: the word On or Off over one grey line, with a switch. It saves the moment it flips, as the operator's answer, so a later Enrich cannot reopen or close bookings.
-- **Booking phone**: the number the Reservationist dials and where it comes from, with **Change** (or **Add** when there is none). The field opens on that tap with Save, Cancel and, for a number of the place's own, **Use Google's number**. The server stores it as E.164. How booking works is [Reservations](../reservations/README.md) and [Voice agent](../voice-agent/README.md).
+- **Booking phone**: the number the Reservationist dials and where it comes from, with **Change** (or **Add** when there is none). The field opens on that tap, holding the number shown, with Save, Cancel and, for a number of the place's own, **Use Google's number**. It is the app's one phone field: a flag and dial code picker beside the number, so no one types a country code (MESITA-7567). The server stores it as E.164. How booking works is [Reservations](../reservations/README.md) and [Voice agent](../voice-agent/README.md).
 
 Nothing here says or changes whether guests see the place (MESITA-7538): a place's team cannot hide its profile. Only Mesita staff read and set it, on [Admin](admin.md).
 

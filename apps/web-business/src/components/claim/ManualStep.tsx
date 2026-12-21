@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { requestVerification, type ClaimOutcome } from "@/lib/api/claim";
-import { INPUT_BASE } from "@/components/ui/manage";
+import { INPUT_BASE, PhoneField } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
@@ -71,19 +71,8 @@ export function ManualStep({
         {t("claim.role")}
         <input value={role} onChange={set("role")} maxLength={80} placeholder={t("claim.rolePlaceholder")} className={field} />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        {t("claim.contact")}
-        <input
-          value={contact}
-          onChange={set("contact")}
-          maxLength={40}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="+52 55 1234 5678"
-          className={field}
-        />
-      </label>
+      {/* MESITA-7567: the flag and dial code picker, as every phone field. */}
+      <PhoneField label={t("claim.contact")} value={contact} onChange={(v) => onFields((f) => ({ ...f, contact: v }))} />
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         <span>
           {t("claim.note")} <span className="text-muted-foreground font-normal">· {t("claim.optional")}</span>

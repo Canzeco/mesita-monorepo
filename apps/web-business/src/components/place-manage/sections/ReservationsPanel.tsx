@@ -13,6 +13,9 @@
 // (SettingsRows). The state is said once: the word On or Off with one grey
 // line under it, beside the switch; no chip, no coloured tiles. The phone is
 // a value with Change; its field opens only on that tap, with Save and Cancel.
+// MESITA-7567 (Pato, 2026-12-20: "use the flag selector … same for all the
+// app"): the field is the app's PhoneField, a flag and dial code picker beside
+// the number, opened on the number shown, so no one types a country code.
 //
 // MESITA-7538 (Pato, 2026-12-20: "business people cannot turn off profiles on
 // mesita. only super admins"): nothing here says whether guests see the place;
@@ -24,7 +27,7 @@ import { updatePlace } from "@/components/place-manage/actions";
 import { reservationsPatch } from "@/components/place-manage/sections/action-patches";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Switch } from "@/components/ui/config";
-import { INPUT_BASE } from "@/components/ui/manage";
+import { PhoneField } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -77,7 +80,15 @@ export function ReservationsPanel() {
           data-place-state="reservation_target"
           action={
             editing ? null : (
-              <button type="button" className={ROW_ACTION_CLASS} disabled={pending !== null} onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                className={ROW_ACTION_CLASS}
+                disabled={pending !== null}
+                onClick={() => {
+                  setDraft(number);
+                  setEditing(true);
+                }}
+              >
                 {number ? t("general.label.change") : t("general.label.add")}
               </button>
             )
@@ -86,23 +97,10 @@ export function ReservationsPanel() {
           {editing ? (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") savePhone();
-                    if (e.key === "Escape") setEditing(false);
-                  }}
-                  // The field opens on the owner's own tap: take the focus.
-                  ref={(el) => el?.focus()}
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder={t("general.label.newNumberWithCountryCode")}
-                  aria-label={t("general.label.bookingPhone")}
-                  // 16 px on a phone, so iOS does not zoom into the field.
-                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-72 sm:text-sm")}
-                />
-                <button type="button" className={cn(ROW_ACTION_CLASS, "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business/90")} disabled={!draft.trim() || pending !== null} onClick={savePhone}>
+                <div className="min-w-0 flex-1 sm:max-w-80">
+                  <PhoneField bare label={t("general.label.bookingPhone")} value={draft} onChange={setDraft} disabled={pending !== null} />
+                </div>
+                <button type="button" className={cn(ROW_ACTION_CLASS, "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business/90")} disabled={draft.replace(/\D/g, "").length < 7 || pending !== null} onClick={savePhone}>
                   {pending === "phone" ? t("general.label.saving") : t("general.label.save")}
                 </button>
                 <button
