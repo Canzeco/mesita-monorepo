@@ -33,6 +33,7 @@ import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { moneyLabel } from "../core/money-label.ts";
+import { CHECKOUT_BRANDING, checkoutImages } from "../integrations/stripe/checkout-look.ts";
 import { readCheckoutSession } from "../wallet/checkout-session.ts";
 import { isUuid } from "../places/place-id.ts";
 import { isAllowedReturnUrl, type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -241,6 +242,8 @@ export function refillCheckoutParams(args: {
   packCents?: Record<RefillTier, number>;
   /** MESITA-5752: a partner code's price; Stripe charges its charge_cents. */
   price?: { partner_code: string | null; charge_cents: number };
+  /** MESITA-7563: the place's first photo, the line's picture; else Mesita's. */
+  photo?: string | null;
 }): Record<string, unknown> {
   const sep = args.returnUrl.includes("?") ? "&" : "?";
   const offer = args.offer;
@@ -276,9 +279,10 @@ export function refillCheckoutParams(args: {
       price_data: {
         currency: PREMIER_CURRENCY,
         unit_amount: amount,
-        product_data: { name: name.slice(0, 250) },
+        product_data: { name: name.slice(0, 250), images: checkoutImages(args.photo) },
       },
     }],
+    branding_settings: CHECKOUT_BRANDING,
     payment_intent_data: { metadata },
   };
 }

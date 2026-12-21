@@ -17,6 +17,7 @@
 // written in the database by hand (the admin console only shows the plan):
 // it never lapses here.
 
+import { CHECKOUT_IMAGE } from "../integrations/stripe/checkout-look.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
@@ -405,7 +406,7 @@ export function planCheckoutParams(args: {
         currency: PRO_CURRENCY,
         unit_amount: PRO_PRICE_CENTS,
         recurring: { interval: "month" },
-        product_data: { name: "Mesita One" },
+        product_data: { name: "Mesita One", images: [CHECKOUT_IMAGE] },
       },
     }],
   };
