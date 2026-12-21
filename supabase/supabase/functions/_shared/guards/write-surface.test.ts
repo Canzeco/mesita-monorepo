@@ -274,6 +274,8 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-7129: the person Mesita pays, and each payout after payout_open (SQL) made it.
   payees: "_shared/payouts/payee.ts",
   payouts: "_shared/payouts/payout.ts",
+  // MESITA-7583: one Apple or Google in-app purchase, recorded once.
+  store_transactions: "_shared/store/store-deps.ts",
   place_creation_attempts: "_shared/places/create-quota.ts",
   place_creation_payments: "_shared/places/place-create-payment.ts",
   place_google: "_shared/places/place-doc.ts",
