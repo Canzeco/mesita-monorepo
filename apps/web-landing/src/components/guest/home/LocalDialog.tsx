@@ -47,10 +47,15 @@ export function LocalDialog({
 
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const node = panel.current;
     const first = node?.querySelector<HTMLElement>(ACTIONABLE);
-    (first && first.tagName !== "INPUT" ? first : node)?.focus({ preventScroll: true });
+    (first && first.tagName !== "INPUT" ? first : node)?.focus({
+      preventScroll: true,
+    });
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -58,9 +63,9 @@ export function LocalDialog({
         return;
       }
       if (e.key !== "Tab" || !panel.current) return;
-      const stops = Array.from(panel.current.querySelectorAll<HTMLElement>(ACTIONABLE)).filter(
-        (el) => el.getClientRects().length > 0,
-      );
+      const stops = Array.from(
+        panel.current.querySelectorAll<HTMLElement>(ACTIONABLE),
+      ).filter((el) => el.getClientRects().length > 0);
       const head = stops[0];
       const tail = stops.at(-1);
       if (!head || !tail) {
@@ -103,7 +108,7 @@ export function LocalDialog({
         ref={panel}
         tabIndex={-1}
         className={cn(
-          "relative w-full max-w-[460px] overflow-hidden rounded-[24px] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.35)] outline-none",
+          "rounded-ds-xl bg-ds-paper shadow-ds-float relative w-full max-w-[460px] overflow-hidden outline-none",
           wide && "max-w-[520px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",

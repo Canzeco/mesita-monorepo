@@ -13,10 +13,10 @@ function Modules({ lang = "en" }: { lang?: LandingLang }) {
     <section id="modules" className="border-border scroll-mt-16 border-b">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-20 md:py-24">
         <div className="flex max-w-3xl flex-col gap-4">
-          <p className="text-secondary text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-secondary text-[12px]/4 font-semibold tracking-[0.18em] uppercase">
             {w.modules.eyebrow}
           </p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
+          <h2 className="font-display text-[28px]/[34px] font-semibold tracking-tight md:text-[34px]/[41px]">
             {w.modules.title(numberWord(MODULES.length, lang))}
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed">

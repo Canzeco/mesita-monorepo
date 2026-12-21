@@ -28,7 +28,7 @@ import { Skeleton } from "../home/Skeleton";
 /** One cell: 36px, an icon and a word, centred, never wrapped. Under 400px
  *  the icon goes, so "Discounts" fits a 375px phone's card (MESITA-6848). */
 const CELL =
-  "max-[399px]:[&>svg]:hidden flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
+  "max-[399px]:[&>svg]:hidden flex h-9 min-w-0 items-center justify-center gap-1 rounded-(--ds-radius-sm) px-2 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
 
@@ -54,7 +54,8 @@ function searchRowOffers(place: Place): {
 /** The places column's size, 40px (MESITA-6711, MESITA-7403). */
 const BIG = "h-10 gap-1 text-[12px] max-lg:px-1 lg:text-[13px]";
 /** Both buttons' colour: the dark column's pink, else wine. */
-const TONE = "bg-[var(--btn-bg,#ff5c97)] text-[var(--btn-fg,#191116)]";
+const TONE =
+  "bg-[var(--btn-bg,var(--ds-tint))] text-[var(--btn-fg,var(--ds-on-tint))]";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 /** The icon: 14px, 16 in the places column. */
@@ -78,7 +79,8 @@ export function SearchRowButtons({
   const t = useT();
   const { creditsPct } = searchRowOffers(place);
   const discounts = t("home.card.discounts");
-  const words = big && creditsPct !== null ? `${discounts} +${creditsPct}%` : discounts;
+  const words =
+    big && creditsPct !== null ? `${discounts} +${creditsPct}%` : discounts;
   return (
     <div className={cn("grid grid-cols-2", GAP, className)} data-row-buttons>
       <button
@@ -88,7 +90,11 @@ export function SearchRowButtons({
         className={cn(CELL, LIVE, TONE, big && BIG)}
         data-tile-reserve
       >
-        <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
+        <CalendarCheck
+          aria-hidden
+          strokeWidth={2.25}
+          className={cn(ICON, big && BIG_ICON)}
+        />
         <span className="truncate">{t("common.label.reserve")}</span>
       </button>
       <button
@@ -98,7 +104,11 @@ export function SearchRowButtons({
         className={cn(CELL, LIVE, TONE, big && BIG)}
         data-tile-bonus
       >
-        <BadgePercent aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
+        <BadgePercent
+          aria-hidden
+          strokeWidth={2.25}
+          className={cn(ICON, big && BIG_ICON)}
+        />
         <span className="truncate">{words}</span>
       </button>
     </div>
@@ -114,7 +124,7 @@ export function SearchRowButtonsSkeleton({
   return (
     <div className={cn("grid grid-cols-2", GAP, className)} aria-hidden>
       {[0, 1].map((i) => (
-        <Skeleton key={i} className="h-10 rounded-[10px]" />
+        <Skeleton key={i} className="h-10 rounded-(--ds-radius-sm)" />
       ))}
     </div>
   );

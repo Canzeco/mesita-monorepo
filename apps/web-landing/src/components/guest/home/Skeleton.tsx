@@ -13,7 +13,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={cn("bg-bone rounded-lg", className)}
+      className={cn("bg-bone rounded-(--ds-radius-sm)", className)}
     />
   );
 }

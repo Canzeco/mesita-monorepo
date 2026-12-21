@@ -67,7 +67,7 @@ function Tag({ on, children }: { on: boolean; children: string }) {
     <span
       className={
         on
-          ? "inline-flex h-5 items-center rounded-full bg-[#e6f9ef] px-2 text-[11px] font-bold text-[#0f8a4b]"
+          ? "bg-ds-status-green text-ds-status-green-ink inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold"
           : "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold"
       }
     >
@@ -134,7 +134,7 @@ export function SearchResultsPanel({
       <div className="scrollbar-thin-dark min-h-0 overflow-y-auto px-3 py-1">
         {nothing && busy ? (
           <p
-            className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-sm"
+            className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-[15px]/5"
             data-search-busy
           >
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -145,16 +145,16 @@ export function SearchResultsPanel({
             className="flex flex-col items-center justify-center py-4 text-center"
             data-search-no-match
           >
-            <span className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-xl">
+            <span className="bg-muted text-muted-foreground rounded-ds-md flex h-10 w-10 items-center justify-center">
               <SearchX className="h-4 w-4" aria-hidden />
             </span>
-            <p className="mt-2.5 text-sm font-semibold">
+            <p className="mt-3 text-[15px]/5 font-semibold">
               {failed ? t("guest.search.failed") : t("guest.search.noMatch")}
             </p>
             <button
               type="button"
               onClick={onClearSearch}
-              className="text-foreground border-border hover:bg-muted/60 mt-3 inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
+              className="text-foreground border-border hover:bg-muted/60 mt-3 inline-flex h-9 items-center rounded-full border px-4 text-[12px]/4 font-semibold transition active:scale-[0.98]"
             >
               {t("guest.search.clear")}
             </button>
@@ -193,7 +193,7 @@ export function SearchResultsPanel({
                   mark={
                     <MapIcon
                       aria-hidden
-                      className="h-5 w-5 text-[#2f6fdf]"
+                      className="text-ds-muted h-5 w-5"
                       strokeWidth={2.25}
                     />
                   }
@@ -248,14 +248,14 @@ export function SearchResultsPanel({
             )}
             {busy ? (
               <p
-                className="text-muted-foreground flex items-center gap-2 py-3 text-xs"
+                className="text-muted-foreground flex items-center gap-2 py-3 text-[12px]/4"
                 data-search-busy
               >
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                 {t("guest.search.searching")}
               </p>
             ) : failed ? (
-              <p className="text-muted-foreground py-3 text-xs">
+              <p className="text-muted-foreground py-3 text-[12px]/4">
                 {t("guest.search.failed")}
               </p>
             ) : null}

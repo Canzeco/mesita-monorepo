@@ -32,8 +32,7 @@ const VOUCHERS = [
   },
 ];
 
-
-const TH = "px-5 py-4 md:px-7";
+const TH = "px-5 py-4 md:px-8";
 
 function Offers({ lang = "en" }: { lang?: LandingLang }) {
   const w = LANDING_WORDS[lang].offers;
@@ -41,24 +40,24 @@ function Offers({ lang = "en" }: { lang?: LandingLang }) {
     <section id="offers" className="border-border scroll-mt-16 border-b">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 py-20 md:py-24">
         <div className="flex max-w-3xl flex-col gap-4">
-          <p className="text-secondary text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-secondary text-[12px]/4 font-semibold tracking-[0.18em] uppercase">
             {w.eyebrow}
           </p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight md:text-5xl">
+          <h2 className="font-display text-[28px]/[34px] font-semibold tracking-tight md:text-[44px]/[48px]">
             {w.title(
               mx(price(N.bigMult)),
               mx(credit(price(N.bigMult), N.bigBonusBps)),
             )}
           </h2>
-          <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
+          <p className="text-muted-foreground text-base leading-relaxed md:text-[17px]">
             {w.line(numberWord(VOUCHERS.length, lang))}
           </p>
         </div>
 
-        <div className="border-border bg-card shadow-elev overflow-hidden rounded-3xl border">
+        <div className="border-border bg-card shadow-ds-card rounded-ds-xl overflow-hidden border">
           <table className="w-full text-left text-[15px]">
             <thead>
-              <tr className="text-muted-foreground border-border border-b text-xs font-semibold tracking-wide uppercase">
+              <tr className="text-muted-foreground border-border border-b text-[12px]/4 font-semibold tracking-wide uppercase">
                 <th className={TH}>{w.voucher}</th>
                 <th className={TH}>{w.youPay}</th>
                 <th className={`${TH} hidden md:table-cell`}>{w.youGet}</th>
@@ -79,7 +78,7 @@ function Offers({ lang = "en" }: { lang?: LandingLang }) {
                     className={`${TH} text-primary text-right font-semibold whitespace-nowrap tabular-nums`}
                   >
                     {bonus}
-                    <span className="text-muted-foreground block text-sm font-normal md:hidden">
+                    <span className="text-muted-foreground block text-[15px]/5 font-normal md:hidden">
                       {w.get(gets)}
                     </span>
                   </td>
@@ -95,7 +94,9 @@ function Offers({ lang = "en" }: { lang?: LandingLang }) {
               key={title}
               className="border-primary/40 flex flex-col gap-2 border-t-2 pt-5"
             >
-              <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+              <h3 className="text-[17px]/[22px] font-semibold tracking-tight">
+                {title}
+              </h3>
               <p className="text-muted-foreground text-[15px] leading-relaxed">
                 {body}
               </p>

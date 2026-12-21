@@ -35,24 +35,34 @@ export function ShareModal({
     onClose();
   };
   return (
-    <PlaceDialog open={url !== null} onClose={close} ariaLabel={t("shareTitle", { place: placeName ?? "" })}>
+    <PlaceDialog
+      open={url !== null}
+      onClose={close}
+      ariaLabel={t("shareTitle", { place: placeName ?? "" })}
+    >
       <CloseButton onClick={close} />
       <div className="flex flex-col gap-4 p-6" data-place-share>
-        <div className="flex flex-col gap-1.5 pr-10">
+        <div className="flex flex-col gap-2 pr-10">
           <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">
             {t("shareTitle", { place: placeName ?? "" })}
           </p>
-          <p className="text-[15px] leading-[22px] text-[#5c5c5c]">{t("shareLine")}</p>
+          <p className="text-ds-muted text-[15px] leading-[22px]">
+            {t("shareLine")}
+          </p>
         </div>
-        <div className="flex h-[50px] items-center gap-2.5 rounded-xl border border-[#dcdcd8] pr-1.5 pl-3.5">
-          <Link2 aria-hidden className="size-[17px] shrink-0 text-[#5c5c5c]" strokeWidth={2} />
-          <span className="min-w-0 flex-1 truncate text-[14.5px]">{shown}</span>
+        <div className="rounded-ds-md border-ds-border flex h-[50px] items-center gap-3 border pr-2 pl-4">
+          <Link2
+            aria-hidden
+            className="text-ds-muted size-[17px] shrink-0"
+            strokeWidth={2}
+          />
+          <span className="min-w-0 flex-1 truncate text-[15px]">{shown}</span>
           <button
             type="button"
             onClick={() => {
               if (url) void copyToClipboard(url).then(setCopied);
             }}
-            className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[9px] bg-[#171717] px-3.5 text-sm font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-2"
+            className="rounded-ds-sm bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink flex h-[38px] shrink-0 items-center gap-2 px-4 text-[15px]/5 font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <Copy aria-hidden className="size-[15px]" strokeWidth={2.2} />
             {t("copyLink")}
@@ -61,9 +71,11 @@ export function ShareModal({
         {copied !== null ? (
           <p
             role="status"
-            className={`flex items-center gap-2 text-[13.5px] font-semibold ${copied ? "text-[#0f8a4b]" : "text-[#b3131f]"}`}
+            className={`flex items-center gap-2 text-[13px] font-semibold ${copied ? "text-ds-status-green-ink" : "text-ds-danger"}`}
           >
-            {copied ? <Check aria-hidden className="size-4" strokeWidth={2.8} /> : null}
+            {copied ? (
+              <Check aria-hidden className="size-4" strokeWidth={2.8} />
+            ) : null}
             {copied ? t("linkCopied") : t("shareFailed")}
           </p>
         ) : null}

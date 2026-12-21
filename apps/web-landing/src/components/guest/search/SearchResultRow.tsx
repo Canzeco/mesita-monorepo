@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 //
 // The body and the button are siblings, never nested.
 
-const PINK = "#ff5c97";
+const PINK = "var(--ds-tint)";
 
 export function SearchResultRow({
   mark,
@@ -49,17 +49,17 @@ export function SearchResultRow({
         type="button"
         onClick={onRowClick}
         aria-label={rowLabel}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition active:opacity-70"
+        className="rounded-ds-sm flex min-w-0 flex-1 items-center gap-3 text-left transition active:opacity-70"
       >
         <span className="flex h-5 w-5 shrink-0 items-center justify-center">
           {mark}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="text-foreground block truncate text-sm font-semibold">
+          <span className="text-foreground block truncate text-[15px]/5 font-semibold">
             {title}
           </span>
           {subtitle ? (
-            <span className="text-muted-foreground block truncate text-xs">
+            <span className="text-muted-foreground block truncate text-[12px]/4">
               {subtitle}
             </span>
           ) : null}
@@ -72,8 +72,8 @@ export function SearchResultRow({
           onClick={action.onClick}
           aria-label={action.spoken}
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition active:scale-[0.97]",
-            action.kind === "open" ? "bg-muted text-foreground" : "text-[#191116]",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px]/4 font-semibold transition active:scale-[0.97]",
+            action.kind === "open" ? "bg-muted text-foreground" : "text-ds-ink",
           )}
           style={action.kind === "add" ? { background: PINK } : undefined}
           data-place-row-action={action.kind}

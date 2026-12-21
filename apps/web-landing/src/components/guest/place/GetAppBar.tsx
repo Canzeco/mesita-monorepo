@@ -17,19 +17,29 @@ export function GetAppBar() {
   const t = useT();
   return (
     <div
-      className="flex shrink-0 items-center gap-3 border-t border-[#ebebeb] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="border-ds-separator bg-ds-paper flex shrink-0 items-center gap-3 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       data-get-app-bar
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[11px] bg-[#191116]">
-        <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
+      <span className="rounded-ds-md bg-ds-ink flex size-10 shrink-0 items-center justify-center">
+        <Image
+          src="/brand/mark-white.svg"
+          alt=""
+          width={24}
+          height={24}
+          className="size-6"
+        />
       </span>
       <p className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[15px] leading-5 font-bold text-[#171717]">{t("guest.appBar.title")}</span>
-        <span className="truncate text-[13px] leading-[18px] text-[#5c5c5c]">{t("guest.appBar.line")}</span>
+        <span className="text-ds-ink truncate text-[15px] leading-5 font-bold">
+          {t("guest.appBar.title")}
+        </span>
+        <span className="text-ds-muted truncate text-[13px] leading-[18px]">
+          {t("guest.appBar.line")}
+        </span>
       </p>
       <a
         href={routeHref("consumerApp")}
-        className="focus-visible:ring-primary flex h-11 shrink-0 items-center rounded-full bg-[#141414] px-5 text-[15px] font-semibold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="focus-visible:ring-primary bg-ds-ink text-ds-on-dark flex h-11 shrink-0 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         {t("guest.appBar.get")}
       </a>

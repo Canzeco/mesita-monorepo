@@ -154,7 +154,7 @@ export function PdfPane({
 
       {pageCount > 1 ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-          <span className="bg-foreground/80 text-background shadow-md rounded-full text-xs px-3 py-1 font-semibold tabular-nums backdrop-blur-sm">
+          <span className="bg-foreground/80 text-background shadow-ds-card rounded-full px-3 py-1 text-[12px]/4 font-semibold tabular-nums backdrop-blur-sm">
             {currentPage} / {pageCount}
           </span>
         </div>
@@ -255,14 +255,14 @@ function PdfPageCanvas({
         // doesn't take a style prop and this needs a dynamic aspect ratio).
         <div
           aria-hidden
-          className="bg-muted w-full rounded-xl"
+          className="bg-muted rounded-ds-md w-full"
           style={{ aspectRatio: `1 / ${aspect}` }}
         />
       ) : null}
       <canvas
         ref={canvasRef}
         className={cn(
-          "shadow-md h-auto w-full rounded-xl bg-white transition-opacity duration-300",
+          "shadow-ds-card rounded-ds-md bg-ds-paper h-auto w-full transition-opacity duration-300",
           rendered ? "opacity-100" : "absolute inset-0 opacity-0",
         )}
       />

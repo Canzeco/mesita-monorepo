@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useId, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useT } from "@/i18n/useT";
@@ -81,7 +89,10 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   useOverlayPresence(exit, { active });
   const panelRef = useOverlayFocus(active, { handOn: true });
   const titleId = useId();
-  const context = useMemo(() => ({ close: tablet ? exit : null, titleId }), [tablet, exit, titleId]);
+  const context = useMemo(
+    () => ({ close: tablet ? exit : null, titleId }),
+    [tablet, exit, titleId],
+  );
 
   return (
     <div
@@ -106,11 +117,13 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         tabIndex={tablet ? -1 : undefined}
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
-          "contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:rounded-[12px] md:bg-white md:shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:outline-none",
+          "md:rounded-ds-md md:bg-ds-paper md:shadow-ds-float contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:outline-none",
           "md:-translate-y-1/2",
         )}
       >
-        <SlideOverContext.Provider value={context}>{children}</SlideOverContext.Provider>
+        <SlideOverContext.Provider value={context}>
+          {children}
+        </SlideOverContext.Provider>
       </div>
     </div>
   );

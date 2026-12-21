@@ -16,18 +16,18 @@ function Close({ lang = "en" }: { lang?: LandingLang }) {
   return (
     <section className="border-border border-b">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-20 md:py-24">
-        <h2 className="font-display max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
+        <h2 className="font-display max-w-2xl text-[28px]/[34px] font-semibold tracking-tight md:text-[34px]/[41px]">
           {w.close.title}
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DOORS.map(({ who, line, cta, href, primary }) => (
             <div
               key={who}
-              className={`flex flex-col items-start gap-4 rounded-3xl border p-7 md:p-9 ${
+              className={`rounded-ds-xl flex flex-col items-start gap-4 border p-8 md:p-8 ${
                 primary ? "bg-hero border-primary/30" : "bg-card border-border"
               }`}
             >
-              <p className="font-display text-2xl font-semibold tracking-tight">
+              <p className="font-display text-[22px]/7 font-semibold tracking-tight">
                 {who}
               </p>
               <p className="text-muted-foreground text-base leading-relaxed">

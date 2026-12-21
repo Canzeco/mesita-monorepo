@@ -208,8 +208,10 @@ export function SearchClient({
     return dots.filter((d) => !pinned.has(d.id));
   }, [dots, catalog]);
 
-  const { query, setQuery, barInputRef, querying, matches } =
-    useSearchQuery(initialQuery, catalog);
+  const { query, setQuery, barInputRef, querying, matches } = useSearchQuery(
+    initialQuery,
+    catalog,
+  );
   // Google's half of the bar, leaning to where the map is (MESITA-7298).
   const suggest = useSuggest(query, distanceCenter);
   // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
@@ -247,7 +249,6 @@ export function SearchClient({
   // The pin the camera last FLEW to on a second tap (MESITA-2488).
   const arrivedRef = useRef<string | null>(null);
 
-
   // A GPS FIX MOVES THE BLUE DOT, NOT THE MAP (MESITA-2440).
   const firstFixSeen = useRef(location !== null);
   useOnUserFix(
@@ -283,7 +284,14 @@ export function SearchClient({
           void loadAt(fix, boxAtSight(lastBoxRef.current, fix));
         }
       },
-      [askCamera, chosen, clearPendingReload, lastBoxRef, lastFetchedCenter, loadAt],
+      [
+        askCamera,
+        chosen,
+        clearPendingReload,
+        lastBoxRef,
+        lastFetchedCenter,
+        loadAt,
+      ],
     ),
   );
 
@@ -487,7 +495,8 @@ export function SearchClient({
   const [memoOpen, setMemoOpen] = useState(false);
   const memoButton = useRef<HTMLButtonElement | null>(null);
   // The start shows one place of the map that is open now, with its photo.
-  const memoNear = catalog.find((p) => cardPhoto(p) && placeOpenFact(p)?.open) ?? null;
+  const memoNear =
+    catalog.find((p) => cardPhoto(p) && placeOpenFact(p)?.open) ?? null;
   const memoPanel = MEMO_OPEN && (
     <MemoPanel
       open={memoOpen}
@@ -509,10 +518,7 @@ export function SearchClient({
     // From md (MESITA-6690, the canvas's board A4) the map sits beside a
     // 400px places column (520px from lg, MESITA-7439), under the top bar from lg; the bar and the city chips float
     // over its top. A place opens as the modal (MESITA-6563).
-    <div
-      className="relative flex min-h-0 flex-1 flex-col"
-      data-search-grid
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col" data-search-grid>
       {/* THE PHONE'S MESITA HEADER (MESITA-6847, Pato 2026-12-13: "header
           location / searchbar / map / bottom menu"): the mark and Mesita,
           the city button at its right, above the map; the search field
@@ -520,7 +526,12 @@ export function SearchClient({
           chips on the map take the button's place. */}
       <PhoneMesitaHeader>
         <div className="contents md:hidden">
-          <SearchCities city={city} label={cityLabel} onPick={jumpToCity} inHeader />
+          <SearchCities
+            city={city}
+            label={cityLabel}
+            onPick={jumpToCity}
+            inHeader
+          />
         </div>
       </PhoneMesitaHeader>
       {/* The map, then from md its places column beside it. */}
@@ -529,15 +540,15 @@ export function SearchClient({
           ref={mapFrameRef}
           className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
         >
-          <div
-            ref={searchHeaderRef}
-            className="contents"
-            data-search-left
-          >
+          <div ref={searchHeaderRef} className="contents" data-search-left>
             <SearchHeader
               memo={
                 MEMO_OPEN ? (
-                  <MemoButton ref={memoButton} open={memoOpen} onClick={() => setMemoOpen((v) => !v)} />
+                  <MemoButton
+                    ref={memoButton}
+                    open={memoOpen}
+                    onClick={() => setMemoOpen((v) => !v)}
+                  />
                 ) : null
               }
               chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
@@ -567,7 +578,7 @@ export function SearchClient({
               }
             >
               {resultsOpen && (
-                <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
+                <div className="border-border bg-card/95 shadow-ds-card rounded-ds-md flex max-h-[55dvh] min-h-0 flex-col overflow-hidden border backdrop-blur-xl">
                   <SearchResultsPanel
                     matches={matches}
                     rows={suggest.rows}
@@ -635,7 +646,7 @@ export function SearchClient({
         {wide && (
           <aside
             aria-label={t("guest.search.listLabel")}
-            className="border-hairline flex min-h-0 w-[420px] shrink-0 flex-col border-l bg-white lg:w-[540px]"
+            className="border-hairline bg-ds-paper flex min-h-0 w-[420px] shrink-0 flex-col border-l lg:w-[540px]"
             data-search-places-column
           >
             {memoPanel}

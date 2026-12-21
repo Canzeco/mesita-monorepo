@@ -33,12 +33,15 @@ function CityFlag({
     <span
       aria-hidden
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f2f2f2] ring-1 ring-black/10",
+        "bg-ds-fill relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-black/10",
         className,
       )}
       style={{ width: size, height: size }}
     >
-      <span className="leading-none select-none" style={{ fontSize: Math.round(size * 1.45) }}>
+      <span
+        className="leading-none select-none"
+        style={{ fontSize: Math.round(size * 1.45) }}
+      >
         {flagEmoji(countryId)}
       </span>
     </span>
@@ -81,11 +84,7 @@ export function SearchCities({
   }, [open]);
 
   return (
-    <div
-      ref={rootRef}
-      className="relative flex shrink-0"
-      data-search-cities
-    >
+    <div ref={rootRef} className="relative flex shrink-0" data-search-cities>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -93,14 +92,17 @@ export function SearchCities({
         aria-haspopup="dialog"
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
-          inHeader ? "h-10 rounded-full" : "h-12 rounded-[12px]",
-          "gap-2 border border-transparent bg-[#ff5c97] px-3.5 text-sm font-semibold text-[#191116] transition outline-none hover:bg-[#ff7aa9] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
+          inHeader ? "h-10 rounded-full" : "rounded-ds-md h-12",
+          "bg-ds-tint text-ds-ink hover:bg-ds-tint gap-2 border border-transparent px-4 text-[15px]/5 font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span>{label}</span>
         <ChevronDown
-          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          className={cn(
+            "h-4 w-4 shrink-0 transition-transform",
+            open && "rotate-180",
+          )}
           strokeWidth={2.4}
           aria-hidden
         />
@@ -139,7 +141,13 @@ function CitiesModal({
       }}
       data-cities-modal
     >
-      <CitiesPanel cityId={cityId} onPick={onPick} wide onClose={onClose} className="w-[720px] p-6" />
+      <CitiesPanel
+        cityId={cityId}
+        onPick={onPick}
+        wide
+        onClose={onClose}
+        className="w-[720px] p-6"
+      />
     </div>
   );
 }
@@ -167,9 +175,13 @@ function CitiesPanel({
 }) {
   const t = useT();
   const [continentId, setContinentId] = useState(
-    () => CONTINENTS.find((k) => k.countries.some((n) => n.cities.some((c) => c.id === cityId)))?.id ?? CONTINENTS[0].id,
+    () =>
+      CONTINENTS.find((k) =>
+        k.countries.some((n) => n.cities.some((c) => c.id === cityId)),
+      )?.id ?? CONTINENTS[0].id,
   );
-  const continent = CONTINENTS.find((c) => c.id === continentId) ?? CONTINENTS[0];
+  const continent =
+    CONTINENTS.find((c) => c.id === continentId) ?? CONTINENTS[0];
   return (
     // CLEANER (MESITA-6664, Pato: "the city selector must be cleaner"): no
     // title or sub-line; underlined continent tabs, the chosen city bold with
@@ -180,7 +192,10 @@ function CitiesPanel({
     <section
       role="dialog"
       aria-label={t("guest.search.cities.title")}
-      className={cn("relative flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[24px] bg-white p-4 shadow-[0_24px_64px_rgba(0,0,0,0.35)]", className)}
+      className={cn(
+        "rounded-ds-xl bg-ds-paper shadow-ds-float relative flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 p-4",
+        className,
+      )}
     >
       {onClose ? (
         <>
@@ -188,17 +203,24 @@ function CitiesPanel({
             type="button"
             aria-label={t("guest.search.cities.close")}
             onClick={onClose}
-            className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition outline-none hover:bg-[#e8e8e5] focus-visible:ring-2 focus-visible:ring-[#171717]"
+            className="bg-ds-fill text-ds-ink hover:bg-ds-fill-strong focus-visible:ring-ds-ink absolute top-4 right-4 flex size-9 items-center justify-center rounded-full transition outline-none focus-visible:ring-2"
           >
             <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
           </button>
           <div className="flex flex-col gap-1 pr-12">
-            <h2 className="text-[22px] leading-7 font-extrabold tracking-[-0.02em] text-[#171717]">{t("guest.search.cities.title")}</h2>
-            <p className="text-sm text-[#5c5c5c]">{t("guest.search.cities.hint")}</p>
+            <h2 className="text-ds-ink text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+              {t("guest.search.cities.title")}
+            </h2>
+            <p className="text-ds-muted text-[15px]/5">
+              {t("guest.search.cities.hint")}
+            </p>
           </div>
         </>
       ) : null}
-      <div role="tablist" className="flex shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        role="tablist"
+        className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+      >
         {CONTINENTS.map((c) => {
           const on = c.id === continent.id;
           return (
@@ -209,8 +231,10 @@ function CitiesPanel({
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
               className={cn(
-                "h-9 shrink-0 rounded-full px-3.5 text-[13.5px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-1",
-                on ? "bg-[#191116] text-white" : "border border-[#dcdcd8] bg-white text-[#171717] hover:bg-[#f6f6f4]",
+                "focus-visible:ring-ds-ink h-9 shrink-0 rounded-full px-4 text-[13px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                on
+                  ? "bg-ds-ink text-ds-on-dark"
+                  : "border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill border",
               )}
             >
               {t(c.labelKey)}
@@ -224,14 +248,17 @@ function CitiesPanel({
       <div
         className={cn(
           "-mr-2 flex min-h-0 flex-1 flex-col overflow-y-scroll pr-1",
-          "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#c8c8c8] [&::-webkit-scrollbar-track]:bg-transparent",
+          "[&::-webkit-scrollbar-thumb]:bg-ds-border [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent",
           wide ? "max-h-[min(70vh,640px)]" : "max-h-[min(60vh,460px)]",
         )}
         data-cities-list
       >
         {/* ONE GRID PER CONTINENT (MESITA-6705, Pato: "don't divide by
             countries"): the flag says the country. */}
-        <ul role="list" className={cn("grid grid-cols-2 gap-x-1", wide && "sm:grid-cols-3")}>
+        <ul
+          role="list"
+          className={cn("grid grid-cols-2 gap-x-1", wide && "sm:grid-cols-3")}
+        >
           {continent.countries.flatMap((country) =>
             country.cities.map((c) => {
               const on = cityId === c.id;
@@ -243,13 +270,19 @@ function CitiesPanel({
                     onClick={() => onPick(c)}
                     title={t(country.labelKey)}
                     className={cn(
-                      "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
+                      "hover:bg-muted focus-visible:ring-primary text-foreground rounded-ds-sm flex h-12 w-full items-center gap-3 px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
                       on ? "font-bold" : "font-medium",
                     )}
                   >
                     <CityFlag countryId={country.id} />
                     <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                    {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+                    {on ? (
+                      <Check
+                        className="h-4 w-4 shrink-0"
+                        strokeWidth={2.5}
+                        aria-hidden
+                      />
+                    ) : null}
                   </button>
                 </li>
               );
@@ -419,7 +452,7 @@ export function CityChips({
     }
   };
   const pill =
-    "border border-black/10 shadow-[0_1px_2px_rgb(0_0_0/0.06)] inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
+    "border border-black/10 shadow-ds-card inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
     <div ref={box} className="relative min-w-0" data-search-city-chips>
       <div className="flex min-w-0 items-center gap-2 py-2 pl-1">
@@ -441,7 +474,7 @@ export function CityChips({
             pill,
             "px-4",
             open
-              ? "bg-[#191116] text-white"
+              ? "bg-ds-ink text-ds-on-dark"
               : "bg-card text-foreground hover:bg-soft",
           )}
           data-cities-menu-button
@@ -471,9 +504,9 @@ export function CityChips({
                 aria-current={on || undefined}
                 className={cn(
                   pill,
-                  "pr-4 pl-1.5",
+                  "pr-4 pl-2",
                   on
-                    ? "bg-[#191116] text-white"
+                    ? "bg-ds-ink text-ds-on-dark"
                     : "bg-card text-foreground hover:bg-soft",
                 )}
               >
@@ -486,11 +519,11 @@ export function CityChips({
       </div>
       {open ? (
         <div
-          className="absolute top-full left-1 z-40 mt-1 flex max-h-[min(520px,65vh)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_18px_50px_rgba(0,0,0,0.22),0_0_0_1px_rgba(0,0,0,0.04)]"
+          className="rounded-ds-xl bg-ds-paper shadow-ds-float absolute top-full left-1 z-40 mt-1 flex max-h-[min(520px,65vh)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden"
           data-cities-menu
         >
           <div className="shrink-0 border-b border-black/[0.06] p-2">
-            <label className="bg-soft flex h-11 items-center gap-2.5 rounded-[12px] px-3.5">
+            <label className="bg-soft rounded-ds-md flex h-11 items-center gap-3 px-4">
               <Search
                 className="text-muted-foreground h-4 w-4 shrink-0"
                 strokeWidth={2.4}
@@ -521,10 +554,10 @@ export function CityChips({
             id="cities-menu-list"
             role="listbox"
             aria-label={t("guest.search.cities.title")}
-            className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:#d4d4d4_transparent] overflow-y-auto overscroll-contain px-1.5 pb-1.5"
+            className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--ds-border)_transparent] overflow-y-auto overscroll-contain px-2 pb-2"
           >
             {groups.length === 0 ? (
-              <p className="text-muted-foreground px-3 py-8 text-center text-[14px]">
+              <p className="text-muted-foreground px-3 py-8 text-center text-[15px]">
                 {t("guest.search.cities.none")}
               </p>
             ) : null}
@@ -536,7 +569,7 @@ export function CityChips({
                 role="group"
                 aria-label={t(continent.labelKey)}
               >
-                <p className="text-muted-foreground sticky top-0 z-10 bg-white px-2.5 pt-3 pb-1.5 text-[11.5px] font-bold tracking-[0.08em] uppercase">
+                <p className="text-muted-foreground bg-ds-paper sticky top-0 z-10 px-3 pt-3 pb-2 text-[12px] font-bold tracking-[0.08em] uppercase">
                   {t(continent.labelKey)}
                 </p>
                 {rows.map(({ c, country }) => {
@@ -559,7 +592,7 @@ export function CityChips({
                         close();
                       }}
                       className={cn(
-                        "text-foreground flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors outline-none",
+                        "text-foreground rounded-ds-md flex w-full items-center gap-3 px-3 py-2 text-left transition-colors outline-none",
                         lit && "bg-soft",
                       )}
                     >
@@ -578,7 +611,7 @@ export function CityChips({
                         </span>
                       </span>
                       {on ? (
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#191116] text-white">
+                        <span className="bg-ds-ink text-ds-on-dark flex size-6 shrink-0 items-center justify-center rounded-full">
                           <Check
                             className="h-3.5 w-3.5"
                             strokeWidth={3}

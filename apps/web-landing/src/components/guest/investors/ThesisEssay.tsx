@@ -18,36 +18,42 @@ import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 // twin's (lib/platform-prices.ts).
 
 const E = "guest.apps.investors.essay";
-const P = "mt-6 text-[16.5px] leading-[1.65] text-pretty text-[#3a3238] md:text-[18px]";
+const P =
+  "mt-6 text-[17px] leading-[1.65] text-pretty text-ds-muted md:text-[17px]";
 
 export function ThesisEssay() {
   const t = useT();
   return (
-    <main className="guest-web min-h-full bg-white pb-24 text-[#141414]" data-guest-investors-thesis>
+    <main
+      className="guest-web bg-ds-paper text-ds-ink min-h-full pb-24"
+      data-guest-investors-thesis
+    >
       <PhoneMesitaHeader className="md:hidden" />
-      <article className="mx-auto w-full max-w-[720px] px-5 pt-7 md:px-8 md:pt-12">
+      <article className="mx-auto w-full max-w-[720px] px-5 pt-8 md:px-8 md:pt-12">
         <Link
           href="/investors"
-          className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#6b6068] hover:text-[#191116]"
+          className="text-ds-muted hover:text-ds-ink inline-flex items-center gap-2 text-[15px] font-semibold"
         >
           <ArrowLeft aria-hidden className="size-4" strokeWidth={2.4} />
           {t(`${E}.back`)}
         </Link>
-        <h1 className="mt-5 text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-[#191116] md:text-[48px]">
+        <h1 className="text-ds-ink mt-5 text-[34px] leading-[1.02] font-bold tracking-[-0.04em] md:text-[44px]">
           {t(`${E}.title`)}
         </h1>
-        <p className="mt-5 text-[19px] leading-[1.45] font-semibold text-pretty text-[#191116] md:text-[22px]">
+        <p className="text-ds-ink mt-5 text-[20px] leading-[1.45] font-semibold text-pretty md:text-[22px]">
           {t(`${E}.hook`)}
         </p>
         <p className={P}>{t(`${E}.p1`)}</p>
         <HoursFigure />
         <LostFigure />
         <p className={P}>{t(`${E}.p2`)}</p>
-        <p className={P}>{t(`${E}.p3`, {
+        <p className={P}>
+          {t(`${E}.p3`, {
             start: pct(BID_BONUS.start_bps),
             floor: pct(BID_BONUS.floor_bps),
             minutes: String(bidFallMinutes()),
-          })}</p>
+          })}
+        </p>
         <BidsFigure />
         <p className={P}>{t(`${E}.p4`, { fee: pct(MESITA_FEE_BPS.bid) })}</p>
       </article>

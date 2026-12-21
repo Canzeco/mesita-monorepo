@@ -24,7 +24,10 @@ export function AppQr({
   const t = useT();
   return (
     <div
-      className={cn("border-border bg-paper inline-flex rounded-xl border p-3", className)}
+      className={cn(
+        "border-border bg-paper inline-flex rounded-(--ds-radius-md) border p-3",
+        className,
+      )}
       data-app-qr
     >
       <QRCodeSVG
@@ -32,9 +35,12 @@ export function AppQr({
         size={size}
         level="M"
         bgColor="#ffffff"
-        fgColor="#171717"
+        fgColor="#1a0708"
         role="img"
-        aria-label={t("guest.getApp.qr").replace("mesita.ai/consumer-app", value.replace("https://", ""))}
+        aria-label={t("guest.getApp.qr").replace(
+          "mesita.ai/consumer-app",
+          value.replace("https://", ""),
+        )}
       />
     </div>
   );

@@ -82,14 +82,14 @@ export function SearchBar({
         autoCorrect="off"
         autoComplete="off"
         spellCheck={false}
-        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} text-base outline-none md:pl-2.5 md:text-[15px] md:font-normal`}
+        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} text-base outline-none md:pl-3 md:text-[15px] md:font-normal`}
       />
       {showClear && (
         <button
           type="button"
           onClick={onClear}
           aria-label={clearLabel}
-          className="text-muted-foreground hover:text-foreground focus-visible:text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:ring-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition outline-none focus-visible:ring-2"
         >
           <X className={HEADER_ICON} strokeWidth={HEADER_ICON_STROKE} />
         </button>

@@ -30,10 +30,13 @@ export function PlaceSubpage({
 }) {
   const router = useRouter();
   const t = usePlaceCopy();
-  const back = useCallback(() => goBack(router, placePath(placeRef)), [router, placeRef]);
+  const back = useCallback(
+    () => goBack(router, placePath(placeRef)),
+    [router, placeRef],
+  );
   return (
     <PlaceLayer>
-      <header className="bg-card relative flex h-14 shrink-0 items-center px-1.5">
+      <header className="bg-card relative flex h-14 shrink-0 items-center px-2">
         <button
           type="button"
           onClick={back}
@@ -42,10 +45,21 @@ export function PlaceSubpage({
         >
           <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
         </button>
-        <h1 className="pointer-events-none absolute inset-x-14 truncate text-center text-base font-semibold">{title}</h1>
+        <h1 className="pointer-events-none absolute inset-x-14 truncate text-center text-base font-semibold">
+          {title}
+        </h1>
       </header>
-      <p className="text-muted-foreground shrink-0 truncate px-4 pt-2 pb-1 text-center text-xs">{placeName}</p>
-      <div className={cn("min-h-0 flex-1", fill ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>{children}</div>
+      <p className="text-muted-foreground shrink-0 truncate px-4 pt-2 pb-1 text-center text-[12px]/4">
+        {placeName}
+      </p>
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          fill ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+        )}
+      >
+        {children}
+      </div>
     </PlaceLayer>
   );
 }

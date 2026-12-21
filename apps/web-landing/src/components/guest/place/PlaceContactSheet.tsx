@@ -1,9 +1,21 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, CalendarCheck, Compass, Globe, MessageCircle, Navigation, Phone } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  Compass,
+  Globe,
+  MessageCircle,
+  Navigation,
+  Phone,
+} from "lucide-react";
 import type { PlaceDetail } from "@mesita/place-profile";
-import { CHANNEL_FACEBOOK, CHANNEL_INSTAGRAM, CHANNEL_WHATSAPP } from "@mesita/place-profile/lib/channel-icons";
+import {
+  CHANNEL_FACEBOOK,
+  CHANNEL_INSTAGRAM,
+  CHANNEL_WHATSAPP,
+} from "@mesita/place-profile/lib/channel-icons";
 
 import { usePlaceCopy, type PlaceCopy } from "./copy";
 import { PlaceSubpage } from "./PlaceSubpage";
@@ -36,16 +48,25 @@ const OPENTABLE = [
 /** SAFE LINKS ONLY (MESITA-5994): an https address and nothing else; a plain
  *  http one is opened as https. A row that names its service opens only that
  *  service's host, exactly or as a subdomain. Anything else hides the row. */
-function safeLink(url: string, domains?: readonly string[], path?: (pathname: string) => boolean): string | null {
+function safeLink(
+  url: string,
+  domains?: readonly string[],
+  path?: (pathname: string) => boolean,
+): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url.trim().replace(/^http:\/\//i, "https://"));
   } catch {
     return null;
   }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    return null;
   const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
-  if (domains && !domains.some((domain) => host === domain || host.endsWith(`.${domain}`))) return null;
+  if (
+    domains &&
+    !domains.some((domain) => host === domain || host.endsWith(`.${domain}`))
+  )
+    return null;
   if (path && !path(parsed.pathname)) return null;
   return parsed.href;
 }
@@ -74,77 +95,172 @@ type ContactRow = {
   url: string | null;
 };
 
-function contactRows(place: PlaceDetail, t: PlaceCopy): (ContactRow & { url: string })[] {
+function contactRows(
+  place: PlaceDetail,
+  t: PlaceCopy,
+): (ContactRow & { url: string })[] {
   const { channels } = place;
   const openTable = place.reservations?.opentable_url;
   const uberEats = place.reservations?.uber_eats_url;
   const mapsUrl = place.reviews_maps?.google_maps_url;
   const candidates: (ContactRow | null)[] = [
     channels.whatsapp_url
-      ? { key: "wa", Icon: MessageCircle, mark: CHANNEL_WHATSAPP, label: "WhatsApp", sub: t("contactWhatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) }
+      ? {
+          key: "wa",
+          Icon: MessageCircle,
+          mark: CHANNEL_WHATSAPP,
+          label: "WhatsApp",
+          sub: t("contactWhatsappSub"),
+          url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]),
+        }
       : null,
-    place.phone ? { key: "phone", Icon: Phone, label: t("call"), sub: place.phone, url: telLink(place.phone) } : null,
+    place.phone
+      ? {
+          key: "phone",
+          Icon: Phone,
+          label: t("call"),
+          sub: place.phone,
+          url: telLink(place.phone),
+        }
+      : null,
     channels.instagram_url
-      ? { key: "ig", Icon: Globe, mark: CHANNEL_INSTAGRAM, label: "Instagram", sub: t("contactInstagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) }
+      ? {
+          key: "ig",
+          Icon: Globe,
+          mark: CHANNEL_INSTAGRAM,
+          label: "Instagram",
+          sub: t("contactInstagramSub"),
+          url: safeLink(channels.instagram_url, ["instagram.com"]),
+        }
       : null,
     channels.website_url
-      ? { key: "web", Icon: Globe, label: t("website"), sub: hostOf(channels.website_url, t), url: safeLink(channels.website_url) }
+      ? {
+          key: "web",
+          Icon: Globe,
+          label: t("website"),
+          sub: hostOf(channels.website_url, t),
+          url: safeLink(channels.website_url),
+        }
       : null,
     channels.facebook_url
-      ? { key: "fb", Icon: Globe, mark: CHANNEL_FACEBOOK, label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) }
+      ? {
+          key: "fb",
+          Icon: Globe,
+          mark: CHANNEL_FACEBOOK,
+          label: "Facebook",
+          sub: null,
+          url: safeLink(channels.facebook_url, [
+            "facebook.com",
+            "fb.com",
+            "fb.me",
+          ]),
+        }
       : null,
     openTable
-      ? { key: "ot", Icon: CalendarCheck, label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) }
+      ? {
+          key: "ot",
+          Icon: CalendarCheck,
+          label: "OpenTable",
+          sub: null,
+          url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")),
+        }
       : null,
     uberEats
-      ? { key: "eats", Icon: Navigation, label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) }
+      ? {
+          key: "eats",
+          Icon: Navigation,
+          label: "Uber Eats",
+          sub: null,
+          url: safeLink(uberEats, ["ubereats.com"], (p) =>
+            p.includes("/store/"),
+          ),
+        }
       : null,
     mapsUrl
-      ? { key: "maps", Icon: Compass, label: "Google Maps", sub: null, url: safeLink(mapsUrl, ["google.com", "google.com.mx", "goo.gl"]) }
+      ? {
+          key: "maps",
+          Icon: Compass,
+          label: "Google Maps",
+          sub: null,
+          url: safeLink(mapsUrl, ["google.com", "google.com.mx", "goo.gl"]),
+        }
       : null,
   ];
-  return candidates.flatMap((row) => (row?.url ? [{ ...row, url: row.url }] : []));
+  return candidates.flatMap((row) =>
+    row?.url ? [{ ...row, url: row.url }] : [],
+  );
 }
 
-export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; placeRef: string }) {
+export function PlaceContactPage({
+  place,
+  placeRef,
+}: {
+  place: PlaceDetail;
+  placeRef: string;
+}) {
   const t = usePlaceCopy();
   const rows = contactRows(place, t);
   return (
-    <PlaceSubpage title={t("contact")} placeName={place.name} placeRef={placeRef}>
+    <PlaceSubpage
+      title={t("contact")}
+      placeName={place.name}
+      placeRef={placeRef}
+    >
       <div className="flex flex-col gap-3 px-4 py-2">
         {rows.length > 0 ? (
-          <ul className="divide-y divide-[#ececea] overflow-hidden rounded-2xl border border-[#ececea] bg-white">
+          <ul className="divide-ds-separator rounded-ds-lg border-ds-separator bg-ds-paper divide-y overflow-hidden border">
             {rows.map((row) => {
               const external = !row.url.startsWith("tel:");
               return (
                 <li key={row.key}>
                   <a
                     href={row.url}
-                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="flex w-full items-center gap-3.5 px-4 py-3 text-left transition outline-none hover:bg-[#f6f6f4] focus-visible:bg-[#f6f6f4]"
+                    {...(external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className="hover:bg-ds-fill focus-visible:bg-ds-fill flex w-full items-center gap-4 px-4 py-3 text-left transition outline-none"
                   >
                     <span
-                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${row.key === "phone" ? "bg-[#f2f2f0] text-[#171717]" : "bg-[#f2f2f0] text-[#171717]"}`}
+                      className={`rounded-ds-md flex size-10 shrink-0 items-center justify-center ${row.key === "phone" ? "bg-ds-fill text-ds-ink" : "bg-ds-fill text-ds-ink"}`}
                     >
                       {row.mark ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={row.mark} alt="" aria-hidden className="size-[22px]" />
+                        <img
+                          src={row.mark}
+                          alt=""
+                          aria-hidden
+                          className="size-[22px]"
+                        />
                       ) : (
-                        <row.Icon className="size-[19px]" strokeWidth={2} aria-hidden />
+                        <row.Icon
+                          className="size-[19px]"
+                          strokeWidth={2}
+                          aria-hidden
+                        />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-bold text-[#171717]">{row.label}</span>
-                      {row.sub ? <span className="block truncate text-[13px] text-[#5c5c5c]">{row.sub}</span> : null}
+                      <span className="text-ds-ink block truncate text-[15px] font-bold">
+                        {row.label}
+                      </span>
+                      {row.sub ? (
+                        <span className="text-ds-muted block truncate text-[13px]">
+                          {row.sub}
+                        </span>
+                      ) : null}
                     </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-[#5c5c5c]" strokeWidth={2.2} aria-hidden />
+                    <ArrowUpRight
+                      className="text-ds-muted size-4 shrink-0"
+                      strokeWidth={2.2}
+                      aria-hidden
+                    />
                   </a>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="border-border bg-card text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
+          <p className="border-border bg-card text-muted-foreground rounded-ds-md border px-4 py-6 text-center text-[15px]/5">
             {t("contactNone")}
           </p>
         )}

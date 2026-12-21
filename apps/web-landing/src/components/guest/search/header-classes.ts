@@ -26,16 +26,16 @@
 /** ONE TYPE AND ONE ICON SIZE across the header (Pato, MESITA-3023:
  *  "standarize the fonts and sizes"): every label and the bar's text are
  *  14px semibold; every icon is 16px at stroke 2, lit or not. */
-export const HEADER_TEXT = "text-sm font-semibold";
+export const HEADER_TEXT = "text-[15px]/5 font-semibold";
 export const HEADER_ICON = "h-4 w-4 shrink-0";
 export const HEADER_ICON_STROKE = 2;
 
 /** The floating surface every header control shares: white, and
- *  `shadow-float`, Google Maps' lift (MESITA-2998: the one-off soft shadow
+ *  `shadow-ds-float`, Google Maps' lift (MESITA-2998: the one-off soft shadow
  *  before it barely read over a pale map). */
-const FLOAT = "bg-card text-foreground shadow-float";
+const FLOAT = "bg-card text-foreground shadow-ds-float";
 
 /** Search's bar on the map: a white floating pill holding locate, the
  *  query field and Ask AI (MESITA-4814). `overflow-hidden` clips both ends
  *  to the pill's round corners. */
-export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-[10px] md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;
+export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-ds-sm md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;

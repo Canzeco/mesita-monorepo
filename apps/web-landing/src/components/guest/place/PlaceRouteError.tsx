@@ -15,7 +15,7 @@ export function PlaceRouteError({ retry }: { retry: () => void }) {
   const t = usePlaceCopy();
   return (
     <PlaceLayer>
-      <header className="bg-card flex h-14 shrink-0 items-center px-1.5">
+      <header className="bg-card flex h-14 shrink-0 items-center px-2">
         <button
           type="button"
           onClick={() => goBack(router, "/discover")}
@@ -25,13 +25,18 @@ export function PlaceRouteError({ retry }: { retry: () => void }) {
           <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
         </button>
       </header>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center" role="alert">
-        <p className="text-foreground text-base font-semibold">{t("errorTitle")}</p>
-        <p className="text-muted-foreground text-sm">{t("errorLine")}</p>
+      <div
+        className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center"
+        role="alert"
+      >
+        <p className="text-foreground text-base font-semibold">
+          {t("errorTitle")}
+        </p>
+        <p className="text-muted-foreground text-[15px]/5">{t("errorLine")}</p>
         <button
           type="button"
           onClick={retry}
-          className="bg-foreground text-background mt-2 h-11 rounded-full px-6 text-sm font-semibold"
+          className="bg-foreground text-background mt-2 h-11 rounded-full px-6 text-[15px]/5 font-semibold"
         >
           {t("tryAgain")}
         </button>

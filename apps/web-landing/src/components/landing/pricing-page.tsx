@@ -78,7 +78,8 @@ const EN: Words = {
   addNotOwner: "Adding a place does not make you its owner.",
   payNotControl:
     "Paying never gives control of a place. Only a verified claim does, and claiming is free.",
-  whoPays: "Anyone can pay for any place's Premier, claimed or not, with no account on mesita.ai.",
+  whoPays:
+    "Anyone can pay for any place's Premier, claimed or not, with no account on mesita.ai.",
   claim: "Claim your place",
   open: "Open Mesita",
   back: "Back to the home page",
@@ -117,7 +118,8 @@ const ES: Words = {
   addNotOwner: "Agregar un lugar no te hace su dueño.",
   payNotControl:
     "Pagar nunca da el control de un lugar. Solo un reclamo verificado lo da, y reclamar es gratis.",
-  whoPays: "Cualquiera puede pagar el Premier de cualquier lugar, reclamado o no, sin cuenta en mesita.ai.",
+  whoPays:
+    "Cualquiera puede pagar el Premier de cualquier lugar, reclamado o no, sin cuenta en mesita.ai.",
   claim: "Reclama tu lugar",
   open: "Abrir Mesita",
   back: "Volver al inicio",
@@ -141,16 +143,16 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
       <main id="main" className="scroll-mt-16">
         <article className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-5 py-14 md:py-20">
           <header className="flex flex-col gap-4">
-            <h1 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
+            <h1 className="font-display text-[34px]/[41px] font-semibold tracking-tight md:text-[44px]/[48px]">
               {w.title}
             </h1>
-            <p className="text-muted-foreground text-lg leading-relaxed">
+            <p className="text-muted-foreground text-[17px] leading-relaxed">
               {w.lede}
             </p>
           </header>
 
           <div className="flex flex-col gap-3">
-            <div className="border-border bg-card shadow-elev overflow-hidden rounded-3xl border">
+            <div className="border-border bg-card shadow-ds-card rounded-ds-xl overflow-hidden border">
               <table className="w-full text-left text-[15px]">
                 <thead className="sr-only">
                   <tr>
@@ -164,22 +166,22 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
                     <tr key={key} className="align-top">
                       <th
                         scope="row"
-                        className="px-5 py-4 font-semibold md:px-7 md:whitespace-nowrap"
+                        className="px-5 py-4 font-semibold md:px-8 md:whitespace-nowrap"
                       >
                         {name}
                         {/* On a phone the description sits under the name
                             (MESITA-4992). */}
-                        <span className="text-muted-foreground mt-1 block text-sm leading-relaxed font-normal md:hidden">
+                        <span className="text-muted-foreground mt-1 block text-[15px] leading-relaxed font-normal md:hidden">
                           {what}
                         </span>
                       </th>
-                      <td className="px-5 py-4 text-right font-semibold whitespace-nowrap tabular-nums md:px-7 md:text-left">
+                      <td className="px-5 py-4 text-right font-semibold whitespace-nowrap tabular-nums md:px-8 md:text-left">
                         {usd(key, LOCALE[lang])}
-                        <span className="text-muted-foreground block text-sm font-normal">
+                        <span className="text-muted-foreground block text-[15px]/5 font-normal">
                           {per}
                         </span>
                       </td>
-                      <td className="text-muted-foreground hidden px-5 py-4 leading-relaxed md:table-cell md:px-7">
+                      <td className="text-muted-foreground hidden px-5 py-4 leading-relaxed md:table-cell md:px-8">
                         {what}
                       </td>
                     </tr>
@@ -187,11 +189,11 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
                 </tbody>
               </table>
             </div>
-            <p className="text-muted-foreground text-sm">{w.currency}</p>
+            <p className="text-muted-foreground text-[15px]/5">{w.currency}</p>
           </div>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-2xl font-semibold tracking-tight">
+            <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
               {w.premierTitle}
             </h2>
             <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
@@ -210,7 +212,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
           </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-2xl font-semibold tracking-tight">
+            <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
               {w.controlTitle}
             </h2>
             <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
@@ -239,7 +241,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
 
           <Link
             href="/"
-            className="text-muted-foreground hover:text-foreground text-sm transition"
+            className="text-muted-foreground hover:text-foreground text-[15px]/5 transition"
           >
             {w.back}
           </Link>

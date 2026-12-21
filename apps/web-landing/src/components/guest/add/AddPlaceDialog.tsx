@@ -25,7 +25,14 @@ const BUILD_WAIT_MS = 5 * 60_000;
 
 type Step =
   | { kind: "closed" }
-  | { kind: "back"; rowId: string; name: string | null; failed: boolean; building?: boolean; slow?: boolean };
+  | {
+      kind: "back";
+      rowId: string;
+      name: string | null;
+      failed: boolean;
+      building?: boolean;
+      slow?: boolean;
+    };
 
 export function AddPlaceDialog() {
   const t = useT();
@@ -141,27 +148,31 @@ export function AddPlaceDialog() {
         role="dialog"
         aria-modal="true"
         aria-label={t("guest.addPlace.title")}
-        className="relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-[24px] bg-white p-6 text-[#171717] shadow-[0_24px_64px_rgba(0,0,0,0.35)] md:max-w-[460px] md:rounded-[24px]"
+        className="rounded-t-ds-xl bg-ds-paper text-ds-ink shadow-ds-float md:rounded-ds-xl relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto p-6 md:max-w-[460px]"
       >
         <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
             <StepTile failed={step.failed} />
-            <div className="flex flex-col gap-1.5">
-            <h2 className="text-2xl leading-7 font-extrabold tracking-[-0.02em]">
-              {step.failed
-                ? t("guest.addPlace.backFailedTitle")
-                : t("guest.addPlace.backTitle", { name: step.name ?? "" }).trim()}
-            </h2>
-            <p className="text-[15px] leading-[22px] text-[#5c5c5c]">
-              {step.failed ? t("guest.addPlace.backFailedLine") : t("guest.addPlace.backLine")}
-            </p>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+                {step.failed
+                  ? t("guest.addPlace.backFailedTitle")
+                  : t("guest.addPlace.backTitle", {
+                      name: step.name ?? "",
+                    }).trim()}
+              </h2>
+              <p className="text-ds-muted text-[15px] leading-[22px]">
+                {step.failed
+                  ? t("guest.addPlace.backFailedLine")
+                  : t("guest.addPlace.backLine")}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={close}
             aria-label={t("guest.addPlace.close")}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f2f2f0] text-[#171717] transition hover:bg-[#e8e8e5]"
+            className="bg-ds-fill text-ds-ink hover:bg-ds-fill-strong flex size-9 shrink-0 items-center justify-center rounded-full transition"
           >
             <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
           </button>
@@ -172,17 +183,26 @@ export function AddPlaceDialog() {
             {t("guest.addPlace.close")}
           </button>
         ) : step.slow ? (
-          <p role="status" className="rounded-2xl bg-[#f6f6f4] px-4 py-3.5 text-[15px] text-[#5c5c5c]">
+          <p
+            role="status"
+            className="rounded-ds-lg bg-ds-fill text-ds-muted px-4 py-4 text-[15px]"
+          >
             {t("guest.addPlace.buildingSlow")}
           </p>
         ) : step.building ? (
-          <p role="status" className="flex items-center gap-2.5 rounded-2xl bg-[#f6f6f4] px-4 py-3.5 text-[15px] font-semibold">
-            <Loader2 aria-hidden className="size-4 shrink-0 animate-spin text-[#171717]" />
+          <p
+            role="status"
+            className="rounded-ds-lg bg-ds-fill flex items-center gap-3 px-4 py-4 text-[15px] font-semibold"
+          >
+            <Loader2
+              aria-hidden
+              className="text-ds-ink size-4 shrink-0 animate-spin"
+            />
             {t("guest.addPlace.building")}
           </p>
         ) : (
-          <div className="h-1.5 overflow-hidden rounded-full bg-[#efefec]">
-            <div className="h-full w-1/3 animate-pulse rounded-full bg-[#171717]" />
+          <div className="bg-ds-fill h-1.5 overflow-hidden rounded-full">
+            <div className="bg-ds-ink h-full w-1/3 animate-pulse rounded-full" />
           </div>
         )}
       </div>
@@ -195,12 +215,12 @@ export function AddPlaceDialog() {
 function StepTile({ failed }: { failed: boolean }) {
   if (failed)
     return (
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#fdecec] text-[#b3261e]">
+      <span className="rounded-ds-md bg-ds-status-red text-ds-status-red-ink flex size-12 shrink-0 items-center justify-center">
         <AlertCircle aria-hidden className="size-6" strokeWidth={2} />
       </span>
     );
   return (
-    <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#e6f9ef] text-[#0f8a4b]">
+    <span className="rounded-ds-md bg-ds-status-green text-ds-status-green-ink flex size-12 shrink-0 items-center justify-center">
       <Check aria-hidden className="size-6" strokeWidth={2.6} />
     </span>
   );

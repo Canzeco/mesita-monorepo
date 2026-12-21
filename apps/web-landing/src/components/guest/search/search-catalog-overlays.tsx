@@ -37,7 +37,7 @@ export function railPageWidth(clientWidth: number): number {
 // be same size. also the add place black box"): the pages stretch to the
 // row's tallest card and the card fills its page.
 const RAIL_PAGE =
-  "flex w-[calc(100%-48px)] shrink-0 snap-center flex-col gap-1.5 px-[3px] first:ml-[24px] last:mr-[24px] [&>*]:flex-1";
+  "flex w-[calc(100%-48px)] shrink-0 snap-center flex-col gap-2 px-1 first:ml-[24px] last:mr-[24px] [&>*]:flex-1";
 
 /** Cards per carousel page: the rail is ONE card tall (Pato, MESITA-2885:
  *  "the carousel must be one item tall, not two, its a horizontal
@@ -192,55 +192,55 @@ export function SearchRailOverlay({
           </div>
         ) : (
           <>
-          {/* ONE SMALL BOX ABOVE THE CARD (Pato, 2026-11-30, MESITA-5325:
+            {/* ONE SMALL BOX ABOVE THE CARD (Pato, 2026-11-30, MESITA-5325:
               "put the counter on top of the place box … a different box …
               really small"): white like the map's chips, over the card's
               top-left corner, following the card the rail rests on. A dark
               pill on every photo before (MESITA-5321). */}
-          {(() => {
-            const at = places.findIndex((p) => p.id === selectedId);
-            // One place needs no ‹ 1/1 › (Pato: "looks like shit").
-            return at < 0 || places.length < 2 ? null : (
-              <RailStepper
-                at={at + 1}
-                of={railPages(places).length}
-                onStep={(d) => stepRail(railScrollRef.current, at + d)}
-              />
-            );
-          })()}
-          <div className={RAIL_ROW}>
-            <div
-              ref={railScrollRef}
-              onScroll={onRailScroll}
-              className={RAIL_SCROLLER}
-            >
-              {railPages(places).map((page) => (
-                <div
-                  key={page[0].id}
-                  ref={(el) => {
-                    // Every card on the page scrolls to the page.
-                    for (const place of page) setRailCardRef(place.id, el);
-                  }}
-                  className={cn(
-                    RAIL_PAGE,
-                    "transition-opacity duration-200",
-                    // Dimmed, never locked (MESITA-2816): a tap during a
-                    // reload still selects or opens. The Add card stays lit.
-                    catalogLoading && "opacity-55",
-                  )}
-                >
-                  {page.map((place) => (
-                    <RailCard
-                      key={place.id}
-                      place={place}
-                      selected={place.id === selectedId}
-                      onOpen={() => onOpenPlace(place)}
-                    />
-                  ))}
-                </div>
-              ))}
+            {(() => {
+              const at = places.findIndex((p) => p.id === selectedId);
+              // One place needs no ‹ 1/1 › (Pato: "looks like shit").
+              return at < 0 || places.length < 2 ? null : (
+                <RailStepper
+                  at={at + 1}
+                  of={railPages(places).length}
+                  onStep={(d) => stepRail(railScrollRef.current, at + d)}
+                />
+              );
+            })()}
+            <div className={RAIL_ROW}>
+              <div
+                ref={railScrollRef}
+                onScroll={onRailScroll}
+                className={RAIL_SCROLLER}
+              >
+                {railPages(places).map((page) => (
+                  <div
+                    key={page[0].id}
+                    ref={(el) => {
+                      // Every card on the page scrolls to the page.
+                      for (const place of page) setRailCardRef(place.id, el);
+                    }}
+                    className={cn(
+                      RAIL_PAGE,
+                      "transition-opacity duration-200",
+                      // Dimmed, never locked (MESITA-2816): a tap during a
+                      // reload still selects or opens. The Add card stays lit.
+                      catalogLoading && "opacity-55",
+                    )}
+                  >
+                    {page.map((place) => (
+                      <RailCard
+                        key={place.id}
+                        place={place}
+                        selected={place.id === selectedId}
+                        onOpen={() => onOpenPlace(place)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
           </>
         )}
       </div>
@@ -251,11 +251,15 @@ export function SearchRailOverlay({
 /** Scroll the rail so place page `to` (0-based) rests centred, as a swipe
  *  would; the rail's own scroll handler then moves the pin. */
 function stepRail(scroller: HTMLDivElement | null, to: number) {
-  const el = scroller?.children[to + RAIL_LEAD_PAGES] as HTMLElement | undefined;
+  const el = scroller?.children[to + RAIL_LEAD_PAGES] as
+    HTMLElement | undefined;
   if (!scroller || !el) return;
   const box = scroller.getBoundingClientRect();
   const at = el.getBoundingClientRect();
-  scroller.scrollBy({ left: at.left - box.left - (box.width - at.width) / 2, behavior: "smooth" });
+  scroller.scrollBy({
+    left: at.left - box.left - (box.width - at.width) / 2,
+    behavior: "smooth",
+  });
 }
 
 /** THE ‹ x/n › BOX (MESITA-5321; its own box above the card, MESITA-5325):
@@ -263,22 +267,42 @@ function stepRail(scroller: HTMLDivElement | null, to: number) {
  *  centred card, out of the rail's box so the map's circle never shrinks for
  *  it (MESITA-5352: "ignore that counter")'s top-left corner (the page's
  *  24px lead plus its 3px pad). ‹ is off on the first place, › on the last. */
-function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
+function RailStepper({
+  at,
+  of,
+  onStep,
+}: {
+  at: number;
+  of: number;
+  onStep: (d: -1 | 1) => void;
+}) {
   const t = useT();
   const arrow =
-    "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-white/15 disabled:opacity-35";
+    "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-ds-paper/15 disabled:opacity-35";
   return (
     <div
-      className="absolute bottom-full left-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
+      className="text-ds-on-dark shadow-ds-card absolute bottom-full left-[27px] mb-2 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-[12px]/4 font-semibold tabular-nums backdrop-blur-sm"
       data-search-rail-stepper
     >
-      <button type="button" className={arrow} disabled={at <= 1} onClick={() => onStep(-1)} aria-label={t("guest.search.previous")}>
+      <button
+        type="button"
+        className={arrow}
+        disabled={at <= 1}
+        onClick={() => onStep(-1)}
+        aria-label={t("guest.search.previous")}
+      >
         <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
       </button>
       <span className="px-0.5" aria-live="polite">
         {at}/{of}
       </span>
-      <button type="button" className={arrow} disabled={at >= of} onClick={() => onStep(1)} aria-label={t("guest.search.next")}>
+      <button
+        type="button"
+        className={arrow}
+        disabled={at >= of}
+        onClick={() => onStep(1)}
+        aria-label={t("guest.search.next")}
+      >
         <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
       </button>
     </div>

@@ -13,7 +13,8 @@ import { usePlaceCopy } from "./copy";
  *  or google.com.<cc>, each with or without maps. in front. The suffix is
  *  closed, so a look-alike such as google.evil.com is not Google
  *  (MESITA-6052). */
-const GOOGLE_HOST = /^(?:maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+const GOOGLE_HOST =
+  /^(?:maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
 
 /** A Google Maps address: google.<suffix>/maps, maps.google.<suffix>, the
  *  goo.gl links, over http(s). */
@@ -44,13 +45,21 @@ export function MapsLeaveModal({
 }) {
   const t = usePlaceCopy();
   return (
-    <PlaceDialog open={url !== null} onClose={onClose} ariaLabel={t("mapsTitle")}>
+    <PlaceDialog
+      open={url !== null}
+      onClose={onClose}
+      ariaLabel={t("mapsTitle")}
+    >
       <div className="flex flex-col gap-4 p-6">
         <IconTile Icon={MapPin} />
-        <div className="flex flex-col gap-1.5">
-          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("mapsTitle")}</p>
-          <p className="text-[15px] leading-[22px] text-[#5c5c5c]">
-            {placeName ? t("mapsLeaveTo", { place: placeName }) : t("mapsLeave")}
+        <div className="flex flex-col gap-2">
+          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">
+            {t("mapsTitle")}
+          </p>
+          <p className="text-ds-muted text-[15px] leading-[22px]">
+            {placeName
+              ? t("mapsLeaveTo", { place: placeName })
+              : t("mapsLeave")}
           </p>
         </div>
         <div className="flex flex-col gap-2">
@@ -63,7 +72,11 @@ export function MapsLeaveModal({
             }}
           >
             {t("mapsOpen")}
-            <ArrowUpRight aria-hidden className="size-[18px]" strokeWidth={2.1} />
+            <ArrowUpRight
+              aria-hidden
+              className="size-[18px]"
+              strokeWidth={2.1}
+            />
           </button>
           <button type="button" className={GHOST} onClick={onClose}>
             {t("notNow")}

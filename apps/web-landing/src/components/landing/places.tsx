@@ -12,10 +12,10 @@ function Places({ lang = "en" }: { lang?: LandingLang }) {
     <section id="restaurants" className="border-border scroll-mt-16 border-b">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-5 py-20 md:grid-cols-[2fr_3fr] md:gap-14 md:py-24">
         <div className="flex flex-col gap-5 md:sticky md:top-24 md:self-start">
-          <p className="text-secondary text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-secondary text-[12px]/4 font-semibold tracking-[0.18em] uppercase">
             {w.places.eyebrow}
           </p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">
+          <h2 className="font-display text-[28px]/[34px] font-semibold tracking-tight md:text-[34px]/[41px]">
             {w.places.title}
           </h2>
           {/* The restaurant pitch in one line, Pato's (MESITA-4604). */}

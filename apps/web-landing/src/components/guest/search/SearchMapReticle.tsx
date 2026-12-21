@@ -34,7 +34,7 @@ const SEARCH_RING_SIZE = `min(calc(${
  *  that sat at its centre is gone (MESITA-2917). Screen CSS, never map geometry (MESITA-2847: it rides the
  *  cross in real time). */
 const RING_CLASS =
-  "absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-white/[0.06] shadow-[0_0_0_1px_rgba(0,0,0,0.18),inset_0_0_0_0.5px_rgba(0,0,0,0.10),0_1px_6px_rgba(0,0,0,0.12)]";
+  "absolute top-1/2 left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ds-paper bg-ds-paper/[0.06] shadow-[0_0_0_1px_rgba(0,0,0,0.18),inset_0_0_0_0.5px_rgba(0,0,0,0.10),0_1px_6px_rgba(0,0,0,0.12)]";
 
 export function SearchMapReticle({ searching }: { searching: boolean }) {
   // The ring rides the measured clear window (MESITA-3020) through CSS

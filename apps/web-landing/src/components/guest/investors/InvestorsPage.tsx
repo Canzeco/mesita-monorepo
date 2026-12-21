@@ -35,9 +35,10 @@ const EARNS = [
   { key: "premier", figure: usd("premier_pro_cents") },
 ] as const;
 
-const LABEL = "flex flex-col gap-2 text-[13px] leading-[18px] font-semibold text-[#5d5d5d]";
+const LABEL =
+  "flex flex-col gap-2 text-[13px] leading-[18px] font-semibold text-ds-muted";
 const FIELD =
-  "w-full rounded-xl border border-[#dbdbdb] bg-white px-4 text-[17px] font-normal text-[#1a0708] outline-none focus-visible:border-[#e10069] focus-visible:ring-2 focus-visible:ring-[#e10069]/30";
+  "w-full rounded-ds-md border border-ds-border bg-ds-paper px-4 text-[17px] font-normal text-ds-ink outline-none focus-visible:border-ds-tint-text focus-visible:ring-2 focus-visible:ring-ds-tint-text/30";
 
 const I = "guest.apps.investors";
 const R = `${I}.raise`;
@@ -46,28 +47,32 @@ export function InvestorsPage() {
   const t = useT();
   return (
     <main
-      className="guest-web flex min-h-full flex-col bg-white pb-24 text-[#1a0708] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:px-[max(2rem,calc((100%-1312px)/2))] md:py-8 lg:min-h-[calc(100dvh-4rem)]"
+      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col pb-24 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:px-[max(2rem,calc((100%-1312px)/2))] md:py-8 lg:min-h-[calc(100dvh-4rem)]"
       data-guest-investors
     >
       <PhoneMesitaHeader className="md:hidden" />
 
       {/* HOW MESITA EARNS: the dark card. */}
-      <section className="mx-4 mt-4 flex flex-col justify-center rounded-[22px] bg-[#1a0708] p-6 text-white md:m-0 md:p-10">
-        <h2 className="mb-2 text-[13px] leading-[18px] font-semibold tracking-[0.05em] text-[#ffccd6] uppercase">
+      <section className="rounded-ds-xl bg-ds-ink text-ds-on-dark mx-4 mt-4 flex flex-col justify-center p-6 md:m-0 md:p-10">
+        <h2 className="text-ds-pink-200 mb-2 text-[13px] leading-[18px] font-semibold tracking-[0.05em] uppercase">
           {t(`${I}.earns`)}
         </h2>
         <ul className="flex flex-col">
           {EARNS.map(({ key, figure }, i) => (
             <li
               key={key}
-              className={`grid gap-x-5 gap-y-1 py-5 sm:grid-cols-[140px_minmax(0,1fr)] md:py-6 ${i ? "border-t border-white/12" : ""}`}
+              className={`grid gap-x-5 gap-y-1 py-5 sm:grid-cols-[140px_minmax(0,1fr)] md:py-6 ${i ? "border-ds-paper/12 border-t" : ""}`}
             >
-              <span className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums">{figure}</span>
+              <span className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums">
+                {figure}
+              </span>
               <span className="flex flex-col gap-1">
                 <span className="text-[17px] leading-[22px] font-semibold">
                   {t(`${I}.${key}.name`)}
                 </span>
-                <span className="text-[15px] leading-5 text-white/72">{t(`${I}.${key}.say`)}</span>
+                <span className="text-ds-on-dark/72 text-[15px] leading-5">
+                  {t(`${I}.${key}.say`)}
+                </span>
               </span>
             </li>
           ))}
@@ -76,11 +81,15 @@ export function InvestorsPage() {
 
       <div className="flex flex-col gap-8 px-4 pt-8 md:justify-center md:p-0 md:py-2">
         <div>
-          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance">{t(`${R}.title`)}</h1>
-          <p className="mt-2 text-[17px] leading-[22px] text-[#5d5d5d]">{t(`${R}.line`)}</p>
+          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance">
+            {t(`${R}.title`)}
+          </h1>
+          <p className="text-ds-muted mt-2 text-[17px] leading-[22px]">
+            {t(`${R}.line`)}
+          </p>
           <Link
             href="/investors/thesis"
-            className="mt-4 inline-block text-[17px] leading-[22px] font-semibold text-[#e10069] hover:text-[#bb0056]"
+            className="text-ds-tint-text hover:text-ds-pink-700 mt-4 inline-block text-[17px] leading-[22px] font-semibold"
             data-investors-thesis
           >
             {t(`${I}.essay.read`)} →
@@ -108,7 +117,8 @@ function InvestorForm() {
     if (busy) return;
     const to = email.trim();
     if (!name.trim()) return setError(t(`${R}.needName`));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return setError(t("guest.contact.badEmail"));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))
+      return setError(t("guest.contact.badEmail"));
     if (!notes.trim()) return setError(t("guest.contact.empty"));
     setError(null);
     setBusy(true);
@@ -139,20 +149,33 @@ function InvestorForm() {
 
   if (sentTo) {
     return (
-      <div className="flex items-center gap-4 rounded-[16px] bg-[#f2f2f2] p-5" role="status" data-investors-sent>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#fb2b7b] text-[#1a0708]">
+      <div
+        className="rounded-ds-lg bg-ds-fill flex items-center gap-4 p-5"
+        role="status"
+        data-investors-sent
+      >
+        <span className="bg-ds-tint text-ds-ink flex size-11 shrink-0 items-center justify-center rounded-full">
           <Check aria-hidden className="size-6" strokeWidth={2.5} />
         </span>
         <div className="min-w-0">
-          <p className="text-[17px] leading-[22px] font-semibold">{t(`${R}.sent`)}</p>
-          <p className="text-[15px] leading-5 break-words text-[#5d5d5d]">{t(`${R}.sentLine`, { email: sentTo })}</p>
+          <p className="text-[17px] leading-[22px] font-semibold">
+            {t(`${R}.sent`)}
+          </p>
+          <p className="text-ds-muted text-[15px] leading-5 break-words">
+            {t(`${R}.sentLine`, { email: sentTo })}
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={send} noValidate className="flex flex-col gap-4" data-investors-form>
+    <form
+      onSubmit={send}
+      noValidate
+      className="flex flex-col gap-4"
+      data-investors-form
+    >
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={LABEL}>
           {t(`${R}.name`)}
@@ -201,7 +224,7 @@ function InvestorForm() {
         />
       </label>
       {error ? (
-        <p role="alert" className="text-[15px] font-semibold text-[#b3131f]">
+        <p role="alert" className="text-ds-danger text-[15px] font-semibold">
           {error}
         </p>
       ) : null}
@@ -209,7 +232,7 @@ function InvestorForm() {
         <button
           type="submit"
           disabled={busy}
-          className="flex h-[50px] cursor-pointer items-center justify-center rounded-full bg-[#fb2b7b] px-8 text-[17px] font-semibold text-[#1a0708] transition outline-none hover:bg-[#e10069] focus-visible:ring-2 focus-visible:ring-[#e10069] focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full"
+          className="bg-ds-tint text-ds-ink hover:bg-ds-pink-600 focus-visible:ring-ds-tint-text flex h-[50px] cursor-pointer items-center justify-center rounded-full px-8 text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 max-sm:w-full"
           data-investors-send
         >
           {busy ? t(`${R}.sending`) : t(`${R}.send`)}
