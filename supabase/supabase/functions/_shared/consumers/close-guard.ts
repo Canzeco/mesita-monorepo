@@ -4,7 +4,7 @@
 // Admin. Those accounts are refused here, before Stripe or the tombstone.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { moneyLabel } from "../_shared/core/money-label.ts";
+import { moneyLabel } from "../core/money-label.ts";
 
 type Read = { ok: true; value: boolean } | { ok: false; error: string };
 

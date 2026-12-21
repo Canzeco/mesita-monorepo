@@ -4,7 +4,7 @@ A guest closes their own account from Me › Settings › Delete account. Closin
 
 ## Who may close
 
-The phone's Delete account page asks first, then calls `consumer-account-delete` (a suspended guest may still close). One Google account can span the guest app, Business and Admin, so the function refuses before touching Stripe or the account:
+The phone's Delete account page asks first, then calls `consumer-account-delete` (a suspended guest may still close). One Google account can span the guest app, Business and Admin, so the function refuses before touching Stripe or the account (`closeGuard` in `_shared/consumers/close-guard.ts`, shared with the operator's close below):
 
 - 409 `runs_a_place`: the account manages a place.
 - 409 `is_admin`: the account is a super admin.
@@ -38,3 +38,15 @@ Then:
 - **The Auth user** (soft close) gets a tombstone email, a long ban and a freed phone, so the same phone or Google account can make a new account. Sign-in links go through the service-only `consumer_auth_identities_delete`, which also empties `auth.users.raw_user_meta_data`. A phone that cannot be freed fails the close (`ok: false`) after one full attempt and one phone-only retry.
 
 A closed account that tries to sign in again gets 410 `account_deleted` ("This account is closed.").
+
+## Closed by an operator
+
+A super admin can close one guest's account from Admin › Objects › Consumers: **Delete account** at the end of the guest's row opens a dialog that names the guest and says it cannot be undone. The door is `admin-consumer-delete` (body `{ consumerId, confirmUnpaidRefund? }`); the work is `adminCloseConsumer` in `_shared/admin/consumer-close.ts`. It is the guest's own close, run for them: the same `closeGuard`, the same unpaid-refund warning, the same `deleteConsumerAccount`, so Mesita One ends first, history stays and nothing is refunded. There is no other way to delete a guest, and no hard delete of history.
+
+- 409 `is_admin` and `runs_a_place`, as above.
+- 409 `test_guest`: the test guest keeps its account, so smoke tests keep working. The row shows no button.
+- 409 `unpaid_refund` with the amounts: the dialog names them and asks once more; **Delete anyway** sends `confirmUnpaidRefund: true`.
+- 410 `account_deleted` for an account already closed (its row shows no button), 404 `not_found` for an unknown id.
+- 503 / 502 when Mesita One cannot be ended at Stripe; the account stays open.
+
+Each close, done or failed after the guard, writes one `admin_operator_events` row (verb `edit`, `detail.action` `consumer_close`, the guest's id and the mode) naming the admin. A place is never deleted this way: Admin archives it (`admin-place-delete`, [Place states](../places/place-states.md)).

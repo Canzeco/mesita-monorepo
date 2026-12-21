@@ -35,4 +35,6 @@ After a guest is known, `requireConsumerRequest` and `consumerOrAnonymousRequest
 
 `requireInternalRequest` decodes the bearer's role without verifying its signature. That is safe only because the gateway verifies it first, on a function deployed with `verify_jwt = true`. The functions that run this check are listed in the header of `_shared/core/internal.ts`, and `internal-callers.test.ts` holds that list to the code and to `config.toml`. The enricher's two write functions (`internal-enricher-place-write`, `internal-enricher-sources-sync`) run with `verify_jwt = false`, so their key, never the role check, is their lock. One function calls another only through the helpers in `internal.ts`.
 
+An agent holds no operator session, so the three doors built for agents are internal and take the pg_cron vault key `scheduler_service_role_key` through one `net.http_post` from the Supabase MCP: `internal-smoke-enrich-start` and `internal-agent-enrich-start` start Enrich, `internal-agent-place-create` adds up to 4 places by Google ID. Each writes an operator event with no actor, and nothing schedules them.
+
 The caller words themselves are on [Names and callers](callers.md).

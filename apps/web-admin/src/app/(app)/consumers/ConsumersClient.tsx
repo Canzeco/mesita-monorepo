@@ -1,12 +1,14 @@
 "use client";
 
 // Objects › Consumers (MESITA-5386): every guest, in the one Objects table.
+// An open account that is not the test guest ends in Delete account (MESITA-7377).
 
 import { UsersIcon } from "@phosphor-icons/react";
 import { Chip } from "@/components/admin-ui";
 import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { formatShortDate } from "@/lib/format";
 import type { Consumer } from "./actions";
+import { DeleteConsumerButton } from "./DeleteConsumerButton";
 
 const SIGN_IN: Record<string, string> = { apple: "Apple", google: "Google", phone: "Phone", email: "Email" };
 
@@ -26,6 +28,9 @@ const COLUMNS: readonly ObjectColumn<Consumer>[] = [
   },
 ];
 
+/** Delete account: open accounts only; the test guest keeps its account. */
+const action = (c: Consumer) => (c.closedAt || c.isTest ? null : <DeleteConsumerButton consumer={c} />);
+
 const words = (c: Consumer) => [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.instagram, c.closedAt ? "closed" : null];
 
 export function ConsumersClient({ consumers, loadError }: { consumers: Consumer[]; loadError: string | null }) {
@@ -36,6 +41,7 @@ export function ConsumersClient({ consumers, loadError }: { consumers: Consumer[
       rows={consumers}
       rowKey={(c) => c.id}
       columns={COLUMNS}
+      action={action}
       words={words}
       placeholder="Name, number, email, phone or Instagram"
       empty="No consumers yet."
