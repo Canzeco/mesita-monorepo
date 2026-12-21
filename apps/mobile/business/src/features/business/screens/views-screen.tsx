@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { usePeriod } from "../monitor/period";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
@@ -13,11 +13,11 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
-import { businessColors as colors, radius, space } from "@/theme";
+import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
-import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent, type ViewsList } from "../monitor/api";
+import { getPlaceViews, listCustomers, listViewsLog, type PlaceViews, type ViewEvent, type ViewsList } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
@@ -41,10 +41,15 @@ function handleLine(e: ViewEvent, t: BusinessT): string | null {
 /** An event's key: what happened, when and who. */
 const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 
-/** ACTIVITY › VIEWS and LIKES (web views/page.tsx, likes/page.tsx + ViewsLog):
- *  Views' numbers and who viewed; Likes' count and who liked (MESITA-7262,
- *  MESITA-7272, Pato: "one for views and one for likes"); Views' ?customer= shows one
- *  guest. */
+/** Engagement's three lists (the web's EngagementTab, MESITA-7542). */
+type EngagementTab = "views" | "clicks" | "likes";
+
+/** ACTIVITY › ENGAGEMENT (web views/page.tsx + ViewsAnalytics + ViewsLog,
+ *  MESITA-7474, MESITA-7586): Views · Clicks · Likes on top, each with its
+ *  one-line meaning; then three pills of the same names, each with its own
+ *  analytics. Clicks and Likes end with their table; Views has none, since a
+ *  view never says who. The Likes route opens on Likes; ?customer= shows one
+ *  guest's clicks, with no numbers and no pills. */
 export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
   const customer = customerParam(customerRaw);
   const router = useRouter();
@@ -53,83 +58,147 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
+  const [tab, setTab] = useState<EngagementTab>(customer ? "clicks" : list === "likes" ? "likes" : "views");
+  // The table's list: the data calls a click a view.
+  const logList: ViewsList = tab === "likes" ? "likes" : "views";
   // MESITA-6754: the totals, analytics and log follow the period.
   const period = usePeriod();
   const summary = useQuery({ queryKey: ["business", "views", guestId, placeId, period], queryFn: () => getPlaceViews(placeId, period), enabled: !customer });
   const log = useInfiniteQuery({
-    queryKey: ["business", "views-log", list, guestId, placeId, customer, period],
-    queryFn: ({ pageParam }) => listViewsLog(placeId, list, customer, pageParam, period),
+    queryKey: ["business", "views-log", logList, guestId, placeId, customer, period],
+    queryFn: ({ pageParam }) => listViewsLog(placeId, logList, customer, pageParam, period),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next ?? undefined,
+    enabled: tab !== "views",
   });
   const events = log.data?.pages.flatMap((p) => p.events) ?? [];
   // The log carries no count: the whole number is known once nothing older is
   // left. Likes' comes with the summary.
-  const total = knownTotal(list === "likes" ? (summary.data?.likes ?? null) : null, events.length, Boolean(log.hasNextPage));
+  const total = knownTotal(logList === "likes" ? (summary.data?.likes ?? null) : null, events.length, Boolean(log.hasNextPage));
   const tz = summary.data?.timezone ?? "America/Mexico_City";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
   const s = summary.data;
   const a = s?.analytics ?? (s ? { views: s.views, anonymous: 0, viewers: 0, returning: 0, views7d: 0, views30d: 0, viewers30d: 0 } : null);
+  const viewsOnly = tab === "views";
+  const label = (k: EngagementTab) => (k === "views" ? t("common.label.views") : k === "clicks" ? t("common.label.clicks") : t("monitor.label.likes"));
 
   return (
     <MonitorPage
-      tab={list}
+      tab="views"
       t={t}
-      action={<ExportButton placeId={placeId} kind={list} filter={{ id: null, customer }} name={list} timezone={tz} />}
-      pending={log.isPending}
-      error={log.isFetchNextPageError ? null : log.error}
+      action={viewsOnly ? undefined : <ExportButton placeId={placeId} kind={logList} filter={{ id: null, customer }} name={logList === "likes" ? "likes" : "clicks"} timezone={tz} />}
+      pending={viewsOnly ? summary.isPending : log.isPending}
+      error={viewsOnly ? summary.error : log.isFetchNextPageError ? null : log.error}
       refreshing={(log.isRefetching && !log.isFetchingNextPage) || summary.isRefetching}
       onRefresh={() => {
-        void log.refetch();
+        if (!viewsOnly) void log.refetch();
         if (!customer) void summary.refetch();
       }}
     >
-      {log.data ? (
-        <>
-          {customer || list === "likes" ? null : s && a ? (
-            <StatGrid
-              stats={[
-                { label: "Views", value: s.impressions === null ? "—" : count(s.impressions), note: t("monitor.note.views") },
-                { label: "Clicks", value: count(a.views), note: t("monitor.note.clicks") },
-                { label: "Likes", value: count(s.likes), note: t("monitor.note.likes") },
-              ]}
+      {customer ? null : s && a ? (
+        <StatGrid
+          stats={[
+            { label: t("common.label.views"), value: s.impressions === null ? "—" : count(s.impressions), note: t("monitor.note.views") },
+            { label: t("common.label.clicks"), value: count(a.views), note: t("monitor.note.clicks") },
+            { label: t("monitor.label.likes"), value: count(s.likes), note: t("monitor.note.likes") },
+          ]}
+        />
+      ) : summary.isError ? (
+        <View style={styles.missing} accessibilityRole="text">
+          <Text role="small" tone="muted">
+            {t("views.summaryError")}
+          </Text>
+        </View>
+      ) : null}
+      {customer ? null : (
+        <View style={styles.pills} accessibilityRole="tablist" accessibilityLabel={t("common.label.engagement")}>
+          {(["views", "clicks", "likes"] as const).map((k) => {
+            const lit = k === tab;
+            return (
+              <Pressable
+                key={k}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: lit }}
+                onPress={() => setTab(k)}
+                hitSlop={4}
+                style={({ pressed }) => [styles.pill, lit && styles.lit, pressed && pressedStyle]}
+              >
+                <Text role="label" tone={lit ? "onInk" : "muted"} numberOfLines={1}>
+                  {label(k)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {customer || !s ? null : <EngagementNumbers tab={tab} data={s} t={t} />}
+      {!viewsOnly && log.data ? (
+        <MonitorCard>
+          <TableHead title={label(tab)} total={total} />
+          {customer ? (
+            <FilterBanner
+              sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
+              onClear={() => router.replace(monitorHref(placeId, "views") as Href)}
             />
-          ) : summary.isError ? (
-            <View style={styles.missing} accessibilityRole="text">
-              <Text role="small" tone="muted">
-                {t("views.summaryError")}
-              </Text>
-            </View>
           ) : null}
-          <MonitorCard>
-            <TableHead title={list === "likes" ? "Likes" : "Clicks"} total={total} />
-            {customer ? (
-              <FilterBanner
-                sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
-                onClear={() => router.replace(monitorHref(placeId, "views") as Href)}
-              />
-            ) : null}
-            {events.length === 0 ? (
-              <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(list === "likes" ? "views.emptyLikes" : "views.empty")} />
-            ) : (
-              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
-            )}
-            <TableFoot
-              t={t}
-              shown={events.length}
-              total={total}
-              more={Boolean(log.hasNextPage)}
-              busy={log.isFetchingNextPage}
-              error={log.isFetchNextPageError ? (log.error?.message ?? null) : null}
-              onOlder={() => void log.fetchNextPage()}
-            />
-          </MonitorCard>
-        </>
+          {events.length === 0 ? (
+            <MonitorEmpty text={customer ? t("views.emptyFiltered") : t(logList === "likes" ? "views.emptyLikes" : "views.empty")} />
+          ) : (
+            <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
+          )}
+          <TableFoot
+            t={t}
+            shown={events.length}
+            total={total}
+            more={Boolean(log.hasNextPage)}
+            busy={log.isFetchingNextPage}
+            error={log.isFetchNextPageError ? (log.error?.message ?? null) : null}
+            onOlder={() => void log.fetchNextPage()}
+          />
+        </MonitorCard>
       ) : null}
       {open ? <EventSheet placeId={placeId} event={open} t={t} timezone={tz} lng={lng} onClose={() => setOpenId(null)} onGo={(href) => router.push(href as Href)} /> : null}
     </MonitorPage>
   );
+}
+
+/** Each list's own numbers (the web's EngagementAnalytics, MESITA-7542, no
+ *  chart yet): Views, where the card was seen; Clicks, how many guests, how
+ *  many came back, how many were signed out; Likes, how many clicks became one. */
+function EngagementNumbers({ tab, data, t }: { tab: EngagementTab; data: PlaceViews; t: BusinessT }) {
+  const a = data.analytics;
+  const src = data.sources;
+  const n = (v: number | undefined) => (v === undefined ? "—" : count(v));
+  if (tab === "views") {
+    return (
+      <StatGrid
+        stats={[
+          { label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
+          { label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
+          { label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
+          { label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
+        ]}
+      />
+    );
+  }
+  if (tab === "clicks") {
+    return a ? (
+      <StatGrid
+        stats={[
+          { label: t("monitor.label.guests"), value: count(a.viewers), note: t("monitor.note.guests") },
+          { label: t("monitor.label.cameBack"), value: count(a.returning), note: t("monitor.note.cameBack") },
+          { label: t("monitor.label.anonymous"), value: count(a.anonymous), note: t("monitor.note.anonymous"), wide: true },
+        ]}
+      />
+    ) : null;
+  }
+  const clicks = a?.views ?? data.views;
+  return clicks > 0 ? (
+    <Text role="small" tone="muted">
+      {t("monitor.label.likeRate", { rate: `${Math.round((data.likes / clicks) * 100)}%` })}
+    </Text>
+  ) : null;
 }
 
 /** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
@@ -226,6 +295,9 @@ function EventSheet({
 }
 
 const styles = StyleSheet.create({
+  pills: { flexDirection: "row", alignSelf: "flex-start", gap: 2, padding: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  pill: { minHeight: 36, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.full },
+  lit: { backgroundColor: colors.ink },
   missing: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg, paddingVertical: space.md },
   bones: { gap: space.sm },
   bone: { height: 20, borderRadius: radius.md },

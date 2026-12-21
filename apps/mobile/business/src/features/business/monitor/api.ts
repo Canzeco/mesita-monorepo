@@ -247,6 +247,12 @@ const placeViews = z.object({
   shares: z.number().catch(0),
   timezone: z.string().catch("America/Mexico_City"),
   analytics: viewsAnalytics.nullish().catch(null),
+  /** Where the card was seen (MESITA-7542): Views' own analytics. Null from an older server. */
+  sources: z
+    .object({ home: z.number().catch(0), search: z.number().catch(0), memo: z.number().catch(0), social: z.number().catch(0) })
+    .nullish()
+    .catch(null)
+    .transform((v) => v ?? null),
 });
 export type PlaceViews = z.infer<typeof placeViews>;
 
@@ -332,4 +338,33 @@ export async function getPayouts(placeId: string, before?: string | null, period
 export async function openPaymentDashboard(placeId: string): Promise<string> {
   const r = await callBusiness("business-payment-dashboard-open", { place_id: placeId }, z.object({ url: z.string().url() }));
   return r.url;
+}
+
+const bookingCursor = z.object({ created_at: z.string(), id: z.string() }).nullish().catch(null);
+export type BookingCursor = z.infer<typeof bookingCursor>;
+const bookingRow = z.object({
+  id: z.string(),
+  reserved_at: z.string(),
+  party_size: z.number().catch(0),
+  /** The ticket catalog's key; null for a stored state it does not hold. */
+  ticket_status: z.string().nullish().catch(null).transform((v) => v ?? null),
+  /** The name the table is under. */
+  name: z.string().nullish().catch(null).transform((v) => v ?? null),
+  notes: z.string().nullish().catch(null).transform((v) => v ?? null),
+  reference_code: z.string().nullish().catch(null).transform((v) => v ?? null),
+  created_at: z.string(),
+});
+export type BookingRow = z.infer<typeof bookingRow>;
+const bookingsPage = z.object({
+  rows: z.array(bookingRow).catch([]),
+  next: bookingCursor,
+  total: z.number().nullish().catch(null).transform((v) => v ?? null),
+  timezone: z.string().catch("America/Mexico_City"),
+});
+export type BookingsPage = z.infer<typeof bookingsPage>;
+
+/** business-place-reservations-list (web lib/api/bookings.ts, MESITA-7413):
+ *  the tables guests booked here through Mesita, newest ask first, 50 a page. */
+export async function listBookings(placeId: string, before?: BookingCursor, period?: MonitorPeriod | null): Promise<BookingsPage> {
+  return callBusiness("business-place-reservations-list", { place_id: placeId, ...(period ? { period } : {}), ...(before ? { before } : {}) }, bookingsPage);
 }

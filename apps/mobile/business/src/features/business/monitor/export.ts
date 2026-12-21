@@ -10,7 +10,8 @@
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
 import { currentPeriod } from "./period";
-import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
+import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, type BookingCursor, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter, type ViewsList } from "./api";
+import { bookingStatus } from "./booking";
 import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
 import { voucherName } from "./voucher";
@@ -21,7 +22,7 @@ export const EXPORT_MAX = 5000;
 /** Every export's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
-export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts";
+export type ExportKind = MonitorKind | "customers" | ViewsList | "payouts" | "bookings";
 
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
@@ -173,6 +174,21 @@ async function payoutRows(placeId: string, timezone: string): Promise<string[][]
   return out;
 }
 
+/** Reservations (the web's BOOKING_COLUMNS, MESITA-7413): no member, so no
+ *  Customer no.; the name the table is under. */
+async function bookingRows(placeId: string): Promise<string[][]> {
+  const out: string[][] = [["Name", "Table for", "People", "Asked", "Reference", "Notes", "Status"]];
+  let before: BookingCursor = null;
+  do {
+    const page = await listBookings(placeId, before, currentPeriod());
+    for (const r of page.rows) {
+      out.push([r.name ?? "Guest", isoLocal(r.reserved_at, page.timezone), String(r.party_size), isoLocal(r.created_at, page.timezone), r.reference_code ?? "—", r.notes ?? "—", bookingStatus(r)?.label ?? "—"]);
+    }
+    before = page.next;
+  } while (before && out.length <= EXPORT_MAX);
+  return out;
+}
+
 /** Every row of one Monitor list, as the CSV's text. `filter.id` is the
  *  Customers page's one guest; `filter.customer` the other pages'. */
 export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string): Promise<string> {
@@ -183,6 +199,8 @@ export async function exportCsv(placeId: string, kind: ExportKind, filter: Monit
         ? await viewRows(placeId, kind, filter.customer, timezone)
         : kind === "payouts"
           ? await payoutRows(placeId, timezone)
-          : await monitorRows(placeId, kind, filter);
+          : kind === "bookings"
+            ? await bookingRows(placeId)
+            : await monitorRows(placeId, kind, filter);
   return csvText(rows);
 }
