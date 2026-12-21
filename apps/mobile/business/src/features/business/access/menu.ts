@@ -147,9 +147,9 @@ const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "b
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
- *  Activity's money lists. Until then each stays in Activity's select with
- *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
- *  page shows one "Set up Commerce" panel. Customers, Engagement and
+ *  Activity's money lists. Until then each stays in Activity's select, with
+ *  no padlock word since MESITA-7634 (the web's tabs dropped theirs), and the
+ *  page shows one "Activate Commerce first" panel. Customers, Engagement and
  *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
@@ -168,10 +168,6 @@ export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
   return shown.includes("past-bids") ? ["past-bids", ...shown.filter((k) => k !== "past-bids")] : shown;
 }
 
-/** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
-export function isLocked(tab: PlaceTab, locked: boolean): boolean {
-  return locked && PAYMENTS_LOCKED_TABS.includes(tab);
-}
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
 export const ROLE_LABEL = { owner: "Owner", editor: "Editor", viewer: "Viewer" } as const;
@@ -234,8 +230,9 @@ export function menuOf(input: {
     // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596).
-      { ...lit(input.bidsOn ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
+      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596),
+      // Customers while Commerce is off, never a locked page (MESITA-7634).
+      { ...lit(input.bidsOn && !input.locked ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       tab("premier"),
       // One Commerce row, onboarded or not (MESITA-6371). A credit decision's
