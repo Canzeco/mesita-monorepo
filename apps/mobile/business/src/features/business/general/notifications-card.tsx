@@ -1,19 +1,20 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
+import { useSession } from "@/features/auth";
 import { askForPush, pushPermission, usePhoneLanguages, type PushPermission } from "@/features/notifications";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { attempt } from "../payments/rules";
-import { NOTIFICATION_EVENTS, saveNotifications, type GeneralPlace, type NotificationEvent } from "./api";
+import { getNotifications, NOTIFICATION_EVENTS, saveNotifications, type NotificationEvent, type Notifications } from "./api";
 
-// NOTIFICATIONS (web general/NotificationsCard, MESITA-6552, Pato 2026-12-09:
+// NOTIFICATIONS (MESITA-6552; on Team since General went, MESITA-7589, Pato 2026-12-09:
 // "in settings also enable notifications, or at least the shortcuts"): "On
 // this phone", one switch per event, your own for this place: New bid ·
 // Voucher sold · Table request · Payout, each with the web's line of what it
@@ -34,15 +35,19 @@ const LABEL: Record<NotificationEvent, string> = {
   payout: "Payout",
 };
 
-type Props = { place: GeneralPlace; queryKey: unknown[]; t: BusinessT };
+type Props = { placeId: string; t: BusinessT };
 
-export function NotificationsCard(props: Props) {
-  const switches = props.place.notifications;
-  if (!switches) return null;
-  return <SwitchesCard {...props} switches={switches} />;
+/** Your own switches on this place's seat; nothing while they load, fail, or
+ *  for Mesita staff without a seat (the server sends none). */
+export function NotificationsCard({ placeId, t }: Props) {
+  const { guestId } = useSession();
+  const queryKey = ["business", "notifications", guestId, placeId];
+  const read = useQuery({ queryKey, queryFn: ({ signal }) => getNotifications(placeId, signal) });
+  if (!read.data) return null;
+  return <SwitchesCard placeId={placeId} queryKey={queryKey} t={t} switches={read.data} />;
 }
 
-function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonNullable<GeneralPlace["notifications"]> }) {
+function SwitchesCard({ placeId, queryKey, t, switches }: Props & { queryKey: unknown[]; switches: Notifications }) {
   const client = useQueryClient();
   const languages = usePhoneLanguages();
   const [pending, setPending] = useState<NotificationEvent | null>(null);
@@ -69,10 +74,10 @@ function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonN
     if (pending !== null) return;
     setPending(event);
     setError(null);
-    const r = await attempt(saveNotifications(place.id, { [event]: !switches[event] }));
+    const r = await attempt(saveNotifications(placeId, { [event]: !switches[event] }));
     setPending(null);
     if (!r.ok) return setError(r.error);
-    client.setQueryData<GeneralPlace>(queryKey, (prev) => (prev ? { ...prev, notifications: r.data } : prev));
+    client.setQueryData<Notifications | null>(queryKey, r.data);
   }
 
   const allowed = permission === "granted";

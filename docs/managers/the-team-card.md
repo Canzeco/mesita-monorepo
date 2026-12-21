@@ -7,7 +7,7 @@ The Team card is where people see and change one place's team (MESITA-7554: a te
 | Surface | The team | Admin (staff only) |
 |---|---|---|
 | Web console | `apps/web-business/src/components/team/TeamCard.tsx`, given a `placeId`, on the place's **Team** page (`/places/<id>/team`, a menu row) | the same component given a `placeId` and `revokeOwner`, in `places/[id]/admin/page.tsx` |
-| Phone | `apps/mobile/business/src/features/business/general/team-card.tsx` in `screens/general-screen.tsx` | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
+| Phone | `apps/mobile/business/src/features/business/general/team-card.tsx` on the place's **Team** page (`screens/team-screen.tsx`) | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
 
 The card reads `business-team-get` and writes through `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide` (`components/team/team-api.ts`). The web calls live in `apps/web-business/src/lib/api/team.ts` (Revoke in `lib/api/verifications.ts`), the phone's in `apps/mobile/business/src/features/business/general/api.ts`. The phone app is the website's twin, back in the MVP and catching up before it is released ([the twin](../mobile-app/business-app-later.md), MESITA-7577).
 

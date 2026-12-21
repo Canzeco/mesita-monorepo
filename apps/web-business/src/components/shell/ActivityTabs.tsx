@@ -5,7 +5,8 @@
 // pills under the header, with the period at its end (PeriodPicker portals
 // into PERIOD_SLOT_ID). Below `md` the pills are Profile's black select beside
 // the period. Each pill is a link, since every sub-page is its own read with
-// its own address. Bids only with its flag (MESITA-6544). Every page has
+// its own address. Bids only with its flag (MESITA-6544), and then first
+// (MESITA-7596, Pato 2026-12-21: bids back in the MVP). Every page has
 // its pill from day one (Pato, 2026-12-17, MESITA-7228): until the place turns
 // payments on, the money ones wear a padlock and open PaymentsLock's panel.
 
@@ -20,13 +21,13 @@ import { pillClass } from "@/lib/ui-classes";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
 
-const PILLS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "past-bids", "gifts", "payouts"];
+const PILLS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
 
 export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: PlaceTab; locked: boolean }) {
   const t = useT();
   const router = useRouter();
   const flags = usePlaceTabFlags();
-  const pills = PILLS.filter((k) => k !== "past-bids" || flags.bids);
+  const pills: readonly PlaceTab[] = flags.bids ? ["past-bids", ...PILLS] : PILLS;
   return (
     <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
       <nav aria-label={t("monitor.label.activity")} className={PILL_ROW_CLASS}>
