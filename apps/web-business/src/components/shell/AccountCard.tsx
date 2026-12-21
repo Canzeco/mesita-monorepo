@@ -37,7 +37,7 @@ export type AccountPerson = {
 // then Edit and Sign out. Edit opens First name and Last name with Cancel and
 // Save. The photo and the name are the guest app's own: a new photo is shrunk
 // to a 512px square, uploaded to consumer-avatars under your id, then saved
-// through consumer-profile-update, which has Edition check it; so is a name.
+// through business-me-update, the guest app's own save, which has Edition check it; so is a name.
 // It was initials only, never a photo (MESITA-7453, MESITA-7471).
 export function AccountCard({ person }: { person: AccountPerson }) {
   const t = useT();
