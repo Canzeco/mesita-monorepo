@@ -8,10 +8,10 @@ export function MonitorLoading({ label }: { label: string }) {
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex flex-col gap-2 px-5 py-4">
             <div className="flex items-center gap-4">
-              <div className="bg-muted h-4 flex-1 animate-pulse rounded" />
-              <div className="bg-muted h-4 w-16 animate-pulse rounded" />
+              <div className="bg-muted h-4 flex-1 animate-pulse rounded-ds-xs" />
+              <div className="bg-muted h-4 w-16 animate-pulse rounded-ds-xs" />
             </div>
-            <div className="bg-muted h-3 w-2/3 animate-pulse rounded" />
+            <div className="bg-muted h-3 w-2/3 animate-pulse rounded-ds-xs" />
           </div>
         ))}
       </div>

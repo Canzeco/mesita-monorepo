@@ -29,7 +29,7 @@ export function BillOfferStatsCard({ stats }: { stats: ActionResult<{ stats: Bil
       id="bill-offer-stats"
     >
       {!stats.ok ? (
-        <Notice className="mt-4">Couldn&apos;t load the bill-offer numbers: {stats.error}</Notice>
+        <Notice className="mt-ds-lg">Couldn&apos;t load the bill-offer numbers: {stats.error}</Notice>
       ) : (
         <BillOfferBody s={stats.stats} />
       )}
@@ -41,19 +41,19 @@ function BillOfferBody({ s }: { s: BillOfferStats }) {
   const ready = leftoverShareReady(s.oldest_purchase_at, s.window_days);
   const span = days(s.window_days);
   return (
-    <div className="mt-4 flex flex-col gap-3 text-sm" data-admin-bill-offer>
+    <div className="mt-ds-lg flex flex-col gap-ds-md text-ds-subhead" data-admin-bill-offer>
       {s.capped ? (
         <Notice tone="warning">The read hit its ceiling: these counts are a floor, not exact.</Notice>
       ) : null}
       {/* The three counts as stat blocks: three across even at 375 px. */}
-      <div className="grid grid-cols-3 gap-3" data-bill-offer-counts>
+      <div className="grid grid-cols-3 gap-ds-md" data-bill-offer-counts>
         <Stat label="Shown" value={s.shown} hint={s.shown === 1 ? "bill" : "bills"} />
         <Stat label="Bought" value={s.bought} />
         <Stat label="Not now" value={s.dismissed} />
       </div>
       {s.bought === 0 ? (
         <div data-bill-offer-empty>
-          <EmptyState className="py-2">No bill-offer purchases yet.</EmptyState>
+          <EmptyState className="py-ds-sm">No bill-offer purchases yet.</EmptyState>
         </div>
       ) : (
         <>
@@ -67,13 +67,13 @@ function BillOfferBody({ s }: { s: BillOfferStats }) {
               {s.review ? " Under half: review the bill box and the tiers." : ""}
             </p>
           ) : (
-            <p className="text-muted-foreground" data-bill-offer-leftover-wait>
+            <p className="text-ds-muted" data-bill-offer-leftover-wait>
               Leftover follow-through shows once the oldest bill-offer purchase is {span} old.
             </p>
           )}
         </>
       )}
-      <p className="text-muted-foreground">
+      <p className="text-ds-muted">
         Credit at a place is one shared pot, so follow-through compares each bill-offer guest&apos;s balance at that place right after the bill with what
         they spend there in the next {span}. If fewer than half the leftovers come back, Pato reviews the bill box and the tiers.
       </p>

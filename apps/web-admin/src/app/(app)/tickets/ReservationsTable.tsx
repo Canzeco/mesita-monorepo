@@ -72,18 +72,18 @@ export function ReservationsTable({ reservations: first, capped: firstCapped, lo
       title="Reservations"
       right={
         loadError === null && rows.length > 0 ? (
-          <span className="type-label text-muted-foreground tabular-nums">{`${rows.length}${capped ? "+" : ""}`}</span>
+          <span className="text-ds-caption-2 text-ds-muted tabular-nums">{`${rows.length}${capped ? "+" : ""}`}</span>
         ) : null
       }
     >
       {loadError ? (
-        <Notice tone="error" className="mt-4">
+        <Notice tone="error" className="mt-ds-lg">
           Couldn&apos;t load reservations: {loadError}. Reload the page to try again.
         </Notice>
       ) : rows.length === 0 ? (
         <EmptyState>No reservations yet.</EmptyState>
       ) : (
-        <div className="mt-4">
+        <div className="mt-ds-lg">
           <Table>
             <THead>
               <Tr>
@@ -102,7 +102,7 @@ export function ReservationsTable({ reservations: first, capped: firstCapped, lo
                 return (
                   <Fragment key={r.id}>
                     <Tr>
-                      <Td sticky className="min-w-36 font-medium">
+                      <Td sticky className="min-w-36 font-semibold">
                         {r.place ? (
                           <a
                             href={businessPlaceHref(r.place.id, "profile")}
@@ -116,12 +116,12 @@ export function ReservationsTable({ reservations: first, capped: firstCapped, lo
                           "—"
                         )}
                       </Td>
-                      <Td className="text-muted-foreground whitespace-nowrap tabular-nums">{formatDateTime(r.created_at)}</Td>
+                      <Td className="text-ds-muted whitespace-nowrap tabular-nums">{formatDateTime(r.created_at)}</Td>
                       <Td className="whitespace-nowrap">{guestName(r)}</Td>
                       <Td className="whitespace-nowrap tabular-nums">{bookedFor(r)}</Td>
                       <Td numeric>{r.party_size}</Td>
                       <Td className="whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-ds-sm">
                           <StatusChip type="reservation" status={r.ticket_status} dot={r.ticket_status === "calling"} />
                           {r.is_test ? <Chip>Test</Chip> : null}
                         </span>
@@ -134,8 +134,8 @@ export function ReservationsTable({ reservations: first, capped: firstCapped, lo
                     </Tr>
                     {open ? (
                       <Tr>
-                        <Td colSpan={COLUMN_COUNT} className="bg-muted/40">
-                          <p className="text-sm [overflow-wrap:anywhere]">{facts(r)}</p>
+                        <Td colSpan={COLUMN_COUNT} className="bg-ds-fill">
+                          <p className="text-ds-subhead [overflow-wrap:anywhere]">{facts(r)}</p>
                           <CallLog legs={r.calls ?? []} timeZone={r.place?.timezone} />
                         </Td>
                       </Tr>
@@ -148,14 +148,14 @@ export function ReservationsTable({ reservations: first, capped: firstCapped, lo
         </div>
       )}
       {capped ? (
-        <div className="mt-4">
+        <div className="mt-ds-lg">
           <Button tone="secondary" onClick={older} pending={loading}>
             Load older
           </Button>
         </div>
       ) : null}
       {error ? (
-        <Notice tone="error" className="mt-3">
+        <Notice tone="error" className="mt-ds-md">
           Couldn&apos;t load older reservations: {error}.
         </Notice>
       ) : null}

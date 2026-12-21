@@ -28,7 +28,7 @@ const COLUMNS: readonly ObjectColumn<Row>[] = [
     // An older request typed without its country has a number and no link.
     cell: (r) =>
       r.status !== "waiting" ? null : r.whatsapp_url ? (
-        <a href={r.whatsapp_url} target="_blank" rel="noreferrer" className={`rounded-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`}>
+        <a href={r.whatsapp_url} target="_blank" rel="noreferrer" className={`rounded-ds-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`}>
           {r.contact}
         </a>
       ) : (

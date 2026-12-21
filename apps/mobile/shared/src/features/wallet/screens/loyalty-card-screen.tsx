@@ -15,7 +15,8 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { segmented } from "@/components/page-tabs";
+import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import {
   canRemoveCard,
@@ -313,16 +314,16 @@ function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: Plac
   return (
     <View style={styles.panel}>
       <Text role="payTitle" accessibilityRole="header">{t("app.label.tickets")}</Text>
-      <View style={styles.tabs} accessibilityRole="tablist">
+      <View style={segmented.track} accessibilityRole="tablist">
         {TABS.filter((tab) => tab.kind !== "bids" || bids !== null).map((tab) => (
           <Pressable
             key={tab.kind}
             accessibilityRole="tab"
             accessibilityState={{ selected: kind === tab.kind }}
             onPress={() => setKind(tab.kind)}
-            style={[styles.tab, kind === tab.kind && styles.tabOn]}
+            style={({ pressed }) => [segmented.segment, styles.tab, kind === tab.kind && segmented.lit, pressed && segmented.pressed]}
           >
-            <Text role="label" numberOfLines={1} adjustsFontSizeToFit tone={kind === tab.kind ? "onInk" : "ink"}>{tab.label}</Text>
+            <Text role="chip" numberOfLines={1} adjustsFontSizeToFit>{tab.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -385,7 +386,7 @@ function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: s
 }
 
 export function Mark({ card, size = 32, square = false }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number; square?: boolean }) {
-  const box = { width: size, height: size, borderRadius: square ? 8 : size / 2 };
+  const box = { width: size, height: size, borderRadius: square ? radius.sm : radius.full };
   if (card.photo) return <Image source={{ uri: card.photo }} style={[styles.mark, box]} contentFit="cover" />;
   return (
     <View style={[styles.mark, box]}>
@@ -400,25 +401,25 @@ const styles = StyleSheet.create({
   digits: { fontVariant: ["tabular-nums"] },
   page: { flex: 1, backgroundColor: colors.page },
   content: { flexGrow: 1, paddingHorizontal: space.sm, gap: space.sm },
-  dark: { backgroundColor: colors.meHero, borderRadius: radius.panel, padding: 20, gap: 20 },
-  // A bank card's shape, flat pink, as wide as the box.
-  card: { width: "100%", aspectRatio: 1.586, borderRadius: 20, padding: 18, justifyContent: "space-between", backgroundColor: colors.creditCard },
+  dark: { backgroundColor: colors.meHero, borderRadius: radius.panel, padding: space.card, gap: space.card },
+  // A bank card's shape, flat pink, as wide as the box: the Gift Card's corner and inset (gift-card-face.tsx).
+  card: { width: "100%", aspectRatio: 1.586, borderRadius: radius.panel, padding: space.lg, justifyContent: "space-between", backgroundColor: colors.creditCard },
   cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.sm },
-  cardPlace: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  cardFoot: { marginTop: 6, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  cardPlace: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm },
+  cardFoot: { marginTop: space.xs, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   creditsWord: { letterSpacing: 1.5 },
-  coming: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, borderRadius: 13, backgroundColor: colors.onInkWash },
+  coming: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.onInkWash },
   actions: { flexDirection: "row", gap: 2 },
-  round: { flex: 1, alignItems: "center", gap: 6 },
-  roundFace: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  round: { flex: 1, alignItems: "center", gap: space.sm },
+  roundFace: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   roundLabel: { textAlign: "center" },
-  dim: { opacity: 0.5 },
+  dim: { opacity: disabledOpacity },
   mark: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  panel: { backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.border },
-  tabs: { flexDirection: "row", gap: 6 },
-  tab: { flex: 1, minHeight: 40, paddingHorizontal: space.xs, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  tabOn: { backgroundColor: colors.meHero },
+  // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
+  panel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.hairline },
+  // The system's SegmentedControl (page-tabs.tsx's parts): the segments share the track.
+  tab: { flex: 1, flexBasis: 0, paddingHorizontal: space.xs },
   more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
   failed: { gap: space.xs },
   rowsBone: { height: 112, borderRadius: radius.xl },
@@ -426,8 +427,8 @@ const styles = StyleSheet.create({
   howHead: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },
   rule: { flexDirection: "row", gap: space.sm },
-  ruleNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  cardBone: { width: "100%", aspectRatio: 1.586, borderRadius: 20 },
-  roundBone: { width: 52, height: 52, borderRadius: 26 },
+  ruleNumber: { width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  cardBone: { width: "100%", aspectRatio: 1.586, borderRadius: radius.panel },
+  roundBone: { width: 52, height: 52, borderRadius: radius.full },
   listBone: { height: 200, borderRadius: radius.panel },
 });

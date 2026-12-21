@@ -137,8 +137,8 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
           )}
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{pick ? t("profile.label.yourPick") : shown ? t("profile.label.yourCoverPhoto") : t("profile.label.noPhotoYet")}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-ds-subhead font-medium">{pick ? t("profile.label.yourPick") : shown ? t("profile.label.yourCoverPhoto") : t("profile.label.noPhotoYet")}</p>
+          <p className="text-muted-foreground text-ds-caption-1">
             {pick ? t("profile.pictureKeeps") : t("profile.pictureFollows")}
           </p>
         </div>
@@ -167,7 +167,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photoUrl(src, "thumb")} alt="" className="h-full w-full object-cover" />
                 {selected ? (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
+                  <span className="absolute inset-0 flex items-center justify-center bg-ds-dim text-ds-on-dark">
                     <Check className="size-5" />
                   </span>
                 ) : null}
@@ -187,7 +187,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-destructive mt-3 text-sm">
+        <p role="alert" className="text-destructive mt-3 text-ds-subhead">
           {error}
         </p>
       ) : null}

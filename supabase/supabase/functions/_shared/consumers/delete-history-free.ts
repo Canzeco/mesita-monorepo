@@ -3,7 +3,7 @@
 // Docs › Places: a place or consumer with transaction history is NEVER
 // hard-deleted. Deletion is a state; references stay valid forever (that is
 // what ON DELETE RESTRICT on the history tables means: reservations, bills,
-// bill closures, loyalty cards, MESITA-6169). Hard-delete exists only here,
+// loyalty cards, MESITA-6169). Hard-delete exists only here,
 // for history-free aggregates, and in admin_reset_database which wipes
 // history WITH the aggregates.
 //
@@ -46,7 +46,6 @@ type DeleteConsumerResult =
 export const HISTORY = [
   ["reservations", "consumer_id"],
   ["pay_bills", "consumer_id"],
-  ["consumer_bill_closures", "consumer_id"],
   ["premier_refill_purchases", "consumer_id"],
   ["place_creation_payments", "consumer_id"],
   ["wallet_entries", "consumer_id"],
@@ -78,8 +77,6 @@ export const HISTORY = [
  * sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
  */
 export const PERSONAL = [
-  // MESITA-7224: asked to be told when bids open; a closed account is told nothing.
-  ["bid_interest", "consumer_id"],
   ["consumer_saved_addresses", "consumer_id"],
   ["consumer_calendar_feeds", "consumer_id"],
   ["consumer_notifications", "consumer_id"],
@@ -127,7 +124,7 @@ export const NULLED = [
 /** Foreign keys that stay as they are, and why. */
 export const KEPT: Record<string, string> = {
   "consumers.id": "the row itself: tombstoned (deleted_at, the person cleared), never deleted",
-  "consumer_suspensions.consumer_id": "a moderation record outlives the close",
+  "consumer_bill_closures.consumer_id": "always empty, written by nothing; MESITA-7633 drops the table",
   "reports.reported_id": "a report about the guest is evidence, not their data",
   "reports.member_id": "the place's report, not the person's; the key goes null if the row is ever hard-deleted",
   "wallet_dispute_holds.consumer_id": "money; the key goes null if the row is ever hard-deleted",

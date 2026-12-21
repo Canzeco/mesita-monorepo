@@ -88,11 +88,11 @@ function payoutSub(p: Payout, tz: string, lng: string, t: TFunction): string | n
 function BankCell({ p, sub }: { p: Payout; sub?: string | null }) {
   const t = useT();
   return (
-    <span className="flex items-start gap-2.5 lg:items-center">
+    <span className="flex items-start gap-3 lg:items-center">
       {BANK(28)}
       <span className="flex min-w-0 flex-col">
         <span className="font-medium break-words lg:max-w-[12rem] lg:truncate">{p.bank ?? t("payouts.yourBank")}</span>
-        {sub ? <span className="text-muted-foreground text-xs break-words">{sub}</span> : null}
+        {sub ? <span className="text-muted-foreground text-ds-caption-1 break-words">{sub}</span> : null}
       </span>
     </span>
   );
@@ -107,10 +107,10 @@ function PayoutBones() {
         <li key={i} className={cn(ROW, "min-h-14 py-3")}>
           <span className="bg-muted size-8 animate-pulse rounded-full" />
           <span className="flex min-w-0 flex-col gap-2">
-            <span className="bg-muted h-4 w-32 max-w-full animate-pulse rounded" />
-            <span className="bg-muted h-3 w-24 max-w-full animate-pulse rounded" />
+            <span className="bg-muted h-4 w-32 max-w-full animate-pulse rounded-ds-xs" />
+            <span className="bg-muted h-3 w-24 max-w-full animate-pulse rounded-ds-xs" />
           </span>
-          <span className="bg-muted h-4 w-16 animate-pulse rounded" />
+          <span className="bg-muted h-4 w-16 animate-pulse rounded-ds-xs" />
         </li>
       ))}
     </ul>
@@ -132,13 +132,13 @@ function PayoutsFailed({ message, retryHref, onRetry }: { message: string; retry
 function PayoutsNoAccount({ placeId }: { placeId: string }) {
   const t = useT();
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
       {BANK(44)}
-      <p className="text-muted-foreground max-w-sm text-sm">{t("payouts.noAccount")}</p>
+      <p className="text-muted-foreground max-w-sm text-ds-subhead">{t("payouts.noAccount")}</p>
       <Link
         href={`/places/${encodeURIComponent(placeId)}/payments`}
         className={cn(
-          "bg-action-business text-action-business-foreground inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold hover:opacity-90",
+          "bg-action-business text-action-business-foreground inline-flex h-11 items-center rounded-full px-5 text-ds-subhead font-semibold hover:opacity-90",
           FOCUS_RING_CLASS,
         )}
       >
@@ -244,7 +244,7 @@ export function Payouts({ placeId, timezone, period = null }: { placeId: string;
           ) : null}
           {/* MESITA-7160: one of the place's Stripe accounts did not answer. */}
           {answer?.state === "ok" && answer.incomplete ? (
-            <p role="status" className="text-muted-foreground border-hairline border-t px-4 py-3 text-sm sm:px-6">
+            <p role="status" className="text-muted-foreground border-hairline border-t px-4 py-3 text-ds-subhead sm:px-6">
               {t("payouts.incomplete")}
             </p>
           ) : null}

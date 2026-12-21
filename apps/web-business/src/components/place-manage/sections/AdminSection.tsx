@@ -40,7 +40,7 @@ import { LifecycleCards } from "./LifecycleCards";
 /** The tab's cards in one full-width column at every width (MESITA-6954,
  *  Pato 2026-12-14: "in general don't use two columns"; a two-column masonry
  *  before, MESITA-5350). The tab's loading.tsx lays its cards out in it too. */
-const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10";
+const ADMIN_COLUMNS_CLASS = "flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-8";
 
 /** The sub-pages drawn here; Team is the page's own. */
 export type AdminCardsView = Exclude<AdminView, "team">;
@@ -142,10 +142,10 @@ function MetaCard({ place }: { place: AdminPlace }) {
           <Fingerprint className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base font-semibold tracking-tight">
+          <h2 className="font-display text-ds-callout font-semibold tracking-tight">
             Metadata
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+          <p className="text-muted-foreground mt-0.5 text-ds-caption-1 leading-relaxed">
             UID & audit trail.
           </p>
         </div>
@@ -160,7 +160,7 @@ function MetaCard({ place }: { place: AdminPlace }) {
             <code className="min-w-0 truncate font-mono type-label">
               {place.id}
             </code>
-            <span className="text-muted-foreground shrink-0 text-xs">
+            <span className="text-muted-foreground shrink-0 text-ds-caption-1">
               <CopyIdButton id={place.id} />
             </span>
           </span>
@@ -169,12 +169,12 @@ function MetaCard({ place }: { place: AdminPlace }) {
           {place.created_at ? formatAbsoluteUtc(place.created_at) : "—"}
         </ReadField>
         <ReadField label="Updated at" boxed>
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
             {place.updated_at ? formatAbsoluteUtc(place.updated_at) : "—"}
             {by != null && (
               <span
                 className={
-                  "inline-flex items-center rounded-full px-2 py-0.5 type-meta font-semibold " +
+                  "inline-flex items-center rounded-full px-2 py-0.5 text-ds-caption-2 font-semibold " +
                   (by === "ai"
                     ? "bg-muted text-foreground"
                     : "bg-card text-muted-foreground border-border/70 border")
@@ -242,10 +242,10 @@ function EmbeddingCard({ place }: { place: AdminPlace }) {
           <Braces className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base font-semibold tracking-tight">
+          <h2 className="font-display text-ds-callout font-semibold tracking-tight">
             Vectors
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+          <p className="text-muted-foreground mt-0.5 text-ds-caption-1">
             One vector — the Semantic Summary.
           </p>
         </div>
@@ -260,21 +260,21 @@ function EmbeddingCard({ place }: { place: AdminPlace }) {
           boxed
         >
           {summary ? (
-            <span className="text-sm leading-relaxed whitespace-pre-wrap">{summary}</span>
+            <span className="text-ds-subhead leading-relaxed whitespace-pre-wrap">{summary}</span>
           ) : (
-            <span className="text-muted-foreground text-xs italic">
+            <span className="text-muted-foreground text-ds-caption-1 italic">
               Not written yet — produced on create and whenever the profile changes.
             </span>
           )}
         </ReadField>
         <ReadField label="Summary vector" boxed>
           {vector && preview ? (
-            <code className="text-muted-foreground break-all font-mono type-meta leading-snug">
+            <code className="text-muted-foreground break-all font-mono text-ds-caption-2 leading-snug">
               [{preview.map((n) => n.toFixed(4)).join(", ")}
               {dims > preview.length ? `, \u2026 +${dims - preview.length} dims` : ""}]
             </code>
           ) : (
-            <span className="text-muted-foreground text-xs italic">
+            <span className="text-muted-foreground text-ds-caption-1 italic">
               No summary vector yet — produced from the Semantic Summary above.
             </span>
           )}

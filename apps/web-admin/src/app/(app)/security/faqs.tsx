@@ -16,7 +16,7 @@ export function etceteraFaqs(flags: MoneyStatus["flags"]): readonly Faq[] {
           {
             q: "What does each feature do?",
             a: (
-              <ul className="space-y-1">
+              <ul className="space-y-ds-xs">
                 {described.map((f) => (
                   <li key={f.name}>
                     <strong>{flagLabel(f.name)}:</strong> {f.about}

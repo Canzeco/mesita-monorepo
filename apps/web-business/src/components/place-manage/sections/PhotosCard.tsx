@@ -133,13 +133,13 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
   const remove = (at: number) => setPhotos((prev) => prev.filter((_, i) => i !== at));
 
   const iconButton =
-    "inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:opacity-40";
+    "inline-flex size-7 items-center justify-center rounded-full bg-ds-scrim text-ds-on-dark transition hover:bg-ds-ink disabled:opacity-40";
 
   return (
     <PlainCard
       title={
         <>
-          {t("profile.label.photos")}{" "}<span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{photos.length}{" "}{t("profile.label.of")}{" "}{max}</span>
+          {t("profile.label.photos")}{" "}<span className="text-muted-foreground ml-1 font-sans text-ds-subhead font-medium tabular-nums">{photos.length}{" "}{t("profile.label.of")}{" "}{max}</span>
         </>
       }
       sub={t("profile.photosLine", { max })}
@@ -147,10 +147,10 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
         <span className="inline-flex flex-wrap items-center gap-3">
           {owned ? (
             <span className="inline-flex items-center gap-2">
-              <span className="text-muted-foreground type-meta">{t("profile.label.enrichKeepsIt")}</span>
+              <span className="text-muted-foreground text-ds-caption-2">{t("profile.label.enrichKeepsIt")}</span>
               <button
                 type="button"
-                className="text-primary type-meta font-medium underline-offset-4 hover:underline disabled:opacity-50"
+                className="text-primary text-ds-caption-2 font-medium underline-offset-4 hover:underline disabled:opacity-50"
                 disabled={busy || resetting || dirty}
                 onClick={() => void reset()}
               >
@@ -228,11 +228,11 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 className="h-full w-full object-cover"
               />
             </button>
-            <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-2 py-0.5 type-label font-semibold text-white tabular-nums">
+            <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ds-scrim px-2 py-0.5 type-label font-semibold text-ds-on-dark tabular-nums">
               {i + 1}
             </span>
             {i === 0 ? (
-              <span className="absolute top-2 left-2 rounded-full bg-black/70 px-2 py-0.5 type-label font-semibold text-white">
+              <span className="absolute top-2 left-2 rounded-full bg-ds-scrim px-2 py-0.5 type-label font-semibold text-ds-on-dark">
                 {t("profile.label.cover")}
               </span>
             ) : (
@@ -240,7 +240,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
                 type="button"
                 onClick={() => makeHero(i)}
                 disabled={busy}
-                className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 type-label font-semibold text-white opacity-100 transition hover:bg-black/80 disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                className="absolute top-2 left-2 rounded-full bg-ds-scrim px-2 py-0.5 type-label font-semibold text-ds-on-dark opacity-100 transition hover:bg-ds-ink disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
               >
                 {t("profile.label.makeCover")}
               </button>
@@ -279,7 +279,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             {photos.length > 1 ? (
               <GripVertical
                 aria-hidden
-                className="pointer-events-none absolute top-2 left-1/2 hidden size-4 -translate-x-1/2 text-white opacity-0 drop-shadow group-hover:opacity-100 sm:block"
+                className="pointer-events-none absolute top-2 left-1/2 hidden size-4 -translate-x-1/2 text-ds-on-dark opacity-0 drop-shadow group-hover:opacity-100 sm:block"
               />
             ) : null}
           </div>
@@ -290,7 +290,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             type="button"
             onClick={() => input.current?.click()}
             disabled={busy || room <= 0}
-            className="border-border text-muted-foreground hover:bg-muted/60 flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium transition disabled:opacity-60"
+            className="border-border text-muted-foreground hover:bg-muted/60 flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-ds-subhead font-medium transition disabled:opacity-60"
           >
             {uploading > 0 ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
             {uploading > 0 ? t("profile.label.uploading") : t("profile.label.addPhotos")}
@@ -299,10 +299,10 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
       </div>
 
       {photos.length === 0 && uploading === 0 ? (
-        <p className="text-muted-foreground mt-3 text-sm">{t("profile.photosNone")}</p>
+        <p className="text-muted-foreground mt-3 text-ds-subhead">{t("profile.photosNone")}</p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-destructive mt-3 text-sm">
+        <p role="alert" className="text-destructive mt-3 text-ds-subhead">
           {error}
         </p>
       ) : null}
@@ -411,7 +411,7 @@ function PhotoDialog({
     facts.push({
       label: t("profile.label.factQuality"),
       value: (
-        <span className="inline-flex items-center gap-2.5">
+        <span className="inline-flex items-center gap-3">
           <span aria-hidden className="flex gap-1">
             {[1, 2, 3, 4, 5].map((k) => (
               <span key={k} className={`size-2.5 rounded-full ${k <= a.quality! ? "bg-foreground" : "bg-border"}`} />
@@ -432,7 +432,7 @@ function PhotoDialog({
         </span>
       ),
     });
-  const round = "inline-flex size-12 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 disabled:opacity-30";
+  const round = "inline-flex size-12 items-center justify-center rounded-full bg-ds-on-dark/15 text-ds-on-dark transition hover:bg-ds-on-dark/25 disabled:opacity-30";
 
   return createPortal(
     <div
@@ -440,15 +440,15 @@ function PhotoDialog({
       role="dialog"
       aria-modal="true"
       aria-label={t("profile.label.photoOf", { number: index + 1, total: count })}
-      className="fixed inset-0 z-50 flex flex-col bg-[#0d0405] lg:flex-row"
+      className="fixed inset-0 z-50 flex flex-col bg-ds-ink lg:flex-row"
     >
       <section aria-label={t("profile.label.photo", { number: index + 1 })} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex h-14 shrink-0 items-center justify-between px-5 text-sm text-white/75 lg:h-16 lg:px-6">
+        <div className="flex h-14 shrink-0 items-center justify-between px-5 text-ds-subhead text-ds-on-dark-muted lg:h-16 lg:px-6">
           <span className="tabular-nums">
             {index + 1} / {count}
           </span>
           <span className="hidden lg:inline">{t("profile.photoKeys")}</span>
-          <button type="button" aria-label={t("common.label.close")} onClick={onClose} className="-mr-2 inline-flex size-11 items-center justify-center rounded-full text-white lg:hidden">
+          <button type="button" aria-label={t("common.label.close")} onClick={onClose} className="-mr-2 inline-flex size-11 items-center justify-center rounded-full text-ds-on-dark lg:hidden">
             <X className="size-6" />
           </button>
         </div>
@@ -470,7 +470,7 @@ function PhotoDialog({
             <ArrowRight className="size-5" />
           </button>
         </div>
-        <div aria-label={t("profile.label.everyPhoto")} className="flex h-24 shrink-0 items-center gap-2.5 overflow-x-auto px-5 lg:h-28 lg:justify-center lg:px-6">
+        <div aria-label={t("profile.label.everyPhoto")} className="flex h-24 shrink-0 items-center gap-3 overflow-x-auto px-5 lg:h-28 lg:justify-center lg:px-6">
           {photos.map((src, k) => (
             <button
               key={src}
@@ -478,7 +478,7 @@ function PhotoDialog({
               aria-label={t("profile.label.photoOf", { number: k + 1, total: count })}
               aria-current={k === index ? "true" : undefined}
               onClick={() => onGo(k)}
-              className={`size-14 shrink-0 overflow-hidden rounded-lg transition lg:size-16 ${k === index ? "outline-2 outline-offset-3 outline-white" : "opacity-55 hover:opacity-90"}`}
+              className={`size-14 shrink-0 overflow-hidden rounded-lg transition lg:size-16 ${k === index ? "outline-2 outline-offset-3 outline-ds-on-dark" : "opacity-55 hover:opacity-90"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photoUrl(src, "card")} alt="" className="h-full w-full object-cover" />
@@ -488,26 +488,26 @@ function PhotoDialog({
       </section>
 
       <aside aria-label={t("profile.label.aboutThisPhoto")} className="bg-card text-foreground flex max-h-[45dvh] w-full shrink-0 flex-col overflow-y-auto lg:max-h-none lg:w-[26.25rem]">
-        <div className="flex items-start justify-between gap-3 px-6 pt-6 lg:px-7 lg:pt-7">
+        <div className="flex items-start justify-between gap-3 px-6 pt-6 lg:px-8 lg:pt-8">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-[1.375rem] font-bold tracking-tight">{t("profile.label.photoOf", { number: index + 1, total: count })}</h2>
-              {index === 0 ? <span className="bg-foreground text-background rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t("profile.label.cover")}</span> : null}
+              <h2 className="text-ds-title-2 font-bold tracking-tight">{t("profile.label.photoOf", { number: index + 1, total: count })}</h2>
+              {index === 0 ? <span className="bg-foreground text-background rounded-full px-3 py-0.5 text-ds-footnote font-semibold">{t("profile.label.cover")}</span> : null}
             </div>
-            <p className="text-muted-foreground text-[0.9375rem]">{t("profile.fromSource", { source: sourceLabel(place, url) })}</p>
+            <p className="text-muted-foreground text-ds-subhead">{t("profile.fromSource", { source: sourceLabel(place, url) })}</p>
           </div>
-          <button type="button" aria-label={t("common.label.close")} autoFocus onClick={onClose} className="hover:bg-muted -mt-2 -mr-2.5 hidden size-11 items-center justify-center rounded-full lg:inline-flex">
+          <button type="button" aria-label={t("common.label.close")} autoFocus onClick={onClose} className="hover:bg-muted -mt-2 -mr-3 hidden size-11 items-center justify-center rounded-full lg:inline-flex">
             <X className="size-[1.375rem]" />
           </button>
         </div>
 
-        <p className="px-6 pt-5 text-[1.1875rem] leading-snug lg:px-7 lg:pt-6">{a?.shows || <span className="text-muted-foreground text-[0.9375rem]">{t("profile.photoNoDescription")}</span>}</p>
-        {a?.why ? <p className="text-muted-foreground px-6 pt-2 text-[0.9375rem] lg:px-7">{a.why}</p> : null}
+        <p className="px-6 pt-5 text-ds-title-3 leading-snug lg:px-8 lg:pt-6">{a?.shows || <span className="text-muted-foreground text-ds-subhead">{t("profile.photoNoDescription")}</span>}</p>
+        {a?.why ? <p className="text-muted-foreground px-6 pt-2 text-ds-subhead lg:px-8">{a.why}</p> : null}
 
         {facts.length > 0 ? (
-          <dl className="border-hairline mx-6 mt-5 border-t lg:mx-7 lg:mt-6">
+          <dl className="border-hairline mx-6 mt-5 border-t lg:mx-8 lg:mt-6">
             {facts.map((f) => (
-              <div key={f.label} className="border-hairline flex h-13 items-center justify-between border-b text-[0.9375rem]">
+              <div key={f.label} className="border-hairline flex h-13 items-center justify-between border-b text-ds-subhead">
                 <dt className="text-muted-foreground">{f.label}</dt>
                 <dd className="font-semibold">{f.value}</dd>
               </div>
@@ -515,12 +515,12 @@ function PhotoDialog({
           </dl>
         ) : null}
 
-        <div className="flex gap-2.5 px-6 pt-6 lg:px-7">
+        <div className="flex gap-3 px-6 pt-6 lg:px-8">
           <button
             type="button"
             disabled={busy || index === 0}
             onClick={onMakeCover}
-            className="bg-foreground text-background h-12 flex-1 rounded-full text-base font-semibold transition hover:opacity-90 disabled:opacity-35"
+            className="bg-foreground text-background h-12 flex-1 rounded-full text-ds-callout font-semibold transition hover:opacity-90 disabled:opacity-35"
           >
             {t("profile.label.makeCover")}
           </button>
@@ -528,21 +528,21 @@ function PhotoDialog({
             type="button"
             disabled={busy}
             onClick={onRemove}
-            className="border-border hover:bg-muted h-12 flex-1 rounded-full border text-base font-semibold transition disabled:opacity-40"
+            className="border-border hover:bg-muted h-12 flex-1 rounded-full border text-ds-callout font-semibold transition disabled:opacity-40"
           >
             {t("profile.label.remove")}
           </button>
         </div>
-        <p className="text-muted-foreground px-6 pt-3 text-sm leading-snug lg:px-7">{t("profile.photoOrderNote")}</p>
+        <p className="text-muted-foreground px-6 pt-3 text-ds-subhead leading-snug lg:px-8">{t("profile.photoOrderNote")}</p>
 
         {staff ? (
-          <details open className="border-hairline mx-6 mt-7 border-t pt-2 lg:mx-7">
-            <summary className="flex h-11 cursor-pointer items-center text-[0.9375rem] font-semibold">{t("profile.label.howEnrichPicks")}</summary>
-            <ol className="mt-1 flex list-decimal flex-col gap-3 pl-5 text-sm leading-relaxed">
+          <details open className="border-hairline mx-6 mt-8 border-t pt-2 lg:mx-8">
+            <summary className="flex h-11 cursor-pointer items-center text-ds-subhead font-semibold">{t("profile.label.howEnrichPicks")}</summary>
+            <ol className="mt-1 flex list-decimal flex-col gap-3 pl-5 text-ds-subhead leading-relaxed">
               <li>{t("profile.howAnalysis")}</li>
               <li>{t("profile.howSorting")}</li>
             </ol>
-            <p className="text-muted-foreground mt-3 text-sm">
+            <p className="text-muted-foreground mt-3 text-ds-subhead">
               {t("profile.howWhere")}
               {place.photo_prompts && !place.photo_prompts.vision ? ` ${t("profile.label.visionIsOff")}` : ""}
             </p>

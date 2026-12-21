@@ -51,7 +51,7 @@ export function SetupPanel({ placeId, initial, back }: { placeId: string; initia
         stripeRow={<StripeRow account={account} opening={opening} disabled={!canEdit || opening} onAct={(act) => void stripe(act)} />}
       />
       {/* Back from Stripe's setup and the account is not ready yet (MESITA-5661). */}
-      {back === "return" && account.state !== "ready" && !error ? <p className="text-muted-foreground text-sm">{t("onboard.stripeChecking")}</p> : null}
+      {back === "return" && account.state !== "ready" && !error ? <p className="text-muted-foreground text-ds-subhead">{t("onboard.stripeChecking")}</p> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>
           {error}

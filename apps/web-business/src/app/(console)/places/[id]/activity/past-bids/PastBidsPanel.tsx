@@ -126,7 +126,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
     <div className="flex flex-col gap-4 sm:gap-6">
       <MonitorToolbar>
         {exportError ? (
-          <span role="alert" className="text-destructive text-xs">
+          <span role="alert" className="text-destructive text-ds-caption-1">
             {exportError}
           </span>
         ) : null}

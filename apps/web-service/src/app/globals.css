@@ -344,8 +344,8 @@
 }
 /* DESIGN-SYSTEM:END */
 
-/* The Mesita brand's custom properties. Nothing on the waiter page reads
-   them yet: its look below is its own until the design pass. */
+/* The Mesita brand's custom properties. The page reads the design system's
+   --ds-* block above instead (MESITA-7531, 7628, 7632). */
 :root {
   /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
   /* --- Mesita brand · generated from assets/brand/brand.json --- */
@@ -465,27 +465,35 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 12px;
+  padding: var(--ds-space-md);
   box-sizing: border-box;
   background: var(--ds-paper);
   color: var(--ds-ink);
-  font-family: system-ui, sans-serif;
+  /* The system's sans: San Francisco on Apple devices, the bundled Inter
+     (layout.tsx, --font-body) everywhere else. */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body, Inter), var(--ds-font-sans);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-text-body--line-height);
   text-align: center;
 }
 
+/* A page's title: the system's title-2. */
 h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--ds-text-title-2);
+  line-height: var(--ds-text-title-2--line-height);
+  font-weight: var(--ds-text-title-2--font-weight);
+  letter-spacing: var(--ds-text-title-2--letter-spacing);
 }
 
 p {
-  margin: 8px 0 0;
+  margin: var(--ds-space-sm) 0 0;
   color: var(--ds-muted);
 }
 
 ul {
   list-style: none;
-  margin: 12px 0 0;
+  margin: var(--ds-space-md) 0 0;
   padding: 0;
   border-top: 1px solid var(--ds-separator);
   text-align: left;
@@ -495,26 +503,30 @@ li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
+  gap: var(--ds-space-md);
+  min-height: var(--ds-size-row);
   border-bottom: 1px solid var(--ds-separator);
 }
 
 li label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ds-space-sm);
 }
 
 form {
   margin: 0;
 }
 
+/* The system's Field: a 13px semibold muted label over a 48px box, hairline
+   edge, 12px corner, 17px text so a phone never zooms. */
 .field {
   display: block;
-  margin-top: 16px;
+  margin-top: var(--ds-space-lg);
   text-align: left;
-  font-size: 14px;
+  font-size: var(--ds-text-footnote);
+  line-height: var(--ds-text-footnote--line-height);
+  font-weight: 600;
   color: var(--ds-muted);
 }
 
@@ -522,32 +534,46 @@ form {
   display: block;
   width: 100%;
   height: 48px;
-  margin-top: 4px;
-  padding: 0 12px;
+  margin-top: var(--ds-space-xs);
+  padding: 0 var(--ds-space-lg);
   box-sizing: border-box;
   border: 1px solid var(--ds-border);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-md);
   background: var(--ds-paper);
   color: var(--ds-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--ds-text-body);
+  font-weight: 400;
 }
 
+.field input::placeholder {
+  color: var(--ds-faint);
+}
+
+.field input:focus {
+  outline: 2px solid var(--ds-tint-text);
+  outline-offset: -1px;
+  border-color: var(--ds-tint-text);
+}
+
+/* The system's dark Button: a 50px capsule, 17px semibold. */
 button {
   display: block;
   width: 100%;
-  height: 48px;
-  margin-top: 16px;
+  height: var(--ds-size-button);
+  margin-top: var(--ds-space-lg);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ds-radius-full);
   background: var(--ds-ink);
   color: var(--ds-on-dark);
   font: inherit;
-  font-weight: 600;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
 }
 
 button:disabled {
-  opacity: 0.4;
+  opacity: var(--ds-opacity-disabled);
 }
 
 button.quiet {
@@ -568,47 +594,53 @@ button.quiet {
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
-  padding-top: 8px;
+  padding-top: var(--ds-space-sm);
 }
 
+/* The test-mode band: the catalog's amber, 13px semibold. */
 .test-band {
   align-self: stretch;
-  margin: 0 0 8px;
-  padding: 6px 12px;
-  border-radius: 12px;
+  margin: 0 0 var(--ds-space-sm);
+  padding: var(--ds-space-sm) var(--ds-space-md);
+  border-radius: var(--ds-radius-md);
   background: var(--ds-status-amber);
   color: var(--ds-status-amber-ink);
+  font-size: var(--ds-text-footnote);
+  line-height: var(--ds-text-footnote--line-height);
   font-weight: 700;
-  font-size: 14px;
 }
 
 .proof-status {
-  margin: 8px 0 0;
-  font-size: 16px;
-  font-weight: 600;
+  margin: var(--ds-space-sm) 0 0;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
   color: var(--ds-ink);
 }
 
 .proof-status.warn {
   align-self: stretch;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--ds-space-md);
+  border-radius: var(--ds-radius-md);
   background: var(--ds-status-red);
   color: var(--ds-status-red-ink);
 }
 
+/* The amount paid: the system's money-large, as on the TicketCard. */
 .proof-amount {
-  margin: 12px 0 0;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1.1;
+  margin: var(--ds-space-md) 0 0;
+  font-size: var(--ds-text-money-large);
+  line-height: var(--ds-text-money-large--line-height);
+  font-weight: var(--ds-text-money-large--font-weight);
+  letter-spacing: var(--ds-text-money-large--letter-spacing);
   color: var(--ds-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .proof-line {
-  margin: 8px 0 0;
-  font-size: 16px;
+  margin: var(--ds-space-sm) 0 0;
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-text-body--line-height);
   color: var(--ds-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -618,24 +650,32 @@ button.quiet {
 }
 
 .proof-place {
-  margin: 8px 0 0;
-  font-size: 14px;
+  margin: var(--ds-space-sm) 0 0;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   color: var(--ds-muted);
 }
 
 .proof-foot {
   align-self: stretch;
   margin-top: auto;
-  padding-top: 24px;
+  padding-top: var(--ds-space-2xl);
 }
 
+/* Paid: the StatusBox's green, as tall as a Button. */
 .proof-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ds-size-button);
   margin: 0;
-  padding: 14px 12px;
-  border-radius: 999px;
+  padding: 0 var(--ds-space-lg);
+  box-sizing: border-box;
+  border-radius: var(--ds-radius-full);
   background: var(--ds-status-green);
   color: var(--ds-status-green-ink);
-  font-size: 16px;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
   font-weight: 700;
 }
 
@@ -647,25 +687,26 @@ button.quiet {
 
 /* Reject in red, as tall as Sign · final (MESITA-4108); "Yes, reject" too. */
 button.verify-reject {
-  height: 48px;
+  height: var(--ds-size-button);
   background: var(--ds-danger);
   color: var(--ds-on-dark);
-  font-weight: 600;
+  font-weight: var(--ds-text-headline--font-weight);
   text-decoration: none;
 }
 
 button.verify-reject:disabled {
-  opacity: 0.5;
+  opacity: var(--ds-opacity-disabled);
 }
 
 .pay-final-line {
-  margin: 8px 0 0;
-  font-size: 14px;
+  margin: var(--ds-space-sm) 0 0;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   color: var(--ds-muted);
 }
 
 .pay-reject-confirm {
-  margin-top: 12px;
+  margin-top: var(--ds-space-md);
 }
 
 /* The ends: Not charged (red), no longer open (grey), Confirming. */
@@ -759,11 +800,12 @@ button.wp-back {
 /* Why the bill is typed again. */
 .wp-note {
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: var(--ds-space-md) var(--ds-space-lg);
+  border-radius: var(--ds-radius-md);
   background: var(--ds-fill);
   color: var(--ds-ink);
-  font-size: 14px;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   font-weight: 600;
   text-align: left;
 }
@@ -780,20 +822,28 @@ button.wp-swap {
   text-decoration: underline;
 }
 
+/* The system's Spinner, medium: 24px, a fill-strong ring with an ink top,
+   one turn a second; with Reduce Motion it stands still. */
 .wp-ring {
-  width: 22px;
-  height: 22px;
-  margin-top: 14px;
+  width: 24px;
+  height: 24px;
+  margin-top: var(--ds-space-md);
   box-sizing: border-box;
-  border: 2px solid var(--ds-border);
+  border: 2px solid var(--ds-fill-strong);
   border-top-color: var(--ds-ink);
-  border-radius: 999px;
-  animation: wp-ring 0.9s linear infinite;
+  border-radius: var(--ds-radius-full);
+  animation: wp-ring 1s linear infinite;
 }
 
 @keyframes wp-ring {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-ring {
+    animation: none;
   }
 }
 
@@ -803,12 +853,13 @@ button.wp-swap {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 0;
+  padding: var(--ds-space-sm) 0;
 }
 
 .wp-title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--ds-text-title-3);
+  line-height: var(--ds-text-title-3--line-height);
+  font-weight: var(--ds-text-title-3--font-weight);
 }
 
 /* The system's AmountKeypad amount: money-huge, its currency first. */
@@ -917,11 +968,12 @@ button.wp-go.wp-no {
   color: var(--ds-ink);
 }
 
-/* The solid box: the guest says they paid, paid, or ended. */
+/* The solid box: the guest says they paid, paid, or ended. The system's
+   TicketCard band: a 22px corner, the value in money-large. */
 .tk-box {
   flex-shrink: 0;
-  padding: 20px;
-  border-radius: 24px;
+  padding: var(--ds-space-xl);
+  border-radius: var(--ds-radius-xl);
   text-align: left;
 }
 
@@ -948,25 +1000,30 @@ button.wp-go.wp-no {
 }
 
 .tk-title {
-  font-size: 16px;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
 }
 
 .tk-green .tk-title,
 .tk-red .tk-title {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--ds-text-title-2);
+  line-height: var(--ds-text-title-2--line-height);
+  font-weight: var(--ds-text-title-2--font-weight);
+  letter-spacing: var(--ds-text-title-2--letter-spacing);
 }
 
 .tk-amount {
-  font-size: min(40px, 11vw);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: min(var(--ds-text-money-large), 11vw);
+  line-height: var(--ds-text-money-large--line-height);
+  font-weight: var(--ds-text-money-large--font-weight);
+  letter-spacing: var(--ds-text-money-large--letter-spacing);
   font-variant-numeric: tabular-nums;
 }
 
 .tk-line {
-  font-size: 15px;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   font-variant-numeric: tabular-nums;
 }
 
@@ -975,23 +1032,25 @@ button.wp-go.wp-no {
 }
 
 .tk-red .tk-line {
-  margin-top: 4px;
-  font-size: 17px;
+  margin-top: var(--ds-space-xs);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-text-body--line-height);
 }
 
 .tk-red .tk-gap {
-  margin-top: 16px;
+  margin-top: var(--ds-space-lg);
 }
 
+/* The bill's facts: a TicketCard's fact rows, 17px, the label left. */
 .tk-lines {
   flex-shrink: 0;
-  padding: 8px 16px;
+  padding: var(--ds-space-sm) var(--ds-space-lg);
   border: 1px solid var(--ds-separator);
-  border-radius: 16px;
+  border-radius: var(--ds-radius-lg);
 }
 
 .tk-lines li {
-  min-height: 32px;
+  min-height: var(--ds-space-3xl);
   border: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -1009,7 +1068,7 @@ button.wp-go.wp-no {
 }
 
 .wp-center {
-  margin: 12px 0 0;
+  margin: var(--ds-space-md) 0 0;
   text-align: center;
 }
 

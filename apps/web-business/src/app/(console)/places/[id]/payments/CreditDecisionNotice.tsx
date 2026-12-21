@@ -43,12 +43,12 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
   // without colour alone, and the reason wrapping under the sentence.
   const Icon = approved ? CheckCircleIcon : XCircleIcon;
   return (
-    <Card className="flex items-start gap-3 text-sm">
+    <Card className="flex items-start gap-3 text-ds-subhead">
       <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", approved ? "bg-status-green text-status-green-foreground" : "bg-status-red text-status-red-foreground")}>
         <Icon size={20} weight="fill" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <p role="status" className="text-foreground text-base font-semibold break-words" data-credit-decision={decision.decision}>
+        <p role="status" className="text-foreground text-ds-callout font-semibold break-words" data-credit-decision={decision.decision}>
           {approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}
         </p>
         {approved ? (

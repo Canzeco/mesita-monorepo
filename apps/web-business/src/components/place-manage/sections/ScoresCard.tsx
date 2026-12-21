@@ -37,15 +37,15 @@ export function ScoresCard({ place }: { place: AdminPlace }) {
       title="Scores"
       subtitle={scores.context}
     >
-      <p className="text-foreground mt-4 text-sm">{scores.headline}</p>
+      <p className="text-foreground mt-4 text-ds-subhead">{scores.headline}</p>
       <div className="mt-2">
         {scores.rows.map((row) => (
           <div key={row.label} className="border-border flex flex-col gap-0.5 border-b py-3 last:border-0">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-medium">{row.label}</span>
-              <span className="text-sm tabular-nums">{row.value}</span>
+              <span className="text-ds-subhead font-medium">{row.label}</span>
+              <span className="text-ds-subhead tabular-nums">{row.value}</span>
             </div>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-ds-subhead">
               {row.detail}
               {row.href ? (
                 <>

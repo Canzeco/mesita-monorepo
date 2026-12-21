@@ -210,15 +210,15 @@ export function StateRow({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="border-border/60 flex items-start justify-between gap-4 border-b py-3.5 first:pt-0 last:border-b-0 last:pb-0">
+    <div className="border-border/60 flex items-start justify-between gap-4 border-b py-4 first:pt-0 last:border-b-0 last:pb-0">
       <div className="min-w-0">
         <span className="text-foreground/90 type-body font-medium">{name}</span>
         <p className="text-foreground/70 mt-1 type-label font-medium">{detail}</p>
-        {action ? <div className="mt-2.5">{action}</div> : null}
+        {action ? <div className="mt-3">{action}</div> : null}
       </div>
       <span
         className={
-          "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 type-label font-semibold tabular-nums " +
+          "inline-flex shrink-0 items-center rounded-full px-3 py-1 type-label font-semibold tabular-nums " +
           (on ? "bg-muted text-foreground" : "bg-muted text-muted-foreground")
         }
         aria-label={`${name}: ${chip}`}

@@ -16,7 +16,7 @@ import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 8;
 const FIELD_CLASS =
-  "border-border bg-background focus:border-foreground h-13 w-full rounded-full border px-5 text-base outline-none transition";
+  "border-border bg-background focus:border-foreground h-13 w-full rounded-full border px-5 text-ds-callout outline-none transition";
 
 export function EmailCodeSignIn() {
   const t = useT();
@@ -77,7 +77,7 @@ export function EmailCodeSignIn() {
   };
 
   const errorBox = error && (
-    <p role="alert" className={`${ERROR_BOX_CLASS} w-full text-sm leading-relaxed`}>
+    <p role="alert" className={`${ERROR_BOX_CLASS} w-full text-ds-subhead leading-relaxed`}>
       {error}
     </p>
   );
@@ -99,7 +99,7 @@ export function EmailCodeSignIn() {
         <button
           type="submit"
           disabled={pending}
-          className="border-border hover:bg-muted flex h-13 w-full items-center justify-center gap-2 rounded-full border text-base font-semibold transition disabled:opacity-60"
+          className="border-border hover:bg-muted flex h-13 w-full items-center justify-center gap-2 rounded-full border text-ds-callout font-semibold transition disabled:opacity-60"
         >
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
           {t("signin.email.send")}
@@ -110,7 +110,7 @@ export function EmailCodeSignIn() {
 
   return (
     <form onSubmit={onCode} className="flex w-full flex-col gap-3" noValidate>
-      <p className="text-muted-foreground text-sm leading-relaxed">{t("signin.email.sent", { email: sentTo })}</p>
+      <p className="text-muted-foreground text-ds-subhead leading-relaxed">{t("signin.email.sent", { email: sentTo })}</p>
       <input
         type="text"
         inputMode="numeric"
@@ -127,12 +127,12 @@ export function EmailCodeSignIn() {
       <button
         type="submit"
         disabled={pending}
-        className="bg-foreground text-background flex h-13 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition hover:opacity-90 disabled:opacity-60"
+        className="bg-foreground text-background flex h-13 w-full items-center justify-center gap-2 rounded-full text-ds-callout font-semibold transition hover:opacity-90 disabled:opacity-60"
       >
         {pending && <Loader2 className="h-4 w-4 animate-spin" />}
         {t("signin.email.verify")}
       </button>
-      <div className="text-muted-foreground flex gap-5 text-sm">
+      <div className="text-muted-foreground flex gap-5 text-ds-subhead">
         <button type="button" disabled={pending} onClick={() => send(sentTo)} className="hover:text-foreground min-h-11">
           {t("signin.email.resend")}
         </button>

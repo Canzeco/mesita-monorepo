@@ -6,9 +6,8 @@ import { acceptLanguageTags, browserLanguage } from "@/i18n/languages";
 import { pageTexts } from "@/i18n/server-texts";
 import "./globals.css";
 
-// The body family of assets/brand/brand.json, as --font-body. The page still
-// sets its words in system-ui (globals.css): moving it onto Inter is the
-// design pass.
+// The design system's sans off Apple devices, as --font-body: globals.css
+// sets San Francisco first, then this bundled Inter (MESITA-7632).
 const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],

@@ -85,7 +85,7 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
         <PaymentsPanel placeId={id} initial={payments.data} bids={bids} />
       )}
       {canEnd ? (
-        <Link href={commerceHref(id, "terminate")} className="text-muted-foreground hover:text-foreground self-start px-1 text-sm underline underline-offset-4">
+        <Link href={commerceHref(id, "terminate")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
           {t("commerce.label.terminateAccount")}
         </Link>
       ) : null}

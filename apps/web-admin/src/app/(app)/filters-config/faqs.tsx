@@ -229,19 +229,19 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           day, from day 7 on, and it stops at 80%.
         </p>
         <div className="max-w-full overflow-x-auto">
-          <table className="w-fit text-xs tabular-nums">
+          <table className="w-fit text-ds-caption-1 tabular-nums">
             <thead>
-              <tr className="text-foreground">
-                <th className="pr-6 text-left font-medium">History</th>
-                <th className="pr-6 text-left font-medium">Recent</th>
-                <th className="text-left font-medium">Lifetime</th>
+              <tr className="text-ds-ink">
+                <th className="pr-ds-2xl text-left font-semibold">History</th>
+                <th className="pr-ds-2xl text-left font-semibold">Recent</th>
+                <th className="text-left font-semibold">Lifetime</th>
               </tr>
             </thead>
             <tbody>
               {MIX.map(([days, recent, lifetime]) => (
                 <tr key={days}>
-                  <td className="pr-6">{days}</td>
-                  <td className="pr-6">{recent}</td>
+                  <td className="pr-ds-2xl">{days}</td>
+                  <td className="pr-ds-2xl">{recent}</td>
                   <td>{lifetime}</td>
                 </tr>
               ))}
@@ -329,7 +329,7 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           Timing then reads that table from <strong>this hour</strong>, on the place&apos;s own clock, in five periods,
           fixed in code. Each period is worth the same, 1/5:
         </p>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-ds-xs pl-ds-xl">
           <li>p0, now: the Rush of this hour when the place is open this minute, 0 when it is closed. Open or closed is the one on the card.</li>
           <li>p1 to p4: its average Rush over the next 1, 16, 81 and 256 hours. The last one cycles past the end of the week.</li>
           <li>Rush is read with an average hour of the week as 1 (10 units).</li>
@@ -344,21 +344,21 @@ export const DISCOVERY_FAQS: readonly Faq[] = [
           hours holds more units in each):
         </p>
         <div className="max-w-full overflow-x-auto">
-          <table className="w-fit text-xs tabular-nums">
+          <table className="w-fit text-ds-caption-1 tabular-nums">
             <thead>
-              <tr className="text-foreground">
-                <th className="pr-6 text-left font-medium">Place</th>
-                <th className="pr-6 text-left font-medium">Rush now</th>
-                <th className="pr-6 text-left font-medium">With Timing 0.5</th>
-                <th className="text-left font-medium">With Timing 2</th>
+              <tr className="text-ds-ink">
+                <th className="pr-ds-2xl text-left font-semibold">Place</th>
+                <th className="pr-ds-2xl text-left font-semibold">Rush now</th>
+                <th className="pr-ds-2xl text-left font-semibold">With Timing 0.5</th>
+                <th className="text-left font-semibold">With Timing 2</th>
               </tr>
             </thead>
             <tbody>
               {TIMING_X.map(([place, rush, low, high]) => (
                 <tr key={place}>
-                  <td className="pr-6">{place}</td>
-                  <td className="pr-6">{rush}</td>
-                  <td className="pr-6">{low}</td>
+                  <td className="pr-ds-2xl">{place}</td>
+                  <td className="pr-ds-2xl">{rush}</td>
+                  <td className="pr-ds-2xl">{low}</td>
                   <td>{high}</td>
                 </tr>
               ))}

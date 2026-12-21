@@ -123,7 +123,7 @@ export function AgreementRow({
       <span className={LABEL}>{t("commerce.label.commerceAccount")}</span>
       <div className="min-w-0">
         <p className="break-words">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
-        {date ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem] tabular-nums">{date}</p> : null}
+        {date ? <p className="text-muted-foreground mt-0.5 text-ds-footnote tabular-nums">{date}</p> : null}
       </div>
       <div className={CONTROLS}>
         <span data-agreement-state={contract.signed ? "signed" : resign ? "resign" : "unsigned"}>
@@ -192,17 +192,17 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
   }, [confirming]);
   const name = (c: string) => CURRENCY_NAME[c] ?? c;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={flow.cancel}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={flow.cancel}>
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-agreement-title"
-        className="bg-background flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl text-sm shadow-xl"
+        className="bg-background flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl text-ds-subhead shadow-ds-float"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 pt-5 sm:px-6 sm:pt-6">
-          <h2 id="hc-agreement-title" className="text-base font-semibold">
+          <h2 id="hc-agreement-title" className="text-ds-callout font-semibold">
             {t("commerce.label.commerceTerms")}
           </h2>
         </div>
@@ -250,8 +250,8 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
                         FOCUS_RING_CLASS,
                       )}
                     >
-                      <span className="text-sm font-semibold tabular-nums">{`${SYMBOL[c]} ${c}`}</span>
-                      <span className={cn("text-xs", on ? "text-background/75" : "text-muted-foreground")}>{name(c)}</span>
+                      <span className="text-ds-subhead font-semibold tabular-nums">{`${SYMBOL[c]} ${c}`}</span>
+                      <span className={cn("text-ds-caption-1", on ? "text-background/75" : "text-muted-foreground")}>{name(c)}</span>
                     </button>
                   );
                 })}
@@ -273,10 +273,10 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
             <>
               <p className="font-semibold">{choosing && agreed ? t("credit.agreementConfirmIn", { currency: name(agreed) }) : t("credit.agreementConfirm")}</p>
               <div className="ml-auto flex gap-2">
-                <button ref={no} type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", QUIET)} disabled={flow.signing} onClick={() => setConfirming(false)}>
+                <button ref={no} type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead", QUIET)} disabled={flow.signing} onClick={() => setConfirming(false)}>
                   {t("commerce.label.no")}
                 </button>
-                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm")} disabled={flow.signing} onClick={() => void flow.agree(choosing ? agreed ?? undefined : undefined)}>
+                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead")} disabled={flow.signing} onClick={() => void flow.agree(choosing ? agreed ?? undefined : undefined)}>
                   {flow.signing ? t("commerce.label.accepting") : t("commerce.label.yesIAccept")}
                 </button>
               </div>
@@ -287,11 +287,11 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
                 {contract.text && !read ? t("credit.agreementScroll") : choosing && !picked ? t("credit.currencyPickFirst") : null}
               </p>
               <div className="ml-auto flex gap-2">
-                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm", QUIET)} onClick={flow.cancel}>
+                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead", QUIET)} onClick={flow.cancel}>
                   {t("common.label.cancel")}
                 </button>
                 {/* No Accept to a text the owner could not read, or with no currency. */}
-                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-sm")} disabled={!contract.text || !read || !agreed} onClick={() => setConfirming(true)}>
+                <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead")} disabled={!contract.text || !read || !agreed} onClick={() => setConfirming(true)}>
                   {t("commerce.label.accept")}
                 </button>
               </div>
@@ -315,19 +315,19 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
   if (!shown) return null;
   const by = contract.signed_by_mesita ? ` ${t("credit.signed.byMesita")}` : contract.signed_by_email ? ` ${t("credit.signed.by", { email: contract.signed_by_email })}` : "";
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={onClose}>
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="hc-signed-agreement-title"
-        className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
+        className="bg-background w-full max-w-sm rounded-2xl p-6 text-ds-subhead shadow-ds-float"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="hc-signed-agreement-title" className="text-base font-semibold">
+        <h2 id="hc-signed-agreement-title" className="text-ds-callout font-semibold">
           {t("commerce.label.commerceAccount")}
         </h2>
-        <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
+        <p className="text-muted-foreground mt-1 text-ds-caption-1 break-words" data-signed-agreement-meta>
           {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}
         </p>
         <div className="text-muted-foreground mt-3 max-h-80 overflow-y-auto whitespace-pre-line" data-signed-agreement-text>

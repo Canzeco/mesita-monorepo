@@ -16,7 +16,7 @@ A bid is a race, so it needs several places near the guest that watch their phon
 
 While bids were off, the Coming soon page's **Tell me when it's ready** button saved the guest in `bid_interest` (MESITA-7224), and `admin-bid-interest-notify` was built to tell them once when bids opened: one Me › Notifications row of kind `bids_open` and its push, "Bid Credits are here. Send your first bid." ("Ya llegaron los Bid Credits. Envía tu primera oferta."), stamped so a second run told nobody (MESITA-7598).
 
-It ran once on 2026-12-21, after the switch: production held 0 guests in `bid_interest`, so it told nobody and sent nothing. Then the list went (MESITA-7602): the Edge Functions `consumer-bid-interest-get`, `consumer-bid-interest-save` and `admin-bid-interest-notify` are deleted from the repo and the cloud, with `_shared/wallet/bid-interest.ts` and the admin FAQ that counted the guests waiting. Nothing reads or writes the table now. The table and SQL `bid_interest_tell` are dropped by their own migration once that deploy is live (MESITA-7615), because a migration may drop only what the deployed functions no longer use.
+It ran once on 2026-12-21, after the switch: production held 0 guests in `bid_interest`, so it told nobody and sent nothing. Then the list went (MESITA-7602): the Edge Functions `consumer-bid-interest-get`, `consumer-bid-interest-save` and `admin-bid-interest-notify` are deleted from the repo and the cloud, with `_shared/wallet/bid-interest.ts` and the admin FAQ that counted the guests waiting. Once that deploy was live, migration `20270211100000_bid_interest_drop.sql` dropped the table and SQL `bid_interest_tell` (MESITA-7615), still with 0 rows; it waited for the deploy because a migration may drop only what the deployed functions no longer use. The same PR took `bid_interest` off the account close's personal rows (`delete-history-free.ts`).
 
 What stays: the notification kind `bids_open` (one per guest at most), its push switch `bids_open` ([Push switches](../notifications/switches.md)) and its sentence in `push-text.ts`. Nothing writes the kind now. The phone draws the row (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)).
 
@@ -46,7 +46,7 @@ Then, in this order:
 1. The migration reaches the cloud in the session that merges it (I-5).
 2. The guest landing says Bid Credits is live (MESITA-7600), merged with this switch.
 3. The guests in `bid_interest` are told: done 2026-12-21, 0 guests ([The promo's list](#the-promos-list)).
-4. The two `consumer-bid-interest-*` functions and the sender are deleted: done (MESITA-7602). The table and `bid_interest_tell` follow (MESITA-7615).
+4. The two `consumer-bid-interest-*` functions and the sender are deleted: done (MESITA-7602). The table and `bid_interest_tell` are dropped: done (MESITA-7615).
 
 ## Closing them
 

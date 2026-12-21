@@ -100,14 +100,14 @@ export function TicketsTable({ list, title, initial, loadError }: { list: Ticket
       title={title}
       right={
         loadError === null && page.rows.length > 0 ? (
-          <span className="type-label text-muted-foreground tabular-nums">
+          <span className="text-ds-caption-2 text-ds-muted tabular-nums">
             {`${page.rows.length}${page.next ? "+" : ""}`}
           </span>
         ) : null
       }
     >
       {loadError ? (
-        <Notice tone="error" className="mt-4">
+        <Notice tone="error" className="mt-ds-lg">
           {loadError}. Reload the page to try again.
         </Notice>
       ) : page.rows.length === 0 ? (
@@ -115,11 +115,11 @@ export function TicketsTable({ list, title, initial, loadError }: { list: Ticket
       ) : (
         <>
           {page.incomplete ? (
-            <Notice tone="warning" className="mt-4">
+            <Notice tone="warning" className="mt-ds-lg">
               Stripe did not answer for one of the places, so its payouts are missing here.
             </Notice>
           ) : null}
-            <div className="mt-4">
+            <div className="mt-ds-lg">
               <Table>
                 <THead>
                   <Tr>
@@ -135,7 +135,7 @@ export function TicketsTable({ list, title, initial, loadError }: { list: Ticket
                 <TBody>
                   {page.rows.map((r) => (
                     <Tr key={r.id}>
-                      <Td sticky className="min-w-36 font-medium">
+                      <Td sticky className="min-w-36 font-semibold">
                         {r.place ? (
                           <a
                             href={businessPlaceHref(r.place.id, "profile")}
@@ -149,7 +149,7 @@ export function TicketsTable({ list, title, initial, loadError }: { list: Ticket
                           "—"
                         )}
                       </Td>
-                      <Td className="text-muted-foreground whitespace-nowrap tabular-nums">{r.at ? formatDateTime(r.at) : "—"}</Td>
+                      <Td className="text-ds-muted whitespace-nowrap tabular-nums">{r.at ? formatDateTime(r.at) : "—"}</Td>
                       {COLUMNS[list].map((c) => (
                         <Td key={c.label} numeric={c.numeric} className="whitespace-nowrap">
                           {c.cell(r)}
@@ -161,14 +161,14 @@ export function TicketsTable({ list, title, initial, loadError }: { list: Ticket
               </Table>
             </div>
           {page.next ? (
-            <div className="mt-4">
+            <div className="mt-ds-lg">
               <Button tone="secondary" onClick={older} pending={loading}>
                 Load older
               </Button>
             </div>
           ) : null}
           {error ? (
-            <Notice tone="error" className="mt-3">
+            <Notice tone="error" className="mt-ds-md">
               {error}.
             </Notice>
           ) : null}

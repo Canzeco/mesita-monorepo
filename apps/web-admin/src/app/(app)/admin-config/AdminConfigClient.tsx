@@ -112,7 +112,7 @@ export function AdminConfigClient({
 
       {loadError ? null : (
       <SectionCard icon={<UserPlusIcon aria-hidden />} title="Add an admin" subtitle="By email. The account doesn't need to exist yet.">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-ds-md sm:flex-row sm:items-end">
           <TextField
             className="min-w-0 sm:flex-1"
             label="Email"
@@ -138,17 +138,17 @@ export function AdminConfigClient({
           </Button>
         </div>
         {addError ? (
-          <Notice tone="error" className="mt-4">
+          <Notice tone="error" className="mt-ds-lg">
             {addError}
           </Notice>
         ) : null}
         {added ? (
-          <Notice tone="success" className="mt-4">
+          <Notice tone="success" className="mt-ds-lg">
             <span className="break-all">{added}</span> is an admin now.
           </Notice>
         ) : null}
         {removed ? (
-          <Notice tone="success" className="mt-4">
+          <Notice tone="success" className="mt-ds-lg">
             <span className="break-all">{removed}</span> is no longer an admin.
           </Notice>
         ) : null}
@@ -162,7 +162,7 @@ export function AdminConfigClient({
         body={
           asking ? (
             <p>
-              <span className="text-foreground font-medium break-all">
+              <span className="text-ds-ink font-semibold break-all">
                 {asking}
               </span>{" "}
               can no longer operate the console. You can add them back here.

@@ -18,11 +18,11 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 
 function Guest({ row, sub }: { row: BookingRow; sub?: string | null }) {
   return (
-    <span className="flex items-start gap-2.5 lg:items-center">
+    <span className="flex items-start gap-3 lg:items-center">
       <GuestAvatar face={null} size={32} />
       <span className="flex min-w-0 flex-col">
         <span className="font-semibold break-words lg:max-w-[16rem] lg:truncate">{bookingName(row)}</span>
-        {sub ? <span className="text-muted-foreground text-xs break-words tabular-nums">{sub}</span> : null}
+        {sub ? <span className="text-muted-foreground text-ds-caption-1 break-words tabular-nums">{sub}</span> : null}
       </span>
     </span>
   );
@@ -57,7 +57,7 @@ export function BookingsList({ placeId, period, initial }: { placeId: string; pe
   return (
     <MonitorCard>
       <TableHead title={t("general.label.reservations")} total={total} />
-      <p className="text-muted-foreground -mt-2 px-4 pb-3.5 text-sm sm:px-6">{t("monitor.reservationsNote")}</p>
+      <p className="text-muted-foreground -mt-2 px-4 pb-4 text-ds-subhead sm:px-6">{t("monitor.reservationsNote")}</p>
       {rows.length === 0 ? (
         <MonitorEmpty text={t("monitor.reservationsEmpty")} />
       ) : (

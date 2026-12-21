@@ -248,7 +248,7 @@ export function MultiplePlacesClient() {
   return (
     <>
       <SectionCard icon={<Search />} title="Google Search" subtitle="One search per line. What Google finds goes into Actions.">
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-ds-lg flex flex-col gap-ds-lg">
           <GoogleForm busy={busy || searching} searching={searching} onSearch={(q) => void search(q)} />
           {searchError ? <Notice>{searchError}</Notice> : null}
           {failedQueries.length > 0 ? (
@@ -266,7 +266,7 @@ export function MultiplePlacesClient() {
             </Notice>
           ) : null}
           {google ? (
-            <p className="text-muted-foreground text-xs" role="status">
+            <p className="text-ds-muted text-ds-caption-1" role="status">
               {[
                 `${placesWord(google.uniquePlaces.length)} found`,
                 google.filteredOutCount > 0 ? `${google.filteredOutCount} not a Mesita type of place` : null,
@@ -280,7 +280,7 @@ export function MultiplePlacesClient() {
       </SectionCard>
 
       <SectionCard icon={<Store />} title="Mesita Search" subtitle="Every place on Mesita, into Actions.">
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-ds-lg flex flex-wrap items-center gap-ds-md">
           <Button
             tone="secondary"
             pending={catalog.loading}
@@ -289,7 +289,7 @@ export function MultiplePlacesClient() {
           >
             {catalog.loading ? "Loading places…" : `Select all ${mesitaIds.length}`}
           </Button>
-          <span className="text-muted-foreground text-xs">
+          <span className="text-ds-muted text-ds-caption-1">
             {[
               noId > 0 ? `${noId} without a Google ID cannot be selected` : null,
               capped ? `${catalog.total} on Mesita, not all loaded` : null,
@@ -299,8 +299,8 @@ export function MultiplePlacesClient() {
           </span>
         </div>
         {catalog.error ? (
-          <Notice tone="warning" className="mt-4">
-            <div className="flex flex-wrap items-center gap-3">
+          <Notice tone="warning" className="mt-ds-lg">
+            <div className="flex flex-wrap items-center gap-ds-md">
               <p className="min-w-0 flex-1">
                 Loaded {catalog.places.length}, then stopped: {catalog.error}
               </p>
@@ -313,7 +313,7 @@ export function MultiplePlacesClient() {
       </SectionCard>
 
       <SectionCard icon={<Play />} title="Actions" subtitle="The places to act on, by Google Place ID. The two searches fill this box; you can also paste or upload IDs.">
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-ds-lg flex flex-col gap-ds-lg">
           <TextAreaField
             label="Google Place IDs"
             placeholder="One per line"
@@ -339,23 +339,23 @@ export function MultiplePlacesClient() {
           ) : null}
         </div>
 
-        <div className="border-border -mx-6 mt-4 border-t">
+        <div className="border-ds-separator -mx-ds-2xl mt-ds-lg border-t">
           {rows.length > 0 ? (
             <PlacesTable rows={view.rows} results={results} />
           ) : looking ? (
-            <div className="px-6 pt-4">
+            <div className="px-ds-2xl pt-ds-lg">
               <Spinner label="Looking these places up" />
             </div>
           ) : (
-            <EmptyState className="m-6 mb-2">No places yet. Search, select all, or paste IDs.</EmptyState>
+            <EmptyState className="m-ds-2xl mb-ds-sm">No places yet. Search, select all, or paste IDs.</EmptyState>
           )}
         </div>
 
         {rows.length > 0 ? (
-          <div className="border-border bg-card sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 rounded-b-3xl border-t px-6 py-3">
+          <div className="border-ds-separator bg-ds-paper sticky bottom-0 z-10 -mx-ds-2xl -mb-ds-2xl flex flex-wrap items-center gap-ds-md rounded-b-ds-xl border-t px-ds-2xl py-ds-md">
             <ActionBar count={rows.length} plan={plan} running={running} onRun={(action) => void run(action)} onClear={() => change("")} />
-            <span className="flex w-full flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground tabular-nums" aria-live="polite">
+            <span className="flex w-full flex-wrap items-center gap-ds-sm text-ds-caption-1">
+              <span className="text-ds-muted tabular-nums" aria-live="polite">
                 {summary
                   ? summary + (left > 0 ? ` · ${left} left for the next run` : "")
                   : rows.length > MAX_GOOGLE_PLACE_IDS
@@ -365,7 +365,7 @@ export function MultiplePlacesClient() {
                       : ""}
               </span>
               {view.pages > 1 ? (
-                <span className="flex gap-2">
+                <span className="flex gap-ds-sm">
                   <Button tone="secondary" size="icon" aria-label="Previous page" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)}>
                     <ChevronLeft aria-hidden className="h-4 w-4" />
                   </Button>
@@ -374,9 +374,9 @@ export function MultiplePlacesClient() {
                   </Button>
                 </span>
               ) : null}
-              <span className="flex flex-wrap items-center gap-1 sm:ml-auto">
+              <span className="flex flex-wrap items-center gap-ds-xs sm:ml-auto">
                 {copyNote ? (
-                  <span className="text-muted-foreground" role="status">
+                  <span className="text-ds-muted" role="status">
                     {copyNote}
                   </span>
                 ) : null}

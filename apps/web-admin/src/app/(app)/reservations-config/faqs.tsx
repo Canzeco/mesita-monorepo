@@ -94,7 +94,7 @@ export function reservationsFaqs(
       q: "Why was a booking refused?",
       a: (
         <>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-ds-xs pl-ds-xl">
             <li>The largest party is {rules.max_party_size} people.</li>
             <li>A table can be booked {rules.horizon_months === 1 ? "one month" : `${rules.horizon_months} months`} ahead.</li>
             <li>No tables between 00:00 and {clock(rules.no_reservations_before_minute)}, on the place&apos;s clock.</li>

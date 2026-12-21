@@ -282,11 +282,11 @@ export function PaymentsPanel({
       <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24">
         <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
           <section aria-labelledby="payments-switches" id="offers" data-place-state="offers">
-            <div className="px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4">
+            <div className="px-4 pt-5 pb-4 sm:px-6 sm:pt-5 sm:pb-4">
               <h2 id="payments-switches" className={CARD_TITLE_CLASS}>
                 {t("offers.switchesTitle")}
               </h2>
-              <p className="text-muted-foreground mt-0.5 text-sm">{t("offers.switchesSub")}</p>
+              <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t("offers.switchesSub")}</p>
             </div>
             {notes.length > 0 ? (
               <div className="bg-status-amber border-hairline space-y-1 border-t px-4 py-3 sm:px-6" data-offers-paused>
@@ -304,7 +304,7 @@ export function PaymentsPanel({
             {cashDue.length > 0 ? (
               <ul className="divide-hairline border-hairline divide-y border-t" data-cash-due>
                 {cashDue.map((row) => (
-                  <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6">
+                  <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-ds-subhead sm:px-6">
                     <span className="min-w-0">
                       <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("commerce.label.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) })}</span>
                       <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, initial.timezone, language)}</span>
@@ -337,20 +337,20 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      <p className="text-muted-foreground px-1 text-[0.8125rem] leading-snug">{t("offers.sellFootnote")}</p>
+      <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
 
       {askingOff ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={() => setAskingOff(null)}>
           <div
             ref={offBox}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hc-offers-off-title"
-            className="bg-background w-full max-w-sm rounded-2xl p-6 text-sm shadow-xl"
+            className="bg-background w-full max-w-sm rounded-2xl p-6 text-ds-subhead shadow-ds-float"
             onClick={(e) => e.stopPropagation()}
           >
             <ReturnFocus />
-            <h2 id="hc-offers-off-title" className="text-base font-semibold">
+            <h2 id="hc-offers-off-title" className="text-ds-callout font-semibold">
               {t("offers.turnOffTitle", { name: offName })}
             </h2>
             <p className="text-muted-foreground mt-2">{askingOff === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher")}</p>
@@ -379,7 +379,7 @@ export function PaymentsPanel({
           {error}
         </p>
       ) : null}
-      {!canEdit ? <p className="text-muted-foreground text-sm">{t("offers.readOnly")}</p> : null}
+      {!canEdit ? <p className="text-muted-foreground text-ds-subhead">{t("offers.readOnly")}</p> : null}
     </>
   );
 }

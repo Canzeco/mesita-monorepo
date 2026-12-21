@@ -41,7 +41,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
       className="scroll-mt-20"
     >
       <LoadNotice error={loadError} />
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-ds-md">
         <Table>
           <THead>
             <Tr>
@@ -49,7 +49,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
               {COLUMNS.map(({ key, label }) => (
                 <Th key={key} numeric className="align-bottom whitespace-normal">
                   <span className="block">{label}</span>
-                  <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                  <span className="text-ds-muted text-ds-caption-2 block font-normal tabular-nums">
                     {FEED_BOUNDS[key].min}–{FEED_BOUNDS[key].max}
                   </span>
                 </Th>
@@ -59,9 +59,9 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
           <TBody>
             {FEED_KEYS.map((feed) => (
               <Tr key={feed}>
-                <Td sticky className="min-w-36 font-medium">
+                <Td sticky className="min-w-36 font-semibold">
                   {FEEDS[feed].name}
-                  <span className="text-muted-foreground type-meta block font-normal">{FEEDS[feed].where}</span>
+                  <span className="text-ds-muted text-ds-caption-2 block font-normal">{FEEDS[feed].where}</span>
                 </Td>
                 {COLUMNS.map(({ key, label }) => (
                   <Td key={key} numeric>

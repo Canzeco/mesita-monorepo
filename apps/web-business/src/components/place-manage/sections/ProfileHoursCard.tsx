@@ -46,7 +46,7 @@ export function ProfileHoursCard({
   const t = useT();
   return (
     <PlainCard title={t("profile.label.hours")} sub={hoursSubtitle(timezone, t)}>
-      <div aria-hidden className={cn(HOURS_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium md:grid")}>
+      <div aria-hidden className={cn(HOURS_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-ds-footnote font-medium md:grid")}>
         <span>{t("profile.label.day")}</span>
         <span className="grid grid-cols-2 gap-3">
           <span>{t("profile.label.opens")}</span>
@@ -61,11 +61,11 @@ export function ProfileHoursCard({
           const setRange = (i: number, patch: Partial<{ open: string; close: string }>) =>
             i === 0 ? setDay(d, patch) : setDay(d, { more: h.more.map((x, j) => (j === i - 1 ? { ...x, ...patch } : x)) });
           return (
-            <div key={d} className={cn(HOURS_ROW, "py-3.5")}>
-              <span className="text-[0.9375rem] font-semibold">{weekdayName(d, "en")}</span>
+            <div key={d} className={cn(HOURS_ROW, "py-4")}>
+              <span className="text-ds-subhead font-semibold">{weekdayName(d, "en")}</span>
               <span className="col-span-2 row-start-2 flex flex-col gap-2 md:col-span-1 md:row-start-auto">
                 {h.closed ? (
-                  <span className="text-muted-foreground flex h-10 items-center text-sm">{t("profile.label.closed")}</span>
+                  <span className="text-muted-foreground flex h-10 items-center text-ds-subhead">{t("profile.label.closed")}</span>
                 ) : (
                   ranges.map((r, i) => (
                     <span key={i} className="grid grid-cols-2 gap-3">
@@ -85,7 +85,7 @@ export function ProfileHoursCard({
                               disabled={anyPending}
                               aria-label={t("profile.label.removeShift", { day: d, number: i + 1 })}
                               onClick={() => setDay(d, { more: h.more.filter((_, j) => j !== i - 1) })}
-                              className="text-muted-foreground hover:text-foreground text-xs font-medium disabled:opacity-50"
+                              className="text-muted-foreground hover:text-foreground text-ds-caption-1 font-medium disabled:opacity-50"
                             >
                               {t("profile.label.remove")}
                             </button>
