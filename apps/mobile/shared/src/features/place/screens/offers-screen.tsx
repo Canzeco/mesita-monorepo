@@ -18,6 +18,7 @@ import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepay
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
+import { DS } from "@/generated/design-system";
 import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, voucherRadius } from "@/theme";
 
 import { getPlaceDetail } from "../api";
@@ -89,8 +90,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const locale = useLocale();
-  // Under 380pt wide the Bonus square is 80, its percent 28 (the web's
-  // max-[379px]: variant, MESITA-6429).
+  // Under 380pt wide the Bonus square is 80, its percent 22 (the web's
+  // max-[379px]: variant, MESITA-6429); 88 elsewhere, the system's.
   const narrow = useWindowDimensions().width < 380;
   // The guest's own pick; until the first tap (undefined), the asked offer.
   const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
@@ -197,13 +198,13 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
           the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
       {creditLine ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
-      {/* THE H1 CARDS (Pato, 2026-12-08, MESITA-6429, the web's
-          vouchers.tsx): each voucher a green card, the size in capitals,
-          "Pay X" / "Get Y right now" / "Get Z in 3 hours", the bonus percent
-          in a black square that says Bonus. Picked: a 3pt ink ring. Sold
-          out fades the green and the square, never the words; a voucher
-          shut here is grey with its reason and a lock. THE FOUR, ALWAYS
-          (MESITA-5439); sold out last. */}
+      {/* THE SYSTEM'S VOUCHERCARD (assets/design-system/build.py,
+          MESITA-7520; first drawn MESITA-6429): each voucher a green card,
+          the size in capitals, "Pay X" / "Get Y right now" / "Get Z in 3
+          hours" at 17pt, the bonus percent in an ink square that says Bonus.
+          Picked: a 2pt ink ring. Sold out fades the green to the wash and
+          turns the square grey, never the words; a voucher shut here is grey
+          with its reason and a lock. Small and Big only; sold out last. */}
       <View style={styles.list} testID="offers-list">
         {ordered.map((key) => {
           const line = moneyBox?.catalog[key];
@@ -328,19 +329,21 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
   credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
-  // THE H1 CARD (MESITA-6429, the web's): 16 between cards, 16 inside, 10
-  // corners, a 3pt ink ring when picked (drawn inside, so the card never
-  // moves), a 16 gap to the square.
-  list: { gap: space.lg },
-  card: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: voucherRadius.card, borderWidth: 3, overflow: "hidden" },
+  // THE VOUCHERCARD (the system's, MESITA-7520): 12 between cards, 16
+  // inside, 16 corners, a 2pt ink ring when picked (the border is always
+  // there in the card's own colour, so the card never moves), a 16 gap to
+  // the square.
+  list: { gap: space.md },
+  card: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: voucherRadius.card, borderWidth: 2, overflow: "hidden" },
   cardOff: { opacity: soldOutOpacity },
   cardPressed: { opacity: 0.9 },
   // Never cut: a long line wraps (Big at 375pt).
   cardBody: { flex: 1, minWidth: 0 },
-  sizeWord: { marginBottom: space.xs },
+  // The size: 13pt bold capitals, a hair of tracking (the system's .sz).
+  sizeWord: { ...DS.type.footnote, fontWeight: "700", letterSpacing: 0.26, marginBottom: space.xs },
   note: { marginTop: space.xs },
   noteSoft: { opacity: 0.7 },
-  square: { width: 96, height: 96, borderRadius: voucherRadius.square, alignItems: "center", justifyContent: "center", gap: space.xs, flexShrink: 0 },
+  square: { width: 88, height: 88, borderRadius: voucherRadius.square, alignItems: "center", justifyContent: "center", gap: 2, flexShrink: 0 },
   squareNarrow: { width: 80, height: 80 },
   tabular: { fontVariant: ["tabular-nums"] },
   link: { textDecorationLine: "underline" },
