@@ -139,7 +139,7 @@ export function CreditBox({
     <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
       <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
         <Text role="boxTitle" accessibilityRole="header">
-          Commerce terms
+          {t("commerce.label.commerceTerms")}
         </Text>
         {contract.text ? (
           <Text role="small" tone="muted">
@@ -174,14 +174,12 @@ export function CreditBox({
             <Text role="small" tone="muted">{t("credit.currencyLocks")}</Text>
           </View>
         ) : (
-          <Text role="label">
-            Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
-          </Text>
+          <Text role="label">{t("commerce.label.balanceCurrency", { currency: `${currency} (${CURRENCY_NAME[currency] ?? currency})` })}</Text>
         )}
         {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
         <View style={styles.foot2}>
-          <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
-          <Pill head primary label={signing ? "Accepting…" : "Accept"} disabled={signing || !contract.text || (choosing && !picked)} onPress={() => void agree()} />
+          <Pill head label={t("common.label.cancel")} disabled={signing} onPress={() => setAgreeing(false)} />
+          <Pill head primary label={signing ? t("commerce.label.accepting") : t("commerce.label.accept")} disabled={signing || !contract.text || (choosing && !picked)} onPress={() => void agree()} />
         </View>
       </ScrollView>
     </Sheet>
@@ -199,12 +197,21 @@ export function CreditBox({
   return (
     <>
       <AccountRow
-        label="Commerce account"
-        status={contract.signed ? { label: "Signed", tone: "green" } : contract.new_owner ? { label: "New owner", tone: "amber" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
+        label={t("commerce.label.commerceAccount")}
+        status={
+          contract.signed
+            ? { label: t("commerce.label.signed"), tone: "green" }
+            : contract.new_owner
+              ? { label: t("commerce.label.newOwner"), tone: "amber" }
+              : resign
+                ? { label: t("commerce.label.newVersion"), tone: "amber" }
+                : { label: t("commerce.label.notSigned"), tone: "grey" }
+        }
         actions={
           <>
-            {hasSignature(contract) ? <Pill label="View agreement" onPress={() => setViewing(true)} /> : null}
-            {contract.signed ? null : <Pill label="Sign" primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
+            {/* MESITA-7587: the owner reads "Commerce terms", never "agreement". */}
+            {hasSignature(contract) ? <Pill label={t("commerce.label.commerceTerms")} onPress={() => setViewing(true)} /> : null}
+            {contract.signed ? null : <Pill label={t("commerce.label.sign")} primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>
         }
       >
@@ -269,10 +276,10 @@ export function CreditBox({
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
           <Text role="boxTitle" accessibilityRole="header">
-            Commerce account
+            {t("commerce.label.commerceTerms")}
           </Text>
           <Text role="caption" tone="muted">
-            {`${contract.signed_at ? t("credit.signed.on", { date: fullDay(contract.signed_at, lng) }) : "Signed"}${
+            {`${contract.signed_at ? t("credit.signed.on", { date: fullDay(contract.signed_at, lng) }) : t("commerce.label.signed")}${
               contract.signed_by_mesita ? ` ${t("credit.signed.byMesita")}` : contract.signed_by_email ? ` ${t("credit.signed.by", { email: contract.signed_by_email })}` : ""
             } · ${t("credit.signed.version", { version: contract.terms_version })}`}
           </Text>
@@ -280,7 +287,7 @@ export function CreditBox({
             {contract.signed_text ?? t("credit.agreementTextMissing")}
           </Text>
           <View style={styles.foot2}>
-            <Pill head primary label="Close" onPress={() => setViewing(false)} />
+            <Pill head primary label={t("common.label.close")} onPress={() => setViewing(false)} />
           </View>
         </ScrollView>
       </Sheet>

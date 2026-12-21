@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import { RefreshControl, ScrollView, StyleSheet } from "react-native";
 
@@ -9,13 +10,15 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
-import { TAB_META } from "../access/menu";
+import { commerceHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
+import { SelectPill } from "../components/select-pill";
 import { CommerceEnded, TerminateCommerce } from "../payments/commerce-end";
 import { CreditDecisionNotice } from "../payments/credit-box";
-import { Panel } from "../payments/payments-panel";
+import { placeOnboarded } from "../payments/onboarding";
+import { commerceLanding, Panel, type CommerceAim, type CommercePane } from "../payments/payments-panel";
 import { getPayments } from "../payments/api";
 
 // PAYMENTS (MESITA-6782, web-business payments/PaymentsPanel): one column,
@@ -26,11 +29,17 @@ import { getPayments } from "../payments/api";
 // saves at once, one key a call; the decisions are ../payments/rules
 // (saveSwitch, afterReceive) and ../payments/credit. No numbers here: those
 // live under Activity.
-// TWO VIEWS (web payments/page, MESITA-6353): a place whose first credit
-// line was never approved sees the three setup steps instead; one-way, and
-// an unread step counts as onboarded.
+// TWO VIEWS (web CommercePage and CommerceTabs, MESITA-7587): ACCOUNT
+// (`/payments/setup`) holds the setup steps until the place is onboarded,
+// then the Accounts card and the end of the account; SELL (`/payments/manage`)
+// holds the switches, padlocked until then. `/payments` alone opens the one
+// the place needs now (commerceLanding); `terminate` is Account. The dark
+// picker is the web's phone-width select. Onboarded is one-way, and an
+// unread step counts as onboarded. An ended account is one page, no picker.
 
 export function PaymentsScreen({ placeId }: { placeId: string }) {
+  const router = useRouter();
+  const { view: asked, to } = useLocalSearchParams<{ view?: string; to?: string }>();
   const { guestId } = useSession();
   const flags = useBusinessIdentity().data?.flags;
   const languageOn = flags?.business_language === true;
@@ -45,6 +54,17 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const decision = frame?.creditDecision ?? null;
   const onboarding = frame?.onboarding ?? null;
   const meta = TAB_META.payments;
+  const inSteps = onboarding !== null && !placeOnboarded(onboarding);
+  const view: CommercePane = asked === "manage" ? "manage" : asked === "setup" || asked === "terminate" ? "setup" : commerceLanding(!inSteps);
+  // `to`: the Account row a step link on Sell opens at.
+  const openView = (v: CommercePane, at?: CommerceAim) => router.replace(`${commerceHref(placeId, v)}${at ? `?to=${at}` : ""}` as Href);
+  const aim: CommerceAim | null = view === "setup" && (to === "stripe" || to === "credit") ? to : null;
+  const sell = t("commerce.label.payments");
+  const panes: readonly (readonly [CommercePane, string])[] = [
+    ["setup", t("common.label.account")],
+    ["manage", inSteps ? t("tabs.label.locked", { label: sell }) : sell],
+  ];
+  const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)
   // scroll this page to a box; Panel measures where each box sits.
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -52,6 +72,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   return (
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
+      {ended ? null : <SelectPill dark label={t("commerce.label.commercePage")} value={view} options={panes} onPick={openView} />}
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {read.isPending ? (
         <>
@@ -61,15 +82,15 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
         </>
       ) : !read.data ? (
         <ErrorState title={t("offers.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
-      ) : read.data.commerce && read.data.commerce.status !== "open" ? (
-        <CommerceEnded placeId={placeId} account={read.data.commerce} timezone={read.data.timezone} onPaid={read.refetch} t={t} lng={lng} />
+      ) : ended ? (
+        <CommerceEnded placeId={placeId} account={ended} timezone={read.data.timezone} onPaid={read.refetch} t={t} lng={lng} />
       ) : (
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
-        }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} />
+        }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} view={view} onView={openView} aim={aim} />
       )}
-      {read.data?.commerce?.can_terminate ? <TerminateCommerce placeId={placeId} onEnded={read.refetch} t={t} /> : null}
+      {view === "setup" && !ended && read.data?.commerce?.can_terminate ? <TerminateCommerce placeId={placeId} onEnded={read.refetch} t={t} /> : null}
     </ScrollView>
   );
 }
