@@ -12,6 +12,20 @@ import { cn } from "@/lib/utils";
  *  with a white lit segment; below `md` a PillSelect stands in. */
 export const PILL_ROW_CLASS = "scrollbar-none bg-ds-fill hidden min-w-0 gap-0.5 overflow-x-auto rounded-ds-sm p-0.5 md:flex";
 
+/** Activity's page tabs (MESITA-7634, Pato 2026-12-21: the pill row "look
+ *  like shit"): words on the page, no track, no boxes, one hairline under the
+ *  row. The open one is ink with a 2px ink underline (an inset shadow, so a
+ *  scrolling row never clips it); the rest muted. Eight page links are
+ *  navigation, not a 2–4 choice SegmentedControl. */
+export const TAB_ROW_CLASS = "scrollbar-none relative flex min-w-0 gap-ds-xl overflow-x-auto";
+export const tabClass = (on: boolean) =>
+  cn(
+    "inline-flex h-11 shrink-0 items-center whitespace-nowrap text-ds-subhead font-semibold transition-colors",
+    on ? "text-ds-ink shadow-[inset_0_-2px_0_var(--ds-ink)]" : "text-ds-muted hover:text-ds-ink",
+    FOCUS_RING_CLASS,
+    "focus-visible:ring-inset focus-visible:ring-offset-0",
+  );
+
 /** One native select drawn as a pill: the page picker on a phone, the period,
  *  and Profile's box picker on a phone. */
 export function PillSelect<T extends string>({

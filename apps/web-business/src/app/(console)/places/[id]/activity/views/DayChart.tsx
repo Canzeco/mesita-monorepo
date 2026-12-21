@@ -1,4 +1,3 @@
-import { Card } from "@/components/shell/Page";
 import { count } from "@/components/place-manage/AnalyticsCard";
 import { word } from "@/i18n/word";
 
@@ -6,6 +5,7 @@ import { word } from "@/i18n/word";
 // views and clicks and likes, not only views"): the same chart for each of
 // Engagement's three. The server sends every day of the period, empty ones
 // included, in the place's timezone. Drawn with boxes, no chart library.
+// Inside Engagement's one card since MESITA-7634, so no card of its own.
 
 const dayLabel = (day: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
@@ -15,9 +15,9 @@ export function DayChart({ what, days, locale, extra }: { what: string; days: { 
   const most = Math.max(...days.map((d) => d.n));
   const title = word("monitor.label.perDay", { what });
   return (
-    <Card className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-ds-lg">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-ds-callout font-semibold">{title}</h2>
+        <h2 className="text-ds-subhead font-semibold">{title}</h2>
         <p className="text-muted-foreground text-ds-footnote tabular-nums">
           {word("monitor.label.lastDays", { days: days.length })} · {word("monitor.label.mostInADay", { n: count(most) })}
           {extra ? ` · ${extra}` : null}
@@ -41,6 +41,6 @@ export function DayChart({ what, days, locale, extra }: { what: string; days: { 
         <span>{dayLabel(days[0].day, locale)}</span>
         <span>{dayLabel(days[days.length - 1].day, locale)}</span>
       </div>
-    </Card>
+    </div>
   );
 }

@@ -1,53 +1,54 @@
 "use client";
 
 // Activity's sub-pages (MESITA-7147, Pato 2026-12-16: six menu rows
-// overwhelm, "the way Profile has Basics, Photos, Location"): Profile's row of
-// pills under the header, with the period at its end (PeriodPicker portals
-// into PERIOD_SLOT_ID). Below `md` the pills are Profile's black select beside
-// the period. Each pill is a link, since every sub-page is its own read with
-// its own address. Bids only with its flag (MESITA-6544), and then first
-// (MESITA-7596, Pato 2026-12-21: bids back in the MVP). Every page has
-// its pill from day one (Pato, 2026-12-17, MESITA-7228): until the place turns
-// payments on, the money ones wear a padlock and open PaymentsLock's panel.
+// overwhelm): a row of tabs under the header, with the period at its end
+// (PeriodPicker portals into PERIOD_SLOT_ID). Each tab is a link, since every
+// sub-page is its own read with its own address. Bids only with its flag
+// (MESITA-6544), and then first (MESITA-7596). Every page has its tab from
+// day one (MESITA-7228).
+//
+// MESITA-7634 (Pato, 2026-12-21: "that bars selector at the top look like
+// shit"): words on a hairline, the open one underlined, never a grey track of
+// boxed pills; no padlocks (the money pages explain themselves with one
+// panel). On a phone the row scrolls sideways under the period, one line,
+// never a select.
 
 import Link from "next/link";
-import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { usePlaceTabFlags } from "@/lib/place-tab";
-import { PAYMENTS_LOCKED_TABS, placeTabHref, type PlaceTab } from "@/lib/routes";
+import { placeTabHref, type PlaceTab } from "@/lib/routes";
 import { PERIOD_SLOT_ID } from "./HeaderActions";
-import { PILL_ROW_CLASS, PillSelect } from "./PerformanceTabs";
-import { pillClass } from "@/lib/ui-classes";
+import { TAB_ROW_CLASS, tabClass } from "./PerformanceTabs";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
 
-const PILLS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
+const TABS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
 
-export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: PlaceTab; locked: boolean }) {
+export function ActivityTabs({ placeId, tab }: { placeId: string; tab: PlaceTab }) {
   const t = useT();
-  const router = useRouter();
   const flags = usePlaceTabFlags();
-  const pills: readonly PlaceTab[] = flags.bids ? ["past-bids", ...PILLS] : PILLS;
+  const base: readonly PlaceTab[] = flags.bids ? ["past-bids", ...TABS] : TABS;
+  // Card payments has no tab; when a link reached it, the row names it last.
+  const tabs = base.includes(tab) || tab === "likes" ? base : [...base, tab];
+  const lit = tab === "likes" ? "views" : tab;
+  // On a phone the open tab may sit past the edge: bring it into the row.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const on = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !on) return;
+    if (on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth || on.offsetLeft < row.scrollLeft) row.scrollLeft = on.offsetLeft - 16;
+  }, [lit]);
   return (
-    <div className="mb-ds-lg flex items-center justify-between gap-ds-md sm:mb-ds-2xl md:gap-ds-2xl">
-      <nav aria-label={t("monitor.label.activity")} className={PILL_ROW_CLASS}>
-        {pills.map((k) => (
-          <Link key={k} href={placeTabHref(placeId, k)} aria-current={k === tab ? "page" : undefined} className={pillClass(k === tab)}>
+    <div className="border-hairline mb-ds-lg flex flex-col-reverse gap-ds-sm border-b sm:mb-ds-2xl md:flex-row md:items-center md:gap-ds-2xl">
+      <nav ref={nav} aria-label={t("monitor.label.activity")} className={TAB_ROW_CLASS}>
+        {tabs.map((k) => (
+          <Link key={k} href={placeTabHref(placeId, k)} aria-current={k === lit ? "page" : undefined} className={tabClass(k === lit)}>
             {PLACE_TAB_META[k].label}
-            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label={t("monitor.label.locked")} className="inline-block align-[-2px]" /> : null}
           </Link>
         ))}
       </nav>
-      <PillSelect
-        dark
-        label={t("monitor.label.activityPage")}
-        className="min-w-0 flex-1 md:hidden"
-        value={tab}
-        // Card payments has no pill; when a link reached it, the select names it.
-        options={(pills.includes(tab) ? pills : [...pills, tab]).map((k) => [k, PLACE_TAB_META[k].label])}
-        onPick={(k) => router.push(placeTabHref(placeId, k))}
-      />
-      <div id={PERIOD_SLOT_ID} className="flex min-w-0 flex-1 empty:hidden *:flex-1 md:flex-none md:*:flex-none" />
+      <div id={PERIOD_SLOT_ID} className="flex shrink-0 empty:hidden md:ml-auto" />
     </div>
   );
 }

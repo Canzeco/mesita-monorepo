@@ -8,21 +8,18 @@ import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID } from "./HeaderActions";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
 import { ActivityTabs } from "./ActivityTabs";
-import { usePaymentsLocked } from "@/lib/shell-place";
 import { useT } from "@/i18n/useT";
 import { MONITOR_TABS } from "@/lib/routes";
 
-export function PlaceTabTitle({ placeId, onboarded, right }: { placeId: string; onboarded: boolean; right?: React.ReactNode }) {
+export function PlaceTabTitle({ placeId, right }: { placeId: string; right?: React.ReactNode }) {
   // Bids and Past bids are tabs only while the `bids` flag is on (the guard
   // is in placeTabFromPathname, MESITA-5661): off, their address is a 404
   // like any unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
-  const locked = usePaymentsLocked(placeId, onboarded);
   if (!tab) return null;
   // Activity is one page (MESITA-7147): its sub-pages share its name and the
-  // pills, and each keeps its own line. Before payments are turned on the
-  // money ones wear a padlock (MESITA-7228).
+  // tabs, and each keeps its own line.
   const activity = MONITOR_TABS.includes(tab);
   const { label } = activity ? ACTIVITY_META : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
@@ -42,7 +39,7 @@ export function PlaceTabTitle({ placeId, onboarded, right }: { placeId: string; 
         </div>
       }
     />
-    {activity ? <ActivityTabs placeId={placeId} tab={tab} locked={locked} /> : null}
+    {activity ? <ActivityTabs placeId={placeId} tab={tab} /> : null}
     </>
   );
 }
