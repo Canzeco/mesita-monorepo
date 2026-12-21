@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { factsOf, type CatalogPlace } from "@/features/discovery";
 import { useT } from "@/lib/i18n/useT";
 import { useSeenCard } from "@/lib/seen-places";
-import { colors, pressedStyle, space, text, weight } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { OpenLine } from "./memo-places";
 
@@ -31,7 +31,7 @@ export function MemoStart({ near, disabled, onPick, onOpen }: {
   return (
     <View style={styles.page}>
       <View style={styles.head}>
-        <Text style={styles.title} accessibilityRole="header">{t("search.ask.title")}</Text>
+        <Text role="cover" accessibilityRole="header">{t("search.ask.title")}</Text>
         <Text tone="muted">{t("search.ask.line")}</Text>
       </View>
       <View style={styles.card}>
@@ -72,13 +72,12 @@ function NearCard({ near, onOpen }: { near: CatalogPlace; onOpen: () => void }) 
 const styles = StyleSheet.create({
   page: { flexGrow: 1, gap: space.xl },
   fill: { flex: 1 },
-  head: { gap: 6 },
-  title: { ...text["3xl"], fontWeight: weight.bold, letterSpacing: -0.45 },
-  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
-  row: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: space.lg, paddingRight: 14 },
-  line: { borderTopWidth: 1, borderColor: colors.border },
+  head: { gap: space.xs },
+  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  row: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
+  line: { borderTopWidth: 1, borderColor: colors.hairline },
   // What is left of the screen, never so little that the photo is a strip.
   around: { flexGrow: 1, minHeight: 260, gap: space.md },
   photo: { flex: 1, width: "100%", backgroundColor: colors.bone },
-  words: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 14 },
+  words: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.md },
 });

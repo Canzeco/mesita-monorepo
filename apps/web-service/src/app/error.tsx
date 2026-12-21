@@ -11,9 +11,9 @@ export default function RouteError({ error }: { error: Error & { digest?: string
     console.error("[visit/route-error]", error);
   }, [error]);
   return (
-    <div role="alert" style={{ textAlign: "center", padding: "24px 12px" }}>
-      <h1 style={{ fontSize: 20, margin: "0 0 8px" }}>{t("error.title")}</h1>
-      <p style={{ margin: "0 0 16px" }}>{t("error.line")}</p>
+    <div role="alert" style={{ textAlign: "center", padding: "var(--ds-space-2xl) var(--ds-space-md)" }}>
+      <h1 style={{ fontSize: "var(--ds-text-title-3)", lineHeight: "var(--ds-text-title-3--line-height)", margin: "0 0 var(--ds-space-sm)" }}>{t("error.title")}</h1>
+      <p style={{ margin: "0 0 var(--ds-space-lg)" }}>{t("error.line")}</p>
       <button type="button" onClick={() => window.location.reload()}>
         {t("error.reload")}
       </button>
