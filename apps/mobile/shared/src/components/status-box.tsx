@@ -1,6 +1,5 @@
 import { StyleSheet, View } from "react-native";
 
-import { DS } from "@/generated/design-system";
 import { colors, radius } from "@/theme";
 
 import { Text } from "./text";
@@ -16,7 +15,7 @@ const FILL = {
   green: { bg: colors.statusGreen, ink: "statusGreenInk" },
   amber: { bg: colors.statusAmber, ink: "statusAmberInk" },
   blue: { bg: colors.statusBlue, ink: "statusBlueInk" },
-  grey: { bg: DS.color.statusGrey, ink: "statusGreyInk" },
+  grey: { bg: colors.statusGrey, ink: "statusGreyInk" },
   red: { bg: colors.statusRed, ink: "statusRedInk" },
 } as const;
 
