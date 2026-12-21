@@ -13,8 +13,8 @@ import { json } from "./http.ts";
 
 /** A Google sign-in with an email, read from the session's app_metadata:
  *  an email-code or password account that never linked Google is refused.
- *  Only a first check: the Business door uses `isBusinessGoogleAccount` and
- *  the admin door `isGoogleOnlyAccount`, both stricter. Pure. */
+ *  The admin door uses `isGoogleOnlyAccount`, stricter; the Business door
+ *  `isBusinessAccount`, which takes an email code too. Pure. */
 export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
   if (!user.emailLower) return false;
   const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
@@ -22,29 +22,30 @@ export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): b
   return meta.provider === "google" || providers.includes("google");
 }
 
-/** The Business door's test (MESITA-6592): a Google account whose Google
- *  identity is the account's own email, and with no password identity.
- *  Reads `identities`, which only the Auth server's user carries (a fresh
- *  read), never the token's claims; no identities list refuses.
+/** The Business door's test (MESITA-6592, widened by MESITA-7565): an
+ *  account whose email is confirmed and that holds a Google identity or an
+ *  email-code identity under that same email. Reads `identities`, which only
+ *  the Auth server's user carries (a fresh read), never the token's claims;
+ *  no identities list refuses.
  *
- *  Refused: an `email` identity (an attacker signs up with a password for
- *  the owner's address, then links their own Google account, or waits for
- *  the owner's Google sign-in to auto-link), and an account whose every
- *  Google identity carries another email. A `phone` identity stays allowed:
- *  phone guests link Google (MESITA-6343), and that is not this attack.
- *  Pure. */
-export function isBusinessGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
-  if (!isGoogleAccount(user)) return false;
-  const meta = (user.raw?.app_metadata ?? {}) as { providers?: unknown };
-  if (Array.isArray(meta.providers) && meta.providers.includes("email")) return false;
-  const identities = (user.raw as { identities?: unknown } | undefined)?.identities;
+ *  Email identities were refused while Supabase auto-confirmed sign-ups: a
+ *  password sign-up for the owner's address passed as the owner. Since
+ *  MESITA-7565 Auth confirms every email (`mailer_autoconfirm` off), so an
+ *  email identity proves the inbox, as Google does. Refused: an unconfirmed
+ *  email, and an account whose every Google or email identity carries another
+ *  email. A `phone` identity stays allowed: phone guests link Google
+ *  (MESITA-6343). Pure. */
+export function isBusinessAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+  if (!user.emailLower) return false;
+  const raw = (user.raw ?? {}) as { email_confirmed_at?: unknown; identities?: unknown };
+  if (!raw.email_confirmed_at) return false;
+  const identities = raw.identities;
   if (!Array.isArray(identities) || identities.length === 0) return false;
   type Identity = { provider?: unknown; identity_data?: { email?: unknown } | null };
-  const list = identities as Identity[];
-  if (list.some((i) => i?.provider === "email")) return false;
-  return list.some((i) => {
+  return (identities as Identity[]).some((i) => {
     const email = i?.identity_data?.email;
-    return i?.provider === "google" && typeof email === "string" && email.trim().toLowerCase() === user.emailLower;
+    return (i?.provider === "google" || i?.provider === "email") &&
+      typeof email === "string" && email.trim().toLowerCase() === user.emailLower;
   });
 }
 

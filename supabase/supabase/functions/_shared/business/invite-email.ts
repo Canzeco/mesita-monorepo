@@ -4,7 +4,7 @@
 // business-editor-invite sends ONE email per invite (and one more on Resend)
 // through the one sender, _shared/integrations/email (Resend). It links to
 // business.mesita.ai/join/<invite id>: that page signs the person in with
-// Google, and the invite turns into a seat when the invited email signs in
+// Google or an email code (MESITA-7565), and the invite turns into a seat when the invited email signs in
 // (place_invite_accept, as before).
 //
 // The language follows the place's currency (MXN reads es-MX, else
@@ -32,7 +32,7 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     },
     invited: (v) => `${v.inviter} added you to ${v.place} as ${v.role === "Editor" ? "an" : "a"} ${v.role}.`,
     join: "Join the team",
-    foot: (v) => `Sign in with Google with this email. The link ends ${v.until}. Not expecting this? Ignore it; nothing happens.`,
+    foot: (v) => `Sign in with Google or an email code, with this email. The link ends ${v.until}. Not expecting this? Ignore it; nothing happens.`,
   },
   "es-MX": {
     subject: (v) => `${v.inviter} te invitó a ${v.place} en Mesita`,
@@ -43,7 +43,7 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     },
     invited: (v) => `${v.inviter} te agregó a ${v.place} como ${v.role}.`,
     join: "Unirme al equipo",
-    foot: (v) => `Entra con Google con este correo. El enlace vence el ${v.until}. ¿No lo esperabas? Ignóralo; no pasa nada.`,
+    foot: (v) => `Entra con Google o con un código por correo, con este correo. El enlace vence el ${v.until}. ¿No lo esperabas? Ignóralo; no pasa nada.`,
   },
 };
 

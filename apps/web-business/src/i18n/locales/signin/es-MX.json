@@ -3,13 +3,29 @@
   "promiseLine": "Los clientes encuentran tu lugar, reservan mesa y pagan antes de llegar.",
   "line": "Inicia sesión para administrar tu lugar.",
   "errorOauthFailed": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
-  "errorGoogleOnly": "Mesita Business inicia sesión con una cuenta de Google. Entra con Google para continuar.",
-  "googleOnly": "Solo cuentas de Google",
+  "errorGoogleOnly": "Mesita Business inicia sesión con Google o con un código por correo. Entra de una de esas formas para continuar.",
   "startFailed": "No pudimos abrir el inicio de sesión con Google. Inténtalo de nuevo.",
   "label": {
     "legal": "Legal",
     "terms": "Terms",
     "privacy": "Privacy",
     "signInWithGoogle": "Sign in with Google"
+  },
+  "or": "o",
+  "email": {
+    "label": "Correo",
+    "placeholder": "tu@tulugar.com",
+    "send": "Envíame un código",
+    "sent": "Enviamos un código de 8 dígitos a {{email}}. Dura una hora.",
+    "codeLabel": "Código",
+    "codePlaceholder": "Código de 8 dígitos",
+    "verify": "Entrar",
+    "resend": "Enviar otro código",
+    "otherEmail": "Usar otro correo",
+    "badEmail": "Escribe un correo completo, como tu@tulugar.com.",
+    "badCode": "El código tiene 8 dígitos.",
+    "wrongCode": "Ese código no funcionó. Revísalo o pide otro.",
+    "sendFailed": "No pudimos enviar el código. Inténtalo de nuevo.",
+    "tooMany": "Demasiados códigos por ahora. Espera un minuto e inténtalo de nuevo."
   }
 }

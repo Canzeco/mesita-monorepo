@@ -39,7 +39,7 @@
     "too_many": "You made 10 offers in 24 hours. Try again tomorrow.",
     "too_soon": "An offer can be accepted 24 hours after it was made.",
     "expired": "This offer has ended. Ask the owner to send it again.",
-    "no_offer": "This offer was cancelled, has ended, or was sent to a different email. Check which Google account you are signed in with.",
+    "no_offer": "This offer was cancelled, has ended, or was sent to a different email. Check which email you are signed in with.",
     "in_flight": "A payment is in progress at this place. Try again in a few minutes.",
     "unsure": "We could not confirm this. Reload before trying again."
   },

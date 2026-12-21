@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { NEXT_COOKIE, safeNextPath } from "@/lib/safe-next";
+import { landSignedIn } from "@/lib/auth-landing";
 
 // OAuth redirect target. Google bounces back here with `?code=…`; we
 // exchange it for a Supabase session cookie, then land the operator on
@@ -20,13 +20,7 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      const next = safeNextPath(request.cookies.get(NEXT_COOKIE)?.value);
-      const query = next ? `?next=${encodeURIComponent(next)}` : "";
-      const response = NextResponse.redirect(`${origin}/auth/post-signin${query}`);
-      response.cookies.delete({ name: NEXT_COOKIE, path: "/" });
-      return response;
-    }
+    if (!error) return landSignedIn(request);
     console.error("[business auth/callback] exchangeCodeForSession:", error);
   }
 
