@@ -202,7 +202,7 @@ const DISPATCH: Record<string, string[]> = {
   "_shared/places/place-doc.ts": ["place_google", "place_foursquare", "place_enrichment", "place_settings"], // writePlace's 1:1 tables (MESITA-5494)
   // PERSONAL, SCRUBBED and NULLED (MESITA-6169)
   "_shared/consumers/delete-history-free.ts": [
-    "bid_interest", "consumer_saved_addresses", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
+    "consumer_saved_addresses", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
     "consumer_instagram_claims", "share_codes", "share_signups", "pay_codes", "place_activity", "place_events",
     "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
     "place_verification_sends", "social_blocks", "reports", "business_search_attempts", "consumer_stripe_customers",
@@ -257,7 +257,6 @@ const ONE_WRITER: Record<string, string> = {
   funnel_events: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   consumer_saved_addresses: "_shared/consumers/saved-addresses.ts",
-  bid_interest: "_shared/wallet/bid-interest.ts",
   super_admins: "_shared/core/auth-super-admin.ts",
   place_enrichment_events: "_shared/enrich/crenup-report.ts",
   google_review_observations: "_shared/places/admin-google-place-update.ts",

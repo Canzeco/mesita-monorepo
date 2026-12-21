@@ -98,6 +98,7 @@ const EN = {
   "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
   "bid.expired": "No place accepted your bid. Nothing was charged.",
   // Bids opened (MESITA-7598), to the guests who asked: Mesita is the title.
+  // Its sender ran once and is gone (MESITA-7602); kept for the phone (7607).
   "bid.open": "Bid Credits are here. Send your first bid.",
   // A Commerce account ended (MESITA-7124): its guests, its team, its guarantor.
   "commerce.credit_locked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",

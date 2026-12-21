@@ -69,8 +69,8 @@ export const PUSH_EVENTS = {
     label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
     default: true,
   },
-  // MESITA-7598: bids opened, to the guests who asked to be told
-  // (bid_interest), once each, sent by admin-bid-interest-notify.
+  // MESITA-7598: bids opened, to the guests who asked to be told. Its
+  // sender ran once and is gone (MESITA-7602).
   bids_open: {
     label: "Bids: the guests who asked hear that Bid Credits are here",
     default: true,
