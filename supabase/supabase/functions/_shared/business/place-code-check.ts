@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { VERIFICATION_DAYS } from "./place-verification.ts";
-import { sendJoinAskEmail } from "./organization-emails.ts";
+import { sendJoinAskEmail } from "./place-emails.ts";
 import { callsLive, CODE_TRIES, codeMatches } from "./place-call-code.ts";
 
 const EXPIRED = { ok: false, code: "expired", error: "This code ended. Call the place again for a new one." };

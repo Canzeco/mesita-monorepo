@@ -5,16 +5,16 @@
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153),
 //            with no Beta tag (Pato's canvas, 2026-12-19, MESITA-7465)
-//   <organization> ›  and, under it,  <photo> <place> ›
-//          — two capsules (Pato, 2026-12-20, MESITA-7500: "do it like expo";
-//            one box at the foot before, MESITA-7498). Neither drops a list:
-//            each opens the page where you choose, /organizations and /places
-//            ("i don't want dropmenu there, just open page")
+//   <photo> <place> ›
+//          — a capsule (Pato, 2026-12-20, MESITA-7500: "do it like expo";
+//            one box at the foot before, MESITA-7498). It drops no list: it
+//            opens Places, where you choose ("i don't want dropmenu there,
+//            just open page"). No organization row since MESITA-7554.
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are pills under its header (ActivityTabs)
-//   Profile · Premier · Commerce · Admin — the same list, no title over them
+//   Profile · Premier · Commerce · Team · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Commerce shows the onboarding steps until the place is onboarded
@@ -24,8 +24,7 @@
 //   …
 //   Account — a capsule at the foot (MESITA-7535), your initials and your name (Pato,
 //            2026-12-19, MESITA-7466: "i fucking hate more button"): /account
-//            holds the email, Sign out, Language, your organizations and Open
-//            Mesita.
+//            holds the email, Sign out, Language and Open Mesita.
 //
 // Rows are 44px with 20px icons and 15px words, the bar 280px wide and dark,
 // the design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar",
@@ -67,7 +66,7 @@ import { AppBar } from "./AppBar";
 import { PhoneTop } from "./PhoneTop";
 import { RailRow } from "./RailRow";
 import { AccountSelector, PlaceSelector } from "./Selectors";
-import { MENU_ID, type Row, type ShellOrganization, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
+import { MENU_ID, type Row, type ShellPerson, type ShellPlace, type Switcher } from "./shell-menu";
 import { useMenuDrawer } from "./use-menu-drawer";
 import { initialsOf } from "@/lib/initials";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
@@ -75,11 +74,8 @@ import {
   ACCOUNT,
   ADD_PLACE,
   MONITOR_TABS,
-  ORGANIZATIONS,
-  organizationHref,
   PAYMENTS_LOCKED_TABS,
   PLACES,
-  organizationIdFromPathname,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
@@ -148,6 +144,8 @@ function menu(
         ...tab("payments"),
         ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
       },
+      // Who runs this place (MESITA-7554): each place has its own team.
+      tab("team"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? [tab("admin")] : []),
     ],
@@ -156,15 +154,15 @@ function menu(
 export function BusinessShell({
   places,
   isSuperAdmin,
-  organizations = null,
+  offered = false,
   bids = false,
   person = { name: null, email: null },
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
-  /** MESITA-7443; null: not known, so nothing is asked and no row shows. */
-  organizations?: (ShellOrganization & { owner: boolean })[] | null;
+  /** Someone offered you a place (MESITA-7469): a dot on the capsule. */
+  offered?: boolean;
   /** Who is signed in, for the Account row's initials (MESITA-7466). */
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
@@ -179,14 +177,7 @@ export function BusinessShell({
   // opens (MESITA-3590: after a Reset it named a deleted place).
   const named = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.id));
   // The URL's place, else the last one opened this visit, else the first you run.
-  // On an organization's page, one of its places (MESITA-7443).
-  const inOrganization = organizationIdFromPathname(pathname);
-  const held = inOrganization && places.some((p) => p.organizationId === inOrganization) ? places.filter((p) => p.organizationId === inOrganization) : places;
-  const remembered = held === places || held.some((p) => p.id === named?.id) ? named?.id : null;
-  // An organization of yours that holds no place shows none (MESITA-7500):
-  // the place capsule never names a place of another one.
-  const emptyOrganization = !!inOrganization && held === places && !!organizations?.some((o) => o.id === inOrganization);
-  const placeId = placeIdFromPathname(pathname) ?? (emptyOrganization ? null : (remembered ?? held[0]?.id ?? null));
+  const placeId = placeIdFromPathname(pathname) ?? named?.id ?? places[0]?.id ?? null;
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
@@ -208,33 +199,21 @@ export function BusinessShell({
     locked,
   );
 
-  // The organization: the one whose page is open, else the open place's. A
-  // place the caller does not run (Mesita staff) names none, so the capsule
-  // never puts it under yours. Everyone has one of their own, made by itself
-  // (MESITA-7469): it is the one shown when no place is open.
-  const own = organizations?.find((o) => o.owner) ?? null;
-  const organization =
-    organizations?.find((o) => o.id === (inOrganization ?? (placeId ? mine?.organizationId : own?.id))) ?? (placeId ? null : own);
-
-  const onOrganization = pathname === ORGANIZATIONS || inOrganization !== null;
-  // A place someone offered you waits on your own organization's page.
-  const offer = own?.offered ? t("organization.label.offer") : null;
-  // The place capsule says your role only where no organization is named. With
-  // no place open but some you run elsewhere, it reads Choose a place.
+  // A place someone offered you waits on Places.
+  const offer = offered ? t("owner.label.offer") : null;
+  // The capsule says your role under the place, except your own. With no
+  // place open but some you run, it reads Choose a place.
   const card: Switcher = {
     ...switcher,
     ...(!placeId && places.length ? { name: t("tabs.label.chooseAPlace"), href: PLACES } : {}),
-    // The page of the organization it names (MESITA-7545); /places finds it otherwise.
-    ...(organization && (placeId || places.length) ? { href: organizationHref(organization.id) } : {}),
-    active: switcher.active || onOrganization,
-    role: mine?.role === "owner" || organization ? null : switcher.role,
+    role: mine?.role === "owner" ? null : switcher.role,
   };
 
   const { open, close, setOpenOn, button, drawer } = useMenuDrawer(pathname);
 
   // The top bar's title: the place, on every one of its pages.
   const title =
-    switcher.active || onOrganization
+    switcher.active
       ? t("common.label.places")
       : pathname === ACCOUNT
         ? t("common.label.account")
@@ -249,7 +228,7 @@ export function BusinessShell({
     <div className="min-h-dvh">
       {/* Dark for everyone (MESITA-7500; white before, MESITA-7497).
           `.business-rail` swaps the tokens inside the menu only. 280px at
-          every width (MESITA-7500; it was 312px), so a long organization
+          every width (MESITA-7500; it was 312px), so a long place
           name has room. From lg the fixed rail; below lg the same menu as a drawer that slides in from
           the left (MESITA-6327), out of sight and out of the Tab order when
           closed. */}
@@ -285,8 +264,8 @@ export function BusinessShell({
         </Link>
         {/* Outside the rows' scroller: they stay put on a short window. */}
         <div className="mb-4 flex flex-col gap-2">
-          {/* One button (MESITA-7545): the place in use over its organization. */}
-          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} organization={placeId ? organization : null} news={offer} />
+          {/* One button: the place in use, and your role there when it is not yours. */}
+          <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} news={offer} />
         </div>
         <nav aria-label={t("tabs.label.business")} className="contents">
           {/* Only the rows scroll, so a short window still reaches every row

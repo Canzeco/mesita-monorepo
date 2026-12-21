@@ -32,23 +32,20 @@ type BusinessPlace = {
   /** MESITA-7447: they asked its owner to join; null when they did not. */
   join: JoinAsk | null;
 };
-export type JoinAsk = { status: "waiting" | "declined" | "expired"; organization: string | null; asked_at: string };
+export type JoinAsk = { status: "waiting" | "declined" | "expired"; asked_at: string };
 
 /** The newest request of theirs per place, an accepted one left out. */
 async function joinAsks(admin: SupabaseClient, userId: string): Promise<Map<string, JoinAsk>> {
   const { data, error } = await admin.from("place_join_requests")
-    .select("place_id, status, created_at, places!inner(organization_places(organizations(name)))")
+    .select("place_id, status, created_at")
     .eq("consumer_id", userId).order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(`place_join_requests: ${error.message}`);
   const out = new Map<string, JoinAsk | null>();
-  type Held = { organizations: { name: string } | null } | null;
-  for (const r of (data ?? []) as unknown as { place_id: string; status: string; created_at: string; places: { organization_places: Held | Held[] } }[]) {
+  for (const r of (data ?? []) as { place_id: string; status: string; created_at: string }[]) {
     if (out.has(r.place_id)) continue;
-    const held = [r.places.organization_places].flat()[0];
     const late = Date.parse(r.created_at) <= Date.now() - 30 * 86_400_000;
     out.set(r.place_id, r.status === "accepted" ? null : {
       status: r.status === "declined" ? "declined" : r.status === "expired" || late ? "expired" : "waiting",
-      organization: held?.organizations?.name ?? null,
       asked_at: r.created_at,
     });
   }

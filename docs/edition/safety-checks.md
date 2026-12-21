@@ -9,7 +9,6 @@ These are every hand edit that writes a photo or free text today. `edition-calle
 | Door | Who | What is checked | How it is covered |
 |---|---|---|---|
 | `business-place-photo-upload` | a place's team, Business web and phone (the gallery's Add) | the photo | the function reads the file, checks it, and only then writes it to `place-images` (`_shared/places/business-photo-store.ts`) |
-| `business-organization-logo-upload` | an [organization](../managers/organizations.md#its-logo)'s owner, Business web | the logo | as a place's photo, stored under `organizations/` (`_shared/business/organization-logo.ts`) |
 | `business-place-update` | a place's team, Business web and phone (the profile's Save) | the Presentation (`description`), the menu PDF's name and each menu row's name | checked in `applyPlaceUpdate` after the body is validated and before anything is written |
 | Profile picture | a place's team | — | it is picked from the gallery or from this place's own uploads (`photo_not_ours` otherwise), so it was checked at upload |
 | Menu | a place's team | the names only | a menu is a link (`https://`), not an upload; there is no menu image door |

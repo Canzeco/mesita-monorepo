@@ -10,7 +10,7 @@ The place is the big box. Inside it sits a second box, its **Commerce account**:
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
-A place has one owner. A second person who proves they run it asks that owner, and has no access until they accept. An owner may move a place to another person, who must accept, and takes a place out only once guests hold no credit there ([Joining, moving a place, taking a place out](../managers/joining-and-handing-over.md)).
+A place has one owner. A second person who proves they run it asks that owner, and has no access until they accept. An owner may transfer a place to another person, who must accept, and removes a place only once guests hold no credit there; until then it is Closing ([Joining, transferring, removing a place](../managers/joining-and-handing-over.md)).
 
 ## Every state, part by part
 

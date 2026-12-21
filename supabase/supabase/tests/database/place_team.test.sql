@@ -81,15 +81,14 @@ insert into public.place_members (place_id, consumer_id, method, expires_at, rol
 select '00000000-0000-4000-8000-000000003120', x::uuid, 'review', 'infinity', 'editor'
   from unnest(array['00000000-0000-4000-8000-0000000a3120', '00000000-0000-4000-8000-0000000c3120']) x;
 
--- Leaving (MESITA-7536): the organization's, every place at once, never one
--- place's. The owner never does (MESITA-7469).
+-- Leaving (MESITA-7554): one place's seat. The owner never leaves: they
+-- remove the place instead.
 create function pg_temp.leave(p uuid) returns text language sql as $$
-  select public.organization_member_set(
-    (select organization_id from public.organization_places where place_id = '00000000-0000-4000-8000-000000003120'), p, null, 'self') ->> 'code' $$;
-select is(pg_temp.leave('00000000-0000-4000-8000-0000000b3120'), 'cannot_change_owner', 'the owner cannot leave');
-select is(pg_temp.leave('00000000-0000-4000-8000-0000000a3120'), 'ok', 'an editor leaves');
+  select public.place_member_leave('00000000-0000-4000-8000-000000003120', p) $$;
+select is(pg_temp.leave('00000000-0000-4000-8000-0000000b3120'), 'take_out', 'the owner cannot leave');
+select is(pg_temp.leave('00000000-0000-4000-8000-0000000a3120'), 'left', 'an editor leaves');
 select is(pg_temp.leave('00000000-0000-4000-8000-0000000a3120'), 'not_found', 'leaving twice finds nothing');
-select is(pg_temp.leave('00000000-0000-4000-8000-0000000c3120'), 'ok', 'the last editor leaves');
+select is(pg_temp.leave('00000000-0000-4000-8000-0000000c3120'), 'left', 'the last editor leaves');
 
 -- Viewers (MESITA-6944): an invite carries its role, and staff can make a
 -- viewer the owner.

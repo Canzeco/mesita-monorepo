@@ -4,7 +4,7 @@
   "guestAbout": "Usa Mesita como comensal con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Explore places para encontrar el tuyo.",
-  "sub": "Tú y las organizaciones en las que estás.",
+  "sub": "Tú, tus ajustes y la app para comensales.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
   "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
@@ -15,8 +15,6 @@
   "label": {
     "loadingAccount": "Loading Account"
   },
-  "organizationsTitle": "Organizaciones",
-  "organizationsNone": "Aún no estás en ninguna organización.",
   "leaveTitle": "¿Salir de {{name}}?",
   "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte.",
   "places_one": "{{count}} lugar",

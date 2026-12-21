@@ -39,7 +39,6 @@
   "tooManyCalls": "No more calls to this place today. Try tomorrow, or ask Mesita to check by hand.",
   "claimed": "Someone else already runs this place on Mesita. If that's wrong, report it to Mesita.",
   "askedTitle": "You asked to join",
-  "askedBody": "{{name}} has 30 days to answer. We'll email you when they accept. Until then you can't open the place.",
   "askedBodyOwner": "The owner has 30 days to answer. We'll email you when they accept. Until then you can't open the place.",
   "askedStuck": "Is it really your place?",
   "joinDeclined": "The owner declined your request. You can ask again 30 days after that.",

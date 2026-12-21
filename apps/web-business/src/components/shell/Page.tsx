@@ -18,7 +18,7 @@ export function PageHeader({
 }: {
   /** Under the title, inside the band (MESITA-7546): the page's pills. */
   below?: React.ReactNode;
-  /** Before the title (MESITA-7545): an organization's logo or initials. */
+  /** Before the title (MESITA-7545): a mark, such as a logo. */
   mark?: React.ReactNode;
   title: string;
   sub?: React.ReactNode;

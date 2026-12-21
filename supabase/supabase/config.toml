@@ -879,9 +879,6 @@ verify_jwt = true
 [functions.admin-consumers-list]
 verify_jwt = true
 
-[functions.admin-organizations-list]
-verify_jwt = true
-
 [functions.admin-members-list]
 verify_jwt = true
 
@@ -966,25 +963,29 @@ verify_jwt = true
 [functions.business-place-create]
 verify_jwt = true
 
-[functions.business-organization-get]
+# MESITA-7554: a place is its owner's; no organization holds it.
+[functions.business-my-places-get]
 verify_jwt = true
 
-[functions.business-organization-set]
+[functions.business-join-request-decide]
 verify_jwt = true
 
-[functions.business-organization-logo-upload]
+[functions.business-place-transfer]
 verify_jwt = true
 
-[functions.business-organization-team-set]
-verify_jwt = true
-
-[functions.business-organization-place-move]
-verify_jwt = true
-
-[functions.business-organization-place-remove]
+[functions.business-place-remove]
 verify_jwt = true
 
 [functions.business-team-get]
+verify_jwt = true
+
+[functions.business-editor-invite]
+verify_jwt = true
+
+[functions.business-member-remove]
+verify_jwt = true
+
+[functions.business-member-role-set]
 verify_jwt = true
 
 [functions.business-invite-get]
@@ -1034,6 +1035,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-verification-decide]
+verify_jwt = true
+
+[functions.business-place-leave]
 verify_jwt = true
 
 # MESITA-6552: a team member's own phone notification switches for a place

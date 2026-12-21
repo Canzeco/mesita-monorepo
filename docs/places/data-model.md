@@ -40,7 +40,7 @@ Every lookup by a Google ID (Create, the paid add, Search, Discovery, the admin 
 
 These hang off a place by `place_id`, each behind its own Edge Functions:
 
-- **Team:** `place_members` (owner, editors and viewers), `place_invites` ([Managers](../managers/README.md)), `organization_places` (the organization that holds it, [Organizations](../managers/organizations.md)); `place_verification_requests` ([Verifications](../verifications/README.md)).
+- **Team:** `place_members` (owner, editors and viewers), `place_invites`, `place_join_requests`, `place_handovers` (an offer out or a Closing) and `place_owner_changes` ([Managers](../managers/README.md)); the owner is the owner seat, and no organization holds a place; `place_verification_requests` ([Verifications](../verifications/README.md)).
 - **Enrichment history:** `place_enrichment_runs` (one row per run), `place_enrichment_events` (one row per step; no screen reads it) ([Enrichment](../enrichment/README.md)).
 - **Guest activity:** `place_impressions` (a place's card on a screen, per hour; the screens' Views), `place_activity` (clicks and saves; a guest's saved places are its `saved` rows), `place_creation_attempts` (the add-a-place preview meter) ([Creation](../creation/README.md), [Social](../social/README.md)).
 - **Reports:** `reports` (guests saying it closed, is wrong or refused credits, and what the place reports about a guest) ([Reports](../admins/reports.md)).

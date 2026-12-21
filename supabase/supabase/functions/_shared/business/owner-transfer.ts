@@ -12,7 +12,7 @@ import { failWithRequestId, json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import type { EmailDeps } from "../integrations/email/email.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { sendMoveAnswerEmails } from "./organization-emails.ts";
+import { sendMoveAnswerEmails } from "./place-emails.ts";
 import { recordTeamChange } from "./team-audit.ts";
 
 const FN = "business-owner-transfer";

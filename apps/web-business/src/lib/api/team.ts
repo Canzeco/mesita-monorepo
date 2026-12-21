@@ -1,7 +1,7 @@
 "use server";
 
-// One place's team, read (Admin › Team), and its owner, which staff change.
-// Every other change is the organization's (lib/api/organization.ts, MESITA-7536).
+// One place's team (Admin › Team): members, invites, roles,
+// the owner seat, leaving.
 // Server actions over business-* Edge Functions; the shared core is
 // lib/api/core.ts.
 
@@ -9,7 +9,7 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import type { SeatRole } from "@/lib/roles";
 
-// ── Team (MESITA-3120, MESITA-6944: one owner, editors, viewers) ─
+// ── Team (MESITA-3120, MESITA-6944: one owner, editors, viewers; per place) ─
 
 export type TeamMember = {
   id: string;
@@ -41,6 +41,31 @@ export async function getTeam(placeId: string): Promise<Result<Team>> {
   };
 }
 
+/** Invites one email as an editor or a viewer; Mesita emails them a join link.
+ *  `resend` ends this email's open invite first (a new 14 days, a new email). */
+export async function inviteMember(
+  placeId: string,
+  email: string,
+  role: InviteRole,
+  resend = false,
+): Promise<Result<{ invite: TeamInvite; emailed: "sent" | "skipped" | "failed" | null }>> {
+  const r = await efInvoke<{ invite: TeamInvite; emailed?: "sent" | "skipped" | "failed" }>("business-editor-invite", {
+    place_id: placeId,
+    email,
+    role,
+    ...(resend ? { resend: true } : {}),
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { invite: r.data.invite, emailed: r.data.emailed ?? null } };
+}
+
+/** The owner makes a member an editor or a viewer (MESITA-6944). */
+export async function setMemberRole(placeId: string, managerId: string, role: InviteRole): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-member-role-set", { place_id: placeId, manager_id: managerId, role });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: null };
+}
+
 /** What a join link shows its signed-in reader (MESITA-6944). */
 type JoinInvite = {
   state: "joined" | "other_account" | "ended";
@@ -65,8 +90,24 @@ export async function getJoinInvite(inviteId: string): Promise<Result<JoinInvite
   };
 }
 
+export async function removeMember(placeId: string, target: { managerId?: string; inviteId?: string }): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-member-remove", {
+    place_id: placeId,
+    manager_id: target.managerId,
+    invite_id: target.inviteId,
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: null };
+}
+
 export async function transferOwner(placeId: string, managerId: string): Promise<Result<null>> {
   const r = await efInvoke<{ ok: true }>("business-owner-transfer", { place_id: placeId, manager_id: managerId });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: null };
+}
+
+export async function leavePlace(placeId: string): Promise<Result<null>> {
+  const r = await efInvoke<{ ok: true }>("business-place-leave", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
 }

@@ -24,7 +24,7 @@ It returns the seat's id, or null when it only asked. The decision door answers 
 ## Consequences
 
 - **One owner.** The role choice runs under the lock and the unique index `place_members_one_owner` backs it, so two claims approved at the same moment never make two owners.
-- **A reported place stays with its owner.** Approving a report against an owned place asks the owner to let the reporter in. The admin console says so first ("Already has an owner: approving asks that owner"). To make the reporter the owner, staff revoke the current owner first ([Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat)) and approve after, or accept the request and hand the organization over.
+- **A reported place stays with its owner.** Approving a report against an owned place asks the owner to let the reporter in. The admin console says so first ("Already has an owner: approving asks that owner"). To make the reporter the owner, staff revoke the current owner first ([Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat)) and approve after, or accept the request and hand the place over (Make owner on the place's Admin page).
 - **The upgrade flow.** An approval or a right code that made the person the owner writes `claim_verified` on their upgrade flow for the place, when they have one ([Claims from the guest app](from-the-guest-app.md)).
 
 What a seat lets the person do is [Managers › Seats and roles](../managers/seats-and-roles.md).

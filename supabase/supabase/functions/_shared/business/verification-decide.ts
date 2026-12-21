@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { VERIFICATION_DAYS } from "./place-verification.ts";
 import { decideVerificationRpc } from "./place-managers.ts";
-import { sendJoinAskEmail } from "./organization-emails.ts";
+import { sendJoinAskEmail } from "./place-emails.ts";
 import { upgradeFunnel } from "../premier/upgrade-funnel.ts";
 
 /** MESITA-6467: an approval that made the guest the owner writes

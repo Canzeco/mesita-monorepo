@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { Field } from "@/components/field";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -12,23 +13,50 @@ import { businessColors as colors, radius, space } from "@/theme";
 import { businessKeys } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
-import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
+import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
 import { attempt } from "../payments/rules";
+import { SelectPill } from "../components/select-pill";
 import { ROLE_LABEL } from "../access/menu";
-import { getTeam, transferOwner, type Team, type TeamMember } from "./api";
+import { getTeam, type InviteRole, inviteMember, removeMember, setMemberRole, transferOwner, type Team, type TeamMember } from "./api";
 
 // TEAM (web-business components/team/TeamCard, MESITA-3120, 5805, 6031,
-// 6301): the owner, the editors, the viewers and the open invites, each an
-// initial, name, email and chips. A handover reads the team, the frame and
-// the identity again, so the new role shows everywhere.
+// 6301): the owner and the editors, each an initial, name, email and chips;
+// the owner (and staff) make an editor the owner, remove one, cancel an
+// invite (two taps each, disarmed after five quiet seconds) and invite by
+// Google email. A team write reads the team, the frame and the identity
+// again, so a handover's new role shows everywhere. The server enforces
+// every rule.
 // MESITA-6552 (web TeamCard): the grey line under the title says who you are
 // here ("You are the owner", "You are an editor", "Mesita staff"), and your
-// own row reads "<name> · You".
-// MESITA-7536: the team is the organization's, never one place's, so this card
-// only reads it. Inviting, roles, removing and leaving are in Mesita Business
-// on the web. Only Admin's Revoke and Make owner (staff) act here.
+// own row reads "<name> · You" beside its role box.
+// MESITA-6944 (web TeamCard): owners, editors and viewers. The owner picks
+// each member's role (Editor or Viewer) on its row; Add member takes several
+// emails and one role, and Mesita emails each a join link; an open invite
+// shows its role and has Resend.
 
-const TEAM_CODES = new Set(["owner_only", "member_changed", "not_an_editor", "in_flight"]);
+const TEAM_CODES = new Set([
+  "already_invited",
+  "bad_email",
+  "bad_role",
+  "self",
+  "owner_only",
+  "cannot_remove_owner",
+  "cannot_change_owner",
+  "member_changed",
+  "not_an_editor",
+  "in_flight",
+]);
+const INVITE_ROLES = [
+  ["editor", ROLE_LABEL.editor],
+  ["viewer", ROLE_LABEL.viewer],
+] as const;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The emails typed in Add member: split on commas, spaces and new lines,
+ *  lower-cased, each once. */
+function splitEmails(raw: string): string[] {
+  return [...new Set(raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+}
 
 function Initial({ text }: { text: string }) {
   return (
@@ -40,7 +68,7 @@ function Initial({ text }: { text: string }) {
   );
 }
 
-function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
+function Person({ m, role, children }: { m: TeamMember; role?: ReactNode; children?: ReactNode }) {
   const label = m.name ?? m.email ?? "Unnamed";
   return (
     <FreeRow style={styles.person}>
@@ -61,7 +89,7 @@ function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
             </Text>
           ) : null}
           <View style={styles.chips}>
-            <StatusBox status={{ label: ROLE_LABEL[m.role], tone: "grey" }} />
+            {role ?? <StatusBox status={{ label: ROLE_LABEL[m.role], tone: "grey" }} />}
             {m.live ? null : <StatusBox status={{ label: "Verification ended", tone: "amber" }} />}
           </View>
         </View>
@@ -98,10 +126,15 @@ export function TeamCard({
   const read = useQuery({ queryKey: key, queryFn: ({ signal }) => getTeam(placeId, signal) });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [email, setEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<InviteRole>("editor");
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function run(k: string, fn: () => Promise<unknown>): Promise<boolean> {
     setBusy(k);
     setError(null);
+    setNotice(null);
     const r = await attempt(fn());
     setBusy(null);
     if (!r.ok) {
@@ -119,6 +152,44 @@ export function TeamCard({
   const team: Team | undefined = read.data;
   const owner = team?.members.find((m) => m.role === "owner") ?? null;
   const others = team?.members.filter((m) => m.role !== "owner") ?? [];
+  const manage = team?.manage === true;
+  const errorOf = (r: { code?: string | null; error: string }) => (r.code && TEAM_CODES.has(r.code) ? t(`general.teamError_${r.code}`) : null) || r.error;
+  /** One invite per email, one after another; the ones that failed stay in
+   *  the field with their reasons. */
+  const invite = async () => {
+    const list = splitEmails(email);
+    if (list.length === 0 || busy !== null) return;
+    const bad = list.filter((e) => !EMAIL.test(e));
+    if (bad.length > 0) {
+      setError(t("general.teamError_bad_emails", { emails: bad.join(", ") }));
+      return;
+    }
+    setBusy("invite");
+    setError(null);
+    setNotice(null);
+    const failed: string[] = [];
+    const reasons: string[] = [];
+    let quiet = 0;
+    for (const e of list) {
+      const r = await attempt(inviteMember(placeId, e, inviteRole));
+      if (!r.ok) {
+        failed.push(e);
+        reasons.push(`${e}: ${errorOf(r)}`);
+      } else if (r.data !== "sent") quiet += 1;
+    }
+    setBusy(null);
+    setEmail(failed.join(", "));
+    if (reasons.length > 0) setError(reasons.join(" · "));
+    const sent = list.length - failed.length;
+    if (sent > 0) {
+      setNotice(quiet > 0 ? t("general.teamInvitesNoEmail", { n: sent }) : t("general.teamInvitesSent", { n: sent }));
+      if (failed.length === 0) setInviting(false);
+      await read.refetch();
+    }
+  };
+  const count = others.length + (team?.invites.length ?? 0);
+  const n = splitEmails(email).length;
+
   return (
     <PlainCard
       title="Team"
@@ -160,9 +231,29 @@ export function TeamCard({
             </FreeRow>
           )}
           {others.map((m) => (
-            <Person key={m.id} m={m}>
-              {ownerAction && team.role === "superadmin" ? (
-                <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
+            <Person
+              key={m.id}
+              m={m}
+              role={
+                manage ? (
+                  <SelectPill
+                    label={`${m.name ?? m.email ?? "Member"}'s role`}
+                    value={m.role === "viewer" ? "viewer" : "editor"}
+                    options={INVITE_ROLES}
+                    onPick={(r) => {
+                      if (busy === null && r !== m.role) void run(`role:${m.id}`, () => setMemberRole(placeId, m.id, r));
+                    }}
+                  />
+                ) : undefined
+              }
+            >
+              {manage ? (
+                <>
+                  {ownerAction && team.role === "superadmin" ? (
+                    <TwoTapButton label="Make owner" busy={busy === `own:${m.id}`} disabled={busy !== null || !m.live} onConfirm={() => void run(`own:${m.id}`, () => transferOwner(placeId, m.id))} />
+                  ) : null}
+                  <TwoTapButton label="Remove" danger busy={busy === `rm:${m.id}`} disabled={busy !== null} onConfirm={() => void run(`rm:${m.id}`, () => removeMember(placeId, { managerId: m.id }))} />
+                </>
               ) : null}
             </Person>
           ))}
@@ -181,16 +272,96 @@ export function TeamCard({
                   </View>
                 </View>
               </View>
+              {manage ? (
+                <View style={styles.personActions}>
+                  <Pill
+                    label={busy === `resend:${i.id}` ? "Sending…" : "Resend"}
+                    onPress={() => {
+                      if (busy !== null) return;
+                      void run(`resend:${i.id}`, () => inviteMember(placeId, i.email, i.role, true)).then((done) => {
+                        if (done) setNotice(t("general.teamResent", { email: i.email }));
+                      });
+                    }}
+                  />
+                  <TwoTapButton label="Cancel" danger busy={busy === `inv:${i.id}`} disabled={busy !== null} onConfirm={() => void run(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))} />
+                </View>
+              ) : null}
             </FreeRow>
           ))}
+          <SettingsRow label="Members" action={manage && !inviting ? <Pill label="Add member" onPress={() => busy === null && setInviting(true)} /> : null}>
+            {inviting ? (
+              <View style={styles.edit}>
+                <Field
+                  label="Their Google emails"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoFocus
+                  inputMode="email"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={t("general.teamEmailsPlaceholder")}
+                  returnKeyType="send"
+                  onSubmitEditing={() => void invite()}
+                />
+                <View style={styles.roles}>
+                  {INVITE_ROLES.map(([r, label]) => (
+                    <Pressable
+                      key={r}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: inviteRole === r }}
+                      onPress={() => setInviteRole(r)}
+                      style={[styles.role, inviteRole === r && styles.roleOn]}
+                    >
+                      <Text role="label">{label}</Text>
+                      <Text role="small" tone="muted">
+                        {t(`general.teamRole_${r}`)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text role="small" tone="muted">
+                  {t("general.teamLinkDays")}
+                </Text>
+                <View style={styles.buttons}>
+                  <Pill primary label={busy === "invite" ? "Sending…" : n > 1 ? `Send ${n} invites` : "Send invite"} onPress={() => void invite()} />
+                  <Pill
+                    label="Cancel"
+                    onPress={() => {
+                      if (busy !== null) return;
+                      setInviting(false);
+                      setEmail("");
+                    }}
+                  />
+                </View>
+              </View>
+            ) : (
+              <Text role="small" tone="muted">
+                {count === 0 ? t("general.teamNoEditors") : t("general.teamEditorsCount", { n: count })}
+              </Text>
+            )}
+          </SettingsRow>
         </>
       )}
+      {notice ? (
+        <FreeRow>
+          <View style={styles.notice}>
+            <Text role="small">{notice}</Text>
+          </View>
+        </FreeRow>
+      ) : null}
       <ErrorLine row text={error} />
     </PlainCard>
   );
 }
 
 const styles = StyleSheet.create({
+  edit: { gap: space.sm, marginTop: space.xs },
+  buttons: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  roles: { gap: space.sm },
+  role: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: space.md, gap: 2 },
+  roleOn: { borderColor: colors.ink, borderWidth: 1.5 },
+  notice: { backgroundColor: colors.greenTint, borderRadius: radius.xl, padding: space.md },
   start: { flexDirection: "row", marginTop: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
   person: { gap: space.md },

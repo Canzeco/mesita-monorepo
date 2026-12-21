@@ -15,12 +15,7 @@ export type ShellPlace = {
   /** MESITA-5865: whether the place is onboarded as business-identity-get
    *  answered it (placeOnboarded), so the menu is right from the first frame. */
   onboarded?: boolean;
-  /** MESITA-7443: the organization that holds it; null in none. */
-  organizationId?: string | null;
 };
-
-/** MESITA-7443; drawn by its logo, else its initials (MESITA-7537). */
-export type ShellOrganization = { id: string; name: string; logo?: string | null; offered?: boolean };
 
 /** Who is signed in: Google's name and the email, for the Account row's initials (MESITA-7466). */
 export type ShellPerson = { name: string | null; email: string | null };

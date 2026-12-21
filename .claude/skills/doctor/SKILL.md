@@ -68,7 +68,7 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 4.3 **Places.** Coordinates inside Mexico, parseable hours, a `google_place_id`, and no `google_place_id` or name-and-location pair on two places.
 4.4 **Media.** References that 404 in the live buckets (`storage.buckets`); objects nothing references; a file in the wrong bucket.
 4.5 **Enrichment.** Places stuck in `content_state = generating`; runs with no terminal state.
-4.6 **Organizations.** The query in `docs/managers/organization-doors.md`: three counts, each 0.
+4.6 **Handovers.** `docs/managers/place-doors.md` weekly check: both counts 0.
 
 ## Scope 5 — Config and boundaries · P1
 

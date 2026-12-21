@@ -49,6 +49,8 @@
     "admin": "Admin",
     "yours": "Yours",
     "addFirstPlace": "Add your first place",
-    "pagesAfterAdd": "Its pages show here once you add it."
-  }
+    "pagesAfterAdd": "Its pages show here once you add it.",
+    "team": "Team"
+  },
+  "team": "Who runs this place: its owner, editors and viewers."
 }
