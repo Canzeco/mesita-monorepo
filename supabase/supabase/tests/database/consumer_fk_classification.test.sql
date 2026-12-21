@@ -23,7 +23,6 @@ select is(
   array[
     'admin_operator_events.actor_user_id',
     'app_config.updated_by',
-    'bid_interest.consumer_id',
     'business_profiles.user_id',
     'business_search_attempts.account_id',
     'commerce_refunds.consumer_id',
