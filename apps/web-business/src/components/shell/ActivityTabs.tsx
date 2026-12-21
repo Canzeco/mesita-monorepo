@@ -29,12 +29,12 @@ export function ActivityTabs({ placeId, tab, locked }: { placeId: string; tab: P
   const flags = usePlaceTabFlags();
   const pills: readonly PlaceTab[] = flags.bids ? ["past-bids", ...PILLS] : PILLS;
   return (
-    <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
+    <div className="mb-ds-lg flex items-center justify-between gap-ds-md sm:mb-ds-2xl md:gap-ds-2xl">
       <nav aria-label={t("monitor.label.activity")} className={PILL_ROW_CLASS}>
         {pills.map((k) => (
           <Link key={k} href={placeTabHref(placeId, k)} aria-current={k === tab ? "page" : undefined} className={pillClass(k === tab)}>
             {PLACE_TAB_META[k].label}
-            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label={t("monitor.label.locked")} className="ml-1.5 inline-block align-[-2px]" /> : null}
+            {locked && PAYMENTS_LOCKED_TABS.includes(k) ? <LockSimpleIcon size={14} weight="bold" aria-label={t("monitor.label.locked")} className="inline-block align-[-2px]" /> : null}
           </Link>
         ))}
       </nav>

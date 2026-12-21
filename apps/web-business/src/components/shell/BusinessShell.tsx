@@ -247,10 +247,10 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 grid w-70 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] border-r border-border px-3 pt-[calc(1.5rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-ds-ink text-ds-on-dark fixed inset-y-0 left-0 z-50 grid w-70 max-w-[calc(100vw_-_2.5rem)] grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] border-r border-border px-3 pt-[calc(1.5rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
           "lg:visible lg:z-30 lg:translate-x-0 lg:pt-6 lg:pb-3 lg:shadow-none lg:transition-none",
-          open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
+          open ? "translate-x-0 shadow-ds-float" : "invisible -translate-x-full",
         )}
       >
         {/* The name on top (Pato, MESITA-3153, reversing MESITA-3151: "just
@@ -261,10 +261,10 @@ export function BusinessShell({
           {/* The written word: the brand's wordmark family and tracking
               (--font-wordmark, --type-tracking-wordmark), loaded once by the
               root layout. */}
-          <span className="font-wordmark text-foreground text-2xl leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
+          <span className="font-wordmark text-ds-on-dark text-ds-title-2 leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
         </Link>
         {/* Outside the rows' scroller: they stay put on a short window. */}
-        <div className="mb-4 flex flex-col gap-2">
+        <div className="mb-ds-lg flex flex-col gap-ds-sm">
           {/* One button: the place in use, and your role there when it is not yours. */}
           <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} news={offer} />
         </div>
@@ -277,10 +277,10 @@ export function BusinessShell({
             {hasRows ? (
               rows.map((r) => <RailRow key={r.key} row={r} />)
             ) : places.length ? null : (
-              <p className="text-muted-foreground px-3 py-2 text-sm">{t("tabs.label.pagesAfterAdd")}</p>
+              <p className="text-ds-on-dark-muted px-ds-md py-ds-sm text-ds-subhead">{t("tabs.label.pagesAfterAdd")}</p>
             )}
           </div>
-          <div className="mt-3 self-end">
+          <div className="mt-ds-md self-end">
             <AccountSelector
               href={ACCOUNT}
               active={pathname === ACCOUNT}
@@ -297,7 +297,7 @@ export function BusinessShell({
         aria-hidden
         onClick={close}
         className={cn(
-          "fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 motion-reduce:transition-none lg:hidden",
+          "fixed inset-0 z-40 bg-ds-dim transition-opacity duration-200 motion-reduce:transition-none lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -316,7 +316,7 @@ export function BusinessShell({
         </div>
         <div className="lg:pl-70">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
-          <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
+          <main className="mx-auto w-full px-4 pt-6 pb-ds-3xl sm:px-8 lg:px-12">
             <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
           </main>
         </div>

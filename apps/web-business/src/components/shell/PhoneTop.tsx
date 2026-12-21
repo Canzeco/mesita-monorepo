@@ -23,8 +23,8 @@ export function PhoneTop({
   button: React.RefObject<HTMLButtonElement | null>;
 }) {
   return (
-    <header className="border-border bg-card sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] lg:hidden">
-      <div className="flex h-15 items-center gap-2 pr-4 pl-2 sm:pr-8 sm:pl-5.5">
+    <header className="border-ds-separator bg-ds-bar sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+      <div className="flex h-15 items-center gap-ds-sm pr-4 pl-2 sm:pr-8 sm:pl-5">
         <button
           ref={button}
           type="button"
@@ -32,22 +32,22 @@ export function PhoneTop({
           aria-expanded={open}
           aria-controls={MENU_ID}
           aria-label={dot ? word("tabs.label.openMenu", { dot }) : word("tabs.label.openMenu2")}
-          className="text-foreground hover:bg-muted relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:-outline-offset-2"
+          className="text-ds-ink hover:bg-ds-fill relative flex size-11 shrink-0 items-center justify-center rounded-ds-full transition-colors focus-visible:-outline-offset-2"
         >
           <ListIcon size={24} aria-hidden />
-          {dot ? <span className="bg-wine ring-card absolute top-2.5 right-2 size-2 rounded-full ring-2" aria-hidden /> : null}
+          {dot ? <span className="bg-ds-tint ring-ds-paper absolute top-2.5 right-2 size-2 rounded-ds-full ring-2" aria-hidden /> : null}
         </button>
-        <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
+        <span className="text-ds-headline min-w-0 flex-1 truncate font-semibold">{title}</span>
         <Link
           href={s.href}
           aria-label={s.hasPlace ? word("tabs.label.switchPlace", { name: s.name }) : word("common.label.places")}
-          className="shrink-0 rounded-md focus-visible:outline-offset-2"
+          className="shrink-0 rounded-ds-sm focus-visible:outline-offset-2"
         >
           {s.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.photo} alt="" className="size-9 rounded-[0.625rem] object-cover" />
+            <img src={s.photo} alt="" className="size-9 rounded-ds-sm object-cover" />
           ) : (
-            <span className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-[0.625rem]">
+            <span className="bg-ds-fill text-ds-muted flex size-9 items-center justify-center rounded-ds-sm">
               <StorefrontIcon size={18} aria-hidden />
             </span>
           )}
