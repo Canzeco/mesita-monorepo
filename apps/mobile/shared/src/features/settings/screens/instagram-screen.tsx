@@ -17,7 +17,7 @@ import { saveUsePhoto } from "@/features/identity";
 import { EdgeError } from "@/lib/edge";
 import { openExternal } from "@/lib/open-external";
 import { InstagramPhotoAsk } from "../components/instagram-photo-ask";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { disconnectInstagram, instagramChannel, instagramDmStatus, setInstagramHandle, startInstagramDm, type InstagramClaim } from "../hub";
 import { useT } from "@/lib/i18n/useT";
@@ -350,18 +350,18 @@ const styles = StyleSheet.create({
   circle: { width: 80, height: 80, borderRadius: radius.full, overflow: "hidden", backgroundColor: colors.instagramPurple, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
   stack: { gap: space.md },
   // Instagram's gradient; its purple shows until the wash is measured.
-  hue: { backgroundColor: colors.instagramPurple, borderRadius: radius["3xl"], padding: space.xl, gap: 40, overflow: "hidden" },
+  hue: { backgroundColor: colors.instagramPurple, borderRadius: radius["3xl"], padding: space.xl, gap: space.xxl, overflow: "hidden" },
   hueTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   // Clear of the orange corner, where white words would fade.
   hueWords: { gap: 4, maxWidth: "78%" },
-  tag: { minHeight: 30, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 9, paddingRight: 12, borderRadius: radius.full, backgroundColor: colors.paper },
+  tag: { minHeight: buttonHeight.small, flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: space.sm, paddingRight: space.md, borderRadius: radius.full, backgroundColor: colors.paper },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden" },
   row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rowWords: { flex: 1, minWidth: 0 },
   why: { gap: space.xs, paddingHorizontal: space.xs },
   note: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: space.xs },
   noteWords: { flex: 1, minWidth: 0 },
-  code: { minHeight: 48, flexDirection: "row", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  code: { minHeight: buttonHeight.main, flexDirection: "row", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   waiting: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   center: { textAlign: "center" },
   under: { paddingHorizontal: space.xs },

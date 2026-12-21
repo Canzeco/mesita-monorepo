@@ -2,7 +2,7 @@
 
 The fee breakdown is what the money model looks like payment by payment: for every payment a Mesita guest made at a place, what the guest paid, what Stripe took, what Mesita took and what the place kept, summed by Day, Week and Month in the place's own clock (from midnight, from Monday, from the 1st). The server computes it on every Commerce read; today no screen draws it.
 
-Business › Commerce carries no Analytics (Pato: "avoid redundancies, no Analytics on the Payments page"), on the web or the phone. Its numbers belong under the Activity menu row, and a page there that reads `ledger` is a new issue; Commerce ends with a banner that links to Activity and Payouts. Its words stay in the `ledger` and `offers` catalogs. The rest of the Commerce page is [Business app › Commerce](../business-app/payments.md).
+Business › Commerce carries no Analytics (Pato: "avoid redundancies, no Analytics on the Payments page"), on the web or the phone. Its numbers belong under the Activity menu row, and a page there that reads `ledger` is a new issue; Commerce ends with a banner that links to Activity and Payouts. Its words stay in the `ledger` and `offers` catalogs. While `money_config.collect_fee` is off, the `ledger` catalog says bills and vouchers carry no Mesita fee *today* ("Today…" / "Hoy…"), never for good and never with the 5%; the PR that turns the switch on rewrites those keys ([Mesita's fee › When the switch turns on](../pricing/mesitas-fee.md#when-the-switch-turns-on)). The rest of the Commerce page is [Business app › Commerce](../business-app/payments.md).
 
 ## What the read holds
 
