@@ -6,13 +6,13 @@ The words to know: a **bid** is one offer (`wallet_bids`), sent to its **places*
 
 Bids sit behind the `bids` feature flag, which only a migration turns on or off ([Feature flags](../operations/feature-flags.md)). With it off every bid door answers 404 `not_available` except `consumer-bid-cancel`, so a guest can always take a live bid back.
 
-**Bids are back in the MVP, behind the flag** (Pato, 2026-12-21: "return bids system"). While the flag is off, Business shows no Bids (no menu row; a place opens on Activity), no team push goes out, and no guest sees Bid Credits: the phone's Pay tab draws its blue Bid Credits tile only while `consumer-bids-list` answers, and a tap opens Send a bid (`/pay/bid`). The Coming soon promo (a tile marked **Soon**, the How it works page `/pay/bid-soon` and its **Tell me when it's ready** button) is gone from the phone (MESITA-7599); the guests who pressed that button are still in `bid_interest`. mesita.ai/business-portal names no Bids (it is the Business App listing, with no pricing); the guest landing (mesita.ai, `/investors` and its thesis) describes Bid Credits as live, its numbers from the `bid_config` twin (MESITA-7600, merged with the switch, MESITA-7601). Why they waited, the count and the steps to open them are [Why bids are off, and how to open them](launching-bids.md).
+**Bids are live** (Pato, 2026-12-21: "return bids system", "yes, both for the mvp"; the flag went on in MESITA-7601). Business shows Bids on the web and in the Mesita Business phone app, the team gets its pushes, and the phone's Pay tab draws the blue Bid Credits tile (shown while `consumer-bids-list` answers); a tap opens Send a bid (`/pay/bid`). The Coming soon promo is gone from the phone (MESITA-7599); the guests who pressed its **Tell me when it's ready** button are in `bid_interest`, to be told once. The guest landing (mesita.ai, `/investors` and its thesis) describes Bid Credits as live, its numbers from the `bid_config` twin (MESITA-7600). What is on, what is left after the switch and how to close them: [Bids are live, and how to close them](launching-bids.md).
 
 The whole lifecycle on one page, from Send to its end, is [The bid lifecycle](lifecycle.md).
 
 ## Topics
 
-- [Why bids are off, and how to open them](launching-bids.md)
+- [Bids are live, and how to close them](launching-bids.md)
 - [The bid lifecycle](lifecycle.md)
 - [How a bid works](overview.md)
 - [Accepting a bid and the charge](accepting.md)

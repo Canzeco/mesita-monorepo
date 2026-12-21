@@ -1,22 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { ReadField } from "@/components/read-field";
 import { SectionCard } from "@/components/section-card";
 import { Text } from "@/components/text";
-import { useSession } from "@/features/auth";
 import { moneyPlaceStates, ownedChip, ownedState, PLACE_STATE_ROWS, type PlaceStateKey, type StripeState } from "@/generated/shared/lib/place-states";
-import type { MoneySettings } from "@/generated/shared/money-state";
+import { moneyState, type MoneySettings } from "@/generated/shared/money-state";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import { getTeam } from "../general/api";
-import { getPayments } from "../payments/api";
-import { listVerifications, type AdminPlace } from "./api";
+import type { AdminPlace } from "./api";
+import { usePlaceStateReads, type Read } from "./state-reads";
 
-// ADMIN, PART II (MESITA-6393): the read-only state cards of web-business
-// components/place-manage/sections, in the web's order: ScoresCard,
-// StateCard (Profile States), PlaceStatesCard, LinksFoundCard and
-// FoursquareCard. Place States' rules are the generated place-states.ts,
+// ADMIN's read-only cards (MESITA-6393), ports of web-business
+// components/place-manage/sections: ScoresCard, the one States list
+// (StateRows.tsx and PlaceStateRows.tsx, MESITA-7539) and FoursquareCard.
+// Place States' rules are the generated place-states.ts and money-state.ts,
 // never retyped; the rest is a cited port of each card. A fact the payload
 // does not carry reads "?", never a false no.
 
@@ -111,29 +108,26 @@ function OutLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** StateCard.tsx: Building · Pulsing · Rebuilding · Built · Premier ·
- *  Disabled, web-admin's list (MESITA-6926). */
-export function ProfileStatesCard({ place }: { place: AdminPlace }) {
+/** The profile's rows of the one States list (web StateRows.tsx
+ *  ProfileStateRows): Building · Pulsing · Rebuilding · Built · Premier ·
+ *  Disabled. */
+function ProfileStateRows({ place }: { place: AdminPlace }) {
   const placeState = typeof place.state === "string" && place.state !== "" ? place.state : null;
   const listed: Tri = placeState ? placeState === "active" : typeof place.listed === "boolean" ? place.listed : "unknown";
   const disabled: Tri = listed === "unknown" ? "unknown" : !listed;
 
   const building: Tri = placeState ? placeState === "building" : "unknown";
   const buildingDetail =
-    building === "unknown"
-      ? "Couldn't read the place's state."
-      : building
-        ? "The first build is running; guests can't see the place yet."
-        : "Built and live — the first build ended.";
+    building === "unknown" ? "Couldn't read the place's state." : building ? "The first build is running; guests can't see the place yet." : "The first build ended.";
   const rebuilding = place.content_state === "generating";
   const rebuildingDetail = rebuilding ? "A Rebuild is running. Nothing is saved until it finishes." : "No run is in progress.";
   const disabledDetail =
     disabled === "unknown"
       ? "Couldn't read the place's state."
       : placeState === "active"
-        ? "Enabled — on every consumer surface, and in the discovery pool."
+        ? "Guests can see the place."
         : placeState
-          ? `${placeState} — no guest surface resolves this place; the RLS policy stops the read.`
+          ? `Guests cannot see the place (${placeState}).`
           : "No state on the row.";
 
   const biz = place.business_state ?? null;
@@ -166,23 +160,21 @@ export function ProfileStatesCard({ place }: { place: AdminPlace }) {
         : "Not Premier. Guests make a place Premier from its ⋯ menu.";
 
   return (
-    <SectionCard icon="check-circle-2" title="Profile States">
-      <View>
-        <StateRow name="Building" on={building === true} chip={boolChip(building)} detail={buildingDetail} />
-        <StateRow name="Pulsing" on={operating === true} chip={boolChip(operating)} detail={operatingDetail + pulsingOff} />
-        <StateRow name="Rebuilding" on={rebuilding} chip={boolChip(rebuilding)} detail={rebuildingDetail} />
-        <StateRow name="Built" on={enriched} chip={boolChip(enriched)} detail={enrichedDetail} />
-        <StateRow name="Premier" on={premier === true} chip={premierChip(tier)} detail={premierDetail} />
-        <StateRow name="Disabled" on={disabled === true} chip={boolChip(disabled)} detail={disabledDetail} />
-      </View>
-    </SectionCard>
+    <>
+      <StateRow name="Building" on={building === true} chip={boolChip(building)} detail={buildingDetail} />
+      <StateRow name="Pulsing" on={operating === true} chip={boolChip(operating)} detail={operatingDetail + pulsingOff} />
+      <StateRow name="Rebuilding" on={rebuilding} chip={boolChip(rebuilding)} detail={rebuildingDetail} />
+      <StateRow name="Built" on={enriched} chip={boolChip(enriched)} detail={enrichedDetail} />
+      <StateRow name="Premier" on={premier === true} chip={premierChip(tier)} detail={premierDetail} />
+      <StateRow name="Disabled" on={disabled === true} chip={boolChip(disabled)} detail={disabledDetail} />
+    </>
   );
 }
 
 const rowName = (key: PlaceStateKey): string => PLACE_STATE_ROWS.find((r) => r.key === key)?.label ?? key;
 
-/** PlaceStatesCard.tsx STRIPE_DETAIL. */
-const STRIPE_DETAIL: Record<StripeState, string> = {
+/** PlaceStateRows.tsx STRIPE_DETAIL. */
+export const STRIPE_DETAIL: Record<StripeState, string> = {
   None: "No Stripe account yet. Pay Bill and Vouchers need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
@@ -193,104 +185,116 @@ const STRIPE_DETAIL: Record<StripeState, string> = {
   "New owner": "The place changed owner; the new owner keeps this account or connects theirs.",
 };
 
-/** PlaceStatesCard.tsx: what the business decides, read-only. The owner,
- *  the claims waiting and the Payments read, each "…" while reading and "?"
- *  when it failed. */
-export function PlaceStatesCard({ place, lng }: { place: AdminPlace; lng: string }) {
-  const { guestId } = useSession();
-  // The same keys as Team, Verification and Payments, so one read serves both.
-  const team = useQuery({ queryKey: ["business", "team", guestId, place.id], queryFn: ({ signal }) => getTeam(place.id, signal) });
-  const claims = useQuery({ queryKey: ["business", "verifications", guestId, place.id], queryFn: ({ signal }) => listVerifications(place.id, signal) });
-  const payments = useQuery({ queryKey: ["business", "payments", guestId, place.id, lng], queryFn: ({ signal }) => getPayments(place.id, lng, signal) });
+/** PlaceStateRows.tsx VOUCHERS_PAUSED: why a voucher switched on is still not on sale. */
+export const VOUCHERS_PAUSED: Record<string, string> = {
+  stripe: "Switched on, but the Stripe Account does not take cards yet.",
+  paused: "Mesita paused voucher sales for every place.",
+  no_line: "Switched on, but the place has no balance limit yet.",
+  limit: "Switched on, but the balance limit is full.",
+  new_owner: "Switched on, but the new owner has not accepted the Commerce terms.",
+  guarantor: "Switched on, but Mesita is waiting for the guarantor.",
+};
 
-  const read = (q: { isPending: boolean; isError: boolean }, chip: string) => (q.isPending ? "…" : q.isError ? "?" : chip);
+/** The business's rows of the one States list (web PlaceStateRows.tsx,
+ *  MESITA-7539): Owned · Stripe Account · Commerce account · Reservations ·
+ *  Pay Bill · Pay Bill by card · Small voucher · Big voucher · Bids. Each
+ *  money row is On only when a guest can use it now, and its line says what
+ *  stops it. `bidsLive`: Mesita's `bids` flag. */
+function PlaceStateRows({ place, lng, bidsLive }: { place: AdminPlace; lng: string; bidsLive: boolean }) {
+  const { owner, claims, payments } = usePlaceStateReads(place.id, lng);
+  const chipOf = <T,>(v: Read<T>, chip: string) => (v === undefined ? "…" : v === null ? "?" : chip);
 
-  const owner = team.data?.members.find((m) => m.role === "owner" && m.live) ?? null;
-  const ownedChipState = ownedChip(ownedState(owner !== null, (claims.data?.length ?? 0) > 0));
   // An owner seat wins over a pending claim, so the claims read matters only without one.
-  const ownedChipText = owner ? ownedChipState.chip : team.isError || claims.isError ? "?" : team.isPending || claims.isPending ? "…" : ownedChipState.chip;
+  const ownedRead: Read<true> = owner ? true : owner === null || claims === null ? null : owner === undefined || claims === undefined ? undefined : true;
+  const owned = ownedChip(ownedState(Boolean(owner), (claims ?? 0) > 0));
   const ownedDetail =
-    ownedChipText === "…"
+    ownedRead === undefined
       ? "Reading who runs this place…"
-      : ownedChipText === "?"
+      : ownedRead === null
         ? "Couldn't read who runs this place."
         : owner
           ? `Claimed and verified: ${owner.name ?? owner.email ?? "an owner"} owns it.`
-          : ownedChipState.chip === "Claim pending"
+          : owned.chip === "Claim pending"
             ? "Someone asked to claim this place; Mesita hasn't decided yet."
             : "Nobody has claimed and verified this place.";
 
-  const p = payments.data ?? null;
+  const p = payments ?? null;
+  const account = p?.account ?? null;
+  const settings = p ? (p.settings as MoneySettings) : null;
   const m = moneyPlaceStates({
-    account: p?.account ?? null,
-    settings: p ? (p.settings as MoneySettings) : null,
+    account,
+    settings,
     contract: p?.contract ?? null,
     reservations: typeof place.reservations_enabled === "boolean" ? place.reservations_enabled : null,
   });
-  const money = (chip: string) => read(payments, chip);
+  const money = (chip: string) => chipOf(payments, chip);
+  const onOff = (on: boolean) => money(on ? "On" : "Off");
+  // What a guest can do here now, by the same rule every guest screen reads.
+  const state = settings ? moneyState(settings, account ? { charges_enabled: account.charges_enabled } : null, null) : null;
+  const charges = account?.charges_enabled === true;
+
+  const payOff = settings?.admin_pay_off === true ? "Mesita paused Pay Bill here." : settings?.cash_payments === false ? "The owner switched Pay Bill off." : null;
+  const payOn = settings != null && !payOff;
+  const card = payOn && state?.pay === "card";
+  const cardWhy = !payOn ? "Pay Bill is off, so no bill is opened." : !charges ? "The Stripe Account does not take cards yet." : "The owner switched card payments off.";
+
+  const voucher = (key: "voucher_200" | "voucher_5000") => {
+    const switched = settings?.[key] === true;
+    const selling = switched && state?.sell.includes(key) === true && p?.onSale !== false;
+    const why = !switched
+      ? "The owner has it switched off."
+      : settings?.admin_vouchers_off
+        ? "Mesita paused voucher sales here."
+        : settings?.prepayments === false || settings?.stripe_payments === false
+          ? "The owner switched selling off."
+          : !charges
+            ? "Switched on, but the Stripe Account does not take cards yet."
+            : (VOUCHERS_PAUSED[p?.paused ?? ""] ?? "Switched on, but not on sale.");
+    return { on: selling, detail: selling ? "Guests can buy it here now." : why };
+  };
+  const small = voucher("voucher_200");
+  const big = voucher("voucher_5000");
+
+  // Bids: the owner's switch, under Mesita's launch switch.
+  const takesBids = p?.settings.bids !== false;
+  const bidsOn = settings != null && bidsLive && takesBids;
+  const read = (detail: string) => (payments === null ? "Couldn't read the place's payments." : detail);
 
   return (
-    <SectionCard icon="store" title="Place States">
-      <View>
-        <StateRow name={rowName("owned")} on={owner !== null} chip={ownedChipText} detail={ownedDetail} />
-        <StateRow
-          name={rowName("stripe")}
-          on={m.stripe.on}
-          chip={money(m.stripe.chip)}
-          detail={payments.isError ? "Couldn't read the Stripe Account." : (STRIPE_DETAIL[m.stripe.chip as StripeState] ?? "")}
-        />
-        <StateRow name={rowName("reservations")} on={m.reservations.on} chip={m.reservations.chip} detail="Takes bookings through Mesita. Staff switch it in Settings." />
-        <StateRow
-          name={rowName("loyaltyCardsContract")}
-          on={m.loyaltyCardsContract.on}
-          chip={money(m.loyaltyCardsContract.chip)}
-          detail="The owner's agreement with Mesita to sell credits (vouchers). Separate from Stripe."
-        />
-        <StateRow
-          name={rowName("cashPayments")}
-          on={m.cashPayments.on}
-          chip={money(m.cashPayments.chip)}
-          detail="Guests pay their bill here with Mesita. Needs the owner's switch on and Mesita not pausing it."
-        />
-        <StateRow
-          name={rowName("mesitaPrepayments")}
-          on={m.mesitaPrepayments.on}
-          chip={money(m.mesitaPrepayments.chip)}
-          detail="Guests can buy vouchers here now. Needs a voucher switched on and the Stripe Account taking cards."
-        />
-      </View>
-    </SectionCard>
+    <>
+      <StateRow name={rowName("owned")} on={owned.on} chip={chipOf(ownedRead, owned.chip)} detail={ownedDetail} />
+      <StateRow name={rowName("stripe")} on={m.stripe.on} chip={money(m.stripe.chip)} detail={read(STRIPE_DETAIL[m.stripe.chip as StripeState] ?? "")} />
+      <StateRow name="Commerce account" on={m.loyaltyCardsContract.on} chip={money(m.loyaltyCardsContract.chip)} detail={read("The owner's agreement with Mesita to sell credit. Separate from Stripe.")} />
+      <StateRow name={rowName("reservations")} on={m.reservations.on} chip={m.reservations.chip} detail="Guests ask for a table on Mesita. The switch is on Profile › Reservations." />
+      <StateRow
+        name={rowName("cashPayments")}
+        on={payOn}
+        chip={onOff(payOn)}
+        detail={read(payOff ?? "Guests pay the bill here with their credit. What credit does not cover is paid at the table, in cash or on the place's own terminal.")}
+      />
+      <StateRow name="Pay Bill by card" on={card} chip={onOff(card)} detail={read(card ? "A guest's saved card can pay what credit does not cover, through Mesita." : cardWhy)} />
+      <StateRow name="Small voucher" on={small.on} chip={onOff(small.on)} detail={read(small.detail)} />
+      <StateRow name="Big voucher" on={big.on} chip={onOff(big.on)} detail={read(big.detail)} />
+      <StateRow
+        name="Bids"
+        on={bidsOn}
+        chip={onOff(bidsOn)}
+        detail={read(!bidsLive ? "Mesita has bids off for every place." : takesBids ? "Guests can bid for a table here." : "The owner switched Take bids off.")}
+      />
+    </>
   );
 }
 
-/** LinksFoundCard.tsx: one row per source; absent from the payload is unknown. */
-export function LinksFoundCard({ place }: { place: AdminPlace }) {
-  const p = row(place);
-  const link = (key: string): boolean | undefined => (p[key] === undefined ? undefined : has(p[key]));
-  const flag = (v: boolean | null | undefined) => (typeof v === "boolean" ? v : undefined);
-  const fsq = p.foursquare_place_id === undefined && p.foursquare_url === undefined ? undefined : has(p.foursquare_place_id) || has(p.foursquare_url);
-  const rows: { name: string; found: boolean | undefined; what: string }[] = [
-    { name: "Google", found: flag(place.google_found), what: "The Google listing" },
-    { name: "Instagram", found: flag(place.instagram_found), what: "The Instagram account" },
-    { name: "Facebook", found: flag(place.facebook_found), what: "The Facebook page" },
-    { name: "Foursquare", found: fsq, what: "The Foursquare place" },
-    { name: "Uber Eats", found: link("uber_eats_url"), what: "The Uber Eats store" },
-    { name: "OpenTable", found: link("opentable_url"), what: "The OpenTable page" },
-    { name: "Website", found: link("website_url"), what: "The website" },
-    { name: "WhatsApp", found: link("whatsapp_url"), what: "The WhatsApp link" },
-  ];
+/** Admin › States › List (MESITA-7539, Pato 2026-12-20: "i don't want two
+ *  different lists. only one list"): the profile's states, then the
+ *  business's, in one card. Links Found is gone (the links are on Profile ›
+ *  Links). */
+export function StatesCard({ place, lng, bidsLive }: { place: AdminPlace; lng: string; bidsLive: boolean }) {
   return (
-    <SectionCard icon="link-2" title="Links Found">
+    <SectionCard icon="check-circle-2" title="States">
       <View>
-        {rows.map(({ name, found, what }) => (
-          <StateRow
-            key={name}
-            name={`${name} Found`}
-            on={found === true}
-            chip={boolChip(found === undefined ? "unknown" : found)}
-            detail={found === undefined ? "This payload does not carry that link." : found ? `${what} resolved.` : `${what} is not linked.`}
-          />
-        ))}
+        <ProfileStateRows place={place} />
+        <PlaceStateRows place={place} lng={lng} bidsLive={bidsLive} />
       </View>
     </SectionCard>
   );

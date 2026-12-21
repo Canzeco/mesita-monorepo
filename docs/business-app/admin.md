@@ -1,6 +1,6 @@
 # Admin
 
-Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu, shown to Mesita staff only. Staff also reach it from the admin console's Places and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`, cards in `admin/state-cards.tsx` and `admin/google-id-card.tsx`) with the same words.
+Admin (`/places/<id>/admin`) is a place's staff page inside Mesita Business: the last row of the menu, shown to Mesita staff only. Staff also reach it from the admin console's Places and Multiple Places ([Admins](../admins/README.md)). It shows the place's internal state and runs the writes only Mesita may make. It shows no amounts. The phone's Business side has the same page, the same sub-pages and the same words (`apps/mobile/business/src/features/business/screens/admin-screen.tsx`; the select in `admin/admin-tabs.tsx`, the cards in `admin/state-cards.tsx`, `admin/lifecycle-card.tsx` and `admin/google-id-card.tsx`; MESITA-7588).
 
 ## Who sees it
 
@@ -20,7 +20,7 @@ Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills 
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
 | **Data** | `/admin/data` | Vectors, Metadata |
 
-Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). The phone keeps them on one page. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone the pills are one ink select under the header, as Activity's, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 

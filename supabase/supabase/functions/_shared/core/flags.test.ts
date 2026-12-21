@@ -21,6 +21,7 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     guest_language: false,
     instagram_verification: false,
     realtime: false,
+    store_purchases: false,
     ...on,
   };
 }
