@@ -18,7 +18,7 @@ import { isOver, reservationStatus, useNow, useReservationHalf } from "@/feature
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
 import i18n from "@/lib/i18n/config";
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: radius.full,
     backgroundColor: colors.ink,
     borderWidth: 3,
     borderColor: colors.paper,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   /** The name and Instagram: one size, full width. */
-  heroRow: { alignSelf: "stretch", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
+  heroRow: { alignSelf: "stretch", minHeight: buttonHeight.main, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
   /** The wash's purple shows until it is measured. */
   connect: { backgroundColor: colors.instagramPurple, overflow: "hidden" },
   shrink: { flexShrink: 1 },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 92, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   cardText: { flex: 1, gap: 2 },
   earn: { letterSpacing: -0.6 },
-  go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
+  go: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.wine, alignItems: "center", justifyContent: "center" },
   tileLabel: { color: colors.ink },
   /** Under the word, out of the way of it: every cell's word stays level. */
   note: { position: "absolute", bottom: 7, left: 4, right: 4, textAlign: "center" },
