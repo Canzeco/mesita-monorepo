@@ -22,5 +22,17 @@
     "checking": "Checking the code…",
     "off": "{{percent}}% off",
     "failed": "The code could not be checked. Try again."
+  },
+  "box": {
+    "once": "once, no subscription",
+    "gets": {
+      "built": "On Mesita in about 2 minutes, built by AI from the web",
+      "facts": "A full page: photos, hours, reviews and prices",
+      "map": "Mesita users find it when they choose where to go",
+      "claim": "It isn't yours yet: you claim it next, then manage its profile, Premier and prepaid sales here"
+    },
+    "pay": "Add it to Mesita · {{price}}",
+    "payFree": "Add it to Mesita",
+    "stripe": "You pay on Stripe's own page; the receipt goes to your email."
   }
 }

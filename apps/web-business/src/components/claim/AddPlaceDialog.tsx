@@ -1,52 +1,63 @@
 "use client";
 
-// Add a place (MESITA-3138, Pato: "include hero image … and all that"): a
-// Google listing Mesita doesn't hold opens this dialog before anything is
-// added, the way the consumer app's Generate dialog does (MESITA-2941:
-// "i don't want false positives, people adding the wrong place"). One
-// Details read when it opens: Google's first photo as the hero with its
-// credit, then the name, category, stars and full address. Nothing is
-// stored. A failed or photo-less read keeps a plain tile; Add never waits.
-// While Add runs, the buttons give way to the create steps (MESITA-3140).
-// MESITA-5769: the dialog says that adding is not claiming (you prove it's
-// yours next), and while Add runs it says what is happening and what comes
-// after. Sentences come from the catalogs (add.*); buttons stay English.
-// MESITA-6478: with `tiers` (adding is paid), the
-// dialog shows the price (AddTierStep) and the button pays.
-// MESITA-6926: once added, the place builds for about two minutes; the
-// dialog says "Building the profile…" under a spinner until it is built.
+// Add a place (MESITA-3138): a Google listing Mesita doesn't hold opens this
+// dialog before anything is added (MESITA-2941: no wrong places). One Details
+// read when it opens (business-place-find's preview); nothing is stored, and
+// a failed or photo-less read keeps the plum band: Add never waits on it.
+//
+// THE GUEST'S BOX (MESITA-7636, Pato: "the modal too add place from business
+// console looks like shit", "use same as guest app"): this is a twin of the
+// guest web's Add a place box, design B (apps/web-landing/src/components/
+// guest/create/CreateDialog.tsx, MESITA-7463), in the same classes and
+// tokens; the two apps cannot share a component, so change both together.
+// The photo fills the top with the name over a dark fade, then the price
+// (always US$, MESITA-7534), four lines with pink checks, the black button
+// with the price, the Stripe line. No stars (MESITA-7463), and the pitch
+// names no network (MESITA-5265); the photo's author credit stays. Only the
+// wiring is Business's: the fourth line and what follows the payment, the
+// place in Your places and its claim (ClaimSearch).
+// While Add runs the button gives way to a status row: the create steps
+// (free add), "Opening the payment…" (paid) or "Building the profile…"
+// (MESITA-6926).
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MapPin, Plus, Star, X } from "lucide-react";
+import { Check, Loader2, MapPin, Sparkles, X } from "lucide-react";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/api/claim";
-import type { AddCode } from "./AddCodeField";
-import { AddTierStep } from "./AddTierStep";
+import { AddCodeField, type AddCode } from "./AddCodeField";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 
-type TierStepProps = { tiers: AddTiers; code: AddCode };
+/** "US$20": dollars, never a bare "$" (it reads as pesos). */
+export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
+
+/** The guest web's main action (modal/parts.tsx PRIMARY_INK): 52px, black, full width. */
+const PRIMARY_INK =
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md bg-ds-ink px-4 text-base font-bold text-ds-on-dark transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-60";
+
+const GETS = ["built", "facts", "map", "claim"] as const;
 
 export function AddPlaceDialog({
   place,
-  label,
+  tiers,
+  code,
   adding,
   building = false,
   error,
   onConfirm,
   onClose,
-  tierStep = null,
 }: {
   place: FoundPlace | null;
-  label: string;
+  /** What adding costs: undefined while it is read, null when adding is free. */
+  tiers: AddTiers | null | undefined;
+  code: AddCode;
   adding: boolean;
   /** The place was added and its first build runs (MESITA-6926). */
   building?: boolean;
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
-  /** MESITA-6478: the tier step, while the add is paid. */
-  tierStep?: TierStepProps | null;
 }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -71,11 +82,13 @@ export function AddPlaceDialog({
         // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
         if (!adding && e.target === e.currentTarget) onClose();
       }}
-      className="bg-card m-auto w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border-0 p-0 shadow-elev backdrop:bg-ds-dim"
+      // The guest web's LocalDialog panel: 520px, the xl corner, the float
+      // shadow, a dim blurred backdrop.
+      className="bg-ds-paper text-ds-ink shadow-ds-float rounded-ds-xl m-auto max-h-[calc(100dvh-2.5rem)] w-[min(520px,calc(100vw-2.5rem))] overflow-hidden border-0 p-0 backdrop:bg-[rgba(23,23,23,0.55)] backdrop:backdrop-blur-[6px] open:flex open:flex-col"
     >
       {place?.google_place_id ? (
         // A fresh body per listing: no preview carries over.
-        <Body key={place.google_place_id} place={place} label={label} adding={adding} building={building} error={error} onConfirm={onConfirm} onClose={onClose} tierStep={tierStep} />
+        <Body key={place.google_place_id} place={place} tiers={tiers} code={code} adding={adding} building={building} error={error} onConfirm={onConfirm} onClose={onClose} />
       ) : null}
     </dialog>
   );
@@ -83,31 +96,31 @@ export function AddPlaceDialog({
 
 function Body({
   place,
-  label,
+  tiers,
+  code,
   adding,
-  building = false,
+  building,
   error,
   onConfirm,
   onClose,
-  tierStep,
 }: {
   place: FoundPlace;
-  label: string;
+  tiers: AddTiers | null | undefined;
+  code: AddCode;
   adding: boolean;
-  /** The place was added and its first build runs (MESITA-6926). */
-  building?: boolean;
+  building: boolean;
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
-  tierStep: TierStepProps | null;
 }) {
   const t = useT();
+  const { language } = useLanguage();
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
-    // attempt(): a read that never answers ends as a failed read, not a pulse forever.
+    // attempt(): a read that never answers ends as a failed read, not a spinner forever.
     attempt(previewGooglePlace(place.google_place_id!)).then((r) => {
       if (live) setPreview(r.ok ? r.data : null);
     });
@@ -117,87 +130,119 @@ function Body({
   }, [place.google_place_id]);
 
   const name = preview?.name || place.name || t("places.unnamed");
-  const address = preview?.address || place.address;
-  const rating = preview?.rating ? preview.rating.toFixed(1) : null;
+  const where = [preview?.category, preview?.address || place.address].filter(Boolean).join(" · ");
+  const pricePending = tiers === undefined;
+  const listCents = tiers ? tiers.totalCents : null;
+  const noRefund = tiers?.noRefund ? (language.startsWith("es") ? tiers.noRefund.es : tiers.noRefund.en) : null;
 
   return (
-    <div className="flex flex-col">
-      <div className="bg-muted relative aspect-[16/10] w-full">
+    <div className="flex min-h-0 flex-col overflow-y-auto text-left" data-add-preview>
+      <div className="bg-ds-ink relative h-[190px] shrink-0 overflow-hidden md:h-[220px]">
         {preview?.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview.photoUrl} alt="" className="size-full object-cover" />
+          <img src={preview.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
-          <div className="flex size-full items-center justify-center">
-            <MapPin className={"text-muted-foreground size-8" + (preview === undefined ? " animate-pulse" : "")} aria-hidden />
-          </div>
+          <span className="text-ds-on-dark/50 absolute inset-0 flex items-center justify-center pb-10">
+            {preview === undefined ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <MapPin className="h-7 w-7" aria-hidden />}
+          </span>
         )}
+        <div className="from-ds-ink/0 to-ds-ink/85 absolute inset-0 bg-gradient-to-b from-30%" aria-hidden />
         {preview?.photoUrl && preview.photoAuthor ? (
-          <span className="absolute bottom-2 left-3 rounded-full bg-ds-dim px-2 py-0.5 text-ds-caption-1 text-ds-on-dark">{t("add.photoBy", { author: preview.photoAuthor })}</span>
+          <span className="bg-ds-ink/55 text-ds-on-dark absolute top-4 left-4 max-w-[60%] truncate rounded-full px-2.5 py-1 text-[0.75rem] leading-4">
+            {t("add.photoBy", { author: preview.photoAuthor })}
+          </span>
         ) : null}
+        <div className="absolute inset-x-5 bottom-4 flex flex-col gap-1 md:inset-x-6 md:bottom-[18px]">
+          <h2 className="text-ds-on-dark text-[1.375rem] leading-[1.1] font-bold tracking-[-0.025em] md:text-[1.75rem]">{name}</h2>
+          {where ? <p className="text-ds-on-dark-muted truncate text-[0.8125rem] md:text-[0.9375rem]/5">{where}</p> : null}
+        </div>
         <button
           type="button"
           onClick={onClose}
           disabled={adding}
           aria-label={t("common.label.close")}
-          className="bg-card/90 hover:bg-card absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full disabled:opacity-50"
+          className="bg-ds-paper text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink absolute top-3 right-3 flex size-11 items-center justify-center rounded-full transition outline-none focus-visible:ring-2 disabled:opacity-50"
         >
-          <X className="size-4" aria-hidden />
+          <X className="size-5" strokeWidth={2.2} aria-hidden />
         </button>
       </div>
-      <div className="flex flex-col gap-3 p-5">
-        <div className="flex flex-col gap-1">
-          <p className="text-ds-body font-semibold tracking-tight">{name}</p>
-          {preview?.category || rating ? (
-            <p className="text-muted-foreground flex items-center gap-2 text-ds-subhead">
-              {preview?.category ? <span>{preview.category}</span> : null}
-              {preview?.category && rating ? <span aria-hidden>·</span> : null}
-              {rating ? (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="size-3.5 fill-current" aria-hidden /> {rating}
-                  {preview?.reviewCount ? <span>({preview.reviewCount.toLocaleString("en-US")})</span> : null}
-                </span>
-              ) : null}
+
+      <div className="flex flex-col gap-4 p-5 pb-6 md:gap-5 md:p-6">
+        <div className="flex flex-col gap-4 md:gap-5" data-add-price>
+          {listCents !== null || pricePending ? (
+            <div className="flex flex-col gap-1">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                {listCents === null ? (
+                  <span
+                    className="rounded-ds-sm bg-ds-fill animate-pulse text-[2.125rem] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[2.75rem]"
+                    aria-hidden
+                  >
+                    {addPrice(2000)}
+                  </span>
+                ) : (
+                  <span className="text-[2.125rem] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[2.75rem]">{addPrice(code.charge(listCents))}</span>
+                )}
+                {listCents !== null && code.charge(listCents) !== listCents ? (
+                  <s className="text-ds-muted text-[1.0625rem] font-semibold">{addPrice(listCents)}</s>
+                ) : null}
+              </span>
+              <span className="text-ds-muted text-[0.9375rem]/5 text-balance">{t("add.box.once")}</span>
+            </div>
+          ) : null}
+          <ul className="flex flex-col gap-3 text-balance">
+            {GETS.map((k) => (
+              <li key={k} className="text-ds-muted flex gap-3 text-[0.9375rem] leading-[1.35]">
+                <Check className="text-ds-tint mt-px size-[18px] shrink-0" strokeWidth={2.6} aria-hidden />
+                <span>{t(`add.box.gets.${k}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {tiers ? <AddCodeField code={code} disabled={adding} /> : null}
+
+        <div className="flex flex-col gap-3">
+          {error ? (
+            <p role="alert" className="text-ds-danger text-[0.9375rem] font-semibold">
+              {error}
             </p>
           ) : null}
-          {address ? <p className="text-muted-foreground text-ds-subhead">{address}</p> : null}
-          <p className="text-muted-foreground mt-1 text-ds-subhead">{t("add.notOnMesita")}</p>
-        </div>
-        {tierStep ? <AddTierStep tiers={tierStep.tiers} disabled={adding} code={tierStep.code} /> : null}
-        {error ? <p role="alert" className="text-destructive text-ds-subhead">{error}</p> : null}
-        {adding && building ? (
-          <p role="status" className="text-muted-foreground flex items-center justify-center gap-2 py-1 text-center text-ds-subhead">
-            <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-            {t("add.building")}
-          </p>
-        ) : adding && tierStep ? (
-          <p role="status" className="text-muted-foreground py-1 text-center text-ds-subhead">{t("add.tiers.opening")}</p>
-        ) : adding ? (
-          <div role="status" className="flex flex-col items-center gap-2 py-1 text-center">
-            <div className="flex h-10 items-center justify-center">
-              <GenerateSteps />
+          {adding && building ? (
+            <p role="status" className="rounded-ds-lg bg-ds-fill flex items-center gap-3 px-4 py-4 text-[0.9375rem] font-semibold">
+              <Loader2 className="text-ds-ink size-4 shrink-0 animate-spin" aria-hidden />
+              {t("add.building")}
+            </p>
+          ) : adding && tiers ? (
+            <p role="status" className="rounded-ds-lg bg-ds-fill flex items-center gap-3 px-4 py-4 text-[0.9375rem] font-semibold">
+              <Loader2 className="text-ds-ink size-4 shrink-0 animate-spin" aria-hidden />
+              {t("add.tiers.opening")}
+            </p>
+          ) : adding ? (
+            <div role="status" className="rounded-ds-lg bg-ds-fill flex flex-col items-center gap-2 px-4 py-4 text-center">
+              <div className="flex h-10 items-center justify-center">
+                <GenerateSteps />
+              </div>
+              <p className="text-ds-muted text-[0.9375rem]">{t("add.adding")}</p>
             </div>
-            <p className="text-muted-foreground text-ds-subhead">{t("add.adding")}</p>
-          </div>
-        ) : (
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={adding}
-              className="border-border hover:bg-muted h-11 rounded-full border px-4 text-ds-subhead font-semibold disabled:opacity-50 sm:h-10"
-            >
-              {t("common.label.cancel")}
-            </button>
+          ) : (
             <button
               type="button"
               onClick={onConfirm}
-              disabled={adding || tierStep?.code.blocking === true}
-              className="bg-action-business text-action-business-foreground inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-ds-subhead font-semibold disabled:opacity-60 sm:h-10"
+              disabled={pricePending || code.blocking}
+              className={PRIMARY_INK}
+              data-add-pay
             >
-              <Plus className="size-4" aria-hidden /> {label}
+              {pricePending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
+              {listCents !== null ? t("add.box.pay", { price: addPrice(code.charge(listCents)) }) : t("add.box.payFree")}
             </button>
-          </div>
-        )}
+          )}
+          {tiers ? (
+            <p className="text-ds-muted text-center text-[0.8125rem] leading-[1.45] text-balance">
+              {t("add.box.stripe")}
+              {noRefund ? ` ${noRefund}` : ""}
+            </p>
+          ) : null}
+        </div>
       </div>
     </div>
   );
