@@ -9,7 +9,7 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
 import { BID_CARD_REFUSAL, BIDS_KEY, cardActionOf, changeBidCard, type Bid } from "../bids";
@@ -234,16 +234,16 @@ function CardSheet({
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.scoreScrim },
-  sheet: { maxHeight: "85%", gap: space.md, padding: space.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.paper },
+  sheet: { maxHeight: "85%", gap: space.md, padding: space.lg, borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, backgroundColor: colors.paper },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1, minWidth: 0 },
-  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  note: { paddingHorizontal: space.md, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.onBidSoft },
-  list: { flexGrow: 0, borderWidth: 1, borderColor: colors.border, borderRadius: 10 },
+  close: { width: 40, height: 40, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  note: { paddingHorizontal: space.md, paddingVertical: space.md, borderRadius: radius.md, backgroundColor: colors.onBidSoft },
+  list: { flexGrow: 0, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.fill },
   last: { borderBottomWidth: 0 },
-  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest },
+  ring: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.ringRest },
   ringOn: { borderWidth: 7 },
-  use: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  use: { height: buttonHeight.main, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center" },
 });

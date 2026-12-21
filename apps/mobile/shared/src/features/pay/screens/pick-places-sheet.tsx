@@ -9,7 +9,7 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, pressedStyle, radius, searchMapStyle, space } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, searchMapStyle, space } from "@/theme";
 
 import { matchPlaces, type BidPlace } from "../bids";
 import { placeWhere } from "../places";
@@ -246,31 +246,31 @@ const styles = StyleSheet.create({
   page: { flex: 1, gap: space.md, paddingTop: space.lg, backgroundColor: colors.page },
   grow: { flex: 1 },
   searchLine: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
-  searchBox: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: 10, borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.paper },
+  searchBox: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.paper },
   searchOn: { borderColor: colors.bid },
   search: { flex: 1, height: 40, color: colors.ink },
   cancel: { minHeight: 44, justifyContent: "center" },
   list: { paddingHorizontal: space.lg, paddingBottom: space.lg },
   above: { gap: space.md, paddingBottom: space.md },
-  mapBox: { height: 200, borderRadius: 10, overflow: "hidden", backgroundColor: colors.mapWait },
+  mapBox: { height: 200, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.mapWait },
   mapWait: { backgroundColor: colors.mapWait },
-  allPill: { position: "absolute", left: 10, bottom: 10, flexDirection: "row", alignItems: "center", gap: space.xs, height: 32, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.payBill },
+  allPill: { position: "absolute", left: space.md, bottom: space.md, flexDirection: "row", alignItems: "center", gap: space.xs, height: buttonHeight.small, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.payBill },
   counts: { flexDirection: "row", alignItems: "center", gap: space.md },
   pinWrap: { alignItems: "center", maxWidth: 140 },
   tag: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   tagOn: { backgroundColor: colors.bid, borderColor: colors.bid },
   tagText: { maxWidth: 124 },
-  dot: { width: 12, height: 12, borderRadius: 6, marginTop: 2, borderWidth: 2, borderColor: colors.paper },
+  dot: { width: 12, height: 12, borderRadius: radius.full, marginTop: 2, borderWidth: 2, borderColor: colors.paper },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.fill, backgroundColor: colors.paper },
-  rowFirst: { borderTopWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
-  rowLast: { borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+  rowFirst: { borderTopWidth: 0, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+  rowLast: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
   rowWords: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: "row", alignItems: "center", gap: space.xs },
   name: { flexShrink: 1 },
-  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest, alignItems: "center", justifyContent: "center" },
+  tick: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.ringRest, alignItems: "center", justifyContent: "center" },
   tickOn: { backgroundColor: colors.bid, borderColor: colors.bid },
   empty: { paddingVertical: space.lg },
   foot: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
-  done: { height: 48, borderRadius: radius.full, backgroundColor: colors.bid, alignItems: "center", justifyContent: "center" },
+  done: { height: buttonHeight.main, borderRadius: radius.full, backgroundColor: colors.bid, alignItems: "center", justifyContent: "center" },
   wins: { textAlign: "center" },
 });

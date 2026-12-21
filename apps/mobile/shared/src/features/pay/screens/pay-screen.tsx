@@ -430,47 +430,47 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   body: { flex: 1 },
   bodyContent: { flexGrow: 1, paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.sm },
-  live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
+  live: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.lg, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  liveMark: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   // Every money tile: a 48 circle over a bold name and a line.
-  tile: { borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: 6, gap: space.xs, alignItems: "center" },
+  tile: { borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: space.sm, gap: space.xs, alignItems: "center" },
   // The system's PayTile (MESITA-7521): Pay Bill dark, the credit tiles
   // green, blue and purple washes, each with its full-strength mark.
   tileBill: { justifyContent: "center", backgroundColor: colors.ink },
   billLine: { color: colors.onInkSoft, textAlign: "center" },
-  mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
+  mark: { width: 48, height: 48, borderRadius: radius.full, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   // Centred on the circle's foot, under the gavel (Pato, MESITA-7391).
   pair: { flexDirection: "row", gap: space.sm },
   creditTile: { flex: 1, minWidth: 0 },
-  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
+  halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
   halfWord: { flexShrink: 1 },
   // Every grey box's mark: one white circle, wide enough for a card's logo.
-  greyMark: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  greyMark: { width: 40, height: 40, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   emptyMark: { backgroundColor: colors.paper },
   // My Credits fills what is left of the page, never under 200.
   // E2: light grey boxes on the white page, My Credits' mark and title
   // centred over a thin line, its rows under it (Pato, MESITA-7388).
   box: { flex: 1, minHeight: 200, borderRadius: radius.panel, backgroundColor: colors.fill, overflow: "hidden" },
-  boxHead: { minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  boxHead: { minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   addRow: { borderStyle: "dashed", backgroundColor: "transparent", paddingRight: space.md },
   addPlus: { backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // Scrollbar: a faint 3px track inset 3 from the right, a grey thumb.
   track: { position: "absolute", top: 0, bottom: 0, right: 3, width: 3 },
-  thumb: { position: "absolute", left: 0, width: 3, borderRadius: 1.5, backgroundColor: colors.muted, opacity: 0.45 },
+  thumb: { position: "absolute", left: 0, width: 3, borderRadius: radius.full, backgroundColor: colors.muted, opacity: disabledOpacity },
   // Rows 4 apart (MESITA-6986, Pato: "less space between each place card").
-  rows: { padding: space.sm, paddingRight: space.sm + 6, gap: space.xs },
+  rows: { padding: space.sm, paddingRight: space.md, gap: space.xs },
   // Shorter rows (MESITA-6986, Pato: "keep bars of places smaller"): 46 tall,
   // a 36 photo and a 36 gift button.
-  row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5, paddingLeft: 8, paddingRight: 5, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs, paddingLeft: space.sm, paddingRight: space.xs, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
   bone: { backgroundColor: colors.bone },
   photo: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.bone },
-  amounts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  pill: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: 10, backgroundColor: colors.bonusPill },
-  gift: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
+  amounts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  pill: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.bonusPill },
+  gift: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   gone: { opacity: disabledOpacity },
   settling: { paddingHorizontal: space.xs },
-  middle: { flex: 1, padding: 20, gap: space.xs, alignItems: "center", justifyContent: "center" },
+  middle: { flex: 1, padding: space.card, gap: space.xs, alignItems: "center", justifyContent: "center" },
   retry: { minHeight: 44, justifyContent: "center" },
 });

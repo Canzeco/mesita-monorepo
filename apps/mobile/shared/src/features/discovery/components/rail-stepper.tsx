@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, shadow, text, weight } from "@/theme";
+import { colors, disabledOpacity, radius, shadow, space, text, weight } from "@/theme";
 
 import { PAGE_INSET } from "../search-map";
 import { useT } from "@/lib/i18n/useT";
@@ -29,9 +29,9 @@ const styles = StyleSheet.create({
   stepper: {
     position: "absolute",
     bottom: "100%",
-    left: PAGE_INSET / 2 + 3,
+    left: PAGE_INSET / 2 + space.xs,
     zIndex: 1,
-    marginBottom: 6,
+    marginBottom: space.sm,
     height: 28,
     flexDirection: "row",
     alignItems: "center",
@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
     boxShadow: shadow.float,
   },
   stepArrow: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  stepOff: { opacity: 0.35 },
+  stepOff: { opacity: disabledOpacity },
   stepCount: { ...text.xs, fontWeight: weight.semibold, color: colors.ink, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
 });

@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { DS } from "@/generated/design-system";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
+import { buttonHeight, colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { CountryChip } from "../components/country-chip";
 import { CoverNote, ActionButton, OutlineButton } from "../components/cover-controls";
@@ -129,23 +130,25 @@ function PhoneStep({
   return (
     <CoverPage footer={t(TERMS)} headline={words?.headline} line={words?.line}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
-      {/* A visible label, as the web (MESITA-5298). */}
-      <Text role="label" style={styles.label}>{t("signIn.phoneLabel")}</Text>
-      <View style={styles.field}>
-        <CountryChip code={code} onChange={setCode} />
-        <TextInput
-          accessibilityLabel={t("signIn.phoneLabel")}
-          value={typed}
-          onChangeText={setTyped}
-          placeholder="55 1234 5678"
-          placeholderTextColor={colors.muted}
-          keyboardType="phone-pad"
-          textContentType="telephoneNumber"
-          autoComplete="tel"
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          testID="phone"
-          style={styles.input}
-        />
+      {/* A visible label, as the web (MESITA-5298), 8pt over its field. */}
+      <View style={styles.labelled}>
+        <Text role="label" style={styles.label}>{t("signIn.phoneLabel")}</Text>
+        <View style={styles.field}>
+          <CountryChip code={code} onChange={setCode} />
+          <TextInput
+            accessibilityLabel={t("signIn.phoneLabel")}
+            value={typed}
+            onChangeText={setTyped}
+            placeholder="55 1234 5678"
+            placeholderTextColor={colors.inkRing}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            testID="phone"
+            style={styles.input}
+          />
+        </View>
       </View>
       {error ? <CoverNote error>{error}</CoverNote> : null}
       <ActionButton label={t("signIn.label.textMeTheCode")} busy={busy} onPress={() => void send()} testID="send-code" />
@@ -160,9 +163,11 @@ function PhoneStep({
 }
 
 const styles = StyleSheet.create({
-  // The web's pill: 56px, fully round, no line by the code (MESITA-5298).
-  field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.paper },
-  input: { letterSpacing: 0, ...type.body, lineHeight: undefined, flex: 1, paddingHorizontal: 12, color: colors.ink },
-  label: { color: colors.onPhotoSoft, marginBottom: -4 },
-  other: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  // A white capsule as tall as the buttons under it (50pt, MESITA-7616),
+  // no line by the code (MESITA-5298).
+  labelled: { gap: space.sm },
+  field: { height: buttonHeight.main, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.paper },
+  input: { letterSpacing: 0, ...type.body, lineHeight: undefined, flex: 1, paddingHorizontal: space.md, color: colors.ink },
+  label: { color: colors.onPhotoSoft },
+  other: { minHeight: DS.space.sizeRow, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xs },
 });

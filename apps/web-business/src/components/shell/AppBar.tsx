@@ -3,8 +3,8 @@
 // The phone app's bar (MESITA-6641, Pato 2026-12-11: "always keep a header
 // in business app with a link or button to download app for to manage
 // place"). One thin blue strip on top of every page, signed in or out
-// (#2563eb, MESITA-6691, Pato: "make this alert blue, not pink"; it was the
-// brand pink):
+// (blue #2563eb, MESITA-6691; the system's WebNav band since MESITA-7626:
+// blue is Bid Credits only, and the web's one dark bar is ink):
 // a short line, in the console's language (appbar.line), and a white
 // "Get the app" pill to mesita.ai/business-portal, the Mesita Business listing,
 // whose store buttons read Mesita Business's store addresses (MESITA-6835;
@@ -31,15 +31,15 @@ export function AppBar({ className }: { className?: string }) {
   // The app is later (MESITA-7225): no bar, the code stays.
   if (!BUSINESS_APP_OPEN) return null;
   return (
-    <div role="region" aria-label={t("tabs.label.mesitaApp")} className={cn("bg-[#2563eb] text-white", className)}>
-      <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-8 lg:px-12">
+    <div role="region" aria-label={t("tabs.label.mesitaApp")} className={cn("bg-ds-ink text-ds-on-dark", className)}>
+      <div className="mx-auto flex min-h-15 w-full items-center gap-ds-md px-4 py-ds-sm sm:px-8 lg:px-12">
         <DeviceMobileIcon size={18} className="hidden shrink-0 sm:block" aria-hidden />
-        <p className="min-w-0 flex-1 text-xs leading-snug font-medium sm:text-sm">{t("appbar.line")}</p>
+        <p className="text-ds-on-dark-muted min-w-0 flex-1 text-ds-footnote font-semibold sm:text-ds-subhead">{t("appbar.line")}</p>
         <a
           href={APP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="bg-card text-foreground hover:bg-card/90 inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors"
+          className="bg-ds-tint text-ds-on-tint inline-flex h-10 shrink-0 items-center rounded-ds-full px-ds-lg text-ds-subhead font-semibold whitespace-nowrap transition-opacity hover:opacity-90"
         >
           {t("tabs.label.getTheApp")}
         </a>

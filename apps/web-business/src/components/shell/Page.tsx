@@ -6,8 +6,9 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { word } from "@/i18n/word";
 
 // One header on every page (Pato, MESITA-3232): a band across the whole page,
-// the name and one line. Wine (MESITA-6781); `.business-header` swaps the
-// tokens, so an outlined pill in it reads white on wine. The negative margins undo <main>'s padding in
+// the name and one line. Ink (wine until MESITA-7529); `.business-header` swaps the
+// tokens, so an outlined pill in it reads white on it. The title is the
+// system's large-title (34, 28 on a phone), the line its subhead (MESITA-7626). The negative margins undo <main>'s padding in
 // BusinessShell, and the space below matches its top padding.
 export function PageHeader({
   title,
@@ -27,12 +28,12 @@ export function PageHeader({
   return (
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
     // page's buttons wrap in a row under them; from `lg` they sit at the right.
-    <header className="business-header bg-wine text-foreground -mx-4 -mt-6 mb-4 flex flex-col gap-4 px-4 pt-6 pb-5 sm:-mx-8 sm:mb-6 sm:px-8 sm:pt-7 sm:pb-6 lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:px-12 lg:pt-9 lg:pb-8">
-      <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+    <header className="business-header bg-ds-ink text-ds-on-dark -mx-4 -mt-6 mb-ds-lg flex flex-col gap-ds-lg px-4 pt-ds-2xl pb-ds-xl sm:-mx-8 sm:mb-ds-2xl sm:px-8 sm:pb-ds-2xl lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:px-12 lg:pt-ds-3xl lg:pb-ds-3xl">
+      <div className="flex min-w-0 items-center gap-ds-lg sm:gap-ds-xl">
         {mark}
         <div className="min-w-0">
-          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight break-words sm:text-4xl">{title}</h1>
-          {sub ? <p className="text-muted-foreground mt-1.5 text-sm sm:text-[0.9375rem]">{sub}</p> : null}
+          <h1 className="text-ds-title-1 font-bold break-words sm:text-ds-large-title">{title}</h1>
+          {sub ? <p className="text-ds-on-dark-muted mt-ds-xs text-ds-subhead">{sub}</p> : null}
         </div>
       </div>
       {right}
@@ -52,7 +53,8 @@ export function Card({
   return (
     <section
       className={cn(
-        "border-border bg-card rounded-2xl border p-5 sm:p-6",
+        // The system's card on the grey page: white, 22px, no border (MESITA-7626).
+        "bg-ds-paper rounded-ds-xl p-ds-xl sm:p-ds-2xl",
         className,
       )}
     >
@@ -61,13 +63,14 @@ export function Card({
   );
 }
 
-/** A card's title: the display serif, one size on every page (MESITA-6781). */
-export const CARD_TITLE_CLASS = "font-display text-xl font-semibold leading-tight sm:text-[1.375rem]";
+/** A card's title: the system's title-3, one size on every page (MESITA-6781, MESITA-7626). */
+export const CARD_TITLE_CLASS = "text-ds-title-3 font-semibold";
 
-/** The quiet outlined pill every page uses for a secondary action (Sign out,
- *  All products, Try again): 44 px tall, with the kit's focus ring. */
+/** The quiet pill every page uses for a secondary action (Sign out,
+ *  All products, Try again): the system's `grey` capsule, 44 px tall, with
+ *  the kit's focus ring. */
 export const QUIET_PILL_CLASS = cn(
-  "border-border bg-card text-foreground hover:bg-muted/60 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors",
+  "bg-ds-fill text-ds-ink hover:bg-ds-fill-strong inline-flex h-11 shrink-0 items-center justify-center gap-ds-sm rounded-ds-full px-ds-xl text-ds-subhead font-semibold whitespace-nowrap transition-colors",
   FOCUS_RING_CLASS,
 );
 
@@ -100,21 +103,22 @@ export function LoadFailed({
     <section
       role="alert"
       className={cn(
-        "border-destructive/40 bg-destructive/5 flex items-start gap-3 border",
-        inline ? "rounded-xl p-4" : "rounded-2xl p-5 sm:p-6",
+        // The system's error tone: status-red with its ink (MESITA-7626).
+        "bg-ds-status-red flex items-start gap-ds-md",
+        inline ? "rounded-ds-lg p-ds-lg" : "rounded-ds-xl p-ds-xl sm:p-ds-2xl",
       )}
     >
-      <WarningCircleIcon size={20} weight="fill" className="text-destructive mt-0.5 shrink-0" aria-hidden />
+      <WarningCircleIcon size={20} weight="fill" className="text-ds-danger mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0">
-        <p className="text-destructive font-semibold">{title}</p>
-        {hint ? <p className="text-muted-foreground mt-1 text-sm text-pretty">{hint}</p> : null}
-        {message ? <p className="text-muted-foreground mt-1 text-sm break-words">{message}</p> : null}
+        <p className="text-ds-status-red-ink text-ds-headline font-semibold">{title}</p>
+        {hint ? <p className="text-ds-status-red-ink mt-ds-xs text-ds-subhead text-pretty">{hint}</p> : null}
+        {message ? <p className="text-ds-status-red-ink mt-ds-xs text-ds-subhead break-words">{message}</p> : null}
         {onRetry ? (
-          <button type="button" onClick={onRetry} className={cn(QUIET_PILL_CLASS, "mt-4")}>
+          <button type="button" onClick={onRetry} className={cn(QUIET_PILL_CLASS, "bg-ds-paper mt-ds-lg")}>
             {word("common.label.tryAgain")}
           </button>
         ) : retryHref ? (
-          <a href={retryHref} className={cn(QUIET_PILL_CLASS, "mt-4")}>
+          <a href={retryHref} className={cn(QUIET_PILL_CLASS, "bg-ds-paper mt-ds-lg")}>
             {word("common.label.tryAgain")}
           </a>
         ) : null}

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, radius, shadow } from "@/theme";
+import { colors, pressedOpacity, radius, shadow, space } from "@/theme";
 
 import type { Suggestion } from "../api";
 import { AddPlaceRow } from "./add-place-row";
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
   body: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: radius.lg },
-  dim: { opacity: 0.7 },
+  dim: { opacity: pressedOpacity },
   mark: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   action: { height: 32, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, borderRadius: radius.full },
@@ -211,15 +211,15 @@ const styles = StyleSheet.create({
   actionPressed: { transform: [{ scale: 0.97 }] },
   notice: { alignItems: "center", justifyContent: "center", paddingVertical: 16 },
   noticeMark: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius["2xl"], backgroundColor: colors.fill },
-  noticeTitle: { marginTop: 10, textAlign: "center" },
+  noticeTitle: { marginTop: space.md, textAlign: "center" },
   noticeLine: { marginTop: 4, textAlign: "center" },
   noticeButton: { marginTop: 12 },
   small: {
     height: 36,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.full,

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { Icon } from "@/components/icon";
 import { Pulse } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, maxFontSizeMultiplier, radius, shadow, text, weight } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedOpacity, radius, shadow, space, text, weight } from "@/theme";
 
 import { isSpecial, type Chip, type ChipKey } from "../families";
 import { useT } from "@/lib/i18n/useT";
@@ -179,24 +179,24 @@ const styles = StyleSheet.create({
     height: 52,
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 6,
+    paddingRight: space.sm,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "transparent",
     borderRadius: radius.full,
   },
-  ask: { height: 52, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: colors.ink, boxShadow: shadow.float },
+  ask: { height: 52, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: colors.ink, boxShadow: shadow.float },
   barFocused: { borderColor: colors.ink },
   // A round grey button inside the pill, on the right.
   locate: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
-  pressedFill: { opacity: 0.7 },
+  pressedFill: { opacity: pressedOpacity },
   off: { opacity: disabledOpacity },
   // pl-4 around the Search icon, field and clear.
   query: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 4 },
   // letterSpacing 0 on purpose: iOS reuses a text field's native view, and one
   // that last held the sign-in code (type.code, spaced 9) keeps that spacing
   // unless this field sets its own, spreading "Search places" across the bar (MESITA-6335).
-  field: { flex: 1, minWidth: 0, height: 50, paddingHorizontal: 10, color: colors.ink, ...text.sm, lineHeight: undefined, fontWeight: weight.semibold, letterSpacing: 0 },
+  field: { flex: 1, minWidth: 0, height: 50, paddingHorizontal: space.sm, color: colors.ink, ...text.sm, lineHeight: undefined, fontWeight: weight.semibold, letterSpacing: 0 },
   clear: { width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
   // pt-1 pl-3, every gap 8; the chips' own row py-2 pr-3 so the shadows show.
   chipRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 4, paddingLeft: 12 },
