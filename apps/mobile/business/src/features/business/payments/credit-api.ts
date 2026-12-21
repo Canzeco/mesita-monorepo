@@ -34,8 +34,9 @@ export const contractSchema = z
   })
   .transform((c): LoyaltyCardsContract => ({ ...c, signed_at: c.signed_at ?? null, terms_version: c.terms_version ?? null }));
 
-export async function signContract(placeId: string): Promise<LoyaltyCardsContract> {
-  const r = await callBusiness("business-loyalty-cards-contract-sign", { place_id: placeId }, z.object({ contract: contractSchema }));
+/** MESITA-7561: `currency` is the owner's pick in the terms (MXN, USD or CAD); the signature locks it. */
+export async function signContract(placeId: string, currency?: string): Promise<LoyaltyCardsContract> {
+  const r = await callBusiness("business-loyalty-cards-contract-sign", { place_id: placeId, ...(currency ? { currency } : {}) }, z.object({ contract: contractSchema }));
   return r.contract;
 }
 
