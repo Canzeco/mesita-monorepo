@@ -20,7 +20,7 @@ import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.
 import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
 import { readLockedCredit } from "../_shared/wallet/locked-credit.ts";
 import { paymentsLivemode, secretKeyFor, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { closeGuard, isSuperAdmin, managesPlace, unpaidRefundWarning } from "./guard.ts";
+import { closeGuard, isSuperAdmin, managesPlace, unpaidRefundWarning } from "../_shared/consumers/close-guard.ts";
 
 serveJson("consumer-account-delete", async (req) => {
   // Account close is self-only: the JWT identifies which row to tombstone or

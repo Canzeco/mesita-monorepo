@@ -245,6 +245,9 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/wallet/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
   "_shared/core/test-guest.ts",
+  // Admin › Objects › Consumers › Delete account (MESITA-7377): deleted_at and
+  // is_test_guest of the guest an admin closes. Read-only, error checked.
+  "_shared/admin/consumer-close.ts",
   // Bids (MESITA-6542): the first name, last initial and photo of a guest who
   // chose to show their profile to the places they bid to. Read-only, error
   // logged (a failed read shows "Private guest").
