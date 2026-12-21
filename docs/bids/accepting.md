@@ -27,7 +27,7 @@ The same place pressing Accept again replays: one PaymentIntent, one win. A seco
 
 ## The charge
 
-No hold is placed when the bid is sent. At Accept the server charges the winning place's own connected account, the same direct charge a voucher uses; the restaurant is merchant of record. With `money_config.collect_fee` on, the PaymentIntent carries Mesita's 10% as its application fee and the row is marked `application_fee` before it is created; off (today), it carries none ([Mesita's 10% fee on bids](mesitas-fee.md)).
+No hold is placed when the bid is sent. At Accept the server charges the winning place's own connected account, the same direct charge a voucher uses; the restaurant is merchant of record. With `money_config.collect_fee` on, the PaymentIntent carries Mesita's 10% as its application fee and the row is marked `application_fee` before it is created; off (today), it carries none ([Mesita's 10% fee on bids](mesitas-fee.md)) The Accept window says which: `business-bid-list` answers `fee_cents` and `place_cents` by the same switch, so with it off the place reads the whole price as its own and no 10% ([What the place reads](mesitas-fee.md#what-the-place-reads)).
 
 The card was already checked with its bank when the guest sent the bid ([The card](overview.md)), so a decline here is mostly a card that has no money left or changed since.
 

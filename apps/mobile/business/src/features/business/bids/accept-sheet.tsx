@@ -63,7 +63,7 @@ export function AcceptSheet({
             {t(bid.floor_bps !== null && bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct: pctLabel(bid.bonus_bps) })}
           </Text>
         </View>
-        <Bold tone="statusGreenInk" text={t("bids.acceptGet", { paid: money(bid.amount_cents, cur), cash: money(bid.place_cents, cur), fee: money(bid.fee_cents ?? bid.amount_cents - bid.place_cents, cur) })} />
+        <Bold tone="statusGreenInk" text={t((bid.fee_cents ?? 0) > 0 ? "bids.acceptGet" : "bids.acceptGetNoFee", { paid: money(bid.amount_cents, cur), cash: money(bid.place_cents, cur), fee: money(bid.fee_cents ?? 0, cur) })} />
         <Bold
           tone="statusRedInk"
           text={t("bids.acceptOwe", { count: BONUS_HOURS, credit: money(bid.credit_cents, cur), now: money(bid.amount_cents, cur), bonus: money(bid.bonus_cents, cur) })}
