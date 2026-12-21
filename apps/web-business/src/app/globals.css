@@ -755,7 +755,8 @@
   --rail-pill: #433435;
   --rail-link: var(--brand-pink-200);
   --rail-news: var(--brand-pink-500);
-  --rail-news-foreground: #1a0708;
+  /* White letters on the pink pill (Pato, MESITA-7572: "Activate letters must be white"). */
+  --rail-news-foreground: #ffffff;
   color-scheme: dark;
 }
 
