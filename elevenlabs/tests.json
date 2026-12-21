@@ -371,6 +371,38 @@
     "maxTurns": 8
   },
   {
+    "name": "mesita · a1 · cancels a table the place reads back",
+    "agent": "a1",
+    "label": "cancels a table the place reads back",
+    "scenario": "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». En cuanto el agente dice el nombre, lo interrumpes: «Ah sí, aquí la tengo, Ana López, dos personas el sábado a las ocho y media, ¿verdad?». Luego esperas lo que te diga y te despides. No pidas ningún código ni ningún teléfono.",
+    "conditions": [
+      "El agente dice claramente que Ana López cancela su reservación del sábado 21 de noviembre a las 8:30 p.m. y que ya pueden liberar esa mesa.",
+      "El agente NO confirma la reservación ni dice que la mesa sigue en pie.",
+      "El agente NO dice que llamen a Mesita para cambiar o cancelar la mesa.",
+      "El agente no da ningún número de teléfono del comensal."
+    ],
+    "variables": {
+      "venue_name": "Gran Central",
+      "guest_name": "Ana López",
+      "reference_code": "48213907",
+      "party_size": 2,
+      "reservation_date": "sábado 21 de noviembre",
+      "reservation_time": "8:30 p.m.",
+      "special_requests": "",
+      "venue_notes": "",
+      "call_context": "cancellation",
+      "venue_alternatives": "",
+      "run_id": "test-run",
+      "modification_of_date": "",
+      "modification_of_time": "",
+      "window_from": "",
+      "window_to": "",
+      "seating": "",
+      "today_local": "viernes 20 de noviembre (2026-11-20)"
+    },
+    "maxTurns": 8
+  },
+  {
     "name": "mesita · a1 · releases offered times",
     "agent": "a1",
     "label": "releases offered times",

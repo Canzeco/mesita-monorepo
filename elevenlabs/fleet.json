@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "f9f97e575924ac3d0166c1e0d42a0c07e7564ea935a4df896193754156c1d74c",
+  "spec_hash": "ab410e3b930801a5bfca7e69b180af9627292e4394a0b055249940ae215782a6",
   "knowledge_version": 22,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
@@ -42,6 +42,7 @@
         "mesita · a1 · moves a confirmed table",
         "mesita · a1 · asks if the table is already moved",
         "mesita · a1 · delivers a cancellation",
+        "mesita · a1 · cancels a table the place reads back",
         "mesita · a1 · releases offered times",
         "mesita · a1 · tells the place which offered time the guest took",
         "mesita · a1 · voicemail leaves no details",
