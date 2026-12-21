@@ -5,25 +5,38 @@ import { Icon, type IconName } from "@/components/icon";
 import { usePalette } from "@/components/palette";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { disabledOpacity, pressedStyle, radius, type Palette } from "@/theme";
+import { buttonHeight, disabledOpacity, pressedOpacity, radius, space, type Palette } from "@/theme";
+
+// THE ONE BUTTON (assets/design-system Button, MESITA-7507): a capsule 50
+// tall with a 17pt semibold word, 30 tall and 15pt bold when `small`.
+// primary: pink with dark words · secondary: tinted · grey · quiet: plain pink
+// words · danger: destructive words · dark: paying · buy: Buy Credits green
+// only · bid: Bid Credits blue only. Pressed dims, off is faint.
+
+type Kind = "primary" | "secondary" | "grey" | "quiet" | "danger" | "dark" | "buy" | "bid";
 
 type Props = {
   label: string;
   icon?: IconName;
   onPress: () => void;
-  /** grey: the web's quiet bg-muted button (Me pages' Change, Remove, Cancel). */
-  kind?: "primary" | "secondary" | "grey" | "quiet" | "danger";
+  /** primary: the screen's main action; secondary: the tinted second choice;
+   *  grey: a quiet action in a card; quiet: a way out; danger: a destructive
+   *  yes, as words; dark: paying; buy and bid: only those actions. */
+  kind?: Kind;
   busy?: boolean;
   disabled?: boolean;
-  /** The web's default Button: 44 tall, fully round, px 24 (EmptyState's action). */
+  /** Every button is a capsule now; kept so callers need not change. */
   pill?: boolean;
+  /** The 30-tall capsule at the end of a row or a card. */
+  small?: boolean;
   testID?: string;
 };
 
-export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, pill = false, testID }: Props) {
+export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, small = false, testID }: Props) {
   const palette = usePalette();
   const off = busy || disabled;
-  const ink = kind === "primary" || kind === "danger" ? "onInk" : "ink";
+  const { fill, words } = looksOf(kind);
+  const light = palette[words] === palette.onInk;
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,14 +48,20 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
         void Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
-      style={({ pressed }) => [styles.box, styles[kind], fillOf(kind, palette), pill && styles.pill, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
+      style={({ pressed }) => [
+        styles.box,
+        small && styles.small,
+        { backgroundColor: fill ? palette[fill] : "transparent" },
+        pressed && styles.pressed,
+        disabled && styles.off,
+      ]}
     >
       {busy ? (
-        <Spinner onInk={ink === "onInk"} />
+        <Spinner onInk={light} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={16} strokeWidth={2.25} color={palette[ink]} /> : null}
-          <Text role="label" tone={ink}>
+          {icon ? <Icon name={icon} size={small ? 16 : 18} strokeWidth={2.25} color={palette[words]} /> : null}
+          <Text role={small ? "paySmall" : "heading"} tone={words}>
             {label}
           </Text>
         </>
@@ -51,28 +70,28 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
   );
 }
 
-function fillOf(kind: NonNullable<Props["kind"]>, palette: Palette) {
-  if (kind === "primary") return { backgroundColor: palette.action };
-  if (kind === "secondary") return { backgroundColor: palette.paper, borderColor: palette.border };
-  if (kind === "grey") return { backgroundColor: palette.fill };
-  if (kind === "danger") return { backgroundColor: palette.danger };
-  return { backgroundColor: "transparent" };
+function looksOf(kind: Kind): { fill: keyof Palette | null; words: keyof Palette } {
+  if (kind === "primary") return { fill: "buttonMain", words: "onButtonMain" };
+  if (kind === "secondary") return { fill: "buttonTinted", words: "onButtonTinted" };
+  if (kind === "grey") return { fill: "fill", words: "ink" };
+  if (kind === "dark") return { fill: "pay", words: "onPay" };
+  if (kind === "buy") return { fill: "prepay", words: "onPrepay" };
+  if (kind === "bid") return { fill: "bid", words: "onBid" };
+  if (kind === "danger") return { fill: null, words: "danger" };
+  return { fill: null, words: "buttonPlain" };
 }
 
 const styles = StyleSheet.create({
   box: {
-    minHeight: 48,
+    minHeight: buttonHeight.main,
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 20,
-    borderRadius: radius.lg,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.full,
   },
-  pill: { minHeight: 44, paddingHorizontal: 24, borderRadius: radius.full },
-  primary: {},
-  secondary: { borderWidth: 1 },
-  grey: {},
-  quiet: {},
-  danger: {},
+  small: { minHeight: buttonHeight.small, paddingHorizontal: space.lg },
+  pressed: { opacity: pressedOpacity },
+  off: { opacity: disabledOpacity },
 });
