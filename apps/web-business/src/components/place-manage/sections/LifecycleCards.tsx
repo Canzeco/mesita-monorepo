@@ -27,8 +27,11 @@ const nowOf = <T,>(read: Read<T>, key: (v: T) => string): Now =>
 
 // ── The roads ──────────────────────────────────────────────────────────────
 
+// The whole life starts at Live (Pato, 2026-12-20, MESITA-7574: "fuck the
+// building cycle… that shit is secondary"). Building is off the road, and
+// Rebuilding is lit beside the step the place is on, since a live place can
+// be rebuilding ("it can be rebuilding and on live").
 const LIFE: Step[] = [
-  { key: "building", label: "Building", line: "Added from Google; the first build runs, hidden." },
   { key: "live", label: "Live", line: "Guests see it." },
   { key: "owned", label: "Owned", line: "Someone proved they run it." },
   { key: "signed", label: "Commerce signed", line: "The owner accepted the Commerce terms." },
@@ -36,18 +39,11 @@ const LIFE: Step[] = [
   { key: "selling", label: "Sells", line: "Guests buy its vouchers." },
 ];
 const LIFE_SIDE: Step[] = [
+  { key: "rebuilding", label: "Rebuilding", line: "A build runs; the place stays live and changes when it ends." },
+  { key: "building", label: "Building", line: "Its first build runs, hidden; it goes Live when it ends." },
   { key: "disabled", label: "Disabled", line: "Hidden: Google said it closed, or a person hid it." },
   { key: "closed", label: "Closed", line: "Mesita closed it: hidden, sells nothing. Reads Disabled here." },
   { key: "deleted", label: "Deleted", line: "Archived for good; only a place that never signed." },
-];
-
-const PROFILE: Step[] = [
-  { key: "building", label: "Building", line: "The first build runs; guests can't see it yet." },
-  { key: "live", label: "Live", line: "Guests see it on Mesita." },
-];
-const PROFILE_SIDE: Step[] = [
-  { key: "rebuilding", label: "Rebuilding", line: "A build runs; the profile changes when it ends." },
-  ...LIFE_SIDE,
 ];
 
 const OWNERSHIP: Step[] = [
@@ -114,7 +110,6 @@ export function LifecycleCards({ place }: { place: AdminPlace }) {
 
   // The whole life: the furthest step reached with every step before it.
   const reached = [
-    state !== null,
     state === "active",
     ownedRead === "owned",
     signed,
@@ -124,13 +119,12 @@ export function LifecycleCards({ place }: { place: AdminPlace }) {
   const firstMissing = reached.findIndex((r) => !r);
   const furthest = firstMissing === -1 ? LIFE.length - 1 : firstMissing - 1;
   const lifeNow: Now =
-    profileNow === "disabled" || profileNow === "deleted" ? profileNow : profileNow === "failed" || furthest < 0 ? "failed" : LIFE[furthest].key;
+    profileNow !== "live" ? profileNow : furthest < 0 ? "failed" : LIFE[furthest].key;
 
   return (
     <SectionCard title="Lifecycle" subtitle="Each road a place travels, in order. The black step is where this place is now; the states off the road sit under it.">
       <div className="mt-5 flex flex-col">
-        <Road title="The whole life" steps={LIFE} side={LIFE_SIDE} now={lifeNow} />
-        <Road title="Profile" steps={PROFILE} side={PROFILE_SIDE} now={profileNow} also={rebuilding ? "rebuilding" : null} />
+        <Road title="The whole life" steps={LIFE} side={LIFE_SIDE} now={lifeNow} also={rebuilding && state === "active" ? "rebuilding" : null} />
         <Road title="Ownership" steps={OWNERSHIP} now={ownershipNow} />
         <Road title="Stripe Account" steps={STRIPE} side={STRIPE_SIDE} now={stripeNow} />
         <Road title="Commerce account" steps={COMMERCE} side={COMMERCE_SIDE} now={commerceNow} note={commerceWhy} />
