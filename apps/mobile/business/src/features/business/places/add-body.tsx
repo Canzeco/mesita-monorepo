@@ -3,21 +3,37 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { PartnerCodeField, type PartnerCode } from "@/features/place";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useLocale } from "@/lib/i18n/useT";
-import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, cardVeil, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { GenerateSteps } from "../components/generate-steps";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "./api";
 
-// Add and claim's sheet body and its tier step (screens/add-screen.tsx).
+// Add and claim's sheet body (screens/add-screen.tsx).
+//
+// THE GUEST'S BOX (MESITA-7637, Pato 2026-12-21: "use same as guest app"):
+// the twin of web-business AddPlaceDialog (MESITA-7636), itself the guest
+// web's Add a place box, design B (MESITA-7463). The photo fills the top
+// with the name over a dark fade and a white close, then the price (always
+// US$, MESITA-7534) with "once, no subscription", four lines with pink
+// checks, the black button with the price, the Stripe line. No stars
+// (MESITA-7463), no network named (MESITA-5265); the photo's author credit
+// stays. Only the wiring is Business's: the fourth line (you claim it next)
+// and what follows the payment, the claim sheet. Change both apps together.
 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
+
+const GETS = ["built", "facts", "map", "claim"] as const;
+
+/** The name's fade: the photo darkens toward its foot. */
+const fade = `linear-gradient(to bottom, ${cardVeil.colors.map((c, i) => `${c} ${cardVeil.stops[i]}`).join(", ")})`;
 
 export function AddBody({
   place,
@@ -27,7 +43,8 @@ export function AddBody({
   error,
   onConfirm,
   onClose,
-  tierStep,
+  tiers,
+  partner,
   payNote,
 }: {
   place: FoundPlace;
@@ -38,12 +55,15 @@ export function AddBody({
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
-  /** MESITA-6478: Standard / Pro / Max, while the add is paid. */
-  tierStep: { tiers: AddTiers; partner: PartnerCode } | null;
+  /** What adding costs (MESITA-6478): undefined while read, null when free. */
+  tiers: AddTiers | null | undefined;
+  /** The referral code off the price (MESITA-6759). */
+  partner: PartnerCode;
   payNote: string | null;
 }) {
   const locale = useLocale();
-  const blocked = tierStep?.partner.blocking === true;
+  const pending = tiers === undefined;
+  const blocked = pending || (!!tiers && partner.blocking);
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
   useEffect(() => {
@@ -58,171 +78,154 @@ export function AddBody({
     };
   }, [place.google_place_id]);
   const name = preview?.name || place.name || t("places.unnamed");
-  const address = preview?.address || place.address;
-  const rating = preview?.rating ? preview.rating.toFixed(1) : null;
+  const where = [preview?.category, preview?.address || place.address].filter(Boolean).join(" · ");
+  const listCents = tiers ? tiers.totalCents : null;
+  const charged = listCents !== null ? partner.charge(listCents) : null;
+  const noRefund = tiers?.noRefund ? (locale.startsWith("es") ? tiers.noRefund.es : tiers.noRefund.en) : null;
   return (
-    <ScrollView contentContainerStyle={styles.addBody}>
-      <View style={styles.hero}>
+    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <View style={styles.band}>
         {preview?.photoUrl ? (
           <Image source={{ uri: preview.photoUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
-          <Icon name="map-pin" size={32} color={colors.muted} />
+          <View style={styles.bandMark}>
+            {preview === undefined ? <Spinner size="sm" onInk /> : <Icon name="map-pin" size={28} color={colors.onPhotoSoft} />}
+          </View>
         )}
+        <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: fade }]} pointerEvents="none" />
         {preview?.photoUrl && preview.photoAuthor ? (
           <View style={styles.credit}>
-            <Text role="caption" tone="onPhoto">
+            <Text role="caption" tone="onPhoto" numberOfLines={1}>
               {t("add.photoBy", { author: preview.photoAuthor })}
             </Text>
           </View>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={adding} onPress={onClose} style={styles.heroClose}>
-          <Icon name="x" size={16} />
+        <View style={styles.bandWords}>
+          <Text role="bandTitle" tone="onPhoto" accessibilityRole="header" numberOfLines={2}>
+            {name}
+          </Text>
+          {where ? (
+            <Text role="small" tone="onPhotoSoft" numberOfLines={1}>
+              {where}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.label.close")}
+          disabled={adding}
+          onPress={onClose}
+          style={({ pressed }) => [styles.close, adding && { opacity: disabledOpacity }, pressed && pressedStyle]}
+        >
+          <Icon name="x" size={20} strokeWidth={2.2} />
         </Pressable>
       </View>
-      <View style={styles.addWords}>
-        <Text role="heading">{name}</Text>
-        {preview?.category || rating ? (
-          <View style={styles.meta}>
-            {preview?.category ? (
-              <Text role="small" tone="muted">
-                {preview.category}
+
+      <View style={styles.words}>
+        {listCents !== null || pending ? (
+          <View style={styles.price}>
+            {charged === null ? (
+              <Skeleton style={styles.priceWait} />
+            ) : (
+              <View style={styles.priceRow}>
+                <Text role="planPrice">{addPrice(charged)}</Text>
+                {listCents !== null && charged !== listCents ? (
+                  <Text role="label" tone="muted" style={styles.struck}>
+                    {addPrice(listCents)}
+                  </Text>
+                ) : null}
+              </View>
+            )}
+            <Text role="small" tone="muted">
+              {t("add.box.once")}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.gets}>
+          {GETS.map((k) => (
+            <View key={k} style={styles.get}>
+              <Icon name="check" size={18} strokeWidth={2.6} color={colors.mesitaOne} />
+              <Text role="small" tone="muted" style={styles.flex}>
+                {t(`add.box.gets.${k}`)}
               </Text>
-            ) : null}
-            {preview?.category && rating ? (
-              <Text role="small" tone="muted">
-                ·
+            </View>
+          ))}
+        </View>
+
+        {tiers ? <PartnerCodeField state={partner} disabled={adding} /> : null}
+
+        <View style={styles.foot}>
+          {error ? (
+            <Text role="label" tone="danger" accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          {adding && building ? (
+            <View style={styles.status} accessibilityLiveRegion="polite">
+              <Spinner size="sm" />
+              <Text role="label" style={styles.flex}>
+                {t("add.building")}
               </Text>
-            ) : null}
-            {rating ? (
-              <>
-                <Icon name="star-filled" size={14} color={colors.muted} />
-                <Text role="small" tone="muted">
-                  {rating}
-                  {preview?.reviewCount ? ` (${preview.reviewCount.toLocaleString("en-US")})` : ""}
-                </Text>
-              </>
-            ) : null}
-          </View>
-        ) : null}
-        {address ? (
-          <Text role="small" tone="muted">
-            {address}
-          </Text>
-        ) : null}
-        <Text role="small" tone="muted">
-          {t("add.notOnMesita")}
-        </Text>
-        {tierStep ? <TierStep step={tierStep} t={t} locale={locale} disabled={adding} /> : null}
-        {error ? (
-          <Text role="small" tone="danger" accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
-        {adding && building ? (
-          <View style={styles.addingBox}>
-            <Spinner size="sm" />
-            <Text role="small" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
-              {t("add.building")}
-            </Text>
-          </View>
-        ) : adding && tierStep ? (
-          <View style={styles.addingBox}>
-            <Spinner size="sm" />
-            <Text role="small" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
-              {payNote ?? t("add.tiers.opening")}
-            </Text>
-          </View>
-        ) : adding ? (
-          <View style={styles.addingBox}>
-            <GenerateSteps t={t} />
-            <Text role="small" tone="muted" style={styles.center}>
-              {t("add.adding")}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.addButtons}>
+            </View>
+          ) : adding && tiers ? (
+            <View style={styles.status} accessibilityLiveRegion="polite">
+              <Spinner size="sm" />
+              <Text role="label" style={styles.flex}>
+                {payNote ?? t("add.tiers.opening")}
+              </Text>
+            </View>
+          ) : adding ? (
+            <View style={[styles.status, styles.statusSteps]}>
+              <GenerateSteps t={t} />
+              <Text role="small" tone="muted" style={styles.center}>
+                {t("add.adding")}
+              </Text>
+            </View>
+          ) : (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: blocked }}
               disabled={blocked}
               onPress={onConfirm}
-              style={({ pressed }) => [styles.addPrimary, blocked && { opacity: disabledOpacity }, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.pay, blocked && { opacity: disabledOpacity }, pressed && pressedStyle]}
             >
-              <Icon name="plus" size={16} color={colors.onInk} />
-              <Text role="label" tone="onInk">
-                {tierStep ? `Pay ${addPrice(tierStep.partner.charge(tierStep.tiers.totalCents))} · Add and claim` : "Add and claim"}
+              {pending ? <Spinner size="sm" onInk /> : <Icon name="sparkles" size={20} strokeWidth={2.2} color={colors.onInk} />}
+              <Text role="strong" tone="onInk">
+                {charged !== null ? t("add.box.pay", { price: addPrice(charged) }) : t("add.box.payFree")}
               </Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.addCancel, pressed && pressedStyle]}>
-              <Text role="label">Cancel</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-    </ScrollView>
-  );
-}
-
-/** The place and its price (web-business AddTierStep, MESITA-7219). */
-export function TierStep({
-  step,
-  t,
-  locale,
-  disabled,
-}: {
-  step: { tiers: AddTiers; partner: PartnerCode };
-  t: BusinessT;
-  locale: string;
-  disabled: boolean;
-}) {
-  const noRefund = step.tiers.noRefund ? (locale.startsWith("es") ? step.tiers.noRefund.es : step.tiers.noRefund.en) : null;
-  return (
-    <View style={styles.tiers}>
-      <View style={styles.tier}>
-        <View style={styles.flex}>
-          <Text role="label">{t("add.tiers.name")}</Text>
-          <Text role="caption" tone="muted">{t("add.tiers.line")}</Text>
-        </View>
-        <View style={styles.total}>
-          {step.partner.applied ? (
-            <Text role="caption" tone="muted" style={styles.struck}>
-              {addPrice(step.tiers.totalCents)}
+          )}
+          {tiers ? (
+            <Text role="caption" tone="muted" style={styles.center}>
+              {t("add.box.stripe")}
+              {noRefund ? ` ${noRefund}` : ""}
             </Text>
           ) : null}
-          <Text role="label">{addPrice(step.partner.charge(step.tiers.totalCents))}</Text>
         </View>
       </View>
-      <PartnerCodeField state={step.partner} disabled={disabled} />
-      <Text role="caption" tone="muted">
-        {t("add.tiers.noControl")}
-      </Text>
-      {noRefund ? (
-        <Text role="caption" tone="muted">
-          {noRefund}
-        </Text>
-      ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
-  addBody: { paddingBottom: space.xxl },
-  hero: { aspectRatio: 16 / 10, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  credit: { position: "absolute", left: space.md, bottom: space.sm, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.dim },
-  heroClose: { position: "absolute", top: space.md, right: space.md, width: 36, height: 36, borderRadius: 18, backgroundColor: colors.paperGlass, alignItems: "center", justifyContent: "center" },
-  addWords: { padding: 20, gap: space.md },
-  meta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  addingBox: { alignItems: "center", gap: space.sm, paddingVertical: space.xs },
-  addButtons: { gap: space.sm },
-  tiers: { gap: space.sm },
-  tier: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
-  tierOn: { borderColor: colors.ink, borderWidth: 2 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.border },
-  total: { alignItems: "flex-end" },
+  body: { paddingBottom: space.xxl },
+  band: { height: 220, backgroundColor: colors.photo, overflow: "hidden" },
+  bandMark: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", paddingBottom: space.xxl },
+  credit: { position: "absolute", top: space.lg, left: space.lg, maxWidth: "60%", paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radius.full, backgroundColor: colors.scrim },
+  bandWords: { position: "absolute", left: 20, right: 20, bottom: space.lg, gap: space.xs },
+  close: { position: "absolute", top: space.md, right: space.md, width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
+  words: { padding: 20, paddingBottom: space.xl, gap: 20 },
+  price: { gap: space.xs },
+  priceRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: space.md },
+  priceWait: { height: 40, width: 120, borderRadius: radius.sm },
   struck: { textDecorationLine: "line-through" },
-  radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
-  addPrimary: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.full, backgroundColor: colors.business },
-  addCancel: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
+  gets: { gap: space.md },
+  get: { flexDirection: "row", gap: space.md },
+  foot: { gap: space.md },
+  status: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.fill },
+  statusSteps: { flexDirection: "column", gap: space.sm },
+  pay: { height: tileHeight, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.ink },
 });
