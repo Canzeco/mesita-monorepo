@@ -1,5 +1,6 @@
 {
   "afterFee": "después del 10% de Mesita",
+  "afterNoFee": "sin comisión de Mesita",
   "creditAvailable": "{{available}} de {{limit}} en créditos disponibles",
   "falling": "bajando",
   "notEnough": "No hay suficiente crédito disponible",
@@ -29,6 +30,7 @@
   "fromMenu": "en comida, productos o servicios",
   "payBack": "Recibes el dinero ahora. Lo pagas <b>con comida, productos o servicios</b>, nunca en efectivo.",
   "acceptGet": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>, después del 10% de Mesita ({{fee}}). La comisión de Stripe por la tarjeta la pagas tú.",
+  "acceptGetNoFee": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>: Mesita no cobra comisión. La comisión de Stripe por la tarjeta la pagas tú.",
   "acceptOwe_one": "Le debes <b>{{credit}} en comida, productos o servicios</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} hora. No se puede deshacer.",
   "acceptOwe_other": "Le debes <b>{{credit}} en comida, productos o servicios</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} horas. No se puede deshacer.",
   "how1Title": "Un cliente hace una oferta",

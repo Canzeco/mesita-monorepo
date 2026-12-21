@@ -147,9 +147,10 @@ const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "b
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
- *  Activity's money lists. Until then those lists are not in Activity's
- *  select, and each page, opened by link, shows one "Set up Commerce" panel.
- *  Customers, Views and Likes are open from day one (Pato, 2026-12-17, MESITA-7223).
+ *  Activity's money lists. Until then each stays in Activity's select with
+ *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
+ *  page shows one "Set up Commerce" panel. Customers, Engagement and
+ *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
@@ -157,11 +158,17 @@ export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
 }
 
-/** The sub-pages Activity's select offers (the web's ActivityTabs): past Bids
- *  with its flag; the money lists once payments were turned on; Card payments,
- *  reached by links only, while it is open. */
-export function activityChoices(bidsOn: boolean, locked: boolean, open: PlaceTab): PlaceTab[] {
-  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn) && !(locked && PAYMENTS_LOCKED_TABS.includes(k))));
+/** The sub-pages Activity's select offers (the web's ActivityTabs, MESITA-7586):
+ *  every one from day one, locked or not; past Bids with its flag; Likes is
+ *  Engagement's own list (MESITA-7474), so no choice of its own; Card
+ *  payments, reached by links only, while it is open. */
+export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
+  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
+}
+
+/** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
+export function isLocked(tab: PlaceTab, locked: boolean): boolean {
+  return locked && PAYMENTS_LOCKED_TABS.includes(tab);
 }
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */

@@ -89,7 +89,7 @@ export function LiveBidBlock({
       <View style={styles.figures}>
         <Figure label="Guest pays" value={money(bid.amount_cents, bid.currency)} sub={t("bids.upFront")} />
         <Figure label="Bonus, falling" value={pctLabel(bid.bonus_bps)} sub={`${money(bid.bonus_cents, bid.currency)} · ${t(lowest ? "bids.lowest" : "bids.falling")}`} ink="business" />
-        <Figure label="You receive now" value={money(bid.place_cents, bid.currency)} sub={t("bids.afterFee")} ink="statusGreenInk" />
+        <Figure label="You receive now" value={money(bid.place_cents, bid.currency)} sub={t((bid.fee_cents ?? 0) > 0 ? "bids.afterFee" : "bids.afterNoFee")} ink="statusGreenInk" />
         <Figure label="You owe" value={money(bid.credit_cents, bid.currency)} sub={t("bids.fromMenu")} ink="statusRedInk" />
       </View>
 

@@ -108,7 +108,7 @@ export function AcceptDialog({
         </div>
 
         <p className="text-[0.9375rem] leading-relaxed">
-          <Trans i18nKey="bids.acceptGet" values={{ paid: bidMoney(bid.amount_cents, cur), cash: bidMoney(bid.place_cents, cur), fee: bidMoney(bid.fee_cents ?? bid.amount_cents - bid.place_cents, cur) }} components={{ b: <strong className="text-status-green-foreground" /> }} />
+          <Trans i18nKey={(bid.fee_cents ?? 0) > 0 ? "bids.acceptGet" : "bids.acceptGetNoFee"} values={{ paid: bidMoney(bid.amount_cents, cur), cash: bidMoney(bid.place_cents, cur), fee: bidMoney(bid.fee_cents ?? 0, cur) }} components={{ b: <strong className="text-status-green-foreground" /> }} />
         </p>
         <p className="text-[0.9375rem] leading-relaxed">
           <Trans

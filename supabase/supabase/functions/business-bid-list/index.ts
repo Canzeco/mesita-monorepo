@@ -4,8 +4,10 @@
 // one place. Any member of the place reads it. Behind the `bids` flag: off,
 // 404 not_available. Each bid carries its status as this place reads it
 // (Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed ·
-// Taken by another place), the falling bonus now, what the place nets (90% of
-// the price), whether its full credit fits the place's room now, how many
+// Taken by another place), the falling bonus now, what the place nets and
+// Mesita's fee as they are charged (MESITA-7595: money_config.collect_fee off,
+// fee_cents 0 and place_cents the whole price; on, 10% and 90%; a won bid
+// reads its own charge), whether its full credit fits the place's room now, how many
 // places it was sent to, its timeline (sent · accepted · bonus · ended) and
 // the guest: first name, last initial and photo when they chose to show
 // their profile, else "Private guest".
@@ -24,7 +26,7 @@
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
 //   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }
 // bid: { id, status, status_label, amount_cents, currency, bonus_bps,
-//   bonus_cents, credit_cents, place_cents, give_cents, created_at, expires_at,
+//   bonus_cents, credit_cents, place_cents, fee_cents, give_cents, created_at, expires_at,
 //   seconds_left, accepted_at, bonus_available_at, fits, places_count,
 //   timeline: [{ key: sent | accepted | bonus | ended, at }],
 //   account: { id, number, stripe_account_id } | null (the Commerce account it was sent on),

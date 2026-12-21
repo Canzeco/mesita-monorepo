@@ -15,6 +15,8 @@ import { rememberPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
+import { OffersCard, RequestsCard, RowActions, useMyPlaces } from "../places/my-places";
+import type { OwnedPlace } from "../places/api";
 import { draftIds } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -26,27 +28,46 @@ const STATE_KEY: Record<string, string> = {
 };
 
 /** YOUR PLACES, the lower half of Switch place (MESITA-6720; web-business
- *  places/page.tsx + PlacesBoard): the ink Working on card, the place the
- *  menu works on, over the places you run or asked to run. The search above it is
- *  the Add screen's (./add-screen), which draws this. A new owner with
- *  nothing sees only the search. */
+ *  places/page.tsx, MESITA-7554; phone MESITA-7584): Offered to you and
+ *  Requests, each only when it has rows, the ink Working on card, the place
+ *  the menu works on, then every place you are on and every claim waiting.
+ *  The places you own carry Transfer and Remove; the others, Leave. The
+ *  search above it is the Add screen's (./add-screen), which draws this. A
+ *  new owner with nothing sees only the search. */
 export function YourPlaces() {
   const router = useRouter();
   const identity = useBusinessIdentity();
   const t = useBusinessT(identity.data?.flags.business_language === true);
   const last = useLastPlace();
+  const mineQ = useMyPlaces();
 
   if (identity.isPending) return <Skeleton style={styles.boneTall} />;
   if (identity.isError) return <ErrorState title={t("places.loadError")} message={identity.error.message} onRetry={() => void identity.refetch()} />;
 
   const { places, isSuperAdmin, invite_error: inviteError } = identity.data;
+  const offers = mineQ.data?.offers ?? [];
+  const requests = mineQ.data?.requests ?? [];
+  const owned: OwnedPlace[] = mineQ.data?.places ?? [];
+  const ownedIds = new Set(owned.map((p) => p.place_id));
   // A failed invite read could be why the list is empty: say so (MESITA-6708).
   const inviteNote = inviteError ? (
     <Text role="small" tone="danger">
       {inviteError}
     </Text>
   ) : null;
-  if (places.length === 0 && !isSuperAdmin) return inviteNote;
+  const cards = (
+    <>
+      {offers.length > 0 ? <OffersCard offers={offers} t={t} /> : null}
+      {requests.length > 0 ? <RequestsCard requests={requests} t={t} /> : null}
+    </>
+  );
+  if (places.length === 0 && owned.length === 0 && !isSuperAdmin)
+    return (
+      <>
+        {inviteNote}
+        {cards}
+      </>
+    );
 
   const run = places.filter((p) => p.state === "owner");
   // The side menu's choice: your pick while you still run it (staff: any
@@ -63,9 +84,19 @@ export function YourPlaces() {
   // Another place drops the draft of the one you leave (MESITA-6369).
   const away = (id: string, then: () => void) => guardLeave(t, then, draftIds().filter((d) => d !== id));
 
+  // Every place you are on: the ones you own first (Transfer, Remove), then
+  // the ones you were let in to (Leave), then what waits for an answer.
+  const seats = [
+    ...owned.map((o) => ({ place_id: o.place_id, name: o.name ?? null, photo: o.photo ?? null, state: "owner", role: "owner" as const, decision_note: null })),
+    ...places.filter((p) => !ownedIds.has(p.place_id)),
+  ];
+  // A failed read of what you own: the identity's role says it, and no row offers Transfer.
+  const owns = (p: { place_id: string; role?: string | null }) => (mineQ.data ? ownedIds.has(p.place_id) : p.role === "owner");
+
   return (
     <>
       {inviteNote}
+      {cards}
       {selected ? (
         <View accessibilityLabel={t("places.workingOn")} style={styles.working}>
           <PlacePhoto photo={selected.photo ?? null} size={80} />
@@ -86,9 +117,9 @@ export function YourPlaces() {
         </View>
       ) : null}
 
-      <PlainCard title="Your places" count={places.length > 0 ? String(places.length) : null}>
-        {places.length > 0 ? (
-          places.map((p) => (
+      <PlainCard title={t("places.yours")} count={seats.length > 0 ? String(seats.length) : null}>
+        {seats.length > 0 ? (
+          seats.map((p) => (
             <FreeRow key={p.place_id} style={styles.row}>
               <PlacePhoto photo={p.photo ?? null} size={56} />
               <View style={styles.words}>
@@ -120,6 +151,16 @@ export function YourPlaces() {
                     <Pill label={p.state === "pending" ? "View" : "Claim again"} onPress={() => go(claimHref(p.place_id))} />
                   )}
                 </View>
+                {p.state === "owner" ? (
+                  <RowActions
+                    place={owned.find((o) => o.place_id === p.place_id) ?? null}
+                    placeId={p.place_id}
+                    name={p.name ?? t("places.unnamed")}
+                    owned={owns(p)}
+                    staff={isSuperAdmin && !owns(p) && !p.role}
+                    t={t}
+                  />
+                ) : null}
               </View>
             </FreeRow>
           ))

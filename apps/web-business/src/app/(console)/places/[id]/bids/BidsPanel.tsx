@@ -175,7 +175,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const bonus = (b: PlaceBid) => (
     <Figure value={pctLabel(b.bonus_bps)} sub={`${bidMoney(b.bonus_cents, b.currency)} · ${t(b.bonus_bps <= b.floor_bps ? "bids.lowest" : "bids.falling")}`} ink="text-wine" />
   );
-  const receive = (b: PlaceBid) => <Figure value={bidMoney(b.place_cents, b.currency)} sub={t("bids.afterFee")} ink={GREEN} />;
+  const receive = (b: PlaceBid) => <Figure value={bidMoney(b.place_cents, b.currency)} sub={t((b.fee_cents ?? 0) > 0 ? "bids.afterFee" : "bids.afterNoFee")} ink={GREEN} />;
   const owe = (b: PlaceBid) => <Figure value={bidMoney(b.credit_cents, b.currency)} sub={t("bids.fromMenu")} ink={RED} />;
   const accept = (b: PlaceBid, wide = false) => {
     return (

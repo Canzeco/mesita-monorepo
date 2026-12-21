@@ -18,6 +18,8 @@ export const placeRow = z
     tags: z.array(z.unknown()).nullish().catch(null),
     family_keys: z.array(z.unknown()).nullish().catch(null),
     phone: strOrNull,
+    reservations_enabled: z.boolean().nullish().catch(null),
+    reservation_target: strOrNull,
     hours: z.record(z.string(), z.array(range).nullish().catch(null)).nullish().catch(null),
     operator_fields: z.array(z.string()).nullish().catch(null),
     google_name: strOrNull,
