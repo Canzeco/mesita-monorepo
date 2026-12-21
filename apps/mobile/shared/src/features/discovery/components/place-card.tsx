@@ -5,7 +5,7 @@ import { Icon, PremierSeal, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import i18n from "@/lib/i18n/config";
 import { notePremierAd } from "@/lib/track";
-import { colors, leading, motion, radius, text, tracking, weight } from "@/theme";
+import { colors, motion, radius, space, text, tracking, type, weight } from "@/theme";
 
 import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
 import { LikesBar } from "./likes-bar";
@@ -43,14 +43,15 @@ type Props = {
 /** A live table, drawn: its status word and "Thu 19 · 20:00". */
 export type CardTable = { label: string; when: string };
 
-/** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
-const BUTTON = 32;
-/** The web's one 8 pt step: list, row, inside the info box (ROW_INFO p-2 gap-2). */
-const STEP = 8;
+/** The design system's small capsule (size-button-small, 30; MESITA-7519). */
+const BUTTON = 30;
+/** The map card's tighter step: it sits over the map, 8 in. */
+const STEP = space.sm;
 
 /**
- * One place, the web's PlaceRowCard: the photo square on the left, the info
- * box on the right, touching. The square is the row's minimum; the info side
+ * One place, the design system's PlaceCard (assets/design-system/build.py,
+ * MESITA-7519): a white card with a hairline and a 22 corner, the photo
+ * square on the left, the info box on the right, touching. The square is the row's minimum; the info side
  * grows with its facts and buttons and the photo stretches with it
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
@@ -81,7 +82,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
     (google ? onGenerate : onOpen)?.();
   };
   return (
-    <View style={[styles.card, map && styles.flex]}>
+    <View style={[styles.card, map && styles.flex, map && styles.cardMap]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={google ? t("home.label.createOnMesita", { name: place.name }) : i18n.t("place.spoken.open", { place: place.name })}
@@ -105,23 +106,20 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             {placeholder.kind === "emoji" ? (
               <Text style={styles.emoji}>{placeholder.emoji}</Text>
             ) : (
-              <Text tone="muted" style={styles.initial}>
+              <Text style={styles.initial}>
                 {placeholder.text}
               </Text>
             )}
           </View>
         )}
         {showScores ? <ScoreLabel area={place.area ?? null} ad={ad} lane={place.lane ?? undefined} rank={rank} /> : null}
-        {/* Premier at the photo's top-left, Save's width: (100% − 25) / 2; it
-            says "Premier" (MESITA-7229, was "Promoted")
-            (MESITA-5090, MESITA-5117). */}
+        {/* PREMIER: THE SYSTEM'S GOLD CAPSULE ON THE PHOTO'S TOP LEFT
+            (MESITA-7519); it says "Premier" (MESITA-7229) and keeps its seal,
+            so gold is never the only signal. */}
         {place.isPremier ? (
-          <View style={map ? styles.premierMap : styles.premierRow} pointerEvents="none">
-            <View style={[styles.premier, map && styles.premierMapPill]}>
-              <PremierSeal size={16} color={colors.offerBox} check={colors.onInk} />
-              <Text style={styles.premierWord}>{placeWord("wordPremier")}</Text>
-            </View>
-            {map ? null : <View style={styles.flex} />}
+          <View style={styles.premier} pointerEvents="none">
+            <PremierSeal size={14} color={colors.offerBox} check={colors.onInk} />
+            <Text style={styles.premierWord}>{placeWord("wordPremier")}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -134,13 +132,13 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {facts.price || facts.kind ? (
             <View style={styles.line}>
               {facts.price ? (
-                <Text role="small" testID="place-price">
+                <Text role="small" tone="muted" testID="place-price">
                   {facts.price}
                 </Text>
               ) : null}
-              {facts.price && facts.kind ? <Text role="small">·</Text> : null}
+              {facts.price && facts.kind ? <Text role="small" tone="muted">·</Text> : null}
               {facts.kind ? (
-                <Text role="small" numberOfLines={1} style={styles.shrink}>
+                <Text role="small" tone="muted" numberOfLines={1} style={styles.shrink}>
                   {facts.kind}
                 </Text>
               ) : null}
@@ -151,15 +149,15 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {/* No Google stars (MESITA-6802). */}
               {facts.distance ? (
                 <View style={styles.pair}>
-                  <Icon strokeWidth={2} name="navigation-filled" size={14} color={colors.ink} />
-                  <Text role="small" numberOfLines={1}>
+                  <Icon strokeWidth={2} name="navigation-filled" size={14} color={colors.muted} />
+                  <Text role="small" tone="muted" numberOfLines={1}>
                     {facts.distance}
                   </Text>
                 </View>
               ) : null}
-              {map && facts.open && facts.distance ? <Text role="small">·</Text> : null}
+              {map && facts.open && facts.distance ? <Text role="small" tone="muted">·</Text> : null}
               {map && facts.open ? (
-                <Text role="small" numberOfLines={1}>
+                <Text role="small" numberOfLines={1} style={facts.open.now ? styles.open : styles.closed}>
                   {facts.open.now ? t("app.label.open") : t("home.label.closed")}
                 </Text>
               ) : null}
@@ -167,10 +165,11 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {facts.open && !map ? (
             <View style={styles.line}>
-              <Icon strokeWidth={2} name="clock" size={14} color={colors.ink} />
-              <Text role="small">{facts.open.now ? t("app.label.open") : t("home.label.closed")}</Text>
+              <Icon strokeWidth={2} name="clock" size={14} color={colors.muted} />
+              {/* OPEN IN THE SYSTEM'S POSITIVE GREEN, CLOSED MUTED (MESITA-7519). */}
+              <Text role="small" style={facts.open.now ? styles.open : styles.closed}>{facts.open.now ? t("app.label.open") : t("home.label.closed")}</Text>
               {facts.open.when ? (
-                <Text role="small" numberOfLines={1} style={styles.shrink} testID="place-hours">{`· ${facts.open.when}`}</Text>
+                <Text role="small" tone="muted" numberOfLines={1} style={styles.shrink} testID="place-hours">{`· ${facts.open.when}`}</Text>
               ) : null}
             </View>
           ) : null}
@@ -232,8 +231,8 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
     : i18n.t("place.spoken.reserveAt", { place: name });
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, black && styles.black, styles.flex, styles.snug]}>
-      <Icon strokeWidth={2} name="calendar-check" size={14} color={colors.onInk} />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.shrink]}>
+      <Icon strokeWidth={2} name="calendar-check" size={14} color={black ? colors.onInk : colors.ink} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, black && styles.onBlack, styles.shrink]}>
         {table ? table.label : i18n.t("app.label.reserve")}
       </Text>
     </Pressable>
@@ -248,7 +247,7 @@ function prepayButton(name: string, prepay: { words: string; word: string; pct: 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, black ? styles.black : styles.prepay, styles.tight, styles.flex, styles.snug]}>
       <Icon strokeWidth={2} name="badge-percent" size={14} color={black ? colors.onInk : colors.onPrepay} />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, !black && styles.onPrepay, styles.shrink]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, black ? styles.onBlack : styles.onPrepay, styles.shrink]}>
         {prepay.word}
       </Text>
     </Pressable>
@@ -277,84 +276,76 @@ function CardButton({ icon, label, spoken, onPress, on = false }: ButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row" },
+  // THE SYSTEM'S CARD (MESITA-7519): paper, a hairline, the 22 corner
+  // (radius-xl). On the grey page it wears no shadow.
+  card: {
+    flexDirection: "row",
+    overflow: "hidden",
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    borderRadius: radius["2xl"],
+  },
+  // No hairline on the map (Pato, MESITA-7387).
+  cardMap: { borderWidth: 0 },
   flex: { flex: 1 },
   // Search's map card: photo 5, info 8 (MESITA-5175).
   five: { flex: 5 },
   eight: { flex: 8 },
-  photoBox: {
-    flex: 1,
-    overflow: "hidden",
-    borderTopLeftRadius: radius["2xl"],
-    borderBottomLeftRadius: radius["2xl"],
-    backgroundColor: colors.fill,
-  },
+  photoBox: { flex: 1, overflow: "hidden", backgroundColor: colors.fill },
   square: { width: "100%", aspectRatio: 1 },
-  placeholder: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+  // No photo: the place's mark on ink (the system's PlaceCard).
+  placeholder: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
   emoji: { ...text["4xl"], lineHeight: text["4xl"].fontSize },
-  initial: { ...text["2xl"], lineHeight: text["2xl"].fontSize, fontWeight: weight.bold, letterSpacing: text["2xl"].fontSize * tracking.tight },
-  // The info box spends 1 of border and 8 of padding on its right: the
-  // same inset here makes the pill exactly Save's width.
-  premierRow: { position: "absolute", top: STEP, left: STEP, right: STEP + 1, flexDirection: "row", gap: STEP },
-  // SEARCH'S MAP CARD: ACROSS THE PHOTO'S TOP (Pato, 2026-11-29,
-  // MESITA-5205: "maybe the premier tag here must be 100% wide"), 8 in on
-  // both sides. It was Save's width (MESITA-5186), and before that ran along
-  // the photo's bottom (MESITA-5171).
-  premierMap: { position: "absolute", top: STEP, left: 0, right: 0, flexDirection: "row" },
-  premierMapPill: { marginHorizontal: STEP },
+  initial: { ...text["4xl"], lineHeight: text["4xl"].fontSize, fontWeight: weight.bold, letterSpacing: text["4xl"].fontSize * tracking.tight, color: colors.onInk },
+  // The gold capsule, 24 tall, 10 in from the photo's top left.
   premier: {
-    flex: 1,
-    height: BUTTON,
+    position: "absolute",
+    top: 10,
+    left: 10,
+    height: 24,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    gap: space.xs,
     paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.offerBox,
-    borderRadius: radius.lg,
+    borderRadius: radius.full,
     backgroundColor: colors.premierGold,
   },
-  premierWord: { ...text.sm, fontWeight: weight.semibold, color: colors.onPremier },
-  // Reserve's box (styles.reserve), black (MESITA-5144).
+  premierWord: { ...text.xs, fontWeight: weight.bold, color: colors.onPremier },
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
+  // BLACK ON THE MAP (MESITA-7136): white words.
   black: { backgroundColor: colors.ink },
+  onBlack: { color: colors.onInk },
   tight: { gap: 2 },
-  // 3 in, the deleted web guest app's BANNER_CELL, so the mark and "Descuentos" share the half.
+  // 3 in, so the mark and "Descuentos" share the half.
   snug: { paddingHorizontal: 3 },
-  info: {
-    flex: 1,
-    gap: STEP,
-    padding: STEP,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderLeftWidth: 0,
-    borderColor: colors.border,
-    borderTopRightRadius: radius["2xl"],
-    borderBottomRightRadius: radius["2xl"],
-  },
-  // No hairline on the map (Pato, MESITA-7387); its 1 goes to the padding.
-  infoMap: { borderWidth: 0, paddingVertical: STEP + 1, paddingRight: STEP + 1 },
-  words: { gap: 2 },
-  // 16 px, leading-snug (1.375), semibold, tracking-tight.
-  name: { ...text.base, lineHeight: text.base.fontSize * leading.snug, fontWeight: weight.semibold, letterSpacing: text.base.fontSize * tracking.tight },
+  // The system's info box: 16 in, 12 between its parts.
+  info: { flex: 1, gap: space.md, padding: space.lg },
+  infoMap: { gap: STEP, padding: STEP + 1 },
+  words: { gap: space.xs },
+  // title-3 (20/25), semibold.
+  name: { ...type.boxTitle, color: colors.ink },
+  open: { color: colors.good, fontWeight: weight.semibold },
+  closed: { color: colors.muted },
   shrink: { flexShrink: 1 },
-  line: { flexDirection: "row", alignItems: "center", gap: 4 },
+  line: { flexDirection: "row", alignItems: "center", gap: space.xs },
   pair: { flexDirection: "row", alignItems: "center", gap: 2 },
-  buttons: { marginTop: "auto", gap: STEP },
+  buttons: { marginTop: "auto", gap: space.sm },
+  // The system's small capsule: Reserve is primary, pink with dark words.
   reserve: {
     height: BUTTON,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: STEP,
-    borderRadius: radius.lg,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.full,
     backgroundColor: colors.reserve,
   },
-  reserveWord: { ...text.xs, fontWeight: weight.semibold, color: colors.onInk },
-  actions: { flexDirection: "row", gap: STEP },
+  reserveWord: { ...text.sm, fontWeight: weight.bold, color: colors.ink },
+  actions: { flexDirection: "row", gap: space.sm },
+  // Like and Share: grey small capsules; a liked place's Like is ink.
   button: {
     flex: 1,
     height: BUTTON,
@@ -362,13 +353,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: STEP,
-    borderRadius: radius.lg,
-    // Light grey, no hairline (MESITA-5259, the deleted web guest app's CardActions).
+    paddingHorizontal: space.sm,
+    borderRadius: radius.full,
     backgroundColor: colors.cardButton,
   },
   buttonOn: { backgroundColor: colors.ink },
   wordOn: { color: colors.onInk },
-  /** The web's active:scale-[0.99] on the card's buttons. */
+  /** Pressed: the system's 0.99 press. */
   pressed: { transform: [{ scale: 0.99 }] },
 });
