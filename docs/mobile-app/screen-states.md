@@ -7,8 +7,8 @@ Every screen draws the same small set of states: a skeleton while it first loads
 | State | What the guest sees | Owner |
 | --- | --- | --- |
 | First load | A skeleton in the screen's shape. A page with no shape to show yet draws one spinner in its middle, never one blank grey block (Pato, MESITA-7143) | `Skeleton`, `PageLoading` |
-| Empty | Icon square, title, one line, at most one action, on white | `EmptyState` |
-| Error on first read | What failed, and Try again | `ErrorState` |
+| Empty | The system's EmptyState (MESITA-7526): a 56pt `tint-soft` chip with a 28pt icon, a 20pt semibold title, one 15pt muted line, at most one `primary` action, centred on white | `EmptyState` |
+| Error on first read | The same in its error look: a grey chip, what failed, a tinted Try again, and the request id under it in mono for the log line | `ErrorState` |
 | Offline on first read | "No connection", Try again | `ErrorState`, offline variant |
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries and says "No connection" if it fails | The screen |
 | Typing | The keyboard never covers the field being typed in nor its button; a tap on a button works with the keyboard up (MESITA-7143) | `Screen`, `FormScroll`, `Sheet` |
