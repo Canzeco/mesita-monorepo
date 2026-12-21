@@ -3,11 +3,13 @@ import { Pressable, StyleSheet } from "react-native";
 
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { businessColors as colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { buttonHeight, businessColors as colors, disabledOpacity, pressedOpacity, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 /** Team's two-tap rule: the first tap arms it ("Tap to confirm"), the
- *  second acts; five quiet seconds disarm it. */
+ *  second acts; five quiet seconds disarm it. The system's small capsule
+ *  (MESITA-7507): grey at rest; armed, the main colour, or red for a
+ *  destructive one. */
 export function TwoTapButton({
   label,
   onConfirm,
@@ -29,8 +31,8 @@ export function TwoTapButton({
     return () => clearTimeout(timer);
   }, [armed]);
   const off = busy || disabled;
-  const fill = armed ? (danger ? colors.danger : colors.business) : colors.paper;
-  const ink = armed ? (danger ? "onInk" : "onBusiness") : "ink";
+  const fill = armed ? (danger ? colors.statusRed : colors.buttonMain) : colors.fill;
+  const ink = armed ? (danger ? "danger" : "onButtonMain") : "ink";
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,12 +44,12 @@ export function TwoTapButton({
         setArmed(false);
         onConfirm();
       }}
-      style={({ pressed }) => [styles.pill, { backgroundColor: fill, borderColor: armed ? fill : colors.border }, pressed && pressedStyle, off && { opacity: disabledOpacity }]}
+      style={({ pressed }) => [styles.pill, { backgroundColor: fill }, pressed && { opacity: pressedOpacity }, off && { opacity: disabledOpacity }]}
     >
       {busy ? (
         <Spinner />
       ) : (
-        <Text role="label" tone={ink}>
+        <Text role="paySmall" tone={ink}>
           {armed ? t("app.label.tapToConfirm2") : label}
         </Text>
       )}
@@ -56,5 +58,5 @@ export function TwoTapButton({
 }
 
 const styles = StyleSheet.create({
-  pill: { height: 40, paddingHorizontal: 16, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  pill: { minHeight: buttonHeight.small, paddingHorizontal: space.lg, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
 });
