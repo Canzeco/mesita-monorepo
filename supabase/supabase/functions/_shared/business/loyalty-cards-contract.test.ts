@@ -18,8 +18,11 @@ type Contract = { signed_at: string; terms_version: string; owner_current?: bool
 /** A fake over the tables signing touches. `contract` is the live row; an
  *  insert or a re-sign stores the new one, so the reply's re-read sees it.
  *  A read of the Stripe account, or any write but the signature, fails. */
-function fake(start: Contract) {
+function fake(start: Contract, currencyOpen = true) {
   const state = {
+    /** places.currency, and the owner's picks written to it (MESITA-7561). */
+    placeCurrency: "MXN",
+    currencyWrites: [] as string[],
     contract: start,
     inserts: [] as Record<string, unknown>[],
     resigns: 0,
@@ -51,11 +54,19 @@ function fake(start: Contract) {
       // readVoucherPlace: whatever the chain, the place row answers MXN.
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "is", "in", "limit"]) chain[m] = () => chain;
-      chain.maybeSingle = () => Promise.resolve({ data: { id: PLACE, currency: "MXN" }, error: null });
+      chain.maybeSingle = () => Promise.resolve({ data: { id: PLACE, currency: state.placeCurrency }, error: null });
+      chain.update = (row: { currency: string }) => ({
+        eq: () => {
+          state.currencyWrites.push(row.currency);
+          state.placeCurrency = row.currency;
+          return Promise.resolve({ error: null });
+        },
+      });
       chain.single = chain.maybeSingle;
       return chain;
     },
     rpc: (name: string, args: { p_terms_version: string } & Record<string, unknown>) => {
+      if (name === "place_currency_open") return Promise.resolve({ data: currencyOpen, error: null });
       if (name !== "loyalty_cards_contract_resign") throw new Error(`unexpected rpc ${name}`);
       state.resigns++;
       state.resignArgs.push(args);
@@ -66,8 +77,25 @@ function fake(start: Contract) {
   return { client, state };
 }
 
-const sign = (client: SupabaseClient) =>
-  signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers() });
+const sign = (client: SupabaseClient, currency?: "MXN" | "USD" | "CAD") =>
+  signLoyaltyCardsContract(client, { placeId: PLACE, user: USER, role: "owner", headers: new Headers(), currency });
+
+// MESITA-7561: the owner picks the currency in the terms; the signature locks it.
+Deno.test("sign: the owner's currency is set before the signature and signed with it", async () => {
+  const { client, state } = fake(null);
+  const res = await sign(client, "USD");
+  assertEquals([res.status, state.currencyWrites, state.inserts[0].currency], [200, ["USD"], "usd"]);
+});
+
+Deno.test("sign: a locked currency is never changed, and nothing is signed", async () => {
+  const { client, state } = fake(null, false);
+  const res = await sign(client, "CAD");
+  const body = await res.json();
+  assertEquals([res.status, body.code, state.currencyWrites.length, state.inserts.length], [409, "currency_locked", 0, 0]);
+  // The same currency as the place's is no change, so a locked place still signs.
+  const same = await sign(client, "MXN");
+  assertEquals([same.status, state.currencyWrites.length, state.inserts.length], [200, 0, 1]);
+});
 
 Deno.test("sign: a place with no Stripe signs, nothing else is written, and signing again changes nothing", async () => {
   const { client, state } = fake(null);

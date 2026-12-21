@@ -25,7 +25,12 @@
 //
 // The place's owner (or Mesita staff on the owner's behalf) only.
 //
-// Body: { place_id: uuid }
+// MESITA-7561 (Pato, 2026-12-20): the owner picks the place's currency in the
+// terms. `currency` (MXN | USD | CAD, the Stripe Connect countries) is set on
+// the place before the signature, which locks it; a currency already locked
+// and different is refused, 409 currency_locked.
+//
+// Body: { place_id: uuid, currency?: "MXN" | "USD" | "CAD" }
 // Response: { ok: true, contract: { signed, outdated, signed_at, terms_version }, outcome: signed|resigned|already_signed }
 // Errors: 503 fx_unavailable | fx_stale (retry_after_s), only when already signed
 //   and the line still waits for the day's rate
@@ -39,7 +44,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { signLoyaltyCardsContract } from "../_shared/business/loyalty-cards-contract.ts";
+import { isTermsCurrency, signLoyaltyCardsContract, TERMS_CURRENCIES } from "../_shared/business/loyalty-cards-contract.ts";
 
 serveJson("business-loyalty-cards-contract-sign", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -50,11 +55,15 @@ serveJson("business-loyalty-cards-contract-sign", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const currency = bodyRes.body.currency;
+  if (currency !== undefined && !isTermsCurrency(currency)) {
+    return json({ ok: false, error: `currency must be one of ${TERMS_CURRENCIES.join(", ")}` }, 400);
+  }
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
   if (!canManage(access.role)) return ownerOnly();
   if (await commerceEnded(admin, placeId)) return json(COMMERCE_ENDED, 409);
 
-  return await signLoyaltyCardsContract(admin, { placeId, user, role: access.role, headers: req.headers });
+  return await signLoyaltyCardsContract(admin, { placeId, user, role: access.role, headers: req.headers, currency });
 });
