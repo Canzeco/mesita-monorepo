@@ -82,13 +82,13 @@ type Ask =
 
 function Part({ icon, title, subtitle, children }: { icon: React.ReactNode; title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-ds-md">
       <div>
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <span className="text-muted-foreground flex">{icon}</span>
+        <p className="flex items-center gap-ds-sm text-ds-subhead font-semibold">
+          <span className="text-ds-muted flex">{icon}</span>
           {title}
         </p>
-        <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+        <p className="text-ds-muted mt-ds-xs text-ds-subhead">{subtitle}</p>
       </div>
       {children}
     </section>
@@ -163,12 +163,12 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
               <Td numeric className="whitespace-nowrap">{moneyLabel(r.amount_cents, r.currency)}</Td>
               <Td>
                 <div>{why(r)}</div>
-                {r.stripe_error ? <div className="text-muted-foreground text-xs">{r.stripe_error}</div> : null}
-                {r.stripe_payment_intent_id ? <div className="text-muted-foreground font-mono text-xs">{r.stripe_payment_intent_id}</div> : null}
+                {r.stripe_error ? <div className="text-ds-muted text-ds-caption-1">{r.stripe_error}</div> : null}
+                {r.stripe_payment_intent_id ? <div className="text-ds-muted font-mono text-ds-caption-1">{r.stripe_payment_intent_id}</div> : null}
               </Td>
               <Td className="whitespace-nowrap">{formatDateTime(r.created_at)}</Td>
               <Td numeric>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-ds-sm">
                   {canRetrySettle(r) ? (
                     <Button tone="secondary" size="sm" disabled={actedOn.has(r.id)} onClick={() => { setError(null); setAsking({ action: "retry", kind, row: r }); }}>Retry settle</Button>
                   ) : null}
@@ -190,7 +190,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
       subtitle="Payments that got stuck or failed, and what the nightly money check found. Fix them here, never in the database."
       right={data && !data.livemode ? <Chip tone="neutral">Test mode</Chip> : null}
     >
-      <div className="flex flex-col gap-6" data-admin-money-issues-card>
+      <div className="flex flex-col gap-ds-2xl" data-admin-money-issues-card>
         {loadError ? <Notice>{`Couldn't load money issues: ${loadError}`}</Notice> : null}
         {done ? <Notice tone="success">{done}</Notice> : null}
         {stale ? <Notice tone="warning">{stale}</Notice> : null}
@@ -216,7 +216,7 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
                 {openFindings.map((f) => (
                   <Tr key={f.id}>
                     <Td className="font-semibold">{CHECK_NAMES[f.check_key] ?? f.check_key}</Td>
-                    <Td className="text-xs">
+                    <Td className="text-ds-caption-1">
                       {detailLines(f).map((line, i) => <div key={`${i}:${line}`}>{line}</div>)}
                     </Td>
                     <Td className="whitespace-nowrap">{formatDateTime(f.first_seen_at)}</Td>
@@ -229,8 +229,8 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
             </Table>
           )}
           {cleared.length > 0 ? (
-            <p className="text-muted-foreground text-sm">
-              <CheckCircleIcon aria-hidden className="mr-1 inline" />
+            <p className="text-ds-muted text-ds-subhead">
+              <CheckCircleIcon aria-hidden className="mr-ds-xs inline" />
               {`Cleared in the last 7 days: ${cleared.map((f) => CHECK_NAMES[f.check_key] ?? f.check_key).join(" · ")}`}
             </p>
           ) : null}
@@ -251,9 +251,9 @@ export function MoneyIssuesCard({ initial, loadError }: { initial: MoneyIssues |
         title={asking?.action === "retry" ? "Retry settle?" : "Mark resolved?"}
         body={
           asking?.action === "retry" ? (
-            <p className="text-sm">Mesita asks Stripe about this {asking.kind} now and settles it the way the 5-minute check would. Safe to repeat.</p>
+            <p className="text-ds-subhead">Mesita asks Stripe about this {asking.kind} now and settles it the way the 5-minute check would. Safe to repeat.</p>
           ) : asking?.action === "resolve" ? (
-            <div className="flex flex-col gap-2 text-sm">
+            <div className="flex flex-col gap-ds-sm text-ds-subhead">
               <p>{`${asking.label}: no money moves. Say how it was resolved.`}</p>
               <TextAreaField label="Note" rows={3} maxLength={500} value={note} onChange={setNote} />
             </div>

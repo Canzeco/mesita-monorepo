@@ -40,7 +40,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${fraunces.variable} ${outfit.variable} h-full antialiased`}
     >
-      <body className="bg-background text-foreground min-h-full">
+      <body className="bg-ds-page text-ds-ink min-h-full">
         {children}
       </body>
     </html>

@@ -56,16 +56,16 @@ export function NeedsAttentionCard({
             : "These do not fix themselves."
       }
     >
-      {error ? <Notice className="mt-4">{error}</Notice> : null}
+      {error ? <Notice className="mt-ds-lg">{error}</Notice> : null}
       {rows.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul className="mt-ds-lg flex flex-col gap-ds-sm">
           {rows.map((row) => (
             <li
               key={row.id}
-              className={`${INSET_CLASS} flex min-w-0 flex-col gap-1.5`}
+              className={`${INSET_CLASS} flex min-w-0 flex-col gap-ds-sm`}
             >
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-mono text-xs font-semibold tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-ds-sm gap-y-ds-xs">
+                <span className="font-mono text-ds-caption-1 font-semibold tabular-nums">
                   #{row.reference_code ?? row.id.slice(0, 8)}
                 </span>
                 <StatusChip
@@ -73,13 +73,13 @@ export function NeedsAttentionCard({
                   status={catalogStatus(row)}
                 />
                 {row.is_test ? <Chip>test</Chip> : null}
-                <time className="text-muted-foreground tabular-nums type-meta" dateTime={row.reserved_at}>
+                <time className="text-ds-muted tabular-nums text-ds-caption-2" dateTime={row.reserved_at}>
                   {formatDateTime(row.reserved_at)}
                 </time>
               </div>
-              <p className="text-destructive text-sm font-medium">{whyAttention(row)}</p>
+              <p className="text-ds-danger text-ds-subhead font-semibold">{whyAttention(row)}</p>
               {row.last_call_state ? (
-                <p className="text-muted-foreground type-meta wrap-anywhere">{row.last_call_state}</p>
+                <p className="text-ds-muted text-ds-caption-2 wrap-anywhere">{row.last_call_state}</p>
               ) : null}
             </li>
           ))}

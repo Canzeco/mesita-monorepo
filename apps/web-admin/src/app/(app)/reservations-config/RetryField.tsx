@@ -34,7 +34,7 @@ export function RetryField({
       well
       label={label}
       labelRight={
-        <span className="text-muted-foreground type-meta shrink-0 tabular-nums">
+        <span className="text-ds-muted text-ds-caption-2 shrink-0 tabular-nums">
           {bounds.min}–{bounds.max} {unit}
         </span>
       }
@@ -58,7 +58,7 @@ export function RetryField({
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
       }}
-      hint={error ? <span className="text-warning">{error}</span> : undefined}
+      hint={error ? <span className="text-ds-status-amber-ink">{error}</span> : undefined}
     />
   );
 }

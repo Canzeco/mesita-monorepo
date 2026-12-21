@@ -53,7 +53,7 @@ export function CreditLinesClient({
     <>
       {done ? <Notice tone="success">{done}</Notice> : null}
       {stale ? <Notice tone="warning">{stale}</Notice> : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-ds-sm">
         <ChoicePill active={tab === "requests"} onClick={() => setTab("requests")}>Requests</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
         <ChoicePill active={tab === "closures"} onClick={() => setTab("closures")}>Closures</ChoicePill>

@@ -91,7 +91,7 @@ export function MoneyConfigCard({
     first: pauseChange === true,
     confirm:
       pauseChange !== undefined || walletsOff ? (
-        <ul className="flex flex-col gap-1 text-sm" data-money-confirm>
+        <ul className="flex flex-col gap-ds-xs text-ds-subhead" data-money-confirm>
           {pauseChange === true ? <li>Buying pauses: no voucher can be bought at any place, and vouchers leave every list. Credit already bought still pays bills.</li> : null}
           {pauseChange === false ? <li>Buying resumes: vouchers can be bought again at every place that sells them, and return to the lists.</li> : null}
           {walletsOff ? <li>Checkout offers no express wallet at any place: Apple Pay and Google Pay are both off.</li> : null}
@@ -115,10 +115,10 @@ export function MoneyConfigCard({
       id="money"
     >
       {!cfg ? (
-        <Notice className="mt-4">{error ?? "Couldn't load the money settings. Reload to edit them."}</Notice>
+        <Notice className="mt-ds-lg">{error ?? "Couldn't load the money settings. Reload to edit them."}</Notice>
       ) : (
-        <div className="mt-5 flex flex-col gap-6" data-admin-money>
-          <div className="flex flex-col gap-3">
+        <div className="mt-ds-xl flex flex-col gap-ds-2xl" data-admin-money>
+          <div className="flex flex-col gap-ds-md">
             <SwitchRow
               label="Pause buying"
               checked={cfg.buying_paused}
@@ -136,14 +136,14 @@ export function MoneyConfigCard({
             ))}
           </div>
 
-          <div className="flex flex-col gap-3" data-admin-money-window>
-            <p className="text-sm font-semibold">Voucher checkout</p>
+          <div className="flex flex-col gap-ds-md" data-admin-money-window>
+            <p className="text-ds-subhead font-semibold">Voucher checkout</p>
             <MoneyNumber name="guest_pay_window_minutes" cfg={cfg} limits={limits} pending={pending} onChange={set} />
           </div>
 
-          <div className="flex flex-col gap-3" data-admin-money-grace>
-            <p className="text-sm font-semibold">Pay Bill, when someone goes silent</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-ds-md" data-admin-money-grace>
+            <p className="text-ds-subhead font-semibold">Pay Bill, when someone goes silent</p>
+            <div className="grid gap-ds-md sm:grid-cols-2">
               <MoneyNumber name="guest_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
               <MoneyNumber name="waiter_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
             </div>

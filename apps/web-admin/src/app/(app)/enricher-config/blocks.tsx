@@ -27,13 +27,13 @@ export function FlowEstimate({
       <Collapsible summary={`Estimate · ${line}`}>
         <ul className="max-w-xl space-y-0.5">
           {estimate.active.map((l) => (
-            <li key={l.label} className="text-muted-foreground flex justify-between gap-3 type-label leading-snug">
+            <li key={l.label} className="text-ds-muted flex justify-between gap-ds-md text-ds-caption-2 leading-snug">
               <span className="min-w-0">{l.label}</span>
               <span className="shrink-0 tabular-nums">{money(l.cost)}</span>
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground mt-2 type-label leading-snug">{caption} Published rates, not a bill.</p>
+        <p className="text-ds-muted mt-ds-sm text-ds-caption-2 leading-snug">{caption} Published rates, not a bill.</p>
       </Collapsible>
     </div>
   );
@@ -45,7 +45,7 @@ export function FlowEstimate({
  */
 export function KnobElsewhere({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-muted-foreground m-0 max-w-2xl type-body leading-relaxed">
+    <p className="text-ds-muted m-0 max-w-2xl text-ds-footnote leading-relaxed">
       {children}
     </p>
   );
@@ -76,17 +76,17 @@ export function PromptView({
     ? `${prompt.vendor} · ${preset}`
     : prompt.vendor;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-ds-lg">
+      <div className="flex flex-wrap items-center gap-ds-sm">
         {prompt.agent ? <Chip>{prompt.agent}</Chip> : null}
         <Chip>{vendorLine}</Chip>
-        <span className="text-muted-foreground type-meta">read-only</span>
+        <span className="text-ds-muted text-ds-caption-2">read-only</span>
       </div>
-      <p className="text-muted-foreground m-0 max-w-2xl type-body leading-relaxed">
+      <p className="text-ds-muted m-0 max-w-2xl text-ds-footnote leading-relaxed">
         {prompt.vendorNote}
       </p>
-      <p className="text-muted-foreground m-0 max-w-2xl type-body leading-relaxed">
-        <span className="text-foreground font-medium">Writes.</span>{" "}
+      <p className="text-ds-muted m-0 max-w-2xl text-ds-footnote leading-relaxed">
+        <span className="text-ds-ink font-semibold">Writes.</span>{" "}
         {prompt.writes}
       </p>
       <PromptBlock label="Instructions — sent as the system message">
@@ -112,12 +112,12 @@ function PromptBlock({
 }) {
   return (
     <div>
-      <p className="text-muted-foreground m-0 mb-1.5 type-label">{label}</p>
-      {/* text-xs, not an arbitrary px: this is a block to READ, and a frozen
+      <p className="text-ds-muted m-0 mb-ds-sm text-ds-caption-2">{label}</p>
+      {/* text-ds-caption-1, not an arbitrary px: this is a block to READ, and a frozen
           px size ignores the operator's own browser font-size setting. */}
       {/* break-words: a long URL or token wraps inside the block, so the
           block never scrolls sideways at 375 px. */}
-      <pre className="bg-muted/40 text-foreground/90 m-0 max-h-80 overflow-auto rounded-xl border border-border p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+      <pre className="bg-ds-fill text-ds-ink m-0 max-h-80 overflow-auto rounded-ds-lg border border-ds-separator p-ds-md font-mono text-ds-caption-1 leading-relaxed break-words whitespace-pre-wrap">
         {children}
       </pre>
     </div>
@@ -127,7 +127,7 @@ function PromptBlock({
 /** Grid the control fields share, so every module lines up at the same rhythm. */
 export function Fields({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    <div className="grid gap-ds-lg sm:grid-cols-2 lg:grid-cols-3">{children}</div>
   );
 }
 

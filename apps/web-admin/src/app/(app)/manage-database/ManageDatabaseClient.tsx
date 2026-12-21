@@ -29,9 +29,9 @@ export function ManageDatabaseClient({ purge }: { purge: PurgeStatus | null }) {
 // One inner well of the reset card: a group label over a short list.
 function ScopeList({ label, items }: { label: string; items: string[] }) {
   return (
-    <div className={`${INSET_CLASS} flex min-w-0 flex-col gap-2`}>
-      <h3 className="type-eyebrow text-muted-foreground">{label}</h3>
-      <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed">
+    <div className={`${INSET_CLASS} flex min-w-0 flex-col gap-ds-sm`}>
+      <h3 className="font-sans text-ds-eyebrow uppercase font-semibold text-ds-muted">{label}</h3>
+      <ul className="text-ds-muted flex list-disc flex-col gap-ds-xs pl-ds-lg text-ds-subhead leading-relaxed">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -218,10 +218,10 @@ function ResetCard({ purge }: { purge: PurgeStatus | null }) {
       title="Reset database"
       subtitle="Irreversible. Wipes operational data — admin configs stay."
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-ds-lg">
         {/* What goes and what stays, side by side from sm: the operator
             reads both before typing the phrase. */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-ds-md sm:grid-cols-2">
           <ScopeList
             label="Deleted"
             items={[
@@ -239,17 +239,17 @@ function ResetCard({ purge }: { purge: PurgeStatus | null }) {
             ]}
           />
         </div>
-        <p className="text-foreground text-sm leading-relaxed font-medium">
+        <p className="text-ds-ink text-ds-subhead leading-relaxed font-semibold">
           This cannot be undone.
         </p>
 
         {/* The phrase and the button share one row from sm; on a phone the
             button takes the full width under the field. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex min-w-0 flex-col gap-1.5 sm:w-64">
-            <span className="text-foreground text-sm font-medium">
+        <div className="flex flex-col gap-ds-md sm:flex-row sm:items-end">
+          <label className="flex min-w-0 flex-col gap-ds-sm sm:w-64">
+            <span className="text-ds-ink text-ds-subhead font-semibold">
               Type{" "}
-              <span className="text-destructive font-mono font-semibold">
+              <span className="text-ds-danger font-mono font-semibold">
                 {CONFIRM_PHRASE}
               </span>{" "}
               to confirm

@@ -112,8 +112,8 @@ function CollectionView({
   onCaseFile: (lang: "es" | "en") => void;
 }) {
   return (
-    <div className="flex flex-col gap-5 text-sm">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-ds-xl text-ds-subhead">
+      <div className="flex flex-wrap gap-ds-sm">
         {c.status === "payment_due" ? <Button tone="secondary" size="sm" onClick={() => onAsk("send")}>Send to collection</Button> : null}
         {c.status === "in_collection" ? <Button tone="secondary" size="sm" onClick={() => onAsk("take_back")}>Take back from collection</Button> : null}
         {c.status === "in_collection" && !c.not_recovered_at ? <Button tone="danger-ghost" size="sm" onClick={() => onAsk("not_recovered")}>Could not be recovered</Button> : null}
@@ -121,12 +121,12 @@ function CollectionView({
       </div>
       <div>
         <div className="font-semibold">Case file</div>
-        <p className="text-muted-foreground">One page for an agency or a lawyer. It opens and prints without Mesita, and names no guest. Each download is written below.</p>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <p className="text-ds-muted">One page for an agency or a lawyer. It opens and prints without Mesita, and names no guest. Each download is written below.</p>
+        <div className="mt-ds-sm flex flex-wrap gap-ds-sm">
           <Button tone="secondary" size="sm" disabled={making !== null} onClick={() => onCaseFile("es")}>{making === "es" ? "Making it…" : "Download in Spanish"}</Button>
           <Button tone="secondary" size="sm" disabled={making !== null} onClick={() => onCaseFile("en")}>{making === "en" ? "Making it…" : "Download in English"}</Button>
         </div>
-        {error ? <p role="alert" className="text-destructive mt-2">{error}</p> : null}
+        {error ? <p role="alert" className="text-ds-danger mt-ds-sm">{error}</p> : null}
       </div>
       <Log title="Collection history" empty="Never sent to collection." rows={c.events.map((e) => ({ at: formatDateTime(e.at), line: eventLine(e), note: e.note }))} />
       <Log
@@ -143,15 +143,15 @@ function Log({ title, empty, rows }: { title: string; empty: string; rows: { at:
     <div>
       <div className="font-semibold">{title}</div>
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">{empty}</p>
+        <p className="text-ds-muted">{empty}</p>
       ) : (
-        <ul className="divide-border divide-y">
+        <ul className="divide-ds-separator divide-y">
           {rows.map((r, i) => (
-            <li key={i} className="flex flex-col gap-x-4 py-2 sm:flex-row">
-              <span className="text-muted-foreground shrink-0 sm:w-44">{r.at}</span>
+            <li key={i} className="flex flex-col gap-x-ds-lg py-ds-sm sm:flex-row">
+              <span className="text-ds-muted shrink-0 sm:w-44">{r.at}</span>
               <span className="min-w-0 break-words">
                 {r.line}
-                {r.note ? <span className="text-muted-foreground block">{r.note}</span> : null}
+                {r.note ? <span className="text-ds-muted block">{r.note}</span> : null}
               </span>
             </li>
           ))}
@@ -227,7 +227,7 @@ function CollectionDialog({
       error={error}
       title={ask.title(placeName)}
       body={
-        <div className="flex flex-col gap-3 text-sm">
+        <div className="flex flex-col gap-ds-md text-ds-subhead">
           <p>{ask.body}</p>
           {action === "send" ? <TextField label="Agency or law firm" autoComplete="off" maxLength={200} value={agency} onChange={setAgency} /> : null}
           {action === "notice" ? (

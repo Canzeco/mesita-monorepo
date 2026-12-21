@@ -81,9 +81,9 @@ export function CommerceAccountCell({
     return canTerminate ? <TerminateCommerce placeId={place.place_id} placeName={placeName} onChanged={onChanged} /> : null;
   }
   return (
-    <div className="order-last flex w-full flex-col items-start gap-2 md:order-none md:w-auto">
-      <div className="text-muted-foreground text-xs md:max-w-[260px]">
-        <div className="text-foreground font-semibold">{`Commerce account ${account.number}: ${account.not_recovered_at ? "Not recovered" : STATUS[account.status]}`}</div>
+    <div className="order-last flex w-full flex-col items-start gap-ds-sm md:order-none md:w-auto">
+      <div className="text-ds-muted text-ds-caption-1 md:max-w-[260px]">
+        <div className="text-ds-ink font-semibold">{`Commerce account ${account.number}: ${account.not_recovered_at ? "Not recovered" : STATUS[account.status]}`}</div>
         {account.terminated_at ? <div>{`Ended ${formatShortDate(account.terminated_at)}`}</div> : null}
         {account.owed_cents != null ? (
           <div>{`${account.status === "settled" ? "Owed" : "Owes"} ${money(account.owed_cents, account.owed_currency ?? place.currency)}`}</div>
@@ -140,7 +140,7 @@ function TerminateCommerce({ placeId, placeName, onChanged }: { placeId: string;
 
   return (
     <>
-      <Button tone="ghost" size="sm" className="md:-ml-3" onClick={open}>Terminate</Button>
+      <Button tone="ghost" size="sm" className="md:-ml-ds-md" onClick={open}>Terminate</Button>
       <ConfirmDialog
         open={asking}
         busy={busy}
@@ -148,7 +148,7 @@ function TerminateCommerce({ placeId, placeName, onChanged }: { placeId: string;
         danger
         title={`End ${placeName}'s Commerce account?`}
         body={
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>The place stops selling and taking payments in Mesita at once, and its guests&apos; credit locks. Its owner and guests are told. This can&apos;t be undone.</p>
             {end ? (
               <>
@@ -223,14 +223,14 @@ function RecordTransfer({
 
   return (
     <>
-      <Button tone="ghost" size="sm" className="-ml-3" onClick={open}>Record a transfer</Button>
+      <Button tone="ghost" size="sm" className="-ml-ds-md" onClick={open}>Record a transfer</Button>
       <ConfirmDialog
         open={asking}
         busy={busy}
         error={error}
         title={`Record ${placeName}'s transfer?`}
         body={
-          <div className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-ds-md text-ds-subhead">
             <p>{`Only when you saw ${owed} in Mesita's bank account. The debt is settled at once. This can't be undone.`}</p>
             <TextField label="Amount that arrived" inputMode="decimal" autoComplete="off" value={amount} onChange={setAmount} />
             <TextField label="Transfer reference" autoComplete="off" maxLength={200} value={reference} onChange={setReference} />

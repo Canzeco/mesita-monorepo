@@ -43,7 +43,7 @@ export function GoogleForm({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-ds-md"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -63,7 +63,7 @@ export function GoogleForm({
         spellCheck={false}
         rows={2}
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-ds-md">
         <SelectField aria-label="Results per search" value={String(each)} disabled={busy} onChange={(v) => setEach(Number(v))}>
           {RESULTS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -75,9 +75,9 @@ export function GoogleForm({
         <Button type="submit" size="field" pending={searching} disabled={!ready} icon={<Search aria-hidden className="h-4 w-4" />}>
           {searching ? "Searching…" : "Search"}
         </Button>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-ds-muted text-ds-caption-1 tabular-nums">
           {over ? `${count} searches, ${MAX_QUERIES} at most · ` : count > 0 ? `About ${calls} Google calls · ` : ""}
-          <Link href={DISCOVERY_SEARCH_BARS_HREF} className="text-foreground underline-offset-2 hover:underline">
+          <Link href={DISCOVERY_SEARCH_BARS_HREF} className="text-ds-ink underline-offset-2 hover:underline">
             Place rules
           </Link>
         </span>

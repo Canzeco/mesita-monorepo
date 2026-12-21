@@ -24,7 +24,7 @@ const LABEL: Record<ReportCategory, string> = {
   investor: "Investors",
 };
 
-const LINK_CLASS = `rounded-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`;
+const LINK_CLASS = `rounded-ds-sm underline underline-offset-4 ${FOCUS_RING_CLASS}`;
 
 const personName = (p: ReportPerson) => [p.name ?? "Consumer", p.code ? `#${p.code}` : null, p.deleted ? "closed account" : null].filter(Boolean).join(" · ");
 
@@ -58,7 +58,7 @@ function Row({ r }: { r: Report }) {
   const link = r.contact ? `mailto:${r.contact.email}` : r.guest?.phone ? whatsapp(r.guest.phone) : null;
   return (
     <Tr data-admin-report={r.category}>
-      <Td className="font-medium whitespace-nowrap">{LABEL[r.category] ?? humanizeCode(r.category)}</Td>
+      <Td className="font-semibold whitespace-nowrap">{LABEL[r.category] ?? humanizeCode(r.category)}</Td>
       <Td className="whitespace-nowrap">{senderName(r)}</Td>
       <Td className="whitespace-nowrap">
         {link ? (
@@ -94,7 +94,7 @@ export function ReportsClient({ initial }: { initial: ({ ok: true } & ReportsPag
 
   return (
     <SectionCard icon={<FlagIcon aria-hidden />} title="Reports">
-      <div className="flex flex-col gap-4" aria-busy={busy}>
+      <div className="flex flex-col gap-ds-lg" aria-busy={busy}>
         {page && page.reports.length === 0 ? <EmptyState>No reports.</EmptyState> : null}
         {page && page.reports.length > 0 ? (
           <Table>

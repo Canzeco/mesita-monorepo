@@ -31,7 +31,7 @@ export function MemoVoiceBox({
       className="scroll-mt-20"
     >
       <LoadNotice error={loadError} />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-ds-lg">
         <TextAreaField
           label="Memo's voice"
           value={prompt}
@@ -43,9 +43,9 @@ export function MemoVoiceBox({
         />
         {defaultVoice ? (
           <Collapsible summary="Mesita's own voice">
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">{defaultVoice}</p>
+            <p className="text-ds-subhead leading-relaxed whitespace-pre-wrap">{defaultVoice}</p>
             {prompt.trim() === "" ? (
-              <Button tone="secondary" className="mt-4" disabled={off} onClick={() => set(defaultVoice)}>
+              <Button tone="secondary" className="mt-ds-lg" disabled={off} onClick={() => set(defaultVoice)}>
                 Start from this
               </Button>
             ) : null}
@@ -70,7 +70,7 @@ export function MemoSearchBox(seed: ConfigSeed<DiscoveryConfig>) {
       className="scroll-mt-20"
     >
       <LoadNotice error={loadError} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-ds-md sm:grid-cols-2">
         <NumberField
           label="Places per search"
           value={cfg.deep.limit}

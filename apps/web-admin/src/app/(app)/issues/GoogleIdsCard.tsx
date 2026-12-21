@@ -29,17 +29,17 @@ export function GoogleIdsCard({ result }: { result: GoogleIdsResult }) {
             : "Set the right ID on each place's Admin tab."
       }
     >
-      {!result.ok ? <Notice className="mt-4">{result.error}</Notice> : (
-        <ul className="mt-4 flex flex-col gap-2">
+      {!result.ok ? <Notice className="mt-ds-lg">{result.error}</Notice> : (
+        <ul className="mt-ds-lg flex flex-col gap-ds-sm">
           {result.places.map((row) => (
-            <li key={row.place_id} className={`${INSET_CLASS} flex min-w-0 flex-col gap-1.5`}>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <a href={businessPlaceHref(row.place_id, "admin")} target="_blank" rel="noreferrer" className="text-sm font-semibold underline-offset-2 hover:underline">
+            <li key={row.place_id} className={`${INSET_CLASS} flex min-w-0 flex-col gap-ds-sm`}>
+              <div className="flex flex-wrap items-center gap-x-ds-sm gap-y-ds-xs">
+                <a href={businessPlaceHref(row.place_id, "admin")} target="_blank" rel="noreferrer" className="text-ds-subhead font-semibold underline-offset-2 hover:underline">
                   {row.name}
                 </a>
-                <time className="text-muted-foreground type-meta tabular-nums" dateTime={row.problem_at}>{formatDateTime(row.problem_at)}</time>
+                <time className="text-ds-muted text-ds-caption-2 tabular-nums" dateTime={row.problem_at}>{formatDateTime(row.problem_at)}</time>
               </div>
-              <p className="text-destructive text-sm font-medium">{why(row)}</p>
+              <p className="text-ds-danger text-ds-subhead font-semibold">{why(row)}</p>
             </li>
           ))}
         </ul>

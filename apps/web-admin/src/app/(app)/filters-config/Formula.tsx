@@ -4,7 +4,7 @@
 
 export function Formula({ children }: { children: React.ReactNode }) {
   return (
-    <code className="bg-muted text-foreground w-fit max-w-full rounded-md px-2 py-1 text-xs break-words whitespace-normal">
+    <code className="bg-ds-fill text-ds-ink w-fit max-w-full rounded-ds-md px-ds-sm py-ds-xs text-ds-caption-1 break-words whitespace-normal">
       {children}
     </code>
   );

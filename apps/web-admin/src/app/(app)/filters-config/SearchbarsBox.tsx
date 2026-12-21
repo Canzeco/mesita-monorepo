@@ -21,7 +21,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
       className="scroll-mt-20"
     >
       <LoadNotice error={loadError} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-ds-md sm:grid-cols-2 lg:grid-cols-3">
         <NumberField
           label="Wait before searching (s)"
           value={cfg.name.idleSec}

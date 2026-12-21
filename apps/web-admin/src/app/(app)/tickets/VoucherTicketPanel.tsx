@@ -24,12 +24,12 @@ function money(cents: number | null, currency: string): string {
 
 function Line({ label, value, note, name }: { label: string; value: string; note?: string; name: string }) {
   return (
-    <div className="border-border flex items-baseline justify-between gap-4 border-b py-2 last:border-b-0" data-voucher-ticket-line={name}>
-      <dt className="text-muted-foreground text-sm">
+    <div className="border-ds-separator flex items-baseline justify-between gap-ds-lg border-b py-ds-sm last:border-b-0" data-voucher-ticket-line={name}>
+      <dt className="text-ds-muted text-ds-subhead">
         {label}
-        {note ? <span className="block text-xs">{note}</span> : null}
+        {note ? <span className="block text-ds-caption-1">{note}</span> : null}
       </dt>
-      <dd className="text-sm font-medium tabular-nums">{value}</dd>
+      <dd className="text-ds-subhead font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -52,16 +52,16 @@ export function VoucherTicketPanel({ ticket }: { ticket: VoucherTicket }) {
   const c = ticket.currency;
   return (
     <div className={INSET_CLASS} id="voucher-ticket" data-admin-voucher-ticket={ticket.id}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-ds-sm">
         <span className="font-semibold">{ticket.size ? SIZE_NAME[ticket.size] : "Voucher"}</span>
         <StatusChip type="voucher" status={ticket.ticket_status} />
-        <span className="text-muted-foreground text-xs">{ticket.place_name}</span>
-        {ticket.paid_at ? <span className="text-muted-foreground text-xs">{formatDateTime(ticket.paid_at)}</span> : null}
+        <span className="text-ds-muted text-ds-caption-1">{ticket.place_name}</span>
+        {ticket.paid_at ? <span className="text-ds-muted text-ds-caption-1">{formatDateTime(ticket.paid_at)}</span> : null}
         <Link href="/tickets?tab=vouchers" scroll={false} className={buttonClass({ tone: "ghost", size: "sm", className: "ml-auto" })}>
           Close
         </Link>
       </div>
-      <p className="text-muted-foreground type-label mt-4 font-semibold">What the owner sees</p>
+      <p className="text-ds-muted text-ds-caption-2 mt-ds-lg font-semibold">What the owner sees</p>
       <dl data-voucher-ticket-owner>
         <Line name="paid" label="Amount paid" value={moneyLabel(ticket.paid_cents, c)} />
         <Line name="place_share" label="Place share" value={money(ticket.place_share_cents, c)} />
@@ -77,7 +77,7 @@ export function VoucherTicketPanel({ ticket }: { ticket: VoucherTicket }) {
         <Line name="payment_method" label="Payment method" value={METHOD_NAME[ticket.payment_method] ?? ticket.payment_method} />
         {ticket.refunded_cents > 0 ? <Line name="refunded" label="Refunded" value={moneyLabel(ticket.refunded_cents, c)} /> : null}
       </dl>
-      <p className="text-muted-foreground type-label mt-4 font-semibold">Mesita only</p>
+      <p className="text-ds-muted text-ds-caption-2 mt-ds-lg font-semibold">Mesita only</p>
       <dl data-voucher-ticket-admin>
         <Line name="stripe_fee" label="Stripe's processing fee" value={money(ticket.stripe_fee_cents, ticket.stripe_fee_currency ?? c)} note={payerNote(ticket)} />
         {ticket.mesita_fee_refunded_cents > 0 ? (
