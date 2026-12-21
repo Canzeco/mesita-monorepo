@@ -530,3 +530,6 @@ export const cardVeil = {
   colors: [C.dim, "transparent", C.scrim],
   stops: ["0%", "30%", "100%"],
 } as const;
+
+/** The Toast's capsule (the system's Toast, MESITA-7525): at least a row tall, 20 at the sides. */
+export const toastBox = { minHeight: DS.space.sizeRow, side: DS.space.xl } as const;
