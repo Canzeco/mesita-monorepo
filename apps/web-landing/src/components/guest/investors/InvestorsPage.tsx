@@ -29,10 +29,10 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // The figures come from the price and fee twins (lib/platform-prices.ts,
 // pinned to the server by platform-prices.test.ts), never typed into words.
 const EARNS = [
-  { key: "fee", figure: pct(MESITA_FEE_BPS.voucher), soon: false },
-  { key: "bids", figure: pct(MESITA_FEE_BPS.bid), soon: true },
-  { key: "add", figure: usd("place_create_cents"), soon: false },
-  { key: "premier", figure: usd("premier_pro_cents"), soon: false },
+  { key: "fee", figure: pct(MESITA_FEE_BPS.voucher) },
+  { key: "bids", figure: pct(MESITA_FEE_BPS.bid) },
+  { key: "add", figure: usd("place_create_cents") },
+  { key: "premier", figure: usd("premier_pro_cents") },
 ] as const;
 
 const LABEL = "flex flex-col gap-2 text-[13px] leading-[18px] font-semibold text-[#5d5d5d]";
@@ -57,7 +57,7 @@ export function InvestorsPage() {
           {t(`${I}.earns`)}
         </h2>
         <ul className="flex flex-col">
-          {EARNS.map(({ key, figure, soon }, i) => (
+          {EARNS.map(({ key, figure }, i) => (
             <li
               key={key}
               className={`grid gap-x-5 gap-y-1 py-5 sm:grid-cols-[140px_minmax(0,1fr)] md:py-6 ${i ? "border-t border-white/12" : ""}`}
@@ -66,11 +66,6 @@ export function InvestorsPage() {
               <span className="flex flex-col gap-1">
                 <span className="text-[17px] leading-[22px] font-semibold">
                   {t(`${I}.${key}.name`)}
-                  {soon ? (
-                    <span className="ml-2 inline-block h-5 rounded-full bg-[#47071f] px-2 align-[2px] text-[12px] leading-5 font-semibold text-[#ffccd6]">
-                      {t(`${I}.bids.soon`)}
-                    </span>
-                  ) : null}
                 </span>
                 <span className="text-[15px] leading-5 text-white/72">{t(`${I}.${key}.say`)}</span>
               </span>
