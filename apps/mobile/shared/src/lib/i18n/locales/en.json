@@ -766,7 +766,8 @@
     "refundNotRecovered": "We couldn't recover your money from the restaurant, so we can't pay this Refund. We're sorry.",
     "refundPaid": "Your Refund was paid to your bank.",
     "refundReturned": "Your Refund didn't reach your bank. Open it to see what's next.",
-    "bankChanged": "Your bank account for payments from Mesita changed. If this wasn't you, write to us."
+    "bankChanged": "Your bank account for payments from Mesita changed. If this wasn't you, write to us.",
+    "bidsOpen": "Bid Credits are here. Send your first bid."
   },
   "social": {
     "newPosts_one": "{{count}} new post",

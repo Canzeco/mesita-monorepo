@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import { colors, radius, space } from "@/theme";
+import { colors, radius } from "@/theme";
 
 import { Text } from "./text";
 
@@ -8,12 +8,14 @@ import { Text } from "./text";
  *  paints the ticket catalog's five colour names (MESITA-5580): green it
  *  worked · amber waiting · blue under way · grey over · red it did not go
  *  through. The word and which colour a status wears come from the catalog
- *  (lib/ticket-status.ts), never from here. */
+ *  (lib/ticket-status.ts), never from here. It wears the design system's
+ *  StatusBox (assets/design-system/build.py, MESITA-7522): a capsule with a
+ *  soft fill and dark words in the same hue, 12 semibold. */
 const FILL = {
   green: { bg: colors.statusGreen, ink: "statusGreenInk" },
   amber: { bg: colors.statusAmber, ink: "statusAmberInk" },
   blue: { bg: colors.statusBlue, ink: "statusBlueInk" },
-  grey: { bg: colors.fill, ink: "muted" },
+  grey: { bg: colors.statusGrey, ink: "statusGreyInk" },
   red: { bg: colors.statusRed, ink: "statusRedInk" },
 } as const;
 
@@ -31,5 +33,6 @@ export function StatusBox({ status }: { status: TicketStatus }) {
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  // The system's StatusBox: a capsule, 3 over and under, 10 each side.
+  box: { borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
 });

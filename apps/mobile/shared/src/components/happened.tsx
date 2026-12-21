@@ -12,7 +12,8 @@ export type TicketEvent = {
 };
 
 /** WHAT HAPPENED (MESITA-6794): a ticket's events, oldest first. An event
- *  nobody can vouch for is left out, never guessed.
+ *  nobody can vouch for is left out, never guessed. The design system's
+ *  Happened (MESITA-7522): a dot, what in 15 semibold, when in 13 muted.
  *
  *    <Happened title={t("tickets.look.happened")} events={[{ what: "You sent it", when: "7:10 PM" }]} />
  */
@@ -29,7 +30,7 @@ export function Happened({ title, events }: { title: string; events: readonly Ti
           <View key={`${event.what}-${i}`} accessible style={styles.row}>
             <View style={[styles.dot, state === "bad" && styles.bad, state === "next" && styles.next]} />
             <Text role="label" tone={tone} style={styles.what}>{event.what}</Text>
-            {event.when ? <Text role="small" tone="muted">{event.when}</Text> : null}
+            {event.when ? <Text role="note" tone="muted">{event.when}</Text> : null}
           </View>
         );
       })}
@@ -40,9 +41,9 @@ export function Happened({ title, events }: { title: string; events: readonly Ti
 
 const styles = StyleSheet.create({
   box: { paddingTop: space.md, paddingBottom: 10, gap: space.xs },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 28 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 32 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.ink },
-  next: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.ringRest },
+  next: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.border },
   bad: { backgroundColor: colors.statusRedInk },
   what: { flex: 1 },
 });

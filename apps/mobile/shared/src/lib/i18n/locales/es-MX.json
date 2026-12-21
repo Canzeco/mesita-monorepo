@@ -768,7 +768,8 @@
     "refundNotRecovered": "No pudimos recuperar tu dinero del restaurante, así que no podemos pagar este Refund. Lo sentimos.",
     "refundPaid": "Tu Refund se pagó a tu banco.",
     "refundReturned": "Tu Refund no llegó a tu banco. Ábrelo para ver qué sigue.",
-    "bankChanged": "Cambió la cuenta bancaria donde Mesita te paga. Si no fuiste tú, escríbenos."
+    "bankChanged": "Cambió la cuenta bancaria donde Mesita te paga. Si no fuiste tú, escríbenos.",
+    "bidsOpen": "Ya llegaron los Bid Credits. Envía tu primera oferta."
   },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",

@@ -112,9 +112,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     // A circle like the families (MESITA-5220: "make menu rounded not squared").
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
+    // At rest it wears the families' Chip: fill, no edge (MESITA-7509).
+    backgroundColor: colors.fill,
   },
   // A family is picked: light red with a red edge and icon, not solid red
   // (Pato, MESITA-6978: "not completely red but kinda red").

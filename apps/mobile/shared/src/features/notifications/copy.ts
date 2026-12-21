@@ -43,7 +43,8 @@ export type NoticeView =
   | { guarantorAccountId: string }
   | { bidId: string }
   | { refundId: string }
-  | { contact: true };
+  | { contact: true }
+  | { sendBid: true };
 
 /** MESITA-7131: a Refund's notices, the pushes' own sentences. */
 const REFUND_LINE: Record<string, string> = {
@@ -70,6 +71,8 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   const refundId = kind === "credit_locked" ? routeId(payload, "key") : kind in REFUND_LINE ? routeId(payload, "refund_id") : null;
   if (refundId) return { refundId };
   if (kind === "bank_changed") return { contact: true };
+  // MESITA-7607: bids opened, the one row a guest who asked gets: Send a bid.
+  if (kind === "bids_open") return { sendBid: true };
   // MESITA-7124: locked credit opens the place's card; an ended account, the
   // place's Commerce page in Business.
   if (kind === "commerce_ended") {
@@ -153,6 +156,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   }
   if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
   if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
+  if (kind === "bids_open") return i18n.t("notifications.bidsOpen");
   if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "ticket_ended") {
     // MESITA-5236, the deleted web guest app's ticketEndedReason: "Your ticket at {place} ended:
