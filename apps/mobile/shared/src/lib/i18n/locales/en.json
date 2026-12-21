@@ -2318,18 +2318,6 @@
       "none": "If no place accepts",
       "noneLine": "You pay nothing and the bid is canceled",
       "gotIt": "Got it"
-    },
-    "soon": {
-      "soon": "Coming soon",
-      "tag": "Soon",
-      "title": "You pay MX$1,000, get up to MX$1,500 to spend",
-      "how": "Choose MX$200, MX$500 or MX$1,000 and send your bid to 2 to 20 places you like. The first place to say yes wins, and you get credit to spend there.",
-      "bonus": "Places have 1 hour to answer, and a faster yes gets you more. If you pay MX$1,000, a yes right away gets you MX$1,500, and a yes at the end of the hour gets you MX$1,200.",
-      "free": "If no place says yes, you pay nothing.",
-      "gotIt": "Got it",
-      "tell": "Tell me when it's ready",
-      "told": "You're on the list. We'll tell you when Bid Credits opens.",
-      "tellFailed": "Couldn't save it. Try again."
     }
   },
   "create": {

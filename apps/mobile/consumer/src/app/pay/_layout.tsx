@@ -20,8 +20,6 @@ export default function Layout() {
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
       <Stack.Screen name="bid" options={{ title: t("pay.label.bidCredits") }} />
       <Stack.Screen name="bid-how" options={{ title: t("pay.label.howItWorks") }} />
-      {/* Bids are off at launch (MESITA-6839): how bids will work. */}
-      <Stack.Screen name="bid-soon" options={{ title: t("pay.label.bidCredits") }} />
       {/* A friend's gift link (MESITA-5387): the title Send Gift's web page uses. */}
       <Stack.Screen name="gift/[token]" options={{ title: t("pay.label.creditFromAFriend") }} />
     </Stack>

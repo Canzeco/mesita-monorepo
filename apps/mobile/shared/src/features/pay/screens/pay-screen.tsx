@@ -10,7 +10,6 @@ import { CardMark } from "@/components/card-mark";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { landsIn, nextLanding, onlyLocked, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
-import { BIDS_SOON } from "@/lib/bids-soon";
 import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, pressedStyle, radius, space, weight } from "@/theme";
@@ -72,12 +71,11 @@ export function PayScreen({
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
-  // BID CREDITS (MESITA-6543): the blue tile shows only while the `bids`
-  // flag is on (the read answers null when it is off), and a live bid is the
-  // first row, with its falling bonus.
+  // BID CREDITS (MESITA-6543; MESITA-7599): the blue tile shows only while
+  // the `bids` flag is on (the read answers null when it is off) and opens
+  // Send a bid; a live bid is the first row, with its falling bonus.
   const bids = useBids(true).query;
-  // Coming soon (MESITA-6839): the tile shows with the flag off, marked Soon.
-  const bidsOn = BIDS_SOON || !!bids.data;
+  const bidsOn = !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   const landing = credits.data?.credits.some((row) => nextLanding(row.pending, now)) ?? false;
@@ -144,7 +142,6 @@ export function PayScreen({
             <CreditTile
               title={t("bids.tile")}
               line={t("bids.tileLine")}
-              tag={BIDS_SOON ? t("bids.soon.tag") : undefined}
               wash={colors.bidWash}
               ink="bidInk"
               soft="bidInkSoft"
@@ -244,8 +241,7 @@ export function PayScreen({
 }
 
 /** Buy, Bid or Gift Credits (MESITA-7232): a third of the row, its circle
- *  over its name and what it does, all three the same height. `tag` is a
- *  small white pill on the circle: Soon, on Bid Credits (Pato). */
+ *  over its name and what it does, all three the same height. */
 function CreditTile({
   title,
   line,
@@ -253,7 +249,6 @@ function CreditTile({
   ink,
   soft,
   mark,
-  tag,
   onPress,
   testID,
 }: {
@@ -263,7 +258,6 @@ function CreditTile({
   ink: "prepayInk" | "bidInk" | "giftInk";
   soft: "prepayInkSoft" | "bidInkSoft" | "giftInkSoft";
   mark: ReactNode;
-  tag?: string;
   onPress: () => void;
   testID?: string;
 }) {
@@ -271,17 +265,12 @@ function CreditTile({
     <Pressable
       accessibilityRole="button"
       testID={testID}
-      accessibilityLabel={tag ? `${title}. ${tag}. ${line}` : `${title}. ${line}`}
+      accessibilityLabel={`${title}. ${line}`}
       onPress={onPress}
       style={({ pressed }) => [styles.tile, styles.creditTile, { backgroundColor: wash }, pressed && pressedStyle]}
     >
       <View style={[styles.mark, { backgroundColor: colors[ink] }]}>
         {mark}
-        {tag ? (
-          <View style={[styles.tag, { borderColor: wash }]}>
-            <Text role="button" tone={ink} numberOfLines={1}>{tag}</Text>
-          </View>
-        ) : null}
       </View>
       <Text role="payLine" tone={ink} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       <Text role="small" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
@@ -448,7 +437,6 @@ const styles = StyleSheet.create({
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   // Centred on the circle's foot, under the gavel (Pato, MESITA-7391).
-  tag: { position: "absolute", bottom: -12, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, borderWidth: 2, backgroundColor: colors.paper },
   pair: { flexDirection: "row", gap: space.sm },
   creditTile: { flex: 1, minWidth: 0 },
   halfTile: { flex: 1, minWidth: 0, minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.panel, backgroundColor: colors.fill },
