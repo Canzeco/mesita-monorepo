@@ -19,6 +19,10 @@ a1 has no first message: it waits for the place to speak, then opens with «¡Ho
 
 An answered booking call that ends without a report is unread: the engine counts it as no answer and calls again ([How a call ends](how-a-call-ends.md)).
 
+### A release never sounds like a confirmation
+
+A `cancellation` notice (the place releases a table: the guest cancelled, or a move failed and the old table goes) opens with one fixed line after the greeting: «Le aviso que {guest} cancela su reservación del {date} a las {time}, así que ya pueden liberar esa mesa.» If the place says it has the table noted, or reads it back, a1 says that is why it calls and the table is cancelled; it never reads the details back as if the table stood, and never leaves Mesita's number for changes. The "already noted" check after an unread call applies to `booking` and `modification` only, and the `confirmed`, `counter_offer` and `declined` branches are entered only on those two contexts (`declined` also on `offer_taken`). A release after a failed move once played out as a confirmation to the place (MESITA-7606).
+
 ### a1 leaves Mesita's number
 
 Before it hangs up on a table the place just gave, on offered times the place is holding, and on a notice that leaves a table standing (`change_declined`, `offer_taken`), a1 says, without being asked: «Para cambiar o cancelar esta mesa, llamen a Mesita al más uno, seis dos ocho, dos nueve seis, cero siete uno cero, desde este teléfono del restaurante.» The number is Mesita's own line, spelled from the one constant that also dials (`MESITA_LINE`, `MESITA_LINE_SPOKEN`). It asks for the restaurant's own phone because that is the only one a3 serves. It never gives the guest's number, and never says it has it.
