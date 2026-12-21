@@ -59,8 +59,8 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 ## Other guest tables
 
 - `consumer_stripe_customers`: one Stripe customer per guest and Stripe mode, shared by saved cards, the Plan and Premier payments.
-- **No guest is ever suspended.** The dormant auto-suspension (five closed bills at one place in 30 days) is gone (MESITA-7275): `consumer_bill_closed()`, the doors' `refuseSuspended`, the phone's Suspended page and the functions `admin-security-list` and `admin-consumer-reinstate`. Its two tables, `consumer_bill_closures` and `consumer_suspensions`, are empty and read by nothing; MESITA-7614 drops them. Nothing had ever called it, and Pay has no waiter closing a bill to wire it to. To stop an abusive guest, an operator soft-deletes the account ([Closing an account](closing-an-account.md)).
-- `guest_suspensions` is a read-only view over the empty `consumer_suspensions`, readable by `service_role` only, kept so the old `consumer-web-*` functions that old phone builds still call read no error; it goes when they are retired.
+- **No guest is ever suspended.** The dormant auto-suspension (five closed bills at one place in 30 days) is gone (MESITA-7275): `consumer_bill_closed()`, the doors' `refuseSuspended`, the phone's Suspended page and the functions `admin-security-list` and `admin-consumer-reinstate`. Its two tables, `consumer_bill_closures` and `consumer_suspensions`, are gone too (MESITA-7614): both were empty when they were dropped. Nothing had ever called it, and Pay has no waiter closing a bill to wire it to. To stop an abusive guest, an operator soft-deletes the account ([Closing an account](closing-an-account.md)).
+- `guest_suspensions` is a read-only view that is always empty, readable by `service_role` only, kept so the old `consumer-web-*` functions that old phone builds still call read no error and refuse nobody; it goes when they are retired.
 
 ## Operators
 
