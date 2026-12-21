@@ -95,6 +95,13 @@ export const colors = {
   mapGlass: C.bar,
   addGlass: C.bar,
   buttonGrey: C.fill,
+  /** The Button's kinds (MESITA-7507): main pink with dark words, tinted,
+   *  plain pink words. Paying, Buy and Bid wear pay, prepay and bid. */
+  buttonMain: C.tint,
+  onButtonMain: C.onTint,
+  buttonTinted: C.tintSoft,
+  onButtonTinted: C.tintSoftText,
+  buttonPlain: C.tintText,
   inkRing: C.faint,
   inkTenth: C.fill,
   greenTint: C.buyCreditsWash,
@@ -150,6 +157,7 @@ export const colors = {
   dim: C.dim,
   business: C.ink,
   onBusiness: C.onDark,
+  switchOn: C.tint,
   switchOff: C.switchOff,
   stripe: C.markStripe,
   stripeSoft: C.fill,
@@ -237,6 +245,8 @@ export const colors = {
   placeRed: C.danger,
   placeStar: C.star,
   website: C.tintText,
+  /** The NavBar's Back and its one action (MESITA-7513). */
+  navTint: C.tintText,
   instagramLink: C.markInstagram,
   facebookLink: C.markFacebook,
   openTable: C.markOpentable,
@@ -275,7 +285,13 @@ export const businessColors: Palette = {
   ...colors,
   action: colors.wine,
   business: colors.wine,
+  switchOn: colors.wine,
   freshRow: colors.wineSoft,
+  buttonMain: colors.wine,
+  onButtonMain: C.onDark,
+  buttonTinted: colors.wineWash,
+  onButtonTinted: colors.onWineWash,
+  buttonPlain: colors.wine,
 };
 
 /** The same, inside the wine header band (the web's `.business-header`): an
@@ -289,6 +305,11 @@ export const bandColors: Palette = {
   muted: colors.onWineSoft,
   border: C.onDark,
   danger: colors.onWineDanger,
+  buttonMain: C.onDark,
+  onButtonMain: colors.wine,
+  buttonTinted: colors.onWineWash,
+  onButtonTinted: C.onDark,
+  buttonPlain: C.onDark,
 };
 
 /** The place screen's five action tiles and the Reserve/Offers/Credits
@@ -462,6 +483,8 @@ export const shadow = {
   xl: DS.shadow.float,
   onPhoto: DS.shadow.card,
   sm: DS.shadow.card,
+  /** A segmented control's lit segment; a switch's knob. */
+  segment: DS.shadow.segment,
 } as const;
 
 /** The place screen's top bar sides. */
@@ -471,6 +494,10 @@ export const barSidePad = DS.space.sm;
 export const pressedStyle = { transform: [{ scale: 0.98 }] } as const;
 /** The place screen's tiles and rows press softer (the web's active:scale-[0.99]). */
 export const pressedSoft = { transform: [{ scale: 0.99 }] } as const;
+/** A pressed button dims (the system's opacity-pressed, MESITA-7507). */
+export const pressedOpacity = DS.opacity.pressed;
+/** The Button's heights: 50, and 30 for the small one in a row. */
+export const buttonHeight = { main: DS.space.sizeButton, small: DS.space.sizeButtonSmall } as const;
 /** A control that is off. */
 export const disabledOpacity = DS.opacity.disabled;
 /** A sold-out or dimmed offer row: the system's off. */
