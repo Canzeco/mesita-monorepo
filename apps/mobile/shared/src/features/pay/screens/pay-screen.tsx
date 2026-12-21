@@ -110,16 +110,18 @@ export function PayScreen({
           onPress={() => (bill ? onCode(bill.place.id ?? "") : onList("pay"))}
           style={({ pressed }) => [styles.tile, styles.tileBill, { minHeight: creditHeight }, pressed && pressedStyle]}
         >
-          <View style={[styles.mark, { backgroundColor: colors.wine }]}>
-            <Icon strokeWidth={2.25} name="qr" size={24} color={colors.paper} />
+          {/* The system's PayTile (MESITA-7521): Pay Bill is the dark tile,
+              white words, a pink mark. */}
+          <View style={[styles.mark, { backgroundColor: colors.buttonMain }]}>
+            <Icon strokeWidth={2.25} name="qr" size={24} color={colors.onButtonMain} />
           </View>
-          <Text role="payLine" tone="wine" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
-          <Text role="small" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
+          <Text role="payLine" tone="onInk" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
+          <Text role="note" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
             {bill
               ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
               : t("pay.tile.pay")}
           </Text>
-          {bill ? <Text role="small" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
+          {bill ? <Text role="note" style={styles.billLine} numberOfLines={1}>{pendingLine(bill, now, skew)}</Text> : null}
         </Pressable>
         {live && bids.data ? (
           <LiveBidRow
@@ -133,9 +135,9 @@ export function PayScreen({
             title={t("app.label.buyCredits")}
             line={t("pay.tile.prepay")}
             wash={colors.prepayWash}
-            ink="prepayInk"
-            soft="prepayInkSoft"
-            mark={<Text role="title" tone="paper" style={styles.percent}>%</Text>}
+            markFill={colors.prepay}
+            soft="prepayInk"
+            mark={<Text role="title" tone="onPrepay" style={styles.percent}>%</Text>}
             onPress={() => onList("prepay")}
           />
           {bidsOn ? (
@@ -143,9 +145,9 @@ export function PayScreen({
               title={t("bids.tile")}
               line={t("bids.tileLine")}
               wash={colors.bidWash}
-              ink="bidInk"
-              soft="bidInkSoft"
-              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.paper} />}
+              markFill={colors.bid}
+              soft="bidInk"
+              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.onBid} />}
               onPress={onBid}
             />
           ) : null}
@@ -154,9 +156,9 @@ export function PayScreen({
             title={t("pay.label.giftCredits")}
             line={t("pay.tile.gift")}
             wash={colors.giftWash}
-            ink="giftInk"
-            soft="giftInkSoft"
-            mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.paper} />}
+            markFill={colors.giftInk}
+            soft="giftInk"
+            mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.onInk} />}
             onPress={onGift}
           />
         </View>
@@ -241,12 +243,14 @@ export function PayScreen({
 }
 
 /** Buy, Bid or Gift Credits (MESITA-7232): a third of the row, its circle
- *  over its name and what it does, all three the same height. */
+ *  over its name and what it does, all three the same height. The system's
+ *  PayTile (MESITA-7521): the wash, a mark in the colour's full strength,
+ *  the name in ink and the line in the colour's ink. */
 function CreditTile({
   title,
   line,
   wash,
-  ink,
+  markFill,
   soft,
   mark,
   onPress,
@@ -255,8 +259,8 @@ function CreditTile({
   title: string;
   line: string;
   wash: string;
-  ink: "prepayInk" | "bidInk" | "giftInk";
-  soft: "prepayInkSoft" | "bidInkSoft" | "giftInkSoft";
+  markFill: string;
+  soft: "prepayInk" | "bidInk" | "giftInk";
   mark: ReactNode;
   onPress: () => void;
   testID?: string;
@@ -269,11 +273,11 @@ function CreditTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tile, styles.creditTile, { backgroundColor: wash }, pressed && pressedStyle]}
     >
-      <View style={[styles.mark, { backgroundColor: colors[ink] }]}>
+      <View style={[styles.mark, { backgroundColor: markFill }]}>
         {mark}
       </View>
-      <Text role="payLine" tone={ink} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
-      <Text role="small" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
+      <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+      <Text role="note" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
     </Pressable>
   );
 }
@@ -430,10 +434,10 @@ const styles = StyleSheet.create({
   liveMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.meHero, alignItems: "center", justifyContent: "center" },
   // Every money tile: a 48 circle over a bold name and a line.
   tile: { borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: 6, gap: space.xs, alignItems: "center" },
-  // Wine, never black (Pato, MESITA-6968).
-  // K7 pastels (MESITA-6983): rose, mint and sky tiles, dark words, a dark circle.
-  tileBill: { justifyContent: "center", backgroundColor: colors.billWash },
-  billLine: { color: colors.billInkSoft, textAlign: "center" },
+  // The system's PayTile (MESITA-7521): Pay Bill dark, the credit tiles
+  // green, blue and purple washes, each with its full-strength mark.
+  tileBill: { justifyContent: "center", backgroundColor: colors.ink },
+  billLine: { color: colors.onInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: 24, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   // Centred on the circle's foot, under the gavel (Pato, MESITA-7391).
