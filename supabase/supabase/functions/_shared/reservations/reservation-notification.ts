@@ -49,6 +49,8 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // refund_funded · refund_paid · refund_returned · bank_changed (MESITA-7131):
 // the restaurant paid for a guest's Refund, it was paid, it did not arrive,
 // and their bank account changed; triggers of 20270203500000.
+// bids_open (MESITA-7598): bids opened, to each guest of bid_interest, once;
+// bid_interest_tell (SQL), from admin-bid-interest-notify.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -63,6 +65,7 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "refund_paid",
   "refund_returned",
   "bank_changed",
+  "bids_open",
 ] as const;
 
 export type ReservationOutcome =

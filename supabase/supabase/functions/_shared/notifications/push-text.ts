@@ -97,6 +97,8 @@ const EN = {
   "bid.accepted.unnamed": "A place accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
   "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
   "bid.expired": "No place accepted your bid. Nothing was charged.",
+  // Bids opened (MESITA-7598), to the guests who asked: Mesita is the title.
+  "bid.open": "Bid Credits are here. Send your first bid.",
   // A Commerce account ended (MESITA-7124): its guests, its team, its guarantor.
   "commerce.credit_locked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
   "commerce.ended": "Your Commerce account ended. Nothing sells on it anymore.",
@@ -149,6 +151,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.accepted.unnamed": "Un lugar aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",
     "bid.failed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bid.expired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
+    "bid.open": "Ya llegaron los Bid Credits. Envía tu primera oferta.",
     "commerce.credit_locked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerce.ended": "Tu cuenta de Commerce terminó. Ya no vende nada.",
     "commerce.guarantor_debt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
