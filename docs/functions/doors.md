@@ -29,7 +29,7 @@ Every door runs `openRequest` first, in this order: answer a CORS preflight, ref
 
 ## Two limits on every guest
 
-After a guest is known, `requireConsumerRequest` and `consumerOrAnonymousRequest` check two more things at once. A suspended guest (an open row in `consumer_suspensions`) gets 403 `suspended`; a failed read lets the guest through, so an outage never locks every guest out. A door may pass `suspendedOk` for the few calls a suspended guest still needs. And the test guest (`consumers.is_test_guest`, the account store reviewers and end-to-end flows sign in with) is limited by one rule per `consumer-*` function in `_shared/core/test-guest.ts`: `open`, refused at the door (`buy`, `pay`, `credit`, `account`), reserving only at a test place (`reserve`), or writing nothing another person sees (`uncounted`). The context carries `testGuest: true` for the handler.
+After a guest is known, `requireConsumerRequest` and `consumerOrAnonymousRequest` check one more thing. Guests are never suspended: the old 403 `suspended` check (`refuseSuspended`) and its two admin functions, `admin-security-list` and `admin-consumer-reinstate`, are retired (MESITA-7275). The test guest (`consumers.is_test_guest`, the account store reviewers and end-to-end flows sign in with) is limited by one rule per `consumer-*` function in `_shared/core/test-guest.ts`: `open`, refused at the door (`buy`, `pay`, `credit`, `account`), reserving only at a test place (`reserve`), or writing nothing another person sees (`uncounted`). The context carries `testGuest: true` for the handler.
 
 ## The internal role check is safe only behind the gateway
 

@@ -20,4 +20,4 @@ A handler that catches its own failure answers through `failWithRequestId(name, 
 
 ## The reply shapes
 
-Every answer is JSON with CORS headers (`json`). Success is `{ ok: true, ... }` (`jsonOk`); an error is `{ ok: false, error }` (`jsonError`), often with a machine `code` the client branches on (`sign_in`, `suspended`, `google_only`, `update_app`). A required body is read with `readJson`, which answers 400 `Invalid JSON` for a missing, malformed or literal `null` body; an optional one with `readJsonOr(req, fallback)`. A webhook reads its body under a byte cap with `readTextCapped`.
+Every answer is JSON with CORS headers (`json`). Success is `{ ok: true, ... }` (`jsonOk`); an error is `{ ok: false, error }` (`jsonError`), often with a machine `code` the client branches on (`sign_in`, `google_only`, `update_app`). A required body is read with `readJson`, which answers 400 `Invalid JSON` for a missing, malformed or literal `null` body; an optional one with `readJsonOr(req, fallback)`. A webhook reads its body under a byte cap with `readTextCapped`.
