@@ -11,13 +11,14 @@ import { word } from "@/i18n/word";
 //
 // One size for everything in the menu (Pato, 2026-12-20, MESITA-7548:
 // "standarzie sizes in the sidebar menu. its super important"): every line of
-// a box is a menu row, 44px tall with 15px words, its mark is 24px in the
-// icons' own column, and both boxes have one corner and one border. So the
+// a box is a menu row, 48px tall with 17px words (MESITA-7559; 44 and 15
+// before), its mark is 28px over the icons' 24px column, and both boxes have
+// one corner and one border. So the
 // top box is exactly two rows and the foot box exactly one.
-const BOX = "border-border bg-(--rail-card) hover:bg-(--rail-pill) text-foreground flex shrink-0 flex-col rounded-2xl border text-[0.9375rem] transition-colors";
+const BOX = "border-border bg-(--rail-card) hover:bg-(--rail-pill) text-foreground flex shrink-0 flex-col rounded-2xl border text-[1.0625rem] transition-colors";
 /** A row inside a box: a menu row less the box's 1px border, so marks sit under the icons. */
-const LINE = "flex h-11 items-center gap-3 px-[calc(0.75rem_-_1px)]";
-const MARK = "-mx-0.5 flex size-6 shrink-0 items-center justify-center";
+const LINE = "flex h-12 items-center gap-3.5 px-[calc(0.75rem_-_1px)]";
+const MARK = "-mx-0.5 flex size-7 shrink-0 items-center justify-center";
 const CARET = <CaretRightIcon size={14} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />;
 
 /** One button: the place in use by its photo and name, then, on a place that
@@ -54,7 +55,7 @@ export function PlaceSelector({
       </span>
       {under ? (
         <span className={cn(LINE, "border-t border-white/12")}>
-          <span className="w-5 shrink-0" />
+          <span className="w-6 shrink-0" />
           <span className="text-muted-foreground min-w-0 flex-1 truncate">{under}</span>
         </span>
       ) : null}
