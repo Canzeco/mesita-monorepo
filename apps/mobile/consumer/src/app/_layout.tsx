@@ -56,7 +56,6 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   // Signed out, sign-in is the whole app (MESITA-6842): a page, not a modal.
   "sign-in": { headerShown: false, statusBarStyle: "light", animation: "fade" },
   update: { headerShown: false },
-  suspended: { headerShown: false },
   // A new account owes its profile before anything else (MESITA-6842); the
   // screen has its own Sign out.
   onboarding: { get title() { return i18n.t("app.label.aboutYou"); }, headerBackVisible: false, gestureEnabled: false },
@@ -183,7 +182,6 @@ function Root() {
     <>
     <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={gate === "update"}>{screens(ROUTE_GROUPS.update)}</Stack.Protected>
-      <Stack.Protected guard={gate === "suspended"}>{screens(ROUTE_GROUPS.suspended)}</Stack.Protected>
       <Stack.Protected guard={open && !signedIn}>{screens(ROUTE_GROUPS.signedOut)}</Stack.Protected>
       <Stack.Protected guard={onboarding}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
       <Stack.Protected guard={open && member} redirectTo={wall}>

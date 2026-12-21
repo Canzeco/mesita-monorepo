@@ -25,7 +25,7 @@ import { closeGuard, isSuperAdmin, managesPlace, unpaidRefundWarning } from "./g
 serveJson("consumer-account-delete", async (req) => {
   // Account close is self-only: the JWT identifies which row to tombstone or
   // hard-delete. The body only says the guest read a warning.
-  const ctx = await requireConsumerRequest(req, { suspendedOk: true });
+  const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
   const userId = user.id;

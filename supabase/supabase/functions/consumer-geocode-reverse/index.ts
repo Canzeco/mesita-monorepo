@@ -42,7 +42,7 @@ import { namePoint } from "../_shared/discovery/name-point.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../_shared/core/limits.ts";
 
 serveJson("consumer-geocode-reverse", async (req) => {
-  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  // A broken session is a 401; only no session reads as signed out (MESITA-6162).
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { env, user } = ctx;

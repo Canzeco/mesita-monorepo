@@ -30,7 +30,7 @@ import { errorMessage } from "../_shared/core/errors.ts";
 import { requoteLiveBill } from "../_shared/bills/pay-bill.ts";
 
 serveJson("consumer-voucher-purchase-get", async (req) => {
-  const ctx = await requireConsumerRequest(req, { suspendedOk: true });
+  const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 

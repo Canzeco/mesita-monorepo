@@ -4,7 +4,7 @@ import type { AppLanguage } from "@/lib/i18n/language";
 import i18n from "@/lib/i18n/config";
 import { otpLine, parsePhone, type PhoneCountry } from "@/generated/shared/lib/phone-sign-in";
 
-export type Gate = "starting" | "update" | "suspended" | "onboarding" | "open";
+export type Gate = "starting" | "update" | "onboarding" | "open";
 
 export type Profile = {
   id: string;
@@ -44,8 +44,6 @@ export type Session = {
   settled: boolean;
   guestId: string | null;
   updateRequired: boolean;
-  /** The server's sentence. */
-  suspended: string | null;
   /** What sign-in said: false until the profile saves. */
   onboarded: boolean;
   /** Said once on sign-in: "You were signed out. Sign in again." */
@@ -58,7 +56,6 @@ export const SIGNED_OUT: Session = {
   settled: false,
   guestId: null,
   updateRequired: false,
-  suspended: null,
   onboarded: true,
   notice: null,
   forced: null,
@@ -78,7 +75,6 @@ export function gateOf(s: Session, profile: Profile | undefined): Gate {
   if (!s.settled) return "starting";
   if (s.forced) return s.forced;
   if (s.updateRequired) return "update";
-  if (s.suspended !== null) return "suspended";
   if (s.guestId && (profile ? !isComplete(profile) : !s.onboarded)) return "onboarding";
   return "open";
 }
