@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   row: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
   line: { borderTopWidth: 1, borderTopColor: colors.border },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  radio: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   radioOn: { backgroundColor: colors.ink, borderColor: colors.ink },
 });
