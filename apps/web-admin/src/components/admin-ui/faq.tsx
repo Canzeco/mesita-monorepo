@@ -14,19 +14,19 @@ export type Faq = { q: string; a: React.ReactNode };
 export function FaqCard({ faqs }: { faqs: readonly Faq[] }) {
   return (
     <SectionCard id="s-faqs" icon={<CircleHelp />} title="FAQs" className="scroll-mt-20">
-      <div className="divide-border -my-2 divide-y">
+      <div className="divide-ds-separator -my-ds-sm divide-y">
         {faqs.map((item) => (
           <details key={item.q} className="group">
             <summary
               className={cn(
-                "text-foreground flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 text-sm font-medium [&::-webkit-details-marker]:hidden",
+                "text-ds-ink text-ds-body flex min-h-11 cursor-pointer list-none items-center justify-between gap-ds-lg rounded-ds-xs py-ds-md [&::-webkit-details-marker]:hidden",
                 FOCUS_RING_CLASS,
               )}
             >
               {item.q}
-              <ChevronDown aria-hidden className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+              <ChevronDown aria-hidden className="text-ds-faint h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
             </summary>
-            <div className="text-muted-foreground flex flex-col gap-2 pb-4 text-sm leading-relaxed">{item.a}</div>
+            <div className="text-ds-muted text-ds-subhead flex flex-col gap-ds-sm pb-ds-lg">{item.a}</div>
           </details>
         ))}
       </div>

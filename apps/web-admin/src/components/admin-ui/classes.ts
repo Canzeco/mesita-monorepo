@@ -17,34 +17,36 @@ export const FOCUS_RING_ON_DARK_CLASS =
 export const TOUCH_TARGET_CLASS =
   "relative after:absolute after:top-1/2 after:left-1/2 after:h-11 after:w-full after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']";
 
-/** The card surface: white, hairline, rounded-2xl, no shadow (one skin). */
-const CARD_SURFACE_CLASS = "border-border bg-card rounded-2xl border";
+/** The card surface, the design system's SectionCard (MESITA-7627): white, a
+ *  22px corner, no border and no shadow on the grey page. */
+const CARD_SURFACE_CLASS = "bg-ds-paper rounded-ds-xl";
 
-/** A card's box: the surface, 16px in (24px from sm). */
-export const CARD_CLASS = `${CARD_SURFACE_CLASS} p-4 sm:p-6`;
+/** A card's box: the surface, 20px in. */
+export const CARD_CLASS = `${CARD_SURFACE_CLASS} p-ds-xl`;
 
-/** A box inside a card: hairline, rounded-xl, 16px in, no fill of its own. */
-export const INSET_CLASS = "border-border rounded-xl border p-4";
+/** A box inside a card: on white it wears the hairline, a 16px corner, 16px in, no fill of its own. */
+export const INSET_CLASS = "border-ds-separator rounded-ds-lg border p-ds-lg";
 
-/** Popovers, map overlays and the confirm dialog: the only floating shadow. */
-export const OVERLAY_SURFACE_CLASS = "bg-card border-border rounded-2xl border shadow-elev";
+/** Popovers, map overlays and the confirm dialog: the system's Window, white
+ *  with a 22px corner and the float shadow, the only one that floats. */
+export const OVERLAY_SURFACE_CLASS = "bg-ds-paper rounded-ds-xl shadow-ds-float";
 
-/** The phone drawer that holds the rail: shadow only, no radius or border. */
-export const DRAWER_SURFACE_CLASS = "shadow-elev";
+/** The phone drawer that holds the rail: the float shadow only, no radius or border. */
+export const DRAWER_SURFACE_CLASS = "shadow-ds-float";
 
-/** One skeleton bone: grey, pulsing, rounded-lg. */
-export const BONE_CLASS = "bg-muted animate-pulse rounded-lg";
+/** One skeleton bone: the system's Skeleton, a still fill-strong shape with a 12px corner. */
+export const BONE_CLASS = "bg-ds-fill-strong rounded-ds-md";
 
 /**
  * The identity column of a wide record table, pinned to the left edge while
- * the fact columns scroll past it on a phone. Static again from `sm`. The
- * header's `bg-muted/30` is flattened against the card so the sticky cell is
- * opaque when it slides over its neighbours.
+ * the fact columns scroll past it on a phone, on paper with a hairline at its
+ * right (the DataTable's sticky first column). Static again from `sm`.
  */
 export const STICKY_COL_HEAD =
-  "sticky left-0 z-20 bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-card))] sm:static sm:bg-transparent";
+  "border-ds-separator bg-ds-paper sticky left-0 z-20 border-r sm:static sm:border-r-0 sm:bg-transparent";
 
-export const STICKY_COL_CELL = "sticky left-0 z-10 bg-card sm:static sm:bg-transparent";
+export const STICKY_COL_CELL =
+  "border-ds-separator bg-ds-paper sticky left-0 z-10 border-r sm:static sm:border-r-0 sm:bg-transparent";
 
 /**
  * The sticky jump bar of a long page (Multiple Places, Discovery): opaque,
@@ -53,12 +55,13 @@ export const STICKY_COL_CELL = "sticky left-0 z-10 bg-card sm:static sm:bg-trans
  * inside it.
  */
 export const JUMP_BAR_CLASS =
-  "border-border bg-background sticky top-0 -mx-4 mb-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
+  "border-ds-separator bg-ds-page sticky top-0 -mx-4 mb-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8";
 
-/** One chip of the jump bar: a white pill, 36px tall. */
+/** One chip of the jump bar: the design system's Chip, a 36px capsule, grey at
+ *  rest, 15px semibold. */
 export const JUMP_CHIP_CLASS =
-  "border-border bg-card hover:border-foreground/40 inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium";
+  "bg-ds-fill text-ds-ink active:opacity-ds-pressed inline-flex min-h-9 items-center gap-ds-sm rounded-ds-full px-ds-lg text-ds-subhead font-semibold";
 
-/** The chip's step number: a small grey disc. */
+/** The chip's step number: a small white disc. */
 export const JUMP_CHIP_NUMBER_CLASS =
-  "bg-muted text-muted-foreground type-label inline-flex h-5 w-5 items-center justify-center rounded-full font-semibold tabular-nums";
+  "bg-ds-paper text-ds-muted text-ds-caption-2 inline-flex h-5 w-5 items-center justify-center rounded-ds-full font-semibold tabular-nums";

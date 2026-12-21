@@ -9,7 +9,7 @@ import { PageSave } from "./page-save";
 
 /** The white band across the whole pane. Exported for the loading screen. */
 export const PAGE_BAND_CLASS =
-  "border-border bg-card -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8";
+  "border-ds-separator bg-ds-paper -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8";
 
 /** The one column of cards and its one gap. Exported for the loading screen. */
 export const PAGE_BODY_CLASS = "flex min-w-0 flex-col gap-6";
@@ -44,15 +44,18 @@ export function PageHeader({
   return (
     <header className={PAGE_BAND_CLASS}>
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold">{title}</h1>
-        {description ? <p className="text-muted-foreground mt-0.5 text-sm">{description}</p> : null}
+        <h1 className="text-ds-title-1 font-sans font-bold">{title}</h1>
+        {description ? <p className="text-ds-muted text-ds-subhead mt-ds-xs">{description}</p> : null}
       </div>
       {right}
     </header>
   );
 }
 
-/** A page's tabs, each its own address: the sub-menu row of `ConfigPageLayout`. */
+/** A page's tabs, each its own address: the sub-menu row of `ConfigPageLayout`.
+ *  Each tab is the design system's Chip (MESITA-7627): a 36px capsule, grey at
+ *  rest, ink when it is the page on screen (admin's rows run past four, so not
+ *  a SegmentedControl). */
 export function PageTabs({
   label,
   tabs,
@@ -65,15 +68,15 @@ export function PageTabs({
   current: string;
 }) {
   return (
-    <nav aria-label={label} className={`${JUMP_BAR_CLASS} z-20 flex flex-wrap gap-2`}>
+    <nav aria-label={label} className={`${JUMP_BAR_CLASS} z-20 flex flex-wrap gap-ds-sm`}>
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.href === current ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold transition",
-            tab.href === current ? "bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
+            "active:opacity-ds-pressed inline-flex min-h-9 items-center rounded-ds-full px-ds-lg text-ds-subhead font-semibold transition",
+            tab.href === current ? "bg-ds-ink text-ds-on-dark" : "bg-ds-fill text-ds-ink",
           )}
         >
           {tab.label}

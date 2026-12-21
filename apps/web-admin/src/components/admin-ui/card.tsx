@@ -2,11 +2,13 @@ import { cn } from "./cn";
 import { Card } from "./ui/card";
 import { Chip } from "./chip";
 
-// The one card (MESITA-3948): white, hairline, rounded-2xl, p-4 sm:p-6, no
-// shadow. Server-safe. The header is a muted icon, the title, a wrapping
-// subtitle and a right slot that stacks under the title below sm. The content
-// starts 20px under it on every card (MESITA-7354): the kit owns that distance,
-// so a top margin on the first child does nothing.
+// The one card (MESITA-3948), on the design system's SectionCard (MESITA-7627):
+// white, a 22px corner, 20px in, no border and no shadow on the grey page.
+// Server-safe. The header is a 40px tint-soft icon chip (status-red on a
+// danger card), a 17px semibold title, a wrapping 13px muted subtitle and a
+// right slot that stacks under the title below sm. The content starts 16px
+// under it on every card (MESITA-7354): the kit owns that distance, so a top
+// margin on the first child does nothing.
 export function SectionCard({
   id,
   icon,
@@ -20,7 +22,7 @@ export function SectionCard({
 }: {
   /** Scroll/focus target. */
   id?: string;
-  /** One glyph; the card paints it muted (destructive on a danger card). */
+  /** One glyph; the card paints it in a tint-soft chip (status-red on a danger card). */
   icon: React.ReactNode;
   title: string;
   subtitle?: React.ReactNode;
@@ -37,41 +39,40 @@ export function SectionCard({
   const danger = tone === "danger";
   return (
     <Card id={id} danger={danger} className={className}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <div className={cn("flex items-center gap-2", danger && "text-destructive")}>
-            <span
-              aria-hidden
-              className={cn(
-                "inline-flex shrink-0 [&_svg]:h-4 [&_svg]:w-4",
-                danger ? "text-destructive" : "text-muted-foreground",
-              )}
-            >
-              {icon}
-            </span>
-            <h2 className="font-display text-lg leading-snug font-semibold">{title}</h2>
+      <div className="flex flex-col gap-ds-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-ds-md">
+          <span
+            aria-hidden
+            className={cn(
+              "rounded-ds-md inline-flex size-10 shrink-0 items-center justify-center [&_svg]:h-5 [&_svg]:w-5",
+              danger ? "bg-ds-status-red text-ds-status-red-ink" : "bg-ds-tint-soft text-ds-tint-soft-text",
+            )}
+          >
+            {icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className={cn("text-ds-headline font-sans font-semibold", danger && "text-ds-danger")}>{title}</h2>
+            {subtitle ? <p className="text-ds-muted text-ds-footnote max-w-3xl">{subtitle}</p> : null}
           </div>
-          {subtitle ? (
-            <p className="text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed">{subtitle}</p>
-          ) : null}
         </div>
         {right != null || danger || readOnly ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-ds-sm">
             {right}
             {danger ? <Chip tone="danger">Danger</Chip> : null}
             {readOnly ? <Chip>Read-only</Chip> : null}
           </div>
         ) : null}
       </div>
-      <div className={"mt-5 empty:hidden [&>:first-child]:mt-0"}>{children}</div>
+      <div className={"mt-ds-lg empty:hidden [&>:first-child]:mt-0"}>{children}</div>
     </Card>
   );
 }
 
 /**
  * Several cards under one heading (MESITA-7354). The only heading a page may
- * put outside a card: the small caps label, an optional line, then the cards at
- * the page's own gap. `columns={2}` is for small sibling cards (Ping's vendors,
+ * put outside a card: the design system's group header (13px semibold muted
+ * capitals, MESITA-7627), an optional line, then the cards at the page's own
+ * gap. `columns={2}` is for small sibling cards (Ping's vendors,
  * Database's jobs), side by side from md.
  */
 export function CardGroup({
@@ -89,19 +90,20 @@ export function CardGroup({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
-      <div>
-        <h2 id={id} className="text-muted-foreground type-eyebrow">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-ds-sm">
+      <div className="px-ds-lg">
+        <h2 id={id} className="text-ds-muted text-ds-eyebrow font-sans font-semibold uppercase">
           {title}
         </h2>
-        {lede ? <p className="text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed">{lede}</p> : null}
+        {lede ? <p className="text-ds-muted text-ds-footnote mt-ds-xs max-w-3xl">{lede}</p> : null}
       </div>
-      <div className={cn("grid min-w-0 grid-cols-1 gap-6", columns === 2 && "md:grid-cols-2")}>{children}</div>
+      <div className={cn("grid min-w-0 grid-cols-1 gap-ds-2xl", columns === 2 && "md:grid-cols-2")}>{children}</div>
     </section>
   );
 }
 
-/** The one stat block: a type-label caption over a display numeral. */
+/** The one stat block, a cell of the design system's StatGrid (MESITA-7627):
+ *  a 13px muted label over a money-title numeral, a 13px muted line under it. */
 export function Stat({
   label,
   value,
@@ -114,10 +116,10 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="text-muted-foreground type-label font-semibold">{label}</span>
-      <span className="font-display text-2xl font-semibold tabular-nums">{value}</span>
-      {hint ? <span className="text-muted-foreground type-meta">{hint}</span> : null}
+    <div className={cn("flex min-w-0 flex-col gap-ds-xs", className)}>
+      <span className="text-ds-muted text-ds-footnote">{label}</span>
+      <span className="text-ds-money-title font-bold tabular-nums">{value}</span>
+      {hint ? <span className="text-ds-muted text-ds-footnote">{hint}</span> : null}
     </div>
   );
 }
