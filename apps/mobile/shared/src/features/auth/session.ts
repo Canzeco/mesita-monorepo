@@ -211,13 +211,36 @@ export async function signInAsBusiness(): Promise<ProviderOutcome> {
   return outcome;
 }
 
+/** Business's email code, step one (MESITA-7582, the web's EmailCodeSignIn,
+ *  MESITA-7565): Auth mails an 8-digit code; a new email makes the account.
+ *  The Business frame is where the sign-in lands. */
+export async function sendBusinessEmailCode(email: string) {
+  return (await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })).error;
+}
+
+/** Step two: the code proves the inbox, which the Business door trusts
+ *  (isBusinessAccount), then the guest's row is made as every way in does. */
+export async function verifyBusinessEmailCode(email: string, token: string): Promise<Error | null> {
+  rememberTarget("/business");
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error) {
+    forgetTarget();
+    return error;
+  }
+  const outcome = await finish(data.user?.id ?? null, "email");
+  if (outcome !== null) forgetTarget();
+  return outcome;
+}
+
 /** Every way in ends here: make the guest's row, then adopt the session.
  *  The way it came in by is this install's "Last used" from now on. A failed
  *  second step is the sign-in's error, reported, never a signed-in app with
  *  no account behind it (MESITA-6318: the app went on signed out, silently). */
-async function finish(guestId: string | null, way: SignWay, phone?: string) {
+async function finish(guestId: string | null, way: SignWay | "email", phone?: string) {
   if (!guestId) return new Error("token");
-  await rememberSignWay(way);
+  // The guest app's "Last used" tag names its own three ways; an email code
+  // is Business's only (MESITA-7582).
+  if (way !== "email") await rememberSignWay(way);
   // The share link this install opened goes with the first sign-in the
   // server takes, then is gone (MESITA-5060).
   const share = await readShareClaim();
