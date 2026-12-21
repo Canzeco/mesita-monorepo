@@ -50,7 +50,7 @@ business/
 - A menu row replaces the page; Back never walks menu history.
 - A row's detail is the web's `?open=<id>`; filters are the web's `?id=` and `?customer=`; a web anchor (`#credits-account`) is a `section` param that scrolls to that box.
 - The web's redirects hold: credits and onboard open Commerce; reviews and all open Profile. General, reservations and settings open Team, which shows the old General page until Team's and Profile's catch-ups land.
-- **Stand-ins (MESITA-7581).** Every web route exists here. Until its screen catches up, Commerce's and Admin's sub-pages open the whole page, and Reservations and Join show their header and **Open on the web** (`WebStub`, `components/page-head.tsx`).
+- **Stand-ins (MESITA-7581).** Every web route exists here. Until its screen catches up, Commerce's sub-pages open the whole page, and Reservations and Join show their header and **Open on the web** (`WebStub`, `components/page-head.tsx`).
 - `business.mesita.ai/places/<id>/<tab>` (Activity's `/activity/<tab>`, Commerce's and Admin's `/<view>`, and `/join/<id>` too) maps to `/business/place/<id>/<tab>` in `features/auth/links.ts` (`readBusinessLink`), and back in `businessWebUrl`; today such a link arrives only through `mesita-business://`, since `business.mesita.ai` is not an app-link host.
 
 ## The frame
@@ -101,4 +101,4 @@ business/src/features/business/
 
 ## What the Business side does not sell
 
-Premier on the phone shows everything but the purchase buttons; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). On the subscription card, Turn off renewal is drawn; turning renewal back on, Upgrade to Max, and card and invoices are not.
+Premier on the phone shows everything but the purchase buttons; in their place is the web's own non-buyer line ([What the stores let the phone app sell](store-rules.md)). Premier is one payment for a year, never a subscription, so there is no renewal to turn on or off; Max is neither sold nor shown.
