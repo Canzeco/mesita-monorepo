@@ -58,4 +58,4 @@ Both are super-admin only (`_shared/admin/limits.ts`).
 
 The page shows no hits: the per-limit counts and the Recent hits card left on 2026-12-18 (Pato, MESITA-7374: a Settings page holds no logs). `admin-limits-list` still returns them.
 
-No page lists suspended guests or closed tickets: guests are never suspended. The cards left in MESITA-7318, and MESITA-7275 removed the dormant mechanism behind them (its two tables, `consumer_bill_closed()`, and the functions `admin-security-list` and `admin-consumer-reinstate`), after production held no row in either table.
+No page lists suspended guests or closed tickets: guests are never suspended. The cards left in MESITA-7318, and MESITA-7275 removed the dormant mechanism behind them (`consumer_bill_closed()` and the functions `admin-security-list` and `admin-consumer-reinstate`; MESITA-7614 drops its two empty tables), after production held no row in either table.
