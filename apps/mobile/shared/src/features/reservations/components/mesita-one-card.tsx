@@ -27,17 +27,17 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
     <View style={styles.card}>
       <View style={styles.band}>
         <View style={[styles.words, styles.titleRow]}>
-          <Text role="heading" tone="onInk" accessibilityRole="header">{t("bookings.label.mesitaOne")}</Text>
+          <Text role="heading" tone="onButtonMain" accessibilityRole="header">{t("bookings.label.mesitaOne")}</Text>
           {current ? (
             <View style={styles.currentPill}>
-              <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
+              <Text role="meta" tone="ink">{t("me.plan.currentMark")}</Text>
             </View>
           ) : null}
         </View>
         {view.price_cents > 0 ? (
-          <Text role="heading" tone="onInk">
+          <Text role="heading" tone="onButtonMain">
             {`${moneyLabel(view.price_cents, view.currency || "USD")} `}
-            <Text role="caption" tone="onInkSoft">{t("me.plan.aMonth")}</Text>
+            <Text role="caption" tone="onButtonMain">{t("me.plan.aMonth")}</Text>
           </Text>
         ) : null}
       </View>
@@ -65,15 +65,15 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], overflow: "hidden", backgroundColor: colors.paper },
-  band: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, backgroundColor: colors.mesitaOne },
+  band: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: colors.buttonMain },
   body: { padding: space.lg, gap: space.md },
   perks: { backgroundColor: colors.fill, borderRadius: radius.xl },
-  perk: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
-  perkLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  perk: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingHorizontal: space.md, paddingVertical: space.md },
+  perkLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   words: { flex: 1 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  // The web's white Current pill on the pink band (white/15 here).
-  currentPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.onPhotoTint },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  // Current: a paper capsule with ink words on the pink band (the system's Badge, MESITA-7621).
+  currentPill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
   // The web's quiet Soon pill: paper on the perks' grey.
   soon: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
 });

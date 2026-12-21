@@ -50,7 +50,7 @@ export function WhenPicker({ options, hours, tz, date, time, onPick }: {
                 onPress={() => onPick({ date: day.iso, time: resolveSlot(day.iso, time || null, hours, tz) ?? "" })}
                 style={styles.day}
               >
-                <Text role="meta" tone={on ? "onInk" : "muted"}>{day.month}</Text>
+                <Text role="meta" tone={on ? "onButtonMain" : "muted"}>{day.month}</Text>
               </Choice>
             );
           })}
@@ -73,6 +73,6 @@ export function WhenPicker({ options, hours, tz, date, time, onPick }: {
 
 const styles = StyleSheet.create({
   day: { width: DAY, minHeight: 76, gap: 2, paddingVertical: space.sm, borderRadius: radius.xl },
-  time: { width: TIME, minHeight: 46, borderRadius: 23 },
+  time: { width: TIME, minHeight: 46, borderRadius: radius.full },
   long: { width: TIME_LONG },
 });

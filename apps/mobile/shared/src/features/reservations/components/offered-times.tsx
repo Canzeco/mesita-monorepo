@@ -72,10 +72,10 @@ export function OfferedTimes({
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, overflow: "hidden" },
-  head: { paddingHorizontal: space.lg, paddingVertical: 10 },
-  time: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.lg, paddingVertical: space.xs, borderTopWidth: 1, borderColor: colors.fill },
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest },
-  on: { borderWidth: 7, borderColor: colors.payBill },
+  box: { borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
+  head: { gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md },
+  time: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.lg, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline },
+  dot: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.ringRest },
+  on: { borderWidth: 7, borderColor: colors.ink },
   note: { flex: 1 },
 });

@@ -10,7 +10,7 @@ A pinned red button at the foot carries the summary ("Next · Thu 19, 8:00 PM ·
 
 ## The steps
 
-Every question is a white box on the grey page. Its choices are white with a thin outline, the note field's, and Reserve red when chosen; grey is the page's alone (Pato, MESITA-7401). A choice that cannot be picked has no outline. The page never asks for a phone or how to be told: Mesita tells the guest in the app, with a push.
+Every question is a white box on the grey page. Its choices are white with a thin outline, the note field's, and the system's pink with dark words when chosen, as the main Button (MESITA-7621); grey is the page's alone (Pato, MESITA-7401). Days are 16pt-corner tiles, times and How flexible capsules. A choice that cannot be picked has no outline. The page never asks for a phone or how to be told: Mesita tells the guest in the app, with a push.
 
 - **When.** On top, this month's bar: "7 of 10 reservations left this month" ([The monthly cap](reservation-cap.md)). *Date* and *Time* are one sideways row each (`side-row.tsx`), running to the box's edges with the picked chip kept in the middle: every bookable day with its weekday and month, a day with no times dead, and the month under the finger beside the title; then every time still ahead on the place's clock, with AM or PM said once beside the title, or on each chip when the day has both. *How flexible?* sits under it: the range it means (8:00 PM at ± 30 min is 7:30 PM – 8:30 PM), then **Exact · ± 30 min · ± 1 hour** (default ± 30 min).
 - **People.** *How many people?*, 1 to 10 in two rows of five, and *Anything they should know?*, an optional note with no length limit.

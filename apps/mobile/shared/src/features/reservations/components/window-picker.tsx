@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { pad, slotMinutes } from "@/generated/shared/lib/place-time";
 import { slotClock } from "@/lib/clock";
 import { useT } from "@/lib/i18n/useT";
-import { space } from "@/theme";
+import { radius, space } from "@/theme";
 
 import type { ReserveWindow } from "../api";
 import { Box } from "./box";
@@ -41,5 +41,5 @@ export function WindowPicker({ time, value, onChange }: { time: string; value: R
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: space.sm },
-  pill: { flexGrow: 1, flexBasis: 0, minHeight: 44, borderRadius: 22, paddingHorizontal: space.xs },
+  pill: { flexGrow: 1, flexBasis: 0, minHeight: 44, borderRadius: radius.full, paddingHorizontal: space.xs },
 });
