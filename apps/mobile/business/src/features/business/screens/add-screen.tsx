@@ -353,7 +353,8 @@ export function AddScreen() {
             adding={adding === picked.google_place_id}
             building={building}
             error={addError}
-            tierStep={tiers ? { tiers, partner } : null}
+            tiers={tiers}
+            partner={partner}
             payNote={payNote}
             onConfirm={() => void add(picked)}
             onClose={() => setPicked(null)}
