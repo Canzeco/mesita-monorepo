@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 
@@ -25,9 +25,18 @@ export function useBids(enabled = true) {
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
     enabled,
+    // A location that lands late keeps the last answer on screen while the
+    // new one is read, so Bid Credits never drops out (MESITA-7643).
+    placeholderData: keepPreviousData,
     refetchInterval: (q) => (focused && q.state.data && liveBid(q.state.data.bids) ? LIVE_READ_MS : false),
   });
   return { query, at };
+}
+
+/** Starts the bids read when the app opens (MESITA-7643), so Pay already
+ *  has it and Bid Credits lands with Buy and Gift Credits. */
+export function useWarmBids(): void {
+  useBids(true);
 }
 
 /** The guest's saved cards, read again when the screen comes back to the
