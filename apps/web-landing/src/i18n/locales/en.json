@@ -272,7 +272,8 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid. Coming soon."
+          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid.",
+          "soon": "Coming soon"
         },
         "add": {
           "name": "Add a place",
@@ -286,7 +287,7 @@
           "preSeed": "Pre-seed",
           "delaware": "Delaware C-Corp",
           "title": "We're raising our seed round.",
-          "line": "Long story short: Mesita is a pre-seed startup, a Delaware C-Corp. If you're interested, write to us :)",
+          "line": "If you're interested, write to us.",
           "name": "Name",
           "email": "Email",
           "firm": "Fund (optional)",
@@ -296,28 +297,6 @@
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",
           "sentLine": "We'll answer at {{email}}."
-        },
-        "thesis": {
-          "label": "Our thesis",
-          "intro": "Mesita is the demand and capital layer for independent places.",
-          "belief": "Going out is two decisions: where to go, and what it costs. Whoever wins both owns the night out.",
-          "today": "Today",
-          "discovery": {
-            "name": "Discovery",
-            "say": "The best place intelligence there is, for deciding in seconds."
-          },
-          "pricing": {
-            "name": "Pricing",
-            "say": "Tables are perishable. Prepaid Discounts are dynamic pricing for going out, and the place is paid before the guest arrives."
-          },
-          "vision": {
-            "name": "Vision",
-            "say": "Every night out starts on Mesita. Next, tools that feed both: Smart Menu, Express Website, Answering Agent. Later, the full suite."
-          },
-          "whyNow": {
-            "name": "Why now",
-            "say": "AI can finally read every place, menu and review at once, and places still price a slow Tuesday like a Saturday."
-          }
         },
         "essay": {
           "title": "The Mesita thesis",
