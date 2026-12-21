@@ -4,7 +4,7 @@ A guest closes their own account from Me › Settings › Delete account. Closin
 
 ## Who may close
 
-The phone's Delete account page asks first, then calls `consumer-account-delete` (a suspended guest may still close). One Google account can span the guest app, Business and Admin, so the function refuses before touching Stripe or the account (`closeGuard` in `_shared/consumers/close-guard.ts`, shared with the operator's close below):
+The phone's Delete account page asks first, then calls `consumer-account-delete`. One Google account can span the guest app, Business and Admin, so the function refuses before touching Stripe or the account (`closeGuard` in `_shared/consumers/close-guard.ts`, shared with the operator's close below):
 
 - 409 `runs_a_place`: the account manages a place.
 - 409 `is_admin`: the account is a super admin.
@@ -24,7 +24,7 @@ If a later step fails, the plan is already ended: the row says Free, the account
 
 The lists live in `delete-history-free.ts`, and a pgTAP test (`consumer_fk_classification`) classifies every foreign key to `consumers` or `auth.users` into one of them, with a Deno test pinning the two together.
 
-- **`HISTORY`** stays, because it records money or a visit: `reservations`, `pay_bills`, `consumer_bill_closures`, `premier_refill_purchases`, `place_creation_payments`, `wallet_entries`, `wallet_gifts` (sender and recipient), `wallet_loyalty_cards`, `wallet_payments`, `wallet_purchases`, `wallet_bids`, `commerce_refunds`, `payees` (the person [Mesita pays in their bank](../disputes-and-refunds/paying-people.md); their record at Stripe stays too, since money may still be owed) and `partners` (a referrer: a [commission](../referrals/commission.md) earned and not paid yet is owed to this person). These reference the guest with ON DELETE RESTRICT; `partners` alone says SET NULL, which a soft close never fires.
+- **`HISTORY`** stays, because it records money or a visit: `reservations`, `pay_bills`, `premier_refill_purchases`, `place_creation_payments`, `wallet_entries`, `wallet_gifts` (sender and recipient), `wallet_loyalty_cards`, `wallet_payments`, `wallet_purchases`, `wallet_bids`, `commerce_refunds`, `payees` (the person [Mesita pays in their bank](../disputes-and-refunds/paying-people.md); their record at Stripe stays too, since money may still be owed) and `partners` (a referrer: a [commission](../referrals/commission.md) earned and not paid yet is owed to this person). These reference the guest with ON DELETE RESTRICT; `partners` alone says SET NULL, which a soft close never fires.
 - **A guarantor's signature** (`commerce_guarantors`) stays whole, name and phone included, as the owner's does: it is a contract ([The guarantor](../credit-lines/the-guarantor.md)). It has no foreign key to the guest, so it is in none of these lists.
 - **`PERSONAL`** rows are deleted: the [ask to be told about bids](../bids/launching-bids.md#who-wants-bids), saved addresses, calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, Social blocks, every report they sent ([Reports](../admins/reports.md)), business search attempts, and `consumer_stripe_customers` (see below).
 - **`SCRUBBED`:** `place_verification_requests` keep the row but lose the name and contact.
