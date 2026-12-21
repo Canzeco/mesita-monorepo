@@ -233,6 +233,8 @@ export const colors = {
   placeRed: C.danger,
   placeStar: C.star,
   website: C.tintText,
+  /** The NavBar's Back and its one action (MESITA-7513). */
+  navTint: C.tintText,
   instagramLink: C.markInstagram,
   facebookLink: C.markFacebook,
   openTable: C.markOpentable,
