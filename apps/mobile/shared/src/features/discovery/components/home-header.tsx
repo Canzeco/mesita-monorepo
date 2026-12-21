@@ -63,7 +63,7 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
-  row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8 },
+  row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   wordmark: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
   location: {
     height: HEADER_CONTROL,
