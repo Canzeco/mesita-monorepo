@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
 import { BIDS_KEY, bidMinutes, bonusBpsAt, bonusBpsExact, bonusCentsAt, cancelBid, cancelRefusal, clockLabel, fallShare, pctExact, ratePct, secondsLeftAt, wholePct, type Bid, type BidsRead } from "../bids";
 import { cardDots } from "../method";
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   digits: { fontVariant: ["tabular-nums"] },
   body: { padding: space.lg, gap: space.md },
-  blue: { borderRadius: 10, overflow: "hidden", backgroundColor: colors.bid },
+  blue: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.bid },
   strip: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10, backgroundColor: colors.payBill },
   blueBody: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg },
   fallBox: { gap: space.md, borderRadius: radius.md, paddingHorizontal: space.md, paddingTop: 14, paddingBottom: space.md, backgroundColor: colors.onBidWash },
@@ -206,12 +206,12 @@ const styles = StyleSheet.create({
   start: { position: "absolute", left: 0, top: 22 },
   end: { position: "absolute", right: 0, top: 18 },
   fallFoot: { flexDirection: "row", alignItems: "center", gap: 6 },
-  places: { borderRadius: 10, backgroundColor: colors.paper },
+  places: { borderRadius: radius.md, backgroundColor: colors.paper },
   waiting: { paddingHorizontal: space.lg, paddingVertical: 10 },
   place: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, borderTopWidth: 1, borderTopColor: colors.fill },
   foot: { gap: 6, paddingHorizontal: space.lg, paddingTop: 10, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
   card: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md, paddingBottom: space.xs },
   change: { height: 32, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: colors.onBidSoft },
-  accepting: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 10, backgroundColor: colors.onBidSoft },
-  cancel: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  accepting: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, backgroundColor: colors.onBidSoft },
+  cancel: { height: tileHeight, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
 });

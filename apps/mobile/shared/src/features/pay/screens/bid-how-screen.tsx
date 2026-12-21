@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, pressedStyle, radius, space, tileHeight } from "@/theme";
 
 import { bidMinutes, fallShare, wholePct } from "../bids";
 import { useBids } from "../use-bids";
@@ -21,7 +21,8 @@ const STEPS = [
 ] as const;
 
 /** HOW BIDS WORK (the canvas Pato approved, MESITA-6779): the bonus falling,
- *  drawn from the server's rules, then five steps. Got it returns. */
+ *  drawn from the server's rules, an empty slot where the video goes, then
+ *  five steps. Got it returns. */
 export function BidHowScreen({ onDone }: { onDone: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -66,6 +67,13 @@ export function BidHowScreen({ onDone }: { onDone: () => void }) {
             <Text role="button" tone="onBid">{minutes}</Text>
           </View>
         </View>
+        {/* The video's place (MESITA-7597): empty until B0 picks the video. */}
+        <View style={styles.video} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Svg width={40} height={40} viewBox="0 0 40 40">
+            <Circle cx={20} cy={20} r={20} fill={colors.bidWash} />
+            <Path d="M16 13 L28 20 L16 27 Z" fill={colors.bid} />
+          </Svg>
+        </View>
         <View style={styles.steps}>
           {STEPS.map(([title, words], i) => (
             <View key={title} style={[styles.step, i > 0 && styles.rule]}>
@@ -94,16 +102,17 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },
   body: { padding: space.lg, gap: space.md },
-  blue: { gap: space.md, padding: space.lg, borderRadius: 10, backgroundColor: colors.bid },
+  blue: { gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.bid },
   kicker: { marginBottom: space.xs },
   chart: { width: "100%", aspectRatio: 326 / 112 },
   start: { position: "absolute", left: "7%", top: 4 },
   end: { position: "absolute", right: 0, top: "40%" },
   axis: { flexDirection: "row", justifyContent: "space-between" },
-  steps: { borderRadius: 10, backgroundColor: colors.paper },
+  video: { width: "100%", aspectRatio: 16 / 9, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
+  steps: { borderRadius: radius.md, backgroundColor: colors.paper },
   step: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
   rule: { borderTopWidth: 1, borderTopColor: colors.fill },
-  number: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
+  number: { width: 28, height: 28, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
   foot: { paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
-  done: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.bid },
+  done: { height: tileHeight, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.bid },
 });
