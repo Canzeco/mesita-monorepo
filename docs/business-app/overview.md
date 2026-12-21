@@ -74,4 +74,4 @@ Old addresses redirect in one hop, query kept, from the `REDIRECTS` table in `ne
 
 Do not rebuild: Organizations, their page, name, logo and the `/welcome` naming step (MESITA-7554; the idea for later is [Organizations](../future/organizations.md)), General (MESITA-7443: its switches are Profile › Settings, Leave is on Account), the Inbox (its live bids are the Bids page, its setup step is Commerce, its payouts are Activity › Payouts; MESITA-6781), Billing (Mesita never bills a place for the console), the Soon page, Rewards and Discounts, the Wallet mock, the Table QR, the place code, Stories, the Onboard page and the cross-place claim requests page.
 
-Every phone field in Business is the one `PhoneField` (`components/ui/manage.tsx`): a flag and dial code picker beside the number, sent as E.164. Profile › Links, Profile › Reservations and the claim's ask-to-be-checked step use it (MESITA-7567).
+Every phone field is `PhoneField` (`components/ui/manage.tsx`): a flag picker beside the number, sent as E.164 (MESITA-7567).
