@@ -5,7 +5,7 @@ Retired words: on the left the word never to write, on the right what to say now
 ## Entities and people
 
 - **unit · venue** *(ratchet)* **· business** (as an entity) → place. "Business" names Mesita Business, and, in the question an owner answers, the name over their places.
-- **organization** *(ratchet, outside Mesita Business)* → place, or owner. Organizations were removed (MESITA-7554); a place is its owner's. The idea is kept in [Organizations](../future/organizations.md). The ratchet still spares Business code until the contract migration drops the tables.
+- **organization** *(ratchet, outside Mesita Business)* → place, or owner. Organizations were removed (MESITA-7554); a place is its owner's. The idea is kept in [Organizations](../future/organizations.md). The tables went in MESITA-7556; the ratchet spares no app.
 - **move** (a place to another person) · **take out** (of an organization) → Transfer · Remove.
 - **business console** *(ratchet)* → Mesita Business.
 - **user · guest account** *(ratchet)* → consumer (code) / guest (copy). Exempt: an LLM's `role: "user"`, icon names.

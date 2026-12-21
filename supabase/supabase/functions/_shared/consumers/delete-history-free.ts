@@ -104,8 +104,6 @@ export const PERSONAL = [
   ["business_search_attempts", "account_id"],
   // MESITA-7576: the name and photo they showed in Mesita Business.
   ["business_profiles", "user_id"],
-  // MESITA-7443: a close is refused while they run a place, so it holds none.
-  ["organizations", "owner_id"],
   // MESITA-7554: a place they were taking out or offering; they own none by now.
   ["place_handovers", "owner_id"],
   ["place_transfer_counts", "owner_id"],
