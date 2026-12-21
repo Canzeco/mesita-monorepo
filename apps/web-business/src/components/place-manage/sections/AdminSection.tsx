@@ -13,7 +13,10 @@ import { GoogleIdCard } from "./GoogleIdCard";
 import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
 import { formatAbsoluteUtc } from "@/lib/format";
-import type { AdminView } from "@/lib/routes";
+import Link from "next/link";
+import { adminHref, type AdminView } from "@/lib/routes";
+import { pillClass } from "@/lib/ui-classes";
+import { LifecycleCards } from "./LifecycleCards";
 
 // Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards by sub-page
 // (MESITA-7260, docs/business-app/admin.md):
@@ -59,8 +62,15 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
           {/* Enrich · Fast Update · Deep Update · Enable, Disable (MESITA-3159, MESITA-3934). */}
           <SpecialActionsCard place={place} />
         </>
+      ) : view === "lifecycle" ? (
+        <>
+          <StatesTabs placeId={place.id} view={view} />
+          {/* The same states drawn as roads (MESITA-7564). key remounts the reads per place. */}
+          <LifecycleCards key={`lifecycle-${place.id}`} place={place} />
+        </>
       ) : view === "status" ? (
         <>
+          <StatesTabs placeId={place.id} view={view} />
           {/* One list (MESITA-7539): the profile's states, then the business's. */}
           <SectionCard icon={<CheckCircleIcon size={20} />} title="States">
             <div className="mt-5 flex flex-col">
@@ -91,6 +101,24 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
 // Enricher's final write stamps enriched_at and bumps updated_at in the same
 // statement — a tiny gap means the AI wrote last; anything later is a human
 // edit (admin / business save).
+/** States' two sub-pages (MESITA-7564): the List and the Lifecycle, a
+ *  smaller row of pills under Admin's, at every width. */
+function StatesTabs({ placeId, view }: { placeId: string; view: "status" | "lifecycle" }) {
+  const tabs = [
+    ["status", "List"],
+    ["lifecycle", "Lifecycle"],
+  ] as const;
+  return (
+    <nav aria-label="States" className="border-border bg-card flex w-fit gap-0.5 rounded-full border p-1">
+      {tabs.map(([k, label]) => (
+        <Link key={k} href={adminHref(placeId, k)} aria-current={k === view ? "page" : undefined} className={pillClass(k === view)}>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function lastUpdatedBy(place: AdminPlace): "ai" | "human" | null {
   if (!place.updated_at) return null;
   if (!place.enriched_at) return "human";

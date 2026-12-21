@@ -14,7 +14,7 @@ Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills 
 |---|---|---|
 | **Ranking** | `/admin/scores` | Scores |
 | **Rush** | `/admin/rush` | Rush table |
-| **States** | `/admin/status` | States, one list (reads only) |
+| **States** | `/admin/status` · `/admin/lifecycle` | States, one list, and its Lifecycle (reads only) |
 | **Actions** | `/admin/actions` | Special actions (the staff writes) |
 | **Sources** | `/admin/sources` | Google ID, Foursquare |
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
@@ -44,6 +44,17 @@ Then what the business decided (`PlaceStateRows.tsx`). Each money row is On only
 - **Bids**: On with Mesita's `bids` flag on and the owner's Take bids switch on.
 
 The admin console's tables keep the six columns of `PLACE_STATE_ROWS` (`@mesita/place-profile`).
+
+## Lifecycle
+
+States has two sub-pages under a smaller row of pills, **List** (the list above) and **Lifecycle** (`/admin/lifecycle`, `LifecycleCards.tsx`; Pato, 2026-12-20, MESITA-7564). The States pill stays lit on both. Lifecycle draws the same facts as roads, one card: each road's steps in order, the step this place is on in black with a ring, the steps behind it filled, the ones ahead hollow, and the states off the road as dashed chips under it, filled when the place is there. The road's chip names where it is; "…" while reading and "?" when a read failed, and then no step is marked. It reads what the List reads (`use-place-state-reads.ts`), and follows [the place](../diagrams/place.md) and [Commerce account](../diagrams/commerce-account.md) diagrams.
+
+- **The whole life**: Building, Live, Owned, Commerce signed, Stripe connected, Sells; the place stands on the furthest step it has reached with every step before it. Off the road: Disabled, Closed, Deleted.
+- **Profile**: Building, Live. Off the road: Rebuilding (lit beside Live while a build runs), Disabled, Closed, Deleted. Closed has no field on this page, so a closed place reads Disabled.
+- **Ownership**: Unclaimed, Claim pending, Owned.
+- **Stripe Account**: None, Onboarding, In review, Connected. Off the road: Action needed, Payouts paused, Restricted, New owner.
+- **Commerce account**: Not signed, Signed (setting up), Active (it sells vouchers). Off the road: Paused (signed, and a new owner, the guarantor, Mesita's pause or a full limit stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
+- **Premier**: No plan, Premier.
 
 ## Special actions
 
