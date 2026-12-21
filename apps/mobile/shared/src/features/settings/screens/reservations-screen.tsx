@@ -98,7 +98,7 @@ function Connect() {
   const t = useT();
   return (
     <ScrollView contentContainerStyle={styles.connect}>
-      <Calendars />
+      <Calendars onPaper />
       <Text role="small" tone="muted" style={styles.note}>{t("bookings.calendar.keepExplain")}</Text>
     </ScrollView>
   );

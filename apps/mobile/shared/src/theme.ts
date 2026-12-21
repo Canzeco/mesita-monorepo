@@ -162,6 +162,10 @@ export const colors = {
   stripe: C.markStripe,
   stripeSoft: C.fill,
   freshRow: C.tintSoft,
+  /** SettingsGroup (MESITA-7516): the row's icon square, its icon, the faint chevron. */
+  rowSquare: C.tintSoft,
+  onRowSquare: C.tintSoftText,
+  rowEnd: C.faint,
   cardChip: C.tintSoft,
   cardChipInk: C.tintSoftText,
   voucherSoft: C.buyCreditsWash,
