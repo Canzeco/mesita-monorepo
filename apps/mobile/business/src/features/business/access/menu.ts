@@ -163,9 +163,8 @@ export function isPerformance(tab: PlaceTab | null): boolean {
  *  Engagement's own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
 export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
-  const shown = PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
-  // Bids first while its flag is on, the web's pill row (MESITA-7596).
-  return shown.includes("past-bids") ? ["past-bids", ...shown.filter((k) => k !== "past-bids")] : shown;
+  // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
+  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
 }
 
 /** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
@@ -234,10 +233,10 @@ export function menuOf(input: {
     // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596),
-      // Customers while payments are locked. The row itself never wears a
-      // padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
-      { ...lit(input.bidsOn && !input.locked ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
+      // Activity opens on its first sub-page, Customers, open from day one
+      // (Bids sits after Vouchers since MESITA-7644). The row itself never
+      // wears a padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
+      { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
       tab("premier"),
       // One Commerce row, onboarded or not (MESITA-6371). A credit decision's

@@ -4,8 +4,9 @@
 // overwhelm): a row of tabs under the header, with the period at its end
 // (PeriodPicker portals into PERIOD_SLOT_ID). Each tab is a link, since every
 // sub-page is its own read with its own address. Bids only with its flag
-// (MESITA-6544), and then first (MESITA-7596). Every page has its tab from
-// day one (MESITA-7228).
+// (MESITA-6544), and then after Vouchers (Pato, 2026-12-21, MESITA-7644:
+// "in activity send bids after vouchers"; it led since MESITA-7596). Every
+// page has its tab from day one (MESITA-7228).
 //
 // MESITA-7634 (Pato, 2026-12-21: "that bars selector at the top look like
 // shit"): words on a hairline, the open one underlined, never a grey track of
@@ -27,7 +28,7 @@ const TABS: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "
 export function ActivityTabs({ placeId, tab }: { placeId: string; tab: PlaceTab }) {
   const t = useT();
   const flags = usePlaceTabFlags();
-  const base: readonly PlaceTab[] = flags.bids ? ["past-bids", ...TABS] : TABS;
+  const base: readonly PlaceTab[] = flags.bids ? TABS.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : TABS;
   // Card payments has no tab; when a link reached it, the row names it last.
   const tabs = base.includes(tab) || tab === "likes" ? base : [...base, tab];
   const lit = tab === "likes" ? "views" : tab;

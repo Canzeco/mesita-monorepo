@@ -4,7 +4,7 @@ Where a place sees the bids guests send it and accepts one: two pages, the same 
 
 ## Where it sits
 
-Bids is the first menu row, where a place opens; past bids are Activity's first sub-page, where the Activity row opens, on the web and the phone alike (MESITA-7596). While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
+Bids is the first menu row, where a place opens; past bids are Activity's tab after Vouchers, on the web and the phone alike (MESITA-7644); the Activity row opens on Customers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
 
 ## The pages
 
