@@ -16,7 +16,7 @@ The theme keeps the screens' role names (`colors.prepay`, `type.title`, `radius.
 | Status | The five ticket tones (`statusGreen` … `statusRed` and their inks) |
 | The map | `map*` take the system's `map-*` colours: ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot |
 | Other companies' marks | Google, Apple, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats and OpenTable take the `mark-*` colours, only inside their marks |
-| `businessColors`, `bandColors` | The deprecated Business side's sets over the same names: its wine is now pink-950 |
+| `businessColors`, `bandColors` | The Business side's sets over the same names: its wine is now pink-950 |
 | Type | `text` keeps the old step names, each on the nearest system style: `meta`, `label` 11 · `xs` 12 · `body` 13 · `eyebrow` 13 semibold uppercase · `sm` 15 · `base` 16 · `lg` 17 · `xl` 20 · `2xl` 22 · `3xl` 28 · `4xl` 34 · `5xl` 44. Every role in `type` is one system style plus a weight (400, 600, 700); money roles use the money styles (17, 28, 44, 56), tabular. The family is the system font on iOS, Inter on Android |
 | Spacing | `space`: 4 · 8 · 12 · 16 · 24 · 32 |
 | Radii | `base` 6 · `sm` 8 · `md` 12 · `lg` and `xl` 16 · `2xl`, `3xl`, `panel` 22 · `full` (a capsule) |

@@ -57,4 +57,4 @@ The last pill, at `#reservations` (it read Settings until MESITA-7538, and `#set
 
 Nothing here says or changes whether guests see the place (MESITA-7538): a place's team cannot hide its profile. Only Mesita staff read and set it, on [Admin](admin.md).
 
-There is no Notifications card (MESITA-7231): the website sends a place's team nothing. The member's switches still exist on the server ([Switches](../notifications/switches.md#a-team-members-own-switches)) for the deprecated phone app.
+There is no Notifications card (MESITA-7231): the website sends a place's team nothing. The member's switches still exist on the server ([Switches](../notifications/switches.md#a-team-members-own-switches)) for the phone app, the website's twin, back in the MVP and catching up (MESITA-7577).
