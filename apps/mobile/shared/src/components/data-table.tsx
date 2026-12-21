@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { businessColors as colors, fontMono, space } from "@/theme";
+import { colors, fontMono, radius, space, weight } from "@/theme";
 
 export type Column<Row> = {
   key: string;
@@ -15,9 +15,13 @@ export type Column<Row> = {
   cell: (row: Row) => ReactNode;
 };
 
-/** A Monitor table (web-business MonitorTable): scrolls sideways under a
- *  sticky first column, an optional group row over the headers, numbers
- *  right and tabular, a fresh row tinted. A string cell is drawn as text. */
+/** The design system's DataTable (assets/design-system/build.py, MESITA-7518),
+ *  the twin of web-business MonitorTable: one white 16pt-corner card that
+ *  scrolls sideways under a sticky first column, `separator` hairlines between
+ *  44pt rows, 13pt semibold muted headers over 15pt cells, the first column
+ *  semibold, money and counts right and tabular, a short id mono 13pt muted,
+ *  a row a live re-read just added tinted `tint-soft`. An optional group row
+ *  sits over the headers. A string cell is drawn as text. */
 export function DataTable<Row>({
   columns,
   rows,
@@ -42,7 +46,7 @@ export function DataTable<Row>({
     return (
       <View key={col.key} style={[styles.cell, { width: col.width }, outer && styles.outer, col.numeric && styles.right]}>
         {typeof value === "string" || typeof value === "number" ? (
-          <Text role="small" numberOfLines={1} tone={col.mono ? "muted" : "ink"} style={[col.numeric && styles.num, col.mono && styles.mono]}>
+          <Text role={col.mono ? "voucherNote" : "small"} numberOfLines={1} tone={col.mono ? "muted" : "ink"} style={[col === first && styles.lead, col.numeric && styles.num, col.mono && styles.mono]}>
             {value}
           </Text>
         ) : (
@@ -53,7 +57,7 @@ export function DataTable<Row>({
   };
   const head = (col: Column<Row>, outer: boolean) => (
     <View key={col.key} style={[styles.cell, styles.headCell, { width: col.width }, outer && styles.outer, col.numeric && styles.right]}>
-      <Text role="button" tone="muted" numberOfLines={1}>
+      <Text role="chip" tone="muted" numberOfLines={1}>
         {col.label}
       </Text>
     </View>
@@ -64,7 +68,7 @@ export function DataTable<Row>({
         const start = groups.slice(0, i).reduce((s, x) => s + x.span, 0);
         return (
           <View key={g.label} style={[styles.cell, styles.groupCell, { width: restWidth(rest.slice(start, start + g.span)) }]}>
-            <Text role="button" tone="muted" numberOfLines={1}>
+            <Text role="chip" tone="muted" numberOfLines={1}>
               {g.label}
             </Text>
           </View>
@@ -104,17 +108,20 @@ export function DataTable<Row>({
   );
 }
 
+// The system's tokens, read from the guest palette on both sides: paper,
+// `separator` hairlines and the `tint-soft` fresh row (MESITA-7518).
 const styles = StyleSheet.create({
-  table: { flexDirection: "row", backgroundColor: colors.paper },
-  sticky: { borderRightWidth: 1, borderRightColor: colors.border, backgroundColor: colors.paper, zIndex: 1 },
+  table: { flexDirection: "row", backgroundColor: colors.paper, borderRadius: radius.lg, overflow: "hidden" },
+  sticky: { borderRightWidth: 1, borderRightColor: colors.hairline, backgroundColor: colors.paper, zIndex: 1 },
   scroller: { flex: 1 },
   row: { flexDirection: "row" },
-  bodyRow: { height: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  cell: { paddingHorizontal: space.md, paddingVertical: 10, justifyContent: "center" },
+  bodyRow: { height: 44, borderTopWidth: 1, borderTopColor: colors.hairline },
+  cell: { paddingHorizontal: space.md, justifyContent: "center" },
   outer: { paddingHorizontal: space.lg },
   headCell: { height: 36 },
-  groupCell: { height: 28, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  groupCell: { height: 28, borderBottomWidth: 1, borderBottomColor: colors.hairline },
   right: { alignItems: "flex-end" },
+  lead: { fontWeight: weight.semibold },
   num: { fontVariant: ["tabular-nums"] },
   mono: { fontFamily: fontMono },
   fresh: { backgroundColor: colors.freshRow },
