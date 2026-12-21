@@ -56,10 +56,34 @@ Its own layout (`business/src/app/_layout.tsx`) has the same gates and renders f
 | --- | --- |
 | Update, Suspended | `update`, `suspended`, as in Mesita |
 | Everyone | `index` (a redirect to the frame or to Sign in), `kit` |
-| Anonymous only | `sign-in` |
+| Anonymous only | `sign-in`: Google or an 8-digit email code |
 | Signed in | `business`, `delete-account` |
 
-Signed in means a session exists, a finished guest profile or not: Business has no members-only group and never asks for onboarding. A link opened signed out lands on Sign in and comes back.
+Signed in means a session exists, a finished guest profile or not: Business has no members-only group and never asks for onboarding. A link opened signed out lands on Sign in and comes back. There are no organizations: who may open a place is its own team, owner, editors and viewers, read by `business-identity-get`, and the server checks every call.
+
+### Every Business route
+
+Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [The door](business-side.md#the-door-who-may-enter)). "The team" is the place's owner, editors and viewers; Mesita staff open every place.
+
+| Route | Who opens it | Web page |
+| --- | --- | --- |
+| `index` | Any account past the door: one owned place opens it, else Places | `/` |
+| `google` | An Apple or phone account, to link Google | none |
+| `places` · `account` · `add` | Any account past the door | `/places` · `/account` · `/add` |
+| `claim/[placeId]` | Any account past the door | `/claim/<id>` |
+| `join/[id]` | Any account; the invite's email decides | `/join/<id>` |
+| `place/[placeId]` (index) | The team: opens Bids, or Customers with the `bids` flag off | `/places/<id>` |
+| `place/[placeId]/bids` | The team, with the `bids` flag (else the place's first page); Set up Commerce until onboarded; a viewer cannot Accept | `/bids` |
+| `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
+| `visits` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Commerce until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
+| `profile` | The team; a viewer reads, nothing edits | `/profile` |
+| `premier` | The team; nothing is sold on the phone | `/premier` |
+| `payments` · `payments/[view]` (`setup`, `manage`, `terminate`) | The team; steps and Terminate are the owner's | `/payments`, `/payments/<view>` |
+| `team` | The team; inviting and roles are the owner's and staff's | `/team` |
+| `admin` · `admin/[view]` | Mesita staff; anyone else lands on Profile | `/admin`, `/admin/<view>` |
+| `general` · `onboard` | Old links: open Team, Commerce | redirects |
+
+A place the account does not run answers 404 and the frame says "Not your place"; a page the server keeps for the owner answers `owner_only` and shows the owner-only card. An unknown Commerce or Admin view opens the page itself.
 
 ## Coming back after sign-in
 
