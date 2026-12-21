@@ -2,7 +2,7 @@
 
 How the phone's two browsing tabs look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. The web copies this card at phone width, so the phone is its source.
 
-Every discovery screen (Home, Search, Location, Categories, Saved, Save an address; `features/discovery/`) draws only with the design system's values ([Design system](design-system.md), MESITA-7617): gaps and insets on its 4·8·12·16·20·24·32 scale, round marks (the map's pins, the 36pt discs) on the capsule corner, dimmed things at the system's off (0.4) or pressed (0.7) opacity. Search's rail cards sit 8 apart.
+Look: [Design system](design-system.md) (MESITA-7617).
 
 ## Home
 
