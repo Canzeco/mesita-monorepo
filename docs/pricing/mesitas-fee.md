@@ -58,6 +58,15 @@ Every sale stores its fee when it opens, as `application_fee_cents`, and `fee_co
 - **The Bids Accept window**: "The guest pays MX$1,000. You receive MX$900 now, after Mesita's 10% (MX$100). Stripe's card fee is yours." It does not read the switch: while the fee is off it must before bids open ([Launching bids](../bids/launching-bids.md)).
 - **The fee breakdown** (`ledger` on `business-payments-get`) shows each row's Mesita fee: what its charge carried less what a refund returned, 0 on a charge that carried none ([The fee breakdown](../credits/fee-breakdown.md)).
 
+## When the switch turns on
+
+While `collect_fee` is off, mesita.ai says what is true today and promises nothing about later: "Today Mesita takes no fee…" / "Hoy Mesita no cobra comisión…" (MESITA-7359). It never says "no fee" for good and never prints the 5% or the 10%. The PR that turns `collect_fee` on changes these lines in the same PR, to "Mesita takes 5% on vouchers and bills":
+
+- `apps/web-landing/src/components/landing/solutions.ts`: the Payments module `body` (English).
+- `apps/web-landing/src/components/landing/words.ts`: the Payments module `body` (Spanish).
+- `words.ts`: the Credits card "The place is paid when the voucher sells." `body`, English and Spanish.
+- `words.ts`: `pricing.line`, English and Spanish.
+
 ## Refunds and disputes
 
 Mesita makes no refunds. One the place makes on its own Stripe dashboard and a lost dispute return no fee: Stripe returns an application fee only when the platform asks, and Mesita does not. Should a person return a fee by hand in Stripe, `application_fee.refunded` reaches the platform webhook and is written as `fee_refunded_cents` (`recordFeeReturned`, `wallet_fee_returned`).
