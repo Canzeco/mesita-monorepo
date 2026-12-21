@@ -135,7 +135,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
       {mode === "view" && !phone ? <Button label={t("settings.label.addPhone")} onPress={() => setMode("edit")} /> : null}
 
       {mode === "view" && phone ? (
-        <SettingsGroup>
+        <SettingsGroup onPaper>
           {!verified ? <SettingsRow icon="shield-check" label={t("settings.label.verify")} onPress={() => setMode("verify")} /> : null}
           <SettingsRow icon="pencil" label={t("settings.label.change")} onPress={() => setMode("edit")} />
           <SettingsRow icon="trash-2" label={t("app.label.remove")} onPress={() => void (busy ? null : write(null))} />
@@ -143,7 +143,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
       ) : null}
 
       {mode === "edit" ? (
-        <SettingsGroup>
+        <SettingsGroup onPaper inset>
           <View style={styles.panel}>
             <View style={styles.field}>
               <CountryChip code={code} onChange={setCode} />
@@ -170,7 +170,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
       ) : null}
 
       {mode === "verify" && phone ? (
-        <SettingsGroup>
+        <SettingsGroup onPaper inset>
           <PhoneVerify phone={phone} onDone={close} />
         </SettingsGroup>
       ) : null}

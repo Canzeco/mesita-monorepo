@@ -99,7 +99,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
               ? t("bookings.calendar.finishOnce", { app: ROWS.find((r) => r.kind === added)!.app })
               : t("bookings.calendar.keepExplain")}
           </Text>
-          <SettingsGroup>
+          <SettingsGroup onPaper>
             {rows.map((row) => {
               const feed = data?.[row.kind];
               const off = !!feed?.last_read_at && !feed.on;
