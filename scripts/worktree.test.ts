@@ -20,6 +20,7 @@ import {
   auditLine,
   boot,
   buildOutputOf,
+  businessLineFrom,
   diagramsLineFrom,
   checksVerdict,
   classifyLanded,
@@ -3735,6 +3736,57 @@ Deno.test("land merges only when every required check passed on the head", () =>
   );
 });
 
+Deno.test("businessLineFrom takes none:<why> of four words or MESITA-<id>, and withJoin puts it after Docs and Mobile (MESITA-6845)", () => {
+  assertEquals(businessLineFrom(undefined), undefined);
+  assertEquals(
+    businessLineFrom("none: the phone has no payouts page"),
+    "Business: none — the phone has no payouts page",
+  );
+  assertEquals(businessLineFrom("mesita-42"), "Business: MESITA-42");
+  for (const bad of ["none: copy only", "touched", "42"]) {
+    try {
+      businessLineFrom(bad);
+      throw new Error("unreachable");
+    } catch (e) {
+      assert(
+        e instanceof WtError && e.what === "INVALID BUSINESS",
+        `${bad}: ${e}`,
+      );
+    }
+  }
+  assertEquals(
+    withJoin(
+      "",
+      "MESITA-1",
+      "Docs: none — x",
+      "Mobile: none — y",
+      "Business: MESITA-42",
+    ),
+    "Closes MESITA-1\nDocs: none — x\nMobile: none — y\nBusiness: MESITA-42",
+  );
+  assertEquals(
+    withJoin(
+      "",
+      "MESITA-1",
+      "Docs: none — x",
+      undefined,
+      "Business: MESITA-42",
+    ),
+    "Closes MESITA-1\nDocs: none — x\nBusiness: MESITA-42",
+  );
+  assertEquals(
+    withJoin(
+      "Closes MESITA-1\nDocs: none — x\nBusiness: none — the author's own reason here\n\nbody",
+      "MESITA-1",
+      "Docs: none — z",
+      undefined,
+      "Business: MESITA-42",
+    ),
+    "Closes MESITA-1\nDocs: none — x\nBusiness: none — the author's own reason here\n\nbody",
+    "the author's Business line stays",
+  );
+});
+
 Deno.test("diagramsLineFrom takes none:<why> of four words, and withJoin writes it once (MESITA-7120)", () => {
   assertEquals(diagramsLineFrom(undefined), undefined);
   const line = diagramsLineFrom("none: a log line, no state moved");
@@ -3755,11 +3807,12 @@ Deno.test("diagramsLineFrom takes none:<why> of four words, and withJoin writes 
     "MESITA-1",
     "Docs: none — x",
     undefined,
+    undefined,
     line,
   );
   assertEquals(once, `Closes MESITA-1\nDocs: none — x\n${line}`);
   assertEquals(
-    withJoin(once, "MESITA-1", "Docs: none — x", undefined, line),
+    withJoin(once, "MESITA-1", "Docs: none — x", undefined, undefined, line),
     once,
   );
 });
