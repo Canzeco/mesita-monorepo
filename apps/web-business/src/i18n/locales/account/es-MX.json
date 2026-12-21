@@ -1,5 +1,5 @@
 {
-  "about": "La cuenta de Google con la que inicias sesión.",
+  "about": "La cuenta con la que inicias sesión.",
   "signedIn": "Sesión iniciada",
   "guestAbout": "Usa Mesita como comensal con esta misma cuenta.",
   "placesTitle": "Tus lugares",
@@ -7,7 +7,7 @@
   "sub": "Tú, como te ven los comensales y tu equipo, y tus ajustes.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
-  "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
+  "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra como {{email}}, con Google o con un código por correo.",
   "joinSwitch": "Cerrar sesión",
   "joinEndedTitle": "Esta invitación terminó",
   "joinEndedBody": "Se canceló, ya se usó o tiene más de 14 días. Pide al dueño que envíe otra.",

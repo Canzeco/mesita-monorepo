@@ -76,11 +76,14 @@ enable_manual_linking = true
 # code beside phone and Google. Cloud sends 8 digits (mailer_otp_length); both
 # templates below carry {{ .Token }}, never a link. Cloud needs a custom SMTP
 # provider before guests receive it (the built-in mailer reaches team members
-# only); until then the consumer app hides the email door.
+# only); until then the consumer app hides the email door. Mesita Business
+# signs in with it (MESITA-7565): confirmations stay ON (cloud
+# mailer_autoconfirm off), or a password sign-up for someone else's address
+# would pass the Business door as them.
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
-enable_confirmations = false
+enable_confirmations = true
 secure_password_change = false
 max_frequency = "1s"
 otp_length = 8

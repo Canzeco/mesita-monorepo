@@ -10,12 +10,12 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 
 | Address | Page | Who | What it is |
 |---|---|---|---|
-| `/` | Sign-in | everyone | Sign in with Google, no landing (MESITA-6857) |
+| `/` | Sign-in | everyone | Sign in with Google or an email code, no landing (MESITA-6857, MESITA-7565) |
 | `/places` | Places | signed in | The places you run: Offered to you, Requests, your places (In use, Switch, Transfer, Remove, Leave), Add a place and its search, what waits ([Places](finding-and-adding-a-place.md#places)) |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
-| `/account` | Account | signed in | Your Google email, Sign out, Settings with Language, Open Mesita |
+| `/account` | Account | signed in | Your email, Sign out, Settings with Language, Open Mesita |
 | `/places/<id>/activity/customers` | Activity › Customers | owner, editors, staff | Every guest with money or a like at the place |
 | `/places/<id>/activity/views` | Activity › Engagement | team | How often the place is seen, every open, like and share of the place |
 | `/places/<id>/activity/likes` | redirect | team | To Engagement's Likes list (MESITA-7474) |

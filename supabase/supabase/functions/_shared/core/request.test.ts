@@ -8,7 +8,7 @@
 // (GET /rest/v1/super_admins) answer from here.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { isBusinessGoogleAccount, isGoogleAccount, requireAdminRequest, requireBusinessRequest, type UserRequest } from "./request.ts";
+import { isBusinessAccount, isGoogleAccount, requireAdminRequest, requireBusinessRequest, type UserRequest } from "./request.ts";
 
 const ENV = {
   SUPABASE_URL: "https://stub.supabase.co",
@@ -200,17 +200,21 @@ Deno.test("a phone session, an email-only session or no email is refused", () =>
   assertEquals(isGoogleAccount(u(null, { provider: "google", providers: ["google"] })), false);
 });
 
-// ─── business-*: a REAL Google sign-in (MESITA-6592) ────────────
+// ─── business-*: Google or an email code (MESITA-6592, MESITA-7565) ─
 //
-// The Business door reads the account's identities from the Auth server:
-// a password identity, or a Google identity under another email, is the
-// linking attack (a password sign-up for the owner's address plus the
-// attacker's Google) and gets 403 google_only. A phone identity stays.
+// The Business door reads the account's identities from the Auth server.
+// It passes a confirmed email held by a Google or email identity under that
+// same email; Auth confirms every email since MESITA-7565, so an email
+// identity proves the inbox. An unconfirmed email, or identities under
+// another email only, get 403 google_only. A phone identity stays.
 
+const CONFIRMED = "2026-12-20T00:00:00Z";
 const googleId = (email: string) => ({ provider: "google", identity_data: { email } });
-const bizUser = (providers: string[], identities: unknown[], email = "Owner@Restaurant.com") => ({
+const emailId = (email: string) => ({ provider: "email", identity_data: { email } });
+const bizUser = (providers: string[], identities: unknown[], email = "Owner@Restaurant.com", confirmed: string | null = CONFIRMED) => ({
   ...USER,
   email,
+  email_confirmed_at: confirmed,
   app_metadata: { provider: providers[0], providers },
   identities,
 });
@@ -218,42 +222,45 @@ const bizUser = (providers: string[], identities: unknown[], email = "Owner@Rest
 const shaped = (raw: any) => ({ emailLower: raw.email ? String(raw.email).toLowerCase() : null, raw });
 
 Deno.test("business door: a plain Google account passes", () => {
-  assertEquals(isBusinessGoogleAccount(shaped(bizUser(["google"], [googleId("owner@restaurant.com")]))), true);
+  assertEquals(isBusinessAccount(shaped(bizUser(["google"], [googleId("owner@restaurant.com")]))), true);
 });
 
-Deno.test("business door: Google plus a password identity is refused", () => {
-  const raw = bizUser(["email", "google"], [
-    { provider: "email", identity_data: { email: "owner@restaurant.com" } },
-    googleId("owner@restaurant.com"),
-  ]);
-  assertEquals(isBusinessGoogleAccount(shaped(raw)), false);
-  // The identities list alone is enough, even if app_metadata lags.
-  assertEquals(isBusinessGoogleAccount(shaped({ ...raw, app_metadata: { provider: "google", providers: ["google"] } })), false);
+Deno.test("business door: a confirmed email-code account passes", () => {
+  assertEquals(isBusinessAccount(shaped(bizUser(["email"], [emailId("owner@restaurant.com")]))), true);
 });
 
-Deno.test("business door: a Google identity under another email is refused", () => {
-  assertEquals(isBusinessGoogleAccount(shaped(bizUser(["google"], [googleId("attacker@gmail.com")]))), false);
+Deno.test("business door: an unconfirmed email is refused, whatever its identities", () => {
+  assertEquals(isBusinessAccount(shaped(bizUser(["email"], [emailId("owner@restaurant.com")], undefined, null))), false);
+  assertEquals(isBusinessAccount(shaped(bizUser(["google"], [googleId("owner@restaurant.com")], undefined, null))), false);
 });
 
-Deno.test("business door: Google plus a phone identity passes", () => {
+Deno.test("business door: Google plus a confirmed email identity passes", () => {
+  const raw = bizUser(["email", "google"], [emailId("owner@restaurant.com"), googleId("owner@restaurant.com")]);
+  assertEquals(isBusinessAccount(shaped(raw)), true);
+});
+
+Deno.test("business door: identities under another email only are refused", () => {
+  assertEquals(isBusinessAccount(shaped(bizUser(["google"], [googleId("attacker@gmail.com")]))), false);
+  assertEquals(isBusinessAccount(shaped(bizUser(["email"], [emailId("attacker@gmail.com")]))), false);
+});
+
+Deno.test("business door: a phone-only account is refused, Google plus phone passes", () => {
+  assertEquals(isBusinessAccount(shaped(bizUser(["phone"], [{ provider: "phone", identity_data: {} }], "owner@restaurant.com"))), false);
   const raw = bizUser(["phone", "google"], [{ provider: "phone", identity_data: {} }, googleId("OWNER@restaurant.com")]);
-  assertEquals(isBusinessGoogleAccount(shaped(raw)), true);
+  assertEquals(isBusinessAccount(shaped(raw)), true);
 });
 
 Deno.test("business door: no identities list (token claims only) is refused", () => {
   const raw = bizUser(["google"], []);
   delete (raw as { identities?: unknown }).identities;
-  assertEquals(isBusinessGoogleAccount(shaped(raw)), false);
-  assertEquals(isBusinessGoogleAccount(shaped(bizUser(["google"], []))), false);
+  assertEquals(isBusinessAccount(shaped(raw)), false);
+  assertEquals(isBusinessAccount(shaped(bizUser(["google"], []))), false);
 });
 
-const GOOGLE_ONLY = '{"ok":false,"code":"google_only","error":"Mesita Business signs in with a Google account"}';
+const GOOGLE_ONLY = '{"ok":false,"code":"google_only","error":"Mesita Business signs in with Google or an email code"}';
 
-Deno.test("requireBusinessRequest: a linked password account is the 403 google_only, read from Auth", async () => {
-  const user = bizUser(["email", "google"], [
-    { provider: "email", identity_data: { email: "owner@restaurant.com" } },
-    googleId("attacker@gmail.com"),
-  ]);
+Deno.test("requireBusinessRequest: an unconfirmed email account is the 403 google_only, read from Auth", async () => {
+  const user = bizUser(["email", "google"], [emailId("owner@restaurant.com"), googleId("attacker@gmail.com")], undefined, null);
   await withStubs({ session: "valid", user }, { ...ENV, SUPABASE_JWKS: '{"keys":[{"kty":"oct"}]}' }, async (calls) => {
     await expectReply(await requireBusinessRequest(post()), 403, GOOGLE_ONLY);
     // fresh: the Auth server is asked even with JWKS set.

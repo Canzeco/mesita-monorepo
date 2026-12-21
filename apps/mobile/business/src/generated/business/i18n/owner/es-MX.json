@@ -39,7 +39,7 @@
     "too_many": "Hiciste 10 ofertas en 24 horas. Intenta mañana.",
     "too_soon": "Una oferta se puede aceptar 24 horas después de hacerse.",
     "expired": "Esta oferta ya venció. Pide al dueño que la envíe de nuevo.",
-    "no_offer": "Esta oferta se canceló, venció o se envió a otro correo. Revisa con qué cuenta de Google iniciaste sesión.",
+    "no_offer": "Esta oferta se canceló, venció o se envió a otro correo. Revisa con qué correo iniciaste sesión.",
     "in_flight": "Hay un pago en curso en este lugar. Intenta en unos minutos.",
     "unsure": "No pudimos confirmarlo. Recarga antes de intentar de nuevo."
   },

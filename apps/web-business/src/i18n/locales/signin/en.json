@@ -3,13 +3,29 @@
   "promiseLine": "Guests find your place, book a table and pay before they arrive.",
   "line": "Sign in to manage your place.",
   "errorOauthFailed": "Google sign-in didn't finish. Try again.",
-  "errorGoogleOnly": "Mesita Business signs in with a Google account. Sign in with Google to continue.",
-  "googleOnly": "Google accounts only",
+  "errorGoogleOnly": "Mesita Business signs in with Google or an email code. Sign in one of those ways to continue.",
   "startFailed": "Couldn't start Google sign-in. Try again.",
   "label": {
     "legal": "Legal",
     "terms": "Terms",
     "privacy": "Privacy",
     "signInWithGoogle": "Sign in with Google"
+  },
+  "or": "or",
+  "email": {
+    "label": "Email",
+    "placeholder": "you@yourplace.com",
+    "send": "Email me a code",
+    "sent": "We sent an 8-digit code to {{email}}. It lasts one hour.",
+    "codeLabel": "Code",
+    "codePlaceholder": "8-digit code",
+    "verify": "Sign in",
+    "resend": "Send a new code",
+    "otherEmail": "Use another email",
+    "badEmail": "Enter a full email, like you@yourplace.com.",
+    "badCode": "The code has 8 digits.",
+    "wrongCode": "That code didn't work. Check it, or send a new one.",
+    "sendFailed": "Couldn't send the code. Try again.",
+    "tooMany": "Too many codes for now. Wait a minute, then try again."
   }
 }

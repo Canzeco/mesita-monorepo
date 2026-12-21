@@ -11,6 +11,8 @@
 // panels (Pato 2026-12-18, MESITA-7396: "image at the left, login at the
 // right"): a restaurant's photo with what Mesita brings a place, and the
 // sign-in. Under 1024px the photo is a short band over the sign-in.
+//
+// Google, then an emailed code (MESITA-7565, Pato 2026-12-20).
 
 import { Suspense } from "react";
 import Image from "next/image";
@@ -18,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { AppBar } from "@/components/shell/AppBar";
+import { EmailCodeSignIn } from "@/components/auth/EmailCodeSignIn";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useT } from "@/i18n/useT";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -28,7 +31,7 @@ const ERROR_KEYS: Record<string, string> = {
 };
 
 /** The reason the last sign-in failed, from `?error=` (the OAuth callback,
- *  or /auth/signout for a session that is not a Google account). */
+ *  or /auth/signout for a session the Business door refuses). */
 function SignInError() {
   const t = useT();
   const error = useSearchParams().get("error");
@@ -72,7 +75,12 @@ export function SignIn({ display }: { display: string }) {
               <SignInError />
             </Suspense>
             <GoogleSignInButton className="bg-foreground text-background h-13 w-full px-7 text-base hover:opacity-90" />
-            <p className="text-muted-foreground text-sm">{t("signin.googleOnly")}</p>
+            <div className="text-muted-foreground flex items-center gap-3 text-sm" aria-hidden>
+              <span className="bg-border h-px flex-1" />
+              {t("signin.or")}
+              <span className="bg-border h-px flex-1" />
+            </div>
+            <EmailCodeSignIn />
           </div>
           <nav aria-label={t("signin.label.legal")} className="text-muted-foreground mx-auto flex w-full max-w-sm gap-5 pt-8 text-sm">
             <a href="https://mesita.ai/terms" className="hover:text-foreground inline-flex min-h-11 items-center">{t("signin.label.terms")}</a>

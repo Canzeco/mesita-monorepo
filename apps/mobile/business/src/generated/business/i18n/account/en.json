@@ -1,5 +1,5 @@
 {
-  "about": "The Google account you sign in with.",
+  "about": "The account you sign in with.",
   "signedIn": "Signed in",
   "guestAbout": "Use Mesita as a guest with this same account.",
   "placesTitle": "Your places",
@@ -7,7 +7,7 @@
   "sub": "You, as guests and your team see you, and your settings.",
   "joinTitle": "Join {{place}}",
   "joinOtherTitle": "This invite is for another account",
-  "joinOtherBody": "It was sent to {{email}}, as a {{role}}. Sign out, then sign in with Google as {{email}}.",
+  "joinOtherBody": "It was sent to {{email}}, as a {{role}}. Sign out, then sign in as {{email}}, with Google or an email code.",
   "joinSwitch": "Sign out",
   "joinEndedTitle": "This invite has ended",
   "joinEndedBody": "It was cancelled, already used, or is more than 14 days old. Ask the owner to send a new one.",
