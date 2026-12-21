@@ -1,6 +1,6 @@
 # Design map: web-admin (§C)
 
-How Admin (`apps/web-admin`, admin.mesita.ai) builds its pages: one light skin, one kit, two page templates, five type roles, and a lint guard that fails any page drawing its own chrome. The kit and shell wear the [design system](design-system.md) (MESITA-7627): every class names a `ds-` token; the specs are the system's. Code comments and lint messages cite this page as "Design §C". Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; this map says when to use what. Package law is `apps/web-admin/CLAUDE.md`.
+How Admin (`apps/web-admin`, admin.mesita.ai) builds its pages: one light skin, one kit, two page templates, five type roles, and a lint guard that fails any page drawing its own chrome. The kit and shell (MESITA-7627) and every page (MESITA-7631) wear the [design system](design-system.md): every class names a `ds-` token; the specs are the system's. Code comments and lint messages cite this page as "Design §C". Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; this map says when to use what. Package law is `apps/web-admin/CLAUDE.md`.
 
 ## The voice
 
@@ -33,7 +33,7 @@ import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
 
 - **Multiple Places** is three cards: Google Search, Mesita Search and Actions, whose bar sticks to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
 - **Admins, Consumers, Managers, Places and Commerces** are one component, `components/ObjectTable.tsx`: a search over one table. A page passes rows and columns and draws nothing itself (MESITA-7416). A place's name is `PlaceName`, which opens Mesita Business's Admin tab; Admin has no place screen of its own.
-- **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
+- **Sign-in and the access gate** are a centred `bg-hero` with an `OVERLAY_SURFACE_CLASS` card; the title is `title-2`, bold, in the sans.
 
 **Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Places, Reservations) add their own `loading.tsx` with the table variant; card pages (Commerce, Payments at `/payments`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.
 
@@ -87,15 +87,15 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 4. Body and help: `subhead`; subtitles and hints `footnote`, muted.
 5. Meta: `footnote` or `caption-1`.
 
-Kit titles set `font-sans` over the `h1`–`h3` display face; page headings are MESITA-7631's.
+Every `h1`–`h3`, in the kit and in pages, sets `font-sans` over the global display face; only `/brand`'s type specimens show the display face, as the brand's samples.
 
-The `type-*` utilities are generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)). One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
+Pages draw with the system's text roles (`text-ds-*`), never Tailwind's `text-sm`/`text-lg` or the `type-*` utilities: dense meta is `caption-2` (11px, the floor), a group label `eyebrow` uppercase. The `type-*` utilities stay generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)) and no page uses them. One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
 
 ## Tokens
 
-The kit's tones name the system's status tokens directly; info has no hue. The `--success` and `--warning` aliases stay for page files. Kit titles take their `text-ds-*` letter-spacing, not `--type-tracking-display`. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
+The kit's tones and the pages name the system's tokens directly (`text-ds-muted`, `border-ds-separator`, `text-ds-status-green-ink`); info has no hue. No page uses the theme roles (`text-muted-foreground`, `border-border`) or the `--success`/`--warning` aliases any more. Page spacing is the system's steps (`gap-ds-md`, `p-ds-xl`): a Tailwind half step (6, 10, 14px) is not used; corners are `rounded-ds-*`. Kit titles take their `text-ds-*` letter-spacing, not `--type-tracking-display`. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
 
-**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `shadow-elev` (pages only; the kit floats with `shadow-ds-float`), `scrollbar-none`, `pb-safe`.
+**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `scrollbar-none`, `pb-safe`. `shadow-elev` is still declared and nothing uses it: floating is `shadow-ds-float`.
 
 ## States
 

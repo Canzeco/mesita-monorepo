@@ -36,7 +36,7 @@ export function AllPlacesTab({
     p.offers ? (
       <PlaceActions placeId={p.place_id} placeName={p.place_name || p.place_id} offers={p.offers} closed={!!p.closed} onChanged={changed} />
     ) : (
-      <span className="text-muted-foreground text-sm">Not read</span>
+      <span className="text-ds-muted text-ds-subhead">Not read</span>
     );
   // The server's own switch: while it is off, nothing of this is offered.
   const endedAccount = (p: AdminCreditPlace) =>
@@ -48,7 +48,7 @@ export function AllPlacesTab({
     ) : null;
   };
   const closure = (p: AdminCreditPlace) => (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className="flex flex-wrap items-start gap-ds-sm">
       {p.closed === undefined ? null : (
         <ClosePlace
           placeId={p.place_id}
@@ -75,9 +75,9 @@ export function AllPlacesTab({
   );
 
   const manage = (p: AdminCreditPlace) => (
-    <div className="flex max-w-[720px] flex-col gap-4 whitespace-normal">
+    <div className="flex max-w-[720px] flex-col gap-ds-lg whitespace-normal">
       <div>
-        <div className="type-label text-muted-foreground mb-1">Mesita allows</div>
+        <div className="text-ds-caption-2 text-ds-muted mb-ds-xs">Mesita allows</div>
         {allows(p)}
       </div>
       {closure(p)}
@@ -110,7 +110,7 @@ export function AllPlacesTab({
               return (
                 <Fragment key={p.place_id}>
                   <Tr>
-                    <Td sticky className="min-w-36 font-medium [overflow-wrap:anywhere]">{p.place_name || p.place_id}</Td>
+                    <Td sticky className="min-w-36 font-semibold [overflow-wrap:anywhere]">{p.place_name || p.place_id}</Td>
                     <Td className="whitespace-nowrap">{p.closed ? <Chip>Closed</Chip> : <Chip tone="success">Open</Chip>}</Td>
                     <Td numeric className="whitespace-nowrap">{money(p.limit_cents, p.currency)}</Td>
                     <Td numeric className="whitespace-nowrap">{money(p.outstanding_cents, p.currency)}</Td>
@@ -123,7 +123,7 @@ export function AllPlacesTab({
                   </Tr>
                   {open ? (
                     <Tr>
-                      <Td colSpan={6} className="bg-muted/40">{manage(p)}</Td>
+                      <Td colSpan={6} className="bg-ds-fill">{manage(p)}</Td>
                     </Tr>
                   ) : null}
                 </Fragment>

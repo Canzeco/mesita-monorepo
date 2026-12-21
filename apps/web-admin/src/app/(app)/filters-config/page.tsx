@@ -34,7 +34,7 @@ export default async function DiscoveryPage() {
       subnav={<JumpRow />}
     >
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-ds-2xl">
           <FeedsBox {...seed} />
           <MapDisplayBox {...seed} />
           <SearchbarsBox {...seed} />

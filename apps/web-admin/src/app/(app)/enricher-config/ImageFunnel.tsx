@@ -31,7 +31,7 @@ export function ImageFunnel({
   const settle = () => onPatch(clampFunnel(settings));
   const visionOff = !settings.imageVisionEnabled;
   return (
-    <div className="space-y-3">
+    <div className="space-y-ds-md">
       <SourceRow
         icon={<Instagram className="h-4 w-4" aria-hidden />}
         name="Instagram"
@@ -90,7 +90,7 @@ export function ImageFunnel({
         />
       </SourceRow>
 
-      <div className={`${INSET_CLASS} flex flex-wrap items-center gap-x-4 gap-y-3`}>
+      <div className={`${INSET_CLASS} flex flex-wrap items-center gap-x-ds-lg gap-y-ds-md`}>
         <FunnelNum
           label="Keep"
           suffix="on profile"
@@ -105,8 +105,8 @@ export function ImageFunnel({
           onChange={(v) => onPatch({ saveTotalImages: v })}
           onSettle={settle}
         />
-        <label className="ml-auto flex items-center gap-2">
-          <span className="text-sm font-medium">Vision</span>
+        <label className="ml-auto flex items-center gap-ds-sm">
+          <span className="text-ds-subhead font-semibold">Vision</span>
           <Switch
             checked={settings.imageVisionEnabled}
             pending={pending}
@@ -130,18 +130,18 @@ function SourceRow({
 }) {
   return (
     <div className={INSET_CLASS}>
-      <p className="flex items-center gap-2 text-sm font-semibold">
-        <span className="text-muted-foreground">{icon}</span>
+      <p className="flex items-center gap-ds-sm text-ds-subhead font-semibold">
+        <span className="text-ds-muted">{icon}</span>
         {name}
       </p>
-      <div className="mt-3 flex flex-wrap items-end gap-2">{children}</div>
+      <div className="mt-ds-md flex flex-wrap items-end gap-ds-sm">{children}</div>
     </div>
   );
 }
 
 function Step({ children }: { children: ReactNode }) {
   return (
-    <span className="text-muted-foreground mb-2 inline-flex items-center gap-1 px-1 text-xs">
+    <span className="text-ds-muted mb-ds-sm inline-flex items-center gap-ds-xs px-ds-xs text-ds-caption-1">
       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
       {children}
     </span>
@@ -173,11 +173,11 @@ function FunnelNum({
   // What is typed, until the field is left: an empty field is not 1.
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-muted-foreground type-eyebrow">
+    <label className="flex flex-col gap-ds-xs">
+      <span className="text-ds-muted text-ds-eyebrow uppercase font-semibold">
         {label}
       </span>
-      <span className="flex items-center gap-1.5">
+      <span className="flex items-center gap-ds-sm">
         <TextField
           type="number"
           inputMode="numeric"
@@ -200,7 +200,7 @@ function FunnelNum({
           }}
           className="w-20"
         />
-        <span className="text-muted-foreground text-xs">{suffix}</span>
+        <span className="text-ds-muted text-ds-caption-1">{suffix}</span>
       </span>
     </label>
   );

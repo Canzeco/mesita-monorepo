@@ -46,7 +46,7 @@ export default async function AppLayout({
     return (
       <AccessDenied title="Could not verify access">
         Signed in as{" "}
-        <span className="text-foreground font-semibold">
+        <span className="text-ds-ink font-semibold">
           {user.email ?? "(no email)"}
         </span>
         , but the admin identity check failed. Try again.
@@ -60,7 +60,7 @@ export default async function AppLayout({
     return (
       <AccessDenied title="Not authorised">
         You&apos;re signed in as{" "}
-        <span className="text-foreground font-semibold">
+        <span className="text-ds-ink font-semibold">
           {user.email ?? "(no email)"}
         </span>
         , but that account isn&apos;t on the super-admin list. Ask an existing
@@ -80,21 +80,21 @@ function AccessDenied({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-hero flex min-h-dvh items-center justify-center px-4">
-      <div className={`${OVERLAY_SURFACE_CLASS} flex w-full max-w-md flex-col gap-4 p-6 text-center`}>
-        <span className="bg-muted mx-auto flex h-10 w-10 items-center justify-center rounded-full">
-          <Shield className="text-muted-foreground h-5 w-5" />
+    <div className="bg-hero flex min-h-dvh items-center justify-center px-ds-lg">
+      <div className={`${OVERLAY_SURFACE_CLASS} flex w-full max-w-md flex-col gap-ds-lg p-ds-2xl text-center`}>
+        <span className="bg-ds-fill mx-auto flex h-10 w-10 items-center justify-center rounded-ds-full">
+          <Shield className="text-ds-muted h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-display text-2xl font-semibold">
+          <h1 className="font-sans text-ds-title-2 font-bold">
             {title}
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+          <p className="text-ds-muted mt-ds-sm text-ds-subhead leading-relaxed">
             {children}
           </p>
         </div>
         <form action={authSignOut}>
-          <Button type="submit" className="mt-2">
+          <Button type="submit" className="mt-ds-sm">
             Sign out
           </Button>
         </form>

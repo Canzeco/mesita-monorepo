@@ -15,9 +15,9 @@ import { ResultChip } from "./ResultChip";
 function LastCell({ row, result }: { row: ListRow; result: BatchRow | undefined }) {
   if (result) {
     return (
-      <span className="flex items-start gap-2">
+      <span className="flex items-start gap-ds-sm">
         <ResultChip state={result.state} />
-        <span className={`min-w-0 break-words ${result.error ? "text-destructive" : ""}`}>
+        <span className={`min-w-0 break-words ${result.error ? "text-ds-danger" : ""}`}>
           {result.error ?? result.detail}
         </span>
       </span>
@@ -39,9 +39,9 @@ export function PlacesTable({
     <Table className="table-fixed">
       <THead>
         <Tr>
-          <Th className="pl-6">Place</Th>
+          <Th className="pl-ds-2xl">Place</Th>
           <Th className="w-32">State</Th>
-          {last ? <Th className="hidden w-2/5 pr-6 md:table-cell">{ran ? "Result" : "Google rating"}</Th> : null}
+          {last ? <Th className="hidden w-2/5 pr-ds-2xl md:table-cell">{ran ? "Result" : "Google rating"}</Th> : null}
         </Tr>
       </THead>
       <TBody>
@@ -50,23 +50,23 @@ export function PlacesTable({
           const result = results[row.key];
           return (
             <Tr key={row.key}>
-              <Td className="pl-6">
+              <Td className="pl-ds-2xl">
                 {row.hit ? (
                   <PlaceDoor
                     href={businessPlaceHref(row.hit.id, "admin")}
-                    className="block truncate font-medium underline-offset-4 hover:underline"
+                    className="block truncate font-semibold underline-offset-4 hover:underline"
                   >
                     {row.name}
                   </PlaceDoor>
                 ) : (
-                  <span className={row.name === row.googleId ? "block font-mono text-xs break-all" : "block truncate font-medium"}>
+                  <span className={row.name === row.googleId ? "block font-mono text-ds-caption-1 break-all" : "block truncate font-semibold"}>
                     {row.name}
                   </span>
                 )}
-                {row.address ? <span className="text-muted-foreground block truncate text-xs">{row.address}</span> : null}
+                {row.address ? <span className="text-ds-muted block truncate text-ds-caption-1">{row.address}</span> : null}
                 {/* Below md the last column folds in here. */}
                 {result || row.rating !== null ? (
-                  <span className="text-muted-foreground mt-1 block text-xs md:hidden">
+                  <span className="text-ds-muted mt-ds-xs block text-ds-caption-1 md:hidden">
                     <LastCell row={row} result={result} />
                   </span>
                 ) : null}
@@ -75,7 +75,7 @@ export function PlacesTable({
                 <Chip tone={STATE_TONE[word]}>{word}</Chip>
               </Td>
               {last ? (
-                <Td className="text-muted-foreground hidden pr-6 md:table-cell">
+                <Td className="text-ds-muted hidden pr-ds-2xl md:table-cell">
                   <LastCell row={row} result={result} />
                 </Td>
               ) : null}

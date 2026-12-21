@@ -126,9 +126,9 @@ export function CreationCards({
             icon={<Gauge />}
             title="Models"
           >
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+            <div className="grid grid-cols-1 gap-ds-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-ds-2xl">
               <div className="min-w-0">
-                <label htmlFor="enricher-web-search" className="text-sm font-medium">
+                <label htmlFor="enricher-web-search" className="text-ds-subhead font-semibold">
                   Enricher web search
                 </label>
               </div>
@@ -149,13 +149,13 @@ export function CreationCards({
             </div>
             {models.length > 0 ? (
               <Collapsible summary={`Fixed models · ${models.length}`}>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto]" data-admin-models>
+              <dl className="grid grid-cols-1 gap-x-ds-2xl gap-y-ds-sm text-ds-subhead sm:grid-cols-[minmax(0,1fr)_auto]" data-admin-models>
                 {models.map((m) => (
                   <div key={m.job} className="contents">
-                    <dt className="text-muted-foreground">{m.job}</dt>
+                    <dt className="text-ds-muted">{m.job}</dt>
                     <dd className="min-w-0 font-mono [overflow-wrap:anywhere] sm:text-right">
                       {m.model}
-                      <span className="text-muted-foreground ml-2 font-sans">{m.set === "stored" ? "by migration" : "in code"}</span>
+                      <span className="text-ds-muted ml-ds-sm font-sans">{m.set === "stored" ? "by migration" : "in code"}</span>
                     </dd>
                   </div>
                 ))}
@@ -171,7 +171,7 @@ export function CreationCards({
             title="Create"
             right={<Chip>Higher cost</Chip>}
           >
-            <div className="mt-2">
+            <div className="mt-ds-sm">
               <FlowEstimate caption="The whole pipeline, one place." estimate={pipelineCost} />
               <PipelineSettings
                 settings={settings}
@@ -179,7 +179,7 @@ export function CreationCards({
                 off={off}
                 prompts={prompts}
               />
-              <div className="border-border mt-5 flex flex-col gap-3 border-t pt-5">
+              <div className="border-ds-separator mt-ds-xl flex flex-col gap-ds-md border-t pt-ds-xl">
                 <SwitchRow
                   label="Create the profile on open · consumer app"
                   checked={settings.createOnOpenConsumer}
@@ -198,7 +198,7 @@ export function CreationCards({
                 />
                 <Fields>
                   <NumberField
-                    icon={<Timer className="text-muted-foreground h-4 w-4" />}
+                    icon={<Timer className="text-ds-muted h-4 w-4" />}
                     label="Starts per hour per IP"
                     value={settings.consumerCreateStartsPerIpHour}
                     min={CREATE_STARTS_PER_IP_HOUR_MIN}
@@ -207,7 +207,7 @@ export function CreationCards({
                     disabled={off}
                   />
                   <NumberField
-                    icon={<Users className="text-muted-foreground h-4 w-4" />}
+                    icon={<Users className="text-ds-muted h-4 w-4" />}
                     label="Guest previews per day"
                     value={settings.consumerCreatesPerDay}
                     min={1}
@@ -226,10 +226,10 @@ export function CreationCards({
               </div>
               {/* This page CONFIGURES Create; it does not run it. The door is
                   Multiple Places › Create, same idiom as the Models section's jump. */}
-              <p className="text-muted-foreground mt-3 text-sm">
+              <p className="text-ds-muted mt-ds-md text-ds-subhead">
                 <Link
                   href={CREATE_BOX_HREF}
-                  className="text-foreground font-semibold underline underline-offset-2"
+                  className="text-ds-ink font-semibold underline underline-offset-2"
                 >
                   Create a place ›
                 </Link>

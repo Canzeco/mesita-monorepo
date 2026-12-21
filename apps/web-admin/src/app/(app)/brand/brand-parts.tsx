@@ -42,15 +42,15 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-border overflow-hidden rounded-xl border">
+    <div className="border-ds-separator overflow-hidden rounded-ds-lg border">
       <div
-        className={`flex min-h-[132px] items-center justify-center p-6 ${
-          dark ? "bg-brand" : "bg-card"
+        className={`flex min-h-[132px] items-center justify-center p-ds-2xl ${
+          dark ? "bg-brand" : "bg-ds-paper"
         }`}
       >
         {children}
       </div>
-      <p className="text-muted-foreground border-border bg-muted/40 border-t px-3 py-2 font-mono type-label break-words">
+      <p className="text-ds-muted border-ds-separator bg-ds-fill border-t px-ds-md py-ds-sm font-mono text-ds-caption-2 break-words">
         {label}
       </p>
     </div>
@@ -68,19 +68,19 @@ export function Misuse({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-border overflow-hidden rounded-xl border">
+    <div className="border-ds-separator overflow-hidden rounded-ds-lg border">
       <div
-        className={`flex min-h-[132px] items-center justify-center overflow-hidden p-6 ${
-          pink ? "bg-pink-gradient" : "bg-card"
+        className={`flex min-h-[132px] items-center justify-center overflow-hidden p-ds-2xl ${
+          pink ? "bg-pink-gradient" : "bg-ds-paper"
         }`}
       >
         {children}
       </div>
-      <p className="border-border bg-muted/40 flex items-start gap-2 border-t px-3 py-2 type-body">
+      <p className="border-ds-separator bg-ds-fill flex items-start gap-ds-sm border-t px-ds-md py-ds-sm text-ds-footnote">
         <Chip tone="danger" className="shrink-0">
           Don&apos;t
         </Chip>
-        <span className="text-muted-foreground min-w-0">{rule}</span>
+        <span className="text-ds-muted min-w-0">{rule}</span>
       </p>
     </div>
   );
@@ -89,7 +89,7 @@ export function Misuse({
 /** A token name and its value, in the mono caption style of this page. */
 export function TokenLine({ token, value }: { token: string; value: string }) {
   return (
-    <p className="text-muted-foreground font-mono type-label break-all">
+    <p className="text-ds-muted font-mono text-ds-caption-2 break-all">
       {token} · {value}
     </p>
   );

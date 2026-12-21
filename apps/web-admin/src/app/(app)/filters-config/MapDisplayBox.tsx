@@ -34,9 +34,9 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
       className="scroll-mt-20"
     >
       <LoadNotice error={loadError} />
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-ds-2xl">
         <Group title="Places">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-ds-md sm:grid-cols-2">
             <NumberField
               label="Most pins shown"
               value={cfg.map.placesShown}
@@ -56,7 +56,7 @@ export function MapDisplayBox(seed: ConfigSeed<DiscoveryConfig>) {
           </div>
         </Group>
         <Group title="Reload">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-ds-md sm:grid-cols-2">
             <NumberField
               label="Reload after the map rests (s)"
               value={cfg.map.reloadIdleSec}

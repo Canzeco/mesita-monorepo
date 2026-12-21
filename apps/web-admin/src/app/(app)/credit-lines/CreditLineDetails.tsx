@@ -9,8 +9,8 @@ import { ageDays, decisionLog, earlierLines, logText, pct, source } from "./cred
 
 
 const group = (title: string, children: React.ReactNode) => (
-  <div className="border-border mt-4 border-t pt-3 text-sm">
-    <div className="type-eyebrow text-muted-foreground">{title}</div>
+  <div className="border-ds-separator mt-ds-lg border-t pt-ds-md text-ds-subhead">
+    <div className="text-ds-eyebrow uppercase font-semibold text-ds-muted">{title}</div>
     {children}
   </div>
 );
@@ -20,11 +20,11 @@ const decisions = (l: AdminCreditLine) => {
   if (log.length === 0) return null;
   return group(
     "Decisions",
-    <ul className="mt-2 flex flex-col gap-2">
+    <ul className="mt-ds-sm flex flex-col gap-ds-sm">
       {log.map((e) => (
         <li key={e.word} className="min-w-0">
           <div className="break-words">{logText(e)}</div>
-          {e.note ? <div className="text-muted-foreground break-words">{e.note}</div> : null}
+          {e.note ? <div className="text-ds-muted break-words">{e.note}</div> : null}
         </li>
       ))}
     </ul>,
@@ -45,28 +45,28 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   return group(
     "Limits before this one",
     list.length === 0 ? (
-      <p className="text-muted-foreground mt-1">First request</p>
+      <p className="text-ds-muted mt-ds-xs">First request</p>
     ) : (
       <>
-        <ul className="divide-border mt-2 flex flex-col divide-y md:hidden">
+        <ul className="divide-ds-separator mt-ds-sm flex flex-col divide-y md:hidden">
           {list.map((x) => (
-            <li key={x.id} className="flex flex-col gap-1 py-2">
-              <div className="flex items-center justify-between gap-3">
+            <li key={x.id} className="flex flex-col gap-ds-xs py-ds-sm">
+              <div className="flex items-center justify-between gap-ds-md">
                 <span className="font-semibold tabular-nums">{x.usd_cents === null ? money(x.local_cents, x.currency) : `${size(x)} · ${money(x.local_cents, x.currency)}`}</span>
                 {state(x)}
               </div>
-              <div className="text-muted-foreground">{x.decided_at ? `Approved ${formatDateTime(x.decided_at)}` : "Approved"}</div>
-              <div className="text-muted-foreground tabular-nums">{`Used ${money(x.used_cents ?? null, x.currency)} · Remaining ${money(x.remaining_cents ?? null, x.currency)}`}</div>
+              <div className="text-ds-muted">{x.decided_at ? `Approved ${formatDateTime(x.decided_at)}` : "Approved"}</div>
+              <div className="text-ds-muted tabular-nums">{`Used ${money(x.used_cents ?? null, x.currency)} · Remaining ${money(x.remaining_cents ?? null, x.currency)}`}</div>
             </li>
           ))}
           {unlined > 0 ? (
-            <li className="flex justify-between gap-3 py-2">
-              <span className="text-muted-foreground">{unlinedText}</span>
+            <li className="flex justify-between gap-ds-md py-ds-sm">
+              <span className="text-ds-muted">{unlinedText}</span>
               <span className="tabular-nums">{money(unlined, l.place_currency)}</span>
             </li>
           ) : null}
         </ul>
-        <div className="mt-2 hidden md:block">
+        <div className="mt-ds-sm hidden md:block">
           <Table className="min-w-[640px]">
             <THead>
               <Tr>
@@ -91,7 +91,7 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
               ))}
               {unlined > 0 ? (
                 <Tr>
-                  <Td className="text-muted-foreground" colSpan={3}>{unlinedText}</Td>
+                  <Td className="text-ds-muted" colSpan={3}>{unlinedText}</Td>
                   <Td numeric>{money(unlined, l.place_currency)}</Td>
                   <Td numeric>—</Td>
                   <Td>{null}</Td>
@@ -117,11 +117,11 @@ export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   ];
   return (
     <>
-      <div className="type-eyebrow text-muted-foreground">Risk</div>
-      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+      <div className="text-ds-eyebrow uppercase font-semibold text-ds-muted">Risk</div>
+      <dl className="mt-ds-sm grid grid-cols-1 gap-x-ds-2xl gap-y-ds-md text-ds-subhead sm:grid-cols-3">
         {signals.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="text-muted-foreground">{k}</dt>
+            <dt className="text-ds-muted">{k}</dt>
             <dd className="break-words tabular-nums">{v}</dd>
           </div>
         ))}
@@ -138,22 +138,22 @@ const guarantors = (l: AdminCreditLine) =>
   l.guarantors?.length
     ? group(
         "Guarantor",
-        <ul className="divide-border mt-2 flex flex-col divide-y">
+        <ul className="divide-ds-separator mt-ds-sm flex flex-col divide-y">
           {l.guarantors.map((g) => {
             const facts: [string, string | null][] =
               g.state === "signed"
                 ? [["Legal name", g.legal_name], ["Signed", g.signed_at && formatDateTime(g.signed_at)], ["Phone, verified", g.phone], ["Email", g.email], ["Terms", g.terms_version], ["Mesita account", g.consumer_id], ["IP", g.ip], ["Device", g.user_agent], ["Text SHA-256", g.text_sha256]]
                 : [["Link made", formatDateTime(g.invited_at)], ["Made by", g.invited_by_name]];
             return (
-              <li key={g.id} className="py-3 first:pt-0">
-                <div className="flex flex-wrap gap-2">
+              <li key={g.id} className="py-ds-md first:pt-0">
+                <div className="flex flex-wrap gap-ds-sm">
                   {g.state === "signed" ? <Chip tone="success">Signed</Chip> : <Chip tone="warning">Waiting</Chip>}
                   {g.live ? null : <Chip>Former</Chip>}
                 </div>
-                <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+                <dl className="mt-ds-sm grid grid-cols-1 gap-x-ds-2xl gap-y-ds-md sm:grid-cols-2 xl:grid-cols-4">
                   {facts.map(([k, v]) => (
                     <div key={k} className="min-w-0">
-                      <dt className="text-muted-foreground">{k}</dt>
+                      <dt className="text-ds-muted">{k}</dt>
                       <dd className="break-words tabular-nums">{v ?? "—"}</dd>
                     </div>
                   ))}

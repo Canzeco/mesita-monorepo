@@ -93,7 +93,7 @@ export function PlacesSettingsClient({
   const off = saving || !!crenup.blocked;
 
   return (
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-ds-3xl">
         <Section id="s-categories" title="Categories">
           {limits ? (
             <FieldLimitsCard editor={{ ...limitsEditor, pending: saving }} />

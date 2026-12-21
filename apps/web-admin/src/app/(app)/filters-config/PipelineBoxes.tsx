@@ -143,7 +143,7 @@ export function useDiscoveryBox(
 /** The live numbers did not load: the box shows the defaults and is off (MESITA-737). */
 export function LoadNotice({ error }: { error: string | null }) {
   return error ? (
-    <Notice tone="error" className="mb-4">
+    <Notice tone="error" className="mb-ds-lg">
       The live numbers did not load: {error}
       <span className="block font-normal">The numbers shown are the defaults and cannot be saved. Reload to read the live ones.</span>
     </Notice>
@@ -152,8 +152,8 @@ export function LoadNotice({ error }: { error: string | null }) {
 
 export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-muted-foreground type-eyebrow">{title}</p>
+    <div className="flex flex-col gap-ds-md">
+      <p className="text-ds-muted text-ds-eyebrow uppercase font-semibold">{title}</p>
       {children}
     </div>
   );

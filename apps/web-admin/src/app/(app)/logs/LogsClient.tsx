@@ -33,8 +33,8 @@ function levelTone(level: string | null): ChipTone {
 // its chip, so it stands out while scrolling. The time and the level share one
 // line on a phone; from sm they are columns.
 const ROW_TONE: Record<ChipTone, string> = {
-  danger: "bg-destructive/5",
-  warning: "bg-warning-subtle/40",
+  danger: "bg-ds-status-red",
+  warning: "bg-ds-status-amber",
   success: "",
   neutral: "",
 };
@@ -44,12 +44,12 @@ function RenderLine({ line }: { line: LogLine }) {
   return (
     <li
       className={[
-        "border-border/60 grid gap-1.5 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[9.5rem_5rem_1fr] sm:items-baseline sm:gap-3 sm:py-2.5",
+        "border-ds-separator grid gap-ds-sm border-b px-ds-lg py-ds-md last:border-b-0 sm:grid-cols-[9.5rem_5rem_1fr] sm:items-baseline sm:gap-ds-md sm:py-ds-md",
         ROW_TONE[tone],
       ].join(" ")}
     >
-      <div className="flex items-center gap-2 sm:contents">
-        <time className="text-muted-foreground font-mono tabular-nums type-meta" dateTime={line.timestamp}>
+      <div className="flex items-center gap-ds-sm sm:contents">
+        <time className="text-ds-muted font-mono tabular-nums text-ds-caption-2" dateTime={line.timestamp}>
           {formatAbsoluteUtc(line.timestamp)}
         </time>
         <Chip tone={tone} className="w-fit">
@@ -58,9 +58,9 @@ function RenderLine({ line }: { line: LogLine }) {
       </div>
       <div className="min-w-0">
         {line.task ? (
-          <p className="text-muted-foreground mb-0.5 type-meta wrap-anywhere">{line.task}</p>
+          <p className="text-ds-muted mb-0.5 text-ds-caption-2 wrap-anywhere">{line.task}</p>
         ) : null}
-        <p className="font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere">
+        <p className="font-mono text-ds-caption-1 leading-relaxed whitespace-pre-wrap wrap-anywhere">
           {line.message || "—"}
         </p>
       </div>
@@ -129,9 +129,9 @@ export function LogsClient({
   const shown = useMemo(() => filterLines(lines, query), [lines, query]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-muted-foreground type-meta">Updates every minute.</span>
+    <div className="flex flex-col gap-ds-2xl">
+      <div className="flex items-center justify-between gap-ds-md">
+        <span className="text-ds-muted text-ds-caption-2">Updates every minute.</span>
         <Button
           tone="secondary"
           size="sm"
@@ -148,15 +148,15 @@ export function LogsClient({
         title="Recent activity"
         right={
           summary ? (
-            <span className="text-muted-foreground tabular-nums type-meta">
+            <span className="text-ds-muted tabular-nums text-ds-caption-2">
               {summary.recentFeed.length} {summary.recentFeed.length === 1 ? "item" : "items"}
             </span>
           ) : null
         }
       >
-        {summaryError ? <Notice className="mt-4">{summaryError}</Notice> : null}
+        {summaryError ? <Notice className="mt-ds-lg">{summaryError}</Notice> : null}
         {summary ? (
-          <div className="border-border mt-4 overflow-hidden rounded-xl border">
+          <div className="border-ds-separator mt-ds-lg overflow-hidden rounded-ds-lg border">
             <ActivityFeedList items={summary.recentFeed} />
           </div>
         ) : null}
@@ -173,11 +173,11 @@ export function LogsClient({
             onChange={setQuery}
             placeholder="Filter lines"
             aria-label="Filter lines"
-            className="mb-4 w-full"
+            className="mb-ds-lg w-full"
           />
-          {logsError ? <Notice className="mb-4">{logsError}</Notice> : null}
+          {logsError ? <Notice className="mb-ds-lg">{logsError}</Notice> : null}
           {logsError && lines.length === 0 ? null : (
-            <div className="text-muted-foreground mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 type-meta">
+            <div className="text-ds-muted mb-ds-sm flex flex-wrap items-baseline justify-between gap-x-ds-md gap-y-ds-xs text-ds-caption-2">
               <span className="tabular-nums">
                 {shown.length} {shown.length === 1 ? "line" : "lines"}
               </span>
@@ -195,7 +195,7 @@ export function LogsClient({
               </EmptyState>
             )
           ) : (
-            <ol className="border-border bg-card max-h-[60vh] overflow-y-auto rounded-xl border">
+            <ol className="border-ds-separator bg-ds-paper max-h-[60vh] overflow-y-auto rounded-ds-lg border">
               {shown.map((line) => <RenderLine key={line.id} line={line} />)}
             </ol>
           )}

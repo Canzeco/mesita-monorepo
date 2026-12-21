@@ -32,24 +32,24 @@ function Steps() {
   const steps = CRENUP_STEP_SPECS.filter((s) => s.flows.includes("create"));
   return (
     <Collapsible summary={`Steps · ${steps.length}`}>
-      <ol className="border-border divide-border divide-y overflow-hidden rounded-xl border">
+      <ol className="border-ds-separator divide-ds-separator divide-y overflow-hidden rounded-ds-lg border">
         {steps.map((s) => {
           const settings = STEP_SETTINGS[s.key];
           return (
             <li
               key={s.key}
               id={s.id}
-              className="flex scroll-mt-16 items-center justify-between gap-3 px-4 py-3 text-sm"
+              className="flex scroll-mt-16 items-center justify-between gap-ds-md px-ds-lg py-ds-md text-ds-subhead"
             >
               <span className="min-w-0">
-                <span className="text-muted-foreground mr-2 font-mono tabular-nums">{s.number}</span>
+                <span className="text-ds-muted mr-ds-sm font-mono tabular-nums">{s.number}</span>
                 {s.name}
               </span>
               {settings && (
                 <a
                   href={settings.href}
                   className={cn(
-                    "text-muted-foreground hover:text-foreground shrink-0 rounded-full text-right text-sm underline-offset-2 hover:underline",
+                    "text-ds-muted hover:text-ds-ink shrink-0 rounded-ds-full text-right text-ds-subhead underline-offset-2 hover:underline",
                     FOCUS_RING_CLASS,
                   )}
                 >
@@ -85,7 +85,7 @@ export function PipelineSettings({
         <Collapsible id="k-links" summary="Links">
           <Fields>
             <NumberField
-              icon={<Globe className="text-muted-foreground h-4 w-4" />}
+              icon={<Globe className="text-ds-muted h-4 w-4" />}
               label="Website candidates"
               value={settings.discoverWebsiteN}
               min={0}
@@ -94,7 +94,7 @@ export function PipelineSettings({
               disabled={off}
             />
             <NumberField
-              icon={<Instagram className="text-muted-foreground h-4 w-4" />}
+              icon={<Instagram className="text-ds-muted h-4 w-4" />}
               label="Instagram candidates"
               value={settings.discoverInstagramN}
               min={0}
@@ -103,7 +103,7 @@ export function PipelineSettings({
               disabled={off}
             />
             <NumberField
-              icon={<Facebook className="text-muted-foreground h-4 w-4" />}
+              icon={<Facebook className="text-ds-muted h-4 w-4" />}
               label="Facebook candidates"
               value={settings.discoverFacebookN}
               min={0}
@@ -112,7 +112,7 @@ export function PipelineSettings({
               disabled={off}
             />
             <NumberField
-              icon={<Star className="text-muted-foreground h-4 w-4" />}
+              icon={<Star className="text-ds-muted h-4 w-4" />}
               label="OpenTable candidates"
               value={settings.discoverOpentableN}
               min={0}
@@ -121,7 +121,7 @@ export function PipelineSettings({
               disabled={off}
             />
             <NumberField
-              icon={<ShoppingBag className="text-muted-foreground h-4 w-4" />}
+              icon={<ShoppingBag className="text-ds-muted h-4 w-4" />}
               label="Uber Eats candidates"
               value={settings.discoverUbereatsN}
               min={0}
@@ -136,7 +136,7 @@ export function PipelineSettings({
         <Collapsible id="k-images" summary="Images">
           <ImageFunnel settings={settings} pending={off} onPatch={patch} />
           <Collapsible summary="Analysis and sorting prompts">
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-ds-lg lg:grid-cols-2">
               <TextAreaField
                 well
                 maxLength={4000}
@@ -158,7 +158,7 @@ export function PipelineSettings({
         </Collapsible>
 
         <Collapsible id="k-models" summary="Models and prompts">
-          <div className="space-y-2">
+          <div className="space-y-ds-sm">
             <KnobElsewhere>
               Research runs the <b>web-search preset</b> set in the Models card above. Every other model is fixed in code.
             </KnobElsewhere>
