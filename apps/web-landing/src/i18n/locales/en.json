@@ -321,46 +321,42 @@
         },
         "essay": {
           "title": "The Mesita thesis",
-          "claim": "Every restaurant holds capital it has never been able to spend: the food it could serve at its empty tables. Mesita turns that capital into cash, guests and fuller rooms.",
-          "seats": {
-            "h": "Restaurants pay for seats before anyone sits in them",
-            "p1": "A restaurant pays rent, salaries and electricity whether its tables fill or not. Once those costs are paid, serving one more guest costs it little beyond the ingredients, yet the guest values that meal at the full menu price. The gap between what a meal costs to serve and what it is worth to the person eating it is large, and on most nights part of it goes to waste. A table empty at nine earns nothing at ten, and the night cannot be sold again.",
-            "p2": "Airlines and hotels have the same costs, high and fixed, and the same perishable seat. They solved it decades ago by letting prices move with demand. Restaurants never did. A menu has one public price, and lowering it to fill a quiet Tuesday also lowers it for every guest who would have paid in full. So the price stays where it is, and the empty seats stay empty."
-          },
-          "market": {
-            "h": "Why the market does not fix it",
-            "p1": "Restaurants are close substitutes. They are not identical, but on any given night several of them would satisfy the same guest, and in most markets that much choice would push prices toward cost. Here it does so only weakly. Comparing what a meal will really cost takes effort, and the comparison ends when the guest sits down: nobody walks out over the price of a drink. Economists have described this pattern for almost a century. Many similar firms, each with a little pricing power, run below capacity (Chamberlin, 1933), and even small costs of searching keep prices above the competitive level (Diamond, 1971).",
-            "p2": "The result is not rich restaurants. It is thin margins, rooms that are full two nights a week, and guests who pay Saturday prices on a Tuesday. Both sides would accept a deal somewhere between the cost of the meal and the menu price, but there has been no way to strike it with one guest without striking it with everyone."
-          },
-          "capital": {
-            "h": "In-kind capital",
-            "p1": "The ability to pay in food is an asset that appears on no balance sheet. A restaurant can give a guest a hundred pesos of value for roughly the cost of the ingredients, far less than a hundred pesos in cash. That is in-kind capital, the cheapest money a restaurant has. Until now it could not be spent. A supplier will not take dinners, nor will a bank, and the one buyer who wants them, the guest, can only be reached through the menu.",
-            "p2": "Unspent, this capital expires every night with the empty tables. Mesita's job is to make it spendable."
-          },
-          "credits": {
-            "h": "Prepaid credit makes it spendable",
-            "p1": "On Mesita a guest buys credit at a restaurant: money paid today, spent at that restaurant's tables later, with more to spend than was paid. A Small voucher is {{small}} with {{smallBonus}} on top; a Big one is {{big}} with {{bigBonus}} on top. The guest's card is charged on the restaurant's own Stripe account, so the money goes to the restaurant, not to Mesita. The credit never expires, and the guest can give part of it to a friend.",
-            "p2": "For the restaurant, this is the first way to pay for the two things it needs most, cash and customers, in food rather than money. It has the cash before it buys the ingredients, and it gains a guest with a reason to come back. The extra credit costs it only the food it takes to serve.",
-            "p3": "Mesita keeps what this kind of money needs to stay sound: a ledger of what each place owes each guest, a balance limit so a place never sells more credit than it can honour, and settlement at the table, where the bill is paid from the guest's credit with one scan."
-          },
-          "bids": {
-            "h": "Bid Credits set the price",
-            "p1": "A fixed bonus is a start, but the value of an empty seat changes by the hour, and only the restaurant knows how empty its room is. Bid Credits, launching soon, let that knowledge set the price. The guest names an amount and offers it to between two and twenty restaurants they would be happy to visit. The bonus on offer starts at {{bidStart}} and falls to {{bidFloor}} over {{bidMinutes}} minutes. The first restaurant to accept wins: the guest's card is charged on its account, and the credit is the guest's to spend there.",
-            "p2": "This is a descending-price auction, run before the guest has chosen, while competition can still change the price. Each restaurant faces one decision: accept now and give more, or wait for a smaller bonus and risk a rival taking the money. The one with the most empty seats tonight, or the most interest in this guest, accepts first. Nobody has to estimate what a seat is worth, because the restaurants reveal it. The menu does not change, and no other guest sees the deal.",
-            "p3": "Prepayment is what makes this a market rather than a coupon. A bid paid on acceptance commits both sides: the restaurant knows the guest is real, and the guest has a reason to show up."
-          },
-          "find": {
-            "h": "Finding the place, and getting the table",
-            "p1": "A market needs buyers who can find sellers. Mesita's Global Discovery shows the restaurants, cafés and bars around a guest on one map, with photos and reviews, and anyone can add a place that is missing. Memo, Mesita's agent, helps the guest choose, and the Reservations Agent phones the restaurant and books the table, so the guest never has to call. Places join the map before they join Mesita, and an owner claims theirs when they are ready to sell."
-          },
-          "test": {
-            "h": "How Mesita earns, and what would prove us wrong",
-            "p1": "Mesita earns when restaurants earn: a share of the vouchers, bills and bids paid through it, a fee when a guest adds a place, and Premier, a yearly mark an owner can buy but never has to. Mesita never holds the guest's money.",
-            "p2": "The thesis has one test. Credit sold to a guest who would have come and paid in full anyway is capital spent on a sale the restaurant already had. Mesita works if most of its credit, and above all its bids, brings visits that would not otherwise have happened: new guests, and guests on quiet nights. That is what we have to prove.",
-            "p3": "If we are right, the price of eating out will follow how full the room is, as it does for flights and hotels. Guests will pay less, restaurants will sell seats they now lose, and Mesita will be the market between them. Mesita means little table. We want to fill it."
-          },
+          "back": "For Investors",
           "read": "Read the full thesis",
-          "back": "For Investors"
+          "hook": "A flight costs less on a Tuesday. A hotel room costs less in the off-season. Dinner costs the same at 5 pm as at 9 pm, on a Tuesday as on a Saturday.",
+          "p1": "That is a market inefficiency. A restaurant's costs are mostly fixed: rent and wages are owed whether its tables fill or not, and one more guest costs little beyond the ingredients. Yet demand moves by the hour. A restaurant's week divides into three kinds of hours: empty, half full and full. Only the full ones are priced right. In the others, tables that could sell for less than the menu price, and still for more than they cost to serve, earn nothing.",
+          "p2": "The best mechanism for this is dynamic pricing: let the price follow demand, so the quiet hours cost less and fill. Airlines and hotels have done it for decades. Restaurants can't, because a menu is one public price, and a discount meant to fill a quiet hour also goes to every guest who would have paid in full.",
+          "p3": "Bid Credits, launching soon, are how restaurants get dynamic pricing. A guest offers an amount to several restaurants at once, with a bonus that starts at 100% and falls to 0% over an hour. The first restaurant to accept is paid immediately, and the guest gets the amount plus the bonus to spend there. The emptiest room accepts first, so the price follows demand. The deal is private, so the menu stays the same for everyone else.",
+          "p4": "Discovery and prepayment are the infrastructure underneath. Discovery brings the guests: every restaurant on one map, and an agent that books the table. Prepayment makes each bid binding, because the guest's money is committed the moment a restaurant accepts. Mesita takes {{fee}} of every accepted bid.",
+          "fig": {
+            "hoursTitle": "One price, three kinds of hours",
+            "bidsTitle": "Bid Credits sell the empty tables",
+            "lostTitle": "What a fixed price loses",
+            "filled": "Tables filled",
+            "emptyKey": "Tables empty",
+            "illustrative": "Illustrative, not data",
+            "capacity": "Capacity",
+            "h1": "Empty hours",
+            "h2": "Half-full hours",
+            "h3": "Full hours",
+            "e1": "Tuesday, 5 pm",
+            "e2": "Thursday, 8 pm",
+            "e3": "Saturday, 9 pm",
+            "menu": "Menu price",
+            "same": "The same in all three",
+            "price": "Price",
+            "axis": "Tables in a quiet hour",
+            "cost1": "Cost of one",
+            "cost2": "more guest",
+            "demand": "Demand: what guests would pay",
+            "sold": "Tables sold",
+            "empty": "Empty tables",
+            "lost": "Value lost",
+            "lostSub": "every quiet hour",
+            "saves": "Guest saves",
+            "earns": "Restaurant earns",
+            "byBids": "Tables sold by bids"
+          }
         }
       }
     },
