@@ -91,8 +91,8 @@ function CityCell({ city, country, chosen, onPress }: { city: City; country: Cou
 
 const styles = StyleSheet.create({
   hint: { paddingHorizontal: space.xs },
-  grid: { gap: 6 },
-  row: { flexDirection: "row", gap: 6 },
+  grid: { gap: space.sm },
+  row: { flexDirection: "row", gap: space.sm },
   cell: { flex: 1, minWidth: 0 },
   city: {
     minHeight: 44,

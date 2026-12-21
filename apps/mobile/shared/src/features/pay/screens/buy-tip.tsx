@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from "react-native";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, space } from "@/theme";
+import { colors, pressedOpacity, space } from "@/theme";
 
 /** THE GREEN TIP (Pato, MESITA-7157): buying credits first earns a bonus, and
  *  the strip opens the Buy Credits list. Edge to edge, under the header and
@@ -26,6 +26,6 @@ export function BuyTip({ line, onPress }: { line: string; onPress?: () => void }
 const styles = StyleSheet.create({
   tip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: colors.prepay },
   // It fades when pressed: a shrink would pull it off the edges.
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: pressedOpacity },
   line: { flex: 1 },
 });

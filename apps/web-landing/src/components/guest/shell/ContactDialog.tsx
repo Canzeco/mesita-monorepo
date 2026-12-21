@@ -15,8 +15,11 @@ import { CloseButton } from "../modal/parts";
 // stores one report, category `contact`, for Admin › Reports. Sent, the sheet
 // says where the answer will arrive. Nobody signs in.
 
+// The design system's Field (MESITA-7625): a white box with a hairline
+// `border` edge and a 12px corner, 17px words (a phone never zooms), the
+// edge `tint-text` and 2px on focus.
 const FIELD =
-  "w-full rounded-xl border border-[#dcdcd8] bg-white px-3.5 text-[15px] text-[#171717] outline-none placeholder:text-[#8a8a8a] focus-visible:border-[#ff5c97] focus-visible:ring-2 focus-visible:ring-[#ff5c97]/30";
+  "w-full rounded-ds-md border border-ds-border bg-ds-paper px-4 text-[17px] text-ds-ink outline-none placeholder:text-ds-faint focus-visible:border-ds-tint-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-tint-text";
 
 const MESSAGE_MAX = 1000;
 
@@ -72,17 +75,17 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
       <CloseButton onClick={close} />
       {sentTo ? (
         <div className="flex flex-col items-center gap-3 px-6 py-10 text-center" role="status" data-contact-sent>
-          <span className="flex size-14 items-center justify-center rounded-full bg-[#ff5c97] text-[#191116]">
+          <span className="flex size-14 items-center justify-center rounded-full bg-ds-tint text-ds-on-tint">
             <Check aria-hidden className="size-7" strokeWidth={2.8} />
           </span>
           <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.sent")}</p>
-          <p className="text-[15px] leading-[22px] break-words text-[#5c5c5c]">{t("guest.contact.sentLine", { email: sentTo })}</p>
+          <p className="text-[15px] leading-5 break-words text-ds-muted">{t("guest.contact.sentLine", { email: sentTo })}</p>
         </div>
       ) : (
         <form onSubmit={send} noValidate className="flex flex-col gap-3 p-6" data-contact-form>
-          <div className="flex flex-col gap-1.5 pr-10 pb-1">
+          <div className="flex flex-col gap-2 pr-10 pb-1">
             <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.title")}</p>
-            <p className="text-[15px] leading-[22px] text-[#5c5c5c]">{t("guest.contact.line")}</p>
+            <p className="text-[15px] leading-5 text-ds-muted">{t("guest.contact.line")}</p>
           </div>
           <input
             className={`${FIELD} h-12`}
@@ -115,14 +118,14 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             required
           />
           {error ? (
-            <p role="alert" className="text-[13.5px] font-semibold text-[#b3131f]">
+            <p role="alert" className="text-[13px] leading-[18px] text-ds-danger">
               {error}
             </p>
           ) : null}
           <button
             type="submit"
             disabled={busy}
-            className="mt-1 flex h-12 items-center justify-center rounded-full bg-[#ff5c97] text-base font-bold text-[#191116] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#191116] focus-visible:ring-offset-2 disabled:opacity-60"
+            className="mt-1 flex h-[50px] items-center justify-center rounded-full bg-ds-tint text-[17px] font-semibold text-ds-on-tint transition outline-none active:opacity-ds-pressed focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-ds-disabled"
           >
             {busy ? t("guest.contact.sending") : t("guest.contact.send")}
           </button>

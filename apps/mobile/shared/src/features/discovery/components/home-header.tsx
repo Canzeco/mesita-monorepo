@@ -5,7 +5,7 @@ import { BetaTag } from "@/components/beta-tag";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, type as roles } from "@/theme";
+import { colors, pressedStyle, radius, space, type as roles } from "@/theme";
 import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 
 import { type ActiveLocation } from "../model";
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: space.sm,
     marginLeft: "auto",
     paddingHorizontal: 12,
     borderWidth: 1,

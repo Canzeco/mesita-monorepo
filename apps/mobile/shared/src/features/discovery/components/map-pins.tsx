@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { Marker } from "react-native-maps";
 
 import { Text } from "@/components/text";
-import { colors, text, weight } from "@/theme";
+import { colors, radius, text, weight } from "@/theme";
 
 import { cardOffers, type CatalogPlace } from "../model";
 import { labelWidth, LABEL_LEFT } from "../search-map";
@@ -96,9 +96,9 @@ export function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
 export const pinStyles = StyleSheet.create({
   pad: { alignItems: "center", justifyContent: "center" },
   // The web strokes on the edge, half out: r 7 + 0.625 and r 3 + 0.5.
-  disc: { width: 15.25, height: 15.25, borderRadius: 7.625, borderWidth: 1.25, borderColor: colors.paper },
-  discOn: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
-  dot: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1, borderColor: colors.paper },
+  disc: { width: 15.25, height: 15.25, borderRadius: radius.full, borderWidth: 1.25, borderColor: colors.paper },
+  discOn: { width: 22, height: 22, borderRadius: radius.full, borderWidth: 2 },
+  dot: { width: 7, height: 7, borderRadius: radius.full, borderWidth: 1, borderColor: colors.paper },
   nameBox: {},
   halo: { color: colors.paper },
   // type-label, ink with a white halo (the web strokes 2 px white and shadows 1 px each way).

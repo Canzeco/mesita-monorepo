@@ -13,7 +13,7 @@ import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useSeenPlace } from "@/lib/seen-places";
 import { notePremierAd } from "@/lib/track";
-import { colors, radius, searchMapStyle, shadow } from "@/theme";
+import { colors, disabledOpacity, radius, searchMapStyle, shadow, space } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
 import { cityCircleBox, cityOf } from "../cities";
@@ -712,7 +712,7 @@ const styles = StyleSheet.create({
   railContent: { paddingHorizontal: PAGE_INSET / 2, alignItems: "stretch" },
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
-  pageBox: { paddingHorizontal: 3 },
-  dimmed: { opacity: 0.55 },
+  pageBox: { paddingHorizontal: space.xs },
+  dimmed: { opacity: disabledOpacity },
   you: { backgroundColor: colors.mapYou },
 });
