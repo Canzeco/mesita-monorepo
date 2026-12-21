@@ -27,6 +27,7 @@
 - **Windows.** A passing choice (Categories, Add card) is a window: a floating card over the dimmed screen.
 - **One toast** (`shared/src/lib/toast.ts`, drawn by `components/toast.tsx`): the app's one passing line ("Reservation cancelled.", "Liked"), 2,600 ms, one at a time. Otherwise a brief confirmation is the control's own text changing ("Saved", "Copied") with a haptic; a destructive yes or no is a system alert.
 - **Haptics.** Success when a task finishes, warning on a refusal, selection on a chip.
+- **Loading** wears the system's Spinner and Skeleton (MESITA-7527). `Spinner` (`spinner.tsx`): a ring with a `fill-strong` track and an `ink` head, one turn a second; 16 in a button, 24 in a row or a card, 32 for a whole page; on an ink fill the track is white at 40% and the head white; with Reduce Motion it stands still. `Skeleton` (`skeleton.tsx`): a still `fill-strong` shape, never pulsing, corner `radius-md` unless it takes the corner of what replaces it, hidden from screen readers. A page still reading shows `PageLoading` (the 32 spinner in its middle) or Skeletons, never both.
 
 ## Recurring pieces
 
