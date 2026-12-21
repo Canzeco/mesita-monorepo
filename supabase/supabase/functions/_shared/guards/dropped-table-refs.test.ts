@@ -72,6 +72,7 @@ const DROPPED_TABLES = [
   "business_plans",
   "businesses",
   "classes",
+  "consumer_bill_closures", // MESITA-7633: nothing ever closed a bill into it
   "consumer_code_counter", // MESITA-5453: consumer_code_seq
   "consumer_connectors",
   "consumer_invite_codes",
