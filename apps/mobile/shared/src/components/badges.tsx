@@ -13,15 +13,18 @@ const TONE = {
   green: { bg: colors.statusGreen, ink: colors.statusGreenInk },
   amber: { bg: colors.statusAmber, ink: colors.statusAmberInk },
   blue: { bg: colors.statusBlue, ink: colors.statusBlueInk },
-  grey: { bg: colors.fill, ink: colors.muted },
+  grey: { bg: colors.fill, ink: colors.statusGreyInk },
   red: { bg: colors.statusRed, ink: colors.statusRedInk },
 } as const;
 
-/** The Monitor's pill (web-business VoucherBadge.tsx): h20, a filled icon, a word. */
+/** The design system's Badge (assets/design-system/build.py, MESITA-7512):
+ *  what a row is, in one word. A 20pt capsule, a 12pt outline icon (stroke
+ *  2.25) and a 12pt semibold word (caption-1). A badge names a kind; a
+ *  StatusBox names a state. */
 function Badge({ icon, label, bg, ink }: { icon: IconName; label: string; bg: string; ink: string }) {
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <Icon name={icon} size={12} color={ink} fill />
+      <Icon name={icon} size={12} color={ink} strokeWidth={2.25} />
       <Text role="button" numberOfLines={1} style={{ color: ink }}>
         {label}
       </Text>
@@ -30,14 +33,14 @@ function Badge({ icon, label, bg, ink }: { icon: IconName; label: string; bg: st
 }
 
 export function VoucherBadge({ name }: { name: string }) {
-  return <Badge icon="ticket" label={name} bg={colors.voucherSoft} ink={colors.statusGreenInk} />;
+  return <Badge icon="ticket" label={name} bg={colors.prepayWash} ink={colors.prepayInk} />;
 }
 
-/** A credit row: a gift is amber "Gift", bought credit grey "Credit", a
- *  spend or refund grey "Visit". */
+/** A credit row: a gift is purple "Gift" (Gift Credits' wash), bought
+ *  credit grey "Credit", a spend or refund grey "Visit". */
 export function CreditBadge({ kind }: { kind: "gift" | "credit" | "spend" | "refund" }) {
   const t = useT();
-  if (kind === "gift") return <Badge icon="gift" label={t("app.label.gift")} bg={TONE.amber.bg} ink={TONE.amber.ink} />;
+  if (kind === "gift") return <Badge icon="gift" label={t("app.label.gift")} bg={colors.giftWash} ink={colors.giftInk} />;
   if (kind === "credit") return <Badge icon="coins" label={t("app.label.credit")} bg={TONE.grey.bg} ink={TONE.grey.ink} />;
   return <Badge icon="receipt" label={t("app.label.visit")} bg={TONE.grey.bg} ink={TONE.grey.ink} />;
 }
@@ -49,7 +52,7 @@ export function VisitBadge({ status }: { status: TicketStatus }) {
 
 export function CardBadge() {
   const t = useT();
-  return <Badge icon="card" label={t("app.label.card")} bg={colors.stripeSoft} ink={colors.stripe} />;
+  return <Badge icon="card" label={t("app.label.card")} bg={colors.ink} ink={colors.onInk} />;
 }
 
 export function CashBadge() {
