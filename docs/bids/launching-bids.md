@@ -1,18 +1,16 @@
-# Why bids are off, and how to open them
+# Bids are live, and how to close them
 
-Bids are built end to end and switched off. Pato returned them to the MVP on 2026-12-21 ("return bids system"), which ended the Coming soon promo (MESITA-7224) on the phone (MESITA-7599). This page says why, what is on today, the whole system in one read, and what opening bids takes. Its place among the systems that wait is [Future › Bids](../future/bids.md).
+Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the mvp"). Migration `20270209090000_bids_live.sql` (MESITA-7601) sets the `bids` flag true; it undoes `20270201090000_bids_off.sql`, which had kept them off since 2026-12-13. The Coming soon promo (MESITA-7224) is gone from the phone (MESITA-7599). This page says what is on, the whole system in one read, what is left after the switch, and how to close them.
 
-## Why they wait
+## What a guest sees
 
-A bid is a race, so it needs several places near the guest that watch their phones and answer within the hour. At launch there are few places, so most bids would expire with no answer and the guest would not try again. Vouchers already bring a place prepaid money with nobody having to accept.
-
-Open them in one city first, once about 20 places there sell vouchers and answer a push quickly. The 20 is a judgement, not a measurement.
-
-## What a guest sees today
-
-- **Pay** shows no Bid Credits tile while the flag is off; with it on the tile opens Send a bid (`/pay/bid`). No place profile shows Bid Credits while the flag is off.
+- **Pay** shows the blue Bid Credits tile; it opens Send a bid (`/pay/bid`). Place profiles draw Bid Credits for a place whose own Bids switch is on.
 - **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599). The guests who pressed it while it stood are in `bid_interest`.
-- **Places see nothing about bids**: no menu row, no push, no promo.
+- **Places** see Bids in Business, on the web and in the Mesita Business phone app, and get the team's three pushes on that app.
+
+## Why one city first was the plan
+
+A bid is a race, so it needs several places near the guest that watch their phones and answer within the hour. Few places means most bids expire with no answer. The flag has no per-city setting: limiting bids to one city means turning off `place_settings.bids` at the places elsewhere.
 
 ## Who wants bids
 
@@ -27,11 +25,11 @@ select count(*)
  where not c.is_test_guest;
 ```
 
-Nothing is sent by itself when bids open. Telling these guests is a step of the launch, below.
+Nothing is sent by itself when bids open. Telling these guests is a step after the switch, below.
 
 ## Telling them
 
-`admin-bid-interest-notify` tells them, once (MESITA-7598). It is built and has never been run: an admin calls it after the `bids` flag is on, and while the flag is off it answers 409 `bids_off` and writes nothing. No app calls it.
+`admin-bid-interest-notify` tells them, once (MESITA-7598). An admin calls it once the `bids` flag is on; while the flag is off it answers 409 `bids_off` and writes nothing. No app calls it.
 
 - **What a guest gets.** One Me › Notifications row, kind `bids_open`, and its push: Mesita over "Bid Credits are here. Send your first bid." ("Ya llegaron los Bid Credits. Envía tu primera oferta."). The push goes to the guest's Mesita installs through the one sender, under its own switch `bids_open` ([Push switches](../notifications/switches.md)); its data is only `{ kind: "bids_open" }`.
 - **Once.** SQL `bid_interest_tell` locks up to 500 guests not yet told, writes each one's row and stamps `bid_interest.told_at` in one step; a told guest is never returned again, and an index allows one `bids_open` row per guest. A second run tells nobody and sends nothing. The push is keyed by the row's claim, like every push.
@@ -54,21 +52,21 @@ The code is `tellBidInterest` in `_shared/wallet/bid-interest.ts`.
 | The pushes | the team three times while a bid is live; the guest when it ends | [The bid pushes](team-pushes.md) |
 | The money | the place gets 90% and Mesita 10% once fee collection is on | [Mesita's 10% fee](mesitas-fee.md) |
 
-## What opening bids takes
+## After the switch
 
-Check first, because a bid fails without them:
+Each still holds, because a bid fails without it:
 
-1. **Pushes reach phones.** A place has an hour to answer and learns of a bid only by push. On 2026-12-17 no phone had a registered push token.
+1. **Pushes reach phones.** A place has an hour to answer and learns of a bid only by push to the Mesita Business phone app (A11 MESITA-7591, A12 MESITA-6833).
 2. **Places can be charged into.** A bid goes only to a place with Commerce on, its Stripe account charging, card payments on and its Bids switch on (`place_settings.bids`, on by default).
-3. **Enough places in that city.** See above. The switch is for everyone: `bids` has no per-city setting, so opening one city only means building that gate, or turning off `place_settings.bids` at the places elsewhere.
-4. **The fee.** Decide whether Mesita's 10% is collected from the first bid (`money_config.collect_fee`). If not, first make the Bids pages follow the switch: `place_cents` and the Accept window always take the 10% off.
+3. **The fee.** Mesita's 10% is collected only while `money_config.collect_fee` is on; the Bids pages follow it (MESITA-7595).
 
 Then, in this order:
 
-1. A migration sets `feature_flags.bids` to true ([Feature flags](../operations/feature-flags.md)). It is real money, so it waits for Pato.
-2. Both phone apps get a new build that has no Coming soon page (MESITA-7599 removed it). The tile then shows and opens Send a bid, and place profiles draw Bid Credits by themselves.
-3. The guest landing stops saying Coming soon.
-4. The guests in `bid_interest` are told: an admin runs `admin-bid-interest-notify` until `more` is false ([Telling them](#telling-them)).
-5. The two `consumer-bid-interest-*` functions and the table are deleted (the phone's page went in MESITA-7599).
+1. The migration reaches the cloud in the session that merges it (I-5).
+2. The guest landing says Bid Credits is live (MESITA-7600), merged with this switch.
+3. The guests in `bid_interest` are told: an admin runs `admin-bid-interest-notify` until `more` is false ([Telling them](#telling-them)).
+4. The two `consumer-bid-interest-*` functions and the table are deleted (MESITA-7602).
 
-To close them again, set the flag to false. Every bid door answers 404 except the guest's Cancel, so a live bid can always be taken back.
+## Closing them
+
+A migration sets `feature_flags.bids` to false ([Feature flags](../operations/feature-flags.md)), or Admin › Flags. Every bid door then answers 404 except the guest's Cancel, so a live bid can always be taken back.
