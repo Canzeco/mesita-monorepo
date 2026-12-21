@@ -8,7 +8,7 @@ A refund or dispute made in Stripe of an add's charge (`charge.refunded`, `charg
 
 ## The Business door
 
-Business › Add and claim (web-business `/places`: `ClaimSearch`, `AddPlaceDialog`, `AddTierStep`; the phone's Business › Add a place, `features/business/screens/add-screen.tsx`; shared step logic `_shared/business/add-tier-step.ts`) sells the place through `business-place-create`, with `door: "business"`. Its body without `action` is the free create of [Opens from Google](../creation/doors.md); while adding is paid it answers 402 `payment_required`, so an older phone app cannot add for free.
+Business › Add and claim (web-business `/places`: `ClaimSearch`, `AddPlaceDialog`; the phone's Business › Add a place, `features/business/screens/add-screen.tsx`; shared step logic `_shared/business/add-tier-step.ts`) sells the place through `business-place-create`, with `door: "business"`. Its body without `action` is the free create of [Opens from Google](../creation/doors.md); while adding is paid it answers 402 `payment_required`, so an older phone app cannot add for free.
 
 - `{ action: "pricing" }`: the pricing answer plus `tiers: paid` (`paid` is Settings › Places › Creation's charging switch); it mints the flow (door business) and writes `tier_shown`. The dialog reads it each time it opens.
 - `{ action: "start", google_place_id, plan, return_url, flow_id[, partner_code] }`: no flag gates it; the same rows, prices and Checkout lines as the consumer door. The "guests may add places" switch (`create_on_open`) never gates this door. Charging off answers `free_mode` and the client adds for free. A referral code (`partner_code`, the dialog's code field) takes 20% off.
