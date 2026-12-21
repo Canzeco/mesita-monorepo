@@ -38,12 +38,12 @@ export function ReviewDialogRadix({ title, actions, onClose, children }: ReviewP
           if (escapeCloses(state.pending)) onClose();
         }}
       >
-        <AlertDialogTitle className="font-display text-base font-semibold">{title}</AlertDialogTitle>
+        <AlertDialogTitle className="text-ds-headline font-sans font-semibold">{title}</AlertDialogTitle>
         <AlertDialogDescription asChild>
-          <div className="text-foreground mt-2 flex flex-col gap-3 text-sm leading-relaxed">{children}</div>
+          <div className="text-ds-ink text-ds-subhead mt-ds-sm flex flex-col gap-ds-md">{children}</div>
         </AlertDialogDescription>
-        {state.error ? <Notice className="mt-3">{state.error}</Notice> : null}
-        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {state.error ? <Notice className="mt-ds-md">{state.error}</Notice> : null}
+        <div className="mt-ds-xl flex flex-col-reverse gap-ds-sm sm:flex-row sm:justify-end">
           <Button ref={close} tone="secondary" disabled={state.pending} onClick={onClose}>
             Close
           </Button>

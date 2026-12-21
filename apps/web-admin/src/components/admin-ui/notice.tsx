@@ -26,7 +26,7 @@ export function Notice({
   return (
     <Alert tone={tone} className={className} {...live}>
       <Icon aria-hidden />
-      <div className="min-w-0 font-medium">{children}</div>
+      <div className="min-w-0">{children}</div>
     </Alert>
   );
 }

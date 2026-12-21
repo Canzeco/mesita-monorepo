@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   busy: { opacity: disabledOpacity },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
   rule: { borderTopWidth: 1, borderColor: colors.border },
-  face: { width: 44, height: 44, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  face: { width: 44, height: 44, borderRadius: radius.full, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   name: { fontWeight: weight.semibold },
   when: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },

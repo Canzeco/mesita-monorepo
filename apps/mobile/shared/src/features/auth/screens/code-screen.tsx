@@ -3,8 +3,9 @@ import { useT } from "@/lib/i18n/useT";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { DS } from "@/generated/design-system";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
+import { buttonHeight, colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { CoverNote, ActionButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
@@ -89,7 +90,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
             if (digits.length === CODE_LENGTH) void verify(digits);
           }}
           placeholder="123456"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.inkRing}
           keyboardType="number-pad"
           textContentType="oneTimeCode"
           autoComplete="sms-otp"
@@ -125,8 +126,9 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  back: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
-  field: { gap: 6 },
-  input: { ...type.code, lineHeight: undefined, height: 52, color: colors.ink, textAlign: "center", borderRadius: radius["3xl"], backgroundColor: colors.paper },
-  resend: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  back: { minHeight: DS.space.sizeRow, flexDirection: "row", alignItems: "center", gap: space.xs },
+  field: { gap: space.sm },
+  // The phone field's white capsule, 50pt as the buttons (MESITA-7616).
+  input: { ...type.code, lineHeight: undefined, height: buttonHeight.main, color: colors.ink, textAlign: "center", borderRadius: radius.full, backgroundColor: colors.paper },
+  resend: { minHeight: DS.space.sizeRow, alignItems: "center", justifyContent: "center" },
 });

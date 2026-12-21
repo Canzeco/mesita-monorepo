@@ -4,7 +4,7 @@ import { FacebookTile, GoogleTile, InstagramTile, WhatsAppChannelMark } from "@/
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedSoft, radius, tileHeight } from "@/theme";
+import { buttonHeight, colors, pressedSoft, radius, space, tileHeight } from "@/theme";
 import type { ChannelStat } from "@/generated/shared/components/place-detail/channel-stats";
 
 // The place screen's band pieces (screens/place-screen.tsx): a count, a fact, a tile.
@@ -76,12 +76,12 @@ export function Black({ label, spoken, icon, liked = false, whatsapp = false, on
 }
 
 const styles = StyleSheet.create({
-  stat: { flex: 1, minWidth: 0, alignItems: "center", gap: 6 },
+  stat: { flex: 1, minWidth: 0, alignItems: "center", gap: space.sm },
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
-  fact: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10, maxWidth: "100%" },
+  fact: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, maxWidth: "100%" },
   factLabel: { flexShrink: 1 },
   factNarrow: { maxWidth: 180 },
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).
-  black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
+  black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: space.xs, paddingHorizontal: space.xs },
   blackOff: { opacity: 0.5 },
 });

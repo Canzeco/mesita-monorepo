@@ -125,12 +125,14 @@ export function AdminWordmark() {
       <span className="font-(family-name:--font-wordmark) text-2xl leading-none font-bold tracking-(--type-tracking-wordmark)">
         Mesita
       </span>
-      <span className="text-sm font-medium opacity-60">Admin</span>
+      <span className="text-ds-subhead font-semibold opacity-70">Admin</span>
     </span>
   );
 }
 /** One row size, from the Business rail: 40px with a 20px icon slot. The drawer
- *  is a touch target, so it starts at 44px and `lg:` tightens to 40. */
+ *  is a touch target, so it starts at 44px and `lg:` tightens to 40. The look
+ *  is the design system's WebNav link (MESITA-7627): a capsule, 15px semibold
+ *  in on-dark-muted, the current one a pink-950 capsule with pink-200 words. */
 function NavLink({
   href,
   label,
@@ -150,10 +152,10 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={
-        `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors lg:min-h-10 ${FOCUS_RING_ON_DARK_CLASS} ` +
+        `text-ds-subhead flex min-h-11 items-center gap-ds-md rounded-ds-full px-ds-md font-semibold transition-colors lg:min-h-10 ${FOCUS_RING_ON_DARK_CLASS} ` +
         (active
-          ? "bg-background/15 text-background font-medium"
-          : "text-background/75 hover:bg-background/10 hover:text-background")
+          ? "bg-ds-pink-950 text-ds-pink-200"
+          : "text-ds-on-dark-muted hover:text-ds-on-dark")
       }
     >
       <span className="flex w-5 shrink-0 justify-center">
@@ -162,7 +164,7 @@ function NavLink({
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {badge ? (
         <span
-          className="bg-background/15 text-background shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
+          className="bg-ds-on-dark text-ds-ink text-ds-caption-1 h-5 shrink-0 rounded-ds-full px-ds-sm leading-5 font-semibold"
           title={badge === BADGE_UNKNOWN ? "Couldn't read how many are waiting" : undefined}
         >
           {badge === BADGE_UNKNOWN ? (
@@ -228,18 +230,18 @@ export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = n
   // MESITA-7448): `rtl` puts it there, `-ml-3 pl-3` gives it the rail's own
   // margin, so it never covers a row, and each group reads `ltr` again.
   return (
-    <aside className="border-background/10 bg-foreground text-background pb-safe flex h-full w-full flex-col overflow-hidden border-r px-3 pt-5 scheme-dark lg:pb-3">
+    <aside className="bg-ds-ink text-ds-on-dark pb-safe flex h-full w-full flex-col overflow-hidden px-ds-md pt-ds-xl scheme-dark lg:pb-ds-md">
       <Link
         href={MULTIPLE_PLACES_PARENT.href}
         onClick={onNavigate}
         title="Mesita Admin"
-        className={`mb-2 flex h-10 shrink-0 items-center rounded-lg px-3 ${FOCUS_RING_ON_DARK_CLASS}`}
+        className={`mb-ds-sm flex h-10 shrink-0 items-center rounded-ds-full px-ds-md ${FOCUS_RING_ON_DARK_CLASS}`}
       >
         <AdminWordmark />
       </Link>
 
       <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col">
-        <div className="border-background/10 mb-3 shrink-0 border-b pb-3">
+        <div className="border-ds-on-dark-muted/20 mb-ds-md shrink-0 border-b pb-ds-md">
           <NavLink
             {...ACCOUNT_NAV}
             active={isNavActive(pathname, ACCOUNT_NAV.href)}
@@ -249,7 +251,7 @@ export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = n
         <div dir="rtl" className="-mr-1 -ml-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-0.5 pr-1 pl-3 [scrollbar-color:color-mix(in_srgb,var(--background)_25%,transparent)_transparent] [scrollbar-width:thin]">
           {SIDEBAR_SECTIONS.map((section) => (
             <div key={section.id} role="group" dir="ltr" aria-label={section.label} className="flex flex-col gap-0.5">
-              <p className="text-background/55 flex h-7 shrink-0 items-center px-3 text-xs font-semibold">
+              <p className="text-ds-on-dark-muted text-ds-footnote flex h-7 shrink-0 items-center px-ds-md font-semibold">
                 {section.label}
               </p>
               {section.items.map((item) => (
