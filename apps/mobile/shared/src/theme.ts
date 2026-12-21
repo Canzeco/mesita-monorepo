@@ -241,6 +241,8 @@ export const colors = {
   placeRed: C.danger,
   placeStar: C.star,
   website: C.tintText,
+  /** The NavBar's Back and its one action (MESITA-7513). */
+  navTint: C.tintText,
   instagramLink: C.markInstagram,
   facebookLink: C.markFacebook,
   openTable: C.markOpentable,
@@ -477,6 +479,7 @@ export const shadow = {
   xl: DS.shadow.float,
   onPhoto: DS.shadow.card,
   sm: DS.shadow.card,
+  /** A segmented control's lit segment; a switch's knob. */
   segment: DS.shadow.segment,
 } as const;
 
