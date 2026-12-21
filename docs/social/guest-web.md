@@ -11,6 +11,6 @@ The guest web at mesita.ai (`apps/web-landing`) shows Social read-only, exactly 
 
 ## What the web writes
 
-Opening a Mesita place on the web records a signed-out **click** (`components/guest/place/track.ts`): `consumer-activity-track` with `kind: "viewed"`, the place id and the browser's own visitor id as `anonymous_id`. It is fire-and-forget; a failure is never the visitor's problem. Such clicks count for the place's owner and are capped per address and place, and they never appear in the feed ([The two events](the-two-events.md)).
+Opening a Mesita place on the web records a signed-out **open** (`components/guest/place/track.ts`): `consumer-activity-track` with `kind: "viewed"`, the place id and the browser's own visitor id as `anonymous_id`. It is fire-and-forget; a failure is never the visitor's problem. Such opens count for the place's owner and are capped per address and place, and they never appear in the feed ([The two events](the-two-events.md)).
 
 The **Like** tile on the web's place screen does not write anything: it opens the Like modal of the Get the app sheets (`openAppDialog("like")` in `components/guest/place/place-actions.tsx`).

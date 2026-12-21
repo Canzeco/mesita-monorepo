@@ -1,6 +1,6 @@
 # Activity
 
-Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations and Card payments none), each with one line saying what it means, and one table. Engagement, Reservations and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (clicks and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Activity is one page of read-only sub-pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every sub-page is a header with Export, one row of four numbers (Reservations and Card payments none), each with one line saying what it means, and one table. Engagement, Reservations and Visits are open to the whole team; Customers, Vouchers and Gifts to the owner, editors and Mesita staff (a viewer is told so, `viewer_only`); Commerce and credits only to the owner and staff (an editor is told they are the owner's, `owner_only`). Records from before the claim show too. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (opens and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
@@ -12,7 +12,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
 - **The phone** is the same: one Activity row, and under the header a select of the sub-pages beside the period ([The business side](../mobile-app/business-side.md)).
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
-- **Engagement**: Views, Clicks and Likes on one page, each with its own analytics ([Engagement](engagement.md)).
+- **Engagement**: Views, Opens and Likes on one page, each with its own analytics ([Engagement](engagement.md)).
   - **Likes**: who liked the place, same log, same naming rule. An unlike removes that guest's likes. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line under the title says bookings from the place's phone or another system are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Visits**: bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own card terminal, and Mesita never knows which (MESITA-7272). A payment never mixes a Mesita card and money outside.
@@ -32,7 +32,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 | Page | Numbers |
 |---|---|
 | Customers | Customers · Visits · Spent · You owe (the credit guests hold here, for food, products or services) |
-| Engagement | Views · Clicks · Likes: three, across the whole row (Pato, 2026-12-19, MESITA-7496); shares are not shown |
+| Engagement | Views · Opens · Likes: three, across the whole row (Pato, 2026-12-19, MESITA-7496); shares are not shown |
 | Visits | Visits · Bills · Paid in credit · Tips |
 | Vouchers | Vouchers sold · Guests paid ("You got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
 | Gifts | Gifts sent · Received · Waiting · Taken back |
@@ -55,7 +55,7 @@ A round select sits under the header (MESITA-6728): **Last 7 days · Last 30 day
 
 ## The table
 
-`MonitorTable` draws one white card: the title and count at the top; the guest column on the left (face, name, the guest's #code; a bank on Payouts), fixed while the table scrolls sideways; amounts right-aligned; one status box at the right in the ticket colours (card payments say their status as a word). At the bottom, "Showing N of M" and **Older**, which loads the next page (lists 50 rows at a time; Payouts ten payouts per Stripe read). M is the server's count when it has one; the clicks log has none, so it reads "Showing N" until the end.
+`MonitorTable` draws one white card: the title and count at the top; the guest column on the left (face, name, the guest's #code; a bank on Payouts), fixed while the table scrolls sideways; amounts right-aligned; one status box at the right in the ticket colours (card payments say their status as a word). At the bottom, "Showing N of M" and **Older**, which loads the next page (lists 50 rows at a time; Payouts ten payouts per Stripe read). M is the server's count when it has one; the opens log has none, so it reads "Showing N" until the end.
 
 The words, formats and links every list shares are `lib/monitor.ts` and the `monitor-*.ts` files it gathers. The columns are `lib/monitor-columns.ts`, one definition per table for both the screen and the CSV; a `csvOnly` column is in the file only. Filters: `?id=` shows one row and `?customer=` one guest, with a banner and Show all. Times print in the place's timezone, day before month, 24-hour.
 
@@ -63,7 +63,7 @@ The words, formats and links every list shares are `lib/monitor.ts` and the `mon
 
 ## The row modal
 
-Any row opens `RowModal`, a native `dialog`, centred on a computer and a bottom sheet on a phone; Esc, ✕, the backdrop and Back close it, and the open row is `?open=<id>`. Rows carry no links: names, chips and linked cells are the modal's buttons (the customer card, all of a guest's records, the related visit, payment or voucher, the other guest on a gift). Visits shows the bill's breakdown; Customers the guest's figures with buttons to their Visits, Vouchers, Clicks, Gifts and Payments, and **Report guest**; Payouts its status, dates and failure reason. Report guest swaps the figures for one field, "What happened?", and Send (`business-guest-report`, up to 1,000 characters): only Mesita reads it, on Admin › [Reports](../admins/reports.md), and the guest is not told. There is no Refund on any row. A closed account reads "Deleted guest": closing an account keeps its bookings, bills, credits, gifts and payments as history and clears the person's details.
+Any row opens `RowModal`, a native `dialog`, centred on a computer and a bottom sheet on a phone; Esc, ✕, the backdrop and Back close it, and the open row is `?open=<id>`. Rows carry no links: names, chips and linked cells are the modal's buttons (the customer card, all of a guest's records, the related visit, payment or voucher, the other guest on a gift). Visits shows the bill's breakdown; Customers the guest's figures with buttons to their Visits, Vouchers, Opens, Gifts and Payments, and **Report guest**; Payouts its status, dates and failure reason. Report guest swaps the figures for one field, "What happened?", and Send (`business-guest-report`, up to 1,000 characters): only Mesita reads it, on Admin › [Reports](../admins/reports.md), and the guest is not told. There is no Refund on any row. A closed account reads "Deleted guest": closing an account keeps its bookings, bills, credits, gifts and payments as history and clears the person's details.
 
 ## Export
 
@@ -74,8 +74,8 @@ Export (top right of every Activity page, `components/place-manage/ExportButton.
 | Function | Serves |
 |---|---|
 | `business-place-customers-list` | Customers (`place_customers`) |
-| `business-place-views-get` | Engagement's numbers: `impressions` is Views, `views` is Clicks |
-| `business-place-views-log-list` | Clicks' and Likes' logs (`place_views_log`) |
+| `business-place-views-get` | Engagement's numbers: `impressions` is Views, `views` is Opens |
+| `business-place-views-log-list` | Opens' and Likes' logs (`place_views_log`) |
 | `business-place-reservations-list` | Reservations |
 | `business-place-monitor-list` | Visits, Vouchers, Gifts, Card payments (`kind`), each row with the ids it relates to |
 | `business-place-payouts-get` | Payouts, live from Stripe; a missing account or a Stripe failure is an answer, never a 500 |

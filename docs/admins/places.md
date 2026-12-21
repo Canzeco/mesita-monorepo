@@ -38,10 +38,10 @@ Every place page (profile, reviews, preview, Premier, the staff-only Admin tab) 
 
 ## Places
 
-**Places** (`/manage-single`, Objects) is every place Mesita holds, by name, in the Objects table (Pato, 2026-12-18, MESITA-7416): Place · State · Address · Clicks · Likes. The name opens the place in Mesita Business, on its Admin tab.
+**Places** (`/manage-single`, Objects) is every place Mesita holds, by name, in the Objects table (Pato, 2026-12-18, MESITA-7416): Place · State · Address · Opens · Likes. The name opens the place in Mesita Business, on its Admin tab.
 
 - **State** is one word, the same one Multiple Places reads, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. The table lists no other state (MESITA-7372 and MESITA-7411): a place's full states are on its Admin tab (see [Places](../places/README.md)).
-- **Clicks** and **Likes** count members, each once.
+- **Opens** and **Likes** count members, each once.
 - **The search** reads the list only: name, address, state and Google Place ID. It never asks Google. The read walks the whole catalogue (`admin-places-search`); if any part fails the page says so and shows none, so a missing place never reads as not on Mesita.
 - **Finding on Google, Create, the updates and Rebuild** are on Multiple Places only. The one-place finder that stood here, with its Create and Rebuild per row and "Create the profile on open · admin app", left with MESITA-7416.
 

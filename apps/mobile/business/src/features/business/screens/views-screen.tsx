@@ -45,8 +45,8 @@ type EngagementTab = "views" | "clicks" | "likes";
 
 /** ACTIVITY › ENGAGEMENT (web views/page.tsx + EngagementCard + ViewsLog,
  *  MESITA-7474, MESITA-7586, MESITA-7634): one card whose rows Views ·
- *  Clicks · Likes are the numbers and the picker, with the open one's own
- *  numbers under them. Clicks and Likes end with their table; Views has none,
+ *  Opens · Likes are the numbers and the picker, with the open one's own
+ *  numbers under them. Opens and Likes end with their table; Views has none,
  *  since a view never says who. The Likes route opens on Likes; ?customer=
  *  shows one guest's clicks, with no card. */
 export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
@@ -151,11 +151,11 @@ function RowWords({ label, note }: { label: string; note: string }) {
 }
 
 /** Engagement in one card (the web's EngagementCard, MESITA-7634, Pato
- *  2026-12-21: "engagement views and all that"): Views · Clicks · Likes, one
+ *  2026-12-21: "engagement views and all that"): Views · Opens · Likes, one
  *  row each with its one-line meaning and its number; the row is the picker,
  *  so no pills repeat the words; the open one sits on `fill`. Under them, in
  *  the same card, what only the open one can say: Views, where the card was
- *  seen; Clicks, how many guests, how many came back, how many were signed
+ *  seen; Opens, how many guests, how many came back, how many were signed
  *  out; Likes, how many clicks became one. No chart yet. */
 function EngagementCard({
   tab,

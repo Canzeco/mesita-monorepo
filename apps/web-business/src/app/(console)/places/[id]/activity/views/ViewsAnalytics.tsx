@@ -26,12 +26,12 @@ function Words({ label, note }: { label: string; note: string }) {
 // Engagement in one card (MESITA-7634, Pato 2026-12-21: "engagement views and
 // all that" looked bad: three big numbers, then three pills of the same three
 // words, then two more cards). Now the card is a table:
-// - Views · Clicks · Likes, one row each: the word, its one line, the number.
+// - Views · Opens · Likes, one row each: the word, its one line, the number.
 //   The row is the picker (a link to `?list=`), so no pills repeat the words;
 //   the open one sits on `fill`. Views = the card was on a guest's screen;
-//   Clicks = the profile opened, which the data calls a view; Likes.
+//   Opens = the profile opened, which the data calls a view; Likes.
 // - The open one's bars by day (MESITA-7542), then what only it can say:
-//   Views, where the card was seen; Clicks, how many guests, how many came
+//   Views, where the card was seen; Opens, how many guests, how many came
 //   back, how many were signed out; Likes, how many clicks became a like, on
 //   the chart's own line.
 // `data` null: the summary failed; the rows still pick, their numbers "—".

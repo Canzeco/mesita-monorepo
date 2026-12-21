@@ -17,10 +17,10 @@ export const metadata = { get title() { return word("common.label.engagement"); 
 
 // Engagement (Pato, 2026-12-19, MESITA-7474: "views & clicks & likes in the
 // same page", under one word): one card (EngagementCard, MESITA-7634) whose
-// rows Views · Clicks · Likes are both the numbers and the picker
+// rows Views · Opens · Likes are both the numbers and the picker
 // (MESITA-7542, Pato: "you must have analytics for views and clicks and
 // likes, not only views"); the open one's chart by day and its own numbers
-// sit in the same card. Clicks
+// sit in the same card. Opens
 // (`?list=clicks`) and Likes (`?list=likes`) end with their table; Views, the
 // page as it opens, has none, since a view never says who. Likes was its own
 // page (MESITA-7262); its address redirects here. ?customer=<key> shows one
@@ -49,7 +49,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
     <div className="flex flex-col gap-4 sm:gap-6">
       {tab === "views" ? null : (
         <MonitorToolbar>
-          <ExportButton placeId={id} kind={list} filter={{ customer, period }} name={list === "likes" ? "likes" : "clicks"} timezone={timezone} />
+          <ExportButton placeId={id} kind={list} filter={{ customer, period }} name={list === "likes" ? "likes" : "opens"} timezone={timezone} />
         </MonitorToolbar>
       )}
       <PeriodPicker value={period} />
