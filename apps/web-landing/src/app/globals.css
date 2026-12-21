@@ -509,12 +509,14 @@
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Each step snapped to the design system's corners (MESITA-7625):
+     sm and md 6 (radius-xs), lg 8, xl 12, 2xl 16, 3xl 22 (radius-xl). */
+  --radius-sm: var(--ds-radius-xs);
+  --radius-md: var(--ds-radius-xs);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-3xl: var(--ds-radius-xl);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -583,10 +585,10 @@
   * {
     @apply border-border outline-ring/50;
   }
-  /* The guest web bounces onto the menus' colour: white since the bars
-     are dark plum (MESITA-7442); it was wine (MESITA-6916). */
+  /* The guest web bounces onto the menus' colour: the system's `ink`
+     (MESITA-7625; dark since MESITA-7442, wine before, MESITA-6916). */
   html:has([data-guest-shell]) {
-    background-color: #191116;
+    background-color: var(--ds-ink);
   }
   body {
     @apply bg-background text-foreground;
@@ -635,12 +637,14 @@
      app"): an 8px base on the guest web, so lg 8, xl 12, 2xl 16, 3xl 20,
      panel 12. Redeclared here: a scale computed on :root would not follow. */
   --radius: 0.5rem;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Each step snapped to the design system's corners (MESITA-7625):
+     sm and md 6 (radius-xs), lg 8, xl 12, 2xl 16, 3xl 22 (radius-xl). */
+  --radius-sm: var(--ds-radius-xs);
+  --radius-md: var(--ds-radius-xs);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-3xl: var(--ds-radius-xl);
   --radius-panel: 12px;
   /* The design system's values (MESITA-7528, small details only: each was
      already the system's value or a hair from it). */
@@ -665,20 +669,19 @@
   --accent-foreground: var(--ds-ink);
   --destructive: var(--ds-danger);
   --destructive-foreground: var(--paper);
-  /* Reserve is pink on the guest web only (MESITA-7444, Pato 2026-12-18:
-     "for reserve use pink, but only on this guest app"); the brand's red
-     stays everywhere else. */
-  --reserve: #ff5c97;
-  --reserve-foreground: #191116;
-  /* The place profile's Buy Credits button too (MESITA-7455): pink here,
-     the brand's green everywhere else. */
-  --buy-credits: #ff5c97;
-  --buy-credits-foreground: #191116;
+  /* Reserve is the system's `primary`: `tint` under dark words (MESITA-7625;
+     it was the guest web's own pink #ff5c97, MESITA-7444). Buy Credits is
+     the system's `buy`: green means prepaid credits and nothing else (it was
+     that pink too, MESITA-7455). */
+  --reserve: var(--ds-tint);
+  --reserve-foreground: var(--ds-on-tint);
+  --buy-credits: var(--ds-buy-credits);
+  --buy-credits-foreground: var(--ds-on-buy-credits);
   --border: var(--ds-border);
   --input: var(--fill);
   --ring: var(--ds-ink);
   --on-media: var(--ds-on-dark);
-  --on-media-muted: rgba(255, 255, 255, 0.85);
+  --on-media-muted: var(--ds-on-dark-muted);
   --media-glass: var(--ds-scrim);
   --media-scrim: linear-gradient(
     to top,
@@ -689,12 +692,14 @@
   /* The Round 4 board (MESITA-6571): a soft fill, the hairline between
      columns and blocks, and a control's border. Open green and Closed red
      are the board's too. */
-  --soft: #f4f4f4;
+  --soft: var(--ds-fill);
   --hairline: var(--ds-separator);
   --control-border: var(--ds-border);
   --fact-open: var(--ds-positive);
-  --fact-closed: #b42318;
-  --fact-distance: #155dfc;
+  /* Closed is the system's `danger`; the distance is `muted`, since blue
+     means a bid and nothing else (MESITA-7625). */
+  --fact-closed: var(--ds-danger);
+  --fact-distance: var(--ds-muted);
   --fact-star: var(--ds-star);
   --fact-price: var(--ds-positive);
   --premier: var(--ds-premier-gold);
@@ -705,16 +710,17 @@
   --premier-soft-foreground: #5c4300;
   --gradient-pink: var(--ds-ink);
   --gradient-brand: var(--ds-ink);
-  --shadow-rest:
-    0 1px 2px oklch(0 0 0 / 0.05), 0 6px 16px -10px oklch(0 0 0 / 0.2);
-  --shadow-elev: 0 25px 60px -15px oklch(0 0 0 / 0.14);
-  --shadow-glow-sm: 0 14px 32px -16px oklch(0 0 0 / 0.22);
-  --shadow-glow: 0 30px 80px -20px oklch(0 0 0 / 0.14);
+  /* The system's two lifts (MESITA-7625): `shadow-card` for what sits on
+     paper, `shadow-float` for what floats. The media shadow under words on
+     a photo and the danger glow are not lifts and stay. */
+  --shadow-rest: var(--ds-shadow-card);
+  --shadow-elev: var(--ds-shadow-card);
+  --shadow-glow-sm: var(--ds-shadow-card);
+  --shadow-glow: var(--ds-shadow-float);
   --shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);
-  --shadow-float:
-    0 1px 2px oklch(0 0 0 / 0.3), 0 2px 6px 2px oklch(0 0 0 / 0.15);
-  --shadow-tile: 0 18px 14px -14px oklch(0 0 0 / 0.45);
-  --shadow-sheet-left: -16px 0 40px oklch(0 0 0 / 0.25);
+  --shadow-float: var(--ds-shadow-float);
+  --shadow-tile: var(--ds-shadow-card);
+  --shadow-sheet-left: var(--ds-shadow-float);
   --shadow-danger: 0 2px 10px -2px oklch(0.58 0.245 27 / 0.5);
   color: var(--foreground);
 }
