@@ -52,6 +52,8 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // Locked credit, and what happened to it since (MESITA-7131).
   else if ("refundId" in view) router.push({ pathname: "/tickets/refund", params: { id: view.refundId } });
   else if ("contact" in view) router.push("/me/contact");
+  // Bids opened (MESITA-7607): Send a bid.
+  else if ("sendBid" in view) router.push("/pay/bid");
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 
