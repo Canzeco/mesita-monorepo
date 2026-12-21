@@ -87,15 +87,13 @@ The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit inte
 4. Body and help: `subhead`; subtitles and hints `footnote`, muted.
 5. Meta: `footnote` or `caption-1`.
 
-Every `h1`–`h3`, in the kit and in pages, sets `font-sans` over the global display face; only `/brand`'s type specimens show the display face, as the brand's samples.
-
-Pages draw with the system's text roles (`text-ds-*`), never Tailwind's `text-sm`/`text-lg` or the `type-*` utilities: dense meta is `caption-2` (11px, the floor), a group label `eyebrow` uppercase. The `type-*` utilities stay generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)) and no page uses them. One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
+Every `h1`–`h3` sets `font-sans` over the display face; only `/brand`'s specimens show it. Pages use `text-ds-*` roles, never `text-sm`/`text-lg` or the unused `type-*` utilities ([Type](../brand/type-and-voice.md)): dense meta is `caption-2`. One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
 
 ## Tokens
 
-The kit's tones and the pages name the system's tokens directly (`text-ds-muted`, `border-ds-separator`, `text-ds-status-green-ink`); info has no hue. No page uses the theme roles (`text-muted-foreground`, `border-border`) or the `--success`/`--warning` aliases any more. Page spacing is the system's steps (`gap-ds-md`, `p-ds-xl`): a Tailwind half step (6, 10, 14px) is not used; corners are `rounded-ds-*`. Kit titles take their `text-ds-*` letter-spacing, not `--type-tracking-display`. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
+Kit and pages name the system's tokens (`text-ds-muted`, `border-ds-separator`), never the theme roles or `--success`/`--warning`; info has no hue. Spacing is `ds-` steps, corners `rounded-ds-*`. Kit titles take their `text-ds-*` letter-spacing, not `--type-tracking-display`. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
 
-**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `scrollbar-none`, `pb-safe`. `shadow-elev` is still declared and nothing uses it: floating is `shadow-ds-float`.
+**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `scrollbar-none`, `pb-safe`. Floating is `shadow-ds-float`.
 
 ## States
 
