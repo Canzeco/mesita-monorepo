@@ -149,7 +149,7 @@ export function InstagramScreen() {
         <Hero title={current ? `@${current}` : t("me.onboarding.instagramTitle")}>
           {current ? null : <Text role="small" tone="muted" style={styles.center}>{t("me.instagram.why")}</Text>}
         </Hero>
-        <SettingsGroup>
+        <SettingsGroup onPaper inset>
           <View style={styles.stack}>
             {/* The @ is fixed (MESITA-5301): a typed or pasted "@" is dropped. */}
             <Field

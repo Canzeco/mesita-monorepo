@@ -76,7 +76,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 
 | Feature | Owns |
 | --- | --- |
-| `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` and `suspended` screens |
+| `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the return target, incoming links, share codes; the `update` screen |
 | `identity` | Onboarding and editing my profile |
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
 | `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
@@ -102,5 +102,5 @@ Where a route's feature is not obvious:
 | `(tabs)/me` | `settings`' Me screen |
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |
-| `sign-in/*`, `update`, `suspended` | `auth` |
+| `sign-in/*`, `update` | `auth` |
 | `business/src/app`: `business/*`, `sign-in`, `kit` | `business` |

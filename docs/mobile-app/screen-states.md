@@ -7,8 +7,8 @@ Every screen draws the same small set of states: a skeleton while it first loads
 | State | What the guest sees | Owner |
 | --- | --- | --- |
 | First load | A skeleton in the screen's shape. A page with no shape to show yet draws one spinner in its middle, never one blank grey block (Pato, MESITA-7143) | `Skeleton`, `PageLoading` |
-| Empty | Icon square, title, one line, at most one action, on white | `EmptyState` |
-| Error on first read | What failed, and Try again | `ErrorState` |
+| Empty | The system's EmptyState (MESITA-7526): a 56pt `tint-soft` chip with a 28pt icon, a 20pt semibold title, one 15pt muted line, at most one `primary` action, centred on white | `EmptyState` |
+| Error on first read | The same in its error look: a grey chip, what failed, a tinted Try again, and the request id under it in mono for the log line | `ErrorState` |
 | Offline on first read | "No connection", Try again | `ErrorState`, offline variant |
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries and says "No connection" if it fails | The screen |
 | Typing | The keyboard never covers the field being typed in nor its button; a tap on a button works with the keyboard up (MESITA-7143) | `Screen`, `FormScroll`, `Sheet` |
@@ -28,7 +28,6 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 
 - **Update.** Downloading; download failed (Try again and the store button); nothing to download, or still refused after updating (the store button, never a loop). Before a store release exists the button opens TestFlight or the Android builds page.
 - **Starting.** If the device's storage has not answered in 5 seconds, the app opens on sign-in, reports `storage_slow`, and adopts the session if it arrives late.
-- **Suspended.** The server's sentence, the support address as a mail link, Sign out, Delete account.
 
 ## The pay screens, where signal is worst
 
@@ -71,4 +70,4 @@ The receipt shows its date and time in the phone's own time zone, because `consu
 
 ## Testing the states without production
 
-Jest renders each screen from props in every state above (it asserts the screen renders, never its layout or copy). In a bundle built with `EXPO_PUBLIC_PAIR_STATES=1` (the `development` and `simulator` profiles; never TestFlight or the store), the link `mesita://gate/update` (or `suspended`, `onboarding`, `open`) forces a gate, so `update` and `suspended` can be screenshotted, and `?pairState=` forces loading, error, empty or long answers ([The builder's loop](dev-loop.md)). The development variant's scheme is `mesita-dev`. Every other bundle ignores both.
+Jest renders each screen from props in every state above (it asserts the screen renders, never its layout or copy). In a bundle built with `EXPO_PUBLIC_PAIR_STATES=1` (the `development` and `simulator` profiles; never TestFlight or the store), the link `mesita://gate/update` (or `onboarding`, `open`) forces a gate, so `update` can be screenshotted, and `?pairState=` forces loading, error, empty or long answers ([The builder's loop](dev-loop.md)). The development variant's scheme is `mesita-dev`. Every other bundle ignores both.

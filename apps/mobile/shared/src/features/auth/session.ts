@@ -71,17 +71,14 @@ export function listen(): () => void {
 
 export function hear(refusal: Refusal): void {
   if (refusal.code === "update_app") setSession({ updateRequired: true });
-  else if (refusal.code === "suspended") {
-    if (getSession().suspended === null) void forgetReads(getSession().guestId);
-    setSession({ suspended: refusal.message });
-  } else if (refusal.code === "session" && getSession().guestId !== null) void expire();
+  else if (refusal.code === "session" && getSession().guestId !== null) void expire();
   // google_only is the Business door's (docs/mobile-app/business-side.md): the session is alive.
 }
 
 async function leave(notice: string | null): Promise<void> {
   const { guestId } = getSession();
   unfinished = null;
-  setSession({ guestId: null, suspended: null, onboarded: true, notice });
+  setSession({ guestId: null, onboarded: true, notice });
   settleTarget(false);
   await forgetReads(guestId);
   await dropSession();

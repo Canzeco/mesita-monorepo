@@ -32,7 +32,6 @@ const OPTIONS: Record<BusinessRootRoute, ComponentProps<typeof Stack.Screen>["op
   business: { headerShown: false, gestureEnabled: false, animation: "fade" },
   "delete-account": { title: "Delete account" },
   update: { headerShown: false },
-  suspended: { headerShown: false },
   // The Business kit's sample page (dev and simulator builds only).
   kit: { headerShown: false },
 };
@@ -99,7 +98,6 @@ function Root() {
     <>
       <Stack screenOptions={headerOptions}>
         <Stack.Protected guard={gate === "update"}>{screens(BUSINESS_ROUTE_GROUPS.update)}</Stack.Protected>
-        <Stack.Protected guard={gate === "suspended"}>{screens(BUSINESS_ROUTE_GROUPS.suspended)}</Stack.Protected>
         <Stack.Protected guard={browsing}>{screens(BUSINESS_ROUTE_GROUPS.everyone)}</Stack.Protected>
         <Stack.Protected guard={browsing && !signedIn}>{screens(BUSINESS_ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
         {/* Any signed-in account, onboarded as a guest or not; the frame's own door asks for Google. */}

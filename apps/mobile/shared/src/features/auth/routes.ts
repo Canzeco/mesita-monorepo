@@ -11,7 +11,6 @@ import { thisApp } from "@/lib/other-app";
 
 export const ROUTE_GROUPS = {
   update: ["update"],
-  suspended: ["suspended"],
   signedOut: ["sign-in"],
   onboarding: ["onboarding"],
   member: ["(tabs)", "add-card", "ask", "categories", "location", "pay", "place", "reserve", "reservations", "social", "tickets", "wallet"],
@@ -48,7 +47,6 @@ export const ME_PAGES: readonly string[] = [
  *  frame, a finished guest profile or not. */
 export const BUSINESS_ROUTE_GROUPS = {
   update: ["update"],
-  suspended: ["suspended"],
   everyone: ["index", "kit"],
   anonymousOnly: ["sign-in"],
   signedIn: ["business", "delete-account"],

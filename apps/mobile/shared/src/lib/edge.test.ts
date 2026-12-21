@@ -141,20 +141,18 @@ test("tolerant readers: an unknown list value reads unknown", () => {
   expect(status.parse({ status: "split" })).toEqual({ status: "unknown" });
 });
 
-test("only update_app and suspended move the gate", async () => {
+test("only update_app moves the gate", async () => {
   send.mockResolvedValue(
     answer(426, { ok: false, code: "update_app", error: "Update.", min_contract: 5, seen_contract: 1 }),
   );
   expect(await failure()).toMatchObject({ retry: "never", body: { min_contract: 5, seen_contract: 1 } });
-  send.mockResolvedValue(answer(403, { ok: false, code: "suspended", error: "Write to us." }));
-  await failure();
-  for (const code of ["test_guest", "too_many", "account_deleted"]) {
+  for (const code of ["suspended", "test_guest", "too_many", "account_deleted"]) {
     send.mockResolvedValue(answer(403, { ok: false, code, error: "No." }));
     await failure();
   }
   send.mockResolvedValue(answer(500, { ok: false, error: "Internal error" }));
   await failure();
-  expect(heard).toEqual([{ code: "update_app" }, { code: "suspended", message: "Write to us." }]);
+  expect(heard).toEqual([{ code: "update_app" }]);
 });
 
 const GATEWAY = { code: "UNAUTHORIZED_INVALID_JWT", message: "Invalid JWT" };

@@ -72,34 +72,16 @@ type ConsumerDoor = {
    *  its sign-in sheet. Without it the 401 is auth's own. */
   signIn?: string;
   methods?: readonly string[];
-  /** Open to a suspended guest (MESITA-4899): their own profile read, sign-in
-   *  and closing the account. */
-  suspendedOk?: boolean;
   /** Ask the Auth server for the user instead of trusting the token
    *  (MESITA-5469): sign-in needs current app_metadata and created_at. */
   fresh?: boolean;
 };
 
-/** The 403 a suspended guest gets, or null. A failed read lets them through:
- *  an outage here never locks every guest out. */
-async function refuseSuspended(ctx: OpenRequest, userId: string): Promise<Response | null> {
-  const { data, error } = await ctx.admin.from("consumer_suspensions").select("id").eq("consumer_id", userId).is("reinstated_at", null).maybeSingle();
-  if (error) console.error(`[suspended] read: ${error.message}`);
-  return data ? json({ ok: false, code: "suspended", error: "This account is suspended. Write to support@mesita.ai." }, 403) : null;
-}
-
-/** The two limits on a signed-in guest: suspended, then the test guest's. */
-async function admitGuest(
-  req: Request,
-  ctx: OpenRequest,
-  user: UserRequest,
-  suspendedOk = false,
-): Promise<ConsumerRequest | Response> {
-  const [suspended, test] = await Promise.all([
-    suspendedOk ? null : refuseSuspended(ctx, user.user.id),
-    checkTestGuest(ctx.admin, user.user.id, testGuestRule(servingFunction(req))),
-  ]);
-  return suspended ?? test.refusal ?? { ...user, testGuest: test.testGuest };
+/** The one limit on a signed-in guest: the test guest's. Guests are never
+ *  suspended (MESITA-7275 removed the dormant auto-suspension). */
+async function admitGuest(req: Request, ctx: OpenRequest, user: UserRequest): Promise<ConsumerRequest | Response> {
+  const test = await checkTestGuest(ctx.admin, user.user.id, testGuestRule(servingFunction(req)));
+  return test.refusal ?? { ...user, testGuest: test.testGuest };
 }
 
 export async function requireConsumerRequest(req: Request, door: ConsumerDoor = {}): Promise<ConsumerRequest | Response> {
@@ -110,7 +92,7 @@ export async function requireConsumerRequest(req: Request, door: ConsumerDoor = 
     : json({ ok: false, code: "sign_in", error: door.signIn }, 401);
   const user = await withUser(req, ctx, unauthorized, door.fresh);
   if (user instanceof Response) return user;
-  return await admitGuest(req, ctx, user, door.suspendedOk);
+  return await admitGuest(req, ctx, user);
 }
 
 /** A consumer-* read an anonymous visitor may also make (MESITA-4246):

@@ -118,7 +118,7 @@ export function readMoneyFx(v: unknown): MoneyFxRow[] | null {
 }
 
 /** The read-only status the money section answers (MESITA-7322): switches a
- *  migration moves, the purchase caps, the feature flags, the Bids interest. */
+ *  migration moves, the purchase caps, the feature flags. */
 export type MoneyStatus = {
   collect_fee: boolean;
   gifts_live: boolean;
@@ -126,7 +126,6 @@ export type MoneyStatus = {
   basket_max: number;
   guest_credit_limit: { currency: string; cents: number }[] | null;
   flags: { name: string; about: string; on: boolean }[];
-  bid_interest: number | null;
 };
 
 /** The server's status; null when it sent none (an older build) or a shape
@@ -152,6 +151,5 @@ export function readMoneyStatus(v: unknown): MoneyStatus | null {
       const r = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
       return typeof r.name === "string" ? [{ name: r.name, about: typeof r.about === "string" ? r.about : "", on: r.on === true }] : [];
     }),
-    bid_interest: typeof o.bid_interest === "number" ? o.bid_interest : null,
   };
 }

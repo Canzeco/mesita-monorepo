@@ -4,7 +4,7 @@
 
 ## Who may call it
 
-- **A guest, or a visitor with no account.** No session, or the bare project key, is a visitor: the guest web's chat (MESITA-7170). A broken session is 401; a suspended guest is 403 `suspended`.
+- **A guest, or a visitor with no account.** No session, or the bare project key, is a visitor: the guest web's chat (MESITA-7170). A broken session is 401.
 - **A visitor only looks.** They get the five tools that find places and check hours, `proposal` is always null, and the rules tell Memo to send them to Reserve on the place's card, which opens the app. The server refuses the other four tools whatever the model asks ([The tools](tools.md)).
 - In the apps' anonymous gate (`packages/place-profile/src/lib/anonymous-gate.ts`) Ask is **open**. The phone has no signed-out chat: it opens on sign-in.
 

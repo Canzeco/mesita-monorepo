@@ -5,39 +5,20 @@ Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the 
 ## What a guest sees
 
 - **Pay** shows the blue Bid Credits tile; it opens Send a bid (`/pay/bid`). Place profiles draw Bid Credits for a place whose own Bids switch is on.
-- **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599). The guests who pressed it while it stood are in `bid_interest`.
+- **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599), and its list with it (MESITA-7602, [The promo's list](#the-promos-list)).
 - **Places** see Bids in Business, on the web and in the Mesita Business phone app, and get the team's three pushes on that app.
 
 ## Why one city first was the plan
 
 A bid is a race, so it needs several places near the guest that watch their phones and answer within the hour. Few places means most bids expire with no answer. The flag has no per-city setting: limiting bids to one city means turning off `place_settings.bids` at the places elsewhere.
 
-## Who wants bids
+## The promo's list
 
-`bid_interest` holds one row per guest who pressed the button: `consumer_id`, `created_at`, and `told_at` once they were told bids are open. `consumer-bid-interest-get` answers whether the caller is in it, `consumer-bid-interest-save` adds them once; neither is behind the `bids` flag. The code is `_shared/wallet/bid-interest.ts`. The table is service role only, a closed account's row is deleted with it, and a database reset empties it.
+While bids were off, the Coming soon page's **Tell me when it's ready** button saved the guest in `bid_interest` (MESITA-7224), and `admin-bid-interest-notify` was built to tell them once when bids opened: one Me › Notifications row of kind `bids_open` and its push, "Bid Credits are here. Send your first bid." ("Ya llegaron los Bid Credits. Envía tu primera oferta."), stamped so a second run told nobody (MESITA-7598).
 
-No screen shows the count. An agent reads it, without the test guest:
+It ran once on 2026-12-21, after the switch: production held 0 guests in `bid_interest`, so it told nobody and sent nothing. Then the list went (MESITA-7602): the Edge Functions `consumer-bid-interest-get`, `consumer-bid-interest-save` and `admin-bid-interest-notify` are deleted from the repo and the cloud, with `_shared/wallet/bid-interest.ts` and the admin FAQ that counted the guests waiting. Nothing reads or writes the table now. The table and SQL `bid_interest_tell` are dropped by their own migration once that deploy is live (MESITA-7615), because a migration may drop only what the deployed functions no longer use.
 
-```sql
-select count(*)
-  from bid_interest i
-  join consumers c on c.id = i.consumer_id
- where not c.is_test_guest;
-```
-
-Nothing is sent by itself when bids open. Telling these guests is a step after the switch, below.
-
-## Telling them
-
-`admin-bid-interest-notify` tells them, once (MESITA-7598). An admin calls it once the `bids` flag is on; while the flag is off it answers 409 `bids_off` and writes nothing. No app calls it.
-
-- **What a guest gets.** One Me › Notifications row, kind `bids_open`, and its push: Mesita over "Bid Credits are here. Send your first bid." ("Ya llegaron los Bid Credits. Envía tu primera oferta."). The push goes to the guest's Mesita installs through the one sender, under its own switch `bids_open` ([Push switches](../notifications/switches.md)); its data is only `{ kind: "bids_open" }`.
-- **Once.** SQL `bid_interest_tell` locks up to 500 guests not yet told, writes each one's row and stamps `bid_interest.told_at` in one step; a told guest is never returned again, and an index allows one `bids_open` row per guest. A second run tells nobody and sends nothing. The push is keyed by the row's claim, like every push.
-- **Many guests.** It answers `{ told, offered, more }`; `more` is true when a full batch of 500 went out, so run it again until it is false.
-- **A guest with no phone yet** keeps the row and gets no push: there is no catch-up for `bids_open` when a device registers.
-- **The phone draws the row** (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)). A phone on a build from before it skips the row and its push opens Notifications.
-
-The code is `tellBidInterest` in `_shared/wallet/bid-interest.ts`.
+What stays: the notification kind `bids_open` (one per guest at most), its push switch `bids_open` ([Push switches](../notifications/switches.md)) and its sentence in `push-text.ts`. Nothing writes the kind now. The phone draws the row (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)).
 
 ## The whole system in one read
 
@@ -64,8 +45,8 @@ Then, in this order:
 
 1. The migration reaches the cloud in the session that merges it (I-5).
 2. The guest landing says Bid Credits is live (MESITA-7600), merged with this switch.
-3. The guests in `bid_interest` are told: an admin runs `admin-bid-interest-notify` until `more` is false ([Telling them](#telling-them)).
-4. The two `consumer-bid-interest-*` functions and the table are deleted (MESITA-7602).
+3. The guests in `bid_interest` are told: done 2026-12-21, 0 guests ([The promo's list](#the-promos-list)).
+4. The two `consumer-bid-interest-*` functions and the sender are deleted: done (MESITA-7602). The table and `bid_interest_tell` follow (MESITA-7615).
 
 ## Closing them
 

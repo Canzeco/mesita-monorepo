@@ -221,8 +221,6 @@ export type MoneyStatus = {
   guest_credit_limit: { currency: string; cents: number }[] | null;
   /** Every feature flag with its state, in name order. */
   flags: { name: string; about: string; on: boolean }[];
-  /** Guests who pressed "Tell me when it's ready" on Bids; null unread. */
-  bid_interest: number | null;
 };
 
 const GIFT_WAIT_DAYS_UNSET = 90;
@@ -243,13 +241,6 @@ export async function readMoneyStatus(admin: SupabaseClient, money: unknown, fla
   } catch {
     guestLimit = null;
   }
-  let interest: number | null = null;
-  try {
-    const { count, error } = await admin.from("bid_interest").select("consumer_id", { count: "exact", head: true });
-    interest = error || typeof count !== "number" ? null : count;
-  } catch {
-    interest = null;
-  }
   return {
     collect_fee: o.collect_fee === true,
     gifts_live: o.sending_live === true,
@@ -257,7 +248,6 @@ export async function readMoneyStatus(admin: SupabaseClient, money: unknown, fla
     basket_max: BASKET_MAX_QTY,
     guest_credit_limit: guestLimit,
     flags: FLAG_NAMES.map((name) => ({ name, about: FLAGS[name].about, on: states[name] })),
-    bid_interest: interest,
   };
 }
 

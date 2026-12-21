@@ -37,10 +37,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-bid-card": "open",
   "consumer-bid-cancel": "open",
   "consumer-bids-list": "open",
-  // MESITA-7224: the count of who wants bids leaves the test guest out when
-  // it is read (docs/bids/launching-bids.md).
-  "consumer-bid-interest-get": "open",
-  "consumer-bid-interest-save": "open",
   "consumer-gift-claim": "credit",
   // MESITA-7125: the test guest is nobody's guarantor; reading a link is harmless.
   "consumer-guarantor-link-get": "open",
