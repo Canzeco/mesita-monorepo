@@ -18,7 +18,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
-import { colors, disabledOpacity, pressedStyle, radius, space, text } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space, text, tileHeight } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
 import { amountsFor, BID_REFUSAL, BIDS_KEY, bidAgain, bidCurrencyFor, bidMinutes, bonusCentsAt, middleAmount, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidAgain, type BidRules, type BidsRead } from "../bids";
@@ -386,25 +386,25 @@ const styles = StyleSheet.create({
   body: { padding: space.lg, gap: space.md },
   grow: { flex: 1, minWidth: 0 },
   // The blue card: what is paid and what comes, then the three amounts.
-  blue: { gap: space.lg, padding: space.lg, borderRadius: 10, backgroundColor: colors.bid },
+  blue: { gap: space.lg, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.bid },
   offer: { flexDirection: "row", alignItems: "center", gap: space.md },
   kicker: { marginBottom: space.xs },
-  range: { width: 136, height: 96, borderRadius: 6, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center", gap: space.xs, backgroundColor: colors.payBill },
+  range: { width: 136, height: 96, borderRadius: radius.base, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center", gap: space.xs, backgroundColor: colors.payBill },
   amounts: { flexDirection: "row", gap: space.sm },
-  amount: { flex: 1, height: 44, paddingHorizontal: space.xs, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.onBidWash },
+  amount: { flex: 1, height: tileHeight, paddingHorizontal: space.xs, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.onBidWash },
   amountOn: { backgroundColor: colors.payBill },
-  rows: { borderRadius: 10, backgroundColor: colors.paper },
+  rows: { borderRadius: radius.md, backgroundColor: colors.paper },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.xs },
   rowRule: { borderTopWidth: 1, borderTopColor: colors.fill },
   how: { alignItems: "center", gap: space.md, paddingTop: space.xs },
-  howPill: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.onBidSoft },
+  howPill: { height: tileHeight, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xl, borderRadius: radius.full, backgroundColor: colors.onBidSoft },
   foot: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
-  send: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+  send: { height: tileHeight, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   sendOn: { backgroundColor: colors.bid },
   black: { backgroundColor: colors.payBill },
   // The bid once it is accepted or over, and its ticket's rows.
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  card: { backgroundColor: colors.paper, borderRadius: 10, padding: space.lg, gap: space.sm },
+  card: { backgroundColor: colors.paper, borderRadius: radius.md, padding: space.lg, gap: space.sm },
   wonCard: { backgroundColor: colors.bid, alignItems: "flex-start" },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space.md, paddingVertical: space.xs },
   lineRule: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm },
