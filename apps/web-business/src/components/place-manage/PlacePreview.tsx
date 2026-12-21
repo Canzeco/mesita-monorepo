@@ -37,7 +37,7 @@ function PreviewNote({ tone, children }: { tone: "info" | "warning"; children: R
       ? "bg-status-blue text-status-blue-foreground"
       : "bg-status-amber text-status-amber-foreground";
   return (
-    <p className={`${box} flex shrink-0 items-start gap-2 rounded-xl px-3 py-2 text-sm`}>
+    <p className={`${box} flex shrink-0 items-start gap-2 rounded-xl px-3 py-2 text-ds-subhead`}>
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span className="min-w-0">{children}</span>
     </p>

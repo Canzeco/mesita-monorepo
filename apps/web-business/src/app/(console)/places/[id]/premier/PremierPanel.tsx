@@ -147,7 +147,7 @@ export function PremierPanel({
     <div className="flex flex-col gap-4 sm:gap-6">
       {until ? (
         <HeaderActions>
-          <span className="border-border text-foreground inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold tabular-nums">
+          <span className="border-border text-foreground inline-flex h-11 items-center rounded-full border px-5 text-ds-subhead font-semibold tabular-nums">
             {t("premier.until", { date: day(until, undefined, language) })}
           </span>
         </HeaderActions>

@@ -51,7 +51,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
                   <th
                     key={c}
                     scope="col"
-                    className="text-muted-foreground px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5"
+                    className="text-muted-foreground px-3 py-3 text-left text-ds-caption-1 font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5"
                   >
                     {c}
                   </th>
@@ -61,13 +61,13 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
           </table>
         </div>
       ) : null}
-      <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-        <p className="text-sm font-medium">{t(off.line)}</p>
+      <div className="flex flex-col items-center gap-4 px-6 py-8 text-center">
+        <p className="text-ds-subhead font-medium">{t(off.line)}</p>
         <Link
           href={offersHref(placeId, off.anchor)}
           // The page's one action: the brand's near-black (MESITA-5673).
           className={cn(
-            "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90",
+            "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-ds-subhead font-semibold hover:opacity-90",
             FOCUS_RING_CLASS,
           )}
         >
@@ -83,7 +83,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
 export async function CapabilityNote({ placeId, off }: { placeId: string; off: CapabilityOffState }) {
   const t = await getServerT();
   return (
-    <p className="text-muted-foreground text-sm">
+    <p className="text-muted-foreground text-ds-subhead">
       {t(off.line)}.{" "}
       <Link href={offersHref(placeId, off.anchor)} className="text-foreground font-medium underline underline-offset-2">
         {t("commerce.label.turnOnInCommerce")}

@@ -80,17 +80,17 @@ export function CreditLineRequestDialog({
   const limitSentence = limitDay ? t(REQUEST_LIMIT, { date: limitDay }) : t(REQUEST_LIMIT_SOON);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={close}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={close}>
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-request-title"
-        className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-5 text-sm shadow-xl sm:p-6"
+        className="bg-background flex max-h-[90dvh] w-full max-w-md flex-col gap-4 rounded-2xl p-5 text-ds-subhead shadow-ds-float sm:p-6"
         onClick={(e) => e.stopPropagation()}
         data-credit-request-box
       >
-        <h2 id="credit-request-title" className="text-base font-semibold">
+        <h2 id="credit-request-title" className="text-ds-callout font-semibold">
           {from === null ? t("commerce.label.requestYourBalanceLimit") : t("commerce.label.requestAHigherLimit")}
         </h2>
         <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
@@ -127,14 +127,14 @@ export function CreditLineRequestDialog({
                   )}
                   onClick={() => flow.pick(o.usd_cents)}
                 >
-                  <span className="text-lg font-semibold tabular-nums">{money(o.usd_cents, "USD")}</span>
-                  {local ? <span className={cn("text-xs tabular-nums", on ? "text-background/75" : "text-muted-foreground")}>{local}</span> : null}
+                  <span className="text-ds-body font-semibold tabular-nums">{money(o.usd_cents, "USD")}</span>
+                  {local ? <span className={cn("text-ds-caption-1 tabular-nums", on ? "text-background/75" : "text-muted-foreground")}>{local}</span> : null}
                 </button>
               );
             })}
           </div>
           {closed.length > 0 ? (
-            <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-xs" data-credit-sizes-closed>
+            <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-ds-caption-1" data-credit-sizes-closed>
               {closed.map((o) => {
                 const why = closedReason(o);
                 return (
@@ -154,7 +154,7 @@ export function CreditLineRequestDialog({
                     <dt className="text-muted-foreground shrink-0">{t("credit.rateLabel")}</dt>
                     <dd className="text-right">
                       <span className="tabular-nums">{t("credit.rateValue", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</span>
-                      <span className="text-muted-foreground block text-xs">{t("credit.rateFixed")}</span>
+                      <span className="text-muted-foreground block text-ds-caption-1">{t("credit.rateFixed")}</span>
                     </dd>
                   </div>
                 )}
@@ -167,7 +167,7 @@ export function CreditLineRequestDialog({
               <p className="text-muted-foreground">{t("credit.pickAmount")}</p>
             )
           ) : (
-            <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{catalog.fx_error?.error ?? t("credit.fxError")}</p>
+            <p className={cn(ERROR_BOX_CLASS, "text-ds-subhead")}>{catalog.fx_error?.error ?? t("credit.fxError")}</p>
           )}
           <p className="text-muted-foreground break-words">
             {t("credit.sendAccepts", { name: catalog.signer.name ?? catalog.signer.email ?? t("commerce.label.theOwner") })}{" "}
@@ -177,7 +177,7 @@ export function CreditLineRequestDialog({
             .
           </p>
           {showTerms ? (
-            <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs break-words whitespace-pre-line" data-credit-terms>
+            <div className="bg-muted/40 border-border rounded-lg border p-3 text-ds-caption-1 break-words whitespace-pre-line" data-credit-terms>
               {catalog.terms.text}
             </div>
           ) : null}
@@ -189,18 +189,18 @@ export function CreditLineRequestDialog({
           </p>
         ) : null}
         {flow.dialogError ? (
-          <p role="alert" className={cn(ERROR_BOX_CLASS, "text-sm break-words")} data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
+          <p role="alert" className={cn(ERROR_BOX_CLASS, "text-ds-subhead break-words")} data-credit-request-limit={flow.dialogError === REQUEST_LIMIT || undefined}>
             {flow.dialogError === REQUEST_LIMIT ? limitSentence : flow.dialogError === TERMS_CHANGED ? t(TERMS_CHANGED) : flow.dialogError}
           </p>
         ) : null}
         {/* The foot: a rule above, and two buttons that share the width on a phone. */}
         <div className="border-border -mx-5 flex gap-2 border-t px-5 pt-4 sm:-mx-6 sm:justify-end sm:px-6">
-          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none", QUIET)} disabled={sending} onClick={close}>
+          <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-ds-subhead sm:flex-none", QUIET)} disabled={sending} onClick={close}>
             {t("common.label.cancel")}
           </button>
           <button
             type="button"
-            className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none")}
+            className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-ds-subhead sm:flex-none")}
             disabled={!option?.open || !catalog.fx || sending || !catalog.can_request}
             onClick={() => void flow.send()}
           >

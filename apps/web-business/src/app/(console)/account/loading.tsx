@@ -12,7 +12,7 @@ export default function AccountLoading() {
     <>
       <PageHeader title={word("common.label.account")} />
       <div className={ACCOUNT_COLUMN} aria-busy="true" aria-label={word("account.label.loadingAccount")}>
-        <div className="border-border bg-card flex min-h-19 items-center gap-3 rounded-2xl border px-4 py-2.5 sm:gap-4 sm:px-6">
+        <div className="border-border bg-card flex min-h-19 items-center gap-3 rounded-2xl border px-4 py-3 sm:gap-4 sm:px-6">
           <div className={cn(BONE_CLASS, "size-11 shrink-0 rounded-full")} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className={`${BONE_CLASS} h-5 w-48 max-w-full`} />

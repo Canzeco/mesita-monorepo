@@ -15,7 +15,7 @@ import { word } from "@/i18n/word";
  *  it), never as markup, kept on its lines and wrapped at any width. */
 function Note({ note }: { note: string }) {
   return (
-    <div className="pb-1.5 text-sm">
+    <div className="pb-2 text-ds-subhead">
       <dt className="sr-only">{word("monitor.label.note")}</dt>
       <dd className="text-muted-foreground break-words whitespace-pre-wrap">{note}</dd>
     </div>

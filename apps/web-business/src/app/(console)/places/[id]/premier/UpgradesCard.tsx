@@ -19,22 +19,22 @@ export function UpgradesCard({ data }: { data: Pick<PlacePremier, "upgrades"> })
       {/* A phone: one stacked row per Upgrade, nothing scrolls sideways. */}
       <ul className="divide-hairline border-hairline divide-y border-t sm:hidden">
         {data.upgrades.map((u) => (
-          <li key={`${u.starts_at}-${u.ends_at}-${u.tier}`} className="px-4 py-3.5">
+          <li key={`${u.starts_at}-${u.ends_at}-${u.tier}`} className="px-4 py-4">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">{levelName(levelOf(u.tier))}</span>
-              <span className="text-muted-foreground min-w-0 text-right text-sm">
+              <span className="text-muted-foreground min-w-0 text-right text-ds-subhead">
                 {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
               </span>
             </div>
-            <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
+            <p className="text-muted-foreground mt-0.5 text-ds-subhead tabular-nums">
               {day(u.starts_at, undefined, language)} – {day(u.ends_at, undefined, language)}
             </p>
           </li>
         ))}
       </ul>
-      <table className="border-hairline hidden w-full border-collapse border-t text-sm sm:table">
+      <table className="border-hairline hidden w-full border-collapse border-t text-ds-subhead sm:table">
         <thead>
-          <tr className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
+          <tr className="bg-thead text-muted-foreground text-left text-ds-footnote">
             <th scope="col" className="px-6 w-1/4 py-3 font-medium">{t("premier.label.upgrade")}</th>
             <th scope="col" className="px-3 w-1/4 py-3 font-medium">{t("premier.label.from")}</th>
             <th scope="col" className="px-3 w-1/4 py-3 font-medium">{t("premier.label.until")}</th>

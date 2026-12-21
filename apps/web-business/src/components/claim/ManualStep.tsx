@@ -57,23 +57,23 @@ export function ManualStep({
   return (
     <section className="bg-muted/50 flex flex-col gap-4 rounded-2xl px-5 py-6 sm:px-6">
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold tracking-tight">{t("claim.manualTitle")}</h3>
-        <p className="text-muted-foreground text-sm">
+        <h3 className="text-ds-callout font-semibold tracking-tight">{t("claim.manualTitle")}</h3>
+        <p className="text-muted-foreground text-ds-subhead">
           {reason ? `${reason} ` : ""}
           {t("claim.manualBody")}
         </p>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className="flex flex-col gap-2 text-ds-subhead font-medium">
         {t("claim.name")}
         <input value={name} onChange={set("name")} maxLength={80} autoComplete="name" placeholder={t("claim.namePlaceholder")} className={field} />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className="flex flex-col gap-2 text-ds-subhead font-medium">
         {t("claim.role")}
         <input value={role} onChange={set("role")} maxLength={80} placeholder={t("claim.rolePlaceholder")} className={field} />
       </label>
       {/* MESITA-7567: the flag and dial code picker, as every phone field. */}
       <PhoneField label={t("claim.contact")} value={contact} onChange={(v) => onFields((f) => ({ ...f, contact: v }))} />
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className="flex flex-col gap-2 text-ds-subhead font-medium">
         <span>
           {t("claim.note")} <span className="text-muted-foreground font-normal">· {t("claim.optional")}</span>
         </span>
@@ -87,7 +87,7 @@ export function ManualStep({
         />
       </label>
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive text-ds-subhead">
           {error}
         </p>
       ) : null}

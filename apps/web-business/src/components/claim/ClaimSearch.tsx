@@ -83,7 +83,7 @@ function newSessionToken(): string {
 // A result row (MESITA-7533): the page's 64px row, the whole of it one
 // button, its action drawn at the end.
 const ROW = cn(ROW_LINE, "hover:bg-muted/50 focus-visible:bg-muted/50 w-full flex-nowrap text-left outline-hidden transition-colors");
-const NAME = "block truncate text-[0.9375rem] font-semibold";
+const NAME = "block truncate text-ds-subhead font-semibold";
 const LINE = "text-muted-foreground block truncate";
 
 /** `browse`: nothing typed lists Mesita's places and the field takes the
@@ -325,35 +325,35 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
               setTooShort(false);
             }}
             placeholder={t("search.placeholder")}
-            className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.9375rem]"
+            className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-ds-callout outline-none sm:text-ds-subhead"
             enterKeyHint="search"
             autoFocus={browse}
           />
         </div>
       </form>
-      {!typed && !tooShort ? <p className="text-muted-foreground mx-1 text-sm">{t("places.findSub")}</p> : null}
-      {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
+      {!typed && !tooShort ? <p className="text-muted-foreground mx-1 text-ds-subhead">{t("places.findSub")}</p> : null}
+      {tooShort && !typed ? <p className="text-muted-foreground text-ds-subhead">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
-        <p role="status" className="text-muted-foreground mx-1 text-sm">
+        <p role="status" className="text-muted-foreground mx-1 text-ds-subhead">
           {t("search.searching")}
         </p>
       ) : null}
       {error ? (
         <div role="alert" className="bg-destructive/5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
-          <p className="text-destructive text-sm">
+          <p className="text-destructive text-ds-subhead">
             {t("search.failed")} {error}
           </p>
-          <button type="button" onClick={() => void search(q)} className="border-border hover:bg-muted/60 rounded-full border px-3 py-1.5 text-sm font-semibold">
+          <button type="button" onClick={() => void search(q)} className="border-border hover:bg-muted/60 rounded-full border px-3 py-2 text-ds-subhead font-semibold">
             {t("common.label.tryAgain")}
           </button>
         </div>
       ) : null}
-      {empty ? <p className="text-muted-foreground text-sm">{t("search.empty")}</p> : null}
+      {empty ? <p className="text-muted-foreground text-ds-subhead">{t("search.empty")}</p> : null}
       </div>
       {/* Two groups, each under what its button does (MESITA-7544). */}
       {onMesita.length > 0 && !empty ? (
         <div className="border-hairline border-t">
-          <p className="text-muted-foreground px-4 pt-3.5 pb-1.5 text-sm font-semibold sm:px-6">{t("search.groupOnMesita")}</p>
+          <p className="text-muted-foreground px-4 pt-4 pb-2 text-ds-subhead font-semibold sm:px-6">{t("search.groupOnMesita")}</p>
           <ul className="divide-hairline divide-y">
             {onMesita.map((p) => (
               <li key={p.id}>
@@ -389,7 +389,7 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
       ) : null}
       {onGoogle.length > 0 && !empty ? (
         <div className="border-hairline border-t">
-          <p className="text-muted-foreground px-4 pt-3.5 pb-1.5 text-sm font-semibold sm:px-6">{t("search.groupNew")}</p>
+          <p className="text-muted-foreground px-4 pt-4 pb-2 text-ds-subhead font-semibold sm:px-6">{t("search.groupNew")}</p>
           <ul className="divide-hairline divide-y">
             {onGoogle.map((p) => (
               <li key={p.google_place_id ?? p.name}>
@@ -412,7 +412,7 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
       ) : null}
       </Card>
       {returnNote ? (
-        <p role="status" className={`mx-1 mt-3 text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
+        <p role="status" className={`mx-1 mt-3 text-ds-subhead ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
           {returnNote.text}
         </p>
       ) : null}

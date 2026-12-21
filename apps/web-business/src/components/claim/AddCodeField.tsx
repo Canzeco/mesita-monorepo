@@ -81,8 +81,8 @@ export function AddCodeField({ code, disabled }: { code: AddCode; disabled: bool
   const refused = answer?.kind === "refused" ? answer : null;
   const words = refused ? (refused.message?.[language.startsWith("es") ? "es" : "en"] ?? (refused.error || t("add.code.failed"))) : null;
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="add-code" className="text-sm font-medium">
+    <div className="flex flex-col gap-2">
+      <label htmlFor="add-code" className="text-ds-subhead font-medium">
         {t("add.code.label")} <span className="text-muted-foreground font-normal">{t("add.code.optional")}</span>
       </label>
       <input
@@ -98,9 +98,9 @@ export function AddCodeField({ code, disabled }: { code: AddCode; disabled: bool
         enterKeyHint="done"
         aria-invalid={refused ? true : undefined}
         aria-describedby="add-code-state"
-        className={cn(INPUT_BASE, "h-11 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", refused && "border-destructive/60")}
+        className={cn(INPUT_BASE, "h-11 px-4 font-mono text-ds-callout tracking-wider uppercase sm:text-ds-subhead", refused && "border-destructive/60")}
       />
-      <p id="add-code-state" role="status" aria-live="polite" className="text-sm empty:hidden">
+      <p id="add-code-state" role="status" aria-live="polite" className="text-ds-subhead empty:hidden">
         {code.text && !answer ? <span className="text-muted-foreground">{t("add.code.checking")}</span> : null}
         {code.applied ? (
           <span className="text-status-green-foreground font-medium">

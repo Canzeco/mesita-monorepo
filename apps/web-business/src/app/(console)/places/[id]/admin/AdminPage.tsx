@@ -35,7 +35,7 @@ export async function AdminPage({ id, view }: { id: string; view: AdminView }) {
       {view !== "team" ? (
         <AdminCards view={view} bidsLive={bidsLive} />
       ) : (
-        <div className="flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-10">
+        <div className="flex flex-col gap-4 pb-8 lg:gap-5 lg:pb-8">
           {/* Verification only (MESITA-3157, Pato: "a box called Verification"):
               the owner, editors and the owner's Revoke are the Team card below (MESITA-6301). The design pass
               (MESITA-5807): the same SectionCard as the cards around it, a count

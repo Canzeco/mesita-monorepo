@@ -73,10 +73,10 @@ export function ProfileBasicsCard({
   const resetControl = (field: OperatorField) =>
     owned.has(field) ? (
       <span className="inline-flex items-center gap-2">
-        <span className="text-muted-foreground type-meta">{t("profile.label.enrichKeepsIt")}</span>
+        <span className="text-muted-foreground text-ds-caption-2">{t("profile.label.enrichKeepsIt")}</span>
         <button
           type="button"
-          className="text-primary type-meta font-medium underline-offset-4 hover:underline disabled:opacity-50"
+          className="text-primary text-ds-caption-2 font-medium underline-offset-4 hover:underline disabled:opacity-50"
           disabled={savePending || resetting !== null}
           onClick={() => void resetField(field)}
         >
@@ -113,9 +113,9 @@ export function ProfileBasicsCard({
           rows={5}
           maxLength={limits.descriptionMax}
           disabled={anyPending}
-          className={INPUT_BASE + " px-3.5 py-2.5 leading-relaxed"}
+          className={INPUT_BASE + " px-4 py-3 leading-relaxed"}
         />
-        <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums">
+        <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-ds-footnote tabular-nums">
           {form.description.length} / {limits.descriptionMax}
           {resetControl("description")}
         </p>
@@ -127,7 +127,7 @@ export function ProfileBasicsCard({
         disabled={anyPending}
       />
       {resetError ? (
-        <li role="alert" className="text-destructive px-4 py-3 text-sm sm:px-6">
+        <li role="alert" className="text-destructive px-4 py-3 text-ds-subhead sm:px-6">
           {resetError}
         </li>
       ) : null}

@@ -161,7 +161,7 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
           </p>
           {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
           {rowCase.reason ? (
-            <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-xs break-words" data-credit-reason>
+            <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-ds-caption-1 break-words" data-credit-reason>
               {t("commerce.label.reason")}{" "}{rowCase.reason}
             </p>
           ) : null}

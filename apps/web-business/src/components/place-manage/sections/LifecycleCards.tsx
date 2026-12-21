@@ -168,7 +168,7 @@ function Road({
           {note ? <p className="text-foreground/70 mt-1 type-label font-medium">{note}</p> : null}
         </div>
         <span
-          className="bg-foreground text-paper inline-flex shrink-0 items-center rounded-full px-2.5 py-1 type-label font-semibold"
+          className="bg-foreground text-paper inline-flex shrink-0 items-center rounded-full px-3 py-1 type-label font-semibold"
           aria-label={`${title}: ${chip}`}
         >
           {chip}
@@ -181,7 +181,7 @@ function Road({
           const behind = at >= 0 && i < at;
           const last = i === steps.length - 1;
           return (
-            <li key={s.key} aria-current={current ? "step" : undefined} className="relative flex gap-3 pb-5 last:pb-0 lg:flex-col lg:gap-2.5 lg:pr-4 lg:pb-0">
+            <li key={s.key} aria-current={current ? "step" : undefined} className="relative flex gap-3 pb-5 last:pb-0 lg:flex-col lg:gap-3 lg:pr-4 lg:pb-0">
               {!last ? (
                 <span
                   aria-hidden
@@ -194,7 +194,7 @@ function Road({
               <span
                 aria-hidden
                 className={cn(
-                  "relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-full type-meta font-semibold tabular-nums",
+                  "relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-ds-caption-2 font-semibold tabular-nums",
                   current
                     ? "bg-foreground text-paper ring-foreground/15 ring-4"
                     : behind
@@ -209,7 +209,7 @@ function Road({
                   {s.label}
                   {current ? <span className="sr-only"> (now)</span> : null}
                 </p>
-                <p className="text-muted-foreground mt-0.5 type-meta leading-snug">{s.line}</p>
+                <p className="text-muted-foreground mt-0.5 text-ds-caption-2 leading-snug">{s.line}</p>
               </div>
             </li>
           );
@@ -226,7 +226,7 @@ function Road({
                 title={s.line}
                 aria-current={on ? "step" : undefined}
                 className={cn(
-                  "inline-flex items-center rounded-full px-3 py-1 type-meta font-semibold",
+                  "inline-flex items-center rounded-full px-3 py-1 text-ds-caption-2 font-semibold",
                   on ? "bg-foreground text-paper" : "border-border text-muted-foreground border border-dashed",
                 )}
               >

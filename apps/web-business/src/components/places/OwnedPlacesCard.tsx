@@ -126,7 +126,7 @@ export function OwnedPlacesCard({
                   <Link
                     href={placeHomeHref(p.place_id, bids)}
                     aria-current={on ? "true" : undefined}
-                    className={cn("line-clamp-2 text-[0.9375rem] break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", on ? "font-bold" : "font-semibold")}
+                    className={cn("line-clamp-2 text-ds-subhead break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", on ? "font-bold" : "font-semibold")}
                   >
                     {name}
                   </Link>
@@ -248,10 +248,10 @@ export function OwnedPlacesCard({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className={cn(INPUT_BASE, "text-foreground mt-1.5 h-11 px-3")}
+                className={cn(INPUT_BASE, "text-foreground mt-2 h-11 px-3")}
               />
               {moving?.credit ? <p className="text-foreground mt-4 font-medium">{t("owner.moveNoCredit")}</p> : null}
-              <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+              <ol className="mt-3 list-decimal space-y-2 pl-5">
                 <li>{t("owner.moveStep1")}</li>
                 <li>{t("owner.moveStep2")}</li>
                 <li>{t("owner.moveStep3")}</li>

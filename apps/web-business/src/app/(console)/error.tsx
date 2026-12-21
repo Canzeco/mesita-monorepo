@@ -11,9 +11,9 @@ export default function ConsoleError({ reset }: { reset: () => void }) {
   const router = useRouter();
   const t = useT();
   return (
-    <div role="alert" className="flex flex-1 flex-col items-center justify-center px-4 py-10 text-center">
-      <h2 className="text-xl font-semibold tracking-tight">{t("errors.pageTitle")}</h2>
-      <p className="text-muted-foreground mt-2 max-w-md text-sm">{t("errors.pageBody")}</p>
+    <div role="alert" className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+      <h2 className="text-ds-title-3 font-semibold tracking-tight">{t("errors.pageTitle")}</h2>
+      <p className="text-muted-foreground mt-2 max-w-md text-ds-subhead">{t("errors.pageBody")}</p>
       <button
         type="button"
         className={`${CTA_BUTTON_CLASS} mt-5`}

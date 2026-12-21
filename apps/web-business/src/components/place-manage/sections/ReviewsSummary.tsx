@@ -67,7 +67,7 @@ export function ReviewsSummary({ staff = true }: { staff?: boolean } = {}) {
       title={
         <>
           {t("profile.label.googleReviews")}
-          {reviews.length > 0 ? <span className="text-muted-foreground ml-2 font-sans text-sm font-medium tabular-nums">{reviews.length}</span> : null}
+          {reviews.length > 0 ? <span className="text-muted-foreground ml-2 font-sans text-ds-subhead font-medium tabular-nums">{reviews.length}</span> : null}
         </>
       }
       sub={hintFor(reviewsState, reviews.length > 0 ? t("profile.label.onFile") : t("profile.label.noReviewsOnFile"), stored.errors.google_reviews, shownAt)}
@@ -209,14 +209,14 @@ function ReviewItem({ review }: { review: StoredReview }) {
         {review.rating != null ? <Stars value={review.rating} /> : null}
       </span>
       <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
-        <p className={"text-sm leading-relaxed whitespace-pre-line " + (expanded ? "" : "line-clamp-3")}>{review.quote}</p>
+        <p className={"text-ds-subhead leading-relaxed whitespace-pre-line " + (expanded ? "" : "line-clamp-3")}>{review.quote}</p>
         {long ? (
-          <button type="button" onClick={() => setExpanded((v) => !v)} className="text-foreground mt-1 text-xs font-semibold">
+          <button type="button" onClick={() => setExpanded((v) => !v)} className="text-foreground mt-1 text-ds-caption-1 font-semibold">
             {expanded ? t("profile.label.less") : t("profile.label.more")}
           </button>
         ) : null}
       </div>
-      <span className="text-muted-foreground text-right text-sm whitespace-nowrap sm:text-left">{when}</span>
+      <span className="text-muted-foreground text-right text-ds-subhead whitespace-nowrap sm:text-left">{when}</span>
     </li>
   );
 }
@@ -237,7 +237,7 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
 
   return (
     <>
-      <div aria-hidden className={cn(REVIEW_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium sm:grid")}>
+      <div aria-hidden className={cn(REVIEW_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-ds-footnote font-medium sm:grid")}>
         <span>{t("profile.label.stars")}</span>
         <span>{t("profile.label.review")}</span>
         <span>{t("profile.label.date")}</span>
@@ -248,7 +248,7 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
         ))}
       </ul>
       <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
-        <span className="text-muted-foreground text-[0.8125rem] tabular-nums">
+        <span className="text-muted-foreground text-ds-footnote tabular-nums">
           {t("profile.label.showing")}{" "}{preview.length}{" "}{t("profile.label.of")}{" "}{reviews.length}
         </span>
         {reviews.length > PREVIEW ? (
@@ -272,7 +272,7 @@ function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: Re
           // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
-        className="bg-background m-auto h-[min(48rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] rounded-3xl border-0 p-0 shadow-elev backdrop:bg-black/40"
+        className="bg-background m-auto h-[min(48rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] rounded-3xl border-0 p-0 shadow-elev backdrop:bg-ds-dim"
       >
         <div className="flex h-full flex-col gap-3 p-4 sm:p-5">
           <div className="flex shrink-0 items-center justify-between gap-3">
@@ -314,7 +314,7 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
               setLimit(PAGE);
             }}
             className={
-              "inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium " +
+              "inline-flex h-8 items-center rounded-full border px-3 text-ds-caption-1 font-medium " +
               (sort === option.key
                 ? "bg-foreground text-background border-foreground"
                 : "text-muted-foreground hover:text-foreground")
@@ -334,7 +334,7 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}
-            className="my-2 inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold"
+            className="my-2 inline-flex h-9 items-center rounded-full border px-4 text-ds-subhead font-semibold"
           >
             {t("profile.label.show")}{" "}{Math.min(PAGE, rest)}{" "}{t("profile.label.more2")}{" "}{rest}{" "}{t("profile.label.left")}
           </button>

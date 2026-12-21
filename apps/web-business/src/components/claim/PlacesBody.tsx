@@ -60,11 +60,11 @@ export function PlacesBody({
     <>
     <ClaimSearch browse={first} />
     {first ? (
-      <ol className="bg-card grid gap-5 rounded-[1.375rem] p-6 sm:grid-cols-3">
+      <ol className="bg-card grid gap-5 rounded-ds-xl p-6 sm:grid-cols-3">
         {(["1", "2", "3"] as const).map((n) => (
           <li key={n}>
             <p className="type-eyebrow text-muted-foreground">{t(`places.step${n}`)}</p>
-            <p className="mt-1.5 text-[0.9375rem]">{t(`places.step${n}Sub`)}</p>
+            <p className="mt-2 text-ds-subhead">{t(`places.step${n}Sub`)}</p>
           </li>
         ))}
       </ol>
@@ -87,7 +87,7 @@ export function PlacesBody({
                 <li key={p.place_id} className={ROW_LINE}>
                   <PlaceFace photo={p.photo} />
                   <div className="min-w-0 flex-[1_1_10rem] max-sm:basis-[calc(100%-3.5rem)]">
-                    <p className="text-[0.9375rem] font-semibold break-words">{p.name ?? t("places.unnamed")}</p>
+                    <p className="text-ds-subhead font-semibold break-words">{p.name ?? t("places.unnamed")}</p>
                     <p className="text-muted-foreground">
                       {p.join ? t(`places.join_${p.join.status}`, { name: t("places.joinOwner") }) : t(STATE_KEY[p.state])}
                     </p>

@@ -177,15 +177,15 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
       onClose={onClose}
     >
       {!customer ? (
-        <p className="text-muted-foreground py-1.5 text-sm">{t("views.signedOut")}</p>
+        <p className="text-muted-foreground py-2 text-ds-subhead">{t("views.signedOut")}</p>
       ) : guest === "loading" ? (
-        <div className="flex flex-col gap-2 py-1.5" aria-busy="true" aria-label={t("views.totalsLoading")}>
+        <div className="flex flex-col gap-2 py-2" aria-busy="true" aria-label={t("views.totalsLoading")}>
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="bg-muted h-5 animate-pulse rounded" />
+            <span key={i} className="bg-muted h-5 animate-pulse rounded-ds-xs" />
           ))}
         </div>
       ) : guest === "error" ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "my-1.5 text-sm")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "my-2 text-ds-subhead")}>
           {t("views.totalsError")}
         </p>
       ) : guest ? (
@@ -204,7 +204,7 @@ function EventModal({ placeId, event, timezone, onClose }: { placeId: string; ev
 export function ViewsSummaryMissing() {
   const t = useT();
   return (
-    <p role="status" className="text-muted-foreground border-border rounded-2xl border border-dashed px-4 py-3 text-sm sm:px-5">
+    <p role="status" className="text-muted-foreground border-border rounded-2xl border border-dashed px-4 py-3 text-ds-subhead sm:px-5">
       {t("views.summaryError")}
     </p>
   );
