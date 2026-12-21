@@ -76,8 +76,9 @@ export const PROFILE_TILE_BOX_CLASS =
  *  Credits is off every profile while bids are off). */
 export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
 
-/** The tiles' ink: dark grey, not black (MESITA-5157). */
-const TILE_INK = "bg-[#3a3a3a] text-paper";
+/** The tiles' ink: the system's ink, as the phone's tiles (MESITA-7618; was
+ *  #3a3a3a dark grey, MESITA-5157). */
+const TILE_INK = "bg-ds-ink text-ds-on-dark";
 
 // THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
 // first thing the eye lands on"): the whole 52px row in Mesita pink
@@ -361,14 +362,15 @@ export function MesitaActions({
   );
 }
 
-/** The three colours (MESITA-6548): Reserve red, Buy Credits green, Bid
- *  Credits blue. Reserve and Buy Credits read a variable an app may set
- *  (MESITA-7455: the guest web sets both pink, Pato 2026-12-18: "do reserve
- *  and discounts buttons pink. just here on guest app"); unset, the brand's
- *  red and green. */
-const RESERVE_BUTTON = "bg-[var(--reserve,#DA3743)] text-[var(--reserve-foreground,#ffffff)]";
-// Stripe Link green, the offers' one green (MESITA-4210).
-const BUY_BUTTON = "bg-[var(--buy-credits,#00D66F)] text-[var(--buy-credits-foreground,#0a0a0a)]";
+/** The three colours (MESITA-6548): Reserve the system's pink main action
+ *  with dark words, Buy Credits green, Bid Credits blue (the design system,
+ *  MESITA-7618; the phone's Reserve is the same pink). Reserve and Buy Credits
+ *  read a variable an app may set (MESITA-7455: the guest web sets both pink,
+ *  Pato 2026-12-18: "do reserve and discounts buttons pink. just here on
+ *  guest app"); unset, the system's tint and buy-credits. */
+const RESERVE_BUTTON = "bg-[var(--reserve,var(--ds-tint))] text-[var(--reserve-foreground,var(--ds-on-tint))]";
+// Stripe Link green, the offers' one green (MESITA-4210): the system's buy-credits.
+const BUY_BUTTON = "bg-[var(--buy-credits,var(--ds-buy-credits))] text-[var(--buy-credits-foreground,var(--ds-on-buy-credits))]";
 const BID_BUTTON = "bg-ds-bid-credits text-ds-on-bid-credits";
 
 /** One of the row's solid buttons: 52px, the glyph beside the word. */

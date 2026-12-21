@@ -58,7 +58,7 @@ export function PartnerCodeField({ state, disabled = false }: { state: PartnerCo
 }
 
 const styles = StyleSheet.create({
-  box: { alignSelf: "stretch", gap: 6 },
+  box: { alignSelf: "stretch", gap: space.sm },
   field: {
     minHeight: 48,
     paddingHorizontal: space.md,
@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
     lineHeight: undefined,
   },
   fieldBad: { borderColor: colors.danger },
-  status: { flexDirection: "row", alignItems: "center", gap: 4 },
+  status: { flexDirection: "row", alignItems: "center", gap: space.xs },
 });
