@@ -89,7 +89,7 @@ function Frame({ children }: { children: ReactNode }) {
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
   // MESITA-7102: payments were never turned on here: Bids and Activity's money lists are locked and
-  // Payments wears "Complete". An unread place counts as on.
+  // Commerce wears "Activate". An unread place counts as on.
   const locked = read?.onboarded === false;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
   // of Google's name or of the email.

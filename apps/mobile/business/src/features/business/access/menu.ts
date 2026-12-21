@@ -179,8 +179,8 @@ export function menuOf(input: {
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bidsOn?: boolean;
   liveBids?: number;
-  /** Payments were never turned on here: Payments wears a blue "Complete"
-   *  box (MESITA-6729) and Bids a padlock (MESITA-7102). */
+  /** Payments were never turned on here: Commerce wears the pink "Activate"
+   *  pill (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
