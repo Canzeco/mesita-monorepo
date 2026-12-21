@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle } from "@/theme";
+import { colors, pressedStyle, radius } from "@/theme";
 
 import {
   ADDRESS_KINDS,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   last: { borderBottomWidth: 0 },
-  disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.fill },
+  disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
   discOn: { backgroundColor: colors.ink },
   discAdd: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.brand },
   words: { flex: 1, gap: 2 },
