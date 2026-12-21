@@ -3,9 +3,9 @@ import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { word } from "@/i18n/word";
 import { DayChart } from "./DayChart";
 
-// The numbers on top of Engagement (MESITA-7470, Pato: "Views, Clicks,
+// The numbers on top of Engagement (MESITA-7470, Pato: "Views, Opens,
 // Likes"; one page since MESITA-7474): Views = the place's card was on a
-// guest's screen, opened or not; Clicks = the profile was opened, which the
+// guest's screen, opened or not; Opens = the profile was opened, which the
 // data still calls a view; Likes. No Shares (MESITA-7496, Pato: "views
 // clicks and likes"). All from
 // business-place-views-get on this load; "—" when the server sends no Views.
@@ -26,7 +26,7 @@ export type EngagementTab = "views" | "clicks" | "likes";
 // Each of the three has its own analytics (MESITA-7542, Pato: "you must have
 // analytics for views and clicks and likes, not only views"): the same chart
 // by day, then what only that one can say. Views: where the card was seen
-// (a count never says who). Clicks: how many guests, how many came back, how
+// (a count never says who). Opens: how many guests, how many came back, how
 // many were signed out. Likes: how many of the clicks became a like, on the chart's own line.
 export function EngagementAnalytics({ tab, data, locale }: { tab: EngagementTab; data: PlaceViews; locale: string }) {
   const a = data.analytics;

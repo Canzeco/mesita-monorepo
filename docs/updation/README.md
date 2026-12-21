@@ -2,7 +2,7 @@
 
 Updation keeps a place current after it exists, and lets staff switch a place on, off or out. A place's facts drift: Google changes its hours, it gains reviews, its Instagram gains followers. Mesita refreshes them at three levels, cheapest first: **Fast Update** re-reads Google's listing (hours, phone, address, rating, links Google lists); **Deep Update** re-scrapes the reviews and the social numbers (the 100 newest Google reviews, Instagram and Facebook followers, Foursquare popularity, Visiting hours); **Rebuild** re-runs the whole research ladder, which is [Enrichment](../enrichment/README.md)'s.
 
-All three run on one trigger: **clicks**. Each different signed-in guest who opens a place's profile adds one to its click count, and each level runs at "first after N clicks, then every M clicks". N = 0 runs the level right after the place is created. Fast Update and Deep Update each have an On switch. An admin can also run every level by hand, on one place or many. The schedules and switches are set on Admin › Settings › **Updation**.
+All three run on one trigger: **opens**. Each different signed-in guest who opens a place's profile adds one to its open count, and each level runs at "first after N opens, then every M opens". N = 0 runs the level right after the place is created. Fast Update and Deep Update each have an On switch. An admin can also run every level by hand, on one place or many. The schedules and switches are set on Admin › Settings › **Updation**.
 
 Beside the refreshes sit the **Edit** writes on places already on Mesita: **Enable** and **Disable** (list or unlist a place for guests) and **Delete** (archive it). Bulk writes run from Admin › Multiple Places, which confirms paid and destructive runs and never resends a paid write blind. How a place gets into Mesita in the first place is [Creation](../creation/README.md).
 
@@ -11,6 +11,6 @@ Beside the refreshes sit the **Edit** writes on places already on Mesita: **Enab
 - [Fast Update](fast-update.md)
 - [Deep Update](deep-update.md)
 - [Google review history and Foursquare popularity](review-history-and-popularity.md)
-- [Click levels](view-levels.md)
+- [Open levels](view-levels.md)
 - [The Updation page](updation-page.md)
 - [Edit: enable, disable, delete and the write boxes](edit.md)

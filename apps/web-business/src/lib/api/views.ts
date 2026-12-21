@@ -10,7 +10,7 @@ import type { MonitorPeriod } from "@/lib/monitor-period";
 
 // ── Views (MESITA-3206) ──────────────────────────
 
-/** One day: `impressions` is the page's Views, `views` its Clicks. `impressions`
+/** One day: `impressions` is the page's Views, `views` its Opens. `impressions`
  *  is absent from an older server. */
 export type PlaceViewsDay = { day: string; impressions?: number; views: number; likes: number; shares: number };
 /** Where the card was seen (MESITA-7542). */
@@ -30,7 +30,7 @@ type PlaceViewsAnalytics = {
 
 export type PlaceViews = {
   /** The card on a guest's screen: what the page calls Views (MESITA-7470);
-   *  `views` is a profile open, the page's Clicks. Null from an older server. */
+   *  `views` is a profile open, the page's Opens. Null from an older server. */
   impressions: number | null;
   views: number;
   likes: number;

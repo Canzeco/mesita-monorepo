@@ -658,23 +658,24 @@
           "title": "Social is for guests over 18"
         },
         "no_birth_year": {
-          "description": "Then you can see what other guests view and like.",
+          "description": "Then you can see what other guests open and like.",
           "title": "Add your year of birth"
         },
         "private": {
-          "description": "Make it public to see what other guests view and like.",
+          "description": "Make it public to see what other guests open and like.",
           "title": "Your profile is private"
         }
       },
       "emptyLikes": "No likes yet",
-      "emptyLine": "When members like or view a place, it shows up here.",
+      "emptyLine": "When members open or like a place, it shows up here.",
       "emptyTitle": "No activity yet",
-      "emptyViews": "No views yet",
+      "emptyViews": "No opens yet",
+      "opens": "Opens",
       "profileGone": "This profile isn't available",
       "profileOf": "{{name}}'s profile",
       "row": {
         "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
-        "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
+        "viewed": "<who>{{who}}</who> opened <place>{{place}}</place>"
       }
     },
     "addPlace": {

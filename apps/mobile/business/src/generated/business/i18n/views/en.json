@@ -9,7 +9,7 @@
   "empty": "No clicks yet.",
   "emptyLikes": "No likes yet.",
   "emptyFiltered": "Nothing matches this filter.",
-  "filtered": "Showing {{name}}'s clicks",
+  "filtered": "Showing {{name}}'s opens",
   "thisGuest": "this guest",
   "signedOut": "A guest who wasn't signed in. Nothing more is known.",
   "totalsLoading": "Loading their totals",

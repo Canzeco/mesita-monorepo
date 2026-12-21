@@ -45,9 +45,9 @@ const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 type EngagementTab = "views" | "clicks" | "likes";
 
 /** ACTIVITY › ENGAGEMENT (web views/page.tsx + ViewsAnalytics + ViewsLog,
- *  MESITA-7474, MESITA-7586): Views · Clicks · Likes on top, each with its
+ *  MESITA-7474, MESITA-7586): Views · Opens · Likes on top, each with its
  *  one-line meaning; then three pills of the same names, each with its own
- *  analytics. Clicks and Likes end with their table; Views has none, since a
+ *  analytics. Opens and Likes end with their table; Views has none, since a
  *  view never says who. The Likes route opens on Likes; ?customer= shows one
  *  guest's clicks, with no numbers and no pills. */
 export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
@@ -164,7 +164,7 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
 }
 
 /** Each list's own numbers (the web's EngagementAnalytics, MESITA-7542, no
- *  chart yet): Views, where the card was seen; Clicks, how many guests, how
+ *  chart yet): Views, where the card was seen; Opens, how many guests, how
  *  many came back, how many were signed out; Likes, how many clicks became one. */
 function EngagementNumbers({ tab, data, t }: { tab: EngagementTab; data: PlaceViews; t: BusinessT }) {
   const a = data.analytics;

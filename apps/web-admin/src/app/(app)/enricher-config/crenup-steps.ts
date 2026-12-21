@@ -141,17 +141,17 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
 export function viewsLine(level: UpdationLevelId, first: number, every: number): string {
   if (level === "rebuild") {
     return every < 1
-      ? "Never on clicks: only by hand"
-      : `Every ${every} clicks after the build: at clicks ${every}, ${every * 2}…`;
+      ? "Never on opens: only by hand"
+      : `Every ${every} opens after the build: at opens ${every}, ${every * 2}…`;
   }
   // First after 0 = right after the place is created (MESITA-5285).
   if (first < 1) {
     return every < 1
       ? "Once, right after the place is created"
-      : `Right after the place is created, then at clicks ${every}, ${every * 2}…`;
+      : `Right after the place is created, then at opens ${every}, ${every * 2}…`;
   }
-  if (every < 1) return `Once, at click ${first}`;
-  return `At clicks ${first}, ${first + every}, ${first + every * 2}…`;
+  if (every < 1) return `Once, at open ${first}`;
+  return `At opens ${first}, ${first + every}, ${first + every * 2}…`;
 }
 
 /** Where each pipeline step's settings live on Creation, if anywhere. */

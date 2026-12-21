@@ -119,7 +119,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           actions={reporting ? [] : [
             { label: "Visits", icon: "receipt", onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
             { label: "Vouchers", icon: "ticket", onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
-            { label: "Clicks", icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
+            { label: t("common.label.clicks"), icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
             { label: "Gifts", icon: "gift", onPress: () => go(customerListHref(placeId, "gifts", open.customer)) },
             { label: "Card payments", icon: "card", onPress: () => go(customerListHref(placeId, "card-payments", open.customer)) },
             { label: t("customers.report"), icon: "flag", onPress: () => setReporting(true) },

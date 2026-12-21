@@ -146,12 +146,12 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          On clicks. Fast Update and Deep Update each have two numbers: the first click they run at, then every how
-          many clicks after that.
+          On opens. Fast Update and Deep Update each have two numbers: the first open they run at, then every how
+          many opens after that.
         </p>
         <p>
-          Rebuild has one number: every how many clicks. With 300 it runs at clicks 300, 600, 900 and so on. Each
-          card says its clicks in words.
+          Rebuild has one number: every how many opens. With 300 it runs at opens 300, 600, 900 and so on. Each
+          card says its opens in words.
         </p>
         <p>An admin can also run any of them by hand from Objects › Multiple Places or Objects › Places.</p>
       </>
@@ -162,7 +162,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Because Create already runs the whole build when the place is added. There is nothing to catch up on, so
-        Rebuild only repeats it every so many clicks.
+        Rebuild only repeats it every so many opens.
       </p>
     ),
   },
@@ -194,7 +194,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What counts as a click?",
+    q: "What counts as an open?",
     a: (
       <p>
         A different guest opening a place&apos;s profile. Each guest counts once per place, however many times
@@ -203,12 +203,12 @@ export const UPDATION_FAQS: readonly Faq[] = [
     ),
   },
   {
-    q: "What do 0 clicks mean?",
+    q: "What do 0 opens mean?",
     a: (
       <p>
-        For Fast Update and Deep Update, &ldquo;First after 0 clicks&rdquo; runs it right after the place is
-        created, and &ldquo;Then every 0 clicks&rdquo; runs it only once. For Rebuild, &ldquo;Every 0
-        clicks&rdquo; means it never runs on clicks, only by hand.
+        For Fast Update and Deep Update, &ldquo;First after 0 opens&rdquo; runs it right after the place is
+        created, and &ldquo;Then every 0 opens&rdquo; runs it only once. For Rebuild, &ldquo;Every 0
+        opens&rdquo; means it never runs on opens, only by hand.
       </p>
     ),
   },
@@ -216,8 +216,8 @@ export const UPDATION_FAQS: readonly Faq[] = [
     q: "What does an update's On switch do?",
     a: (
       <p>
-        Off, that update never runs: not on clicks and not after a place is created. Fast Update and Deep Update
-        have a switch; Rebuild has none (set Every to 0 to stop it on clicks).
+        Off, that update never runs: not on opens and not after a place is created. Fast Update and Deep Update
+        have a switch; Rebuild has none (set Every to 0 to stop it on opens).
       </p>
     ),
   },
@@ -245,7 +245,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     q: "Does an update cost money?",
     a: (
       <p>
-        Yes. Each card shows its vendors, and Rebuild shows an estimate per place. Fewer clicks between runs means
+        Yes. Each card shows its vendors, and Rebuild shows an estimate per place. Fewer opens between runs means
         more runs, so more cost. The Cost page lists every call.
       </p>
     ),
