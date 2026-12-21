@@ -56,7 +56,6 @@ consumer/src/app/
     code.tsx                                  the guest's QR, and the bill it opens
     methods.tsx  saved-card.tsx               Payment methods
     bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
-    bid-soon.tsx                              Bid Credits while bids are off (MESITA-6959)
     gift/[token].tsx                          a gift link
   tickets/
     index.tsx                                 the list, ?tab= picks a filter

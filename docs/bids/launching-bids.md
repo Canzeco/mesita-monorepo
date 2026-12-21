@@ -1,6 +1,6 @@
 # Why bids are off, and how to open them
 
-Bids are built end to end and switched off. The MVP launches only their promo: a Coming soon tile on the phone's Pay tab, a page that explains them, and a button that counts who wants them (Pato, 2026-12-17, MESITA-7224). This page says why, what is on today, the whole system in one read, and what opening bids takes. Its place among the systems that wait is [Future › Bids](../future/bids.md).
+Bids are built end to end and switched off. Pato returned them to the MVP on 2026-12-21 ("return bids system"), which ended the Coming soon promo (MESITA-7224) on the phone (MESITA-7599). This page says why, what is on today, the whole system in one read, and what opening bids takes. Its place among the systems that wait is [Future › Bids](../future/bids.md).
 
 ## Why they wait
 
@@ -10,8 +10,8 @@ Open them in one city first, once about 20 places there sell vouchers and answer
 
 ## What a guest sees today
 
-- **Pay** shows the blue Bid Credits tile marked Soon. No place profile shows it.
-- **A tap** opens How it works (`/pay/bid-soon`), which ends in **Tell me when it's ready**. One press saves the guest; the page then says "You're on the list" and the button becomes Got it, on every device of theirs.
+- **Pay** shows no Bid Credits tile while the flag is off; with it on the tile opens Send a bid (`/pay/bid`). No place profile shows Bid Credits while the flag is off.
+- **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599). The guests who pressed it while it stood are in `bid_interest`.
 - **Places see nothing about bids**: no menu row, no push, no promo.
 
 ## Who wants bids
@@ -66,9 +66,9 @@ Check first, because a bid fails without them:
 Then, in this order:
 
 1. A migration sets `feature_flags.bids` to true ([Feature flags](../operations/feature-flags.md)). It is real money, so it waits for Pato.
-2. `BIDS_SOON` becomes false in `apps/mobile/shared/src/lib/bids-soon.ts`, and both phone apps get a new build. The tile then opens Send a bid, and place profiles draw Bid Credits by themselves.
+2. Both phone apps get a new build that has no Coming soon page (MESITA-7599 removed it). The tile then shows and opens Send a bid, and place profiles draw Bid Credits by themselves.
 3. The guest landing stops saying Coming soon.
 4. The guests in `bid_interest` are told: an admin runs `admin-bid-interest-notify` until `more` is false ([Telling them](#telling-them)).
-5. The Coming soon page, its two functions and the table are deleted.
+5. The two `consumer-bid-interest-*` functions and the table are deleted (the phone's page went in MESITA-7599).
 
 To close them again, set the flag to false. Every bid door answers 404 except the guest's Cancel, so a live bid can always be taken back.

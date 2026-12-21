@@ -33,11 +33,11 @@ The card is charged on the winning place's own Stripe account. Mesita keeps 10%,
 
 ## What exists today
 
-Both sides, from the guest's first tap to the place's ticket, and the promo, which is live.
+Both sides, from the guest's first tap to the place's ticket. The promo is gone (MESITA-7599).
 
 - **The server's switch** is the flag `bids`. While it is off, every bid function answers 404, except the guest's Cancel.
-- **The app's switch** is `BIDS_SOON` in `apps/mobile/shared/src/lib/bids-soon.ts`. True shows the Coming soon tile and the page `/pay/bid-soon`.
-- **Who wants it:** the button "Tell me when it's ready" adds the guest to the table `bid_interest`. It reaches guests with the next build of the app. No screen shows the count; the query is in the page linked below.
+- **The app has no switch of its own** (MESITA-7599): Pay's Bid Credits tile shows only while the server's flag is on. The Coming soon tile and the page `/pay/bid-soon` are gone.
+- **Who wants it:** the guests who pressed "Tell me when it's ready" while it stood are in the table `bid_interest`. No screen shows the count; the query is in the page linked below.
 - **The rules** are in the table `bid_config`, so a migration can change a number without new code.
 
 [Why bids are off, and how to open them](../bids/launching-bids.md) is the page to read first. It links every part.
@@ -65,9 +65,9 @@ The full list is in [What opening bids takes](../bids/launching-bids.md#what-ope
 2. Choose the city and check each of its places: Commerce on, Stripe charging, card payments on, Bids on.
 3. Decide whether the fee is taken from the first bid.
 4. A migration turns the flag on. It is real money, so it waits for Pato.
-5. `BIDS_SOON` becomes false, with a new build of the app.
+5. A new build of the app, which no longer carries the Coming soon page (MESITA-7599).
 6. Tell the guests who asked, and change the website's Coming soon.
-7. Delete the Coming soon page, its functions and its table, and this file.
+7. Delete the `bid_interest` functions and table, and this file.
 
 To close them again, turn the flag off. A live bid can always be taken back.
 
