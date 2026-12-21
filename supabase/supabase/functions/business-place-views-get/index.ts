@@ -19,7 +19,7 @@
 //         from older builds; MESITA-6754: the
 //         totals and analytics; the chart shows the period's days, 30 for
 //         all time; default all) }
-// MESITA-7470: the pages say Clicks for what this door calls views, and
+// MESITA-7470: the pages say Opens for what this door calls views, and
 // `impressions` counts the place's card on a guest's screen (place_impressions).
 //
 // Response: { ok: true, impressions: number, views: number, likes: number, shares: number, timezone: string,

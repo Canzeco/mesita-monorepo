@@ -660,23 +660,24 @@
           "title": "Social es para mayores de 18"
         },
         "no_birth_year": {
-          "description": "Así podrás ver lo que otras personas ven y les gusta.",
+          "description": "Así podrás ver lo que otras personas abren y les gusta.",
           "title": "Agrega tu año de nacimiento"
         },
         "private": {
-          "description": "Hazlo público para ver lo que otras personas ven y les gusta.",
+          "description": "Hazlo público para ver lo que otras personas abren y les gusta.",
           "title": "Tu perfil es privado"
         }
       },
       "emptyLikes": "Aún no hay me gusta",
-      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí.",
+      "emptyLine": "Cuando alguien abra un lugar o le dé me gusta, aparecerá aquí.",
       "emptyTitle": "Aún no hay actividad",
-      "emptyViews": "Aún no hay vistas",
+      "emptyViews": "Aún no hay Opens",
+      "opens": "Opens",
       "profileGone": "Este perfil no está disponible",
       "profileOf": "Perfil de {{name}}",
       "row": {
         "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
-        "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
+        "viewed": "<who>{{who}}</who> abrió <place>{{place}}</place>"
       }
     },
     "addPlace": {
