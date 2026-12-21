@@ -31,24 +31,27 @@ business/
   _layout.tsx                the door and the Business stack
   index.tsx                  one owned place → that place, else Places
   google.tsx                 link Google
-  places.tsx · add.tsx · claim/[placeId].tsx · account.tsx
+  places.tsx · add.tsx · claim/[placeId].tsx · join/[id].tsx · account.tsx
   place/[placeId]/
     _layout.tsx              top bar, side menu, the place read; "Not your place" on 404
     index.tsx                → bids, or customers without the flag
     bids                                                     live bids, behind the bids flag
-    customers · views · visits · vouchers · past-bids ·
-    gifts · payouts                                          Activity's sub-pages (one menu row)
+    customers · views · likes · bookings · visits ·
+    vouchers · past-bids · gifts · payouts                   Activity's sub-pages (one menu row)
     card-payments                                            Activity, by link only (the web's /activity/money)
-    profile · premier · payments · general
-    admin                                                    Mesita staff only
+    profile · premier · team
+    payments/ index · [view]                                 Commerce, and its sub-pages setup · manage · terminate
+    admin/ index · [view]                                    Mesita staff only; its sub-pages scores · rush · status · lifecycle · actions · sources · team · data
+    general                                                  old links: opens Team
     onboard                                                  old links: opens Commerce
 ```
 
 - `business` opens for any signed-in account, onboarding owed or not; signed out, the app is Sign in.
 - A menu row replaces the page; Back never walks menu history.
 - A row's detail is the web's `?open=<id>`; filters are the web's `?id=` and `?customer=`; a web anchor (`#credits-account`) is a `section` param that scrolls to that box.
-- The web's redirects hold: reservations and settings open General at that section, credits and onboard open Commerce, reviews opens Profile.
-- `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>` in `features/auth/links.ts` (`readBusinessLink`); today such a link arrives only through `mesita-business://`, since `business.mesita.ai` is not an app-link host.
+- The web's redirects hold: credits and onboard open Commerce, reviews opens Profile, all opens Profile. General, reservations and settings open Team, which shows the old General page (Reservations, Notifications, Team) until Team's and Profile's catch-ups land; the web sends them to Profile's Reservations.
+- **Catching up (MESITA-7577).** The frame and every route are the web's (MESITA-7581). A route whose screen has not caught up yet either opens the nearest page the app has (Commerce's and Admin's sub-pages open the whole page; Team opens the old General page) or shows its header, one line and **Open on the web**, the same page on business.mesita.ai (`WebStub` in `components/page-head.tsx`: Reservations, Join). Each catch-up issue replaces its stand-in.
+- `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>` in `features/auth/links.ts` (`readBusinessLink`), Activity's `/activity/<tab>` included, as do `/places/<id>/payments/<view>`, `/places/<id>/admin/<view>` and `/join/<id>`; `lib/other-app.ts` `businessWebUrl` maps the app's address back to the web's; today such a link arrives only through `mesita-business://`, since `business.mesita.ai` is not an app-link host.
 
 ## The frame
 
@@ -56,9 +59,9 @@ The web's phone layout, drawn natively, never the system drawer. `features/busin
 
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
-- **Activity's row** (`components/performance-strip.tsx`, the web's ActivityTabs; MESITA-7147): under the header of every Activity sub-page, which says Activity over the sub-page's one line, an ink select names the open sub-page and moves to the others (Customers · Views & Clicks · Likes · Visits · Vouchers · Bids with its flag · Gifts · Payouts; only Customers, Views & Clicks and Likes until payments are turned on; Card payments only while it is open), as Profile's section select does. Beside it the **period picker** (MESITA-6754, the web's): a select pill, Last 7 days · Last 30 days · Last 90 days · All time (MESITA-6863), drawn in the same strip, its choice kept by `monitor/period.ts`. One pick for every Activity page, remembered on the device, Last 30 days until the first pick; every read and its query key carries it, and Export reads it too ([Activity](../business-app/monitor.md)).
-- **Bids and Activity's money lists wait for payments** (MESITA-7102, MESITA-7223, the web's rule in [Overview](../business-app/overview.md#the-console-grows-with-the-place)): while the place has never held a live balance limit (`onboarded` from business-place-get), the live Bids row wears a padlock and Activity's select offers only Customers, Views & Clicks and Likes. A money list opened by link, and Bids, show one **Set up Commerce** panel under the page's header, with no selects and a **Start selling** button to Commerce (`components/set-up-payments.tsx`). Activity, Profile, Premier and General open on day one, and Commerce wears a blue **Complete** box. One-way: Stripe or the credits going off later locks nothing.
-- **Side menu,** 288pt from the left over a 40% scrim, ink `#141414` for everyone: the wordmark; the place as one card that is itself the switch (photo, name, role and an up-down chevron; MESITA-6852, no Switch place pill), which opens the Add screen, listing your places under its search; then the web's rows: live **Bids** while the flag is on (a wine count while bids are live), one **Activity** row lit on every Activity sub-page (Pato, 2026-12-16, MESITA-7147; six rows before), then Profile · Premier · Commerce · General · Admin (staff only), one list with no titles (MESITA-7177); a pinned **Account** row under a hairline, wearing the Google photo or the initials; Account holds your places, **Open Mesita** and **Delete account** (MESITA-6720, MESITA-6832).
+- **Activity's row** (`components/performance-strip.tsx`, the web's ActivityTabs; MESITA-7147): under the header of every Activity sub-page, which says Activity over the sub-page's one line, an ink select names the open sub-page and moves to the others (Customers · Engagement · Likes · Reservations · Visits · Vouchers · Bids with its flag · Gifts · Payouts; Likes stays until Engagement holds it as on the web (MESITA-7586); only Customers, Engagement, Likes and Reservations until payments are turned on; Card payments only while it is open), as Profile's section select does. Beside it the **period picker** (MESITA-6754, the web's): a select pill, Last 7 days · Last 30 days · Last 90 days · All time (MESITA-6863), drawn in the same strip, its choice kept by `monitor/period.ts`. One pick for every Activity page, remembered on the device, Last 30 days until the first pick; every read and its query key carries it, and Export reads it too ([Activity](../business-app/monitor.md)).
+- **Bids and Activity's money lists wait for payments** (MESITA-7102, MESITA-7223, the web's rule in [Overview](../business-app/overview.md#the-console-grows-with-the-place)): while the place has never held a live balance limit (`onboarded` from business-place-get), the live Bids row wears a padlock and Activity's select offers only Customers, Engagement, Likes and Reservations. A money list opened by link, and Bids, show one **Set up Commerce** panel under the page's header, with no selects and a **Start selling** button to Commerce (`components/set-up-payments.tsx`). Activity, Profile, Premier and Team open on day one, and Commerce wears the web's pink **Activate** pill with white words (MESITA-7572). One-way: Stripe or the credits going off later locks nothing.
+- **Side menu,** 288pt from the left over a 40% scrim, the design system's ink for everyone: the wordmark, with no Beta tag (the web's MESITA-7465); the place as one card that is itself the switch (photo, name, your role when the place is not yours, and an up-down chevron; MESITA-6852), which opens Places; with no place chosen it reads **Choose a place** for Mesita staff and anyone who runs one, else **Add your first place**, which opens Add; then the web's rows: live **Bids** while the flag is on (a wine count while bids are live), one **Activity** row lit on every Activity sub-page (Pato, 2026-12-16, MESITA-7147), then Profile · Premier · Commerce · Team · Admin (staff only), one list with no titles (MESITA-7177); a pinned **Account** row under a hairline, wearing the Google photo or the initials and your Google name (else the email; MESITA-7466); Account holds your places, **Open Mesita** and **Delete account** (MESITA-6720, MESITA-6832).
 - **Page header** under the bar: a wine band with the page's English label and its one line, then its actions (Export, Open Stripe, Preview) in a wrapping row, each 44pt and white on wine (`features/business/components/page-head.tsx`).
 - **Shared states:** page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, which forgets the remembered place. Lists pull to refresh.
 
