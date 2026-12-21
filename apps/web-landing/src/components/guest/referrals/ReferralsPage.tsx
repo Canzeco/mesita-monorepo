@@ -30,7 +30,7 @@ export function ReferralsPage() {
   const t = useT();
   return (
     <div
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-[#141414] lg:min-h-[calc(100dvh-4rem)] md:justify-center"
+      className="guest-web bg-ds-ink relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden md:justify-center lg:min-h-[calc(100dvh-4rem)]"
       data-guest-referrals
     >
       <Image
@@ -49,40 +49,45 @@ export function ReferralsPage() {
       <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
       {/* White lives here, not on the root: .guest-web sets ink on its own
           element and wins there. */}
-      <div className="flex flex-1 flex-col justify-center gap-4 px-5 pt-[70px] pb-5 text-white md:flex-none md:items-center md:gap-7 md:p-10 md:pt-24 lg:p-14">
-        <div className="flex flex-col gap-2.5 md:items-center md:gap-4 md:text-center">
-          <h1 className="text-[38px] leading-none font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:tracking-[-0.04em] lg:text-[64px] xl:text-[72px]">
-            {t("guest.referralsPage.title", { amount: usdCents(PREMIER_EARNS) })}
+      <div className="text-ds-on-dark flex flex-1 flex-col justify-center gap-4 px-5 pt-[70px] pb-5 md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 lg:p-14">
+        <div className="flex flex-col gap-3 md:items-center md:gap-4 md:text-center">
+          <h1 className="text-[34px] leading-none font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
+            {t("guest.referralsPage.title", {
+              amount: usdCents(PREMIER_EARNS),
+            })}
           </h1>
-          <p className="text-base leading-[1.4] text-pretty text-white/85 md:text-lg lg:text-xl">
+          <p className="text-ds-on-dark/85 text-base leading-[1.4] text-pretty md:text-[17px] lg:text-xl">
             {t("guest.referralsPage.line")}
           </p>
         </div>
-        <ul className="grid w-full grid-cols-3 gap-2 md:max-w-[640px] md:gap-3" data-referral-earns>
+        <ul
+          className="grid w-full grid-cols-3 gap-2 md:max-w-[640px] md:gap-3"
+          data-referral-earns
+        >
           {EARNS.map((e) => (
             <li
               key={e.key}
-              className="flex flex-col gap-1 rounded-2xl border border-white/20 bg-black/35 px-3 py-3 backdrop-blur-md md:items-center md:px-4 md:py-5 md:text-center"
+              className="rounded-ds-lg border-ds-paper/20 flex flex-col gap-1 border bg-black/35 px-3 py-3 backdrop-blur-md md:items-center md:px-4 md:py-5 md:text-center"
             >
-              <span className="text-[22px] leading-none font-extrabold tracking-[-0.03em] tabular-nums md:text-4xl">
+              <span className="text-[22px] leading-none font-extrabold tracking-[-0.03em] tabular-nums md:text-[34px]">
                 {usdCents(e.cents)}
               </span>
-              <span className="text-[13px] leading-[1.3] text-white/85 md:text-[15px]">
+              <span className="text-ds-on-dark/85 text-[13px] leading-[1.3] md:text-[15px]">
                 {t(`guest.referralsPage.earns.${e.key}`)}
               </span>
             </li>
           ))}
         </ul>
-        <ol className="flex flex-col gap-2.5 md:gap-3">
+        <ol className="flex flex-col gap-3 md:gap-3">
           {STEPS.map((k, i) => (
             <li key={k} className="flex items-center gap-3">
               <span
                 aria-hidden
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-extrabold text-[#191116] md:size-7 md:text-sm"
+                className="bg-ds-paper text-ds-ink flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold md:size-7 md:text-[15px]/5"
               >
                 {i + 1}
               </span>
-              <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-lg lg:text-xl">
+              <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-[17px] lg:text-xl">
                 {t(`guest.referralsPage.steps.${k}`)}
               </span>
             </li>
@@ -90,15 +95,15 @@ export function ReferralsPage() {
         </ol>
         <Link
           href={routeHref("consumerApp")}
-          className="flex h-14 items-center justify-center rounded-full bg-[#ff5c97] px-8 text-base font-bold text-[#191116] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] md:text-lg"
+          className="bg-ds-tint text-ds-ink focus-visible:ring-ds-paper flex h-14 items-center justify-center rounded-full px-8 text-base font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 active:scale-[0.98] md:text-[17px]/[22px]"
         >
           {t("guest.referralsPage.get")}
         </Link>
-        <p className="text-center text-[15px] leading-6 text-white/85">
+        <p className="text-ds-on-dark/85 text-center text-[15px] leading-6">
           {t("guest.addYours.ask")}{" "}
           <Link
             href={routeHref("add")}
-            className="rounded font-bold text-white underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="rounded-ds-xs text-ds-on-dark focus-visible:ring-ds-paper font-bold underline underline-offset-4 outline-none focus-visible:ring-2"
           >
             {t("guest.addYours.act")}
           </Link>

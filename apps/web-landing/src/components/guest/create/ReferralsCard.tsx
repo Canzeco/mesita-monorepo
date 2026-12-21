@@ -18,15 +18,23 @@ export function ReferralsCard() {
   return (
     <Link
       href={routeHref("referrals")}
-      className="inline-flex max-w-full items-center gap-2 rounded-full border border-black/10 bg-white py-1.5 pr-3 pl-1.5 text-left text-[#191116] transition outline-none hover:bg-[#f7f7f7] focus-visible:ring-2 focus-visible:ring-[#ff5c97] md:gap-3 md:pr-4"
+      className="bg-ds-paper text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-pink-200 inline-flex max-w-full items-center gap-2 rounded-full border border-black/10 py-2 pr-3 pl-2 text-left transition outline-none focus-visible:ring-2 md:gap-3 md:pr-4"
       data-create-referrals
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#ff5c97] text-[#191116] md:size-9">
+      <span className="bg-ds-tint text-ds-ink flex size-8 shrink-0 items-center justify-center rounded-full md:size-9">
         <Gift className="size-4 md:size-[18px]" strokeWidth={2.2} aria-hidden />
       </span>
-      <span className="min-w-0 truncate text-[13px] text-[#3a3238] md:text-[15px]">{t("home.banner.refLine")}</span>
-      <span className="shrink-0 text-[13px] font-bold md:text-[15px]">{t("home.banner.refTitle")}</span>
-      <ChevronRight className="hidden size-4 shrink-0 md:block" strokeWidth={2.4} aria-hidden />
+      <span className="text-ds-muted min-w-0 truncate text-[13px] md:text-[15px]">
+        {t("home.banner.refLine")}
+      </span>
+      <span className="shrink-0 text-[13px] font-bold md:text-[15px]">
+        {t("home.banner.refTitle")}
+      </span>
+      <ChevronRight
+        className="hidden size-4 shrink-0 md:block"
+        strokeWidth={2.4}
+        aria-hidden
+      />
     </Link>
   );
 }

@@ -11,7 +11,10 @@ import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { PremierPill } from "@/components/guest/home/offer-button";
 import { PlaceOpenLine } from "@/components/guest/home/place-facts";
-import { ROW_INFO, ROW_PHOTO } from "@/components/guest/home/place-grid-classes";
+import {
+  ROW_INFO,
+  ROW_PHOTO,
+} from "@/components/guest/home/place-grid-classes";
 import { searchFactLine } from "./SearchListRow";
 import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
@@ -46,14 +49,18 @@ const MAP_CARD_MIN_H = "min-h-[164px]";
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
 
 /** The card on the map: the 5 · 8 pair with the rail's soft shadow. */
-const RAIL_CARD = cn(RAIL_PAIR, MAP_CARD_MIN_H, "shadow-elev relative isolate w-full rounded-[12px]");
+const RAIL_CARD = cn(
+  RAIL_PAIR,
+  MAP_CARD_MIN_H,
+  "shadow-ds-card relative isolate w-full rounded-(--ds-radius-md)",
+);
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
  *  photo, three text bars and the two button rows, a card's height. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
-      <Skeleton className="h-full w-full rounded-none rounded-l-[12px]" />
+      <Skeleton className="h-full w-full rounded-none rounded-l-(--ds-radius-md)" />
       <div className={ROW_INFO}>
         <div className="flex flex-col gap-0.5">
           <div className="flex h-[1.375rem] items-center">
@@ -75,19 +82,31 @@ export function RailCardSkeleton() {
 // ONE TAP OPENS the place (Pato, MESITA-2824); the ring marks the pin the rail
 // is on. The buttons are siblings of that tap target,
 // so they never open the place.
-export function RailCard({ place, selected, onOpen }: { place: Place; selected: boolean; onOpen: () => void }) {
+export function RailCard({
+  place,
+  selected,
+  onOpen,
+}: {
+  place: Place;
+  selected: boolean;
+  onOpen: () => void;
+}) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   const facts = searchFactLine(place);
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
   const ad = place.ad === true;
-  const focus = "focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-inset";
+  const focus =
+    "focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-inset";
   const tap = () => {
     if (ad) notePremierAd(place.id, "tap");
   };
 
   return (
-    <div className={cn(RAIL_CARD, selected && "ring-foreground/40 ring-2")} data-rail-card>
+    <div
+      className={cn(RAIL_CARD, selected && "ring-foreground/40 ring-2")}
+      data-rail-card
+    >
       <PremierAdBeacon placeId={place.id} ad={ad} />
       <SeenBeacon placeId={place.id} source="search" />
       <button
@@ -113,9 +132,13 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
             aria-hidden
           >
             {placeholder.kind === "emoji" ? (
-              <span className="text-5xl leading-none select-none">{placeholder.emoji}</span>
+              <span className="text-[44px] leading-none select-none">
+                {placeholder.emoji}
+              </span>
             ) : (
-              <span className="text-3xl font-bold tracking-tight">{placeholder.text}</span>
+              <span className="text-[28px]/[34px] font-bold tracking-tight">
+                {placeholder.text}
+              </span>
             )}
           </span>
         )}
@@ -128,17 +151,25 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
           onPointerDown={tap}
           onClick={onOpen}
           className={cn(
-            "flex min-w-0 flex-col gap-0.5 rounded-lg text-left after:absolute after:inset-0 after:rounded-r-[12px] after:content-['']",
+            "flex min-w-0 flex-col gap-0.5 rounded-(--ds-radius-sm) text-left after:absolute after:inset-0 after:rounded-r-(--ds-radius-md) after:content-['']",
             focus,
           )}
         >
-          <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">{place.name}</p>
+          <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">
+            {place.name}
+          </p>
           {facts ? (
-            <span className="text-muted-foreground block truncate text-sm leading-5" data-row-facts>
+            <span
+              className="text-muted-foreground block truncate text-[15px] leading-5"
+              data-row-facts
+            >
               {facts}
             </span>
           ) : null}
-          <PlaceOpenLine place={place} className="text-foreground text-sm leading-5" />
+          <PlaceOpenLine
+            place={place}
+            className="text-foreground text-[15px] leading-5"
+          />
         </button>
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}

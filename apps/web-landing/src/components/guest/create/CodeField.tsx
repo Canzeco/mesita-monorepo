@@ -30,8 +30,10 @@ export function useReferralCode(
   firstCode: string,
   /** Who checks the code: Add a place's door, or a place's Upgrade page's own
    *  (MESITA-6904). */
-  check: (code: string, listCents: number[]) => Promise<CodeAnswer> = (code, lists) =>
-    checkAddCode(browserSupabase(), code, lists),
+  check: (code: string, listCents: number[]) => Promise<CodeAnswer> = (
+    code,
+    lists,
+  ) => checkAddCode(browserSupabase(), code, lists),
 ) {
   const t = useT();
   const es = useLocale().startsWith("es");
@@ -106,7 +108,7 @@ export function CodeField({
   if (code.applied) {
     return (
       <div
-        className="flex items-center gap-3 rounded-[12px] bg-[#eaf6ef] px-3.5 py-3 text-[#0b6b39]"
+        className="rounded-ds-md bg-ds-status-green text-ds-status-green-ink flex items-center gap-3 px-4 py-3"
         role="status"
         data-create-code="applied"
       >
@@ -115,11 +117,11 @@ export function CodeField({
           strokeWidth={2.2}
           aria-hidden
         />
-        <p className="min-w-0 flex-1 text-[14px] leading-[1.35]">
+        <p className="min-w-0 flex-1 text-[15px] leading-[1.35]">
           <span className="font-bold tracking-[0.06em]">
             {code.applied.code}
           </span>
-          <span className="text-[#0b6b39]/85">
+          <span className="text-ds-status-green-ink/85">
             {" · "}
             {listCents !== null
               ? t("guest.create.code.saved", {
@@ -136,7 +138,7 @@ export function CodeField({
           onClick={() => {
             code.remove();
           }}
-          className="shrink-0 rounded-md text-[13px] font-semibold text-[#141414] underline underline-offset-4 outline-none focus-visible:ring-2"
+          className="rounded-ds-xs text-ds-ink shrink-0 text-[13px] font-semibold underline underline-offset-4 outline-none focus-visible:ring-2"
         >
           {t("guest.create.code.remove")}
         </button>
@@ -154,16 +156,19 @@ export function CodeField({
       }}
       data-create-code="open"
     >
-      <label htmlFor="create-code" className="flex items-center gap-2 text-[15px] font-bold text-[#141414]">
-        <Ticket className="h-4 w-4 text-[#171717]" strokeWidth={2.2} aria-hidden />
+      <label
+        htmlFor="create-code"
+        className="text-ds-ink flex items-center gap-2 text-[15px] font-bold"
+      >
+        <Ticket className="text-ds-ink h-4 w-4" strokeWidth={2.2} aria-hidden />
         {t("guest.create.code.open")}
       </label>
       <div
         className={cn(
-          "flex h-12 items-center gap-2 rounded-[12px] border bg-white pr-1.5 pl-3.5 transition-colors",
+          "rounded-ds-md bg-ds-paper flex h-12 items-center gap-2 border pr-2 pl-4 transition-colors",
           code.error
-            ? "border-[#b3131f]"
-            : "border-[#d4d4d4] focus-within:border-[#141414]",
+            ? "border-ds-danger"
+            : "border-ds-border focus-within:border-ds-ink",
         )}
       >
         <input
@@ -178,16 +183,16 @@ export function CodeField({
           placeholder={t("guest.create.code.placeholder")}
           aria-invalid={code.error !== null}
           aria-describedby={code.error ? "create-code-error" : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold tracking-[0.06em] outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[#767676] md:text-[15px]"
+          className="placeholder:text-ds-faint h-full min-w-0 flex-1 bg-transparent text-base font-semibold tracking-[0.06em] outline-none placeholder:font-normal placeholder:tracking-normal md:text-[15px]"
         />
         <button
           type="submit"
           disabled={!ready}
           className={cn(
-            "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-3.5 text-[14px] font-bold transition-colors outline-none focus-visible:ring-2",
+            "rounded-ds-sm inline-flex h-9 shrink-0 items-center justify-center gap-2 px-4 text-[15px] font-bold transition-colors outline-none focus-visible:ring-2",
             ready
-              ? "bg-[#141414] text-white hover:opacity-90"
-              : "text-[#9a9a9a]",
+              ? "bg-ds-ink text-ds-on-dark hover:opacity-90"
+              : "text-ds-faint",
           )}
         >
           {code.checking ? (
@@ -200,7 +205,7 @@ export function CodeField({
         <p
           id="create-code-error"
           role="alert"
-          className="text-[13px] font-semibold text-[#b3131f]"
+          className="text-ds-danger text-[13px] font-semibold"
         >
           {code.error}
         </p>

@@ -24,12 +24,15 @@ import { businessClaimHref, placeUpgradePath } from "./place-links";
 // row per action with its tile and chevron, a grey Cancel.
 
 const ROW =
-  "flex w-full items-center gap-3.5 border-t border-[#ececea] px-[18px] py-3.5 text-left transition outline-none hover:bg-[#f6f6f4] focus-visible:bg-[#f6f6f4]";
-const TILE = "flex size-10 shrink-0 items-center justify-center rounded-xl";
+  "flex w-full items-center gap-4 border-t border-ds-separator px-4 py-4 text-left transition outline-none hover:bg-ds-fill focus-visible:bg-ds-fill";
+const TILE = "flex size-10 shrink-0 items-center justify-center rounded-ds-md";
 
 /** The dots' handler and the menu to mount beside the place. `onMore` is
  *  undefined for a place with no menu (not a Mesita place). */
-export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
+export function usePlaceMoreMenu(
+  place: PlaceDetail,
+  placeRef: string,
+): {
   onMore: (() => void) | undefined;
   menu: ReactNode;
 } {
@@ -39,19 +42,37 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
   if (!isMesitaPlaceId(place.id)) return { onMore: undefined, menu: null };
   const close = () => setOpen(false);
   const menu = (
-    <PlaceDialog open={open} onClose={close} ariaLabel={`${place.name}: ${t("moreOptions")}`}>
-      <p className="truncate px-[18px] pt-[18px] pb-2.5 text-base font-extrabold">{place.name}</p>
+    <PlaceDialog
+      open={open}
+      onClose={close}
+      ariaLabel={`${place.name}: ${t("moreOptions")}`}
+    >
+      <p className="truncate px-4 pt-4 pb-3 text-base font-extrabold">
+        {place.name}
+      </p>
       <ul>
         <li>
-          <a href={businessClaimHref(place.id)} target="_blank" rel="noopener" onClick={close} className={ROW}>
-            <span className={`${TILE} bg-[#f2f2f0] text-[#171717]`}>
+          <a
+            href={businessClaimHref(place.id)}
+            target="_blank"
+            rel="noopener"
+            onClick={close}
+            className={ROW}
+          >
+            <span className={`${TILE} bg-ds-fill text-ds-ink`}>
               <Store className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold">{t("claim")}</span>
-              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("claimSub")}</span>
+              <span className="text-ds-muted block text-[13px] font-normal">
+                {t("claimSub")}
+              </span>
             </span>
-            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
+            <ChevronRight
+              className="text-ds-faint size-[18px] shrink-0"
+              strokeWidth={2.2}
+              aria-hidden
+            />
           </a>
         </li>
         <li>
@@ -63,18 +84,28 @@ export function usePlaceMoreMenu(place: PlaceDetail, placeRef: string): {
             }}
             className={ROW}
           >
-            <span className={`${TILE} bg-[#fff4d6] text-[#a86b00]`}>
+            <span
+              className={`${TILE} bg-ds-status-amber text-ds-status-amber-ink`}
+            >
               <Crown className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold">{t("upgrade")}</span>
-              <span className="block text-[13px] font-normal text-[#5c5c5c]">{t("upgradeSub")}</span>
+              <span className="block text-[15px] font-bold">
+                {t("upgrade")}
+              </span>
+              <span className="text-ds-muted block text-[13px] font-normal">
+                {t("upgradeSub")}
+              </span>
             </span>
-            <ChevronRight className="size-[18px] shrink-0 text-[#b8b8b4]" strokeWidth={2.2} aria-hidden />
+            <ChevronRight
+              className="text-ds-faint size-[18px] shrink-0"
+              strokeWidth={2.2}
+              aria-hidden
+            />
           </button>
         </li>
       </ul>
-      <div className="border-t border-[#ececea] px-[18px] pt-2.5 pb-[18px]">
+      <div className="border-ds-separator border-t px-4 pt-3 pb-4">
         <button type="button" onClick={close} className={GHOST}>
           {t("cancel")}
         </button>

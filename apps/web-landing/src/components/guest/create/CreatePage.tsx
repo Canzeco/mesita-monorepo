@@ -46,7 +46,7 @@ const DEEP_REST_MS = 1000;
 const STEPS = ["name", "build", "find"] as const;
 // ONE ACCENT ON THE GUEST WEB (MESITA-7454, Pato 2026-12-18: "standarize
 // colors. why wine and pink colors??? kill wine"): pink, with ink on it.
-const PINK = "#ff5c97";
+const PINK = "var(--ds-tint)";
 
 export function CreatePage() {
   const t = useT();
@@ -78,7 +78,8 @@ export function CreatePage() {
   // /referrals was a permanent redirect to /add?referrals for a day
   // (MESITA-6900), which a browser may still hold: go on to the page.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("referrals")) router.replace(routeHref("referrals"));
+    if (new URLSearchParams(window.location.search).has("referrals"))
+      router.replace(routeHref("referrals"));
   }, [router]);
 
   useEffect(() => {
@@ -149,7 +150,7 @@ export function CreatePage() {
   const showList = term.trim().length >= 2;
   return (
     <main
-      className="guest-web relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden bg-white lg:min-h-[calc(100dvh-4rem)] md:justify-center"
+      className="guest-web bg-ds-paper relative isolate flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] w-full flex-col overflow-hidden md:justify-center lg:min-h-[calc(100dvh-4rem)]"
       data-create-page
     >
       {/* The photo page (MESITA-6836, Pato 2026-12-13: "make a better design
@@ -180,7 +181,7 @@ export function CreatePage() {
       {/* Ink on the veil (MESITA-7450; the words were white on the dark
           photo, MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="flex flex-1 flex-col px-5 pt-[70px] pb-6 text-[#191116] md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
+      <div className="text-ds-ink flex flex-1 flex-col px-5 pt-[70px] pb-6 md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
         {/* Referrals on top (MESITA-6888): at the photo's top on a phone,
             centred above the title from md. */}
         <div className="flex w-full justify-center">
@@ -191,20 +192,20 @@ export function CreatePage() {
             better"), a little above true centre to balance the pill: the
             spacer under it is the pill's height taller than the one above. */}
         <div aria-hidden className="flex-1 md:hidden" />
-        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-[18px] md:items-center md:gap-7">
-          <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
+        <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-4 md:items-center md:gap-8">
+          <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
             {t("guest.create.title")}
           </h1>
-          <ol className="flex flex-col gap-2.5 text-left md:gap-3">
+          <ol className="flex flex-col gap-3 text-left md:gap-3">
             {STEPS.map((k, i) => (
               <li key={k} className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#ff5c97] text-[13px] font-extrabold text-[#191116] md:size-7 md:text-sm"
+                  className="bg-ds-tint text-ds-ink flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold md:size-7 md:text-[15px]/5"
                 >
                   {i + 1}
                 </span>
-                <span className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-[#191116] md:text-lg lg:text-xl">
+                <span className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] md:text-[17px] lg:text-xl">
                   {t(`guest.create.steps.${k}`)}
                 </span>
               </li>
@@ -213,7 +214,7 @@ export function CreatePage() {
           {/* One white pill at every width (MESITA-6941): the field and Add
               no longer stack on a phone. */}
           <form
-            className="mt-1.5 flex w-full items-center gap-2 rounded-full border border-black/15 bg-white p-1.5 pl-5 text-[#141414] shadow-[0_2px_12px_rgb(0_0_0/0.12)] md:mt-2 md:p-2 md:pl-6"
+            className="bg-ds-paper text-ds-ink shadow-ds-card mt-2 flex w-full items-center gap-2 rounded-full border border-black/15 p-2 pl-5 md:mt-2 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
@@ -222,7 +223,7 @@ export function CreatePage() {
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Search
-                className="hidden h-6 w-6 shrink-0 text-[#5d5d5d] md:block"
+                className="text-ds-muted hidden h-6 w-6 shrink-0 md:block"
                 strokeWidth={2}
                 aria-hidden
               />
@@ -235,31 +236,35 @@ export function CreatePage() {
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
                 ref={field}
-                className="h-11 min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none placeholder:text-[#5d5d5d] md:h-14 md:text-xl"
+                className="placeholder:text-ds-muted h-11 min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none md:h-14 md:text-xl"
               />
             </div>
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold text-[#191116] transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-lg"
+              className="text-ds-ink inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-[17px]/[22px]"
               style={{ background: PINK }}
             >
-              <Sparkles className="h-4 w-4 md:h-5 md:w-5" strokeWidth={2.2} aria-hidden />
+              <Sparkles
+                className="h-4 w-4 md:h-5 md:w-5"
+                strokeWidth={2.2}
+                aria-hidden
+              />
               {t("guest.create.go")}
             </button>
           </form>
           {showList ? (
             <div
-              className="w-full overflow-hidden rounded-[20px] border border-black/15 bg-white text-left text-[#141414] shadow-[0_2px_12px_rgb(0_0_0/0.12)]"
+              className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-card w-full overflow-hidden border border-black/15 text-left"
               data-create-results
             >
               {busy && rows.length === 0 ? (
-                <p className="flex items-center gap-2 px-6 py-5 text-[15px] text-[#5d5d5d]">
+                <p className="text-ds-muted flex items-center gap-2 px-6 py-5 text-[15px]">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   {t("guest.create.results.searching")}
                 </p>
               ) : rows.length === 0 && asked ? (
-                <p className="px-6 py-5 text-[15px] text-[#5d5d5d]">
+                <p className="text-ds-muted px-6 py-5 text-[15px]">
                   {t("guest.create.results.none")}
                 </p>
               ) : (
@@ -272,14 +277,14 @@ export function CreatePage() {
                       <button
                         type="button"
                         onClick={() => void pick(row)}
-                        className="flex w-full items-center gap-4 px-5 py-4 text-left transition outline-none hover:bg-[#f7f7f7] focus-visible:bg-[#f7f7f7]"
+                        className="hover:bg-ds-fill focus-visible:bg-ds-fill flex w-full items-center gap-4 px-5 py-4 text-left transition outline-none"
                       >
                         <span
                           aria-hidden
-                          className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#f3f3f3]"
+                          className="rounded-ds-md bg-ds-fill flex size-11 shrink-0 items-center justify-center"
                         >
                           <MapPin
-                            className="h-5 w-5 text-[#141414]"
+                            className="text-ds-ink h-5 w-5"
                             strokeWidth={2}
                           />
                         </span>
@@ -288,19 +293,19 @@ export function CreatePage() {
                             {row.mainText}
                           </span>
                           {row.secondaryText ? (
-                            <span className="truncate text-sm text-[#5d5d5d]">
+                            <span className="text-ds-muted truncate text-[15px]/5">
                               {row.secondaryText}
                             </span>
                           ) : null}
                         </span>
                         {row.mesita ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e6f9ef] px-3 py-1.5 text-[13px] font-bold text-[#0f8a4b]">
+                          <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-[13px] font-bold">
                             {t("guest.create.results.onMesita")}
                             <ChevronRight className="h-4 w-4" aria-hidden />
                           </span>
                         ) : (
                           <span
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold text-[#191116]"
+                            className="text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold"
                             style={{ background: PINK }}
                           >
                             <Sparkles

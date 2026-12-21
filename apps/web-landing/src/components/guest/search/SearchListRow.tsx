@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { FacebookLogo, GoogleMapsMark, InstagramLogo, SizedImage } from "@mesita/place-profile";
+import {
+  FacebookLogo,
+  GoogleMapsMark,
+  InstagramLogo,
+  SizedImage,
+} from "@mesita/place-profile";
 import { toAmPm } from "@mesita/place-profile/lib/place-time";
 
 import { useT } from "@/i18n/useT";
@@ -47,13 +52,16 @@ export function searchFactLine(place: Place): string | null {
 // an ink ring.
 
 /** The card, a row. SearchListPanel's loading card reads these too. */
-export const CARD = "bg-card relative flex overflow-hidden rounded-[20px] border border-[var(--tile-line,#ebebeb)] lg:min-h-[216px]";
+export const CARD =
+  "bg-card relative flex overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] lg:min-h-[216px]";
 /** The photo, at the left: 132px wide (192px from lg), the card's height,
  *  to the card's edge (the card clips it to its corners). */
-export const PHOTO = "w-[132px] shrink-0 self-stretch rounded-none lg:w-[192px]";
+export const PHOTO =
+  "w-[132px] shrink-0 self-stretch rounded-none lg:w-[192px]";
 /** At the photo's right: the lines, the numbers, the buttons, in the
  *  card's padding (the photo has none). */
-export const CARD_BODY = "flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 lg:p-4";
+export const CARD_BODY =
+  "flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 lg:p-4";
 /** The buttons, above the card's link. Discounts is the wider one, so
  *  "Discounts +20%" fits. From lg they keep their icons (Pato, MESITA-7440);
  *  below lg the card is too narrow and they are words only. */
@@ -62,9 +70,9 @@ export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden";
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
 /** The three numbers' row, on the buttons' 8px gap. */
-export const SOCIAL_ROW = "grid grid-cols-3 gap-1.5";
+export const SOCIAL_ROW = "grid grid-cols-3 gap-2";
 /** One number's box: 36px, light gray, the buttons' corners. */
-export const SOCIAL_BOX = "h-9 min-w-0 rounded-[10px]";
+export const SOCIAL_BOX = "h-9 min-w-0 rounded-(--ds-radius-sm)";
 
 /** Google's reviews, Instagram's and Facebook's followers, a box each: the
  *  logo and the number, centred; the word is for screen readers. */
@@ -73,7 +81,12 @@ function SocialNumbers({ place }: { place: Place }) {
   const followers = (n: number | null | undefined) =>
     typeof n === "number" && n > 0 ? formatCompactCount(n) : null;
   const items = [
-    { name: "Google", logo: <GoogleMapsMark />, value: cardFacts(place).reviews, word: t("home.card.reviews") },
+    {
+      name: "Google",
+      logo: <GoogleMapsMark />,
+      value: cardFacts(place).reviews,
+      word: t("home.card.reviews"),
+    },
     {
       name: "Instagram",
       logo: <InstagramLogo tiny />,
@@ -90,10 +103,29 @@ function SocialNumbers({ place }: { place: Place }) {
   return (
     <span className={cn(SOCIAL_ROW, "text-[13px] leading-5")} data-row-social>
       {items.map((item) => (
-        <span key={item.name} className={cn(SOCIAL_BOX, "flex items-center justify-center gap-1 bg-[var(--tile-soft,#f2f2f2)]")}>
-          <span className={cn("shrink-0", item.value === null && "opacity-50 grayscale")}>{item.logo}</span>
+        <span
+          key={item.name}
+          className={cn(
+            SOCIAL_BOX,
+            "flex items-center justify-center gap-1 bg-[var(--tile-soft,var(--ds-fill))]",
+          )}
+        >
+          <span
+            className={cn(
+              "shrink-0",
+              item.value === null && "opacity-50 grayscale",
+            )}
+          >
+            {item.logo}
+          </span>
           <span className="sr-only">{item.name}</span>
-          <span className={item.value === null ? "text-muted-foreground" : "text-foreground font-bold"}>
+          <span
+            className={
+              item.value === null
+                ? "text-muted-foreground"
+                : "text-foreground font-bold"
+            }
+          >
             {item.value ?? "–"}
           </span>
           <span className="sr-only">{item.word}</span>
@@ -117,7 +149,9 @@ export function SearchListRow({
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   const facts = cardFacts(place);
-  const price = enrichPlaceOverview(place).price_range?.replace(/ per person$/i, "") ?? facts.price;
+  const price =
+    enrichPlaceOverview(place).price_range?.replace(/ per person$/i, "") ??
+    facts.price;
   const what = [facts.kind, place.zone].filter(Boolean).join(" · ");
   const open = placeOpenFact(place);
   // A soft navigation: the @place slot intercepts it and the place opens
@@ -130,27 +164,46 @@ export function SearchListRow({
       className={cn(CARD, "shrink-0", selected && "ring-foreground ring-2")}
     >
       <SeenBeacon placeId={place.id} source="search" />
-      <span aria-hidden className={cn("bg-muted relative block overflow-hidden", PHOTO)}>
+      <span
+        aria-hidden
+        className={cn("bg-muted relative block overflow-hidden", PHOTO)}
+      >
         {photo ? (
-          <SizedImage src={photo} size="card" alt="" fill sizes="(min-width: 1024px) 192px, 132px" className="object-cover object-[center_30%]" />
+          <SizedImage
+            src={photo}
+            size="card"
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 192px, 132px"
+            className="object-cover object-[center_30%]"
+          />
         ) : (
           <span
             className={cn(
               "text-muted-foreground flex h-full items-center justify-center leading-none select-none",
-              placeholder.kind === "emoji" ? "text-4xl" : "text-2xl font-bold tracking-tight",
+              placeholder.kind === "emoji"
+                ? "text-[34px]/[41px]"
+                : "text-[22px]/7 font-bold tracking-tight",
             )}
           >
-            {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
+            {placeholder.kind === "emoji"
+              ? placeholder.emoji
+              : placeholder.text}
           </span>
         )}
       </span>
       <span className={CARD_BODY}>
-        <span className={cn(CARD_LINES, "text-[15px] leading-5 font-medium text-[#2b2b2b]")}>
+        <span
+          className={cn(
+            CARD_LINES,
+            "text-ds-ink text-[15px] leading-5 font-medium",
+          )}
+        >
           <Link
             href={target}
             onClick={() => onSelect(place)}
             aria-current={selected ? "true" : undefined}
-            className="text-foreground focus-visible:after:ring-primary truncate text-lg leading-[22px] font-bold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-[19px] focus-visible:after:ring-2"
+            className="text-foreground focus-visible:after:ring-primary truncate text-[17px] leading-[22px] font-bold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-(--ds-radius-lg) focus-visible:after:ring-2"
           >
             {place.name}
           </Link>
@@ -160,10 +213,17 @@ export function SearchListRow({
           <span className="h-5 truncate" data-row-open>
             {open ? (
               <>
-                <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    open.open ? "text-fact-open" : "text-fact-closed",
+                  )}
+                >
                   {t(open.open ? "common.label.open" : "common.label.closed")}
                 </span>
-                {open.tail ? `${open.open ? " " : " · "}${toAmPm(t(`common.label.${open.tail.key}`, { when: open.tail.when }))}` : null}
+                {open.tail
+                  ? `${open.open ? " " : " · "}${toAmPm(t(`common.label.${open.tail.key}`, { when: open.tail.when }))}`
+                  : null}
               </>
             ) : null}
             {open && price ? " · " : null}

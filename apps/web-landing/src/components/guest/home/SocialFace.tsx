@@ -29,11 +29,15 @@ export function SocialFace({
       role="img"
       aria-label={label}
       className={cn(
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white tabular-nums",
+        "text-ds-on-dark flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px]/5 font-semibold tabular-nums",
         age == null && "bg-muted",
         className,
       )}
-      style={age != null ? { backgroundColor: SEX_COLOUR[sex ?? "other"] } : undefined}
+      style={
+        age != null
+          ? { backgroundColor: SEX_COLOUR[sex ?? "other"] }
+          : undefined
+      }
       data-sex-face={sex ?? "undisclosed"}
     >
       {age ?? null}

@@ -96,7 +96,7 @@ export function SearchMap({
   if (!apiKey) {
     return (
       <div className="bg-hero absolute inset-0">
-        <div className="text-muted-foreground bg-card/90 shadow-elev type-label absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold whitespace-nowrap backdrop-blur">
+        <div className="text-muted-foreground bg-card/90 shadow-ds-card type-label absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-3 py-2 font-semibold whitespace-nowrap backdrop-blur">
           <MapPin className="h-3 w-3" />
           {t("guest.search.noMap")}
         </div>
@@ -109,7 +109,10 @@ export function SearchMap({
     // (cqh) as well as its width (MESITA-2511).
     // data-map-zoom: a pinch here zooms the map; anywhere else on a phone it
     // is cancelled (NoPageZoom, MESITA-6849).
-    <div className="[container-type:size] absolute inset-0 overflow-hidden" data-map-zoom>
+    <div
+      className="[container-type:size] absolute inset-0 overflow-hidden"
+      data-map-zoom
+    >
       {/* NO PLACES LIBRARY (MESITA-6438): nothing on the web calls
           google.maps.places any more; the bar filters the loaded places. */}
       <APIProvider apiKey={apiKey}>

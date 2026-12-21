@@ -56,17 +56,23 @@ export function SearchHeader({
         <div
           className={cn(
             SEARCH_BAR,
-            "flex-1 md:bg-card md:border md:border-black/10 md:shadow-[0_1px_2px_rgb(0_0_0/0.06)] md:h-12 md:rounded-[12px]",
+            "md:bg-card md:shadow-ds-card md:rounded-ds-md flex-1 md:h-12 md:border md:border-black/10",
           )}
         >
-          <div className="flex min-w-0 flex-1 pr-1 pl-3.5">{bar}</div>
+          <div className="flex min-w-0 flex-1 pr-1 pl-4">{bar}</div>
         </div>
         {memo}
         {city ? <div className="contents md:hidden">{city}</div> : null}
       </div>
-      {under ? <div className="flex min-w-0 [&>*]:pointer-events-auto [&>*]:flex-1">{under}</div> : null}
+      {under ? (
+        <div className="flex min-w-0 [&>*]:pointer-events-auto [&>*]:flex-1">
+          {under}
+        </div>
+      ) : null}
       {chips ? (
-        <div className="hidden min-w-0 md:block [&>*]:pointer-events-auto">{chips}</div>
+        <div className="hidden min-w-0 md:block [&>*]:pointer-events-auto">
+          {chips}
+        </div>
       ) : null}
       {hasOver ? (
         <div

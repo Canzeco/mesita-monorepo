@@ -15,17 +15,14 @@ export function SearchAreaFailed({ onRetry }: { onRetry: () => void }) {
     <div className="flex flex-col items-center gap-2">
       <p
         role="alert"
-        className={cn(
-          ERROR_BOX_CLASS,
-          "w-full rounded-xl backdrop-blur",
-        )}
+        className={cn(ERROR_BOX_CLASS, "rounded-ds-md w-full backdrop-blur")}
       >
         {t("guest.search.areaFailed")}
       </p>
       <button
         type="button"
         onClick={onRetry}
-        className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
+        className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[12px]/4 font-semibold transition active:scale-[0.98]"
       >
         <RotateCw className="h-3.5 w-3.5" aria-hidden />
         {t("guest.search.tryAgain")}

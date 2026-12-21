@@ -125,12 +125,12 @@ export function SearchMapPinLabels({
         el.style.left = `${rect.left}px`;
         el.style.top = `${rect.top}px`;
         el.style.width = `${rect.right - rect.left}px`;
-        el.style.color = c.focused ? "#1a1a1a" : "#3f3f3f";
+        el.style.color = c.focused ? "var(--ds-ink)" : "var(--ds-muted)";
         el.style.fontWeight = c.focused ? "600" : "500";
         el.style.paintOrder = "stroke fill";
-        el.style.webkitTextStroke = "2px #ffffff";
+        el.style.webkitTextStroke = "2px var(--ds-paper)";
         el.style.textShadow =
-          "-1px 0 0 #fff, 1px 0 0 #fff, 0 -1px 0 #fff, 0 1px 0 #fff, 0 0 2px #fff";
+          "-1px 0 0 var(--ds-paper), 1px 0 0 var(--ds-paper), 0 -1px 0 var(--ds-paper), 0 1px 0 var(--ds-paper), 0 0 2px var(--ds-paper)";
         if (c.focused) el.style.zIndex = "2";
         frag.appendChild(el);
       }

@@ -28,7 +28,12 @@ import { PlaceSubpage } from "./PlaceSubpage";
 // falls back the same way.
 
 function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("bg-muted animate-pulse rounded-md", className)} />;
+  return (
+    <div
+      aria-hidden
+      className={cn("bg-muted rounded-ds-xs animate-pulse", className)}
+    />
+  );
 }
 
 /** Only an `https:` menu is framed; any other scheme falls back to the
@@ -63,11 +68,18 @@ export function PlaceMenuPage({
   const index = /^\d+$/.test(menuId) ? Number(menuId) : -1;
   const menu = index >= 0 ? place.products.menu[index] : undefined;
   return (
-    <PlaceSubpage title={menu?.name || t("menu")} placeName={place.name} placeRef={placeRef} fill>
+    <PlaceSubpage
+      title={menu?.name || t("menu")}
+      placeName={place.name}
+      placeRef={placeRef}
+      fill
+    >
       {menu ? (
         <MenuViewerBody key={menu.url} menu={menu} />
       ) : (
-        <p className="text-muted-foreground px-5 py-8 text-center text-sm">{t("menuUnavailable")}</p>
+        <p className="text-muted-foreground px-5 py-8 text-center text-[15px]/5">
+          {t("menuUnavailable")}
+        </p>
       )}
     </PlaceSubpage>
   );
@@ -84,13 +96,15 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
   // A Drive menu is framed only through its /preview embed; a Drive link with
   // no embed (a folder, a share page) is never framed raw.
   const drivePreview = menu.kind === "drive" ? drivePreviewUrl(menu.url) : null;
-  const previewUrl = menu.kind === "drive" ? (drivePreview ?? menu.url) : menu.url;
+  const previewUrl =
+    menu.kind === "drive" ? (drivePreview ?? menu.url) : menu.url;
   const framed = menu.kind !== "image" && menu.kind !== "pdf";
   // An owner-supplied URL is framed only over https; anything else shows the
   // open-in-new-tab fallback instead of an iframe.
   const showFallback =
     embedFailed ||
-    (framed && (!isHttpsUrl(previewUrl) || (menu.kind === "drive" && !drivePreview)));
+    (framed &&
+      (!isHttpsUrl(previewUrl) || (menu.kind === "drive" && !drivePreview)));
   const kindLabel = menuKindLabel(menu.kind);
   // Image and PDF panes render in-app and support pinch-free zoom controls;
   // Drive stays an embed (Google's own /preview viewer handles paging).
@@ -98,8 +112,8 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-center gap-2.5 border-b border-[#ececea] px-4 py-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f2f2f0] text-[#171717]">
+      <header className="border-ds-separator flex shrink-0 items-center gap-3 border-b px-4 py-3">
+        <span className="rounded-ds-md bg-ds-fill text-ds-ink flex size-10 shrink-0 items-center justify-center">
           {menu.kind === "image" ? (
             <Utensils className="h-4 w-4" strokeWidth={2} />
           ) : (
@@ -107,15 +121,15 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-extrabold tracking-tight text-[#171717]">
+          <p className="text-ds-ink truncate text-base font-extrabold tracking-tight">
             {menu.name}
           </p>
           {nutritionLine(menu.nutrition) ? (
-            <p className="truncate text-xs tabular-nums">
+            <p className="truncate text-[12px]/4 tabular-nums">
               {nutritionLine(menu.nutrition)}
             </p>
           ) : null}
-          <p className="truncate text-[12.5px] text-[#5c5c5c]">
+          <p className="text-ds-muted truncate text-[13px]">
             {kindLabel}
             {menu.kind === "pdf" && pageCount > 0
               ? ` · ${words("place.page.pages", { count: pageCount })}`
@@ -127,14 +141,14 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           href={menu.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-[#dcdcd8] bg-white text-[#171717] transition outline-none hover:bg-[#f6f6f4] focus-visible:ring-2 focus-visible:ring-[#171717]"
+          className="border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink inline-flex size-9 items-center justify-center rounded-full border transition outline-none focus-visible:ring-2"
           aria-label={t("openExternally")}
         >
           <ExternalLink className="size-4" strokeWidth={2.2} />
         </a>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#efeeea]">
+      <div className="bg-ds-fill relative min-h-0 flex-1 overflow-hidden">
         {showFallback ? (
           <EmbedFallback url={menu.url} kind={menu.kind} />
         ) : menu.kind === "image" ? (
@@ -167,7 +181,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             title={menu.name}
             src={previewUrl}
             className={cn(
-              "absolute inset-0 h-full w-full border-0 bg-white transition-opacity duration-300",
+              "bg-ds-paper absolute inset-0 h-full w-full border-0 transition-opacity duration-300",
               loading ? "opacity-0" : "opacity-100",
             )}
             onLoad={() => setLoading(false)}
@@ -198,24 +212,24 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
       {/* THE PRICE CAVEAT ON EVERY MENU (MESITA-6052): an image or PDF menu
           is as old as a Drive one; the zoom row sits under it. */}
       {zoomable ? (
-        <p className="shrink-0 border-t border-[#ececea] px-4 pt-2.5 text-[13px] leading-snug text-[#5c5c5c]">
+        <p className="border-ds-separator text-ds-muted shrink-0 border-t px-4 pt-3 text-[13px] leading-snug">
           {t("menuPricesDiffer")}
         </p>
       ) : null}
       {zoomable ? (
-        <div className="mx-auto my-2.5 flex shrink-0 items-center gap-1 rounded-full bg-white p-1 shadow-[0_4px_12px_rgba(0,0,0,0.12)] ring-1 ring-[#ececea]">
+        <div className="bg-ds-paper shadow-ds-card ring-ds-separator mx-auto my-3 flex shrink-0 items-center gap-1 rounded-full p-1 ring-1">
           <button
             type="button"
             disabled={zoom <= 0.75}
             onClick={() =>
               setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
             }
-            className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
+            className="text-ds-ink hover:bg-ds-fill inline-flex size-10 items-center justify-center rounded-full transition disabled:opacity-40"
             aria-label={t("zoomOut")}
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="w-12 text-center text-xs font-bold text-[#5c5c5c] tabular-nums">
+          <span className="text-ds-muted w-12 text-center text-[12px]/4 font-bold tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button
@@ -224,22 +238,22 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
             onClick={() =>
               setZoom((z) => Math.min(2.5, +(z + 0.25).toFixed(2)))
             }
-            className="inline-flex size-10 items-center justify-center rounded-full text-[#171717] transition hover:bg-[#f2f2f0] disabled:opacity-40"
+            className="text-ds-ink hover:bg-ds-fill inline-flex size-10 items-center justify-center rounded-full transition disabled:opacity-40"
             aria-label={t("zoomIn")}
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#ececea] px-4 py-2.5">
-          <p className="text-[13px] leading-snug text-[#5c5c5c]">
+        <div className="border-ds-separator flex shrink-0 items-center justify-between gap-3 border-t px-4 py-3">
+          <p className="text-ds-muted text-[13px] leading-snug">
             {t("menuPricesDiffer")}
           </p>
           <a
             href={menu.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#171717] px-3.5 text-[13px] font-bold text-white"
+            className="bg-ds-ink text-ds-on-dark inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold"
           >
             {t("menuOpenFull")}
             <ExternalLink className="h-3 w-3" />

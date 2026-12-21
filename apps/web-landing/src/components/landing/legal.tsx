@@ -32,10 +32,10 @@ function DraftNotice() {
           <TriangleAlert className="h-5 w-5" aria-hidden />
         </span>
         <div>
-          <p className="text-destructive text-xs font-bold tracking-[0.14em] uppercase">
+          <p className="text-destructive text-[12px]/4 font-bold tracking-[0.14em] uppercase">
             Unreviewed draft · {DRAFT_DATE}
           </p>
-          <p className="text-foreground mt-2 text-sm leading-relaxed">
+          <p className="text-foreground mt-2 text-[15px] leading-relaxed">
             This page has not been reviewed by a lawyer. It is a plain-language
             draft of how Mesita works today, published so the app stops linking
             to a page that does not exist. It is not a contract, it makes no
@@ -56,7 +56,7 @@ function LegalSection({
 }) {
   return (
     <section className="mt-10 first:mt-0">
-      <h2 className="font-display text-xl font-semibold tracking-tight md:text-2xl">
+      <h2 className="font-display text-xl font-semibold tracking-tight md:text-[22px]/7">
         {heading}
       </h2>
       <div className="text-muted-foreground mt-3 flex flex-col gap-3 text-base leading-relaxed">
@@ -85,19 +85,19 @@ function LegalPage({
       <main id="main" className="scroll-mt-16">
         <DraftNotice />
         <article className="mx-auto w-full max-w-3xl px-5 py-14 md:py-20">
-          <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-primary text-[12px]/4 font-semibold tracking-[0.18em] uppercase">
             {eyebrow}
           </p>
-          <h1 className="font-display mt-2 text-4xl font-semibold tracking-tight md:text-5xl">
+          <h1 className="font-display mt-2 text-[34px]/[41px] font-semibold tracking-tight md:text-[44px]/[48px]">
             {title}
           </h1>
-          <p className="text-muted-foreground mt-4 text-lg leading-relaxed">
+          <p className="text-muted-foreground mt-4 text-[17px] leading-relaxed">
             {lede}
           </p>
           <div className="mt-12">{children}</div>
           <Link
             href="/"
-            className="text-muted-foreground hover:text-foreground mt-14 inline-flex items-center gap-2 text-sm transition"
+            className="text-muted-foreground hover:text-foreground mt-14 inline-flex items-center gap-2 text-[15px]/5 transition"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to the home page

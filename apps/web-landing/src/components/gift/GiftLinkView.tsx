@@ -34,15 +34,24 @@ const PILL: Record<"Sent" | "Received" | "Taken back", string> = {
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="guest-web bg-background flex flex-1 flex-col items-center px-4 py-10 lg:py-16" data-gift-link>
-      <section className="border-border bg-card flex w-full max-w-md flex-col items-center gap-4 rounded-panel border p-6 text-center">
+    <div
+      className="guest-web bg-background flex flex-1 flex-col items-center px-4 py-10 lg:py-16"
+      data-gift-link
+    >
+      <section className="border-border bg-card rounded-ds-md flex w-full max-w-md flex-col items-center gap-4 border p-6 text-center">
         {children}
       </section>
     </div>
   );
 }
 
-export function GiftLinkView({ view, placeName, placePhoto, senderName, appLink }: GiftLinkData) {
+export function GiftLinkView({
+  view,
+  placeName,
+  placePhoto,
+  senderName,
+  appLink,
+}: GiftLinkData) {
   const t = useT();
 
   if (view.state === "gone") {
@@ -58,10 +67,15 @@ export function GiftLinkView({ view, placeName, placePhoto, senderName, appLink 
   if (view.state === "taken_back") {
     return (
       <Frame>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${PILL[view.statusWord]}`} data-gift-state="taken_back">
+        <span
+          className={`rounded-full px-3 py-1 text-[12px]/4 font-semibold ${PILL[view.statusWord]}`}
+          data-gift-state="taken_back"
+        >
           {view.statusWord}
         </span>
-        <p className="text-muted-foreground text-sm">{t("guest.gift.takenBack")}</p>
+        <p className="text-muted-foreground text-[15px]/5">
+          {t("guest.gift.takenBack")}
+        </p>
       </Frame>
     );
   }
@@ -69,14 +83,19 @@ export function GiftLinkView({ view, placeName, placePhoto, senderName, appLink 
   if (view.state === "error") {
     return (
       <Frame>
-        <h1 className="text-lg font-semibold" data-gift-state="error">
+        <h1
+          className="text-[17px]/[22px] font-semibold"
+          data-gift-state="error"
+        >
           {t("guest.gift.failed")}
         </h1>
-        <p className="text-muted-foreground text-sm">{t("guest.gift.failedBody")}</p>
+        <p className="text-muted-foreground text-[15px]/5">
+          {t("guest.gift.failedBody")}
+        </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="border-border text-foreground rounded-xl border px-5 py-2.5 text-sm font-semibold"
+          className="border-border text-foreground rounded-ds-md border px-5 py-3 text-[15px]/5 font-semibold"
         >
           {t("guest.gift.retry")}
         </button>
@@ -96,29 +115,41 @@ export function GiftLinkView({ view, placeName, placePhoto, senderName, appLink 
 
   return (
     <Frame>
-      <GiftCardFace name={placeName ?? "Mesita"} photo={placePhoto} amount={amount} claimed={claimed} />
+      <GiftCardFace
+        name={placeName ?? "Mesita"}
+        photo={placePhoto}
+        amount={amount}
+        claimed={claimed}
+      />
       <p className="text-base font-semibold">
-        {senderName ? t("guest.gift.from", { name: senderName }) : t("guest.gift.fromFriend")}
+        {senderName
+          ? t("guest.gift.from", { name: senderName })
+          : t("guest.gift.fromFriend")}
       </p>
       <span
-        className={`rounded-full px-3 py-1 text-xs font-semibold ${PILL[view.statusWord]}`}
+        className={`rounded-full px-3 py-1 text-[12px]/4 font-semibold ${PILL[view.statusWord]}`}
         data-gift-state={view.state}
       >
         {view.statusWord}
       </span>
-      <p className="text-muted-foreground text-sm">{line}</p>
+      <p className="text-muted-foreground text-[15px]/5">{line}</p>
       {view.canTake && view.takeHref ? (
         <>
           <Link
             href={view.takeHref}
-            className="bg-foreground text-background flex h-12 w-full items-center justify-center rounded-xl px-5 text-base font-semibold"
+            className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-base font-semibold"
             data-gift-take
           >
             {t("guest.gift.take")}
           </Link>
-          <p className="text-muted-foreground text-sm">{t("guest.gift.after")}</p>
+          <p className="text-muted-foreground text-[15px]/5">
+            {t("guest.gift.after")}
+          </p>
           {appLink ? (
-            <a href={appLink} className="text-foreground text-sm font-medium underline underline-offset-4">
+            <a
+              href={appLink}
+              className="text-foreground text-[15px]/5 font-medium underline underline-offset-4"
+            >
               {t("guest.gift.openInApp")}
             </a>
           ) : null}

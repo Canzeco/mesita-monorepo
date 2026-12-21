@@ -83,7 +83,7 @@ export function PhotoPage({
     >
       <section
         className={cn(
-          "relative isolate flex flex-col justify-end overflow-hidden bg-[#141414] text-white",
+          "bg-ds-ink text-ds-on-dark relative isolate flex flex-col justify-end overflow-hidden",
           embedded
             ? "min-h-[560px]"
             : bar
@@ -107,14 +107,16 @@ export function PhotoPage({
         />
         {/* The phone's Mesita header, as on Discover and Create
             (MESITA-6848): one header on every guest page. */}
-        {full ? <PhoneMesitaHeader className="absolute inset-x-0 top-0" /> : null}
+        {full ? (
+          <PhoneMesitaHeader className="absolute inset-x-0 top-0" />
+        ) : null}
         <div className="flex items-end justify-between gap-14 px-5 pt-40 pb-6 md:p-10 lg:p-14">
           <div className="flex min-w-0 flex-col gap-3 md:gap-5">
-            <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[52px] md:leading-none md:tracking-[-0.04em] lg:text-[72px] xl:text-[80px]">
+            <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
               {title}
             </h1>
             {line ? (
-              <p className="max-w-[620px] text-[17px] leading-[1.45] text-pretty text-white/80 md:text-lg md:leading-[1.4] md:text-white lg:text-[22px]">
+              <p className="text-ds-on-dark/80 md:text-ds-on-dark max-w-[620px] text-[17px] leading-[1.45] text-pretty md:text-[17px] md:leading-[1.4] lg:text-[22px]">
                 {line}
               </p>
             ) : null}
@@ -124,7 +126,7 @@ export function PhotoPage({
                   <a
                     key={store.id}
                     href={store.href}
-                    className="flex h-12 items-center justify-center rounded-full bg-white px-6 text-base font-bold whitespace-nowrap text-[#141414] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    className="bg-ds-paper text-ds-ink focus-visible:ring-ds-paper flex h-12 items-center justify-center rounded-full px-6 text-base font-bold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     data-store-button
                   >
                     {t(`guest.apps.${store.id}`)}
@@ -136,7 +138,7 @@ export function PhotoPage({
               // No pulsing "on its way" dot: the app reads as available
               // (MESITA-6828).
               <p
-                className="mt-2 inline-flex w-fit max-w-full items-start gap-2.5 rounded-[18px] border border-white/20 bg-white/10 px-3.5 py-2 text-sm leading-5 font-semibold backdrop-blur-md md:hidden"
+                className="border-ds-paper/20 bg-ds-paper/10 mt-2 inline-flex w-fit max-w-full items-start gap-3 rounded-(--ds-radius-lg) border px-4 py-2 text-[15px] leading-5 font-semibold backdrop-blur-md md:hidden"
                 data-soon-chip
               >
                 {soon}
@@ -145,18 +147,18 @@ export function PhotoPage({
             {legal ? (
               <nav
                 aria-label={t("guest.apps.mesita")}
-                className="mt-4 -mb-2 flex items-center gap-1 border-t border-white/15 pt-1 md:hidden"
+                className="border-ds-paper/15 mt-4 -mb-2 flex items-center gap-1 border-t pt-1 md:hidden"
               >
                 {(["terms", "privacy"] as const).map((page, i) => (
                   <Fragment key={page}>
                     {i > 0 ? (
-                      <span aria-hidden className="text-white/35">
+                      <span aria-hidden className="text-ds-on-dark/35">
                         ·
                       </span>
                     ) : null}
                     <Link
                       href={`/${page}`}
-                      className="flex min-h-11 items-center rounded px-1 text-[13px] text-white/60 outline-none first:-ml-1 hover:text-white focus-visible:ring-2 focus-visible:ring-white"
+                      className="text-ds-on-dark/60 hover:text-ds-on-dark focus-visible:ring-ds-paper flex min-h-11 items-center rounded-(--ds-radius-xs) px-1 text-[13px] outline-none first:-ml-1 focus-visible:ring-2"
                     >
                       {t(`guest.apps.${page}`)}
                     </Link>
@@ -166,8 +168,11 @@ export function PhotoPage({
             ) : null}
           </div>
           <div className="hidden w-[184px] shrink-0 flex-col items-center gap-3 md:flex">
-            <AppQr size={152} className="rounded-[20px] border-0 p-4" />
-            <p className="text-center text-sm leading-5 text-balance">
+            <AppQr
+              size={152}
+              className="rounded-(--ds-radius-xl) border-0 p-4"
+            />
+            <p className="text-center text-[15px] leading-5 text-balance">
               {live ? t("guest.getApp.scan") : soon}
             </p>
           </div>

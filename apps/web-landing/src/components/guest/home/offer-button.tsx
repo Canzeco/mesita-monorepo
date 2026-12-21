@@ -1,7 +1,11 @@
 "use client";
 
 import { PremierRosette, type OfferInput } from "@mesita/place-profile";
-import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
+import {
+  prepayPreviewPct,
+  previewVoucherOf,
+  VOUCHER_TONE,
+} from "@mesita/place-profile/lib/offers";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { CARD_BUTTON_BOX } from "./place-grid-classes";
@@ -21,16 +25,30 @@ import { CARD_BUTTON_BOX } from "./place-grid-classes";
  *  "Discounts", Pato 2026-12-10; MESITA-6579 gave it the visitor's language:
  *  "Descuentos", "Descontos"). The search row (SearchRowButtons) reads it with `t()`. The key
  *  stays `prepay`. */
-type CardOfferBox = { key: "prepay"; pct: number; tone: string; voucher: string };
+type CardOfferBox = {
+  key: "prepay";
+  pct: number;
+  tone: string;
+  voucher: string;
+};
 
 /** ONE SOURCE FOR A CARD'S OFFER (MESITA-5129): the first voucher this
  *  guest can buy here, only while vouchers are on sale (MESITA-5134). */
-export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOfferBox[] {
+export function cardOfferBoxes(
+  offers: OfferInput | null | undefined,
+): CardOfferBox[] {
   if (!offers) return [];
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
   return lead && prepay > 0
-    ? [{ key: "prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }]
+    ? [
+        {
+          key: "prepay",
+          pct: prepay,
+          tone: VOUCHER_TONE.voucher_1000,
+          voucher: lead,
+        },
+      ]
     : [];
 }
 
@@ -40,7 +58,9 @@ export function listCardReservable(place: {
   reservations_enabled?: boolean | null;
   phone?: string | null;
 }): boolean {
-  return place.reservations_enabled === true && (place.phone ?? "").trim() !== "";
+  return (
+    place.reservations_enabled === true && (place.phone ?? "").trim() !== ""
+  );
 }
 
 /** A Premier place on a card: the gold pill at the photo's top-left, Like's
@@ -52,13 +72,19 @@ export function listCardReservable(place: {
  *  plain white pill 10px in from the photo's top-left, 11px bold ink words,
  *  no rosette, as wide as its word. Search and the phone row keep the gold
  *  default. */
-export function PremierPill({ className, variant = "gold" }: { className?: string; variant?: "gold" | "grid" }) {
+export function PremierPill({
+  className,
+  variant = "gold",
+}: {
+  className?: string;
+  variant?: "gold" | "grid";
+}) {
   const t = useT();
   if (variant === "grid")
     return (
       <p
         className={cn(
-          "pointer-events-none absolute top-2.5 left-2.5 z-10 flex h-6 items-center rounded-full bg-white px-2.5 font-sans text-[11px] font-bold text-[#171717]",
+          "bg-ds-paper text-ds-ink pointer-events-none absolute top-2.5 left-2.5 z-10 flex h-6 items-center rounded-full px-3 font-sans text-[11px] font-bold",
           className,
         )}
         data-card-premier
@@ -70,12 +96,17 @@ export function PremierPill({ className, variant = "gold" }: { className?: strin
     <p
       className={cn(
         CARD_BUTTON_BOX,
-        "pointer-events-none absolute top-2 left-2 z-10 flex w-[calc((100%-25px)/2)] items-center justify-center gap-1.5 border border-[#141414] bg-[#E9C46A] px-2.5 font-sans text-sm font-semibold text-neutral-950",
+        "border-ds-ink bg-ds-premier-gold text-ds-ink pointer-events-none absolute top-2 left-2 z-10 flex w-[calc((100%-25px)/2)] items-center justify-center gap-2 border px-3 font-sans text-[15px]/5 font-semibold",
         className,
       )}
       data-card-premier
     >
-      <PremierRosette className="h-4 w-4 shrink-0" fill="#141414" check="#fff" decorative />
+      <PremierRosette
+        className="h-4 w-4 shrink-0"
+        fill="#141414"
+        check="#fff"
+        decorative
+      />
       <span className="truncate">{t("home.card.premierTag")}</span>
     </p>
   );

@@ -37,8 +37,8 @@ export function CloseButton({
       className={cn(
         "absolute top-4 right-4 z-10 flex size-9 items-center justify-center rounded-full transition outline-none focus-visible:ring-2",
         dark
-          ? "bg-white/15 text-white hover:bg-white/25 focus-visible:ring-white"
-          : "bg-[#f2f2f0] text-[#171717] hover:bg-[#e8e8e5] focus-visible:ring-[#171717]",
+          ? "bg-ds-paper/15 text-ds-on-dark hover:bg-ds-paper/25 focus-visible:ring-ds-paper"
+          : "bg-ds-fill text-ds-ink hover:bg-ds-fill-strong focus-visible:ring-ds-ink",
         className,
       )}
     >
@@ -48,11 +48,17 @@ export function CloseButton({
 }
 
 /** The icon tile, grey with a black icon. */
-export function IconTile({ Icon, className }: { Icon: LucideIcon; className?: string }) {
+export function IconTile({
+  Icon,
+  className,
+}: {
+  Icon: LucideIcon;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-[#f2f2f0] text-[#171717]",
+        "rounded-ds-md bg-ds-fill text-ds-ink flex size-12 shrink-0 items-center justify-center",
         className,
       )}
     >
@@ -63,16 +69,24 @@ export function IconTile({ Icon, className }: { Icon: LucideIcon; className?: st
 
 /** The main action: 52px, black, full width (no wine, MESITA-6952). */
 const PRIMARY =
-  "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] px-4 text-base font-bold text-white transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
-export const PRIMARY_INK = `${PRIMARY} bg-[#171717] focus-visible:ring-[#171717]`;
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-base font-bold text-ds-on-dark transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
+export const PRIMARY_INK = `${PRIMARY} bg-ds-ink focus-visible:ring-ds-ink`;
 /** The quiet second action: grey, full width. */
 export const GHOST =
-  "flex h-12 w-full items-center justify-center rounded-[14px] bg-[#f2f2f0] px-4 text-[15px] font-bold text-[#171717] transition outline-none hover:bg-[#e8e8e5] focus-visible:ring-2 focus-visible:ring-[#171717]";
+  "flex h-12 w-full items-center justify-center rounded-ds-md bg-ds-fill px-4 text-[15px] font-bold text-ds-ink transition outline-none hover:bg-ds-fill-strong focus-visible:ring-2 focus-visible:ring-ds-ink";
 
 const PILL =
-  "flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#171717] px-3 text-sm font-bold whitespace-nowrap text-white";
+  "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-ds-ink px-3 text-[15px]/5 font-bold whitespace-nowrap text-ds-on-dark";
 
-function Pill({ href, icon, label }: { href: string | null; icon: ReactNode; label: string }) {
+function Pill({
+  href,
+  icon,
+  label,
+}: {
+  href: string | null;
+  icon: ReactNode;
+  label: string;
+}) {
   if (!href)
     return (
       <span role="link" aria-disabled="true" className={PILL} data-store-button>
@@ -83,7 +97,7 @@ function Pill({ href, icon, label }: { href: string | null; icon: ReactNode; lab
   return (
     <a
       href={href}
-      className={`${PILL} transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-2`}
+      className={`${PILL} focus-visible:ring-ds-ink transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2`}
       data-store-button
     >
       {icon}
@@ -96,12 +110,24 @@ function Pill({ href, icon, label }: { href: string | null; icon: ReactNode; lab
 /** The two stores as black pills. Until a store address is set
  *  (lib/app-stores.ts, MESITA-6620; Pato sets it on launch day, MESITA-6443)
  *  a pill links nothing and never says Soon (MESITA-6828). */
-export function StorePills({ app = "mesita" }: { app?: "mesita" | "business" }) {
+export function StorePills({
+  app = "mesita",
+}: {
+  app?: "mesita" | "business";
+}) {
   const business = app === "business";
   return (
     <div className="flex gap-2" data-store-pills={app}>
-      <Pill href={business ? BUSINESS_APP_STORE_URL : APP_STORE_URL} icon={<AppleMark />} label="App Store" />
-      <Pill href={business ? BUSINESS_PLAY_STORE_URL : PLAY_STORE_URL} icon={<AndroidMark />} label="Google Play" />
+      <Pill
+        href={business ? BUSINESS_APP_STORE_URL : APP_STORE_URL}
+        icon={<AppleMark />}
+        label="App Store"
+      />
+      <Pill
+        href={business ? BUSINESS_PLAY_STORE_URL : PLAY_STORE_URL}
+        icon={<AndroidMark />}
+        label="Google Play"
+      />
     </div>
   );
 }
@@ -110,9 +136,11 @@ export function StorePills({ app = "mesita" }: { app?: "mesita" | "business" }) 
 export function QrRow() {
   const t = useT();
   return (
-    <div className="hidden items-center gap-3.5 rounded-2xl bg-[#f6f6f4] p-3 md:flex">
-      <AppQr size={56} className="p-1.5" />
-      <p className="text-sm leading-5 text-[#5c5c5c]">{t("guest.apps.scan")}</p>
+    <div className="rounded-ds-lg bg-ds-fill hidden items-center gap-4 p-3 md:flex">
+      <AppQr size={56} className="p-2" />
+      <p className="text-ds-muted text-[15px] leading-5">
+        {t("guest.apps.scan")}
+      </p>
     </div>
   );
 }

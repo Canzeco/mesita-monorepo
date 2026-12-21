@@ -41,7 +41,7 @@ export function PlaceDialog({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className="relative w-full max-w-[400px] overflow-hidden rounded-[24px] bg-white text-[#171717] shadow-[0_24px_64px_rgba(0,0,0,0.35)]"
+        className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-float relative w-full max-w-[400px] overflow-hidden"
       >
         {children}
       </div>
@@ -54,8 +54,11 @@ export function PlaceDialog({
 export function PlaceFlash({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4" role="status">
-      <span className="bg-foreground text-background rounded-full px-4 py-2 text-sm font-semibold shadow-lg">
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4"
+      role="status"
+    >
+      <span className="bg-foreground text-background shadow-ds-float rounded-full px-4 py-2 text-[15px]/5 font-semibold">
         {text}
       </span>
     </div>

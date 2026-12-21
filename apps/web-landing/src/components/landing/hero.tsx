@@ -25,7 +25,7 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
         <div className="flex flex-col items-start gap-6">
           <Badge
             variant="outline"
-            className="bg-background/70 text-muted-foreground rounded-full px-3 py-1 text-xs font-medium backdrop-blur"
+            className="bg-background/70 text-muted-foreground rounded-full px-3 py-1 text-[12px]/4 font-medium backdrop-blur"
           >
             <span
               className="bg-primary inline-block h-1.5 w-1.5 rounded-full"
@@ -34,13 +34,13 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
             {h.badge}
           </Badge>
 
-          <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight md:text-7xl">
+          <h1 className="font-display text-[44px] leading-[1.02] font-semibold tracking-tight md:text-[56px]">
             {h.titleA}
             <br />
             <span className="text-primary">{h.titleB}</span>
           </h1>
 
-          <p className="text-muted-foreground max-w-xl text-lg leading-relaxed md:text-xl">
+          <p className="text-muted-foreground max-w-xl text-[17px] leading-relaxed md:text-xl">
             {h.lede}
           </p>
 
@@ -67,12 +67,12 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-sm" aria-hidden>
-          <div className="border-border bg-card shadow-elev overflow-hidden rounded-[2rem] border">
-            <div className="bg-pink-gradient flex aspect-[4/3] items-center justify-center text-7xl">
+          <div className="border-border bg-card shadow-ds-card rounded-ds-xl overflow-hidden border">
+            <div className="bg-pink-gradient flex aspect-[4/3] items-center justify-center text-[56px]/[60px]">
               🌮
             </div>
             <div className="flex flex-col gap-3 p-5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <p className="font-display text-xl font-semibold tracking-tight">
                   Cantina La Mesita
                 </p>
@@ -89,28 +89,28 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
                 </span>
                 <span>{h.openUntil}</span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {h.families.map((f) => (
                   <span
                     key={f}
-                    className="bg-primary/10 text-secondary rounded-full px-2.5 py-1 text-xs font-medium"
+                    className="bg-primary/10 text-secondary rounded-full px-3 py-1 text-[12px]/4 font-medium"
                   >
                     {f}
                   </span>
                 ))}
               </div>
               <div className="mt-1 grid grid-cols-2 gap-2">
-                <span className="bg-primary text-primary-foreground rounded-full py-2.5 text-center text-sm font-semibold">
+                <span className="bg-primary text-primary-foreground rounded-full py-3 text-center text-[15px]/5 font-semibold">
                   Reserve
                 </span>
-                <span className="border-border text-muted-foreground rounded-full border py-2.5 text-center text-sm font-medium">
+                <span className="border-border text-muted-foreground rounded-full border py-3 text-center text-[15px]/5 font-medium">
                   Prepay
                 </span>
               </div>
             </div>
           </div>
 
-          <span className="border-border/60 bg-background/90 absolute -top-4 -left-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-left-10">
+          <span className="border-border/60 bg-background/90 rounded-ds-xl shadow-ds-float absolute -top-4 -left-4 flex items-center gap-2 border px-4 py-2 backdrop-blur-md md:-left-10">
             <CalendarCheck className="text-confirmed h-4 w-4" />
             <span className="text-[13px] leading-tight font-semibold">
               {h.table}
@@ -119,8 +119,8 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
               </span>
             </span>
           </span>
-          <span className="border-border/60 bg-background/90 absolute -right-3 bottom-24 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-right-10">
-            <span className="bg-pink-gradient flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white">
+          <span className="border-border/60 bg-background/90 rounded-ds-xl shadow-ds-float absolute -right-3 bottom-24 flex items-center gap-2 border px-4 py-2 backdrop-blur-md md:-right-10">
+            <span className="bg-pink-gradient text-ds-on-dark flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold">
               Ad
             </span>
             <span className="text-[13px] leading-tight font-semibold">

@@ -34,14 +34,16 @@ export function AddPlaceButton({
     <Link
       href="/add"
       className={cn(
-        "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex h-full min-h-0 w-full flex-col items-center justify-center gap-1 rounded-[12px] px-5 py-3 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        "group bg-foreground text-paper shadow-ds-card focus-visible:ring-primary rounded-ds-md flex h-full min-h-0 w-full flex-col items-center justify-center gap-1 px-5 py-3 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
       )}
       data-search-add-button
     >
-      <span className="font-sans text-base leading-5 font-semibold tracking-tight">{t("guest.search.add.headline")}</span>
-      <span className="text-paper/70 text-sm leading-5">{line}</span>
+      <span className="font-sans text-base leading-5 font-semibold tracking-tight">
+        {t("guest.search.add.headline")}
+      </span>
+      <span className="text-paper/70 text-[15px] leading-5">{line}</span>
       <span
-        className="bg-paper text-foreground relative mt-2 flex h-9 items-center gap-1.5 rounded-full px-5 text-sm font-semibold transition group-active:scale-[0.96]"
+        className="bg-paper text-foreground relative mt-2 flex h-9 items-center gap-2 rounded-full px-5 text-[15px]/5 font-semibold transition group-active:scale-[0.96]"
         data-search-add-cta
       >
         <Zap aria-hidden className="h-4 w-4 fill-current" strokeWidth={2} />
