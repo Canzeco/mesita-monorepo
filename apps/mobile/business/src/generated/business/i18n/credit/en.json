@@ -68,7 +68,10 @@
   "bar": {
     "left": "{{amount}} left to sell",
     "over": "{{amount}} over your balance limit",
-    "held": "Prepaid balance: {{held}} of {{limit}}. It frees up as guests spend it."
+    "held": "Prepaid balance: {{held}} of {{limit}}. It frees up as guests spend it.",
+    "title": "Balance limit",
+    "sub": "How much of your credit guests can hold at once. Vouchers stop selling when it is full.",
+    "requestMore": "Request more"
   },
   "agreementScroll": "Scroll to the end to accept.",
   "agreementConfirm": "Do you accept these terms?",

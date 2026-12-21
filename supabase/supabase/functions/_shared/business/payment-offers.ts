@@ -45,6 +45,15 @@ export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
   return key === "voucher_1000" && enabled === true;
 }
 
+/** PAY BILL IS ALWAYS ON (MESITA-7557, Pato 2026-12-20: "pay bill no se
+ *  puede desactivar… porque tienes deuda"): guests who hold the place's
+ *  credit spend it on the bill, so `pay_cards` Off is refused (409
+ *  pay_bill_always_on). On is still taken. Mesita's own `admin_pay_off` is
+ *  another switch, untouched. Pure. */
+export function alwaysOnSwitchOff(key: unknown, enabled: unknown): boolean {
+  return key === "pay_cards" && enabled === false;
+}
+
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
  *  card payments on); `prepayments` follows the vouchers, On exactly while

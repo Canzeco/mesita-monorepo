@@ -5,7 +5,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow } from "./payments-settings.ts";
 import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 import { type StripeState } from "./payments-stripe-state.ts";
-import { anyOfferOn, guardRefusal, offerGate, offerPatch, offSaleSwitchOn, retiredKey } from "./payment-offers.ts";
+import { alwaysOnSwitchOff, anyOfferOn, guardRefusal, offerGate, offerPatch, offSaleSwitchOn, retiredKey } from "./payment-offers.ts";
 
 const OFF: PaymentSettings = { ...settingsFromRow(null), stripe_payments: false };
 const SIGNED = contractViewOf({ signed_at: "2026-11-28T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION }, LOYALTY_CARDS_TERMS_VERSION);
@@ -86,4 +86,12 @@ Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the gu
     assertEquals(retiredKey(key), false, key);
   }
   assertEquals(guardRefusal("cashback_off: Cashback is off in the MVP")?.body.code, "cashback_off");
+});
+
+Deno.test("MESITA-7557: Pay Bill only turns On; every other switch still turns Off", () => {
+  assertEquals(alwaysOnSwitchOff("pay_cards", false), true);
+  assertEquals(alwaysOnSwitchOff("pay_cards", true), false);
+  for (const key of ["voucher_200", "voucher_5000", "bids", "cash_payments", "stripe_payments"]) {
+    assertEquals(alwaysOnSwitchOff(key, false), false, key);
+  }
 });
