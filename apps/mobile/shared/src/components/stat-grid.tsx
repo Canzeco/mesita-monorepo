@@ -1,16 +1,20 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { businessColors as colors, radius, type } from "@/theme";
+import { colors, radius, space } from "@/theme";
 
-/** `ink` (MESITA-6544, Bids): green for money the place received, red for
- *  what it owes. `note`: the one line that says what the number means, on
- *  every Activity page (MESITA-7470). */
+/** `ink` (MESITA-6544, Bids): green (`positive`) for money the place
+ *  received, red (`danger`) for what it owes. `note`: the one line that says
+ *  what the number means, on every Activity page (MESITA-7470). A money
+ *  `value` always carries its currency (`moneyLabel`). */
 export type Stat = { label: string; value: string; wide?: boolean; note?: string | null; ink?: "green" | "red" };
 
-/** A Monitor page's numbers (web-business AnalyticsCard): four of them since
- *  MESITA-6549, label over a large value, two by two; a wide one takes the
- *  whole row; one quiet line may sit under a value. */
+/** The design system's StatGrid (assets/design-system/build.py, MESITA-7518),
+ *  the twin of web-business AnalyticsCard: four numbers at most, two by two
+ *  in one white 16pt-corner card split by `separator` hairlines; a 13pt muted
+ *  label over a `money-title` value in tabular figures, one 13pt muted note
+ *  under it; a wide one takes the whole row. No border: the white is the card
+ *  on the grey page. */
 export function StatGrid({ stats }: { stats: readonly Stat[] }) {
   return (
     <View style={styles.card}>
@@ -19,7 +23,7 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
           <Text role="voucherNote" tone="muted" numberOfLines={1}>
             {s.label}
           </Text>
-          <Text style={styles.value} tone={s.ink === "green" ? "statusGreenInk" : s.ink === "red" ? "statusRedInk" : "ink"}>
+          <Text role="voucherPct" tone={s.ink === "green" ? "good" : s.ink === "red" ? "danger" : "ink"}>
             {s.value}
           </Text>
           {s.note ? (
@@ -34,10 +38,9 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", flexWrap: "wrap", borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
-  cell: { padding: 16, gap: 6, marginRight: -1, marginBottom: -1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline },
+  card: { flexDirection: "row", flexWrap: "wrap", borderRadius: radius.lg, backgroundColor: colors.paper, overflow: "hidden" },
+  cell: { padding: space.lg, gap: 4, marginRight: -1, marginBottom: -1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.hairline },
   half: { width: "50%" },
   wide: { width: "100%" },
   num: { fontVariant: ["tabular-nums"] },
-  value: { ...type.title, fontVariant: ["tabular-nums"] },
 });
