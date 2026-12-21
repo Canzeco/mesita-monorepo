@@ -8,22 +8,16 @@
 // what stops it. The admin console's tables keep PLACE_STATE_ROWS' six.
 // A failed read shows "?", never a false no.
 
-import { useEffect, useState } from "react";
 import type { AdminPlace } from "../actions";
-import { getPlacePayments, type PlacePayments } from "@/lib/api/payments";
-import { getTeam, type TeamMember } from "@/lib/api/team";
-import { listVerifications } from "@/lib/api/verifications";
 import { StateRow } from "./StateRows";
-import { useLanguage } from "@/i18n/useT";
+import { type Read, usePlaceStateReads } from "./use-place-state-reads";
 import { moneyState } from "@mesita/place-profile";
 import { moneyPlaceStates, ownedChip, ownedState, PLACE_STATE_ROWS, type PlaceStateKey, type StripeState } from "./place-states";
 
 /** A row's printed name, from the one list both consoles read. */
 const rowName = (key: PlaceStateKey): string => PLACE_STATE_ROWS.find((r) => r.key === key)?.label ?? key;
 
-type Read<T> = T | null | undefined; // undefined = reading, null = failed
-
-const STRIPE_DETAIL: Record<StripeState, string> = {
+export const STRIPE_DETAIL: Record<StripeState, string> = {
   None: "No Stripe account yet. Pay Bill and Vouchers need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
@@ -35,7 +29,7 @@ const STRIPE_DETAIL: Record<StripeState, string> = {
 };
 
 /** Why a voucher that is switched on is still not on sale (`vouchers_paused`). */
-const VOUCHERS_PAUSED: Record<string, string> = {
+export const VOUCHERS_PAUSED: Record<string, string> = {
   stripe: "Switched on, but the Stripe Account does not take cards yet.",
   paused: "Mesita paused voucher sales for every place.",
   no_line: "Switched on, but the place has no balance limit yet.",
@@ -47,27 +41,7 @@ const VOUCHERS_PAUSED: Record<string, string> = {
 /** The business's rows of the one States list (MESITA-7539). `bidsLive`:
  *  Mesita's `bids` flag. */
 export function PlaceStateRows({ place, bidsLive }: { place: AdminPlace; bidsLive: boolean }) {
-  const [owner, setOwner] = useState<Read<TeamMember | false>>(undefined);
-  // Claim pending (docs/places/place-states.md): a claim request Mesita has not decided yet.
-  const [claims, setClaims] = useState<Read<number>>(undefined);
-  const [payments, setPayments] = useState<Read<PlacePayments>>(undefined);
-  const { language } = useLanguage();
-
-  useEffect(() => {
-    let alive = true;
-    getTeam(place.id).then((r) => {
-      if (alive) setOwner(r.ok ? (r.data.members.find((m) => m.role === "owner" && m.live) ?? false) : null);
-    });
-    listVerifications(place.id).then((r) => {
-      if (alive) setClaims(r.ok ? r.data.pending.length : null);
-    });
-    getPlacePayments(place.id).then((r) => {
-      if (alive) setPayments(r.ok ? r.data : null);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [place.id, language]);
+  const { owner, claims, payments } = usePlaceStateReads(place.id);
 
   const chipOf = <T,>(v: Read<T>, chip: string) => (v === undefined ? "…" : v === null ? "?" : chip);
 

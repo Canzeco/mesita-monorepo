@@ -6,20 +6,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ADMIN_VIEWS, adminHref, type AdminView } from "@/lib/routes";
+import { ADMIN_PILLS, adminHref, adminPillOf, type AdminView } from "@/lib/routes";
 import { PILL_ROW_CLASS, PillSelect } from "./PerformanceTabs";
 import { pillClass } from "@/lib/ui-classes";
 
-const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
+const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
 
 export function AdminTabs({ placeId, view, waiting }: { placeId: string; view: AdminView; waiting: number }) {
   const router = useRouter();
+  const lit = adminPillOf(view);
   const label = (k: AdminView) => (k === "team" && waiting > 0 ? `${LABEL[k]} (${waiting})` : LABEL[k]);
   return (
     <div className="flex">
       <nav aria-label="Admin" className={PILL_ROW_CLASS}>
-        {ADMIN_VIEWS.map((k) => (
-          <Link key={k} href={adminHref(placeId, k)} aria-current={k === view ? "page" : undefined} className={pillClass(k === view)}>
+        {ADMIN_PILLS.map((k) => (
+          <Link key={k} href={adminHref(placeId, k)} aria-current={k === lit ? "page" : undefined} className={pillClass(k === lit)}>
             {label(k)}
           </Link>
         ))}
@@ -28,8 +29,8 @@ export function AdminTabs({ placeId, view, waiting }: { placeId: string; view: A
         dark
         label="Admin page"
         className="min-w-0 flex-1 md:hidden"
-        value={view}
-        options={ADMIN_VIEWS.map((k) => [k, label(k)])}
+        value={lit}
+        options={ADMIN_PILLS.map((k) => [k, label(k)])}
         onPick={(k) => router.push(adminHref(placeId, k))}
       />
     </div>
