@@ -21,14 +21,14 @@ This Sync is the same one Rebuild runs at its steps 4 and 5 (`internal-enricher-
 
 - **Admin, many places:** Multiple Places › Deep Update → `admin-place-reviews-update` (super-admin, body `{ placeId }`, one `update` operator event with `kind: reviews`; answers `{ ok, placeId, lastSyncedAt }`).
 - **Admin, one place:** the place's staff-only Special actions card and the phone's Business admin → `admin-place-reviews-reload` with `source: "sync"`. It answers the new numbers, found flags and each source's status.
-- **Clicks:** a new guest click landing on the level's schedule runs it in the background (`consumer-activity-track`, [click levels](view-levels.md)).
-- **At create**, when its First after N clicks is 0.
+- **Opens:** a new guest open landing on the level's schedule runs it in the background (`consumer-activity-track`, [open levels](view-levels.md)).
+- **At create**, when its First after N opens is 0.
 - **After a link change.** A save through `business-place-update` that changes the Instagram or Facebook link runs it in the background after the save answers, at most once per place in ten minutes. The save itself verifies nothing; the found flags and counts change only here or in the next Enrich.
 - **A batch run by an agent:** `internal-places-deep-update` (internal, service-role) walks places by id, 4 at a time by default and 8 at most (`after`, `limit`, answer `next`). `rushOnly: true` rebuilds only the Rush table; `measure: "google" | "model"` times one Rush method and writes nothing.
 
 ## One source at a time
 
-`admin-place-reviews-reload` also reloads a single source (`_shared/places/reviews-reload.ts`): `google` (stars and count, `google_found`), `google_reviews` (the review list only), `instagram` or `facebook` (followers and found). Stars and the list are separate clicks; only `sync` writes both. Unlike the Sync, a single-source technical failure stores found = false and nulls that source's numbers. No link is 400 and writes nothing; a failed list scrape writes nothing.
+`admin-place-reviews-reload` also reloads a single source (`_shared/places/reviews-reload.ts`): `google` (stars and count, `google_found`), `google_reviews` (the review list only), `instagram` or `facebook` (followers and found). Stars and the list are separate opens; only `sync` writes both. Unlike the Sync, a single-source technical failure stores found = false and nulls that source's numbers. No link is 400 and writes nothing; a failed list scrape writes nothing.
 
 ## Where the numbers show
 

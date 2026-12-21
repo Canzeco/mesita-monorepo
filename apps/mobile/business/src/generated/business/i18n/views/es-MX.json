@@ -10,7 +10,7 @@
   "empty": "Nadie ha abierto tu lugar todavía.",
   "emptyLikes": "Nadie le ha dado like a tu lugar todavía.",
   "emptyFiltered": "Nada coincide con este filtro.",
-  "filtered": "Mostrando los clicks de {{name}}",
+  "filtered": "Mostrando los Opens de {{name}}",
   "thisGuest": "este cliente",
   "signedOut": "Un cliente que no había iniciado sesión. No se sabe nada más.",
   "totalsLoading": "Cargando sus totales",

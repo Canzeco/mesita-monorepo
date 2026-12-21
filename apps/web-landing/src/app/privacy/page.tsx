@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           did and what you spent there. When your
           Instagram is verified and shown, they also see your handle, as a link
           to it, and your follower count, and they can export the handle in the
-          Clicks CSV. Their Verifications list shows it too. The Public and
+          Opens CSV. Their Verifications list shows it too. The Public and
           Private choice is about other guests, not about the place.
         </p>
         <p>

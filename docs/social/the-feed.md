@@ -22,7 +22,7 @@ The feed is Home's **Social** chip: every shown member's likes and views, one ev
 Three parts: the face on the left, the sentence in the middle, the place's photo on the right, with a hairline under each row.
 
 - **The face** is the member's photo (only a Public adult with Instagram has one here), else a circle in the sex's colour with the age in it, else a plain grey circle. No badge on the face: no Instagram mark, no verb icon, no Plan.
-- **The sentence** is one catalog line, `home.social.row.saved` or `home.social.row.viewed` — "Ana liked Cosmo", "Ana viewed Cosmo" — in the guest's language and word order, led by the first name. The name and the place are underlined because they are the two things the row opens.
+- **The sentence** is one catalog line, `home.social.row.saved` or `home.social.row.viewed` — "Ana liked Cosmo", "Ana opened Cosmo" — in the guest's language and word order, led by the first name. The name and the place are underlined because they are the two things the row opens.
 - **The muted line** under it: the member's @handle when the server sends one, then a clock and how long ago, then the distance, "· 1.2 km".
 - **The distance is the guest's distance to the place**, measured by the server and sent as `distanceKm`. Where the event happened is never stored or sent. With no point for the guest or the place, the row shows no distance.
 - **The place's photo** is a small rounded square; a Google-only place, or one with no photo, shows the first letter of its name.

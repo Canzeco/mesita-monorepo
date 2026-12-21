@@ -18,10 +18,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.engagement"); } };
 
 // Engagement (Pato, 2026-12-19, MESITA-7474: "views & clicks & likes in the
-// same page", under one word): the three numbers on top, Views · Clicks ·
+// same page", under one word): the three numbers on top, Views · Opens ·
 // Likes, then three pills of the same names (MESITA-7542, Pato: "you must
 // have analytics for views and clicks and likes, not only views"). Each pill
-// shows that one's analytics: its chart by day and its own numbers. Clicks
+// shows that one's analytics: its chart by day and its own numbers. Opens
 // (`?list=clicks`) and Likes (`?list=likes`) end with their table; Views, the
 // page as it opens, has none, since a view never says who. Likes was its own
 // page (MESITA-7262); its address redirects here. ?customer=<key> shows one
@@ -53,7 +53,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
     <div className="flex flex-col gap-4 sm:gap-6">
       {tab === "views" ? null : (
         <MonitorToolbar>
-          <ExportButton placeId={id} kind={list} filter={{ customer, period }} name={list === "likes" ? "likes" : "clicks"} timezone={timezone} />
+          <ExportButton placeId={id} kind={list} filter={{ customer, period }} name={list === "likes" ? "likes" : "opens"} timezone={timezone} />
         </MonitorToolbar>
       )}
       <PeriodPicker value={period} />

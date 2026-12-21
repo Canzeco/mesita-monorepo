@@ -110,7 +110,7 @@ export function PersonScreen({
         {(["viewed", "saved"] as const).map((id) => {
           const on = tab === id;
           const n = historyEntries(person.history, id).length;
-          const word = id === "viewed" ? t("app.label.view") : t("app.label.like");
+          const word = id === "viewed" ? t("home.social.opens") : t("app.label.like");
           return (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}>
               <Icon name={id === "viewed" ? "eye" : "heart"} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.ink} />
