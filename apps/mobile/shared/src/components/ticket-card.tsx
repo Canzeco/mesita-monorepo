@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { DS } from "@/generated/design-system";
 import { Icon, type IconName } from "@/components/icon";
 import type { StatusTone, TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -36,7 +37,7 @@ const BAND = {
   green: { ground: colors.statusGreen, ink: "statusGreenInk", fill: colors.statusGreenInk, icon: "check" },
   amber: { ground: colors.statusAmber, ink: "statusAmberInk", fill: colors.statusAmberInk, icon: "clock" },
   blue: { ground: colors.statusBlue, ink: "statusBlueInk", fill: colors.statusBlueInk, icon: "clock" },
-  grey: { ground: colors.border, ink: "statusGreyInk", fill: colors.statusGreyInk, icon: "minus" },
+  grey: { ground: DS.color.statusGrey, ink: "statusGreyInk", fill: colors.statusGreyInk, icon: "minus" },
   red: { ground: colors.statusRed, ink: "statusRedInk", fill: colors.statusRedInk, icon: "x" },
 } as const satisfies Record<StatusTone, { ground: string; ink: string; fill: string; icon: IconName }>;
 
@@ -45,7 +46,8 @@ const MARK: Record<string, IconName> = { calling: "phone", disputed: "exclamatio
 
 /** THE TICKET (the Pay canvas Pato approved, MESITA-6794): a band in its
  *  status's colour with the one big value, the notch, then its facts. Every
- *  type of ticket is this card.
+ *  type of ticket is this card. It wears the design system's TicketCard
+ *  (MESITA-7522): the band in the status's soft fill, the value `money-large`.
  *
  *    <TicketCard status={bid.state} big="MX$500" lines={["No place accepted in time."]}
  *      facts={[{ label: "You paid", value: "MX$0" }]} />
