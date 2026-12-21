@@ -8,7 +8,7 @@ import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { billOfferWords } from "../bill-offer";
 import { cardDots } from "../method";
@@ -120,10 +120,10 @@ const styles = StyleSheet.create({
   green: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 64, borderRadius: radius.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: colors.payLow },
   row: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1, minWidth: 0 },
-  buy: { minHeight: 32, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: colors.pay },
+  buy: { minHeight: buttonHeight.small, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.pay },
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.scoreScrim },
-  sheet: { gap: space.md, padding: space.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.paper },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  go: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.pay, paddingHorizontal: space.lg },
+  sheet: { gap: space.md, padding: space.lg, borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, backgroundColor: colors.paper },
+  close: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  go: { minHeight: buttonHeight.main, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.pay, paddingHorizontal: space.lg },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
