@@ -3,17 +3,16 @@
 // The Places module of the Places page (MESITA-7548's table; MESITA-7554: no
 // organization). Every place you are on, a row each, then every claim and ask
 // to join with no seat yet, tagged Waiting or Ended, each with its next action
-// (MESITA-5769: View opens the waiting panel, Claim again starts over). Add a
-// place, the module's one button, opens the search inside it and becomes
-// Cancel. With no place yet the search is open, with nothing to cancel; so
-// does a return from Checkout, which the search finishes.
+// (MESITA-5769: View opens the waiting panel, Claim again starts over).
+// MESITA-7559 (Pato: "add the searchbar to add places and explore places"):
+// the search is its own card on top, always open, for everyone, Mesita staff
+// too; the module under it is Your places. With no place yet, three short
+// steps say how it goes. A return from Checkout lands on the search, which
+// finishes it.
 
 import Link from "next/link";
-import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { OwnedPlacesCard } from "@/components/places/OwnedPlacesCard";
-import { COL_ACTS, COL_STATE, PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
+import { COL_ACTS, COL_STATE, PlaceFace, ROW_LINE, ROW_PILL } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { useT } from "@/i18n/useT";
 import type { MyPlace, MyPlaceState } from "@/lib/api/identity";
@@ -36,7 +35,6 @@ export function PlacesBody({
   you,
   asked,
   isSuperAdmin,
-  canAdd,
   canRemove,
   canMove,
 }: {
@@ -50,22 +48,30 @@ export function PlacesBody({
   /** Your claims and asks to join with no seat yet. */
   asked: MyPlace[];
   isSuperAdmin: boolean;
-  canAdd: boolean;
   canRemove: boolean;
   canMove: boolean;
 }) {
   const t = useT();
-  const first = canAdd && places.length === 0;
-  const params = useSearchParams();
-  const [adding, setAdding] = useState(() => params.has("add") || params.has("place_create"));
-  const open = canAdd && (first || adding);
+  const first = places.length === 0 && asked.length === 0;
   // The menu's own choice: your pick while it is one of these, else the first.
   const picked = useTrustedShellPlace(isSuperAdmin, places.map((p) => p.place_id));
   const inUse = places.find((p) => p.place_id === picked?.id) ?? places[0] ?? null;
   return (
+    <>
+    <ClaimSearch browse={first} />
+    {first ? (
+      <ol className="bg-card grid gap-5 rounded-[1.375rem] p-6 sm:grid-cols-3">
+        {(["1", "2", "3"] as const).map((n) => (
+          <li key={n}>
+            <p className="type-eyebrow text-muted-foreground">{t(`places.step${n}`)}</p>
+            <p className="mt-1.5 text-[0.9375rem]">{t(`places.step${n}Sub`)}</p>
+          </li>
+        ))}
+      </ol>
+    ) : (
     <OwnedPlacesCard
-      id="find"
-      title={t("common.label.places")}
+      id="yours"
+      title={t("places.yours")}
       places={places}
       openId={inUse?.place_id ?? null}
       lineOf={(id) => roles[id] || you}
@@ -73,19 +79,6 @@ export function PlacesBody({
       canMove={canMove}
       owns={(id) => owned.includes(id)}
       leaves
-      right={
-        !canAdd || first ? null : open ? (
-          <button type="button" onClick={() => setAdding(false)} className={ROW_PILL}>
-            {t("common.label.cancel")}
-          </button>
-        ) : (
-          <button type="button" onClick={() => setAdding(true)} className={ROW_PILL_MAIN}>
-            <PlusIcon size={14} weight="bold" aria-hidden />
-            {t("tabs.label.addAPlace")}
-          </button>
-        )
-      }
-      open={open ? <ClaimSearch bare browse={first} /> : null}
       after={
         asked.length > 0
           ? asked.map((p) => {
@@ -114,5 +107,7 @@ export function PlacesBody({
           : null
       }
     />
+    )}
+    </>
   );
 }

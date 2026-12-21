@@ -26,5 +26,14 @@
   "waitingSub": "They join your places once they are approved.",
   "addFirst": "Add your first place",
   "addAnother": "Add another place",
-  "addSub": "Type its name as Google Maps writes it, then prove it is yours."
+  "addSub": "Type its name as Google Maps writes it, then prove it is yours.",
+  "findTitle": "Find a place",
+  "findSub": "Claim a place you own, ask to join one your team runs, or add one that isn't on Mesita yet for US$20.",
+  "yours": "Your places",
+  "step1": "1 · Find it",
+  "step1Sub": "Type its name as Google Maps writes it.",
+  "step2": "2 · Claim, join or add",
+  "step2Sub": "Claim it if it's yours, ask to join if your team runs it, or add it for US$20.",
+  "step3": "3 · Mesita checks",
+  "step3Sub": "A code to the place's phone, or a check by hand. Then it's yours."
 }

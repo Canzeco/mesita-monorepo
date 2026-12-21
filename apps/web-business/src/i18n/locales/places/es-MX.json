@@ -26,5 +26,14 @@
   "waitingSub": "Se unen a tus lugares cuando se aprueban.",
   "addFirst": "Agrega tu primer lugar",
   "addAnother": "Agrega otro lugar",
-  "addSub": "Escribe su nombre como aparece en Google Maps y después demuestra que es tuyo."
+  "addSub": "Escribe su nombre como aparece en Google Maps y después demuestra que es tuyo.",
+  "findTitle": "Find a place",
+  "findSub": "Haz Claim de un lugar tuyo, pide unirte al de tu equipo o agrega uno que aún no está en Mesita por US$20.",
+  "yours": "Your places",
+  "step1": "1 · Búscalo",
+  "step1Sub": "Escribe su nombre como aparece en Google Maps.",
+  "step2": "2 · Claim, unirte o agregar",
+  "step2Sub": "Haz Claim si es tuyo, pide unirte si lo lleva tu equipo, o agrégalo por US$20.",
+  "step3": "3 · Mesita revisa",
+  "step3Sub": "Un código al teléfono del lugar, o una revisión a mano. Y ya es tuyo."
 }

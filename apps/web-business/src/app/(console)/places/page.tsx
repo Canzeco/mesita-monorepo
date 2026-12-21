@@ -17,7 +17,8 @@ export const metadata = { get title() { return word("common.label.places"); } };
 // MESITA-7548). One page, no subpages:
 //   Offered to you  a place someone transfers to you, only when there is one
 //   Requests        who asks to join one of your places, only when someone does
-//   Places          every place you are on, and what waits for an answer · Add a place
+//   Find a place    one search, always open, for everyone (MESITA-7559)
+//   Your places     every place you are on, and what waits for an answer
 //                   The ones you own carry Transfer and Remove; the others, Leave.
 // Each place's team is its own page, Team, in the place's menu.
 export default async function PlacesPage() {
@@ -55,7 +56,6 @@ export default async function PlacesPage() {
           you={you}
           asked={asked}
           isSuperAdmin={isSuperAdmin}
-          canAdd={!isSuperAdmin}
           canRemove
           canMove
         />

@@ -12,7 +12,7 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
 
 - **Mesita**, the word as the guest app draws it, with no Beta tag (MESITA-7465).
 - **One button, the place** (MESITA-7554: no organization row under it) names the open place by its photo and its name. It opens the Places page (`/places`, [Places](finding-and-adding-a-place.md#places)). It drops no list, and wears a dot while someone offers you a place (`offered` from `business-identity-get`). With no place it reads **Add your first place**, over "Its pages show here once you add it."; **Choose a place** where you run places elsewhere.
-- **The rows**, one flat list with no titles and no indent (MESITA-7177, MESITA-7453). Each is 44px tall with a 20px icon and 15px words (MESITA-7500); the open one is bold on a soft grey row, its icon bold too:
+- **The rows**, one flat list with no titles and no indent (MESITA-7177, MESITA-7453). Each is 48px tall with a 22px icon and 17px words (MESITA-7500; bigger since MESITA-7559, Pato: "i feel them too small"); the two boxes' lines match; the open one is bold on a soft grey row, its icon bold too:
   - **Bids** (the live ones) while the `bids` flag is on.
   - **Activity**, one row for the place's records (MESITA-7147). It opens one page whose sub-pages are pills under the header, as Profile's are: Customers · Engagement · Reservations · Visits · Vouchers · Gifts · Payouts, with **Bids** (the past ones) after Vouchers while the `bids` flag is on ([Activity](monitor.md)). The row lights on every one of them.
   - **Profile** · **Premier** · **Commerce** · **Team** (the place's own team, MESITA-7554), and **Admin** for Mesita super-admins only.

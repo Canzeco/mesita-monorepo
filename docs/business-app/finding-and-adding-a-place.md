@@ -8,8 +8,8 @@ Places (`/places`, the menu's top button) is the page of the places you run (MES
 
 1. **Offered to you**: places someone wants to transfer to you, with Accept and Decline ([Transferring a place](../managers/joining-and-handing-over.md#transferring-a-place-to-another-person)).
 2. **Requests**: who asks to join a place you own, with Accept as editor, Accept as viewer and Decline ([Asking to join](../managers/joining-and-handing-over.md#asking-to-join)).
-3. **Places**, its count and one button, **Add a place**, then a table (`OwnedPlacesCard`) with the columns **Place · You are · State**. A row opens its place; **You are** is your role there; **State** is a grey **In use** on the open one, an outlined **Switch** on the others. On a place you own you also have **Transfer** and **Remove** ([Joining, transferring, removing](../managers/joining-and-handing-over.md)); on one you don't, **Leave**. A place on offer or Closing says so under its name.
-4. **Add a place** opens the search (`ClaimSearch`, below) over the table and becomes **Cancel**. With no place yet the search is open, with nothing to cancel; a return from Checkout, or `?add=1`, opens it too.
+3. **Find a place** (MESITA-7559, Pato: "add the searchbar to add places and explore places"): the search (`ClaimSearch`, below) in its own card, always open, for everyone, Mesita staff too. Under a small **Find a place** label, the round field, and, until something is typed, one line: claim a place you own, ask to join one your team runs, or add one that isn't on Mesita yet for US$20. `#find` scrolls to it.
+4. **Your places**, its count, then a table (`OwnedPlacesCard`) with the columns **Place · You are · State**. A row opens its place; **You are** is your role there; **State** is a grey **In use** on the open one, an outlined **Switch** on the others. On a place you own you also have **Transfer** and **Remove** ([Joining, transferring, removing](../managers/joining-and-handing-over.md)); on one you don't, **Leave**. A place on offer or Closing says so under its name.
 5. **What waits for an answer**, more rows of the same table: every claim and every ask to join with no seat yet, tagged **Waiting** (yellow) or **Ended** (grey).
 
 | State | Line | Action |
@@ -19,24 +19,24 @@ Places (`/places`, the menu's top button) is the page of the places you run (MES
 | `rejected` | "Mesita didn't approve this claim.", plus "Mesita's note: …" when there is one | Claim again |
 | an ask to join | "You asked to join. The owner has 30 days to answer.", declined, or not answered | View, or Claim again when it ran out |
 
-A list with nothing in it is not drawn: a new owner sees only the search box.
+A list with nothing in it is not drawn. With no place and nothing waiting, Your places gives way to three short steps: **1 · Find it**, **2 · Claim, join or add**, **3 · Mesita checks** (`places.step*`).
 
 ## Add a place
 
-The search box (`components/claim/ClaimSearch.tsx`) is one white card: one round field ("The name on Google Maps, e.g. Cuerno Calzada"; Enter searches at once; it takes the focus when the box opens) over the results. The old address, `/add` (`src/app/(console)/add/page.tsx`), redirects to it and keeps a Checkout return's query.
+The search box (`components/claim/ClaimSearch.tsx`) is one white card: one round field ("The name on Google Maps, e.g. Cuerno Calzada"; Enter searches at once; it takes the focus only while you run no place) over the results. The old address, `/add` (`src/app/(console)/add/page.tsx`), redirects to it and keeps a Checkout return's query.
 
 **The search** starts after two letters, 400 ms after the last key, and calls `business-place-find`. It runs Mesita's Name pipeline with the caps of Discovery's Business search box: Google Autocomplete and Text Search, places only, Google's order, at most 20 rows. It sends no location bias, so the owner types the city. With nothing typed, and only while you run no place, it lists Mesita places, most reviewed first, while the stored `name.admin.emptyQuery` is on (it has no switch); that list reads Mesita alone and costs no Google call. How the Name pipeline works is [Search](../search/README.md).
 
 **The budget.** Each search, and each Google preview, takes a slot from `business_search_take` before Google is called: 200 a rolling day per account (`SEARCHES_PER_DAY` in `_shared/business/claim-search.ts`). Past it the search says to try tomorrow.
 
-**The results** come in two groups, each under a grey line that says what its button does: **Already on Mesita · claim it**, then **Not on Mesita yet · add it and claim it**. A row shows the photo, the name over one grey line and one action. Claim and Add and claim are the main buttons, as are those of the dialogs they open; Open and Claimed are outlined:
+**The results** come in two groups, each under a grey line that says what its button does: **Already on Mesita · claim it**, then **Not on Mesita yet · add it and claim it**. A row shows the photo, the name over one grey line and one action. Claim and Add and claim are the main buttons, as are those of the dialogs they open; Open and Ask to join are outlined:
 
 | Row | Line | Action |
 |---|---|---|
 | A place you run | "You run this place" | Open (the place's first page, `placeHomeHref`) |
 | A place Mesita holds | its address | Claim (the claim dialog) |
 | Your claim waiting or ended | "Mesita is checking your claim" or "Your verification ended" | Claim |
-| Someone else holds the owner seat | "Run on Mesita by p•••@domain" | Claimed |
+| Someone else holds the owner seat | "Run on Mesita by p•••@domain" | Ask to join (its claim form offers the ask) |
 | A Google listing Mesita lacks | its address | Add and claim |
 
 A row Mesita holds shows its listing phone masked, so the owner knows which number the claim call will ring. Archived places never appear. While a search runs the list says "Looking on Mesita and Google Maps…"; with no result it says "Google Maps doesn't know that name either. Check the spelling, or add the city."; a failed search keeps the field and offers Try again. The search is the same for everyone, Mesita staff included; staff can still open any place directly.

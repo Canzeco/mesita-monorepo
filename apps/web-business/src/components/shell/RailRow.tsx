@@ -5,18 +5,19 @@ import type { Row } from "./shell-menu";
 import { word } from "@/i18n/word";
 
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on sizes";
- *  2026-12-20, MESITA-7500: "fix size details"): 44px tall at every width, a
- *  20px icon in one column, 15px words (48, 24 and 16 before, MESITA-7465). */
-export const RAIL_ROW = "text-foreground flex h-11 shrink-0 items-center gap-3 rounded-[0.625rem] px-3 text-[0.9375rem] transition-colors";
+ *  2026-12-20, MESITA-7500: "fix size details"; MESITA-7559: "a bit bigger…
+ *  i feel them too small"): 48px tall at every width, a 22px icon in a 24px
+ *  column, 17px words, the design system's body (44, 20 and 15 before). */
+export const RAIL_ROW = "text-foreground flex h-12 shrink-0 items-center gap-3.5 rounded-xl px-3 text-[1.0625rem] transition-colors";
 
 export function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
   const inner = (
     <>
-      <span className="flex w-5 shrink-0 justify-center">
+      <span className="flex w-6 shrink-0 justify-center">
         {/* Thin, and bold on the open page, as Instagram draws it; the open
             row is also one step lighter (MESITA-7500). */}
-        <RowIcon size={20} weight={row.active ? "bold" : "regular"} aria-hidden />
+        <RowIcon size={22} weight={row.active ? "bold" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
@@ -26,7 +27,7 @@ export function RailRow({ row }: { row: Row }) {
       ) : null}
       {/* A pink pill with ink words on the dark menu (MESITA-7500). */}
       {row.badge ? <span className="bg-(--rail-news) text-(--rail-news-foreground) shrink-0 rounded-full px-2.5 py-[0.1875rem] text-xs font-semibold">{row.badge}</span> : null}
-      {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
+      {row.locked ? <LockSimpleIcon size={18} weight="bold" className="text-muted-foreground shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );

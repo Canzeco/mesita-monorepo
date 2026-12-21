@@ -19,9 +19,12 @@
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // discovery config has `name.admin.emptyQuery` on.
 //
-// MESITA-7544 (Pato, 2026-12-20: "the add new place … must be clearer"): its
-// own box, titled Add your first place or Add another place, the field inside
-// it and the results in two groups, each under what its button does.
+// MESITA-7544 (Pato, 2026-12-20: "the add new place … must be clearer"): the
+// results in two groups, each under what its button does. MESITA-7559 (Pato:
+// "add the searchbar to add places and explore places"): its own card on top
+// of Places, always open, for everyone, Mesita staff too: the field under a
+// Find a place label, one line on what it does until something is typed. A
+// place with an owner says Ask to join (its claim form offers the ask).
 // MESITA-7533: a 48px field over one card of 64px rows, as the rest of the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on
 // Places (/places), over your places; /add redirects there.
 // While a search runs the list says so; a failed search keeps the field and
@@ -41,7 +44,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
-import { HEAD_BUTTON, PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
+import { PlaceFace, ROW_LINE, ROW_PILL, ROW_PILL_MAIN } from "@/components/place-manage/SettingsRows";
 import { Card } from "@/components/shell/Page";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
@@ -85,7 +88,7 @@ const LINE = "text-muted-foreground block truncate";
 
 /** `browse`: nothing typed lists Mesita's places and the field takes the
  *  focus. Off once you run a place, so yours stay right under the field. */
-export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?: boolean; /** Inside a module (MESITA-7548): no title and no box of its own. */ bare?: boolean; /** Closes the box (MESITA-7544); absent where it cannot close: no place yet. */ onCancel?: () => void }) {
+export function ClaimSearch({ browse = true }: { browse?: boolean }) {
   const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
@@ -292,27 +295,13 @@ export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?
   const onMesita = (shown ?? []).filter((p): p is FoundPlace & { id: string } => Boolean(p.id));
   const onGoogle = (shown ?? []).filter((p) => !p.id);
 
-  const Box = bare ? "div" : Card;
   return (
-    <section>
-      {bare ? null : (
-      <>
-      {/* Its own box (MESITA-7544): the title says what it does, Cancel closes it. */}
-      <div className="mx-1 mb-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-[1_1_14rem]">
-          <h2 className="font-sans text-xl font-bold break-words">{t(onCancel ? "places.addAnother" : "places.addFirst")}</h2>
-          <p className="text-muted-foreground mt-0.5 text-sm">{t("places.addSub")}</p>
-        </div>
-        {onCancel ? (
-          <button type="button" onClick={onCancel} className={cn(HEAD_BUTTON, "border-border bg-card hover:bg-muted")}>
-            {t("common.label.cancel")}
-          </button>
-        ) : null}
-      </div>
-      </>
-      )}
-      <Box className={bare ? undefined : "overflow-hidden p-0 sm:p-0"}>
+    <section id="find" aria-labelledby="find-a-place" className="scroll-mt-6">
+      <Card className="overflow-hidden p-0 sm:p-0">
       <div className="flex flex-col gap-3 px-4 py-5 sm:px-6">
+      <label id="find-a-place" htmlFor="claim-search" className="type-eyebrow text-muted-foreground">
+        {t("places.findTitle")}
+      </label>
       {/* It searches as you type; Enter searches at once. */}
       <form
         onSubmit={(e) => {
@@ -337,12 +326,12 @@ export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?
             }}
             placeholder={t("search.placeholder")}
             className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[0.9375rem]"
-            aria-label={t("search.aria")}
             enterKeyHint="search"
-            autoFocus
+            autoFocus={browse}
           />
         </div>
       </form>
+      {!typed && !tooShort ? <p className="text-muted-foreground mx-1 text-sm">{t("places.findSub")}</p> : null}
       {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
         <p role="status" className="text-muted-foreground mx-1 text-sm">
@@ -390,7 +379,7 @@ export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?
                         {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : p.address}
                       </span>
                     </span>
-                    <span className={p.claimed_by && !p.mine ? ROW_PILL : ROW_PILL_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.claimed") : t("claim.label.claim")}</span>
+                    <span className={p.claimed_by && !p.mine ? ROW_PILL : ROW_PILL_MAIN}>{p.claimed_by && !p.mine ? t("claim.label.askToJoin") : t("claim.label.claim")}</span>
                   </button>
                 )}
               </li>
@@ -421,7 +410,7 @@ export function ClaimSearch({ browse = true, onCancel, bare = false }: { browse?
           </ul>
         </div>
       ) : null}
-      </Box>
+      </Card>
       {returnNote ? (
         <p role="status" className={`mx-1 mt-3 text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
           {returnNote.text}
