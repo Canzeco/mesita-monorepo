@@ -7,7 +7,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { parseBidListBody, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
+import { parseBidListBody, placeBidSplit, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
 import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow } from "./bid-view.ts";
 import { changeBidCard, parseBidSend, sendBid } from "./bid-guest.ts";
 import { acceptBid, acceptRefusal } from "./bid-accept.ts";
@@ -187,9 +187,38 @@ Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645
     row({ status: "live", expires_at: future, accepted_place_id: null, bonus_cents: null, purchase_status: null }),
     row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
     row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
-  ], "p1", T0);
+  ], "p1", T0, true);
   assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 90000 + 18000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
   assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
+});
+
+// MESITA-7595 (money): the place's pages say what it really gets. Off (today),
+// no 10% is shown and the whole price is the place's; on, 10% and 90%. A won
+// bid reads its own charge, whatever the switch says now.
+Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee off 0/100%, a won bid reads its charge", () => {
+  assertEquals(placeBidSplit(100000, true), { fee_cents: 10000, place_cents: 90000 });
+  assertEquals(placeBidSplit(20000, true), { fee_cents: 2000, place_cents: 18000 });
+  assertEquals(placeBidSplit(100000, false), { fee_cents: 0, place_cents: 100000 });
+  assertEquals(placeBidSplit(20000, false), { fee_cents: 0, place_cents: 20000 });
+  // Won with the fee carried: the stored fee, even with the switch off now.
+  const carried = { application_fee_cents: 10000, fee_collected: "application_fee" };
+  assertEquals(placeBidSplit(100000, false, carried), { fee_cents: 10000, place_cents: 90000 });
+  // Won without it (the row's default 'invoice'): no fee, even with the switch on now.
+  const none = { application_fee_cents: 10000, fee_collected: "invoice" };
+  assertEquals(placeBidSplit(100000, true, none), { fee_cents: 0, place_cents: 100000 });
+  // A stored fee never exceeds the price.
+  assertEquals(placeBidSplit(1000, true, { application_fee_cents: 5000, fee_collected: "application_fee" }), { fee_cents: 1000, place_cents: 0 });
+
+  // The four numbers: You received follows the same rule.
+  const past = new Date(T0 - 10 * 60_000).toISOString();
+  const won = (over: Partial<PlaceBidStatRow>): PlaceBidStatRow => ({
+    status: "accepted", expires_at: past, accepted_place_id: "p1", amount_cents: 100000, bonus_cents: 70400, purchase_status: "paid", ...over,
+  });
+  assertEquals(placeBidStats([won({})], "p1", T0, false).received_cents, 100000);
+  assertEquals(placeBidStats([won({})], "p1", T0).received_cents, 100000);
+  assertEquals(placeBidStats([won({})], "p1", T0, true).received_cents, 90000);
+  assertEquals(placeBidStats([won({ purchase_fee: none })], "p1", T0, true).received_cents, 100000);
+  assertEquals(placeBidStats([won({ purchase_fee: carried })], "p1", T0, false).received_cents, 90000);
 });
 
 Deno.test("bids: business-bid-list's history cursor is checked", () => {

@@ -11,8 +11,9 @@
 // pays (MESITA-6645), taken at the charge as Stripe's application fee
 // (MESITA-6768): the place receives the price less the 10%, and pays
 // Stripe's card fee on its own account (FEE_PAYER, fee.ts). Collection waits
-// on money_config.collect_fee (fee.ts);
-// docs/bids/mesitas-fee.md.
+// on money_config.collect_fee (fee.ts), and the place's pages follow it
+// (MESITA-7595, placeBidSplit): off, no 10% is shown and the place's share
+// is the whole price; docs/bids/mesitas-fee.md.
 //
 // The doors: consumer-bid-send, consumer-bid-card, consumer-bid-cancel,
 // consumer-bids-list, business-bid-list, business-bid-accept. Behind the `bids` flag.
@@ -36,9 +37,11 @@ import { isUuid } from "../places/place-id.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
 import { readPlaces } from "../places/place-read.ts";
-import { BID_BONUS_WAIT_SEC } from "./money.ts";
+import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
+import { feeAtCharge, type FeeRow, saleSplit } from "./fee.ts";
+import { readMoneyConfig } from "./money-config.ts";
 import { BID_AMOUNTS_BY_CURRENCY, BID_DEFAULT_CURRENCY } from "./bid-amounts.ts";
-import { BID_COLUMNS, bidPlaceCents, bidPlaceIds, type BidRow, bidTimeline, bidView, NOT_AVAILABLE } from "./bid-view.ts";
+import { BID_COLUMNS, bidPlaceIds, type BidRow, bidTimeline, bidView, NOT_AVAILABLE } from "./bid-view.ts";
 import { TAKEN_LINE } from "./bid-accept.ts";
 
 /** What a guest reads on every bid screen (Pato: "Every guest bid screen
@@ -113,6 +116,20 @@ async function readPlaceBidCurrency(admin: SupabaseClient, placeId: string): Pro
   return typeof c === "string" && /^[a-z]{3}$/i.test(c) ? c.toLowerCase() : BID_DEFAULT_CURRENCY;
 }
 
+/** The fee columns of the purchases this place won (MESITA-7595), by id. A
+ *  failed read is an empty map: those bids then read the switch. */
+async function readWonCharges(admin: SupabaseClient, purchaseIds: string[]): Promise<Map<string, FeeRow>> {
+  const out = new Map<string, FeeRow>();
+  if (purchaseIds.length === 0) return out;
+  const { data, error } = await admin.from("wallet_purchases").select("id, application_fee_cents, fee_collected").in("id", purchaseIds);
+  if (error) {
+    console.error("[business-bid-list] won_charges", JSON.stringify({ error: error.message }));
+    return out;
+  }
+  for (const r of (data ?? []) as Array<{ id: string } & FeeRow>) out.set(r.id, { application_fee_cents: r.application_fee_cents, fee_collected: r.fee_collected });
+  return out;
+}
+
 /** How many history rows one business-bid-list read returns. */
 const BID_HISTORY_PAGE = 50;
 
@@ -142,6 +159,24 @@ export function parseBidListBody(body: Record<string, unknown>):
   return { ok: true, scope, before: { created_at, id: id as string }, period };
 }
 
+/** How one bid's price divides for the place, as it is (or will be)
+ *  charged (MESITA-7595). A bid this place won reads its own charge: the
+ *  fee stored on the purchase row when the row says the charge carried it
+ *  (feeAtCharge), else none. A bid not yet won reads the switch now:
+ *  Mesita's 10% with money_config.collect_fee on, nothing off. The two
+ *  always add up to the price. Pure. */
+export function placeBidSplit(
+  amountCents: number,
+  collectFee: boolean,
+  charge?: FeeRow | null,
+): { fee_cents: number; place_cents: number } {
+  if (charge) {
+    const fee = feeAtCharge(charge) ? Math.min(amountCents, Math.max(0, charge.application_fee_cents ?? 0)) : 0;
+    return { fee_cents: fee, place_cents: amountCents - fee };
+  }
+  return collectFee ? saleSplit(amountCents, MESITA_FEE_BPS_BID) : { fee_cents: 0, place_cents: amountCents };
+}
+
 /** One bid sent to the place, as the four numbers read it. */
 export type PlaceBidStatRow = {
   status: string;
@@ -152,16 +187,19 @@ export type PlaceBidStatRow = {
   /** The won purchase's status; a refunded (or partly refunded) purchase
    *  leaves the numbers. */
   purchase_status: string | null;
+  /** The won purchase's fee columns (MESITA-7595): what its charge carried. */
+  purchase_fee?: FeeRow | null;
   /** When the guest sent it (MESITA-6754: the period cuts on this). */
   created_at?: string;
 };
 
 /** Monitor › Bids' four numbers, from every bid ever sent to the place.
  *  Live now: live and not yet past expires_at. Accepted: won by this place,
- *  not refunded. You received: Σ 90% of those prices. Credit you gave:
+ *  not refunded. You received: Σ of those prices less the fee each charge
+ *  carried (placeBidSplit; MESITA-7595). Credit you gave:
  *  Σ price + bonus, of it the bonus. Ended: the rows History lists (status
  *  past live/accepting). Pure. */
-export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number) {
+export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number, collectFee = false) {
   let live = 0, ended = 0, accepted = 0, received = 0, credit = 0, bonus = 0;
   for (const r of rows) {
     if (r.status === "live" && Date.parse(r.expires_at) > nowMs) live++;
@@ -172,7 +210,7 @@ export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: n
     if (r.purchase_status === "refunded" || r.purchase_status === "partly_refunded") continue;
     const b = r.bonus_cents ?? 0;
     accepted++;
-    received += bidPlaceCents(r.amount_cents);
+    received += placeBidSplit(r.amount_cents, collectFee, r.purchase_fee).place_cents;
     credit += r.amount_cents + b;
     bonus += b;
   }
@@ -186,11 +224,11 @@ async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, live
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await admin.from("wallet_bid_places")
-      .select("bid_id, wallet_bids!inner(status, expires_at, accepted_place_id, amount_cents, bonus_cents, created_at, livemode, wallet_purchases(status))")
+      .select("bid_id, wallet_bids!inner(status, expires_at, accepted_place_id, amount_cents, bonus_cents, created_at, livemode, wallet_purchases(status, application_fee_cents, fee_collected))")
       .eq("place_id", placeId).eq("wallet_bids.livemode", livemode)
       .order("bid_id").range(from, from + PAGE - 1);
     if (error) throw new Error(`wallet_bid_places: ${error.message}`);
-    const rows = (data ?? []) as unknown as Array<{ wallet_bids: Omit<PlaceBidStatRow, "purchase_status"> & { wallet_purchases: { status: string } | null } }>;
+    const rows = (data ?? []) as unknown as Array<{ wallet_bids: Omit<PlaceBidStatRow, "purchase_status" | "purchase_fee"> & { wallet_purchases: ({ status: string } & FeeRow) | null } }>;
     for (const r of rows) {
       const b = r.wallet_bids;
       out.push({
@@ -200,6 +238,9 @@ async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, live
         amount_cents: b.amount_cents,
         bonus_cents: b.bonus_cents,
         purchase_status: b.wallet_purchases?.status ?? null,
+        purchase_fee: b.wallet_purchases
+          ? { application_fee_cents: b.wallet_purchases.application_fee_cents ?? null, fee_collected: b.wallet_purchases.fee_collected ?? null }
+          : null,
         created_at: b.created_at,
       });
     }
@@ -239,6 +280,9 @@ export async function listPlaceBids(
   // MESITA-6773: the place's own currency, for the credit room and the
   // four numbers (a place's bids are all in it).
   const currency = await readPlaceBidCurrency(admin, placeId);
+  // MESITA-7595: the one switch for Mesita's fee. Off (a failed read too),
+  // the place's pages show no 10% and the whole price as theirs.
+  const { collect_fee: collectFee } = await readMoneyConfig(admin);
   const [liveRes, histRes, room, statRows] = await Promise.all([
     liveQ,
     historyQ ? historyQ.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(BID_HISTORY_PAGE) : null,
@@ -251,22 +295,28 @@ export async function listPlaceBids(
   const histRows = (histRes?.data ?? []) as unknown as BidRow[];
   const all = [...liveRows, ...histRows];
   const ids = all.map((b) => b.id);
-  const [faces, counts, accounts] = await Promise.all([
+  const [faces, counts, accounts, charges] = await Promise.all([
     guestFaces(admin, all),
     bidPlaceIds(admin, ids),
     readActivityAccounts(admin, placeId, "bids", ids),
+    readWonCharges(admin, all.filter((b) => b.accepted_place_id === placeId && b.purchase_id).map((b) => b.purchase_id as string)),
   ]);
 
   const shape = (b: BidRow) => {
     const view = bidView(b, nowMs, placeId);
-    const placeCents = bidPlaceCents(b.amount_cents);
+    // MESITA-7595: what the place really gets. A bid it won reads its own
+    // charge; any other reads the switch now (no 10% while it is off).
+    const won = b.accepted_place_id === placeId && b.purchase_id ? charges.get(b.purchase_id) ?? null : null;
+    const split = placeBidSplit(b.amount_cents, collectFee, won);
+    const placeCents = split.place_cents;
     return {
       ...view,
       place_cents: placeCents,
-      // Mesita's 10%, taken at the charge (MESITA-6768): price − place_cents.
-      fee_cents: b.amount_cents - placeCents,
+      // Mesita's fee as it is (or will be) charged: 10% with collect_fee
+      // on, 0 off (MESITA-6768, MESITA-7595). The apps show it, never compute it.
+      fee_cents: split.fee_cents,
       // The credit the place gives beyond the cash it gets (the Accept
-      // window's red "You give away"): credit − 90% of the price.
+      // window's red "You give away"): credit − place_cents.
       give_cents: view.credit_cents - placeCents,
       status_label: view.status === "taken" ? TAKEN_LINE : null,
       // Whether the place's room holds the full credit now; Accept decides.
@@ -299,6 +349,7 @@ export async function listPlaceBids(
       since ? (statRows ?? []).filter((r) => !r.created_at || Date.parse(r.created_at) >= since.getTime()) : (statRows ?? []),
       placeId,
       nowMs,
+      collectFee,
     ),
   });
 }
