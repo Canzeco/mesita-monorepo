@@ -1,6 +1,8 @@
 "use client";
 
-import { PlainCard } from "@/components/place-manage/SettingsRows";
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
+import { PlainCard, ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
+import { CONSUMER_URL } from "@/lib/routes";
 import { ACCOUNT_LINE } from "./AccountCard";
 import { pillClass } from "@/lib/ui-classes";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -27,20 +29,34 @@ function LanguageSwitch() {
   );
 }
 
-/** Account › Settings (Pato, 2026-12-20, MESITA-7535): its one line today is
- *  Language, so the section hides with it. */
+/** Account › Settings (MESITA-7535; MESITA-7562): Language, while its flag
+ *  is on, then the guest app, the switch to the guest web in the same tab. */
 export function AccountSettings() {
   const t = useT();
   const { enabled } = useLanguage();
-  if (!enabled) return null;
   return (
     <PlainCard outside title={t("profile.label.settings")}>
-      <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
-        <div className="min-w-0 flex-[1_1_14rem]">
-          <p className="text-[0.9375rem] font-semibold">{t("language.title")}</p>
-          <p className="text-muted-foreground">{t("language.about")}</p>
+      <div className="divide-hairline divide-y">
+        {enabled ? (
+          <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
+            <div className="min-w-0 flex-[1_1_14rem]">
+              <p className="text-[0.9375rem] font-semibold">{t("language.title")}</p>
+              <p className="text-muted-foreground">{t("language.about")}</p>
+            </div>
+            <LanguageSwitch />
+          </div>
+        ) : null}
+        <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p className="text-[0.9375rem] font-semibold">{t("tabs.label.guestApp")}</p>
+            <p className="text-muted-foreground">{t("account.guestAbout")}</p>
+          </div>
+          {/* The same tab: it is a switch. */}
+          <a href={CONSUMER_URL} className={ROW_ACTION_CLASS}>
+            <ArrowsLeftRightIcon size={16} aria-hidden />
+            {t("tabs.label.openMesita")}
+          </a>
         </div>
-        <LanguageSwitch />
       </div>
     </PlainCard>
   );

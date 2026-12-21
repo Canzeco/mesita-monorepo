@@ -4,7 +4,7 @@
   "guestAbout": "Usa Mesita como comensal con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Explore places para encontrar el tuyo.",
-  "sub": "Tú, tus ajustes y la app para comensales.",
+  "sub": "Tú, como te ven los comensales y tu equipo, y tus ajustes.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
   "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra con Google como {{email}}.",
@@ -18,5 +18,14 @@
   "leaveTitle": "¿Salir de {{name}}?",
   "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte.",
   "places_one": "{{count}} lugar",
-  "places_other": "{{count}} lugares"
+  "places_other": "{{count}} lugares",
+  "faceAbout": "Tu foto y tu nombre los ven los comensales en la app y tu equipo en Team.",
+  "checksNote": "Mesita revisa una foto o un nombre nuevos antes de mostrarlos.",
+  "photoChange": "Change photo",
+  "photoFailed": "La foto no se guardó: {{reason}}",
+  "firstName": "Nombre",
+  "lastName": "Apellido",
+  "edit": "Edit",
+  "save": "Save",
+  "saving": "Saving…"
 }

@@ -18,7 +18,7 @@ export type ShellPlace = {
 };
 
 /** Who is signed in: Google's name and the email, for the Account row's initials (MESITA-7466). */
-export type ShellPerson = { name: string | null; email: string | null };
+export type ShellPerson = { name: string | null; email: string | null; photo?: string | null };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link.
  *  `locked` (MESITA-7102): the page waits for payments, so the row wears a
