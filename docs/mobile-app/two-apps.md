@@ -1,6 +1,6 @@
 # Two apps: Mesita and Mesita Business
 
-`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). **Only Mesita launches**; Mesita Business is [a mirror of the website, deprecated](business-app-later.md). They share one account, one backend and every line of shared code; they share no screen. What Mesita Business shows, page by page, is [The Business side](business-side.md).
+`apps/mobile` is two store apps: **Mesita**, the guest's, and **Mesita Business**, a place's (Pato, 2026-12-13, MESITA-6832: "we are going to have two apps"). **Both are in the MVP** (Pato, 2026-12-21, MESITA-7577: "return business app"): Mesita Business is the website's twin, [catching up with it](business-app-later.md) before it opens to places. They share one account, one backend and every line of shared code; they share no screen. What Mesita Business shows, page by page, is [The Business side](business-side.md).
 
 ## Three packages, one install
 
@@ -38,7 +38,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Between the two
 
-`shared/src/lib/other-app.ts`: from Mesita a Business link opens the page on business.mesita.ai in the in-app browser, installed or not, since Mesita Business is [deprecated](business-app-later.md). From Mesita Business a guest's page opens in Mesita by its scheme (`extra.otherScheme`, the same variant's), else on the web.
+`shared/src/lib/other-app.ts`: from Mesita a Business link opens the page on business.mesita.ai in the in-app browser, installed or not, until Mesita Business [opens to places](business-app-later.md#what-opening-it-takes). From Mesita Business a guest's page opens in Mesita by its scheme (`extra.otherScheme`, the same variant's), else on the web.
 
 - Mesita's **Business** tile on Me, **Claim this business** on a place and Upgrade's claim, a **Premier** notice and a team's **bid push** open business.mesita.ai.
 - Mesita's sign-in has no Business line. A business.mesita.ai link opens in Mesita's browser.
