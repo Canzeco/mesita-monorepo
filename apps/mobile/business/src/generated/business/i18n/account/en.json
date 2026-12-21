@@ -19,7 +19,7 @@
   "leaveBody": "You will stop seeing and changing its places in Mesita Business. Its owner can invite you again.",
   "places_one": "{{count}} place",
   "places_other": "{{count}} places",
-  "faceAbout": "Your photo and name show to guests in the guest app, and to your team in Team.",
+  "faceAbout": "Your photo and name show to your team in Mesita Business. The guest app keeps its own.",
   "checksNote": "Mesita checks a new photo or name before it shows.",
   "photoChange": "Change photo",
   "photoFailed": "The photo didn't save: {{reason}}",

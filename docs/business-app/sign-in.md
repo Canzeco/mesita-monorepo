@@ -44,7 +44,7 @@ A signed-out visit to any console address goes to `/?next=<path>`, and the path 
 
 ## Account
 
-`/account` (the row at the menu's foot) shows who is signed in (the name and email) with Sign out and, while the `business_language` flag is on, **Settings** with Language: English or Español. A pick switches the console at once and is kept in a cookie on this browser. Then **Open Mesita**, the switch to the guest web, and the places this account runs, each with its role, and Leave for an editor or a viewer. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
+`/account` (the row at the menu's foot) shows who is signed in (your Business name and photo, Google's until you set them, never the guest app's: MESITA-7576, and the email) with Sign out and, while the `business_language` flag is on, **Settings** with Language: English or Español. A pick switches the console at once and is kept in a cookie on this browser. Then **Open Mesita**, the switch to the guest web, and the places this account runs, each with its role, and Leave for an editor or a viewer. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
 
 ## Languages
 

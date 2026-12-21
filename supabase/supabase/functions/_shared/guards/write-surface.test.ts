@@ -218,6 +218,7 @@ const ACCOUNT_DELETION = "_shared/consumers/delete-history-free.ts";
 const ACCOUNT_DELETION_TABLES = new Set(DISPATCH[ACCOUNT_DELETION]);
 
 const ONE_WRITER: Record<string, string> = {
+  business_profiles: "_shared/business/business-profile.ts",
   // MESITA-6908: one row per hand edit a safety check refused.
   edition_refusals: "_shared/edition/check.ts",
   app_config: "_shared/admin/write-config.ts",

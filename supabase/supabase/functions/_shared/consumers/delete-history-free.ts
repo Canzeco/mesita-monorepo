@@ -102,6 +102,8 @@ export const PERSONAL = [
   // MESITA-7148: what the guest reported or wrote to Mesita.
   ["reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
+  // MESITA-7576: the name and photo they showed in Mesita Business.
+  ["business_profiles", "user_id"],
   // MESITA-7554: a place they were taking out or offering; they own none by now.
   ["place_handovers", "owner_id"],
   ["place_transfer_counts", "owner_id"],

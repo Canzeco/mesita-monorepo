@@ -19,7 +19,7 @@
   "leaveBody": "Dejarás de ver y de cambiar sus lugares en Mesita Business. Su dueño puede volver a invitarte.",
   "places_one": "{{count}} lugar",
   "places_other": "{{count}} lugares",
-  "faceAbout": "Tu foto y tu nombre los ven los comensales en la app y tu equipo en Team.",
+  "faceAbout": "Tu foto y tu nombre los ve tu equipo en Mesita Business. La app de comensales tiene los suyos.",
   "checksNote": "Mesita revisa una foto o un nombre nuevos antes de mostrarlos.",
   "photoChange": "Change photo",
   "photoFailed": "La foto no se guardó: {{reason}}",

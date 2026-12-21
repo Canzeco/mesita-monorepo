@@ -36,6 +36,7 @@ const NOT_CALLS = new Set<string>([
   "admin-config", // web-admin Sidebar: a nav-group key named in a comment
   "business-menu", // web-business BusinessShell: a DOM id
   "consumer-avatars", // mobile identity/avatar.ts: a storage bucket
+  "business-avatars", // web-business AccountCard.tsx: a storage bucket (MESITA-7576)
 ]);
 
 async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
