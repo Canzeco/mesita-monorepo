@@ -155,6 +155,8 @@ export const colors = {
   stripe: C.markStripe,
   stripeSoft: C.fill,
   freshRow: C.tintSoft,
+  cardChip: C.tintSoft,
+  cardChipInk: C.tintSoftText,
   voucherSoft: C.buyCreditsWash,
   menuScrim: C.dim,
   scrim: C.scrim,
@@ -274,6 +276,8 @@ export const businessColors: Palette = {
   business: colors.wine,
   switchOn: colors.wine,
   freshRow: colors.wineSoft,
+  cardChip: colors.wineWash,
+  cardChipInk: colors.wine,
 };
 
 /** The same, inside the wine header band (the web's `.business-header`): an
@@ -433,7 +437,7 @@ export const type = {
 
 export const betaTag = BRAND_BETA_TAG;
 
-export const space = { xs: DS.space.xs, sm: DS.space.sm, md: DS.space.md, lg: DS.space.lg, xl: DS.space["2xl"], xxl: DS.space["3xl"] } as const;
+export const space = { xs: DS.space.xs, sm: DS.space.sm, md: DS.space.md, lg: DS.space.lg, xl: DS.space["2xl"], xxl: DS.space["3xl"], card: DS.space.xl } as const;
 
 /** The old step names, each on the system's corner nearest it: 6, 8, 12, 16, 22 and the capsule. */
 export const radius = {
