@@ -7,11 +7,12 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(5);
+select plan(6);
 
 select has_view('public', 'guest_suspensions', 'the old door still has guest_suspensions to read');
 
 select hasnt_table('public', 'consumer_suspensions', 'the suspensions table is gone');
+select hasnt_table('public', 'consumer_bill_closures', 'the bill closures table is gone');
 
 select is(
   (select count(*)::int
