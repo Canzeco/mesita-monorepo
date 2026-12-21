@@ -23,7 +23,6 @@ select is(
   array[
     'admin_operator_events.actor_user_id',
     'app_config.updated_by',
-    'bid_interest.consumer_id',
     'business_profiles.user_id',
     'business_search_attempts.account_id',
     'commerce_refunds.consumer_id',
@@ -36,7 +35,6 @@ select is(
     'consumer_push_tokens.consumer_id',
     'consumer_saved_addresses.consumer_id',
     'consumer_stripe_customers.consumer_id',
-    'consumer_suspensions.consumer_id',
     'consumers.id',
     'funnel_events.user_id',
     'partners.consumer_id',
@@ -89,7 +87,7 @@ select is(
   (select count(*)::int from pg_constraint c
     where c.contype = 'f' and c.connamespace = 'public'::regnamespace
       and c.conrelid in ('public.reservations'::regclass, 'public.pay_bills'::regclass,
-                         'public.consumer_bill_closures'::regclass, 'public.wallet_loyalty_cards'::regclass)
+                         'public.wallet_loyalty_cards'::regclass)
       and c.confrelid in ('public.consumers'::regclass, 'public.places'::regclass)
       and c.confdeltype <> 'r'),
   0,

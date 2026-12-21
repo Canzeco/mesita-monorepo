@@ -173,12 +173,12 @@ export function ProfileSummary({
           </ProfileFact>
         )}
         {place.zone && (
-          <ProfileFact icon={MapPin} iconClassName="text-red-500">
+          <ProfileFact icon={MapPin} iconClassName="text-ds-tint">
             <span className="max-w-[180px] truncate">{place.zone}</span>
           </ProfileFact>
         )}
         {place.distance_km != null && place.distance_km > 0 && (
-          <ProfileFact icon={Navigation} iconClassName="text-blue-600">
+          <ProfileFact icon={Navigation} iconClassName="text-ds-muted">
             {formatDistanceKm(place.distance_km)}
           </ProfileFact>
         )}

@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
-import { barSidePad, colors, pressedStyle, radius, space, tileHeight } from "@/theme";
+import { barSidePad, buttonHeight, colors, pressedStyle, radius, space, tileHeight } from "@/theme";
 import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -491,18 +491,18 @@ const styles = StyleSheet.create({
   // The photo, then the three counts, 12pt apart (PROFILE_IDENTITY_ROW_CLASS).
   identity: { flexDirection: "row", alignItems: "center", gap: space.md },
   // The web's 88pt circle with a hairline (profile-summary-parts.tsx).
-  avatar: { width: 88, height: 88, borderRadius: 44, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fill },
+  avatar: { width: 88, height: 88, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fill },
   avatarEmpty: { alignItems: "center", justifyContent: "center" },
   stats: { flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm },
-  stat: { flex: 1, minWidth: 0, alignItems: "center", gap: 6 },
+  stat: { flex: 1, minWidth: 0, alignItems: "center", gap: space.sm },
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  fact: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10, maxWidth: "100%" },
+  fact: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, maxWidth: "100%" },
   premierFact: { backgroundColor: colors.premierGold, borderColor: colors.premierInk },
   actions: { flexDirection: "row", gap: space.sm },
   // The loading bones, in the page's own sizes (skeleton.tsx).
   boneTitle: { width: 160, height: 16 },
-  boneAvatar: { width: 88, height: 88, borderRadius: 44 },
+  boneAvatar: { width: 88, height: 88, borderRadius: radius.full },
   boneMark: { width: 24, height: 24 },
   boneNumber: { width: 48, height: 16 },
   boneFact: { height: 30 },
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   boneRange: { width: 96, height: 12 },
   // The strip (tabs.tsx): four equal columns inside 4pt sides, a hairline
   // under; the selected one bold blue over a 3pt underline its full width.
-  tabs: { flexDirection: "row", backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 4 },
+  tabs: { flexDirection: "row", backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: space.xs },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: space.md, paddingHorizontal: 2 },
   tabLabel: { letterSpacing: 0.325 },
   tabLine: { position: "absolute", left: 0, right: 0, bottom: -1, height: 3, backgroundColor: colors.tabActive },
@@ -529,12 +529,12 @@ const styles = StyleSheet.create({
   // (PlaceDetailBody's px-4 gap-3 + the block's mb-1).
   tabBody: { backgroundColor: colors.page, paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
   hero: { height: 240, backgroundColor: colors.fill },
-  count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: 999, paddingHorizontal: space.sm, paddingVertical: 2 },
+  count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.scrim, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
   block: { paddingHorizontal: space.lg, gap: space.xs },
   sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
   sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },
   sheetIcon: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   sheetWords: { flex: 1, minWidth: 0 },
-  sheetClose: { minHeight: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
+  sheetClose: { minHeight: buttonHeight.main, borderRadius: radius.full, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

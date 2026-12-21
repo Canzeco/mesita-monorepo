@@ -42,7 +42,7 @@ export function PayDebt({ placeId, accountId, currency, quote }: { placeId: stri
   ];
   return (
     <div className="flex flex-col gap-4">
-      <dl className="border-border border-t text-sm">
+      <dl className="border-border border-t text-ds-subhead">
         {rows.map((r) => (
           <div key={r.label} className={`border-border flex min-h-11 items-center justify-between gap-4 border-b ${"total" in r ? "font-semibold" : ""}`}>
             <dt className={"total" in r ? "" : "text-muted-foreground"}>{r.label}</dt>
@@ -50,7 +50,7 @@ export function PayDebt({ placeId, accountId, currency, quote }: { placeId: stri
           </div>
         ))}
       </dl>
-      {error ? <p className="text-destructive text-sm" role="alert">{error}</p> : null}
+      {error ? <p className="text-destructive text-ds-subhead" role="alert">{error}</p> : null}
       <button type="button" className={cn(ACTION, "h-11 w-full justify-center sm:w-auto sm:self-start")} disabled={busy} onClick={() => void pay()} data-commerce-pay>
         {busy ? t("commerce.opening") : t("commerce.pay", { amount: moneyLabel(quote.total_cents, currency) })}
       </button>

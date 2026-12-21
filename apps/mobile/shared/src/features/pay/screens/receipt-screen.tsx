@@ -14,7 +14,7 @@ import { moment } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, radius, space } from "@/theme";
+import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { getReceipt } from "../api";
 import { notOnAccount, partRefund, proofPhase, proofWatches } from "../proof";
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   place: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.sm },
   status: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  faded: { opacity: 0.4 },
+  faded: { opacity: disabledOpacity },
   clock: { fontVariant: ["tabular-nums"] },
   qr: { marginTop: space.md, padding: space.sm, backgroundColor: colors.onInk, borderRadius: radius.xl },
 });

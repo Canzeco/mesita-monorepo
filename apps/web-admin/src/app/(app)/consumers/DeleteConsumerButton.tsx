@@ -55,7 +55,7 @@ export function DeleteConsumerButton({ consumer }: { consumer: Consumer }) {
         danger
         title={`Delete ${consumer.name}'s account?`}
         body={
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>
               This closes the account the same way the guest closes it: Mesita One ends, their personal details are
               removed, and their money and reservation history stays. It cannot be undone.

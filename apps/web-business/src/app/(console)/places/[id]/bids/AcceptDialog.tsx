@@ -39,7 +39,7 @@ export type AcceptState =
 const BONUS_HOURS = 1;
 
 export const ACCEPT_BUTTON =
-  "bg-action-business hover:bg-action-business/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50";
+  "bg-action-business hover:bg-action-business/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-ds-subhead font-semibold text-ds-on-dark disabled:opacity-50";
 
 export function AcceptDialog({
   bid,
@@ -83,7 +83,7 @@ export function AcceptDialog({
         if (e.target === e.currentTarget && state.kind !== "submitting") onClose();
       }}
       className={cn(
-        "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-black/40 open:block",
+        "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-ds-dim open:block",
         "m-auto max-h-[88vh] w-[min(30rem,calc(100vw-2rem))] rounded-2xl",
         "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
       )}
@@ -94,7 +94,7 @@ export function AcceptDialog({
             <h2 id={titleId} className={CARD_TITLE_CLASS}>
               {t("bids.acceptTitle", { name })}
             </h2>
-            <p className="text-muted-foreground mt-0.5 text-sm">{t(bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct })}</p>
+            <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t(bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct })}</p>
           </div>
           <button
             type="button"
@@ -107,10 +107,10 @@ export function AcceptDialog({
           </button>
         </div>
 
-        <p className="text-[0.9375rem] leading-relaxed">
+        <p className="text-ds-subhead leading-relaxed">
           <Trans i18nKey={(bid.fee_cents ?? 0) > 0 ? "bids.acceptGet" : "bids.acceptGetNoFee"} values={{ paid: bidMoney(bid.amount_cents, cur), cash: bidMoney(bid.place_cents, cur), fee: bidMoney(bid.fee_cents ?? 0, cur) }} components={{ b: <strong className="text-status-green-foreground" /> }} />
         </p>
-        <p className="text-[0.9375rem] leading-relaxed">
+        <p className="text-ds-subhead leading-relaxed">
           <Trans
             i18nKey="bids.acceptOwe"
             count={BONUS_HOURS}
@@ -119,17 +119,17 @@ export function AcceptDialog({
           />
         </p>
 
-        {bid.fits === false ? <p className="text-status-red-foreground text-sm font-semibold">{t("bids.notEnough")}</p> : null}
+        {bid.fits === false ? <p className="text-status-red-foreground text-ds-subhead font-semibold">{t("bids.notEnough")}</p> : null}
         {state.kind === "processing" ? (
-          <p role="status" className="bg-status-blue text-status-blue-foreground rounded-lg px-3 py-2 text-sm">
+          <p role="status" className="bg-status-blue text-status-blue-foreground rounded-lg px-3 py-2 text-ds-subhead">
             {state.message}
           </p>
         ) : state.kind === "refused" ? (
-          <p role="alert" className="bg-status-red text-status-red-foreground rounded-lg px-3 py-2 text-sm">
+          <p role="alert" className="bg-status-red text-status-red-foreground rounded-lg px-3 py-2 text-ds-subhead">
             {state.message}
           </p>
         ) : state.kind === "unknown" ? (
-          <p role="status" className="text-muted-foreground text-sm">
+          <p role="status" className="text-muted-foreground text-ds-subhead">
             {t("bids.unknown")}
           </p>
         ) : null}

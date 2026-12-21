@@ -12,6 +12,8 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 **The parts, as the system names them:** `SectionCard` (`ui/manage.tsx`) is the system's SectionCard: a white 22px card on the grey page, no border or shadow, a 40px `tint-soft` icon chip, a 17px semibold title and a 13px line. `Card` (`shell/Page.tsx`) is the same card. Fields (`INPUT_BASE`, `PhoneField`, a boxed `ReadField`) are the system's Field: white, a 1px `border`, a 12px corner, 17px words, ringed in `tint` on focus. `ConfirmDialog` is the system's Window: a 22px white card with `shadow-float` over `dim`, its buttons 44px capsules. A page's pill row (`PILL_ROW_CLASS`, `pillClass`) is the system's SegmentedControl: a `fill` track, 32px segments with 13px semibold `ink` words, the lit one white with `shadow-segment`; Account's language switch is the same. `LoadFailed` is the `status-red` tone with its ink. `SetUpPaymentsPanel` is the system's EmptyState. A bone (`BONE_CLASS`) is the system's Skeleton: still, never pulsing.
 
+**The pages draw with the system too** (MESITA-7630): a page's own classes name the system's type styles (`text-ds-subhead` where Tailwind's 14px `text-sm` was, `text-ds-caption-1`, `text-ds-title-2`…), its spacing steps (a 6, 10, 14 or 28px gap moved to the next step up; nothing past 32 except the three clearances [the design system](design-system.md) names) and its colours: a dialog's backdrop is `dim`, a photo's scrim `scrim`, the Premier card `premier-ink` with a `premier-gold` button, the payment tiles `ink`, `buy-credits-ink` and `bid-credits`, Stripe's purple `mark-stripe`. A page never writes a hex, a palette step or an off-scale radius or shadow.
+
 **Chips:** `StatusBox` is a ticket status in its catalog colour, with a dot while a state runs (On, Visible). `TagBox` is a role, a count, Coming or You. Both live in `components/place-manage/VoucherBadge.tsx`. No page draws its own.
 
 **Type:** titles take the brand display tracking (`--type-tracking-display`). The menu's "Mesita" reads `--font-wordmark` and `--type-tracking-wordmark`. The sign-in page (`components/auth/SignIn.tsx`) sets its one headline, "Mesita Business", in Outfit bold, loaded by `src/app/page.tsx`.
@@ -40,9 +42,9 @@ Each console has one shared kit, and every page inherits the brand from it: the 
 
 **Files:** `apps/web-admin/src/components/admin-ui/**`, `components/Sidebar.tsx`, `components/AppShell.tsx`. The full kit, templates and lint guard are the [web-admin design map](design-map-web-admin.md).
 
-- Colours come only from brand tokens; no hex or oklch in the kit.
-- Chip tones are the brand status colours, and `StatusChip` is the brand status box (`xs`, the catalog word's own case; Unknown is the grey box in title case).
-- Titles take the brand display tracking.
+- The kit draws only with the [design system](design-system.md)'s `ds-` utilities (MESITA-7627): no hex, no oklch, no brand or role colour in a kit file.
+- Chip tones are the system's status tones, at the Badge's size; `StatusChip` is the system's StatusBox (12px, the catalog word's own case; Unknown is the grey box in title case).
+- Titles are the system's sans in its type styles.
 - Every kit button is a 44 × 44px touch target.
-- The rail is near-black ink in Admin and the design system's ink in Mesita Business (MESITA-7500); it opens, closes and navigates at 375px with no sideways scroll.
+- The rail is the design system's ink in both consoles (MESITA-7500); in Admin its links are the system's WebNav capsules. It opens, closes and navigates at 375px with no sideways scroll.
 - Every page band has a one-sentence line (in Admin every page is `ConfigPageLayout`); every list that can be empty has an `EmptyState`; every `Notice` wears its real tone (a note is info, a stop is warning, a done line is success); every amount reads MX$ or US$.

@@ -51,7 +51,7 @@ const NO_CALL_KEY = {
 type NoCall = keyof typeof NO_CALL_KEY;
 
 const SECONDARY =
-  "border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors";
+  "border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border px-5 text-ds-subhead font-semibold transition-colors";
 
 type Mode = "claimed" | "call" | "code" | "manual";
 
@@ -92,7 +92,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
   if (outcome === "verified" || outcome === "already_owner") {
     return (
       <Panel icon={CheckCircle2} tone="done" title={t("claim.verifiedTitle")}>
-        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.verifiedBody")}</p>
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">{t("claim.verifiedBody")}</p>
         <div className="flex w-full flex-col gap-2">
           {flowId ? (
             <Link href={premierWithFlow(place.id, flowId)} className={PRIMARY}>
@@ -115,7 +115,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
   if (outcome === "asked") {
     return (
       <Panel icon={Clock} title={t("claim.askedTitle")}>
-        <p className="text-muted-foreground max-w-xs text-sm">
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">
           {t("claim.askedBodyOwner")}
         </p>
         <div className="flex w-full flex-col gap-2">
@@ -133,8 +133,8 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
   if (outcome === "pending" || outcome === "already_pending") {
     return (
       <Panel icon={Clock} title={t("claim.pendingTitle")}>
-        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingBody")}</p>
-        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.pendingMeanwhile")}</p>
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">{t("claim.pendingBody")}</p>
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">{t("claim.pendingMeanwhile")}</p>
         <Link href={PLACES} className={SECONDARY}>
           {t("claim.label.backToPlaces")}
         </Link>
@@ -174,11 +174,11 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
     <div className="flex flex-col gap-3">
       {mode === "claimed" ? (
         <Panel icon={ShieldAlert} tone="warn" title={t("claim.claimedTitle")}>
-          <p className="text-muted-foreground max-w-xs text-sm">
+          <p className="text-muted-foreground max-w-xs text-ds-subhead">
             {claimedBy ? t("claim.claimedBy", { who: claimedBy }) : t("claim.claimedUnknown")} {t("claim.claimedAsk")}
           </p>
           {join && join.status !== "waiting" ? (
-            <p className="text-muted-foreground max-w-xs text-sm">{t(join.status === "declined" ? "claim.joinDeclined" : "claim.joinExpired")}</p>
+            <p className="text-muted-foreground max-w-xs text-ds-subhead">{t(join.status === "declined" ? "claim.joinDeclined" : "claim.joinExpired")}</p>
           ) : null}
           <div className="flex w-full flex-col gap-2">
             {canCall && noCall !== "no_phone" && join?.status !== "declined" ? (
@@ -195,7 +195,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
 
       {mode === "call" ? (
         <Panel icon={Phone} title={t("claim.callTitle")}>
-          <p className="text-muted-foreground max-w-xs text-sm">{t("claim.callBody", { phone: place.masked_phone ?? t("claim.listingPhone") })}</p>
+          <p className="text-muted-foreground max-w-xs text-ds-subhead">{t("claim.callBody", { phone: place.masked_phone ?? t("claim.listingPhone") })}</p>
           <button type="button" disabled={busy} onClick={() => void call()} className={PRIMARY}>
             {busy ? t("claim.label.calling") : t("claim.label.callThePlace")}
           </button>
@@ -233,7 +233,7 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-destructive text-center text-sm">
+        <p role="alert" className="text-destructive text-center text-ds-subhead">
           {error}
         </p>
       ) : null}

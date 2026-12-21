@@ -31,7 +31,7 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
 function Who({ name, phone, handle, member }: { name: string | null; phone: string | null; handle: string | null; member: string | null }) {
   return (
-    <span className="text-muted-foreground text-sm break-words">
+    <span className="text-muted-foreground text-ds-subhead break-words">
       {[name, phone, handle ? `@${handle}` : null, member ? `Member ${member}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
     </span>
   );
@@ -78,23 +78,23 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
                 <span className="font-semibold break-words">{r.name}</span>
                 <TagBox>{r.role}</TagBox>
               </div>
-              <span className="text-muted-foreground text-xs">Asked {day(r.created_at)}</span>
+              <span className="text-muted-foreground text-ds-caption-1">Asked {day(r.created_at)}</span>
               <Who name={null} phone={r.phone} handle={r.instagram_handle} member={r.member_number} />
               {r.contact && !r.whatsapp_url ? (
-                <span className="text-muted-foreground text-sm break-all">WhatsApp {r.contact}</span>
+                <span className="text-muted-foreground text-ds-subhead break-all">WhatsApp {r.contact}</span>
               ) : null}
               {r.contact && r.whatsapp_url ? (
                 <a
                   href={r.whatsapp_url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-md text-sm font-semibold break-all underline underline-offset-4 ${FOCUS_RING_CLASS}`}
+                  className={`inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-md text-ds-subhead font-semibold break-all underline underline-offset-4 ${FOCUS_RING_CLASS}`}
                 >
                   <WhatsappLogoIcon size={16} weight="fill" aria-hidden className="shrink-0" />
                   WhatsApp {r.contact}
                 </a>
               ) : null}
-              {r.note ? <p className="bg-muted/60 rounded-lg px-3 py-2 text-sm break-words">&ldquo;{r.note}&rdquo;</p> : null}
+              {r.note ? <p className="bg-muted/60 rounded-lg px-3 py-2 text-ds-subhead break-words">&ldquo;{r.note}&rdquo;</p> : null}
             </div>
             <input
               value={notes[r.id] ?? ""}
@@ -128,7 +128,7 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
         ))}
       </ul>
       {error ? (
-        <p role="alert" className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg px-3 py-2 text-sm break-words">
+        <p role="alert" className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg px-3 py-2 text-ds-subhead break-words">
           <WarningCircleIcon size={16} weight="fill" aria-hidden className="mt-0.5 shrink-0" />
           {error}
         </p>

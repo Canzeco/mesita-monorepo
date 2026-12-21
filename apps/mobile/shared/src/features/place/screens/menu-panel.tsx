@@ -54,14 +54,13 @@ export function MenuTab({ place, onOpen }: { place: PlaceDetail; onOpen: (index:
 }
 
 const styles = StyleSheet.create({
-  empty: { alignItems: "center", paddingHorizontal: space.xl, paddingVertical: 64 },
+  empty: { alignItems: "center", paddingHorizontal: space.xl, paddingVertical: space.xxl },
   emptyIcon: { width: 56, height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  // tracking-tight on the 18pt title.
-  emptyTitle: { marginTop: space.lg, textAlign: "center", letterSpacing: -0.45 },
-  emptyLine: { marginTop: 6, maxWidth: 260, textAlign: "center" },
-  soon: { alignItems: "center", paddingHorizontal: space.xl, paddingVertical: 40 },
+  emptyTitle: { marginTop: space.lg, textAlign: "center" },
+  emptyLine: { marginTop: space.sm, maxWidth: 260, textAlign: "center" },
+  soon: { alignItems: "center", paddingHorizontal: space.xl, paddingVertical: space.xxl },
   soonDrawing: { width: 240, height: 172 },
-  soonTitle: { marginTop: 20, textAlign: "center", letterSpacing: -0.45 },
+  soonTitle: { marginTop: space.card, textAlign: "center" },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   row: { padding: space.lg },
   rule: { borderTopWidth: 1, borderColor: colors.border },

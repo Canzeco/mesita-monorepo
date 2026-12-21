@@ -153,7 +153,7 @@ export function StripeRow({
           // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
           <button
             type="button"
-            className={cn(ACTION, "bg-[#635BFF] text-white hover:bg-[#5249e6] hover:opacity-100")}
+            className={cn(ACTION, "bg-ds-mark-stripe text-ds-on-dark hover:bg-ds-mark-stripe/90 hover:opacity-100")}
             disabled={disabled}
             onClick={() => onAct(copy.act)}
           >

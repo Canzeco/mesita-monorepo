@@ -97,10 +97,10 @@ export function PlaceTagsPicker({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Read-only chips: removing is unchecking in the Edit modal (MESITA-2934). */}
-      <ul className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-1.5">
+      <ul className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-2">
         {value.map((slug) => (
           <li key={slug}>
-            <span className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium">
+            <span className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-ds-caption-1 font-medium">
               {labelFor(slug)}
             </span>
           </li>
@@ -166,7 +166,7 @@ function TagsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ds-dim backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -179,8 +179,8 @@ function TagsModal({
       >
         <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold">{t("profile.tagsTitle")}</h3>
-            <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+            <h3 className="text-ds-subhead font-semibold">{t("profile.tagsTitle")}</h3>
+            <p className="text-muted-foreground text-ds-caption-1 tabular-nums" aria-live="polite">
               {t("profile.tagsLine", { count: valueCount, max })}
             </p>
           </div>
@@ -194,7 +194,7 @@ function TagsModal({
           </button>
         </div>
 
-        <div className="border-border focus-within:border-foreground/40 focus-within:bg-muted/40 flex items-center gap-2 border-b px-4 transition-colors sm:py-2.5">
+        <div className="border-border focus-within:border-foreground/40 focus-within:bg-muted/40 flex items-center gap-2 border-b px-4 transition-colors sm:py-3">
           <Search className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
           <input
             autoFocus
@@ -202,13 +202,13 @@ function TagsModal({
             onChange={(e) => onQueryChange(e.target.value)}
             aria-label={t("profile.tagsSearch")}
             placeholder={t("profile.tagsSearch")}
-            className="placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none sm:min-h-0 sm:text-sm"
+            className="placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-ds-callout outline-none sm:min-h-0 sm:text-ds-subhead"
           />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {visibleGroups.length === 0 ? (
-            <p className="text-muted-foreground px-4 py-10 text-center text-sm">
+            <p className="text-muted-foreground px-4 py-8 text-center text-ds-subhead">
               {t("profile.tagsNoMatch")}
             </p>
           ) : (
@@ -229,14 +229,14 @@ function TagsModal({
                         onClick={() => onToggle(tag.slug)}
                         title={tag.slug}
                         className={
-                          `hover:bg-muted/60 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition sm:min-h-0 ${FOCUS_RING_CLASS} ` +
+                          `hover:bg-muted/60 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left text-ds-subhead transition sm:min-h-0 ${FOCUS_RING_CLASS} ` +
                           (isOn ? "bg-muted/40" : "") +
                           (!isOn && atLimit ? " cursor-not-allowed opacity-40" : "")
                         }
                       >
                         <span
                           className={
-                            "border-border flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border " +
+                            "border-border flex h-4 w-4 shrink-0 items-center justify-center rounded-ds-xs border " +
                             (isOn
                               ? "bg-action-business text-action-business-foreground border-transparent"
                               : "bg-card")
@@ -258,7 +258,7 @@ function TagsModal({
           <button
             type="button"
             onClick={onClose}
-            className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] sm:w-auto ${FOCUS_RING_CLASS}`}
+            className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full items-center justify-center rounded-full px-5 text-ds-subhead font-semibold transition hover:opacity-90 active:scale-[0.98] sm:w-auto ${FOCUS_RING_CLASS}`}
           >
             {t("profile.label.done")}
           </button>

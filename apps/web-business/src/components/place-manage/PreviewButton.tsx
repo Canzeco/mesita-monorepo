@@ -46,7 +46,7 @@ export function PreviewButton() {
           // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
-        className="bg-background m-auto h-[min(56rem,calc(100dvh-2rem))] w-[min(30rem,calc(100vw-2rem))] rounded-3xl border-0 p-0 shadow-elev backdrop:bg-black/40 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none"
+        className="bg-background m-auto h-[min(56rem,calc(100dvh-2rem))] w-[min(30rem,calc(100vw-2rem))] rounded-3xl border-0 p-0 shadow-elev backdrop:bg-ds-dim max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none"
       >
         {/* A phone: the whole screen, the phone frame edge to edge, clear of
             the notch and the home indicator. */}

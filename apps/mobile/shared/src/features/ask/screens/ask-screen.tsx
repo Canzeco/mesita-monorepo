@@ -15,7 +15,8 @@ import { PLAN_KEY } from "@/features/reservations";
 import { errorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { MEMO_OPEN } from "@/lib/memo-open";
-import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, space, text } from "@/theme";
+import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, shadow, space, text } from "@/theme";
+import { DS } from "@/generated/design-system";
 
 import { ask, sendProposal, type AskPlace, type AskProposal, type AskTurn } from "../api";
 import { BigPlace, PlaceRows } from "../components/memo-places";
@@ -213,7 +214,7 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
             testID="ask-send"
             style={({ pressed }) => [styles.send, !ready && { opacity: disabledOpacity }, pressed && pressedStyle]}
           >
-            <Icon name="arrow-up" size={21} strokeWidth={2.25} color={colors.onInk} />
+            <Icon name="arrow-up" size={20} strokeWidth={2.25} color={colors.onButtonMain} />
           </Pressable>
         </View>
       </View>
@@ -224,13 +225,15 @@ function AskOpen({ onPlace, onReserve, onReservation }: AskNav) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   fill: { flex: 1 },
-  thread: { flexGrow: 1, gap: 20, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
-  mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 4, backgroundColor: colors.fill },
-  answer: { gap: 20 },
+  thread: { flexGrow: 1, gap: space.xl, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
+  // The guest's words: a grey bubble on the system's 16 corner, its tail corner the smallest (6).
+  mine: { alignSelf: "flex-end", maxWidth: "80%", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.lg, borderBottomRightRadius: radius.base, backgroundColor: colors.fill },
+  answer: { gap: space.xl },
   waiting: { alignSelf: "flex-start" },
   composer: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
-  box: { flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingVertical: 6, paddingLeft: space.lg, paddingRight: 6, borderRadius: 16, borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper, boxShadow: "0 2px 10px rgba(23, 23, 23, 0.06)" },
+  box: { flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingVertical: space.xs, paddingLeft: space.lg, paddingRight: space.xs, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper, boxShadow: shadow.rest },
   // letterSpacing 0 on purpose: iOS reuses a text field's native view (MESITA-6335).
-  field: { flex: 1, minHeight: 44, maxHeight: 132, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 12, color: colors.ink, fontSize: text.base.fontSize, letterSpacing: 0 },
-  send: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.wine },
+  field: { flex: 1, minHeight: DS.space.sizeRow, maxHeight: 132, paddingHorizontal: 0, paddingTop: space.md, paddingBottom: space.md, color: colors.ink, fontSize: text.base.fontSize, letterSpacing: 0 },
+  // Send is the system's main action: a pink circle, the arrow dark on it.
+  send: { width: DS.space.sizeRow, height: DS.space.sizeRow, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.buttonMain },
 });

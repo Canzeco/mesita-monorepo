@@ -20,8 +20,8 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 // selected must be really graphical … what method? red if google, llm if
 // green"): both chips always show, the one used is filled.
 const METHODS = [
-  { key: "google", label: "Google", on: "bg-red-600 text-white border-red-600", detail: "Measured: real visits from Google Maps Popular Times." },
-  { key: "model", label: "LLM", on: "bg-green-600 text-white border-green-600", detail: "Guessed: an LLM inferred it from the place's profile. Not measured." },
+  { key: "google", label: "Google", on: "bg-ds-mark-google-red text-ds-on-dark border-ds-mark-google-red", detail: "Measured: real visits from Google Maps Popular Times." },
+  { key: "model", label: "LLM", on: "bg-ds-positive text-ds-on-dark border-ds-positive", detail: "Guessed: an LLM inferred it from the place's profile. Not measured." },
 ] as const;
 
 type Table = { source: string; at: string; share: Record<string, number[]> };
@@ -69,11 +69,11 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
       {weights ? (
         <>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium">What method?</span>
+            <span className="text-ds-subhead font-medium">What method?</span>
             {METHODS.map((m) => (
               <span
                 key={m.key}
-                className={`rounded-full border px-5 py-2 text-base font-semibold ${
+                className={`rounded-full border px-5 py-2 text-ds-callout font-semibold ${
                   table?.source === m.key ? m.on : "border-border text-muted-foreground/50"
                 }`}
               >
@@ -81,12 +81,12 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
               </span>
             ))}
           </div>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground mt-2 text-ds-subhead">
             {table
               ? `${METHODS.find((m) => m.key === table.source)?.detail ?? table.source} Updated ${table.at.slice(0, 10)}.`
               : "Neither yet: every open hour holds the same. Built when a place is created and on every Deep Update."}
           </p>
-          <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 text-xs tabular-nums">
+          <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 text-ds-caption-1 tabular-nums">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="w-10 text-left font-medium">Hour</th>
@@ -118,7 +118,7 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
               ))}
             </tbody>
           </table>
-          <p className="text-muted-foreground type-meta mt-3">
+          <p className="text-muted-foreground text-ds-caption-2 mt-3">
             The week adds up to 1,680. A dash is a closed hour: what Google or the LLM saw there moves to the open hours.
           </p>
         </>
@@ -129,7 +129,7 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
           <LoadFailed inline title="The Rush table didn't load." retryHref={placeTabHref(place.id, "admin")} />
         </div>
       ) : (
-        <p className="text-muted-foreground mt-5 text-sm">No opening hours, so the place reads as closed all the time.</p>
+        <p className="text-muted-foreground mt-5 text-ds-subhead">No opening hours, so the place reads as closed all the time.</p>
       )}
     </SectionCard>
   );

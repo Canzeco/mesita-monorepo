@@ -145,19 +145,19 @@ function Leave({ url }: { url: string }) {
 
 const styles = StyleSheet.create({
   box: { paddingBottom: space.lg },
-  head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 16 },
+  head: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 16 },
   privacy: { flex: 1 },
-  sort: { flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: space.md },
+  sort: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: space.md },
   card: { marginTop: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   rule: { borderTopWidth: 1, borderColor: colors.border },
   review: { gap: space.sm, padding: space.lg },
   reviewHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
   stars: { flexDirection: "row", gap: 2 },
   date: { flex: 1 },
-  quote: { gap: 4 },
+  quote: { gap: space.xs },
   readMore: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   more: { height: 44, alignItems: "center", justifyContent: "center" },
   // The place button on white (PLACE_BUTTON_CLASS bg-card, mt-3 w-full).
-  leave: { marginTop: space.md, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.paper },
+  leave: { marginTop: space.md, height: 44, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.paper },
   pressed: { transform: [{ scale: 0.99 }] },
 });

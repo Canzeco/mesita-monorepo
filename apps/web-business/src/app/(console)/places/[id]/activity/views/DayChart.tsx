@@ -17,8 +17,8 @@ export function DayChart({ what, days, locale, extra }: { what: string; days: { 
   return (
     <Card className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-[0.8125rem] tabular-nums">
+        <h2 className="text-ds-callout font-semibold">{title}</h2>
+        <p className="text-muted-foreground text-ds-footnote tabular-nums">
           {word("monitor.label.lastDays", { days: days.length })} · {word("monitor.label.mostInADay", { n: count(most) })}
           {extra ? ` · ${extra}` : null}
         </p>
@@ -37,7 +37,7 @@ export function DayChart({ what, days, locale, extra }: { what: string; days: { 
           </li>
         ))}
       </ol>
-      <div className="text-muted-foreground -mt-2 flex justify-between text-[0.8125rem] tabular-nums">
+      <div className="text-muted-foreground -mt-2 flex justify-between text-ds-footnote tabular-nums">
         <span>{dayLabel(days[0].day, locale)}</span>
         <span>{dayLabel(days[days.length - 1].day, locale)}</span>
       </div>

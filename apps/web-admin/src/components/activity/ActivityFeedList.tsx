@@ -11,19 +11,19 @@ export function ActivityFeedList({
   emptyLabel?: string;
 }) {
   if (items.length === 0) {
-    return <EmptyState className="px-4">{emptyLabel}</EmptyState>;
+    return <EmptyState className="px-ds-lg">{emptyLabel}</EmptyState>;
   }
   return (
     <ol className="max-h-[50vh] overflow-y-auto">
       {items.map((item) => (
         <li
           key={item.id}
-          className="border-border/60 grid gap-1 border-b px-4 py-3 last:border-b-0 sm:grid-cols-[9.5rem_1fr] sm:items-baseline sm:gap-3 sm:py-2.5"
+          className="border-ds-separator grid gap-ds-xs border-b px-ds-lg py-ds-md last:border-b-0 sm:grid-cols-[9.5rem_1fr] sm:items-baseline sm:gap-ds-md sm:py-ds-md"
         >
-          <time className="text-muted-foreground font-mono tabular-nums type-meta" dateTime={item.at}>
+          <time className="text-ds-muted font-mono tabular-nums text-ds-caption-2" dateTime={item.at}>
             {formatAbsoluteUtc(item.at)}
           </time>
-          <p className="min-w-0 text-sm leading-relaxed wrap-anywhere">{item.line}</p>
+          <p className="min-w-0 text-ds-subhead leading-relaxed wrap-anywhere">{item.line}</p>
         </li>
       ))}
     </ol>

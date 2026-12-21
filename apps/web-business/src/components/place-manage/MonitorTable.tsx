@@ -33,7 +33,7 @@ function mainColumn<R>(columns: Column<R>[]): Column<R> | undefined {
   return columns.find((c) => c.phone === "main") ?? [...columns].reverse().find((c) => c.numeric);
 }
 
-const CELL = "px-3 py-3.5 text-sm whitespace-nowrap first:pl-6 last:pr-6";
+const CELL = "px-3 py-4 text-ds-subhead whitespace-nowrap first:pl-6 last:pr-6";
 const STICKY = "bg-card sticky left-0 z-10";
 
 /** Consecutive columns with the same group, for the header above them. */
@@ -111,7 +111,7 @@ export function MonitorTable<R>({
                     key={i}
                     scope="colgroup"
                     colSpan={g.span}
-                    className="text-muted-foreground border-hairline border-b px-3 pt-2 pb-1 text-center text-[0.8125rem] font-medium"
+                    className="text-muted-foreground border-hairline border-b px-3 pt-2 pb-1 text-center text-ds-footnote font-medium"
                   >
                     {g.group}
                   </th>
@@ -122,14 +122,14 @@ export function MonitorTable<R>({
             </tr>
           ) : null}
           <tr>
-            <th scope="col" className={cn(CELL, STICKY, "bg-thead text-muted-foreground py-3 text-left text-[0.8125rem] font-medium")}>
+            <th scope="col" className={cn(CELL, STICKY, "bg-thead text-muted-foreground py-3 text-left text-ds-footnote font-medium")}>
               {guestLabel}
             </th>
             {columns.map((c) => (
               <th
                 key={c.label}
                 scope="col"
-                className={cn(CELL, "text-muted-foreground py-3 text-[0.8125rem] font-medium", c.numeric ? "text-right" : "text-left")}
+                className={cn(CELL, "text-muted-foreground py-3 text-ds-footnote font-medium", c.numeric ? "text-right" : "text-left")}
               >
                 {c.label}
               </th>
@@ -165,7 +165,7 @@ export function MonitorTable<R>({
                 // A ticket's status wears the catalog's colour (MESITA-5581).
                 const color = c.tone?.(row) ?? null;
                 return (
-                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.id === "id" && "text-muted-foreground font-mono text-xs", c.ink && INK[c.ink])}>
+                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.id === "id" && "text-muted-foreground font-mono text-ds-caption-1", c.ink && INK[c.ink])}>
                     {color ? (
                       <StatusBox label={text} color={color} />
                     ) : (
@@ -234,14 +234,14 @@ function PhoneRows<R>({
                   color ? (
                     <StatusBox label={text(status)} color={color} />
                   ) : (
-                    <span className="text-muted-foreground text-xs">{text(status)}</span>
+                    <span className="text-muted-foreground text-ds-caption-1">{text(status)}</span>
                   )
                 ) : null}
               </span>
             ) : null}
             {shown.length > 0 ? (
               // Spans, not a dl: the row is a button, which holds phrasing content only.
-              <span className="col-span-2 flex flex-col gap-0.5 text-xs" style={{ paddingLeft: indent }}>
+              <span className="col-span-2 flex flex-col gap-0.5 text-ds-caption-1" style={{ paddingLeft: indent }}>
                 {shown.map(({ c, v }) => (
                   <span key={c.label} className="flex items-baseline justify-between gap-3">
                     <span className="text-muted-foreground">{c.group ? `${c.group} · ${c.label}` : c.label}</span>
@@ -252,7 +252,7 @@ function PhoneRows<R>({
             ) : null}
           </>
         );
-        const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3.5 text-left text-sm sm:px-6";
+        const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-4 text-left text-ds-subhead sm:px-6";
         return (
           <li key={rowKey(row)} data-row={rowId?.(row)} className={cn(fresh?.(row) && FRESH_ROW)}>
             {onOpen ? (

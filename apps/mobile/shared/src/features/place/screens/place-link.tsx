@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
-import { colors, radius, space } from "@/theme";
+import { buttonHeight, colors, radius, space } from "@/theme";
 
 import { linkKind } from "../links";
 
@@ -76,6 +76,6 @@ function MapsAsk({ url, placeName, onClose }: { url: string | null; placeName: s
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
-  button: { minHeight: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  button: { minHeight: buttonHeight.main, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: colors.ink, marginTop: space.sm },
 });

@@ -45,8 +45,8 @@ export function BidPie({
         ) : null}
       </svg>
       <figcaption aria-hidden className="col-start-1 row-start-1 flex flex-col items-center leading-tight">
-        <span className="text-muted-foreground text-xs">{word("bids.label.credits")}</span>
-        <span className="font-display text-lg font-semibold tabular-nums">{bidMoney(creditCents, currency)}</span>
+        <span className="text-muted-foreground text-ds-caption-1">{word("bids.label.credits")}</span>
+        <span className="font-display text-ds-body font-semibold tabular-nums">{bidMoney(creditCents, currency)}</span>
       </figcaption>
     </figure>
   );

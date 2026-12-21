@@ -69,23 +69,23 @@ export function VoucherDisputeAlertCard({ disputes }: { disputes: VoucherDispute
       subtitle="Stripe opened these against a voucher purchase. An open one waits on a response or on Stripe's decision; a lost one takes the credit back and then reads Refunded; the others are closed."
       id="voucher-disputes"
     >
-      <ul className="flex flex-col gap-2" data-admin-voucher-disputes>
+      <ul className="flex flex-col gap-ds-sm" data-admin-voucher-disputes>
         {disputes.map((d) => (
-          <li key={d.id} className={`${INSET_CLASS} flex flex-col gap-1`} data-voucher-dispute={d.id}>
-            <div className="flex flex-wrap items-center gap-2">
+          <li key={d.id} className={`${INSET_CLASS} flex flex-col gap-ds-xs`} data-voucher-dispute={d.id}>
+            <div className="flex flex-wrap items-center gap-ds-sm">
               <span className="font-semibold">{SIZE_NAME[d.size] ?? d.size}</span>
               <StatusChip
                 type="voucher"
                 status={d.ticket_status}
                 label={d.ticket_status === "refunded" ? voucherRefundedLabel(d, (cents) => moneyLabel(cents, d.currency)) : undefined}
               />
-              <span className="text-muted-foreground text-xs">{d.place_name}</span>
-              <span className="text-muted-foreground text-xs">{formatDateTime(d.disputed_at)}</span>
+              <span className="text-ds-muted text-ds-caption-1">{d.place_name}</span>
+              <span className="text-ds-muted text-ds-caption-1">{formatDateTime(d.disputed_at)}</span>
             </div>
-            <p className="text-sm tabular-nums">
+            <p className="text-ds-subhead tabular-nums">
               {moneyLabel(d.amount_cents, d.currency)} paid + {moneyLabel(d.bonus_cents, d.currency)} bonus
             </p>
-            <p className={d.dispute_status === "lost" ? "text-destructive text-xs font-medium" : "text-muted-foreground text-xs"}>
+            <p className={d.dispute_status === "lost" ? "text-ds-danger text-ds-caption-1 font-semibold" : "text-ds-muted text-ds-caption-1"}>
               {statusWord(d.dispute_status, d.ticket_status)}
             </p>
           </li>

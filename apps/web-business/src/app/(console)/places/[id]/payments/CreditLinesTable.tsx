@@ -50,7 +50,7 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   if (shown.length === 0) return null;
 
   return (
-    <section className="border-hairline border-t px-4 pt-4 pb-2 text-sm sm:px-6" aria-labelledby="credit-lines-title">
+    <section className="border-hairline border-t px-4 pt-4 pb-2 text-ds-subhead sm:px-6" aria-labelledby="credit-lines-title">
       <h3 id="credit-lines-title" className="font-sans font-medium">
         {t("credit.table.title")}
       </h3>
@@ -72,14 +72,14 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
                     <span className={cn("tabular-nums break-words", l.state === "live" ? "font-medium" : "text-muted-foreground")}>{lineLabel(l, t)}</span>
                     <StatusBox label={box.label} color={box.color} />
                   </span>
-                  <span className="text-muted-foreground mt-1 block text-xs break-words">
+                  <span className="text-muted-foreground mt-1 block text-ds-caption-1 break-words">
                     {t("credit.table.requestedStatus", { date: day(l.signed_at, undefined, language), status: statusOf(l, t, language) })}
                   </span>
                 </span>
                 <CaretDownIcon size={16} className={cn("text-muted-foreground mt-0.5 shrink-0 transition-transform", expanded && "rotate-180")} aria-hidden />
               </button>
               {expanded ? (
-                <dl className="text-muted-foreground mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+                <dl className="text-muted-foreground mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ds-caption-1">
                   {l.kind === "signed" && l.state === "live" ? (
                     <>
                       <dt>{t("commerce.label.adds")}</dt>

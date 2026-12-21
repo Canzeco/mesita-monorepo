@@ -26,15 +26,15 @@ type PaymentKind = "bill" | "voucher" | "bid";
 
 /** The tile behind each payment's mark (Pato: "Bill (black) · Voucher (green) · Bid (blue)"). */
 const TILE: Record<PaymentKind, string> = {
-  bill: "bg-[#151515]",
-  voucher: "bg-[#17683a]",
-  bid: "bg-[#1d4ed8]",
+  bill: "bg-ds-ink",
+  voucher: "bg-ds-buy-credits-ink",
+  bid: "bg-ds-bid-credits",
 };
 
 /** Abstract marks, one per kind (Pato: "more abstract, and use same icon for vouchers"). */
 function Mark({ kind }: { kind: PaymentKind }) {
   return (
-    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-white", TILE[kind])}>
+    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-ds-on-dark", TILE[kind])}>
       {kind === "bill" ? (
         <svg viewBox="4 5 16 14" className="size-[22px]" fill="currentColor">
           <rect x="5" y="7" width="14" height="3.4" rx="1.7" />
@@ -78,18 +78,18 @@ export type SwitchRow = {
   onToggle?: () => void;
 };
 
-const TH = "px-3 py-3 text-[0.8125rem] font-medium first:pl-6 last:pr-6";
-const TD = "px-3 py-4.5 align-middle first:pl-6 last:pr-6";
+const TH = "px-3 py-3 text-ds-footnote font-medium first:pl-6 last:pr-6";
+const TD = "px-3 py-5 align-middle first:pl-6 last:pr-6";
 
 export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
   const t = useT();
   const name = (r: SwitchRow) => (
     <span className="flex min-w-0 items-center gap-3">
       <Mark kind={r.kind} />
-      <span className="min-w-0 text-base font-semibold">
+      <span className="min-w-0 text-ds-callout font-semibold">
         {r.name}
         {r.bonus ? (
-          <span className="bg-status-green text-status-green-foreground ml-1.5 inline-block rounded-full px-2 py-0.5 align-[1px] text-xs font-bold">{r.bonus}</span>
+          <span className="bg-status-green text-status-green-foreground ml-2 inline-block rounded-full px-2 py-0.5 align-[1px] text-ds-caption-1 font-bold">{r.bonus}</span>
         ) : null}
       </span>
     </span>
@@ -98,11 +98,11 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
     r.feeBps === null ? (
       "—"
     ) : r.feeBps === 0 ? (
-      <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap">{t("offers.feeFree")}</span>
+      <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-1 text-ds-caption-1 font-bold whitespace-nowrap">{t("offers.feeFree")}</span>
     ) : (
-      <span className="bg-muted rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums">{bpsPct(r.feeBps)}</span>
+      <span className="bg-muted rounded-full px-3 py-1 text-ds-caption-1 font-bold whitespace-nowrap tabular-nums">{bpsPct(r.feeBps)}</span>
     );
-  const pill = "inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap";
+  const pill = "inline-flex h-[30px] items-center gap-2 rounded-full px-3 text-ds-caption-1 font-semibold whitespace-nowrap";
   const control = (r: SwitchRow) =>
     r.status ? (
       <span className={cn(pill, r.status.tone === "always" ? "bg-muted text-muted-foreground" : "bg-status-blue text-status-blue-foreground")} data-row-status={r.status.tone}>
@@ -111,7 +111,7 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
       </span>
     ) : (
       <span className="inline-flex shrink-0 items-center justify-end gap-2" aria-live="polite">
-        {r.saving ? <span className="text-muted-foreground text-xs">{t("offers.saving")}</span> : null}
+        {r.saving ? <span className="text-muted-foreground text-ds-caption-1">{t("offers.saving")}</span> : null}
         {r.paused && !r.saving ? <span className={cn(pill, "bg-status-amber text-status-amber-foreground")}>{t("offers.paused")}</span> : null}
         <Switch on={r.on} pending={r.locked} onClick={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
       </span>
@@ -119,7 +119,7 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
   const explain = (r: SwitchRow) => (
     <>
       {r.explanation}
-      {r.note ? <span className="text-muted-foreground mt-1 block text-[0.8125rem]">{r.note}</span> : null}
+      {r.note ? <span className="text-muted-foreground mt-1 block text-ds-footnote">{r.note}</span> : null}
     </>
   );
   return (
@@ -127,7 +127,7 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
       {/* Below md: one stacked row per payment, nothing scrolls sideways. */}
       <ul className="divide-hairline divide-y md:hidden">
         {rows.map((r) => (
-          <li key={r.key} className="flex flex-col gap-3 px-4 py-4 text-sm sm:px-6">
+          <li key={r.key} className="flex flex-col gap-3 px-4 py-4 text-ds-subhead sm:px-6">
             <div className="flex items-center justify-between gap-4">
               {name(r)}
               {control(r)}
@@ -140,7 +140,7 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
           </li>
         ))}
       </ul>
-      <table className="hidden w-full border-collapse text-sm md:table" data-payments-switches>
+      <table className="hidden w-full border-collapse text-ds-subhead md:table" data-payments-switches>
         <thead className="bg-thead text-muted-foreground">
           <tr>
             <th scope="col" className={cn(TH, "w-[26%] text-left")}>{t("offers.colPayment")}</th>

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, leading, radius, shadow, text, tracking, weight } from "@/theme";
+import { colors, leading, radius, shadow, space, text, tracking, weight } from "@/theme";
 
 import type { CatalogPlace } from "../model";
 import { PlaceCard } from "./place-card";
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     height: 36,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: space.sm,
     paddingHorizontal: 20,
     borderRadius: radius.full,
     backgroundColor: colors.ink,

@@ -20,7 +20,7 @@ export default async function BillingTestPage() {
       title="Ping"
       description="One card per paid API, probed on its own: is the key set, does the vendor still accept it, and what is left on the balance."
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-ds-2xl">
         <BillingTestClient />
         <ApifyUsagePanel initial={apify} />
       </div>

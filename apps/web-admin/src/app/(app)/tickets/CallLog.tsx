@@ -67,24 +67,24 @@ function rowsOf(legs: AdminReservationCallLeg[]): Row[] {
 function CallList({ rows, zone }: { rows: Row[]; zone: { timeZone: string; label: string } }) {
   return (
     <div className="md:hidden">
-      <p className="type-label text-muted-foreground mt-3">Times in {zone.label}</p>
-      <ol className="divide-border border-border mt-2 divide-y border-t">
+      <p className="text-ds-caption-2 text-ds-muted mt-ds-md">Times in {zone.label}</p>
+      <ol className="divide-ds-separator border-ds-separator mt-ds-sm divide-y border-t">
         {rows.map(({ key, label, e }) => (
-          <li key={key} className="flex flex-col gap-1 py-2.5 text-sm">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="text-foreground font-semibold">{label}</span>
-              <span className="text-muted-foreground type-meta min-w-0 [overflow-wrap:anywhere]">{e.result}</span>
+          <li key={key} className="flex flex-col gap-ds-xs py-ds-md text-ds-subhead">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-ds-md gap-y-0.5">
+              <span className="text-ds-ink font-semibold">{label}</span>
+              <span className="text-ds-muted text-ds-caption-2 min-w-0 [overflow-wrap:anywhere]">{e.result}</span>
             </div>
-            <p className="text-muted-foreground type-meta tabular-nums">
+            <p className="text-ds-muted text-ds-caption-2 tabular-nums">
               <span className="whitespace-nowrap">{clock(e.started_at, zone.timeZone)}</span>
               {" – "}
               <span className="whitespace-nowrap">{clock(e.ended_at, zone.timeZone)}</span>
               {" · "}
               <span className="whitespace-nowrap">{duration(e.duration_secs)}</span>
             </p>
-            <p className="text-foreground [overflow-wrap:anywhere]">{e.outcome ?? "—"}</p>
+            <p className="text-ds-ink [overflow-wrap:anywhere]">{e.outcome ?? "—"}</p>
             {e.summary ? (
-              <p className="text-muted-foreground type-meta [overflow-wrap:anywhere]">{e.summary}</p>
+              <p className="text-ds-muted text-ds-caption-2 [overflow-wrap:anywhere]">{e.summary}</p>
             ) : null}
           </li>
         ))}
@@ -97,7 +97,7 @@ function CallList({ rows, zone }: { rows: Row[]; zone: { timeZone: string; label
 function CallTable({ rows, zone }: { rows: Row[]; zone: { timeZone: string; label: string } }) {
   return (
     <div className="hidden md:block">
-      <Table className="mt-3">
+      <Table className="mt-ds-md">
         <THead>
           <Tr>
             <Th>Call</Th>
@@ -111,16 +111,16 @@ function CallTable({ rows, zone }: { rows: Row[]; zone: { timeZone: string; labe
         <TBody>
           {rows.map(({ key, label, e }) => (
             <Tr key={key}>
-              <Td className="align-top font-medium whitespace-nowrap">{label}</Td>
-              <Td className="type-meta align-top whitespace-nowrap tabular-nums">{clock(e.started_at, zone.timeZone)}</Td>
-              <Td className="type-meta align-top whitespace-nowrap tabular-nums">{clock(e.ended_at, zone.timeZone)}</Td>
+              <Td className="align-top font-semibold whitespace-nowrap">{label}</Td>
+              <Td className="text-ds-caption-2 align-top whitespace-nowrap tabular-nums">{clock(e.started_at, zone.timeZone)}</Td>
+              <Td className="text-ds-caption-2 align-top whitespace-nowrap tabular-nums">{clock(e.ended_at, zone.timeZone)}</Td>
               <Td numeric className="align-top whitespace-nowrap">
                 {duration(e.duration_secs)}
               </Td>
               <Td className="align-top">{e.result}</Td>
               <Td className="min-w-56 align-top">
                 <div>{e.outcome ?? "—"}</div>
-                {e.summary ? <div className="text-muted-foreground type-meta mt-0.5">{e.summary}</div> : null}
+                {e.summary ? <div className="text-ds-muted text-ds-caption-2 mt-0.5">{e.summary}</div> : null}
               </Td>
             </Tr>
           ))}
@@ -145,11 +145,11 @@ export function CallLog({ legs, timeZone }: { legs: AdminReservationCallLeg[]; t
         </>
       ) : null}
       {noted.length > 0 ? (
-        <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
+        <dl className="mt-ds-md grid grid-cols-1 gap-x-ds-lg gap-y-ds-xs text-ds-subhead sm:grid-cols-[max-content_minmax(0,1fr)]">
           {noted.map((l) => (
             <div key={l.leg} className="contents">
-              <dt className="text-muted-foreground mt-1 sm:mt-0">{LEG_LABEL[l.leg]}, last line</dt>
-              <dd className="text-foreground [overflow-wrap:anywhere]">{l.note}</dd>
+              <dt className="text-ds-muted mt-ds-xs sm:mt-0">{LEG_LABEL[l.leg]}, last line</dt>
+              <dd className="text-ds-ink [overflow-wrap:anywhere]">{l.note}</dd>
             </div>
           ))}
         </dl>

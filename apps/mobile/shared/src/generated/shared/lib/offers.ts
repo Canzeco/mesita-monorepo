@@ -173,7 +173,7 @@ const GREEN = "bg-[#00D66F] text-neutral-950";
 /** A Sold-out voucher card (MESITA-6429): the same green at half strength,
  *  the words at full ink so they stay readable. A literal string, so
  *  Tailwind generates it. */
-export const GREEN_FADED = "bg-[#00D66F]/50 text-neutral-950";
+export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 
 /** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides, the Home chips
  *  and the Offers page rows (vouchers.tsx FACES) all read it, so the next

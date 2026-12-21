@@ -72,7 +72,7 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
           <li key={o.place_id} className={ROW_LINE}>
             <PlaceFace photo={o.photo} />
             <div className="min-w-0 flex-[1_1_12rem]">
-              <p className="text-[0.9375rem] font-semibold break-words">{name(o)}</p>
+              <p className="text-ds-subhead font-semibold break-words">{name(o)}</p>
               <p className="text-muted-foreground break-words">{t("owner.offerFrom", { from: o.from ?? t("general.label.unnamed") })}</p>
               {o.opens_at && o.ends_at ? (
                 <p className="text-muted-foreground">
@@ -116,7 +116,7 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
                     : t("owner.takeNoCredit")}
                 </p>
               ) : null}
-              <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+              <ol className="mt-3 list-decimal space-y-2 pl-5">
                 <li>{t("owner.takeStep1")}</li>
                 <li>{t("owner.takeStep2")}</li>
                 <li>{t("owner.takeStep3")}</li>

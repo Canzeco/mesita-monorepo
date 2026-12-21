@@ -35,7 +35,9 @@ export function Switch({
   );
 }
 
-/** One labelled switch in a well: label, optional hint, optional slot. */
+/** One labelled switch in a well: label, optional hint, optional slot. The
+ *  design system's SettingsGroup row on white (MESITA-7627): a hairline box
+ *  with a 16px corner, a 17px label, a 13px muted line under it. */
 export function SwitchRow({
   label,
   hint,
@@ -61,25 +63,25 @@ export function SwitchRow({
   switchLabel?: string;
 }) {
   return (
-    <div className="border-border bg-background flex items-center justify-between gap-4 rounded-xl border p-4">
-      <div className="flex min-w-0 flex-col gap-1">
+    <div className="border-ds-separator bg-ds-paper flex min-h-11 items-center justify-between gap-ds-lg rounded-ds-lg border px-ds-lg py-ds-md">
+      <div className="flex min-w-0 flex-col gap-ds-xs">
         {quiet && hint ? (
           <details className="group">
             <summary
               className={cn(
-                "flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-medium [&::-webkit-details-marker]:hidden",
+                "text-ds-body flex w-fit cursor-pointer list-none items-center gap-ds-xs rounded-ds-xs [&::-webkit-details-marker]:hidden",
                 FOCUS_RING_CLASS,
               )}
             >
               {label}
-              <ChevronRight aria-hidden className="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90" />
+              <ChevronRight aria-hidden className="text-ds-faint h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
             </summary>
-            <p className="text-muted-foreground type-meta mt-1">{hint}</p>
+            <p className="text-ds-muted text-ds-footnote mt-ds-xs">{hint}</p>
           </details>
         ) : (
           <>
-            <span className="text-sm font-medium">{label}</span>
-            {hint ? <span className="text-muted-foreground type-meta">{hint}</span> : null}
+            <span className="text-ds-body">{label}</span>
+            {hint ? <span className="text-ds-muted text-ds-footnote">{hint}</span> : null}
           </>
         )}
         {state}
@@ -112,20 +114,22 @@ export function Checkbox({
   className?: string;
 }) {
   return (
-    <label className={cn("inline-flex h-4 w-4 shrink-0 align-middle", TOUCH_TARGET_CLASS, disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer", className)}>
+    <label className={cn("inline-flex h-4 w-4 shrink-0 align-middle", TOUCH_TARGET_CLASS, disabled ? "opacity-ds-disabled cursor-not-allowed" : "cursor-pointer", className)}>
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         aria-label={label}
         onChange={(e) => onCheckedChange(e.target.checked)}
-        className={cn("accent-foreground h-4 w-4 cursor-[inherit] rounded", FOCUS_RING_CLASS)}
+        className={cn("accent-ds-tint h-4 w-4 cursor-[inherit] rounded-ds-xs", FOCUS_RING_CLASS)}
       />
     </label>
   );
 }
 
-/** One stop in a row of mutually exclusive choices; `aria-pressed` marks the pick. */
+/** One stop in a row of mutually exclusive choices; `aria-pressed` marks the
+ *  pick. The design system's Chip (MESITA-7627): a 36px capsule, grey at rest,
+ *  ink when picked, 15px semibold. */
 export function ChoicePill({
   active,
   disabled,
@@ -144,10 +148,8 @@ export function ChoicePill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex h-8 items-center rounded-full px-3.5 type-body font-semibold tabular-nums transition disabled:cursor-not-allowed disabled:opacity-50",
-        active
-          ? "bg-foreground text-background"
-          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground border",
+        "text-ds-subhead active:opacity-ds-pressed disabled:opacity-ds-disabled inline-flex h-9 items-center rounded-ds-full px-ds-lg font-semibold tabular-nums transition disabled:cursor-not-allowed",
+        active ? "bg-ds-ink text-ds-on-dark" : "bg-ds-fill text-ds-ink",
         FOCUS_RING_CLASS,
         TOUCH_TARGET_CLASS,
       )}
@@ -194,10 +196,10 @@ export function Collapsible({
     return () => window.removeEventListener("hashchange", sync);
   }, [id]);
   return (
-    <details ref={ref} id={id} className="group mt-5 scroll-mt-16" open={defaultOpen || undefined}>
+    <details ref={ref} id={id} className="group mt-ds-xl scroll-mt-16" open={defaultOpen || undefined}>
       <summary
         className={cn(
-          "text-muted-foreground hover:text-foreground flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full text-sm font-medium [&::-webkit-details-marker]:hidden",
+          "text-ds-muted hover:text-ds-ink text-ds-subhead flex w-fit cursor-pointer list-none items-center gap-ds-xs rounded-ds-full font-semibold [&::-webkit-details-marker]:hidden",
           FOCUS_RING_CLASS,
           TOUCH_TARGET_CLASS,
         )}
@@ -205,7 +207,7 @@ export function Collapsible({
         <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90" />
         {summary}
       </summary>
-      <div className="mt-4">{children}</div>
+      <div className="mt-ds-lg">{children}</div>
     </details>
   );
 }
@@ -230,7 +232,7 @@ export function CopyIdButton({ id }: { id: string }) {
       tone="ghost"
       size="sm"
       icon={
-        result === "copied" ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Copy aria-hidden className="h-3.5 w-3.5" />
+        result === "copied" ? <Check aria-hidden className="h-4 w-4" /> : <Copy aria-hidden className="h-4 w-4" />
       }
       onClick={async () => {
         try {

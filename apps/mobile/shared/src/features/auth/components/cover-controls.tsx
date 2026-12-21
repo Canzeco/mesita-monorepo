@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { DS } from "@/generated/design-system";
+import { buttonHeight, colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 type ButtonProps = {
@@ -29,9 +30,10 @@ function LastUsedTag() {
   );
 }
 
-/** Sign-up's action button (MESITA-6333: Mesita pink, never green). On the
- *  sign-in photo it is pink with white words; on onboarding's pink ground
- *  (`onPink`) it turns over: white with pink words. */
+/** Sign-up's action button (MESITA-6333: Mesita pink, never green), the
+ *  design system's `primary` Button (MESITA-7616): a 50pt capsule of `tint`
+ *  with dark `on-tint` words, 17pt semibold. On onboarding's pink ground
+ *  (`onPink`) it turns over: white with `tint-text` words. */
 export function ActionButton({
   label,
   busy = false,
@@ -53,9 +55,9 @@ export function ActionButton({
       style={({ pressed }) => [styles.action, onPink && styles.actionOnPink, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
     >
       {busy ? (
-        <Spinner onInk={!onPink} />
+        <Spinner />
       ) : (
-        <Text role="strong" tone={onPink ? "signUp" : "onPhoto"}>
+        <Text role="heading" tone={onPink ? "buttonPlain" : "onButtonMain"}>
           {label}
         </Text>
       )}
@@ -64,8 +66,9 @@ export function ActionButton({
   );
 }
 
-/** Continue with Apple or Google (MESITA-5405): the web's outlined pill on
- *  the photo, the same 56px as the action button. */
+/** Continue with Apple or Google (MESITA-5405): an outlined capsule on the
+ *  photo, the same 50pt as the action button, its 18pt mark before the word
+ *  as the system's Button draws an icon (MESITA-7616). */
 export function OutlineButton({
   label,
   icon,
@@ -87,7 +90,7 @@ export function OutlineButton({
       style={({ pressed }) => [styles.outline, pressed && styles.outlinePressed, disabled && { opacity: disabledOpacity }]}
     >
       {busy ? <Spinner onInk /> : <Icon name={icon} size={18} color={colors.onPhoto} />}
-      <Text role="strong" tone="onPhoto">
+      <Text role="heading" tone="onPhoto">
         {label}
       </Text>
       {lastUsed ? <LastUsedTag /> : null}
@@ -106,13 +109,13 @@ export function CoverNote({ children, error = false }: { children: string; error
 }
 
 const styles = StyleSheet.create({
-  // 56px and fully round, as the web (MESITA-5298).
-  action: { height: 56, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.signUp },
+  // The system's Button: a 50pt capsule (MESITA-7616).
+  action: { height: buttonHeight.main, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.buttonMain },
   actionOnPink: { backgroundColor: colors.onPhoto },
   outline: {
-    height: 56,
+    height: buttonHeight.main,
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.full,
@@ -120,16 +123,16 @@ const styles = StyleSheet.create({
     borderColor: colors.onPhotoBorder,
   },
   outlinePressed: { backgroundColor: colors.onPhotoTint },
-  note: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.lg, backgroundColor: colors.onPhotoFill },
+  note: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.onPhotoFill },
   error: { backgroundColor: colors.paper },
   // Centred on the top border: half above it, half over the pill's edge.
   tag: {
     position: "absolute",
-    top: -10,
-    right: 24,
-    height: 20,
+    top: -DS.space.xl / 2,
+    right: space.xl,
+    height: DS.space.xl,
     justifyContent: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: space.sm,
     borderRadius: radius.full,
     backgroundColor: colors.onPhoto,
   },

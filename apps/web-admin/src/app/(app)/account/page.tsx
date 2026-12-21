@@ -24,13 +24,13 @@ export default async function AccountPage() {
           value from sm, the long values wrap instead of pushing the page
           sideways, and Sign out sits apart under a hairline. */}
       <SectionCard icon={<UserRound />} title="Session">
-        <dl className="divide-border mt-4 divide-y text-sm">
-          <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
-            <dt className="text-muted-foreground type-eyebrow">Email</dt>
-            <dd className="min-w-0 font-medium break-words">{user.email ?? "(no email on file)"}</dd>
+        <dl className="divide-ds-separator mt-ds-lg divide-y text-ds-subhead">
+          <div className="flex flex-col gap-ds-xs py-ds-md sm:grid sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-ds-lg">
+            <dt className="text-ds-muted text-ds-eyebrow uppercase font-semibold">Email</dt>
+            <dd className="min-w-0 font-semibold break-words">{user.email ?? "(no email on file)"}</dd>
           </div>
         </dl>
-        <form action={authSignOut} className="border-border mt-2 border-t pt-5">
+        <form action={authSignOut} className="border-ds-separator mt-ds-sm border-t pt-ds-xl">
           <Button
             type="submit"
             tone="secondary"

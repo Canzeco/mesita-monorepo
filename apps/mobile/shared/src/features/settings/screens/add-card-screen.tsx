@@ -15,7 +15,7 @@ import { Text } from "@/components/text";
 import { Window } from "@/components/window";
 import { EdgeError } from "@/lib/edge";
 import { startStripe, stripeReturnUrl } from "@/lib/stripe";
-import { colors, radius, space } from "@/theme";
+import { buttonHeight, colors, radius, space } from "@/theme";
 
 import { CARD_REFUSAL, MAX_SAVED_CARDS, startCardSetup } from "../hub";
 import { useT } from "@/lib/i18n/useT";
@@ -54,7 +54,7 @@ const LOOK: PaymentSheet.AppearanceParams = {
   shapes: { borderRadius: radius.xl, borderWidth: 1 },
   primaryButton: {
     colors: { background: colors.ink, text: colors.onInk, border: colors.ink },
-    shapes: { borderRadius: 26, borderWidth: 0, height: 52 },
+    shapes: { borderRadius: buttonHeight.main / 2, borderWidth: 0, height: buttonHeight.main },
   },
 };
 

@@ -49,17 +49,17 @@ export function PlaceSaveBar() {
       // overlaps the gesture area and the last card underneath it.
       style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
     >
-      <div className="border-border bg-card shadow-elev pointer-events-auto flex w-full max-w-2xl flex-col gap-2 rounded-2xl border p-3 sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:py-2.5 sm:pr-2.5 sm:pl-5">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5" aria-live="polite">
+      <div className="border-border bg-card shadow-elev pointer-events-auto flex w-full max-w-2xl flex-col gap-2 rounded-2xl border p-3 sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:py-3 sm:pr-3 sm:pl-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3" aria-live="polite">
           {savePending ? (
             <>
               <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />
-              <span className="text-sm font-semibold">{t("profile.label.saving")}</span>
+              <span className="text-ds-subhead font-semibold">{t("profile.label.saving")}</span>
             </>
           ) : saveOk && !isDirty ? (
             <>
               <CheckCircle2 className="text-status-green-foreground h-4 w-4 shrink-0" aria-hidden />
-              <span className="text-sm font-semibold">{t("profile.label.saved")}</span>
+              <span className="text-ds-subhead font-semibold">{t("profile.label.saved")}</span>
             </>
           ) : (
             <>
@@ -72,11 +72,11 @@ export function PlaceSaveBar() {
                   long list never pushes the buttons off a phone. The full
                   list is the title. */}
               <span className="flex min-w-0 items-baseline gap-2" title={dirtyLabels.join(", ")}>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                <span className="shrink-0 text-ds-subhead font-semibold tabular-nums">
                   {count}{" "}{t("profile.label.unsaved")}
                 </span>
                 {count > 0 ? (
-                  <span className="text-muted-foreground min-w-0 truncate text-xs">
+                  <span className="text-muted-foreground min-w-0 truncate text-ds-caption-1">
                     {dirtyLabels.join(", ")}
                   </span>
                 ) : null}
@@ -91,7 +91,7 @@ export function PlaceSaveBar() {
             type="button"
             onClick={requestDiscard}
             disabled={savePending || !isDirty}
-            className={`border-border text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:flex-none ${FOCUS_RING_CLASS}`}
+            className={`border-border text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-ds-subhead font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
             {t("profile.label.discard")}
           </button>
@@ -99,7 +99,7 @@ export function PlaceSaveBar() {
             type="button"
             onClick={saveAll}
             disabled={savePending || !isDirty}
-            className={`bg-action-business text-action-business-foreground inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:flex-none ${FOCUS_RING_CLASS}`}
+            className={`bg-action-business text-action-business-foreground inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-full px-5 text-ds-subhead font-semibold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
             {savePending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {t("profile.label.saveChanges")}

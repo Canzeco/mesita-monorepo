@@ -13,7 +13,7 @@ import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
-import { colors, radius, searchMapStyle, shadow, space, weight } from "@/theme";
+import { buttonHeight, colors, radius, searchMapStyle, shadow, space, weight } from "@/theme";
 import { usePlaceLink } from "./place-link";
 import i18n from "@/lib/i18n/config";
 
@@ -455,8 +455,8 @@ const styles = StyleSheet.create({
   zoneLeft: { left: 0 },
   zoneRight: { right: 0 },
   // The pill dots on the photo (CarouselPillDots): 6pt, the current 20pt.
-  dots: { position: "absolute", top: space.md, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.dotOff, boxShadow: shadow.onPhoto },
+  dots: { position: "absolute", top: space.md, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: space.sm },
+  dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: colors.dotOff, boxShadow: shadow.onPhoto },
   dotOn: { width: 20, backgroundColor: colors.onPhoto },
   // "n / m" (CarouselSlideCounter): top right, black/60, rounded-md.
   count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.counterScrim, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 2, boxShadow: shadow.onPhoto },
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   listFirst: { paddingTop: 0 },
   listLast: { paddingBottom: 0 },
   listValue: { flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
-  nowLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
+  nowLabel: { flexDirection: "row", alignItems: "center", gap: space.sm },
   tabular: { fontVariant: ["tabular-nums"] },
   // The web's embedded map, 144pt (location-hours.tsx h-36).
   mapBox: { height: 144, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.mapLoading },
@@ -481,18 +481,18 @@ const styles = StyleSheet.create({
   pair: { flexDirection: "row", gap: space.sm },
   // THE ONE LABELLED BUTTON (PLACE_BUTTON_CLASS): 44pt, rounded-lg, 14pt
   // semibold, a 16pt mark 6pt from the word, on the grey fill.
-  placeButton: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
+  placeButton: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
   pressed: { transform: [{ scale: 0.99 }] },
-  sorts: { flexDirection: "row", gap: 4 },
+  sorts: { flexDirection: "row", gap: space.xs },
   dayChip: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.fillSoft },
   dayChipOn: { backgroundColor: colors.ink },
-  stat: { flex: 1, gap: 4, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
-  statLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
-  bars: { height: 96, flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  bar: { flex: 1, borderRadius: 99, backgroundColor: colors.popularBar },
+  stat: { flex: 1, gap: space.xs, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
+  statLabel: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  bars: { height: 96, flexDirection: "row", alignItems: "flex-end", gap: space.xs },
+  bar: { flex: 1, borderRadius: radius.full, backgroundColor: colors.popularBar },
   // Tags: outlined chips (PLACE_OUTLINE_CHIP_CLASS), 8pt apart.
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  tag: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10 },
+  tag: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm },
   familyTag: {},
   familyPicture: { width: 16, height: 16 },
   // Two equal columns (ChannelChips' grid-cols-2 gap-2).

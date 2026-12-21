@@ -44,11 +44,11 @@ export function JoinRequestsCard({ requests }: { requests: JoinRequest[] }) {
       <ul className="divide-hairline divide-y">
         {requests.map((r) => (
           <li key={r.id} className={ROW_LINE}>
-            <span aria-hidden className="bg-muted grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold">
+            <span aria-hidden className="bg-muted grid size-10 shrink-0 place-items-center rounded-full text-ds-subhead font-bold">
               {initialsOf(null, r.email)}
             </span>
             <div className="min-w-0 flex-[1_1_12rem]">
-              <p className="text-[0.9375rem] font-semibold break-all">{who(r)}</p>
+              <p className="text-ds-subhead font-semibold break-all">{who(r)}</p>
               <p className="text-muted-foreground">
                 {t(`owner.proof_${r.method}`, { place: r.place ?? t("places.unnamed"), date: day(r.created_at, undefined, language) })}
               </p>

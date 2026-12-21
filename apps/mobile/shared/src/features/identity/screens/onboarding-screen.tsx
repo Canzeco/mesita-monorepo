@@ -11,7 +11,7 @@ import { ActionButton, signOut, useAuthMetadata, useMyProfile } from "@/features
 import { normalizeInstagramHandle } from "@/generated/shared/lib/instagram-handle";
 import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
-import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
+import { buttonHeight, colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { birthYears, checkSignUp, googleNameOf, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   track: { height: 2, backgroundColor: colors.onPhotoFill },
   fill: { height: 2, backgroundColor: colors.onPhoto },
   scroll: { flexGrow: 1 },
-  block: { paddingHorizontal: 24, paddingTop: 96 },
+  block: { paddingHorizontal: space.xl, paddingTop: space.xxl * 3 },
   badge: {
     width: 24,
     height: 24,
@@ -417,29 +417,29 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.onPhotoTint,
   },
-  title: { marginTop: 12 },
-  answers: { marginTop: 32, gap: 24 },
-  names: { flexDirection: "row", gap: 16 },
-  field: { gap: 8 },
+  title: { marginTop: space.md },
+  answers: { marginTop: space.xxl, gap: space.xl },
+  names: { flexDirection: "row", gap: space.lg },
+  field: { gap: space.sm },
   half: { flex: 1 },
   // No lineHeight: iOS reuses the native field, and this one's tall line sat
   // every later search box's text below centre (MESITA-7291).
   answer: { ...type.answer, lineHeight: undefined },
   underline: { letterSpacing: 0,
     color: colors.onPhoto,
-    paddingVertical: 8,
+    paddingVertical: space.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.onPhotoLine,
   },
   underlineOn: { borderBottomWidth: 2, borderBottomColor: colors.onPhoto },
   wheel: { height: 216 },
-  rows: { gap: 8 },
+  rows: { gap: space.sm },
   row: {
     height: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 12,
+    gap: space.md,
+    paddingHorizontal: space.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.onInkLine,
@@ -457,18 +457,18 @@ const styles = StyleSheet.create({
   handle: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingVertical: 8,
+    gap: space.xs,
+    paddingVertical: space.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.onPhotoLine,
   },
   handleInput: { letterSpacing: 0, flex: 1, color: colors.onPhoto, padding: 0 },
-  error: { marginTop: 24, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: colors.onboardError },
-  controls: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 8 },
-  buttons: { flexDirection: "row", alignItems: "center", gap: 12 },
+  error: { marginTop: space.xl, paddingHorizontal: space.md, paddingVertical: space.md, borderRadius: radius.lg, backgroundColor: colors.onboardError },
+  controls: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.lg, gap: space.sm },
+  buttons: { flexDirection: "row", alignItems: "center", gap: space.md },
   back: {
-    width: 56,
-    height: 56,
+    width: buttonHeight.main,
+    height: buttonHeight.main,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.full,

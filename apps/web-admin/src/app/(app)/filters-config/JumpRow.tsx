@@ -30,7 +30,7 @@ const SECTIONS: readonly (readonly [string, string])[] = [
 export function JumpRow() {
   return (
     <nav aria-label="Discovery sections" className={`${JUMP_BAR_CLASS} z-30`}>
-      <ol className="scrollbar-none -m-1 flex gap-2 overflow-x-auto p-1">
+      <ol className="scrollbar-none -m-ds-xs flex gap-ds-sm overflow-x-auto p-ds-xs">
         {SECTIONS.map(([id, label], i) => (
           <li key={id} className="shrink-0">
             <a

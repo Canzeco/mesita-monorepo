@@ -187,11 +187,11 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
   if ("error" in state) return <Notice>{`Couldn't read the statement: ${state.error}`}</Notice>;
   const s = state.statement;
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-ds-md text-ds-subhead">
+      <div className="flex flex-wrap items-start justify-between gap-ds-md">
         <div>
           <div className="font-semibold">{`Statement: ${s.place_name || s.place_id}`}</div>
-          <div className="text-muted-foreground">
+          <div className="text-ds-muted">
             {s.closed_at ? `Closed ${formatShortDate(s.closed_at)}. ` : "Open. "}
             Face value: what its guests hold there. Nothing is collected here.
           </div>
@@ -214,7 +214,7 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
                 <Td>{guestName(g)}</Td>
                 <Td numeric>
                   <div>{money(g.balance_cents, s.currency)}</div>
-                  {g.open_gift_cents ? <div className="text-muted-foreground text-xs">{`${money(g.open_gift_cents, s.currency)} in open gifts`}</div> : null}
+                  {g.open_gift_cents ? <div className="text-ds-muted text-ds-caption-1">{`${money(g.open_gift_cents, s.currency)} in open gifts`}</div> : null}
                 </Td>
               </Tr>
             ))}
@@ -222,12 +222,12 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
         </Table>
       )}
       {s.in_flight_cents !== 0 ? (
-        <div className="text-muted-foreground flex justify-between gap-3">
+        <div className="text-ds-muted flex justify-between gap-ds-md">
           <span>Purchases still being paid (not owed yet)</span>
           <span className="tabular-nums">{money(s.in_flight_cents, s.currency)}</span>
         </div>
       ) : null}
-      <div className="border-border flex justify-between gap-3 border-t pt-2 font-semibold">
+      <div className="border-ds-separator flex justify-between gap-ds-md border-t pt-ds-sm font-semibold">
         <span>Total outstanding</span>
         <span className="tabular-nums">{money(s.outstanding_cents, s.currency)}</span>
       </div>
@@ -277,9 +277,9 @@ export function ClosePlace({
       }
     };
     return (
-      <div className="flex flex-col gap-2">
-        <div className="text-muted-foreground max-w-[260px] text-xs break-words">
-          <div className="text-foreground font-semibold">{closedStampText(closed)}</div>
+      <div className="flex flex-col gap-ds-sm">
+        <div className="text-ds-muted max-w-[260px] text-ds-caption-1 break-words">
+          <div className="text-ds-ink font-semibold">{closedStampText(closed)}</div>
           {closed.note ? <div>{closed.note}</div> : null}
         </div>
         <div>
@@ -291,7 +291,7 @@ export function ClosePlace({
           error={error}
           title={`Reopen ${placeName}?`}
           body={
-            <div className="flex flex-col gap-2 text-sm">
+            <div className="flex flex-col gap-ds-sm text-ds-subhead">
               <p>{REOPEN_DOES}</p>
               <TextAreaField label="Note (why Mesita reopens the place)" rows={3} maxLength={500} value={note} onChange={setNote} />
             </div>
@@ -330,7 +330,7 @@ export function ClosePlace({
         danger
         title={`Close ${placeName}?`}
         body={
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>{closeOwesText(placeName, outstandingCents, currency)}</p>
             <p>{CLOSE_DOES}</p>
             <TextAreaField label="Note (why Mesita closes the place)" rows={3} maxLength={500} value={note} onChange={setNote} />
@@ -389,7 +389,7 @@ export function OpenCommerceAccount({
         error={error}
         title={`Open a new Commerce account for ${placeName}?`}
         body={
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-ds-sm text-ds-subhead">
             <p>{`Commerce account ${last} is settled. The new one starts empty: no accepted terms, no balance limit and no debt. The owner confirms Stripe and signs again.`}</p>
             <TextAreaField label="Note (why the place gets a new account)" rows={3} maxLength={500} value={note} onChange={setNote} />
           </div>
@@ -449,13 +449,13 @@ export function PlaceActions({
     const off = which === "vouchers" ? offers.vouchers_off : offers.pay_off;
     const block = switchBlock(closed, off);
     return (
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-col gap-ds-xs">
+        <div className="flex items-center gap-ds-sm">
           <Switch checked={!off} pending={busy} disabled={!!block} label={`${NAME[which]} at ${placeName}`} onCheckedChange={(on) => ask(which, on)} />
-          <span className="text-sm">{NAME[which]}</span>
+          <span className="text-ds-subhead">{NAME[which]}</span>
         </div>
         {off ? (
-          <div className="text-muted-foreground max-w-[260px] text-xs break-words">
+          <div className="text-ds-muted max-w-[260px] text-ds-caption-1 break-words">
             <div>{offStampText(offers)}</div>
             {offers.note ? <div>{offers.note}</div> : null}
             {block ? <div>{block}</div> : null}
@@ -467,7 +467,7 @@ export function PlaceActions({
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+      <div className="flex flex-col gap-ds-md sm:flex-row sm:gap-ds-2xl">
         {one("vouchers")}
         {one("pay")}
       </div>
@@ -479,7 +479,7 @@ export function PlaceActions({
         title={asking ? `${asking.off ? "Switch off" : "Switch back on"} ${NAME[asking.which]} at ${placeName}?` : ""}
         body={
           asking ? (
-            <div className="flex flex-col gap-2 text-sm">
+            <div className="flex flex-col gap-ds-sm text-ds-subhead">
               <p>{asking.off ? offStops(asking.which, placeName) : onReopens(asking.which, placeName)}</p>
               {asking.off ? (
                 <TextAreaField label="Note (why Mesita switches it off)" rows={3} maxLength={500} value={note} onChange={setNote} />

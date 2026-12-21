@@ -13,7 +13,7 @@ import { Window } from "@/components/window";
 import { setMyProfile, useMyProfile } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
+import { buttonHeight, colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { saveSocialLevel } from "../api";
 import { useAvatarUpload } from "../avatar";
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 96,
     height: 96,
-    borderRadius: 48,
+    borderRadius: radius.full,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     bottom: -4,
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.full,
     backgroundColor: colors.ink,
     borderWidth: 4,
     borderColor: colors.paper,
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   save: {
-    height: 48,
+    height: buttonHeight.main,
     flexDirection: "row",
     gap: space.sm,
     alignItems: "center",
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   },
   saveOff: { backgroundColor: colors.fill },
   choices: { paddingVertical: space.xs },
-  choice: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: 20, paddingVertical: space.md },
+  choice: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.card, paddingVertical: space.md },
   choiceWords: { flex: 1, gap: 2 },
   /** The deleted web guest app's IconChip: a 36px rounded grey box. */
   chip: { width: 36, height: 36, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },

@@ -55,7 +55,7 @@ import type { TFunction } from "i18next";
 import { word } from "@/i18n/word";
 
 /** The row grid every Monitor list shares: face · text · amount. */
-export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
+export const ROW = "grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-ds-subhead sm:px-5";
 
 /** Every link wears its kind's icon (Pato: "USE ICONS ALWAYS"). */
 const LINK_ICON: Record<LinkKind | "customer", Icon> = {
@@ -181,8 +181,8 @@ function MonitorRowModal({
       {voucher?.credits ? <SplitBarView bar={voucher.credits} /> : null}
       <dl className={cn("flex flex-col", (voucher?.paid || voucher?.credits) && "border-border mt-1 border-t pt-1")}>{lines}</dl>
       <AccountLines account={row.account} />
-      {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-sm">{note}</p> : null}
-      {voucher ? <p className="text-muted-foreground pt-2 text-sm">{invoice}</p> : null}
+      {kind === "vouchers" && note ? <p className="text-muted-foreground border-border mt-2 border-t pt-3 text-ds-subhead">{note}</p> : null}
+      {voucher ? <p className="text-muted-foreground pt-2 text-ds-subhead">{invoice}</p> : null}
     </RowModal>
   );
 }
@@ -201,7 +201,7 @@ function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
   const from = row.guest ?? t("monitor.label.deletedGuest");
   const open = !row.other && row.payload.status === "open";
   return (
-    <span className="flex items-start gap-2.5">
+    <span className="flex items-start gap-3">
       <span className="relative flex shrink-0">
         <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={28} />
         {row.other ? (
@@ -215,7 +215,7 @@ function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null }) {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="font-medium break-words">{row.other ? t("monitor.giftTo", { from, to: row.other }) : from}</span>
-        <span className="text-muted-foreground text-xs break-words tabular-nums">
+        <span className="text-muted-foreground text-ds-caption-1 break-words tabular-nums">
           {[row.customer ? customerCode(row.customer) : null, open ? t("monitor.notTakenYet") : null, sub].filter(Boolean).join(" · ")}
         </span>
       </span>
@@ -243,11 +243,11 @@ export function GuestName({
 }) {
   const line = [customer ? customerCode(customer) : null, sub].filter(Boolean).join(" · ");
   return (
-    <span className="flex items-start gap-2.5 lg:items-center">
+    <span className="flex items-start gap-3 lg:items-center">
       {avatar ?? <GuestAvatar face={face} size={32} />}
       <span className="flex min-w-0 flex-col">
         <span className={cn("font-semibold break-words lg:max-w-[12rem] lg:truncate", !customer && "text-muted-foreground")}>{name}</span>
-        {line ? <span className="text-muted-foreground text-xs break-words tabular-nums">{line}</span> : null}
+        {line ? <span className="text-muted-foreground text-ds-caption-1 break-words tabular-nums">{line}</span> : null}
       </span>
     </span>
   );
@@ -264,9 +264,9 @@ export function knownTotal(server: number | null | undefined, shown: number, mor
 /** The table card's top (MESITA-6549): its title and how many rows there are. */
 export function TableHead({ title, total }: { title: string; total: number | null }) {
   return (
-    <div className="flex items-baseline gap-2 px-4 pt-4.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
+    <div className="flex items-baseline gap-2 px-4 pt-5 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
       <h2 className={CARD_TITLE_CLASS}>{title}</h2>
-      {total !== null ? <span className="text-muted-foreground text-sm tabular-nums">{total.toLocaleString("en-US")}</span> : null}
+      {total !== null ? <span className="text-muted-foreground text-ds-subhead tabular-nums">{total.toLocaleString("en-US")}</span> : null}
     </div>
   );
 }
@@ -298,8 +298,8 @@ export function TableFoot({
           {error}
         </p>
       ) : null}
-      <div className="border-hairline flex min-h-11 items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-3.5">
-        <p className="text-muted-foreground text-[0.8125rem] tabular-nums">
+      <div className="border-hairline flex min-h-11 items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-4">
+        <p className="text-muted-foreground text-ds-footnote tabular-nums">
           {total !== null
             ? t("monitor.shown", { n: shown.toLocaleString("en-US"), m: total.toLocaleString("en-US") })
             : t("monitor.shownSome", { n: shown.toLocaleString("en-US") })}
@@ -345,11 +345,11 @@ export function FilterBanner({ text, clearHref }: { text: string; clearHref: str
   const t = useT();
   return (
     <div className="border-hairline bg-thead flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
-      <p className="text-sm font-medium">{text}</p>
+      <p className="text-ds-subhead font-medium">{text}</p>
       <Link
         href={clearHref}
         className={cn(
-          "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold hover:opacity-90",
+          "bg-action-business text-action-business-foreground inline-flex h-11 items-center gap-2 rounded-full px-5 text-ds-subhead font-semibold hover:opacity-90",
           FOCUS_RING_CLASS,
         )}
       >
@@ -470,11 +470,11 @@ export function MonitorCard({ children }: { children: React.ReactNode }) {
  *  in the card, the same on every Monitor page. */
 export function MonitorEmpty({ text }: { text: string }) {
   return (
-    <div className="border-hairline flex flex-col items-center gap-3 border-t px-6 py-12 text-center">
+    <div className="border-hairline flex flex-col items-center gap-3 border-t px-6 py-8 text-center">
       <span className="bg-muted text-muted-foreground grid size-11 place-items-center rounded-full">
         <TrayIcon size={20} aria-hidden />
       </span>
-      <p className="text-muted-foreground max-w-sm text-sm">{text}</p>
+      <p className="text-muted-foreground max-w-sm text-ds-subhead">{text}</p>
     </div>
   );
 }
@@ -492,7 +492,7 @@ export function MonitorError({ code, error, retryHref }: { code?: string | null;
       {owner || viewer ? (
         <Card>
           <p className="font-semibold">{t(viewer ? "monitor.viewerOnlyTitle" : "monitor.ownerOnlyTitle")}</p>
-          <p className="text-muted-foreground mt-1 text-sm">{t(viewer ? "monitor.viewerOnlyBody" : "monitor.ownerOnlyBody")}</p>
+          <p className="text-muted-foreground mt-1 text-ds-subhead">{t(viewer ? "monitor.viewerOnlyBody" : "monitor.ownerOnlyBody")}</p>
         </Card>
       ) : (
         <LoadFailed title={t("monitor.failedTitle")} message={monitorErrorText(t, { error, code })} retryHref={retryHref} />

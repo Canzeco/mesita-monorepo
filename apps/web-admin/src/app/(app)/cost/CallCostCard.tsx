@@ -47,7 +47,7 @@ export async function CallCostCard() {
   if (!res.ok) {
     return (
       <CallCostShell>
-        <Notice className="mt-5">{res.error}</Notice>
+        <Notice className="mt-ds-xl">{res.error}</Notice>
       </CallCostShell>
     );
   }
@@ -55,7 +55,7 @@ export async function CallCostCard() {
   if (c.calls === 0) {
     return (
       <CallCostShell>
-        <EmptyState className="mt-2">No reservation calls in the last 30 days yet.</EmptyState>
+        <EmptyState className="mt-ds-sm">No reservation calls in the last 30 days yet.</EmptyState>
       </CallCostShell>
     );
   }
@@ -79,7 +79,7 @@ export async function CallCostCard() {
   const creditsLeft = typeof c.creditsLeft === "number" ? c.creditsLeft : null;
   return (
     <CallCostShell>
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="mt-ds-xl grid grid-cols-2 gap-ds-lg sm:grid-cols-3">
         <Stat label="Per minute" value={money(c.usdPerMinute, rate)} hint={`${usdHint(c.usdPerMinute)}${priceHint}`} />
         <Stat
           label="Per call"
@@ -107,7 +107,7 @@ export async function CallCostCard() {
           hint="Credits one minute of calling uses"
         />
       </div>
-      <p className="text-muted-foreground type-meta mt-4">
+      <p className="text-ds-muted text-ds-caption-2 mt-ds-lg">
         This is the ElevenLabs bill only (the voice, the listening and the AI). The phone line is billed separately, by Twilio.{" "}
         {rate != null
           ? `Pesos at ${moneyText(100, "USD")} = ${moneyText(rate * 100, "MXN", { digits: 2 })} (today's ECB rate).`

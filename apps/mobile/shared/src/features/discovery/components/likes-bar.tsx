@@ -6,7 +6,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G } from "react-native-svg";
 import { Text } from "@/components/text";
 import { likesSentence } from "@/generated/shared/lib/likes";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { colors, text, weight } from "@/theme";
+import { colors, space, text, weight } from "@/theme";
 
 import type { PlaceLikes } from "../model";
 
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     height: 32,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: space.sm,
   },
   faces: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
   face: {
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     overflow: "visible",
     flexShrink: 0,
   },
-  overlap: { marginLeft: -6 },
+  overlap: { marginLeft: -space.sm },
   fill: { width: "100%", height: "100%", borderRadius: FACE / 2, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center" },
   initialsDisc: { backgroundColor: colors.initialsDisc },

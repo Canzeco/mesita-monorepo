@@ -22,21 +22,21 @@ export function CreditBar({ placeId, payments, t }: { placeId: string; payments:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className={CARD_TITLE_CLASS}>{t("credit.bar.title")}</h2>
-          <p className="text-muted-foreground mt-0.5 text-sm">{t("credit.bar.sub")}</p>
+          <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t("credit.bar.sub")}</p>
         </div>
         {payments.credit_line_catalog?.can_request ? (
-          <Link href={commerceHref(placeId, "setup", "credit-lines")} className="border-border hover:bg-muted inline-flex h-[30px] shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold">
+          <Link href={commerceHref(placeId, "setup", "credit-lines")} className="border-border hover:bg-muted inline-flex h-[30px] shrink-0 items-center rounded-full border px-4 text-ds-subhead font-semibold">
             {t("credit.bar.requestMore")}
           </Link>
         ) : null}
       </div>
-      <p className={cn("text-xl font-semibold tabular-nums sm:text-2xl", room.over && "text-destructive")} data-credit-value>
+      <p className={cn("text-ds-title-3 font-semibold tabular-nums sm:text-ds-title-2", room.over && "text-destructive")} data-credit-value>
         {t(room.over ? "credit.bar.over" : "credit.bar.left", { amount: money(room.cents, limit.currency) })}
       </p>
       <div className="bg-muted h-3 w-full overflow-hidden rounded-full" aria-hidden>
         <div className={cn("h-full rounded-full", room.over ? "bg-destructive" : "bg-wine")} style={{ width: `${used}%`, minWidth: limit.outstanding_cents > 0 ? "0.75rem" : 0 }} />
       </div>
-      <p className="text-muted-foreground text-sm tabular-nums">
+      <p className="text-muted-foreground text-ds-subhead tabular-nums">
         {t("credit.bar.held", { held: money(limit.outstanding_cents, limit.currency), limit: money(limit.limit_cents, limit.currency) })}
       </p>
     </Card>

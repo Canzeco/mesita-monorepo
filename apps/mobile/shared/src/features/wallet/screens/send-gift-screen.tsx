@@ -16,7 +16,7 @@ import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import {
   entryDate,
@@ -333,17 +333,18 @@ function Channel({ label, face, onPress, children }: { label: string; face: stri
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: "center" },
-  dim: { opacity: 0.5 },
-  place: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.lg },
-  giftPanel: { backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  openGift: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  dim: { opacity: disabledOpacity },
+  // The system's SectionCard on the grey page: 22 corner, 20 in, no border.
+  place: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card },
+  giftPanel: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.card, gap: space.sm },
+  openGift: { flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.lg },
   mini: { width: 44, height: 28, borderRadius: radius.md, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" },
   pill: { borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm },
   pillInk: { backgroundColor: colors.ink },
-  pillQuiet: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
+  pillQuiet: { backgroundColor: colors.fill },
   channels: { flexDirection: "row", justifyContent: "space-between", marginTop: space.md },
   channel: { flex: 1, alignItems: "center", gap: space.sm },
-  channelFace: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  channelFace: { width: 56, height: 56, borderRadius: radius.full, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.hairline },
   placeBone: { height: 88, borderRadius: radius.panel },
   padBone: { height: 360, borderRadius: radius.panel },
 });

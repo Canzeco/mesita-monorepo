@@ -26,7 +26,7 @@ import {
 // tints and MESITA-3333's solid brand fills under white are gone. Google
 // keeps its four-colour G as the file paints it (`logoAsIs`).
 export const CHANNEL_DEFS = [
-  { key: "website_url", label: "Website", word: "wordWebsite" as const, Icon: Globe, mark: "text-sky-600" },
+  { key: "website_url", label: "Website", word: "wordWebsite" as const, Icon: Globe, mark: "text-ds-tint-text" },
   {
     key: "whatsapp_url",
     label: "WhatsApp",
