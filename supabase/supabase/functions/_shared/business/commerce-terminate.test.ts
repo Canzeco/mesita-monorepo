@@ -11,7 +11,7 @@ import type { PayoutRow } from "../payouts/payout.ts";
 import { lockedByPlace, withLocked } from "../wallet/locked-credit.ts";
 import { balancesOf } from "../wallet/wallet.ts";
 import { withPins } from "../wallet/loyalty-cards.ts";
-import { unpaidRefundWarning } from "../../consumer-account-delete/guard.ts";
+import { unpaidRefundWarning } from "../consumers/close-guard.ts";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const PLACE = id(1);

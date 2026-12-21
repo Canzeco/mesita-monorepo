@@ -905,6 +905,11 @@ verify_jwt = true
 [functions.admin-members-list]
 verify_jwt = true
 
+# Admin › Objects › Consumers › Delete account (MESITA-7377): the guest's own
+# close, run by a super-admin.
+[functions.admin-consumer-delete]
+verify_jwt = true
+
 # Admin › Objects › Commerces (MESITA-7368).
 [functions.admin-commerces-list]
 verify_jwt = true
