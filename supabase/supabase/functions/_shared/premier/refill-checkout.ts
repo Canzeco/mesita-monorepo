@@ -55,6 +55,7 @@
 // signed-in guest's open Checkout answers 409 in_progress. The address's
 // start slot is spent before anything is read.
 
+import { placeCheckoutPhoto } from "../places/place-checkout-photo.ts";
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { clientIp, ipKeyOf, supabasePlaceCreateDb } from "../places/place-create-payment.ts";
@@ -378,7 +379,10 @@ export async function startRefill(
   }
 
   try {
-    const customer = user ? await ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode) : null;
+    const [customer, photo] = await Promise.all([
+      user ? ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode) : Promise.resolve(null),
+      placeCheckoutPhoto(admin, start.placeId),
+    ]);
     const session = await stripe(
       "POST",
       "checkout/sessions",
@@ -389,6 +393,7 @@ export async function startRefill(
         consumerId: userId,
         tier: start.tier,
         placeName: check.name ?? "Mesita place",
+        photo,
         returnUrl: start.returnUrl,
         nowSec: Math.floor(Date.now() / 1000),
         packCents: pack,

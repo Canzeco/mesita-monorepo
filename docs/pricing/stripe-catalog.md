@@ -51,6 +51,13 @@ What Stripe's page shows for an add (Pato, MESITA-7534: "better checkout, like m
 
 Looks never stop a payment: when Stripe refuses the dressed body (400), the plain Checkout opens at the same amount and the server logs `checkout_look_refused`.
 
+## Every other Checkout's look
+
+Every Checkout shows a picture and Mesita's brand (Pato, 2026-12-20, MESITA-7563: "images on checkouts remember"), from `_shared/integrations/stripe/checkout-look.ts`:
+
+- **The picture**: the place's first photo (`places.photos[0]`, read by `_shared/places/place-checkout-photo.ts`) on a purchase for a place: a Premier year, upgrade or renewal (`refillCheckoutParams`) and a Commerce debt payment (its debt line). Mesita's app icon (`mesita.ai/apple-icon`) where there is no place, as Mesita One, or no photo. A failed photo read only costs the picture.
+- **The brand**: the same `branding_settings` as the add-a-place page.
+
 ## The test harness
 
 For exercising the platform webhook's handlers.
