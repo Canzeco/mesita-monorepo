@@ -14,6 +14,7 @@
 // is not something a stranger learns from this door.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { businessNames } from "./business-profile.ts";
 import type { AuthedUser } from "../core/auth.ts";
 import { checkSuperAdmin } from "../core/auth-super-admin.ts";
 import { json } from "../core/http.ts";
@@ -161,8 +162,6 @@ export type { PendingRequestView };
 
 type ConsumerFacts = {
   id: string;
-  first_name: string | null;
-  last_name: string | null;
   phone: string | null;
   instagram_handle: string | null;
   code: string | null;
@@ -171,7 +170,7 @@ type ConsumerFacts = {
 async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<string, ConsumerFacts>> {
   const out = new Map<string, ConsumerFacts>();
   if (ids.length === 0) return out;
-  const cols = "id, first_name, last_name, phone, instagram_handle, code";
+  const cols = "id, phone, instagram_handle, code";
   const { data, error } = await admin
     .from("consumers")
     .select(consumerSelect(cols))
@@ -187,13 +186,12 @@ async function consumerFacts(admin: SupabaseClient, ids: string[]): Promise<Map<
   return out;
 }
 
-const fullName = (c: ConsumerFacts | undefined) =>
-  c ? [c.first_name, c.last_name].filter(Boolean).join(" ").trim() || null : null;
 
 /** One person's "First Last" for an invite email (MESITA-6944), else null.
  *  A failed read is logged and answers null. */
 export async function personName(admin: SupabaseClient, consumerId: string): Promise<string | null> {
-  return fullName((await consumerFacts(admin, [consumerId])).get(consumerId));
+  // The Business face (MESITA-7576), never the guest profile's name.
+  return (await businessNames(admin, [consumerId])).get(consumerId) ?? null;
 }
 
 /** Who runs a place and who asked to (staff only). A failed read answers
@@ -229,7 +227,14 @@ export async function shapeOwners(
   rows: ManagerRow[],
   reqs: Omit<PendingRequestView, "phone" | "instagram_handle" | "member_number">[],
 ): Promise<{ owners: OwnerView[]; pending: PendingRequestView[] }> {
-  const facts = await consumerFacts(admin, [...rows.map((r) => r.consumer_id), ...reqs.map((r) => r.consumer_id)]);
+  // A member's name is their Business face (MESITA-7576: only sign-in is
+  // shared with the guest app), else null and the team shows the email. The
+  // claim facts below (phone, Instagram, member number) are the guest app's:
+  // a claim is made there.
+  const [facts, names] = await Promise.all([
+    consumerFacts(admin, [...rows.map((r) => r.consumer_id), ...reqs.map((r) => r.consumer_id)]),
+    businessNames(admin, rows.map((r) => r.consumer_id)),
+  ]);
   const now = Date.now();
   return {
     owners: rows.map((r) => {
@@ -237,7 +242,7 @@ export async function shapeOwners(
       return {
         id: r.id,
         consumer_id: r.consumer_id,
-        name: fullName(c),
+        name: names.get(r.consumer_id) ?? null,
         phone: c?.phone ?? null,
         instagram_handle: c?.instagram_handle ?? null,
         member_number: c?.code ?? null,

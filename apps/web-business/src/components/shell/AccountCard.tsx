@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  *  quiet control on the right. */
 export const ACCOUNT_LINE = "flex min-h-16 items-center gap-3 px-4 py-2.5 text-sm sm:gap-4 sm:px-6";
 
-const AVATAR_BUCKET = "consumer-avatars";
+const AVATAR_BUCKET = "business-avatars";
 const FIELD = "border-border bg-card focus-visible:ring-ring h-12 w-full rounded-xl border px-3.5 text-base outline-none focus-visible:ring-2";
 
 export type AccountPerson = {
@@ -35,9 +35,10 @@ export type AccountPerson = {
 // You, big: your photo (your initials until you set one) with a camera
 // button that changes it, your name over the email and "Google account",
 // then Edit and Sign out. Edit opens First name and Last name with Cancel and
-// Save. The photo and the name are the guest app's own: a new photo is shrunk
-// to a 512px square, uploaded to consumer-avatars under your id, then saved
-// through business-me-update, the guest app's own save, which has Edition check it; so is a name.
+// Save. The photo and the name are Business's own, never the guest app's
+// (MESITA-7576): a new photo is shrunk to a 512px square, uploaded to
+// business-avatars under your id, then saved through business-me-update,
+// which has Edition check it; so is a name.
 // It was initials only, never a photo (MESITA-7453, MESITA-7471).
 export function AccountCard({ person }: { person: AccountPerson }) {
   const t = useT();

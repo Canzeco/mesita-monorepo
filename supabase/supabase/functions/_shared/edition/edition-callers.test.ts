@@ -31,8 +31,10 @@ function importers(target: RegExp): string[] {
 }
 
 /** The hand-edit doors: a place's photo upload, a place's profile save, a
- *  guest's profile save and the guest's own "Use my Instagram photo". */
+ *  guest's profile save, the guest's own "Use my Instagram photo" and a
+ *  person's own Business face (MESITA-7576). */
 const HAND_EDIT_DOORS = [
+  "_shared/business/business-profile.ts",
   "_shared/consumers/profile-update.ts",
   "_shared/places/business-photo-store.ts",
   "_shared/places/place-update-apply.ts",

@@ -33,7 +33,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 
 ## The photo
 
-`consumers.avatar_url` is a public URL in the `consumer-avatars` storage bucket. Mesita Business's Account page changes the same photo and name, through the same save behind business doors, `business-me-get` and `business-me-update` (MESITA-7562): an owner and a guest are one person with one face. A new photo, and a typed name, pass [Edition's safety check](../edition/safety-checks.md) before the save writes them.
+`consumers.avatar_url` is a public URL in the `consumer-avatars` storage bucket. Mesita Business never reads or writes it: Business keeps its own name and photo in `business_profiles` and `business-avatars`, and shares only the sign-in with the guest app (MESITA-7576, which undid MESITA-7562's one face). A new photo, and a typed name, pass [Edition's safety check](../edition/safety-checks.md) before the save writes them.
 
 - **The phone's upload** (`apps/mobile/shared/src/features/identity/avatar.ts`) shrinks the picked image to a 512px square JPEG at quality 0.85 and stores it at `<auth uid>/<epoch ms>-<uuid>.jpg`, the only name the bucket's insert and update policies accept. It then sends the URL to `consumer-profile-update`, which accepts only a public object this account just uploaded and builds the three sizes screens load.
 - **A second folder**, the guest's random `consumers.avatar_key`, holds the copied Instagram photo (`<avatar_key>/instagram-photo-<ms>.<ext>`, [Instagram on the account](instagram.md)); `consumer-profile-update` accepts a URL under it too.

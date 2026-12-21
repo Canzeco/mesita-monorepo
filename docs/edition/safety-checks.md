@@ -14,6 +14,7 @@ These are every hand edit that writes a photo or free text today. `edition-calle
 | Menu | a place's team | the names only | a menu is a link (`https://`), not an upload; there is no menu image door |
 | `consumer-profile-update` (avatar) | a guest, the phone app | the new profile photo | the app uploads straight to `consumer-avatars`, where nothing shows it until this save points `avatar_url` at it. The save downloads the object, checks it, and on a refusal deletes it and writes nothing |
 | `consumer-profile-update` (name) | a guest | first and last name | checked before the row is written |
+| `business-me-update` (photo, name) | a person in Mesita Business | their Business photo and first and last name | the console uploads straight to `business-avatars`; the save checks the object, deletes a refused one and writes nothing, as the guest save does (MESITA-7576) |
 | "Use my Instagram photo" | a guest's own tap | the copied picture | checked before it is stored (`instagram-photo-store.ts`, `edition` deps) |
 
 Guests have no bio. Tags and families are picked from Mesita's lists and links are not text, so neither is checked.
