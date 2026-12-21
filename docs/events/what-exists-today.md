@@ -18,6 +18,7 @@ These uses stay, and none of them is a guest happening. Guest copy never calls a
 - **`funnel_events`** — one raw row per step of a funnel (adding a place), written by the Edge Function that runs the step.
 - **`place_open_events`** — one row per open of a Google-only result; **`admin_operator_events`** — one row per finished admin action.
 - **Stripe events** — webhook deliveries handled by `webhook-stripe-event`, `webhook-stripe-platform-event` and `webhook-stripe-payout-event` (`stripe_connect_events`, `stripe_platform_events`).
+- **Store events** — Apple's and Google's notifications about in-app purchases, handled by `webhook-apple-store-event` and `webhook-google-play-event` behind the `store_purchases` flag, which is off; each store transaction is one row of `store_transactions` ([Store rules](../mobile-app/store-rules.md#store-billing-built-dark)).
 
 ## Nightlife is already places
 
