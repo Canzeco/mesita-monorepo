@@ -9,10 +9,11 @@ import { businessColors as colors, radius, space } from "@/theme";
 
 import { linkGoogle } from "../access/google";
 
-/** Business needs a Google account (docs/mobile-app/business-side.md, MESITA-3105): an account signed
- *  in with Apple or a phone links Google here, and stays one account. If
- *  that Google account is already another Mesita user's, it can sign in
- *  with that one instead. */
+/** Business signs in with Google or an email code (docs/mobile-app/business-side.md,
+ *  MESITA-3105, MESITA-7582): an account signed in with Apple or a phone
+ *  links Google here, and stays one account. If that Google account is
+ *  already another Mesita user's, it can sign in with that one instead; an
+ *  email code is the sign-in screen's, after signing out. */
 export function GoogleScreen({ onSignInInstead, onSignOut }: { onSignInInstead: () => void; onSignOut: () => void }) {
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export function GoogleScreen({ onSignInInstead, onSignOut }: { onSignInInstead: 
         Business needs a Google account
       </Text>
       <Text role="body" tone="muted">
-        Mesita Business signs in with Google. Link the Google account you run your place with to this account: you keep one account for Mesita and Mesita Business.
+        Mesita Business signs in with Google or an email code. Link the Google account you run your place with to this account: you keep one account for Mesita and Mesita Business.
       </Text>
       {said === "taken" ? (
         <View style={styles.note}>

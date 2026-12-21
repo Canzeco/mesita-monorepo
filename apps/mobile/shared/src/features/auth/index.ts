@@ -8,7 +8,7 @@ export { COUNTRIES, countryOf, type CountryCode } from "./countries";
 export { authMessage, phoneOf, RESEND_SECONDS, type Profile } from "./model";
 export { patchMyProfile, rereadMyProfile, setMyProfile, useMyProfile } from "./queries";
 export { BUSINESS_ROUTE_GROUPS, ME_PAGES, ROUTE_GROUPS, type BusinessRootRoute, type RootRoute } from "./routes";
-export { listen, sendPhoneChange, signInAsBusiness, signOut, start, verifyPhoneChange } from "./session";
+export { listen, sendBusinessEmailCode, sendPhoneChange, signInAsBusiness, signOut, start, verifyBusinessEmailCode, verifyPhoneChange } from "./session";
 export { captureShareLink } from "./share";
 export { useAuthMetadata } from "./sign-headline";
 export { setSession, useSession } from "./store";
