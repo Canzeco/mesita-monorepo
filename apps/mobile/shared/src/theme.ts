@@ -479,6 +479,7 @@ export const shadow = {
   xl: DS.shadow.float,
   onPhoto: DS.shadow.card,
   sm: DS.shadow.card,
+  /** A segmented control's lit segment; a switch's knob. */
   segment: DS.shadow.segment,
 } as const;
 
