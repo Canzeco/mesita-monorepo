@@ -126,19 +126,6 @@ export function pricingFaqs(read: { status: MoneyStatus | null; fx: MoneyFxRow[]
               </p>
             ),
           },
-          ...(status.bid_interest === null
-            ? []
-            : [
-                {
-                  q: "How many guests are waiting for Bids?",
-                  a: (
-                    <p>
-                      {formatCount(status.bid_interest)}. They pressed &ldquo;Tell me when it&rsquo;s ready&rdquo; on the
-                      phone.
-                    </p>
-                  ),
-                },
-              ]),
         ]
       : []),
     {

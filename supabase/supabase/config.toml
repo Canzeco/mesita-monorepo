@@ -459,14 +459,6 @@ verify_jwt = true
 [functions.consumer-bids-list]
 verify_jwt = true
 
-# MESITA-7224: "Tell me when it's ready" on the Coming soon page: whether the
-# guest asked, and asking. Never behind the bids flag.
-[functions.consumer-bid-interest-get]
-verify_jwt = true
-
-[functions.consumer-bid-interest-save]
-verify_jwt = true
-
 # MESITA-4384: express pay (Apple Pay / Google Pay) on the Offers sheet: what
 # the button needs (signed in), and the admin backfill of payment method
 # domains on every connected account (super-admin; re-run in live at go-live).
@@ -475,10 +467,6 @@ verify_jwt = true
 
 # Run by hand (no console button).
 [functions.admin-pm-domains-register]
-verify_jwt = true
-
-# MESITA-7598: bids opened; tells the guests of bid_interest once (built, not run).
-[functions.admin-bid-interest-notify]
 verify_jwt = true
 
 # MESITA-3523: saved cards on the Wallet's Money rail (signed in): the list,
