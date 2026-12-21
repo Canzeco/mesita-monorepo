@@ -1,7 +1,9 @@
 import { StyleSheet, View } from "react-native";
 
 import { Skeleton } from "@/components/skeleton";
-import { colors, radius } from "@/theme";
+import { colors, radius, space } from "@/theme";
+
+import { listPadding } from "./list-gap";
 
 // Home's loading silhouettes (screens/home-screen.tsx).
 
@@ -50,7 +52,8 @@ export function RowsSkeleton() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { padding: 8 },
+  // The card list's own 16 edge and gap (MESITA-7638), so nothing moves when the places land.
+  list: listPadding,
   strip: {
     flexDirection: "row",
     gap: 2,
@@ -66,7 +69,7 @@ const styles = StyleSheet.create({
   stripCircle: { width: 44, height: 44, borderRadius: radius.full },
   stripName: { width: 32, height: 10 },
   row: { flexDirection: "row" },
-  rowGap: { marginTop: 8 },
+  rowGap: { marginTop: space.lg },
   photo: {
     flex: 1,
     overflow: "hidden",

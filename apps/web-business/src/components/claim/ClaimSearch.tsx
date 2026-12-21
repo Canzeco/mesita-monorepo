@@ -31,7 +31,7 @@
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
 // MESITA-6478, MESITA-6697: when adding is paid (Settings › Places › Creation),
-// Add and claim first shows the price (AddTierStep) and pays through Stripe
+// Add and claim first shows the price (AddPlaceDialog, the guest web's box) and pays through Stripe
 // Checkout (business-place-create's start); Checkout comes back here with
 // ?place_create=<row>, the page asks until the place is created and opens
 // its claim. When adding is free, Add and claim adds at once.
@@ -49,7 +49,6 @@ import { Card } from "@/components/shell/Page";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/api/claim";
 import { useAddCode } from "./AddCodeField";
 import { BUILD_POLL_MS, BUILD_WAIT_MS, waitForBuild } from "@/lib/wait-for-build";
-import { addPrice } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
@@ -418,8 +417,8 @@ export function ClaimSearch({ browse = true }: { browse?: boolean }) {
       ) : null}
       <AddPlaceDialog
         place={picked}
-        label={tiers ? t("claim.label.payAddAndClaim", { totalCents: addPrice(code.charge(tiers.totalCents)) }) : t("claim.label.addAndClaim")}
-        tierStep={tiers ? { tiers, code } : null}
+        tiers={tiers}
+        code={code}
         adding={!!picked && adding === picked.google_place_id}
         building={building}
         error={addError}

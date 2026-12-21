@@ -31,7 +31,7 @@ import { MoreFailed, RefreshFailed, Sentinel } from "../components/home-list-row
 import { RowsSkeleton, StripSkeleton } from "../components/home-skeletons";
 import { LensBar } from "../components/lens-bar";
 import { HomeBanner } from "../components/add-place-row";
-import { Gap } from "../components/list-gap";
+import { Gap, listPadding } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
 import { cityOf, cityRadiusKm } from "../cities";
 import {
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.page,
   },
   gate: { width: "100%", maxWidth: 320 },
-  list: { padding: 8 },
+  list: listPadding,
   // The reload's ring over the old cards (MESITA-5351), the web's 64 band.
   reloading: { height: 64, alignItems: "center", justifyContent: "center" },
   addRow: { marginTop: 8 },

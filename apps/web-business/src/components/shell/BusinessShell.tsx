@@ -133,9 +133,10 @@ function menu(
     // Profile (MESITA-3393).
     rows: [
       ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-      // Activity opens on its first tab: Bids with the flag on (MESITA-7596),
-      // Customers while Commerce is off, never a locked page (MESITA-7634).
-      { ...lit(bids.on && !locked ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
+      // Activity opens on its first pill: Bids with the flag on (MESITA-7596),
+      // Customers while payments are locked. The row itself never wears a
+      // padlock; only its money pills do (Pato, 2026-12-21, MESITA-7635).
+      { ...lit(bids.on && !locked ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
       tab("premier"),
       // Payments, one row whether or not the place is onboarded
