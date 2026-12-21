@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { openFactOf, type Facts } from "@/features/discovery";
 import { useT } from "@/lib/i18n/useT";
 import { useSeenCard } from "@/lib/seen-places";
-import { colors, pressedStyle, space, text, weight } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, space, text, weight } from "@/theme";
 
 import type { AskPlace } from "../api";
 
@@ -48,12 +48,12 @@ export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen
         </View>
         <View style={styles.buttons}>
           <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.button, styles.see, pressed && pressedStyle]}>
-            <Text role="rowStrong">{t("search.ask.seePlace")}</Text>
+            <Text role="heading">{t("search.ask.seePlace")}</Text>
           </Pressable>
           {place.takes_reservations === false ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel={t("place.spoken.reserveAt", { place: place.name })} onPress={onReserve} style={({ pressed }) => [styles.button, styles.reserve, pressed && pressedStyle]}>
-              <Icon name="calendar-check" size={18} strokeWidth={2.25} color={colors.onInk} />
-              <Text role="rowStrong" tone="onInk">{t("app.label.reserve")}</Text>
+              <Icon name="calendar-check" size={18} strokeWidth={2.25} color={colors.onButtonMain} />
+              <Text role="heading" tone="onButtonMain">{t("app.label.reserve")}</Text>
             </Pressable>
           )}
         </View>
@@ -87,16 +87,17 @@ function PlaceRow({ place: p, line, onOpen }: { place: AskPlace; line: boolean; 
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
+  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
   photo: { width: "100%", height: 252, backgroundColor: colors.bone },
-  body: { gap: 14, paddingHorizontal: space.lg, paddingTop: 14, paddingBottom: space.lg },
+  body: { gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg },
   name: { ...text.lg, fontWeight: weight.bold },
-  buttons: { flexDirection: "row", gap: 10 },
-  button: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.sm, borderRadius: 12 },
+  buttons: { flexDirection: "row", gap: space.sm },
+  // The system's Button: a 50pt capsule with a 17pt semibold word; See place grey, Reserve the pink main with dark words.
+  button: { flex: 1, minHeight: buttonHeight.main, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.full },
   see: { backgroundColor: colors.fill },
-  reserve: { backgroundColor: colors.reserve },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 10, paddingLeft: 10, paddingRight: 14 },
-  line: { borderTopWidth: 1, borderColor: colors.border },
-  thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: colors.bone },
+  reserve: { backgroundColor: colors.buttonMain },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingLeft: space.md, paddingRight: space.lg },
+  line: { borderTopWidth: 1, borderColor: colors.hairline },
+  thumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.bone },
   words: { flex: 1, minWidth: 0 },
 });

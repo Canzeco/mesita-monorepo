@@ -13,6 +13,8 @@ The page is white and the places carry it (Pato, MESITA-7140). The header has Ba
 - **Empty tabs** read "No views yet" or "No likes yet".
 - **Report** is the only action on the person ([Block and report](block-and-report.md)); the app has no Block button (Pato, 2026-12-16).
 
+On the phone the Social screens (`features/social/screens/`: the feed, this card, the report page) wear the design system (MESITA-7623): every corner, gap and fade is a token, faces and radios are capsules, the report note's field 12, and the two history pills the system's 50-tall button.
+
 ## Paging
 
 The first read returns every event (up to 200) but place cards only for the first 12 places of each tab (`first`). **Show more** asks for the next 12 cards by id (`{ fill: [place ids] }`, at most 24 per call). A place the server no longer lists drops out of the grid. A failed read says so and keeps the button.

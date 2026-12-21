@@ -18,7 +18,7 @@ import { PlaceCard, useSaved, useSharePlace, useToggleSaved, type CardTable, typ
 import { openAddPlace } from "@/features/place";
 import { useErrorCopy } from "@/lib/error-copy";
 import { openExternal } from "@/lib/open-external";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, pressedStyle, radius, space } from "@/theme";
 
 import { getPerson, getPersonCards, HISTORY_BATCH } from "../api";
 import { historyEntries, historyPage, type FilledCards } from "../history";
@@ -197,15 +197,15 @@ const styles = StyleSheet.create({
   gone: { justifyContent: "center", padding: space.lg },
   page: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxl, gap: space.lg },
   who: { flexDirection: "row", alignItems: "center", gap: space.lg },
-  face: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  face: { width: FACE, height: FACE, borderRadius: radius.full, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   names: { flex: 1, minWidth: 0, gap: space.xs },
   shrink: { flexShrink: 1 },
-  handle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  handle: { flexDirection: "row", alignItems: "center", gap: space.sm },
   nameWait: { flex: 1, height: 36 },
   tabs: { flexDirection: "row", gap: space.sm },
-  tab: { flex: 1, flexDirection: "row", height: 48, alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full, backgroundColor: colors.fill },
+  tab: { flex: 1, flexDirection: "row", height: buttonHeight.main, alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full, backgroundColor: colors.fill },
   tabOn: { backgroundColor: colors.ink },
-  tabsWait: { height: 48, borderRadius: radius.full },
+  tabsWait: { height: buttonHeight.main, borderRadius: radius.full },
   list: { gap: space.sm },
   bone: { height: 120, borderRadius: radius.xl },
 });
