@@ -68,7 +68,10 @@
   "bar": {
     "left": "Te quedan {{amount}} por vender",
     "over": "{{amount}} por encima de tu límite de saldo",
-    "held": "Saldo prepagado: {{held}} de {{limit}}. Se libera cuando los clientes lo gastan."
+    "held": "Saldo prepagado: {{held}} de {{limit}}. Se libera cuando los clientes lo gastan.",
+    "title": "Límite de saldo",
+    "sub": "Cuánto de tu crédito pueden tener los comensales a la vez. Los vouchers dejan de venderse cuando se llena.",
+    "requestMore": "Pedir más"
   },
   "agreementScroll": "Baja hasta el final para aceptar.",
   "agreementConfirm": "¿Aceptas estos términos?",

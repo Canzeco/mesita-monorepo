@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Commerce page: accept the 
 
 ## The steps view
 
-Until the place is onboarded (it has held a live balance limit), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Payments pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held a live balance limit), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
 One card of four rows, each its circle, its name and one line (Pato, 2026-12-18, MESITA-7407):
 
@@ -46,7 +46,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 10. Turn the vouchers on
 
-Now Commerce › Payments shows **Switches** (`#prepaid-vouchers`): Voucher - Small and Voucher - Big are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
+Now Commerce › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** turns on the vouchers to sell. A switch saves at once; Off asks first.

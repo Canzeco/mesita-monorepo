@@ -1,7 +1,8 @@
 "use client";
 
 // Commerce's sub-pages (MESITA-7230): the row of pills Profile and Activity
-// have, below `md` the same black select. Payments wears a padlock until the
+// have, below `md` the same black select. Sell (Payments until MESITA-7557)
+// wears a padlock until the
 // place is activated. Ending the account is no pill (MESITA-7260): it is a
 // page Account links to, and Account stays lit on it. An ended account has no row: its one page is the debt
 // (./CommerceEnded).

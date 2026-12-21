@@ -21,12 +21,12 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 // Commerce (MESITA-7111; its address and code keep the name payments). Mesita
 // never bills a place (MESITA-5423). Configuration only (MESITA-3596): the
 // owner's money and its log are Activity's.
-// TWO PILLS, Account and Payments (MESITA-7260, Pato 2026-12-17: "think of
+// TWO PILLS, Account and Sell (MESITA-7260; Payments until MESITA-7557, Pato 2026-12-17: "think of
 // better names and better divisions… keep it clean"), and one page Account
 // links to at its end. Each has its address, drawn here by `view`:
 //   setup      Account: the four steps (./OnboardingView) until the place is
 //              onboarded, then the accounts they opened (./SetupPanel)
-//   manage     Payments: what guests can pay you (./PaymentsPanel); until the place is
+//   manage     Sell: what guests can buy (./PaymentsPanel); until the place is
 //              onboarded, a padlock and "Activate Commerce first"
 //   terminate  how ending the account works, what guests hold, and the button
 //              (./TerminateView)
@@ -61,8 +61,8 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
       {ended ? null : <CommerceTabs placeId={id} view={view} locked={inSteps} />}
-      {/* MESITA-7239: what is left to sell, over both Setup and Payments. */}
-      {payments.ok && !ended && view !== "terminate" ? <CreditBar payments={payments.data} t={t} /> : null}
+      {/* MESITA-7239: what is left to sell, over both Account and Sell. */}
+      {payments.ok && !ended && view !== "terminate" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {!payments.ok ? (
         // A failed read: the kit's LoadFailed (MESITA-5795).

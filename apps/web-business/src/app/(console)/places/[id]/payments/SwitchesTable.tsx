@@ -1,17 +1,21 @@
 "use client";
 
-// Payments › Switches (MESITA-6713, Pato 2026-12-11 on the design canvas,
-// board V5): one table, Payment · Explanation · Mesita fee · On. Settings
+// Sell › What guests can buy (MESITA-6713, Pato 2026-12-11 on the design
+// canvas, board V5; MESITA-7557 the Sell design): one table, Product · The
+// guest · Mesita fee · On. A row may show a pill in place of its switch
+// (`status`: Pay Bill's Always on, Bid Credits' Coming soon), a Paused pill
+// beside it (a voucher On that is not selling), and a second line (`note`). Settings
 // only, never money totals (those are ./Analytics; Pato: "swtiches and
 // analytcs are not the sfucking same"). Rows, in this order:
-//   Bill             black tile   `pay_cards`: the bill by card in the app
-//   Voucher - Small  green tile   `voucher_200`
-//   Voucher - Big    green tile   `voucher_5000` (one icon for both vouchers)
-//   Bid              blue tile    `bids`, only with the bids flag
+//   Pay Bill         black tile   `pay_cards`: the bill by card in the app
+//   Small Voucher    green tile   `voucher_200`
+//   Big Voucher      green tile   `voucher_5000` (one icon for both vouchers)
+//   Bid Credits      blue tile    `bids`; Coming soon without the bids flag
 // Each explanation is one paragraph. The Mesita fee is the server's
 // (`fee_rates`), never typed here. Below md the rows stack (MESITA-6781).
 // Presentational: the owner of the state passes each row's switch.
 
+import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { Switch } from "@/components/ui/config";
 import { bpsPct } from "@/lib/credit-lines";
 import { cn } from "@/lib/utils";
@@ -58,6 +62,12 @@ export type SwitchRow = {
   /** A voucher's bonus, e.g. "+10%". */
   bonus?: string | null;
   explanation: string;
+  /** A second, quieter line under the explanation. */
+  note?: string | null;
+  /** A pill drawn in place of the switch: `always` (grey, a padlock) or `soon` (blue). */
+  status?: { label: string; tone: "always" | "soon" } | null;
+  /** A voucher that is On but not selling: a Paused pill beside the switch. */
+  paused?: boolean;
   /** Mesita's fee in basis points; null when the server sent none. */
   feeBps: number | null;
   on: boolean;
@@ -92,11 +102,25 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
     ) : (
       <span className="bg-muted rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums">{bpsPct(r.feeBps)}</span>
     );
-  const control = (r: SwitchRow) => (
-    <span className="inline-flex shrink-0 items-center justify-end gap-2" aria-live="polite">
-      {r.saving ? <span className="text-muted-foreground text-xs">{t("offers.saving")}</span> : null}
-      <Switch on={r.on} pending={r.locked} onClick={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
-    </span>
+  const pill = "inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap";
+  const control = (r: SwitchRow) =>
+    r.status ? (
+      <span className={cn(pill, r.status.tone === "always" ? "bg-muted text-muted-foreground" : "bg-status-blue text-status-blue-foreground")} data-row-status={r.status.tone}>
+        {r.status.tone === "always" ? <LockSimpleIcon size={12} weight="bold" aria-hidden /> : null}
+        {r.status.label}
+      </span>
+    ) : (
+      <span className="inline-flex shrink-0 items-center justify-end gap-2" aria-live="polite">
+        {r.saving ? <span className="text-muted-foreground text-xs">{t("offers.saving")}</span> : null}
+        {r.paused && !r.saving ? <span className={cn(pill, "bg-status-amber text-status-amber-foreground")}>{t("offers.paused")}</span> : null}
+        <Switch on={r.on} pending={r.locked} onClick={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
+      </span>
+    );
+  const explain = (r: SwitchRow) => (
+    <>
+      {r.explanation}
+      {r.note ? <span className="text-muted-foreground mt-1 block text-[0.8125rem]">{r.note}</span> : null}
+    </>
   );
   return (
     <>
@@ -108,7 +132,7 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
               {name(r)}
               {control(r)}
             </div>
-            <p className="text-muted-foreground leading-snug text-pretty">{r.explanation}</p>
+            <p className="text-muted-foreground leading-snug text-pretty">{explain(r)}</p>
             <p className="text-muted-foreground flex items-center justify-between gap-4">
               {t("offers.colFee")}
               <span className="text-foreground">{fee(r)}</span>
@@ -119,17 +143,17 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
       <table className="hidden w-full border-collapse text-sm md:table" data-payments-switches>
         <thead className="bg-thead text-muted-foreground">
           <tr>
-            <th scope="col" className={cn(TH, "w-[28%] text-left")}>{t("offers.colPayment")}</th>
-            <th scope="col" className={cn(TH, "w-[48%] text-left")}>{t("offers.colExplanation")}</th>
-            <th scope="col" className={cn(TH, "w-[13%] text-right")}>{t("offers.colFee")}</th>
-            <th scope="col" className={cn(TH, "w-[11%] text-right")}>{t("offers.colOn")}</th>
+            <th scope="col" className={cn(TH, "w-[26%] text-left")}>{t("offers.colPayment")}</th>
+            <th scope="col" className={cn(TH, "w-[44%] text-left")}>{t("offers.colExplanation")}</th>
+            <th scope="col" className={cn(TH, "w-[12%] text-right")}>{t("offers.colFee")}</th>
+            <th scope="col" className={cn(TH, "w-[18%] text-right")}>{t("offers.colOn")}</th>
           </tr>
         </thead>
         <tbody className="divide-hairline border-hairline divide-y border-t">
           {rows.map((r) => (
             <tr key={r.key} data-place-state={r.key}>
               <th scope="row" className={cn(TD, "text-left")}>{name(r)}</th>
-              <td className={cn(TD, "text-muted-foreground leading-snug text-pretty")}>{r.explanation}</td>
+              <td className={cn(TD, "text-muted-foreground leading-snug text-pretty")}>{explain(r)}</td>
               <td className={cn(TD, "text-right")}>{fee(r)}</td>
               <td className={cn(TD, "text-right")}>{control(r)}</td>
             </tr>

@@ -1,16 +1,21 @@
 "use client";
 
-// Commerce › Payments (MESITA-7230; its accounts moved to Account,
-// ./SetupPanel). The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
+// Commerce › Sell (MESITA-7230; Payments until MESITA-7557, Pato 2026-12-20:
+// "build it, call it Sell"; its accounts moved to Account, ./SetupPanel). A
+// setup page, not a dashboard. The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5: "one table for switches", the rest in one Accounts box).
 // One column, top to bottom:
-//   Switches   ./SwitchesTable: Bill (`pay_cards`), Voucher - Small
-//              (`voucher_200`), Voucher - Big (`voucher_5000`), Bid (`bids`,
-//              only with the bids flag). Why a switch is locked or vouchers
-//              are not selling sits above the table.
+//   What guests can buy   ./SwitchesTable: Pay Bill (`pay_cards`, Always
+//              on once on: the server refuses Off, MESITA-7557), Small
+//              Voucher (`voucher_200`), Big Voucher (`voucher_5000`), each
+//              with a Paused pill while On and not selling, and Bid Credits
+//              (`bids`; Coming soon without the bids flag). Why a switch is
+//              locked or vouchers are not selling sits above the table.
+//   One footnote: a voucher Off stops new sales, never what guests hold.
+// The balance limit card (./CreditBar) sits above, drawn by CommercePage.
 // No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
 // Analytics on the Payments page"): the numbers live under Activity.
-//   Activity   ./ActivityBanner: See activity, See payouts (MESITA-6807)
+// No Activity banner (MESITA-7557): the menu's Activity row is the way there.
 // No "cash payments to mark Received" (Pato: "that doesn't happen"): a cash
 // payment still waiting shows under the table only if one exists.
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134): the numbers are Mesita's, the
@@ -32,7 +37,6 @@ import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { ACTION, QUIET, WAITING } from "./rows";
 import Link from "next/link";
 import { commerceHref } from "@/lib/routes";
-import { ActivityBanner } from "./ActivityBanner";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -185,6 +189,9 @@ export function PaymentsPanel({
       kind: "bill",
       name: PAYMENT_NAMES.bill,
       explanation: t(initial.fee_charged ? "offers.explainBill" : "offers.explainBillNoFee"),
+      // Once on it stays on (MESITA-7557): a pill, no switch. Off, it can still turn on.
+      status: cardsOn ? { label: t("offers.alwaysOn"), tone: "always" } : null,
+      note: cardsOn ? t("offers.alwaysOnWhy") : null,
       feeBps: rates?.bill_bps ?? null,
       on: cardsOn,
       locked: pending || (!cardsOn && (!takesCards || payBill.byMesita)),
@@ -198,14 +205,28 @@ export function PaymentsPanel({
         kind: "voucher",
         feeBps: rates?.voucher_bps ?? initial.fee_bps ?? null,
         on: isOn,
+        paused: isOn && !onSale,
         // Off is always allowed; On needs both modules.
         locked: pending || (!isOn && !modulesOn),
         saving: busy === v.key,
         onToggle: toggle(v.key, isOn),
       };
     }),
-    ...(bids
+    // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
+    ...(!bids
       ? [
+          {
+            key: BIDS_KEY,
+            kind: "bid" as const,
+            name: PAYMENT_NAMES.bid,
+            explanation: t(initial.fee_charged ? "offers.explainBid" : "offers.explainBidNoFee"),
+            feeBps: rates?.bid_bps ?? null,
+            on: false,
+            locked: true,
+            status: { label: t("offers.comingSoon"), tone: "soon" as const },
+          },
+        ]
+      : [
           {
             key: BIDS_KEY,
             kind: "bid" as const,
@@ -218,8 +239,7 @@ export function PaymentsPanel({
             // Off needs no confirm: it stops new bids only (MESITA-6544).
             onToggle: toggle(BIDS_KEY, bidsOn, false),
           },
-        ]
-      : []),
+        ]),
   ];
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.
@@ -262,9 +282,12 @@ export function PaymentsPanel({
       <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24">
         <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
           <section aria-labelledby="payments-switches" id="offers" data-place-state="offers">
-            <h2 id="payments-switches" className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4")}>
-              {t("offers.switchesTitle")}
-            </h2>
+            <div className="px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4">
+              <h2 id="payments-switches" className={CARD_TITLE_CLASS}>
+                {t("offers.switchesTitle")}
+              </h2>
+              <p className="text-muted-foreground mt-0.5 text-sm">{t("offers.switchesSub")}</p>
+            </div>
             {notes.length > 0 ? (
               <div className="bg-status-amber border-hairline space-y-1 border-t px-4 py-3 sm:px-6" data-offers-paused>
                 {notes.map((n, i) => (
@@ -314,8 +337,7 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* ACTIVITY */}
-      <ActivityBanner placeId={placeId} />
+      <p className="text-muted-foreground px-1 text-[0.8125rem] leading-snug">{t("offers.sellFootnote")}</p>
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)}>
