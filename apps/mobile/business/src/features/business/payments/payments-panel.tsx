@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
@@ -14,10 +13,10 @@ import { TEST_BAND_TEXT } from "@/generated/shared/lib/test-band";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { placeHref } from "../access/menu";
 import { businessKeys } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
+import { SetUpPayments } from "../components/set-up-payments";
 import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
@@ -32,7 +31,18 @@ import { confirmAccount, receiveCash, setPayment, startOnboarding, type CashDue,
 import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "./rules";
 
 
-// The Payments page's panel (screens/payments-screen.tsx).
+// Commerce's panel (screens/payments-screen.tsx), one of its two views
+// (MESITA-7587, the web's CommerceTabs): ACCOUNT (`setup`) is the setup steps
+// until the place is onboarded, then the Accounts card; SELL (`manage`) is
+// what guests can buy, padlocked until the place is onboarded.
+export type CommercePane = "setup" | "manage";
+export type CommerceAim = "stripe" | "credit";
+
+/** The view Commerce opens on (web routes.commerceLanding): Account until
+ *  the place is onboarded or when Stripe sends the owner back, then Sell. */
+export function commerceLanding(onboarded: boolean, fromStripe = false): CommercePane {
+  return fromStripe || !onboarded ? "setup" : "manage";
+}
 
 const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 const OFFER_ROWS: { key: OfferKey; name: string; field: keyof OffersPackage; times: number }[] = [
@@ -91,6 +101,9 @@ export function Panel({
   lng,
   bidsOn,
   scrollTo,
+  view,
+  onView,
+  aim = null,
 }: {
   placeId: string;
   data: PlacePayments;
@@ -104,8 +117,13 @@ export function Panel({
   bidsOn: boolean;
   /** Scrolls the page to a y inside its content (the step links). */
   scrollTo: (y: number) => void;
+  /** Account or Sell; the screen's picker owns it. */
+  view: CommercePane;
+  /** Opens a view; `to` is the Account row a step link scrolls to. */
+  onView: (view: CommercePane, to?: CommerceAim) => void;
+  /** The row Account opens at (the route's `to`). */
+  aim?: CommerceAim | null;
 }) {
-  const router = useRouter();
   const client = useQueryClient();
   const [bidsBusy, setBidsBusy] = useState(false);
   const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
@@ -131,16 +149,17 @@ export function Panel({
   const pkg = data.package ?? PACKAGE_SEED;
   // Where the Accounts card sits in the page and its credit rows in the card, for the step links.
   const spots = useRef({ stripe: 0, credit: 0 });
-  /** The paused line's next step (web PaymentsPanel `step`): the page scrolls to its row. */
+  // The step a link asked for is scrolled to once, when Account is laid out.
+  const aimed = useRef(false);
+  /** The paused line's next step (web PaymentsPanel `step`): it lives on Sell
+   *  and opens Account at its row. */
   const step = (text: string, to: "stripe" | "credit") => (
     <Text
       role="small"
       tone="statusAmberInk"
       style={styles.underline}
       accessibilityRole="link"
-      onPress={() => {
-        scrollTo(spots.current.stripe + (to === "credit" ? spots.current.credit : 0));
-      }}
+      onPress={() => onView("setup", to)}
     >
       {text}
     </Text>
@@ -434,6 +453,8 @@ export function Panel({
               : t("onboard.requestOpen"),
       approval: status.approval === "done" ? t("onboard.approvalDone", { amount }) : t(status.approval === "review" ? "onboard.approvalReview" : "onboard.approvalLocked"),
     };
+    // Sell waits behind the padlock until the steps are done (web SetUpPaymentsPanel).
+    if (view === "manage") return <SetUpPayments t={t} body={t("offers.lockedBody")} onOpen={() => onView("setup")} />;
     return (
       <>
         {testBand}
@@ -467,7 +488,8 @@ export function Panel({
     );
   }
 
-  return (
+  if (view === "manage") {
+    return (
     <>
       {testBand}
 
@@ -496,10 +518,31 @@ export function Panel({
           </FreeRow>
         ))}
       </PlainCard>
+      {errorBox}
+      {!canEdit ? (
+        <Text role="small" tone="muted">
+          {t("offers.readOnly")}
+        </Text>
+      ) : null}
+    </>
+    );
+  }
+
+  return (
+    <>
+      {testBand}
 
       {/* ACCOUNTS (the web's AccountsCard): Stripe account, Commerce account,
           Balance limit, in that order. */}
-      <View onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
+      <View
+        onLayout={(e) => {
+          spots.current.stripe = e.nativeEvent.layout.y;
+          if (!aim || aimed.current) return;
+          aimed.current = true;
+          // The credit rows inside measure in the same pass; scroll after it.
+          setTimeout(() => scrollTo(spots.current.stripe + (aim === "credit" ? spots.current.credit : 0)), 0);
+        }}
+      >
         <PlainCard title={t("offers.accountsTitle")}>
           <AccountRow label="Stripe account" status={STAGE[stage] ?? STAGE.onboarding} actions={stripeButton}>
             <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
@@ -514,15 +557,6 @@ export function Panel({
           </FreeRow>
         </PlainCard>
       </View>
-
-      {/* ACTIVITY (the web's ActivityBanner, MESITA-6807): the way from
-          settings to the money. */}
-      <PlainCard title={t("offers.activityTitle")} sub={t("offers.activityLine")}>
-        <View style={styles.activity}>
-          <Pill head label="See activity" onPress={() => router.push(placeHref(placeId, "customers") as Href)} />
-          <Pill head primary label="See payouts" onPress={() => router.push(placeHref(placeId, "payouts") as Href)} />
-        </View>
-      </PlainCard>
 
       {checking && !error ? (
         <Text role="small" tone="muted">
@@ -544,7 +578,6 @@ const styles = StyleSheet.create({
   testBand: { gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.testBanner },
   notes: { gap: space.xs, paddingVertical: space.md, backgroundColor: colors.statusAmber },
   cashRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.md },
-  activity: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.lg },
   flex: { flex: 1, minWidth: 0 },
   stripe: { height: 40, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.stripe },
   dim: { opacity: disabledOpacity },

@@ -163,7 +163,9 @@ export function isPerformance(tab: PlaceTab | null): boolean {
  *  Engagement's own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
 export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
-  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
+  const shown = PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
+  // Bids first while its flag is on, the web's pill row (MESITA-7596).
+  return shown.includes("past-bids") ? ["past-bids", ...shown.filter((k) => k !== "past-bids")] : shown;
 }
 
 /** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
@@ -232,7 +234,8 @@ export function menuOf(input: {
     // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
+      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596).
+      { ...lit(input.bidsOn ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       tab("premier"),
       // One Commerce row, onboarded or not (MESITA-6371). A credit decision's

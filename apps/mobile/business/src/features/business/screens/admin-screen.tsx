@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Redirect, type Href } from "expo-router";
+import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Alert, Linking, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
@@ -26,51 +26,60 @@ import { Pill } from "../components/pill";
 import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
 import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
-import { FoursquareCard, LinksFoundCard, PlaceStatesCard, ProfileStatesCard, ScoresCard } from "../admin/state-cards";
+import { AdminTabs, adminViewOf, StatesTabs } from "../admin/admin-tabs";
+import { LifecycleCard } from "../admin/lifecycle-card";
+import { FoursquareCard, ScoresCard, StatesCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
 
 // ADMIN (web-business places/[id]/admin, MESITA-3103, 3104, 3157, 3159,
 // 6301; the phone's MESITA-6378 and 6393): Mesita staff only; anyone else
-// lands on Profile, as on the web. The web's order (AdminSection.tsx):
-// Scores, Profile States, Place States, Special actions (Enrich, Fast
-// Update, Deep Update, Enable, Disable), Links Found, Google ID, Foursquare, the Rush
-// table, then the page's own Verification (the claim requests, Approve asks
-// first, Reject carries a note) and Team with the staff-only Revoke on the
-// owner, then Vectors and Metadata.
+// lands on Profile, as on the web. The web's sub-pages (AdminPage.tsx and
+// AdminSection.tsx, MESITA-7260, caught up in MESITA-7588), one at an
+// address, picked from the ink select under the header:
+//   Ranking `scores`  Scores
+//   Rush    `rush`    the Rush table
+//   States  `status`  one list (MESITA-7539); `lifecycle` the same states as
+//                     roads (MESITA-7564, 7574)
+//   Actions `actions` Special actions (Rebuild, Fast Update, Deep Update,
+//                     Enable, Disable)
+//   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
+//                     Profile › Links)
+//   Team    `team`    Verification (the claim requests; Approve asks first,
+//                     Reject carries a note), then Team with the staff-only
+//                     Revoke on the owner
+//   Data    `data`    Vectors, Metadata
+// The route reads `view` from the address; Admin alone opens Ranking.
 
 const SUMMARY_MAX_WORDS = 60;
 
 export function AdminScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
-  const languageOn = useBusinessIdentity().data?.flags.business_language === true;
+  const view = adminViewOf(useLocalSearchParams<{ view?: string }>().view);
+  const flags = useBusinessIdentity().data?.flags;
+  const languageOn = flags?.business_language === true;
+  const bidsLive = flags?.bids === true;
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
   const read = useQuery({ queryKey: ["business", "admin", guestId, placeId], queryFn: ({ signal }) => getAdminPlace(placeId, signal) });
+  // The same key as Verification's, so the Team row's count costs no read.
+  const queue = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal), enabled: read.data?.staff === true });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.admin;
+  const refetch = async () => void (await read.refetch());
   if (read.data && !read.data.staff) return <Redirect href={placeHref(placeId, "profile") as Href} />;
+  const place = read.data?.place;
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
+      <AdminTabs placeId={placeId} view={view} waiting={queue.data?.length ?? 0} />
       {read.isPending ? (
-        <>
-          <Skeleton style={styles.bone} />
-          <Skeleton style={styles.bone} />
-        </>
-      ) : !read.data ? (
+        <Skeleton style={styles.bone} />
+      ) : !place ? (
         <ErrorState title="Admin didn't load." message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
-      ) : (
+      ) : view === "team" ? (
         <>
-          <ScoresCard place={read.data.place} />
-          <ProfileStatesCard key={`states-${placeId}`} place={read.data.place} />
-          <PlaceStatesCard key={`place-states-${placeId}`} place={read.data.place} lng={lng} />
-          <SpecialActions place={read.data.place} refetch={async () => void (await read.refetch())} />
-          <LinksFoundCard place={read.data.place} />
-          <GoogleIdCard key={`google-id-${placeId}`} place={read.data.place} refetch={async () => void (await read.refetch())} />
-          <FoursquareCard place={read.data.place} />
-          <RushTableCard place={read.data.place} onRetry={() => void read.refetch()} />
           <Verification placeId={placeId} lng={lng} />
           <TeamCard
             placeId={placeId}
@@ -80,8 +89,31 @@ export function AdminScreen({ placeId }: { placeId: string }) {
               <TwoTapButton label="Revoke" danger busy={busy === `revoke:${owner.id}`} disabled={busy !== null} onConfirm={() => void run(`revoke:${owner.id}`, () => decideVerification({ managerId: owner.id, decision: "revoke" }))} />
             )}
           />
-          <Vectors place={read.data.place} />
-          <Metadata place={read.data.place} />
+        </>
+      ) : view === "scores" ? (
+        <ScoresCard place={place} />
+      ) : view === "rush" ? (
+        <RushTableCard place={place} onRetry={() => void read.refetch()} />
+      ) : view === "actions" ? (
+        <SpecialActions place={place} refetch={refetch} />
+      ) : view === "status" || view === "lifecycle" ? (
+        <>
+          <StatesTabs placeId={placeId} view={view} />
+          {view === "status" ? (
+            <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+          ) : (
+            <LifecycleCard key={`lifecycle-${placeId}`} place={place} lng={lng} />
+          )}
+        </>
+      ) : view === "sources" ? (
+        <>
+          <GoogleIdCard key={`google-id-${placeId}`} place={place} refetch={refetch} />
+          <FoursquareCard place={place} />
+        </>
+      ) : (
+        <>
+          <Vectors place={place} />
+          <Metadata place={place} />
         </>
       )}
     </FormScroll>

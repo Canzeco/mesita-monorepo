@@ -171,3 +171,94 @@ export async function checkPlaceCode(placeId: string, code: string): Promise<"ve
   const r = await callBusiness("business-place-code-check", { place_id: placeId, code }, z.object({ outcome: z.enum(["verified", "asked"]) }));
   return r.outcome;
 }
+
+// ── Places (web-business lib/api/my-places.ts, MESITA-7554): the places you
+// own, who asks to join them, what is offered to you, and Transfer and Remove.
+
+const credit = z.object({ owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null), blocked: z.boolean().catch(false) });
+const ownedPlace = z.object({
+  place_id: z.string(),
+  name: z.string().nullish().catch(null),
+  photo: z.string().nullish().catch(null),
+  sells: z.boolean().nullish().catch(null),
+  closing: z.object({ since: z.string(), owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null) }).nullish().catch(null),
+  move: z.object({ email: z.string(), offered_at: z.string(), opens_at: z.string().nullish().catch(null), ends_at: z.string().nullish().catch(null) }).nullish().catch(null),
+  credit: credit.nullish().catch(null),
+});
+const joinRequest = z.object({
+  id: z.string(),
+  email: z.string().nullish().catch(null),
+  method: z.enum(["phone_code", "review"]).catch("review"),
+  place_id: z.string(),
+  place: z.string().nullish().catch(null),
+  created_at: z.string(),
+});
+const placeOffer = z.object({
+  place_id: z.string(),
+  name: z.string().nullish().catch(null),
+  photo: z.string().nullish().catch(null),
+  from: z.string().nullish().catch(null),
+  offered_at: z.string(),
+  opens_at: z.string().nullish().catch(null),
+  ends_at: z.string().nullish().catch(null),
+  owed_cents: z.number().nullish().catch(null),
+  currency: z.string().nullish().catch(null),
+});
+
+export type OwnedPlace = z.infer<typeof ownedPlace>;
+export type JoinRequest = z.infer<typeof joinRequest>;
+export type PlaceOffer = z.infer<typeof placeOffer>;
+export type MyPlaces = { places: OwnedPlace[]; requests: JoinRequest[]; offers: PlaceOffer[] };
+
+/** business-my-places-get: the places you own, who asks to join them, and
+ *  what another person offered you. */
+export async function getMyPlaces(signal?: AbortSignal): Promise<MyPlaces> {
+  const r = await callBusiness(
+    "business-my-places-get",
+    {},
+    z.object({ places: z.array(ownedPlace).catch([]), requests: z.array(joinRequest).catch([]), offers: z.array(placeOffer).catch([]) }),
+    { signal },
+  );
+  return { places: r.places, requests: r.requests, offers: r.offers };
+}
+
+/** Someone who proved they work at one of your places: let in with a role, or turned down. */
+export async function decideJoinRequest(requestId: string, role: "editor" | "viewer" | null): Promise<void> {
+  await callBusiness(
+    "business-join-request-decide",
+    role ? { request_id: requestId, action: "accept", role } : { request_id: requestId, action: "decline" },
+    z.unknown(),
+    { mutation: true },
+  );
+}
+
+export type MoveChange = { action: "offer"; email: string } | { action: "cancel" | "decline" } | { action: "accept"; owed_cents?: number; currency?: string };
+
+/** One place to another person (MESITA-7469, MESITA-7477): its owner offers
+ *  it to an email, who accepts from 24 hours later, or declines. Answers
+ *  whether the offer's email went (null: not said). A refusal throws an
+ *  EdgeError; `changed` carries `owed_cents` and `currency` in its body. */
+export async function transferPlace(placeId: string, change: MoveChange): Promise<{ emailSent: boolean | null }> {
+  const r = await callBusiness("business-place-transfer", { place_id: placeId, ...change }, z.object({ email_sent: z.boolean().nullish().catch(null) }), { mutation: true });
+  return { emailSent: r.email_sent ?? null };
+}
+
+/** Takes a place out, or stops taking it out. `closing`: guests hold credit. */
+export async function removePlace(placeId: string, action: "close" | "cancel"): Promise<"removed" | "closing" | "open"> {
+  const r = await callBusiness("business-place-remove", { place_id: placeId, action }, z.object({ outcome: z.enum(["removed", "closing", "open"]) }), { mutation: true });
+  return r.outcome;
+}
+
+const joinInvite = z.object({
+  state: z.enum(["joined", "other_account", "ended"]).catch("ended"),
+  place_id: z.string(),
+  place_name: z.string().nullish().catch(null),
+  role: z.enum(["editor", "viewer"]).catch("editor"),
+  email: z.string().nullish().catch(null),
+});
+export type JoinInvite = z.infer<typeof joinInvite>;
+
+/** A team invite's link (MESITA-6944): joined, for another account, or ended. */
+export async function getJoinInvite(inviteId: string, signal?: AbortSignal): Promise<JoinInvite> {
+  return callBusiness("business-invite-get", { invite_id: inviteId }, joinInvite, { signal });
+}

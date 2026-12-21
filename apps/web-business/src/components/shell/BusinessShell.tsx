@@ -133,7 +133,8 @@ function menu(
     // Profile (MESITA-3393).
     rows: [
       ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-      { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
+      // Activity opens on its first pill: Bids with the flag on (MESITA-7596).
+      { ...lit(bids.on ? "past-bids" : "customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       tab("premier"),
       // Payments, one row whether or not the place is onboarded

@@ -576,6 +576,22 @@ verify_jwt = false
 [functions.webhook-stripe-payout-event]
 verify_jwt = false
 
+# MESITA-7583: Apple's App Store Server Notifications and Google Play's
+# Real-time developer notifications for in-app purchases. verify_jwt = false:
+# the stores hold no Supabase JWT; their signature is the gate (503
+# not_configured until Pato sets the store keys, MESITA-7222); off with the
+# store_purchases flag.
+[functions.webhook-apple-store-event]
+verify_jwt = false
+
+[functions.webhook-google-play-event]
+verify_jwt = false
+
+# MESITA-7583: the phone sends the store's signed receipt; off with the
+# store_purchases flag.
+[functions.consumer-store-purchase-verify]
+verify_jwt = true
+
 # MESITA-5413: the nightly money check (09:00 UTC).
 # Kill switch: select cron.unschedule('reconcile-wallet');
 [functions.cron-wallet-reconcile]
