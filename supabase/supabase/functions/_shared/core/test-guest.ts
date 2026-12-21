@@ -115,6 +115,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   // MESITA-6467: says what an Upgrade press leads to; buys nothing.
   "consumer-premier-upgrade-start": "open",
   "consumer-place-create-start": "buy",
+  // MESITA-7583: an Apple or Google in-app purchase.
+  "consumer-store-purchase-verify": "buy",
   // MESITA-6612: the guest web's add with no sign-in reads no session, so no
   // guest (test or not) is ever known there.
   "consumer-place-create-anonymous-start": "open",

@@ -112,6 +112,16 @@ export const FLAGS = {
     reader:
       "business-commerce-terminate and admin-commerce-terminate (_shared/business/commerce-terminate.ts): off, both answer 404 not_available before any read; commerce_account_terminate in the database refuses again in its own transaction; business-payments-get (_shared/business/payments-page.ts): on, commerce.can_terminate is true for the owner and Commerce shows Terminate; admin-credit-lines-list (_shared/admin/credit-lines-list.ts): on, can_terminate is true and All places shows Terminate. business-commerce-debt-start and admin-commerce-debt-transfer (_shared/business/commerce-debt.ts, MESITA-7128): off, both answer 404 not_available, no debt payment opens and no transfer is recorded, and the database refuses again. What an account that already ended shows, and the webhook and cron that finish a debt payment already taken, do not read the flag",
   },
+  // MESITA-7583: the phone app sells Add a place (US$20) and a year of
+  // Premier (US$200) through Apple's and Google's own sheet. Turning it on is
+  // Pato's (needs-human, MESITA-7222): the store agreements, the two products,
+  // the store server keys and the sandbox purchases come first.
+  // docs/mobile-app/store-rules.md.
+  store_purchases: {
+    about: "Phone app: Add a place and Premier are bought through Apple's and Google's own payment sheet. Off, the phone sells them exactly as today.",
+    reader:
+      "consumer-store-purchase-verify, webhook-apple-store-event and webhook-google-play-event (_shared/store/store-purchase.ts): off, each answers 404 not_available before any read, receipt check or write, so a store notification is delivered again later; on, a receipt is checked with the store's keys (503 not_configured until Pato sets them) and recorded once in store_transactions",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;
