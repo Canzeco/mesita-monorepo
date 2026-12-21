@@ -157,6 +157,7 @@ export const colors = {
   dim: C.dim,
   business: C.ink,
   onBusiness: C.onDark,
+  switchOn: C.tint,
   switchOff: C.switchOff,
   stripe: C.markStripe,
   stripeSoft: C.fill,
@@ -278,6 +279,7 @@ export const businessColors: Palette = {
   ...colors,
   action: colors.wine,
   business: colors.wine,
+  switchOn: colors.wine,
   freshRow: colors.wineSoft,
   buttonMain: colors.wine,
   onButtonMain: C.onDark,
@@ -410,7 +412,7 @@ export const type = {
   payKicker: text.eyebrow,
   taskTitle: { ...ds("headline"), fontWeight: weight.semibold },
   taskLine: { ...ds("footnote"), fontWeight: weight.normal },
-  taskAction: { ...ds("subhead"), fontWeight: weight.normal },
+  taskAction: { ...ds("body"), fontWeight: weight.normal },
   taskClock: { ...ds("subhead"), fontWeight: weight.semibold, ...tabular },
   paySmall: { ...text.sm, fontWeight: weight.bold },
   bandTitle: { ...ds("title1"), fontWeight: weight.bold },
@@ -475,6 +477,7 @@ export const shadow = {
   xl: DS.shadow.float,
   onPhoto: DS.shadow.card,
   sm: DS.shadow.card,
+  segment: DS.shadow.segment,
 } as const;
 
 /** The place screen's top bar sides. */
