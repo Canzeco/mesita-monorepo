@@ -131,6 +131,17 @@ export function PayScreen({
           />
         ) : null}
         <View style={styles.pair} onLayout={(e) => setCreditHeight(e.nativeEvent.layout.height)}>
+          {/* ONE ROW, ALL AT ONCE (Pato, MESITA-7643: "bid credits must load
+              too, not separated"): until the bids read answers, three still
+              tiles hold the row, then Buy, Bid and Gift Credits land together. */}
+          {bids.isPending ? (
+            <>
+              <TileBone />
+              <TileBone />
+              <TileBone />
+            </>
+          ) : (
+          <>
           <CreditTile
             title={t("app.label.buyCredits")}
             line={t("pay.tile.prepay")}
@@ -161,6 +172,8 @@ export function PayScreen({
             mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.onInk} />}
             onPress={onGift}
           />
+          </>
+          )}
         </View>
         {/* Method and Tickets under the credit tiles, over My Credits (Pato,
             MESITA-7232): the colors together on top, the grey below. */}
@@ -279,6 +292,17 @@ function CreditTile({
       <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       <Text role="note" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
     </Pressable>
+  );
+}
+
+/** A credit tile's still placeholder, the same parts so the same height. */
+function TileBone() {
+  return (
+    <View style={[styles.tile, styles.creditTile, styles.bone]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.mark} />
+      <Text role="payLine" style={styles.hidden}> </Text>
+      <Text role="note" style={styles.hidden}>{" \n "}</Text>
+    </View>
   );
 }
 
@@ -465,6 +489,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs, paddingLeft: space.sm, paddingRight: space.xs, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   rowOpen: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md },
   bone: { backgroundColor: colors.bone },
+  hidden: { opacity: 0 },
   photo: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.bone },
   amounts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   pill: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, borderRadius: radius.full, backgroundColor: colors.bonusPill },
