@@ -348,7 +348,8 @@
 /* DESIGN-SYSTEM:END */
 
 :root {
-  --radius: 0.875rem;
+  /* The design system's radius scale (MESITA-7626): 8, 12, 16, 22. */
+  --radius: 1rem;
 
   /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
   /* --- Mesita brand · generated from assets/brand/brand.json --- */
@@ -410,21 +411,14 @@
   /* Both endpoints were outside sRGB and silently clipped by the browser,
      so the ramp rendered differently per display. Snapped to the in-gamut
      chroma ceiling at each lightness. */
-  --gradient-pink: linear-gradient(
-    135deg,
-    oklch(0.72 0.199 355),
-    oklch(0.6 0.241 5)
-  );
+  /* Flat, as the design system draws everything (MESITA-7626): no gradient,
+     no gloss. The roles stay so their call sites keep working. */
+  --gradient-pink: var(--ds-tint);
 
   /* Three-stop brand wash for full-bleed panels and tiles (auth panes, 404, badges).
      Renamed from --gradient-peacock (a pre-pivot bird name on a pink
      gradient); its first stop was also clipping out of sRGB. */
-  --gradient-brand: linear-gradient(
-    135deg,
-    oklch(0.68 0.221 5),
-    oklch(0.62 0.24 0) 50%,
-    oklch(0.65 0.22 355)
-  );
+  --gradient-brand: var(--ds-tint);
 
   /* TYPE: one scale (size, then line height, in rem at a 16px root) and
      this app's weights. The families are loaded in layout.tsx. */
@@ -503,28 +497,23 @@
   --input: var(--ds-border);
   --ring: var(--ds-tint);
 
-  --gradient-hero:
-    radial-gradient(
-      1200px 600px at 20% -10%,
-      oklch(0.85 0.16 5 / 0.55),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 500px at 90% 10%,
-      oklch(0.85 0.18 355 / 0.5),
-      transparent 60%
-    ),
-    linear-gradient(180deg, oklch(0.99 0.012 10), oklch(0.96 0.02 5));
-  --shadow-elev: 0 25px 60px -15px oklch(0.18 0.06 15 / 0.18);
+  --gradient-hero: var(--ds-page);
+  /* The system's three shadows only (MESITA-7626): what floats wears
+     shadow-float, a card on white shadow-card. */
+  --shadow-elev: var(--ds-shadow-float);
+  --shadow-glow: var(--ds-shadow-float);
+  --shadow-glow-sm: var(--ds-shadow-card);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* The system's corners (MESITA-7626): sm 8 · md 12 · lg 16 · xl, 2xl and
+     3xl 22, the card. */
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 6px);
   --color-background: var(--background);
   --color-paper: var(--paper);
   --color-foreground: var(--foreground);
@@ -657,14 +646,12 @@
 
 /* Card resting shadow — one soft ambient layer + a tight contact edge. */
 @utility shadow-card {
-  box-shadow:
-    0 1px 2px oklch(0.18 0.06 15 / 0.05),
-    0 16px 40px -28px oklch(0.18 0.06 15 / 0.22);
+  box-shadow: var(--ds-shadow-card);
 }
 
-/* Brand-gradient CTA shadow (save pills, primary actions). */
+/* The save pill floats over the page: the system's float (MESITA-7626). */
 @utility shadow-save {
-  box-shadow: 0 8px 20px -8px oklch(0.65 0.24 5 / 0.55);
+  box-shadow: var(--ds-shadow-float);
 }
 
 /* Hide the scrollbar on a strip that scrolls sideways on purpose (tab rails,
@@ -731,9 +718,9 @@
   --foreground: var(--ds-on-dark);
   --muted: rgb(255 255 255 / 0.16);
   --muted-foreground: var(--ds-on-dark-muted);
-  --border: #ffffff;
-  --ring: #ffffff;
-  --destructive: #ffd9d2;
+  --border: var(--ds-on-dark);
+  --ring: var(--ds-on-dark);
+  --destructive: var(--ds-pink-200);
 }
 
 /* The side menu (MESITA-7500, Pato, 2026-12-20: "do it like expo", then
@@ -744,19 +731,21 @@
    with ink words. Only the tokens the menu draws with change, and only inside
    it. */
 .business-rail {
-  --card: #1a0708;
-  --foreground: #ffffff;
-  --muted: #312021;
-  --muted-foreground: rgb(255 255 255 / 0.72);
-  --border: #433435;
-  --ring: #ffffff;
-  --background: #1a0708;
-  --rail-card: #312021;
-  --rail-pill: #433435;
-  --rail-link: var(--brand-pink-200);
-  --rail-news: var(--brand-pink-500);
+  /* Every colour reads a system token (MESITA-7626); the lifts are ink
+     mixed with white, so they follow ink. */
+  --card: var(--ds-ink);
+  --foreground: var(--ds-on-dark);
+  --muted: color-mix(in srgb, var(--ds-ink), white 10%);
+  --muted-foreground: var(--ds-on-dark-muted);
+  --border: color-mix(in srgb, var(--ds-ink), white 18%);
+  --ring: var(--ds-on-dark);
+  --background: var(--ds-ink);
+  --rail-card: color-mix(in srgb, var(--ds-ink), white 10%);
+  --rail-pill: color-mix(in srgb, var(--ds-ink), white 18%);
+  --rail-link: var(--ds-pink-200);
+  --rail-news: var(--ds-tint);
   /* White letters on the pink pill (Pato, MESITA-7572: "Activate letters must be white"). */
-  --rail-news-foreground: #ffffff;
+  --rail-news-foreground: var(--ds-on-dark);
   color-scheme: dark;
 }
 

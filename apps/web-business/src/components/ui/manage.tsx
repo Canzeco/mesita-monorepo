@@ -18,15 +18,17 @@ import {
 import { useT } from "@/i18n/useT";
 
 // Shared admin manage/records kit — `@/components/ui/manage`.
-// Grey icon chips (Pato, MESITA-3235), Fraunces titles, filled inputs.
+// On the design system (MESITA-7626): SectionCard is the system's
+// SectionCard (22px white card, 40px tint-soft icon chip, 17px semibold
+// title), fields are the system's Field (12px corner, 1px border, white).
 
-/** SectionCard's surface: the white card, its hairline and shadow, with no
- *  padding (the Admin tab's disclosures pad their summary and body, and
- *  their skeletons stand on this). */
-const CARD_SURFACE_CLASS =
-  "border-border bg-card shadow-card rounded-2xl border";
-/** SectionCard's box: the surface, 20px in (24px from sm). */
-const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-5 sm:p-6`;
+/** SectionCard's surface: the system's white card on the grey page, a 22px
+ *  corner, no border and no shadow (the white is the edge), with no padding
+ *  (the Admin tab's disclosures pad their summary and body, and their
+ *  skeletons stand on this). */
+const CARD_SURFACE_CLASS = "bg-ds-paper rounded-ds-xl";
+/** SectionCard's box: the surface, 20px in. */
+const SECTION_CARD_CLASS = `${CARD_SURFACE_CLASS} p-ds-xl`;
 export function SectionCard({
   id,
   icon,
@@ -45,17 +47,17 @@ export function SectionCard({
 }) {
   return (
     <section id={id} className={SECTION_CARD_CLASS}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-ds-md">
+        <div className="flex min-w-0 items-center gap-ds-md">
           {icon != null && (
-            <span className="bg-muted text-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <span className="bg-ds-tint-soft text-ds-tint-soft-text inline-flex size-10 shrink-0 items-center justify-center rounded-ds-md">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold">{title}</h2>
+            <h2 className="text-ds-headline text-ds-ink font-semibold">{title}</h2>
             {subtitle && (
-              <p className="text-muted-foreground mt-0.5 max-w-2xl text-xs leading-relaxed">
+              <p className="text-ds-muted text-ds-footnote max-w-2xl">
                 {subtitle}
               </p>
             )}
@@ -71,10 +73,12 @@ export function SectionCard({
 // Filled fields with a visible resting edge — a hairline border on the gray
 // well makes fields read as fields on the white card (the old transparent
 // border left them as faint smudges at a glance).
+// The system's Field (MESITA-7626): white, a 1px `border`, a 12px corner,
+// 17px words; focus rings it in the tint.
 export const INPUT_BASE =
-  "w-full rounded-xl border border-border/60 bg-muted/60 text-sm outline-none transition " +
-  "placeholder:text-muted-foreground/50 focus:border-ring/60 focus:bg-card focus:ring-4 " +
-  "focus:ring-ring/10 disabled:opacity-50";
+  "w-full rounded-ds-md border border-ds-border bg-ds-paper text-ds-body outline-none transition " +
+  "placeholder:text-ds-faint focus:border-ds-tint focus:ring-2 " +
+  "focus:ring-ds-tint/20 disabled:opacity-ds-disabled";
 
 // Phone input with a dial-code + flag picker, ported from the consumer app's
 // PhoneInputWithCountry and restyled to the admin filled-input language. The
@@ -132,9 +136,9 @@ export function PhoneField({
   };
 
   return (
-    <label htmlFor={inputId} className="flex flex-col gap-1.5">
-      <span className={bare ? "hidden" : "flex min-h-4 items-center justify-between gap-2"}>
-        <span className="text-foreground/90 flex items-center gap-1.5 type-body font-medium">
+    <label htmlFor={inputId} className="flex flex-col gap-ds-sm">
+      <span className={bare ? "hidden" : "flex min-h-4 items-center justify-between gap-ds-sm"}>
+        <span className="text-ds-ink flex items-center gap-ds-sm text-ds-footnote font-semibold">
           {icon}
           {label}
         </span>
@@ -142,18 +146,18 @@ export function PhoneField({
       </span>
       <span
         className={
-          "bg-muted/60 border-border/60 focus-within:border-ring/60 focus-within:bg-card " +
-          "focus-within:ring-ring/10 relative flex h-10 w-full items-stretch overflow-hidden " +
-          "rounded-xl border transition focus-within:ring-4" +
-          (disabled ? " opacity-50" : "")
+          "bg-ds-paper border-ds-border focus-within:border-ds-tint " +
+          "focus-within:ring-ds-tint/20 relative flex min-h-12 w-full items-stretch overflow-hidden " +
+          "rounded-ds-md border transition focus-within:ring-2" +
+          (disabled ? " opacity-ds-disabled" : "")
         }
       >
-        <span className="border-border/60 flex shrink-0 items-center gap-1.5 border-r pr-2.5 pl-3">
+        <span className="border-ds-border flex shrink-0 items-center gap-ds-sm border-r pr-ds-md pl-ds-md">
           <span className="text-base leading-none" aria-hidden>
             {country.flag}
           </span>
-          <span className="text-sm font-medium tabular-nums">+{country.dial}</span>
-          <ChevronDown className="text-muted-foreground h-3 w-3" aria-hidden />
+          <span className="text-ds-body tabular-nums">+{country.dial}</span>
+          <ChevronDown className="text-ds-muted h-3 w-3" aria-hidden />
         </span>
         <select
           value={code}
@@ -178,7 +182,7 @@ export function PhoneField({
           onChange={(e) => update(code, e.target.value)}
           placeholder={placeholder}
           autoComplete="tel-national"
-          className="placeholder:text-muted-foreground/50 h-full flex-1 bg-transparent px-3 text-sm outline-none"
+          className="placeholder:text-ds-faint h-full flex-1 bg-transparent px-ds-lg text-ds-body outline-none"
         />
       </span>
     </label>
@@ -248,24 +252,26 @@ export function ConfirmDialog({
         // itself can only be the ::backdrop.
         if (!busy && e.target === e.currentTarget) onCancel();
       }}
-      className="border-border bg-card m-auto hidden w-[min(28rem,calc(100vw-2rem))] rounded-2xl border p-0 shadow-elev backdrop:bg-black/40 open:block"
+      // The system's Window (MESITA-7626): a 22px white card with
+      // shadow-float over the `dim` screen.
+      className="bg-ds-paper m-auto hidden w-[min(28rem,calc(100vw-2.5rem))] rounded-ds-xl border-0 p-0 shadow-ds-float backdrop:bg-ds-dim open:block"
     >
-      <div className="p-5">
-        <h2 id={titleId} className="font-display text-base font-semibold">
+      <div className="p-ds-xl">
+        <h2 id={titleId} className="text-ds-headline text-ds-ink font-semibold">
           {title}
         </h2>
-        <div className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</div>
+        <div className="text-ds-muted mt-ds-sm text-ds-subhead">{body}</div>
         {error ? (
-          <p role="alert" className="text-destructive mt-3 text-xs font-medium">
+          <p role="alert" className="text-ds-danger mt-ds-md text-ds-footnote font-semibold">
             {error}
           </p>
         ) : null}
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-ds-xl flex flex-col-reverse gap-ds-sm sm:flex-row sm:justify-end">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="border-border hover:bg-muted inline-flex h-10 items-center justify-center rounded-xl border px-4 text-sm font-semibold transition disabled:opacity-50"
+            className="bg-ds-fill text-ds-ink hover:bg-ds-fill-strong inline-flex h-11 items-center justify-center rounded-ds-full px-ds-xl text-ds-subhead font-semibold transition disabled:opacity-ds-disabled"
           >
             {cancelLabel}
           </button>
@@ -274,11 +280,11 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={onConfirm}
             className={
-              "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50 " +
+              "inline-flex h-11 items-center justify-center gap-ds-sm rounded-ds-full px-ds-xl text-ds-subhead font-semibold transition disabled:opacity-ds-disabled " +
               (danger
-                ? "bg-destructive text-destructive-foreground hover:opacity-90"
-                // The main action: the brand's near-black (MESITA-5673).
-                : "bg-action-business text-action-business-foreground hover:opacity-90")
+                ? "bg-ds-danger text-ds-on-dark hover:opacity-90"
+                // The main action: the system's dark capsule (MESITA-5673).
+                : "bg-ds-ink text-ds-on-dark hover:opacity-90")
             }
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
@@ -320,19 +326,20 @@ export function ReadField({
 }) {
   const t = useT();
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex min-h-4 items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-ds-sm">
+      <span className="flex min-h-4 items-center justify-between gap-ds-sm">
         <span
           className={
             boxed
-              ? "text-foreground/90 flex items-center gap-1.5 type-body font-medium"
-              : "text-muted-foreground flex items-center gap-1.5 type-label font-semibold tracking-[0.12em] uppercase"
+              ? "text-ds-ink flex items-center gap-ds-sm text-ds-footnote font-semibold"
+              // The system's eyebrow: 13px semibold, uppercase, muted.
+              : "text-ds-muted flex items-center gap-ds-sm text-ds-eyebrow font-semibold uppercase"
           }
         >
           {icon}
           {label}
           {auto ? (
-            <span className="text-muted-foreground/70 inline-flex items-center gap-0.5 type-meta font-normal tracking-normal normal-case">
+            <span className="text-ds-faint inline-flex items-center gap-0.5 text-ds-caption-2 font-normal tracking-normal normal-case">
               <Lock className="h-3 w-3" />
               {t("common.label.auto")}
             </span>
@@ -340,12 +347,12 @@ export function ReadField({
         </span>
         {labelRight}
       </span>
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-ds-md">
         <div
           className={
             (boxed
-              ? "bg-muted/60 border-border/60 flex min-h-10 min-w-0 items-center rounded-xl border px-3.5 text-sm"
-              : "flex min-h-9 min-w-0 items-center text-sm") + " flex-1"
+              ? "bg-ds-fill border-ds-border flex min-h-12 min-w-0 items-center rounded-ds-md border px-ds-lg text-ds-body"
+              : "flex min-h-9 min-w-0 items-center text-ds-subhead") + " flex-1"
           }
         >
           {children}
@@ -369,7 +376,7 @@ export function OpenLink({ href }: { href: string }) {
       href={url}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       onClick={(e) => e.stopPropagation()}
-      className="border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors"
+      className="bg-ds-fill text-ds-ink hover:bg-ds-fill-strong inline-flex h-10 shrink-0 items-center justify-center gap-ds-sm rounded-ds-full px-ds-lg text-ds-subhead font-semibold whitespace-nowrap transition-colors"
     >
       {t("common.label.open")}
       <ExternalLink className="h-3 w-3" />
@@ -392,11 +399,11 @@ export function CopyIdButton({ id }: { id: string }) {
           /* clipboard unavailable — ignore */
         }
       }}
-      className="hover:text-foreground inline-flex items-center gap-1 transition"
+      className="hover:text-ds-ink inline-flex items-center gap-ds-xs transition"
     >
       {copied ? (
         <>
-          <Check className="text-status-green-foreground h-3.5 w-3.5" />{" "}{t("common.label.copied")}
+          <Check className="text-ds-status-green-ink h-3.5 w-3.5" />{" "}{t("common.label.copied")}
         </>
       ) : (
         <>
