@@ -28,6 +28,7 @@ select is(
     'business_search_attempts.account_id',
     'commerce_refunds.consumer_id',
     'consumer_analytics_events.consumer_id',
+    'consumer_bill_closures.consumer_id',
     'consumer_calendar_feeds.consumer_id',
     'consumer_instagram.consumer_id',
     'consumer_instagram_claims.consumer_id',
