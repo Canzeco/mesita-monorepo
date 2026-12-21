@@ -2303,7 +2303,7 @@
     "atLeast": "Recibe al menos {{amount}}",
     "upTo": "Hasta {{amount}}",
     "bonusFrom": "Bono de",
-    "range": "{{floor}} a {{start}}",
+    "range": "{{start}} a {{floor}}",
     "drops": "Baja {{pct}} cada minuto",
     "dropsLine": "El bono baja {{pct}} cada 2 minutos.",
     "dropsHoldLine_one": "El bono baja {{pct}} cada minuto hasta {{floor}} y se queda ahí {{count}} minuto.",

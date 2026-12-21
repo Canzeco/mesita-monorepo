@@ -2291,7 +2291,7 @@
     "atLeast": "Get at least {{amount}}",
     "upTo": "Up to {{amount}}",
     "bonusFrom": "Bonus from",
-    "range": "{{floor}} to {{start}}",
+    "range": "{{start}} to {{floor}}",
     "drops": "Drops {{pct}} every minute",
     "dropsLine": "The bonus drops {{pct}} every 2 minutes.",
     "dropsHoldLine_one": "The bonus drops {{pct}} every minute down to {{floor}}, then stays there for {{count}} minute.",
