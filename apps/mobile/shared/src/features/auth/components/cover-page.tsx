@@ -7,7 +7,8 @@ import { Icon } from "@/components/icon";
 import { CoverWordmark, PhotoCover } from "@/components/photo-cover";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
-import { colors } from "@/theme";
+import { DS } from "@/generated/design-system";
+import { colors, space } from "@/theme";
 
 import { HEADLINE, VALUE_LINE } from "../model";
 
@@ -54,7 +55,7 @@ export function CoverPage({ children, footer, onClose, aboveBar = false, headlin
             <CoverWordmark />
             {onClose ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.close")} onPress={onClose} style={styles.close}>
-                <Icon strokeWidth={2.25} name="x" size={24} color={colors.onPhoto} />
+                <Icon strokeWidth={2.25} name="x" size={CLOSE_MARK} color={colors.onPhoto} />
               </Pressable>
             ) : null}
           </View>
@@ -78,13 +79,24 @@ export function CoverPage({ children, footer, onClose, aboveBar = false, headlin
   );
 }
 
+const CLOSE_MARK = 24;
+
 const styles = StyleSheet.create({
   ground: { flex: 1, backgroundColor: colors.paper },
   page: { flexGrow: 1, justifyContent: "space-between" },
-  top: { flexDirection: "row", justifyContent: "space-between", padding: 20 },
-  close: { width: 44, height: 44, marginTop: -8, marginRight: -10, alignItems: "center", justifyContent: "center" },
-  form: { paddingHorizontal: 20, paddingTop: 64, paddingBottom: 24 },
-  line: { marginTop: 8 },
-  fields: { marginTop: 24, gap: 12 },
-  footer: { marginTop: 16, textAlign: "center" },
+  // One 20pt side margin, the system's (MESITA-7616).
+  top: { flexDirection: "row", justifyContent: "space-between", padding: DS.space.xl },
+  // A 44pt target whose 24pt mark lines up with the margin.
+  close: {
+    width: DS.space.sizeRow,
+    height: DS.space.sizeRow,
+    marginTop: -space.sm,
+    marginRight: -(DS.space.sizeRow - CLOSE_MARK) / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  form: { paddingHorizontal: DS.space.xl, paddingTop: DS.space["3xl"], paddingBottom: DS.space["2xl"] },
+  line: { marginTop: space.sm },
+  fields: { marginTop: DS.space["2xl"], gap: space.md },
+  footer: { marginTop: space.lg, textAlign: "center" },
 });
