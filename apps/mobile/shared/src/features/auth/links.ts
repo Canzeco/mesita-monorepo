@@ -54,7 +54,7 @@ function businessLink(bare: string): string {
   if (page) return `/business/place/${segment(page[1])}/${BUSINESS_TABS[page[2]] ?? "profile"}`;
   return "/business";
 }
-const GATES = ["update", "suspended", "onboarding", "open"] as const;
+const GATES = ["update", "onboarding", "open"] as const;
 
 export type Link =
   /** `remember`: where to return after sign-in, when it is not `path`. */

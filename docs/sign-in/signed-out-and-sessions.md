@@ -1,16 +1,15 @@
 # Signed out, sessions and sign out
 
-The phone app has no guest mode: signed out, it shows the sign-in page and nothing else (Pato, 2026-12-13, MESITA-6842: "the hard filter is downloading the app, not creating an account"). The app is always in exactly one state, decided by one small function: starting, update required, suspended, onboarding, or open. Sign out signs out this phone only.
+The phone app has no guest mode: signed out, it shows the sign-in page and nothing else (Pato, 2026-12-13, MESITA-6842: "the hard filter is downloading the app, not creating an account"). The app is always in exactly one state, decided by one small function: starting, update required, onboarding, or open. Sign out signs out this phone only.
 
 ## The app's gate
 
-`gateOf` in `apps/mobile/shared/src/features/auth/model.ts` turns the session and the profile into one of five states:
+`gateOf` in `apps/mobile/shared/src/features/auth/model.ts` turns the session and the profile into one of four states:
 
 | Gate | When | What shows |
 | --- | --- | --- |
 | `starting` | The phone's own storage has not answered yet (at most 5 seconds; then the app opens on sign-in and adopts a late session) | The app waits |
 | `update` | A function answered 426 `update_app` ("Update Mesita to continue."): the build's contract number is under the `MOBILE_MIN_CONTRACT` secret (`_shared/core/http.ts`) | The Update page |
-| `suspended` | A function answered 403 `suspended` | The Suspended page with the server's sentence ([The account](../consumers/the-account.md#other-guest-tables)) |
 | `onboarding` | Signed in, profile incomplete | Only [Onboarding](onboarding.md) |
 | `open` | Everything else | Signed out: only the sign-in page. A member: the app |
 

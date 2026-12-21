@@ -1475,11 +1475,6 @@
       "failed": "The update could not be downloaded.",
       "store": "This version is too old to continue."
     },
-    "suspended": {
-      "title": "Your account is suspended",
-      "line": "Too many of your tickets were closed. Your credits are safe.",
-      "deleteBody": "This can't be undone."
-    },
     "openFailed": {
       "title": "Couldn't open the link",
       "line": "Nothing on this phone could open it. Try again later."

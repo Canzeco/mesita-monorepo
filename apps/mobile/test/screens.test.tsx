@@ -13,7 +13,6 @@ import { setSession } from "@/features/auth";
 import { CodeScreen } from "@/features/auth/screens/code-screen";
 import { queryClient } from "@/lib/query";
 import { PhoneScreen } from "@/features/auth/screens/phone-screen";
-import { SuspendedScreen } from "@/features/auth/screens/suspended-screen";
 import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
@@ -104,12 +103,11 @@ test.each(["downloading", "failed", "store"] as const)("Update: %s", async (stat
   expect(view.toJSON()).not.toBeNull();
 });
 
-test("sign-in, suspended and the shared states", async () => {
-  setSession({ notice: "You were signed out.", suspended: "Write to us." });
+test("sign-in and the shared states", async () => {
+  setSession({ notice: "You were signed out." });
   for (const screen of [
     <PhoneScreen key="1" onSent={nothing} />,
     <CodeScreen key="2" phone="+52" onWrongNumber={nothing} />,
-    <SuspendedScreen key="3" />,
     <EmptyState key="4" title="None." />,
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>

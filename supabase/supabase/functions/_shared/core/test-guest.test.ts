@@ -26,7 +26,7 @@ const USER = {
 const TEST_PLACE = "00000000-0000-4000-8000-00000000000a";
 const REAL_PLACE = "00000000-0000-4000-8000-00000000000b";
 
-type World = { testGuest?: boolean; suspended?: boolean; consumersFail?: boolean };
+type World = { testGuest?: boolean; consumersFail?: boolean };
 
 /** Runs a door under `fnName` the way serveJson does; returns the tables read. */
 async function through(
@@ -48,7 +48,6 @@ async function through(
     if (url.pathname === "/auth/v1/user") return reply(USER);
     const table = url.pathname.replace("/rest/v1/", "");
     reads.push(table);
-    if (table === "consumer_suspensions") return reply(world.suspended ? [{ id: 1 }] : []);
     if (table === "consumers") {
       return world.consumersFail ? reply({ message: "down" }, 500) : reply([{ is_test_guest: world.testGuest === true }]);
     }
@@ -131,13 +130,11 @@ Deno.test("uncounted: the handler knows the test guest and stops before it write
 
 Deno.test("an open function reads no flag: what every other guest call costs is unchanged", async () => {
   const r = await through("consumer-wallet-get", { testGuest: true });
-  assertEquals([r.status, r.body.testGuest, r.reads], [200, false, ["consumer_suspensions"]]);
+  assertEquals([r.status, r.body.testGuest, r.reads], [200, false, []]);
 });
 
-Deno.test("a failed flag read refuses nobody; a suspended guest keeps their own refusal", async () => {
+Deno.test("a failed flag read refuses nobody", async () => {
   assertEquals((await through("consumer-voucher-buy", { consumersFail: true })).status, 200);
-  const s = await through("consumer-voucher-buy", { testGuest: true, suspended: true });
-  assertEquals(s.body.code, "suspended");
 });
 
 Deno.test("every consumer (and public) function has a rule, and every rule a function and a door that reads it", () => {

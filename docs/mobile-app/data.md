@@ -30,7 +30,7 @@ EdgeError {
 }
 ```
 
-`retry` tells the screen what is safe: a read that failed on the network is `safe`, a refusal is `after-fix`, a mutation whose answer was lost is `reconcile-first`, and `update_app` and `suspended` are `never`. A 426 and a 401 are answered before any work, so nothing happened on the server. `requestId` is Supabase's own request id; it is shown small on the error state and sent with the crash report, so one string ties a guest's screen to a log line. An answer that does not parse reports which keys failed, never their values.
+`retry` tells the screen what is safe: a read that failed on the network is `safe`, a refusal is `after-fix`, a mutation whose answer was lost is `reconcile-first`, and `update_app` is `never`. A 426 and a 401 are answered before any work, so nothing happened on the server. `requestId` is Supabase's own request id; it is shown small on the error state and sent with the crash report, so one string ties a guest's screen to a log line. An answer that does not parse reports which keys failed, never their values.
 
 ## Tolerant readers
 

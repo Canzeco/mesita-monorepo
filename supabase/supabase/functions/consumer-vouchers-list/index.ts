@@ -36,7 +36,7 @@ import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCashbackFor } from "../_shared/wallet/cashback.ts";
 
 serveJson("consumer-vouchers-list", async (req) => {
-  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  // A broken session is a 401; only no session reads as signed out (MESITA-6162).
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;

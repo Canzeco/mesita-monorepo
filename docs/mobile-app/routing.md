@@ -47,7 +47,7 @@ consumer/src/app/
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
-  onboarding.tsx  update.tsx  suspended.tsx
+  onboarding.tsx  update.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
   ask.tsx                                     Memo (closed today: goes to Search)
@@ -78,7 +78,7 @@ Mesita Business's tree is its own root ([Two apps](two-apps.md)):
 
 ```txt
 business/src/app/
-  _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx  suspended.tsx
+  _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx
   kit.tsx                                     the Business kit, for screenshots
   business/                                   the Business frame
     index places add google account claim/[placeId]
@@ -118,4 +118,3 @@ Each ends with a success haptic. A draft that must survive sign-in lives in its 
 | Signs out, or deletes the account | Sign-in | Nothing personal |
 | The session dies mid-task (401) | Sign-in: "You were signed out. Sign in again." | The path and its params |
 | An update is required mid-task | `update`, then Home | Server state; the re-read shows the truth |
-| Becomes suspended | `suspended` | Nothing |

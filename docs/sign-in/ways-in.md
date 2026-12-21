@@ -26,8 +26,6 @@ After Auth takes the code or the provider, `finish` in `session.ts` calls `consu
 5. Answers 410 `account_deleted` ("This account is closed.") for a closed account; otherwise the row and `onboarded`.
 6. Credits a share link: if the app opened a shared link (`?s=<code>`) before this first sign-in, a new account made within 60 minutes is credited to that code once, within 30 days of opening it (`_shared/social/share-codes.ts`). This never fails the sign-in.
 
-A suspended guest still gets through this step, so the app can show the Suspended page.
-
 **If the second step fails** the app shows the error and reports it (`sign_in_record`); it never opens a signed-in app with no guest row behind it. Because a phone code is spent once it is right, tapping Verify again re-runs only the second step for the same number.
 
 **Onboarded** (`isOnboarded` in `consumer-phone-signin/signin.ts`, mirrored by `isComplete` in the app) means a first name, a `birth_year` and a sex of `male`, `female` or `other`. A last name is not needed; the reservation asks for it. Not onboarded, the app opens [Onboarding](onboarding.md).

@@ -37,9 +37,9 @@ describe("the gate", () => {
     expect(gateOf(at({ guestId: "g1", onboarded: false }), ANA)).toBe("open");
   });
   test("the higher gate wins", () => {
-    const all = at({ guestId: "g1", onboarded: false, suspended: "No.", updateRequired: true });
+    const all = at({ guestId: "g1", onboarded: false, updateRequired: true });
     expect(gateOf(all, undefined)).toBe("update");
-    expect(gateOf({ ...all, updateRequired: false }, undefined)).toBe("suspended");
+    expect(gateOf({ ...all, updateRequired: false }, undefined)).toBe("onboarding");
   });
 });
 

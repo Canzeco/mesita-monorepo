@@ -42,7 +42,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { readRefill } from "../_shared/premier/refill-read.ts";
 
 serveJson("consumer-premier-refill-get", async (req) => {
-  // A broken session is a 401, a suspended guest is refused; only no session reads as signed out (MESITA-6162).
+  // A broken session is a 401; only no session reads as signed out (MESITA-6162).
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;

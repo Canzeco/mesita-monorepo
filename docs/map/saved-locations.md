@@ -30,6 +30,6 @@ The phone's Location page calls it to name the area under Current location (`rev
 | `google_unreachable`, `google_<status>` | 502 | any Google failure, Google's rate limits included |
 | `no_area_name` | 200 | Google answered and had no name here; final |
 
-- A broken session is 401 and a suspended guest is refused; no session at all is treated as signed out.
+- A broken session is 401; no session at all is treated as signed out.
 - **Limit.** Every valid call takes one slot of `reverse_geocodes_per_caller_hour` (Admin › Limits), counted by the signed-in user's id, or else a keyed hash of the caller's address. Over it: 429 `google_over_query_limit` with `retry_at`, and the hit is logged.
 - One Google Geocoding call per snapped point; repeats are answered from a per-isolate cache, and the app keeps each answer for the visit.

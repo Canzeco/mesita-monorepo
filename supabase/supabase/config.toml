@@ -905,13 +905,6 @@ verify_jwt = true
 [functions.admin-commerces-list]
 verify_jwt = true
 
-# Admin › Security (MESITA-4899).
-[functions.admin-security-list]
-verify_jwt = true
-
-[functions.admin-consumer-reinstate]
-verify_jwt = true
-
 # MESITA-5413: Admin › Money issues.
 [functions.admin-money-issues-list]
 verify_jwt = true

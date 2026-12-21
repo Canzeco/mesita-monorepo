@@ -10,9 +10,6 @@ appId: com.mesita.consumer
 - runFlow: { file: shared/link.yaml, env: { LINK: "mesita://gate/update" } }
 - extendedWaitUntil: { visible: "Update Mesita", timeout: 15000 }
 - takeScreenshot: update
-- runFlow: { file: shared/link.yaml, env: { LINK: "mesita://gate/suspended" } }
-- extendedWaitUntil: { visible: "Your account is suspended", timeout: 15000 }
-- takeScreenshot: suspended
 - runFlow: { file: shared/link.yaml, env: { LINK: "mesita://gate/onboarding" } }
 - extendedWaitUntil: { visible: "Almost there.", timeout: 15000 }
 - takeScreenshot: onboarding
