@@ -27,6 +27,7 @@ import { json } from "../core/http.ts";
 import { ownerOnly, type PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readContract, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
+import { writePlace } from "../places/place-doc.ts";
 
 /** MESITA-6171: the signer's address for the legal record. The first
  *  X-Forwarded-For entry is whatever the client sent, so it is never the
@@ -68,8 +69,9 @@ async function pickCurrency(admin: SupabaseClient, placeId: string, picked: Term
   if (open !== true) {
     return json({ ok: false, code: "currency_locked", error: "This place's currency is already fixed and can't be changed.", currency: current }, 409);
   }
-  const { error } = await admin.from("places").update({ currency: picked }).eq("id", placeId);
-  if (error) return json({ ok: false, error: `places.currency: ${error.message}` }, 500);
+  // Through the place door, the one writer of places.
+  const write = await writePlace(admin, { mode: "update", id: placeId, patch: { currency: picked }, select: "id", selectMode: "maybeSingle" });
+  if (!write.ok) return json({ ok: false, error: `places.currency: ${write.error}` }, 500);
   return null;
 }
 

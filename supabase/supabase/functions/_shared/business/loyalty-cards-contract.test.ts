@@ -55,13 +55,16 @@ function fake(start: Contract, currencyOpen = true) {
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "eq", "is", "in", "limit"]) chain[m] = () => chain;
       chain.maybeSingle = () => Promise.resolve({ data: { id: PLACE, currency: state.placeCurrency }, error: null });
-      chain.update = (row: { currency: string }) => ({
-        eq: () => {
-          state.currencyWrites.push(row.currency);
-          state.placeCurrency = row.currency;
-          return Promise.resolve({ error: null });
-        },
-      });
+      // writePlace: update(patch).eq("id").select().maybeSingle().
+      chain.update = (row: { currency: string }) => {
+        state.currencyWrites.push(row.currency);
+        state.placeCurrency = row.currency;
+        const done: Record<string, unknown> = {};
+        for (const m of ["eq", "select"]) done[m] = () => done;
+        done.maybeSingle = () => Promise.resolve({ data: { id: PLACE }, error: null });
+        done.single = done.maybeSingle;
+        return done;
+      };
       chain.single = chain.maybeSingle;
       return chain;
     },
