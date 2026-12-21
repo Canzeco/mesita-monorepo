@@ -83,7 +83,6 @@
   "currencyLocks": "Your guests' balance runs in it. It can't be changed after you accept.",
   "currencyPickFirst": "Pick your currency to accept.",
   "agreementConfirmIn": "Do you accept these terms, in {{currency}}?",
-  "inCurrency": "In {{currency}}",
   "rateLabel": "Rate",
   "rateValue": "{{rate}} {{currency}} per USD · ECB, {{date}}",
   "rateFixed": "Fixed the day the limit goes live",

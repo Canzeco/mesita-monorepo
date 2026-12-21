@@ -9,8 +9,8 @@
 // reason. The rule is the server's alone (MESITA-5686).
 //
 // MESITA-7561 (Pato, 2026-12-20, "better design for this modal"): a card a
-// size with the place's money under it, then the facts as rows (in the place's
-// currency, the rate, Mesita's fee), and one sentence that links the terms.
+// size with the place's money under it, then the facts as rows (the rate and
+// Mesita's fee), and one sentence that links the terms.
 //
 // MESITA-5766, MESITA-5895: past the month's number of requests the server
 // answers request_limit and the dialog names the day a slot frees. Tab and
@@ -147,26 +147,19 @@ export function CreditLineRequestDialog({
           ) : null}
           {catalog.fx ? (
             option?.open ? (
-              // The facts, one row each: what it is in the place's money, the
-              // rate it was worked at, and Mesita's fee.
+              // The facts, one row each: the rate the cards were worked at, and Mesita's fee.
               <dl className="border-border divide-border divide-y rounded-xl border" data-credit-preview>
                 {catalog.fx.source === "identity" ? null : (
-                  <>
-                    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-                      <dt className="text-muted-foreground">{t("credit.inCurrency", { currency })}</dt>
-                      <dd className="text-base font-semibold tabular-nums">{money(option.local_cents, currency)}</dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-                      <dt className="text-muted-foreground">{t("credit.rateLabel")}</dt>
-                      <dd className="text-right">
-                        <span className="tabular-nums">{t("credit.rateValue", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</span>
-                        <span className="text-muted-foreground block text-xs">{t("credit.rateFixed")}</span>
-                      </dd>
-                    </div>
-                  </>
+                  <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                    <dt className="text-muted-foreground shrink-0">{t("credit.rateLabel")}</dt>
+                    <dd className="text-right">
+                      <span className="tabular-nums">{t("credit.rateValue", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</span>
+                      <span className="text-muted-foreground block text-xs">{t("credit.rateFixed")}</span>
+                    </dd>
+                  </div>
                 )}
                 <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-                  <dt className="text-muted-foreground">{t("credit.feeLabel")}</dt>
+                  <dt className="text-muted-foreground shrink-0">{t("credit.feeLabel")}</dt>
                   <dd className="text-right">{t("credit.feeValue", { today: bpsPct(catalog.fee.fee_bps) })}</dd>
                 </div>
               </dl>

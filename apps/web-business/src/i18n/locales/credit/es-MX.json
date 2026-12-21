@@ -83,7 +83,6 @@
   "currencyLocks": "El saldo de tus clientes corre en ella. No se puede cambiar después de aceptar.",
   "currencyPickFirst": "Elige tu moneda para aceptar.",
   "agreementConfirmIn": "¿Aceptas estos términos, en {{currency}}?",
-  "inCurrency": "En {{currency}}",
   "rateLabel": "Tipo de cambio",
   "rateValue": "{{rate}} {{currency}} por USD · BCE, {{date}}",
   "rateFixed": "Se fija el día en que el límite se activa",

@@ -201,11 +201,10 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
         className="bg-background flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl text-sm shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-baseline justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
+        <div className="px-5 pt-5 sm:px-6 sm:pt-6">
           <h2 id="hc-agreement-title" className="text-base font-semibold">
             {t("commerce.label.commerceTerms")}
           </h2>
-          {contract.terms_version ? <span className="text-muted-foreground text-xs">{t("credit.signed.version", { version: contract.terms_version })}</span> : null}
         </div>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
             reads the page afresh (the dialog lives on Payments). */}
