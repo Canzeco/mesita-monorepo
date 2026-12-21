@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 
 import type { Chip } from "../families";
 
@@ -10,7 +10,9 @@ import type { Chip } from "../families";
  *  columns less its share of the four 2 pt gaps (the web's grid-cols-5 gap-x-0.5). */
 type Props = { chip: Chip; on: boolean; onPress: () => void; wide?: "special" | "grid" };
 
-/** A family's picture in a 44 pt circle, black when chosen, its name under. */
+/** A family's picture in a 44 pt circle, its name under. The circle wears the
+ *  design system's Chip (MESITA-7509): `fill` at rest with no edge, `ink`
+ *  when picked, so a row of families never competes with the main button. */
 export function FamilyChip({ chip, on, onPress, wide }: Props) {
   return (
     <Pressable
@@ -44,13 +46,11 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.paper,
+    borderRadius: radius.full,
+    backgroundColor: colors.fill,
   },
-  // Picked is ink, like the bottom bar's picked tab (MESITA-6970).
-  on: { borderColor: colors.ink, backgroundColor: colors.ink },
+  // Picked is ink, the Chip's lit state, like the bottom bar's picked tab (MESITA-6970).
+  on: { backgroundColor: colors.ink },
   picture: { width: 22, height: 22 },
   name: { alignSelf: "stretch", textAlign: "center" },
 });
