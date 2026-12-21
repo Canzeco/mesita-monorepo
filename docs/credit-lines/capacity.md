@@ -39,4 +39,4 @@ A place with no live line has a limit of 0 and sells nothing: the guest reads "N
 
 ## Modes and currency
 
-Test lines, purchases and balances never count in live, and the reverse. Only lines in the place's own currency count toward its limit. A place's currency is locked once money exists there (a Stripe account, a ledger entry, a payment or a bill), so a guest's balance at a place is always in one currency.
+Test lines, purchases and balances never count in live, and the reverse. Only lines in the place's own currency count toward its limit. The owner picks it when accepting the terms ([The currency](sign-the-commerce-account.md#the-currency)), and it is locked once the terms are accepted or money exists there (a Stripe account, a ledger entry, a payment or a bill), so a guest's balance at a place is always in one currency.

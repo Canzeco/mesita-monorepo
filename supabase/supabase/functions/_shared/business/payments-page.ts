@@ -174,6 +174,12 @@ export async function readPaymentsPage(
   });
   // MESITA-3913: the one currency of this place's Loyalty Cards.
   const placeP = readVoucherPlace(admin, placeId);
+  // MESITA-7561: the owner still picks it in the terms while nothing locks it
+  // (place_currency_open). A failed read counts as locked: no picker.
+  const currencyOpenP = Promise.resolve(admin.rpc("place_currency_open", { p_place_id: placeId })).then(
+    (r) => !r.error && r.data === true,
+    () => false,
+  );
   // Wave B: the reads keyed on the currency.
   const waveBP = placeP.then(async (placeRes) => {
     if (!placeRes.ok) return null;
@@ -416,6 +422,7 @@ export async function readPaymentsPage(
     account: { ...accountView(account, paymentsLivemode()), pending: (await pendingP).view },
     settings,
     currency,
+    currency_open: await currencyOpenP,
     credit_limit,
     credit_lines,
     credit_line_catalog,

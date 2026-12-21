@@ -123,7 +123,7 @@ export function AccountsCard({
       </Card>
 
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} currencyOpen={false} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {error ? (

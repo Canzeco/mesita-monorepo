@@ -14,9 +14,6 @@
   "agreementNewOwner": "Este lugar tiene un nuevo dueño. Acepta los términos para volver a vender vouchers y bids.",
   "agreementOwes": "Los clientes tienen {{amount}} de saldo prepagado en este lugar. Este lugar lo sigue respetando.",
   "pickAmount": "Elige un monto.",
-  "rateFrozen": "Al tipo de cambio de hoy: {{rate}} {{currency}} por USD (BCE, {{date}}). Se fija el día en que el límite se activa.",
-  "fee": "Comisión de Mesita: {{today}} del precio de cada voucher, nunca del bono. La misma en todos los lugares; no cambia.",
-  "signingAs": "Enviando como {{name}}. Al enviar aceptas los términos del límite de saldo.",
   "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y envía de nuevo.",
   "savedReload": "Guardado. Recarga la página para verlo.",
   "agreementLoadFailed": "El acuerdo no cargó.",
@@ -81,5 +78,16 @@
   "notHigher": "Tu límite ya es así de alto. Elige uno mayor.",
   "label": {
     "contactMesita": "Contact Mesita"
-  }
+  },
+  "currencyPick": "La moneda de tu restaurante",
+  "currencyLocks": "El saldo de tus clientes corre en ella. No se puede cambiar después de aceptar.",
+  "currencyPickFirst": "Elige tu moneda para aceptar.",
+  "agreementConfirmIn": "¿Aceptas estos términos, en {{currency}}?",
+  "rateLabel": "Tipo de cambio",
+  "rateValue": "{{rate}} {{currency}} por USD · BCE, {{date}}",
+  "rateFixed": "Se fija el día en que el límite se activa",
+  "feeLabel": "Comisión de Mesita",
+  "feeValue": "{{today}} del precio de cada voucher, nunca del bono",
+  "sendAccepts": "Al enviar como {{name}} aceptas los",
+  "balanceLimitTerms": "términos del límite de saldo"
 }

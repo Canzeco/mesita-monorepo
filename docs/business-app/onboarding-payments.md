@@ -21,7 +21,7 @@ Every lock is the server's: a step's state comes from `onboarding` in `business-
 
 ## 7. Accept the terms
 
-The terms are the Commerce account's, the place's agreement with Mesita to sell prepaid balance. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, Cancel and **Accept**. Accept stays off until the text was scrolled to its end; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Accept the terms](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account.
+The terms are the Commerce account's, the place's agreement with Mesita to sell prepaid balance. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once accepted: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Accept** under a rule. Accept stays off until the text was scrolled to its end and a currency is picked; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Accept the terms](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account.
 
 - **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
 - **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.
@@ -38,7 +38,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 9. Request the balance limit
 
-**Request** opens one dialog (`payments/CreditLineRequestDialog.tsx`): US$1,000 or US$10,000, about how much that is in the place's currency today, Mesita's fee, the balance limit terms, and one button that sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
+**Request** opens one dialog (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the limit goes live) and Mesita's fee, and one sentence, "Sending as … accepts the balance limit terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
 
 - **Function:** `business-credit-line-request`.
 - **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The limit is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.

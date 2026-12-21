@@ -30,6 +30,8 @@
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
 //                          available_after_sec } }  the read-only table, in the
 //                          place's currency (MESITA-5134)
+//             currency_open (MESITA-7561): true while nothing locks the
+//                          currency, so the terms let the owner pick it
 //             vouchers_on_sale, vouchers_paused: off|stripe|paused|no_line|limit|
 //                          new_owner|guarantor|null
 //                          the one Prepay flag and why not (the banner)

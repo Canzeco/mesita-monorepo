@@ -28,6 +28,8 @@ export type CreditInput = {
   placeId: string;
   canEdit: boolean;
   currency: string;
+  /** MESITA-7561: nothing locks the currency yet, so the owner picks it in the terms. */
+  currencyOpen: boolean;
   contract: LoyaltyCardsContract;
   limit: { limit_cents: number | null; outstanding_cents: number; fee_bps: number | null } | null;
   lines: CreditLineView[];
@@ -46,6 +48,11 @@ const CURRENCY_NAME: Record<string, string> = {
   PEN: "Peruvian soles",
   JPY: "Japanese yen",
 };
+/** MESITA-7561 (Pato, 2026-12-20): the currencies an owner picks, one per
+ *  Stripe Connect country; the server's TERMS_CURRENCIES. The web's twin is
+ *  AgreementRow.tsx. */
+const PICKABLE = ["MXN", "USD", "CAD"] as const;
+const SYMBOL: Record<string, string> = { MXN: "MX$", USD: "US$", CAD: "CA$" };
 const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
 
 /** Signed at an older terms version: a new one to sign. */
@@ -73,7 +80,9 @@ export function CreditBox({
   /** The Guarantor row, between the Commerce account and the balance limit. */
   guarantor?: ReactNode;
 }) {
-  const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
+  const { placeId, canEdit, currency, currencyOpen, contract, limit, lines, catalog } = input;
+  const choosing = currencyOpen && !contract.signed;
+  const [picked, setPicked] = useState<string | null>((PICKABLE as readonly string[]).includes(currency) ? currency : null);
   const [signing, setSigning] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
   const [viewing, setViewing] = useState(false);
@@ -89,7 +98,7 @@ export function CreditBox({
   async function agree() {
     setSigning(true);
     onError(null);
-    const r = await attempt(signContract(placeId));
+    const r = await attempt(signContract(placeId, choosing ? picked ?? undefined : undefined));
     setSigning(false);
     setAgreeing(false);
     if (!r.ok) {
@@ -141,13 +150,38 @@ export function CreditBox({
             {t("credit.agreementLoadFailed")}
           </Text>
         )}
-        <Text role="label">
-          Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
-        </Text>
+        {choosing ? (
+          <View style={styles.pickBox}>
+            <Text role="label">{t("credit.currencyPick")}</Text>
+            <View style={styles.pickRow} accessibilityRole="radiogroup">
+              {PICKABLE.map((c) => {
+                const on = picked === c;
+                return (
+                  <Pressable
+                    key={c}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on, disabled: signing }}
+                    disabled={signing}
+                    onPress={() => setPicked(c)}
+                    style={[styles.pick, on ? styles.pickOn : null]}
+                  >
+                    <Text role="label" tone={on ? "onInk" : "ink"} style={styles.num}>{`${SYMBOL[c]} ${c}`}</Text>
+                    <Text role="voucherNote" tone={on ? "onInk" : "muted"}>{CURRENCY_NAME[c]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text role="small" tone="muted">{t("credit.currencyLocks")}</Text>
+          </View>
+        ) : (
+          <Text role="label">
+            Your guests&apos; balance runs in {currency} ({CURRENCY_NAME[currency] ?? currency}). Accepting fixes it.
+          </Text>
+        )}
         {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
         <View style={styles.foot2}>
           <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
-          <Pill head primary label={signing ? "Accepting…" : "Accept"} disabled={signing || !contract.text} onPress={() => void agree()} />
+          <Pill head primary label={signing ? "Accepting…" : "Accept"} disabled={signing || !contract.text || (choosing && !picked)} onPress={() => void agree()} />
         </View>
       </ScrollView>
     </Sheet>
@@ -302,4 +336,8 @@ const styles = StyleSheet.create({
   num: { fontVariant: ["tabular-nums"] },
   sheet: { gap: space.lg, paddingBottom: space.xl },
   foot2: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, paddingTop: space.md },
+  pickBox: { gap: space.sm },
+  pickRow: { flexDirection: "row", gap: space.sm },
+  pick: { flex: 1, minHeight: 56, justifyContent: "center", paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  pickOn: { backgroundColor: colors.ink, borderColor: colors.ink },
 });

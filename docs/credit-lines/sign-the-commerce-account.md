@@ -36,6 +36,12 @@ The owner accepts **twice** (`AgreementDialog` in `AgreementRow.tsx`). The terms
 
 The in-app signature is the signature. There is no Docusign in the app yet.
 
+## The currency
+
+The owner picks the restaurant's currency in the same box, under the text: **MX$ MXN**, **US$ USD** or **CA$ CAD**, one per Stripe Connect country (Pato, 2026-12-20, MESITA-7561). The place's current currency, which follows its Google address until then, is the first pick, and "It can't be changed after you accept." sits under the three. The confirm question names it: "Do you accept these terms, in Mexican pesos?"
+
+Accept sends `currency` with the signature. The door sets `places.currency` first, while `place_currency_open` says nothing locks it, then signs with it, and the signature locks it for good. A currency already locked and different is refused, `409 currency_locked`, and nothing is signed; the same currency is no change. The picker shows only while `business-payments-get` answers `currency_open`; otherwise the box says the currency in one line. Once the place is onboarded it is always fixed.
+
 ## A new owner
 
 A new owner is not a new Commerce account. The balance limit, and the balance guests hold, are the place's whoever owns it, in the same account. The signature is the owner's (MESITA-7108). `owner_id` on the signature is the place's owner when it was signed, and `owner_current` says whether they still are; a trigger on the owner's seat keeps it.

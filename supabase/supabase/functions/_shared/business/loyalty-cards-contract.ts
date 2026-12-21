@@ -27,6 +27,7 @@ import { json } from "../core/http.ts";
 import { ownerOnly, type PlaceRole } from "./place-access.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { readContract, readCurrentTerms, sha256Hex } from "./payments-terms.ts";
+import { writePlace } from "../places/place-doc.ts";
 
 /** MESITA-6171: the signer's address for the legal record. The first
  *  X-Forwarded-For entry is whatever the client sent, so it is never the
@@ -51,10 +52,33 @@ async function placeCurrency(admin: SupabaseClient, placeId: string): Promise<st
   return String(placeRes.place?.currency ?? "MXN").toLowerCase();
 }
 
+/** MESITA-7561: the currencies the owner may pick in the terms, one per
+ *  Stripe Connect country (CONNECT_COUNTRIES: MX, US, CA). */
+export const TERMS_CURRENCIES = ["MXN", "USD", "CAD"] as const;
+export type TermsCurrency = (typeof TERMS_CURRENCIES)[number];
+export const isTermsCurrency = (v: unknown): v is TermsCurrency => typeof v === "string" && (TERMS_CURRENCIES as readonly string[]).includes(v);
+
+/** MESITA-7561: the owner's pick, set on the place before the signature locks
+ *  it. The same currency is a no-op; another one is set only while
+ *  place_currency_open, else `currency_locked`. */
+async function pickCurrency(admin: SupabaseClient, placeId: string, picked: TermsCurrency): Promise<Response | null> {
+  const current = (await placeCurrency(admin, placeId)).toUpperCase();
+  if (current === picked) return null;
+  const { data: open, error: openErr } = await admin.rpc("place_currency_open", { p_place_id: placeId });
+  if (openErr) return json({ ok: false, error: `place_currency_open: ${openErr.message}` }, 500);
+  if (open !== true) {
+    return json({ ok: false, code: "currency_locked", error: "This place's currency is already fixed and can't be changed.", currency: current }, 409);
+  }
+  // Through the place door, the one writer of places.
+  const write = await writePlace(admin, { mode: "update", id: placeId, patch: { currency: picked }, select: "id", selectMode: "maybeSingle" });
+  if (!write.ok) return json({ ok: false, error: `places.currency: ${write.error}` }, 500);
+  return null;
+}
+
 /** Signs (or re-signs an outdated) agreement for a place the caller manages. */
 export async function signLoyaltyCardsContract(
   admin: SupabaseClient,
-  ctx: { placeId: string; user: AuthedUser; role: PlaceRole; headers: Headers },
+  ctx: { placeId: string; user: AuthedUser; role: PlaceRole; headers: Headers; currency?: TermsCurrency },
 ): Promise<Response> {
   const { placeId, user, role, headers } = ctx;
   const terms = await readCurrentTerms(admin);
@@ -71,6 +95,10 @@ export async function signLoyaltyCardsContract(
     console.log("[business-loyalty-cards-contract-sign]", JSON.stringify({ place_id: placeId, user_id: user.id, terms_version: terms.version, outcome, ...extra, xff: headers.get("x-forwarded-for") }));
 
   if (existing.signed) return json({ ok: true, outcome: "already_signed", contract: existing });
+  if (ctx.currency) {
+    const refused = await pickCurrency(admin, placeId, ctx.currency);
+    if (refused) return refused;
+  }
 
   const currency = await placeCurrency(admin, placeId);
   const signature = {

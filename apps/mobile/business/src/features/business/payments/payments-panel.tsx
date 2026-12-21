@@ -297,7 +297,7 @@ export function Panel({
     </>
   );
   const errorBox = <ErrorLine text={error} />;
-  const creditInput = { placeId, canEdit, currency, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
+  const creditInput = { placeId, canEdit, currency, currencyOpen: data.currencyOpen, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
   // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
   // Voucher - Small, Voucher - Big, Bid; each its explanation, Mesita's fee

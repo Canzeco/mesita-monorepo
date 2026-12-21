@@ -90,6 +90,7 @@ const read = z.object({
   account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, details_submitted: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
   currency: z.string().catch("MXN"),
+  currency_open: z.boolean().catch(false),
   contract: contractSchema.nullish().catch(null),
   guarantor: guarantorSchema,
   stock: z.object({ room_cents: z.number(), left: z.record(z.string(), z.number()).catch({}) }).nullish().catch(null),
@@ -115,6 +116,8 @@ export type PlacePayments = {
   account: PaymentAccount;
   settings: PaymentSettings;
   currency: string;
+  /** MESITA-7561: nothing locks the currency yet, so the terms let the owner pick it. */
+  currencyOpen: boolean;
   /** Signed at the current terms version. */
   signed: boolean;
   contract: LoyaltyCardsContract;
@@ -173,6 +176,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     account: d.account,
     settings: d.settings,
     currency: d.currency.toUpperCase(),
+    currencyOpen: d.currency_open,
     signed: d.contract?.signed === true,
     contract: d.contract ?? { signed: false, signed_at: null, terms_version: null },
     guarantor: d.guarantor ?? null,
