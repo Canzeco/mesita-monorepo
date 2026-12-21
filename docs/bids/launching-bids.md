@@ -35,7 +35,7 @@ Nothing is sent by itself when bids open. Telling these guests is a step after t
 - **Once.** SQL `bid_interest_tell` locks up to 500 guests not yet told, writes each one's row and stamps `bid_interest.told_at` in one step; a told guest is never returned again, and an index allows one `bids_open` row per guest. A second run tells nobody and sends nothing. The push is keyed by the row's claim, like every push.
 - **Many guests.** It answers `{ told, offered, more }`; `more` is true when a full batch of 500 went out, so run it again until it is false.
 - **A guest with no phone yet** keeps the row and gets no push: there is no catch-up for `bids_open` when a device registers.
-- **The phone does not draw the row yet.** Me › Notifications shows only the kinds it knows (`SHOWN` in `apps/mobile/shared/src/features/notifications/api.ts`), and `bids_open` is not one: until the phone learns it, the push arrives and the row stays hidden. Teach the phone before running it.
+- **The phone draws the row** (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)). A phone on a build from before it skips the row and its push opens Notifications.
 
 The code is `tellBidInterest` in `_shared/wallet/bid-interest.ts`.
 

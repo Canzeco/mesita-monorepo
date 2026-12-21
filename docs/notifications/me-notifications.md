@@ -20,8 +20,9 @@ The screen calls `consumer-notifications-list` with `limit: 40` (the function cu
 | `guarantor_debt` | Me › Guarantor, with the debt of that Commerce account |
 | `bill_paid` | The visit's ticket; without a visit id, Tickets › Visits |
 | `ticket_ended` | Pay's QR code |
+| `bids_open` | Pay › Send a bid |
 
-A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Bids on that bid instead (`tappedPushPath`).
+A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Bids on that bid instead, and a `bids_open` push opens Send a bid (`tappedPushPath`).
 
 ## Read and unread
 
@@ -29,7 +30,7 @@ There is no read flag on the server. Each phone keeps one mark per signed-in per
 
 **The bubble is live.** An `AFTER INSERT` trigger on `consumer_notifications` (`internal.realtime_announce_notification`) tells the person's Realtime channel `{ kind: "notification", id }`, and the app re-reads the list once per burst of events (300 ms). This needs the `realtime` flag on; with it off, or the socket away, the count updates on the next read ([Realtime](../realtime/README.md)).
 
-**News by page** (MESITA-7256). Me's Reservations and Tickets cells count their own unseen rows, by kind (`AREA` in `seen.ts`): `reservation` for Reservations; credits, bids, bills and refunds for Tickets. Each keeps its own mark, which opening that page moves; opening Notifications clears all three. **The bar's bubble is the sum of the three counts** (`useMeNews`; Pato, 2026-12-18, MESITA-7387), so one reservation notice, shown on Reservations and on Notifications, reads 2.
+**News by page** (MESITA-7256). Me's Reservations and Tickets cells count their own unseen rows, by kind (`AREA` in `seen.ts`): `reservation` for Reservations; credits, bids, bills and refunds for Tickets. `bids_open` belongs to neither: it counts only on Notifications. Each keeps its own mark, which opening that page moves; opening Notifications clears all three. **The bar's bubble is the sum of the three counts** (`useMeNews`; Pato, 2026-12-18, MESITA-7387), so one reservation notice, shown on Reservations and on Notifications, reads 2.
 
 ## Asking for permission
 
