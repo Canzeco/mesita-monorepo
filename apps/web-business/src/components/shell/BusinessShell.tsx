@@ -51,9 +51,8 @@
 // closes it, and so does any navigation. No icon strip: the page has the
 // whole width. The button wears a row's dot, so its news still shows.
 //
-// Over the page column, on every page: the phone app's bar (AppBar,
-// MESITA-6641), a line and "Get the app" to mesita.ai/business-portal; hidden while
-// that app is later (lib/business-app-open.ts, MESITA-7225).
+// Over the page column, on every page: the phone app's pink banner (AppBar,
+// MESITA-7642): Mesita Business's store buttons, or "coming soon", and a close.
 //
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.

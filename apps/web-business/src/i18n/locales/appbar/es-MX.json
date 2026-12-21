@@ -1,3 +1,8 @@
 {
-  "line": "Administra tu lugar desde tu teléfono con la app Mesita Business."
+  "line": "Lleva Mesita Business en tu teléfono.",
+  "soon": "Mesita Business para iPhone y Android: muy pronto.",
+  "label": {
+    "appStore": "App Store",
+    "googlePlay": "Google Play"
+  }
 }
