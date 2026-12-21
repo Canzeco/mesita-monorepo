@@ -64,7 +64,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Mesita no cobra comisión en vouchers ni cuentas; el lugar paga la comisión de Stripe por tarjeta. El dinero va directo al lugar; Mesita nunca lo retiene.",
+    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Hoy Mesita no cobra comisión en vouchers ni cuentas; el lugar paga la comisión de Stripe por tarjeta. El dinero va directo al lugar; Mesita nunca lo retiene.",
   },
   {
     name: "Credits",
@@ -145,14 +145,14 @@ const EN = {
       },
       {
         title: "The place is paid when the voucher sells.",
-        body: "Mesita takes no fee; only Stripe’s card fee comes off. It stays in control through the credit limit in the Credits module.",
+        body: "Today Mesita takes no fee; only Stripe’s card fee comes off. It stays in control through the credit limit in the Credits module.",
       },
     ],
   },
   pricing: {
     eyebrow: "Pricing",
     title: "Free to claim. Free to use.",
-    line: "A restaurant pays only to rank higher. Vouchers and bills carry no Mesita fee.",
+    line: "A restaurant pays only to rank higher. Today vouchers and bills carry no Mesita fee.",
     plan: "Plan",
     price: "Price",
     what: "What you get",
@@ -253,14 +253,14 @@ const ES: LandingWords = {
       },
       {
         title: "El lugar cobra cuando se vende el voucher.",
-        body: "Mesita no cobra comisión; solo se descuenta la comisión de tarjeta de Stripe. Mantiene el control con el límite de crédito del módulo Credits.",
+        body: "Hoy Mesita no cobra comisión; solo se descuenta la comisión de tarjeta de Stripe. Mantiene el control con el límite de crédito del módulo Credits.",
       },
     ],
   },
   pricing: {
     eyebrow: "Precios",
     title: "Gratis para reclamar. Gratis para usar.",
-    line: "Un restaurante solo paga por aparecer más arriba. Los vouchers y las cuentas no pagan comisión de Mesita.",
+    line: "Un restaurante solo paga por aparecer más arriba. Hoy los vouchers y las cuentas no pagan comisión de Mesita.",
     plan: "Plan",
     price: "Precio",
     what: "Qué recibes",
