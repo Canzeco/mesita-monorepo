@@ -1,10 +1,14 @@
 # The doors
 
-Five Edge Functions call Create, one per kind of caller. They share one flow, `handleCreatePlace` (`supabase/supabase/functions/_shared/places/create-place-handler.ts`): look the Google Place ID up, run the caller's gates, call `createMinimalPlace`, then answer. They differ in who may call, which switches gate them, and what they record. The paid add's two extra doors are [the paid add](paid-add.md).
+Six Edge Functions call Create, one per kind of caller. They share one flow, `handleCreatePlace` (`supabase/supabase/functions/_shared/places/create-place-handler.ts`): look the Google Place ID up, run the caller's gates, call `createMinimalPlace`, then answer. They differ in who may call, which switches gate them, and what they record. The paid add's two extra doors are [the paid add](paid-add.md).
 
 ## Admin: `admin-place-create`
 
 A super-admin creates a place from Multiple Places › Create ([Edit](../updation/edit.md)). Body `{ placeId, onOpen? }`. It does no lookup: a held ID is Create's own 409. Create sends no `onOpen` and is never gated; the server still reads the flag (a stored setting, `createOnOpenAdmin`, gates it with 403 `create_on_open_off`), but no page has sent it since the one-place finder left (MESITA-7416). Every outcome writes a `create` row to `admin_operator_events`. Success is 201. The place it makes has no owner.
+
+## Agent: `internal-agent-place-create`
+
+An agent adds places with no operator session (MESITA-6272). The door is internal: `verify_jwt` plus `requireInternalRequest`, called with one `net.http_post` through the Supabase MCP and the pg_cron vault key `scheduler_service_role_key`, `X-Internal-Caller: agent-create` (the snippet is in the EF header). Body `{ googlePlaceIds: [...] }`, 1 to 4 (`_shared/places/agent-place-create.ts`). Each ID runs `handleCreatePlace` as the admin door does, with no lookup and no on-open gate, so a held ID is Create's own 409 and is listed as skipped, never re-created. The places it makes have no owner. The answer is `{ created, skipped }`; every call writes one `create` row to `admin_operator_events` with no actor. Nothing schedules it. To Deep Enrich what it made, wait an hour and call `internal-agent-enrich-start` ([the machine](../enrichment/machine.md)).
 
 ## Guest app: `consumer-place-create`
 

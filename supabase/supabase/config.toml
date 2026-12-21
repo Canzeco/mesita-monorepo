@@ -658,6 +658,9 @@ verify_jwt = true
 [functions.internal-agent-enrich-start]
 verify_jwt = true
 
+[functions.internal-agent-place-create]
+verify_jwt = true
+
 [functions.consumer-activity-list]
 verify_jwt = true
 
