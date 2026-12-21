@@ -28,7 +28,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | System | State | What it waits for |
 | --- | --- | --- |
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
-| [Mesita Business, the phone app](business-phone-app.md) | Built, switched off and deprecated | Something a place must answer quickly, such as bids |
+| [Mesita Business, the phone app](business-phone-app.md) | Back in the MVP, catching up to the website (MESITA-7577) | Level with the website, then opened to places |
 | [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 | [Organizations](organizations.md), one holder for an owner's places and one team | Built, then removed | Owners who run several places; credit stays per place even then |

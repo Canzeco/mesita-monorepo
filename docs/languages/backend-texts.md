@@ -34,7 +34,7 @@ An app always has words, because its catalogs ship inside it. The answer only ch
 
 **The waiter page** (`apps/web-service/src/i18n/server-texts.ts`) does the same with `service-texts-get`.
 
-**The phone** (the guest app, MESITA-7423; `apps/mobile/shared/src/lib/i18n/served-texts.ts`) keeps the last answer on the device. At launch it shows that copy, with or without a connection, then asks with the version it holds, and again when it comes back to the front after five minutes. A newer answer is drawn at once and kept. A call that fails changes nothing. The first build that can do this is the first one made after MESITA-7423; older installs keep the words they were built with. Mesita Business on the phone is deprecated and reads only its own.
+**The phone** (the guest app, MESITA-7423; `apps/mobile/shared/src/lib/i18n/served-texts.ts`) keeps the last answer on the device. At launch it shows that copy, with or without a connection, then asks with the version it holds, and again when it comes back to the front after five minutes. A newer answer is drawn at once and kept. A call that fails changes nothing. The first build that can do this is the first one made after MESITA-7423; older installs keep the words they were built with. Mesita Business on the phone, the website's twin catching up (MESITA-7577), reads only its own for now.
 
 ## The page
 
