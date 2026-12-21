@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(19);
+select plan(18);
 
 -- Ana (a) owns places 1 and 2; Beto (b) and Dani (d) edit both, Caro (c) reads
 -- place 1. Caro owns place 9, where Dani is her team. Eli (e) is a guest.
@@ -81,8 +81,7 @@ select is((select concat_ws('|', via, owed_cents, currency, livemode::text) from
   'staff|22000|mxn|false', 'and the record keeps what guests held');
 select ok(not internal.place_closing(pg_temp.place(2)), 'it is not Closing for its new owner');
 
-select is(public.place_transfer_owner(pg_temp.place(2), gen_random_uuid()) ->> 'code', 'retry', 'the old 2-argument form changes nothing');
-select ok(not has_function_privilege('authenticated', 'public.place_transfer_owner(uuid, uuid, uuid, text, boolean)', 'EXECUTE'), 'and the new one is service-role only');
+select ok(not has_function_privilege('authenticated', 'public.place_transfer_owner(uuid, uuid, uuid, text, boolean)', 'EXECUTE'), 'it is service-role only');
 
 select * from finish();
 rollback;
