@@ -272,7 +272,8 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora. Próximamente."
+          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora.",
+          "soon": "Próximamente"
         },
         "add": {
           "name": "Agregar un lugar",
@@ -286,7 +287,7 @@
           "preSeed": "Pre-seed",
           "delaware": "Delaware C-Corp",
           "title": "Estamos levantando nuestra ronda seed.",
-          "line": "En corto: Mesita es una startup pre-seed, una C-Corp de Delaware. Si te interesa, escríbenos :)",
+          "line": "Si te interesa, escríbenos.",
           "name": "Nombre",
           "email": "Correo",
           "firm": "Fondo (opcional)",
@@ -296,28 +297,6 @@
           "needName": "Escribe tu nombre.",
           "sent": "Gracias, lo recibimos.",
           "sentLine": "Te responderemos a {{email}}."
-        },
-        "thesis": {
-          "label": "Nuestra tesis",
-          "intro": "Mesita es la capa de demanda y capital para los lugares independientes.",
-          "belief": "Salir son dos decisiones: a dónde ir y cuánto cuesta. Quien gana las dos, gana la salida.",
-          "today": "Hoy",
-          "discovery": {
-            "name": "Discovery",
-            "say": "La mejor inteligencia sobre lugares que existe, para decidir en segundos."
-          },
-          "pricing": {
-            "name": "Pricing",
-            "say": "Una mesa es perecedera. Prepaid Discounts son precios dinámicos para salir, y el lugar cobra antes de que llegue el comensal."
-          },
-          "vision": {
-            "name": "Visión",
-            "say": "Cada salida empieza en Mesita. Después, herramientas que alimentan las dos: Smart Menu, Express Website, Answering Agent. Al final, la suite completa."
-          },
-          "whyNow": {
-            "name": "Por qué ahora",
-            "say": "La IA por fin puede leer cada lugar, menú y reseña a la vez, y los lugares aún cobran un martes flojo como un sábado."
-          }
         },
         "essay": {
           "title": "La tesis de Mesita",
