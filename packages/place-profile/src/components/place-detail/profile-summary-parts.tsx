@@ -166,7 +166,7 @@ export function ProfileFact({
 }: {
   icon?: LucideIcon;
   /** The icon's own colour (MESITA-3440: money green, star amber, clock
-   *  green or red, zone red, distance blue, as on the Home tile). */
+   *  green or red; the zone pink and the distance grey, as the phone, MESITA-7618). */
   iconClassName?: string;
   /** Drawn where the icon goes (a category's own emoji, MESITA-2813). */
   emoji?: string | null;

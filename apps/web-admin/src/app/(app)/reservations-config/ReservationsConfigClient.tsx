@@ -99,7 +99,7 @@ export function ReservationsConfigClient({
         : null,
     confirm:
       goesLive || resumes ? (
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-ds-xs text-ds-subhead">
           {goesLive ? <li>Mesita calls the real place for every reservation, not a test phone.</li> : null}
           {resumes ? <li>Calls resume: every call that waited goes out within a minute.</li> : null}
         </ul>
@@ -118,16 +118,16 @@ export function ReservationsConfigClient({
         <Notice tone="error">{`The live settings did not load, so the values below are defaults and cannot be saved. ${error ?? ""}`}</Notice>
       ) : null}
       <SectionCard icon={<PhoneIcon aria-hidden />} title="Calls">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-ds-xl">
           <SwitchRow
             label="Stop all calls"
             checked={cfg.limits.killSwitch}
             pending={off}
             onCheckedChange={(killSwitch) => patch({ limits: { ...cfg.limits, killSwitch } })}
           />
-          <div className="flex flex-col gap-3">
-            <p className="text-sm font-semibold">Who Mesita calls</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Who Mesita calls">
+          <div className="flex flex-col gap-ds-md">
+            <p className="text-ds-subhead font-semibold">Who Mesita calls</p>
+            <div className="flex flex-wrap gap-ds-sm" role="group" aria-label="Who Mesita calls">
               {MODES.map(([m, label]) => (
                 <ChoicePill key={m} active={mode === m} disabled={off} onClick={() => patch({ testCall: withCallMode(cfg.testCall, m) })}>
                   {label}
@@ -148,14 +148,14 @@ export function ReservationsConfigClient({
               disabled={off}
               aria-invalid={testInvalid || undefined}
               onChange={(number) => patch({ testCall: { ...cfg.testCall, number } })}
-              hint={testInvalid ? <span className="text-warning">Needs a leading + and the country code.</span> : undefined}
+              hint={testInvalid ? <span className="text-ds-status-amber-ink">Needs a leading + and the country code.</span> : undefined}
             />
           ) : null}
         </div>
       </SectionCard>
 
       <SectionCard icon={<RepeatIcon aria-hidden />} title="Tries">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-ds-md sm:grid-cols-2">
           {TRIES.map((t) => (
             <RetryField
               key={t.name}
@@ -170,7 +170,7 @@ export function ReservationsConfigClient({
 
       <SectionCard icon={<GaugeIcon aria-hidden />} title="Limits">
         {limitsError ? (
-          <Notice tone="error" className="mb-4">{`Couldn't load the two limits per person: ${limitsError}. Reload the page to try again.`}</Notice>
+          <Notice tone="error" className="mb-ds-lg">{`Couldn't load the two limits per person: ${limitsError}. Reload the page to try again.`}</Notice>
         ) : null}
         <LimitRows
           off={off}

@@ -15,11 +15,11 @@ import { word } from "@/i18n/word";
 // before), its mark is 28px over the icons' 24px column, and both boxes have
 // one corner and one border. So the
 // top box is exactly two rows and the foot box exactly one.
-const BOX = "border-border bg-(--rail-card) hover:bg-(--rail-pill) text-foreground flex shrink-0 flex-col rounded-2xl border text-[1.0625rem] transition-colors";
+const BOX = "border-border bg-(--rail-card) hover:bg-(--rail-pill) text-ds-on-dark flex shrink-0 flex-col rounded-ds-lg border text-ds-body transition-colors";
 /** A row inside a box: a menu row less the box's 1px border, so marks sit under the icons. */
-const LINE = "flex h-12 items-center gap-3.5 px-[calc(0.75rem_-_1px)]";
+const LINE = "flex h-12 items-center gap-ds-md px-[calc(0.75rem_-_1px)]";
 const MARK = "-mx-0.5 flex size-7 shrink-0 items-center justify-center";
-const CARET = <CaretRightIcon size={14} weight="bold" className="text-muted-foreground shrink-0" aria-hidden />;
+const CARET = <CaretRightIcon size={16} weight="bold" className="text-ds-on-dark-muted shrink-0" aria-hidden />;
 
 /** One button: the place in use by its photo and name, then, on a place that
  *  is not yours, your role under a hairline. It opens Places. A dot while
@@ -45,18 +45,18 @@ export function PlaceSelector({
       <span className={LINE}>
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.photo} alt="" className={cn(MARK, "rounded-sm object-cover")} />
+          <img src={s.photo} alt="" className={cn(MARK, "rounded-ds-sm object-cover")} />
         ) : (
-          <span className={cn(MARK, "bg-(--rail-pill) rounded-sm")}>{add ? <PlusIcon size={14} weight="bold" aria-hidden /> : <StorefrontIcon size={14} aria-hidden />}</span>
+          <span className={cn(MARK, "bg-(--rail-pill) rounded-ds-sm")}>{add ? <PlusIcon size={14} weight="bold" aria-hidden /> : <StorefrontIcon size={14} aria-hidden />}</span>
         )}
         <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
-        {news ? <span className="bg-(--rail-link) size-2 shrink-0 rounded-full" aria-hidden /> : null}
+        {news ? <span className="bg-ds-tint size-2 shrink-0 rounded-ds-full" aria-hidden /> : null}
         {CARET}
       </span>
       {under ? (
-        <span className={cn(LINE, "border-t border-white/12")}>
+        <span className={cn(LINE, "border-border border-t")}>
           <span className="w-6 shrink-0" />
-          <span className="text-muted-foreground min-w-0 flex-1 truncate">{under}</span>
+          <span className="text-ds-on-dark-muted min-w-0 flex-1 truncate">{under}</span>
         </span>
       ) : null}
     </Link>
@@ -70,9 +70,9 @@ export function AccountSelector({ href, active, name, face, photo = null }: { hr
       <span className={LINE}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className={cn(MARK, "rounded-full object-cover")} />
+          <img src={photo} alt="" className={cn(MARK, "rounded-ds-full object-cover")} />
         ) : (
-          <span className={cn(MARK, "bg-(--brand-pink-100) text-(--brand-pink-deep) rounded-full text-[0.625rem] font-bold")} aria-hidden>
+          <span className={cn(MARK, "bg-ds-pink-950 text-ds-pink-200 rounded-ds-full text-ds-caption-2 font-bold")} aria-hidden>
             {face}
           </span>
         )}

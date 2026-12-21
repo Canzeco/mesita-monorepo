@@ -43,7 +43,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
   const tagGroups = useMemo(() => groupTags(map.tags, tagQuery), [map.tags, tagQuery]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-ds-2xl">
       <FamiliesList families={map.families} />
       <SectionCard
         icon={<ListChecks />}
@@ -57,7 +57,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
           placeholder="Search"
           aria-label="Search Google categories"
         />
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-ds-lg grid gap-ds-lg md:grid-cols-2">
           <CategoryList
             title="Allowed on Mesita"
             rows={map.enabledCategories}
@@ -83,7 +83,7 @@ export function FamiliesExplorer({ map }: { map: FamiliesMap }) {
 
 /** A section's row count, muted, in the card's right slot. */
 function Count({ n }: { n: number }) {
-  return <span className="text-muted-foreground text-sm tabular-nums">{n}</span>;
+  return <span className="text-ds-muted text-ds-subhead tabular-nums">{n}</span>;
 }
 
 function FamiliesList({ families }: { families: FamilyRow[] }) {
@@ -99,10 +99,10 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
       right={<Count n={families.length} />}
     >
       {families.length === 0 ? (
-        <EmptyState className="mt-4">No families loaded.</EmptyState>
+        <EmptyState className="mt-ds-lg">No families loaded.</EmptyState>
       ) : (
         <>
-          <ul className="mt-4 flex min-w-0 flex-wrap gap-2">
+          <ul className="mt-ds-lg flex min-w-0 flex-wrap gap-ds-sm">
             {families.map((family) => (
               <li key={family.slug}>
                 <Button
@@ -119,10 +119,10 @@ function FamiliesList({ families }: { families: FamilyRow[] }) {
               </li>
             ))}
           </ul>
-          <p id="family-meaning" aria-live="polite" className="text-muted-foreground min-w-0 text-sm leading-relaxed break-words">
+          <p id="family-meaning" aria-live="polite" className="text-ds-muted min-w-0 text-ds-subhead leading-relaxed break-words">
             {shown ? (
-              <span className="mt-3 block">
-                <span className="text-foreground font-medium">{shown.label}.</span> {shown.meaning || "No meaning written."}
+              <span className="mt-ds-md block">
+                <span className="text-ds-ink font-semibold">{shown.label}.</span> {shown.meaning || "No meaning written."}
               </span>
             ) : null}
           </p>
@@ -144,15 +144,15 @@ function CategoryList({
   const visible = rows.filter((row) => matchesCategory(row, query));
   const filtered = visible.length !== rows.length;
   return (
-    <div className="border-border min-w-0 rounded-xl border">
-      <h3 className="border-border flex items-baseline justify-between gap-3 border-b px-3 py-2.5">
-        <span className="type-eyebrow text-muted-foreground">{title}</span>
-        <span className="text-muted-foreground type-label tabular-nums">
+    <div className="border-ds-separator min-w-0 rounded-ds-lg border">
+      <h3 className="font-sans border-ds-separator flex items-baseline justify-between gap-ds-md border-b px-ds-md py-ds-md">
+        <span className="text-ds-eyebrow uppercase font-semibold text-ds-muted">{title}</span>
+        <span className="text-ds-muted text-ds-caption-2 tabular-nums">
           {filtered ? `${visible.length} of ${rows.length}` : rows.length}
         </span>
       </h3>
       {visible.length === 0 ? (
-        <EmptyState className="px-3">{rows.length === 0 ? "None." : "No matching categories."}</EmptyState>
+        <EmptyState className="px-ds-md">{rows.length === 0 ? "None." : "No matching categories."}</EmptyState>
       ) : (
         // Shorter on a phone, where the two lists stack, so the page still scrolls past them.
         <ul className="max-h-80 overflow-y-auto md:max-h-[32rem]">
@@ -160,7 +160,7 @@ function CategoryList({
             <li
               key={row.slug}
               title={row.slug}
-              className={`px-3 py-2 text-sm break-words ${index % 2 === 1 ? "bg-muted/30" : ""}`}
+              className={`px-ds-md py-ds-sm text-ds-subhead break-words ${index % 2 === 1 ? "bg-ds-fill" : ""}`}
             >
               {row.label}
             </li>
@@ -195,17 +195,17 @@ function TagsList({
         placeholder="Search"
         aria-label="Search Mesita Tags"
       />
-      <div className="mt-4 max-h-96 space-y-5 overflow-y-auto md:max-h-[32rem]">
+      <div className="mt-ds-lg max-h-96 space-y-ds-xl overflow-y-auto md:max-h-[32rem]">
         {groups.length === 0 ? (
           <EmptyState>{count === 0 ? "No tags yet." : "No matching tags."}</EmptyState>
         ) : (
           groups.map((group) => (
             <div key={group.key}>
-              <h3 className="text-muted-foreground type-eyebrow">
+              <h3 className="font-sans text-ds-muted text-ds-eyebrow uppercase font-semibold">
                 {group.title}
-                <span className="type-label ml-2 tabular-nums">{group.rows.length}</span>
+                <span className="text-ds-caption-2 ml-ds-sm tabular-nums">{group.rows.length}</span>
               </h3>
-              <ul className="mt-2 flex min-w-0 flex-wrap gap-2">
+              <ul className="mt-ds-sm flex min-w-0 flex-wrap gap-ds-sm">
                 {group.rows.map((row) => (
                   <li key={row.slug} className="max-w-full">
                     <Chip title={row.slug} className="max-w-full">

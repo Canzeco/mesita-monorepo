@@ -47,20 +47,20 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
       id="funnels"
     >
       {!funnel ? (
-        <Notice className="mt-4">Couldn&apos;t read the funnels: {error ?? "unknown error"}. Reload the page.</Notice>
+        <Notice className="mt-ds-lg">Couldn&apos;t read the funnels: {error ?? "unknown error"}. Reload the page.</Notice>
       ) : (
-        <div className="mt-4 flex flex-col gap-6 text-sm">
+        <div className="mt-ds-lg flex flex-col gap-ds-2xl text-ds-subhead">
           {!f ? (
             <Notice>Couldn&apos;t count the funnels this time. Reload the page.</Notice>
           ) : (
             <>
               {f.capped ? <Notice tone="warning">The count hit its ceiling: these numbers are a floor.</Notice> : null}
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-ds-lg lg:grid-cols-2">
                 <StepsTable title={`Add a place · ${f.add.flows} started`} counts={f.add} labels={ADD_STEP_LABELS} />
                 <StepsTable title={`Upgrade · ${f.upgrade.flows} started`} counts={f.upgrade} labels={UPGRADE_STEP_LABELS} />
               </div>
-              <div className="flex flex-col gap-2">
-                <h3 className="font-semibold">Waiting at the claim · {f.stuck_total}</h3>
+              <div className="flex flex-col gap-ds-sm">
+                <h3 className="font-sans font-semibold">Waiting at the claim · {f.stuck_total}</h3>
                 {f.stuck.length === 0 ? (
                   <EmptyState>No upgrade is waiting at the claim.</EmptyState>
                 ) : (
@@ -87,7 +87,7 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
                           </Td>
                           <Td>{formatDateTime(s.claim_started_at)}</Td>
                           <Td numeric>{waitedFor(s.claim_started_at, nowMs)}</Td>
-                          <Td className="text-xs text-muted-foreground">{s.flow_id.slice(0, 8)}</Td>
+                          <Td className="text-ds-caption-1 text-ds-muted">{s.flow_id.slice(0, 8)}</Td>
                         </Tr>
                       ))}
                     </TBody>
@@ -96,15 +96,15 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
               </div>
             </>
           )}
-          <div className="flex flex-col gap-2">
-            <h3 className="font-semibold">Failed webhook events · {failed ? failed.total : "—"}</h3>
+          <div className="flex flex-col gap-ds-sm">
+            <h3 className="font-sans font-semibold">Failed webhook events · {failed ? failed.total : "—"}</h3>
             {!failed ? (
               <Notice>Couldn&apos;t read the webhook events this time. Reload the page.</Notice>
             ) : failed.events.length === 0 ? (
               <EmptyState>No webhook event failed in the last 30 days.</EmptyState>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground">Fix: correct what the code names.</p>
+                <p className="text-ds-caption-1 text-ds-muted">Fix: correct what the code names.</p>
                 <Table>
                   <THead>
                     <Tr>
@@ -121,11 +121,11 @@ export function FunnelCard({ funnel, error }: { funnel: PricingFunnel | null; er
                         <Td>
                           <Chip tone="danger">{e.error_code}</Chip>
                         </Td>
-                        <Td className="text-xs">
+                        <Td className="text-ds-caption-1">
                           <span className="block">{e.type}</span>
-                          <span className="text-muted-foreground">{e.id}</span>
+                          <span className="text-ds-muted">{e.id}</span>
                         </Td>
-                        <Td className="text-xs break-all">{e.detail ? JSON.stringify(e.detail) : "—"}</Td>
+                        <Td className="text-ds-caption-1 break-all">{e.detail ? JSON.stringify(e.detail) : "—"}</Td>
                       </Tr>
                     ))}
                   </TBody>

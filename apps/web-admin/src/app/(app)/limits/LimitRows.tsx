@@ -28,39 +28,39 @@ export function LimitRows({ rows, off }: { rows: readonly LimitRow[]; off: boole
       <div role="rowgroup">
         <div
           role="row"
-          className="text-muted-foreground type-label border-border hidden gap-4 border-b pb-2 font-semibold lg:grid lg:grid-cols-[minmax(0,1fr)_18rem_7rem]"
+          className="text-ds-muted text-ds-caption-2 border-ds-separator hidden gap-ds-lg border-b pb-ds-sm font-semibold lg:grid lg:grid-cols-[minmax(0,1fr)_18rem_7rem]"
         >
           <span role="columnheader">Limit</span>
           <span role="columnheader">Number</span>
           <span role="columnheader">On</span>
         </div>
       </div>
-      <div role="rowgroup" className="divide-border flex flex-col divide-y">
+      <div role="rowgroup" className="divide-ds-separator flex flex-col divide-y">
         {rows.map((l) => (
           <div
             role="row"
             key={l.key}
             data-limit={l.key}
-            className="grid min-w-0 grid-cols-1 gap-3 py-4 text-sm first:pt-3 last:pb-0 lg:grid-cols-[minmax(0,1fr)_18rem_7rem] lg:items-center lg:gap-4"
+            className="grid min-w-0 grid-cols-1 gap-ds-md py-ds-lg text-ds-subhead first:pt-ds-md last:pb-0 lg:grid-cols-[minmax(0,1fr)_18rem_7rem] lg:items-center lg:gap-ds-lg"
           >
             <p role="cell" className="min-w-0 font-semibold break-words">
               {l.name}
             </p>
-            <div role="cell" className="flex items-center gap-2">
+            <div role="cell" className="flex items-center gap-ds-sm">
               {l.max == null ? (
                 <Chip tone="warning">Not set up</Chip>
               ) : (
                 <NumberCell ariaLabel={`${l.name}, number`} value={l.max} min={1} max={l.ceiling} onChange={l.onMax} disabled={off} className="max-w-32" />
               )}
-              <span className="text-muted-foreground whitespace-nowrap">per {l.per}</span>
+              <span className="text-ds-muted whitespace-nowrap">per {l.per}</span>
             </div>
-            <div role="cell" className="flex items-center gap-2">
+            <div role="cell" className="flex items-center gap-ds-sm">
               {l.enabled == null || !l.onEnabled ? (
-                <span className="text-muted-foreground">Always on</span>
+                <span className="text-ds-muted">Always on</span>
               ) : (
                 <>
                   <Switch label={`${l.name}, on`} checked={l.enabled} onCheckedChange={l.onEnabled} disabled={off} />
-                  <span className="text-muted-foreground">{l.enabled ? "On" : "Off"}</span>
+                  <span className="text-ds-muted">{l.enabled ? "On" : "Off"}</span>
                 </>
               )}
             </div>

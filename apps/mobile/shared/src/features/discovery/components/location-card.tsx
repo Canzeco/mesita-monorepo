@@ -31,5 +31,5 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.sm },
   head: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs, paddingBottom: space.xs },
   title: { flex: 1, minWidth: 0 },
-  pill: { height: 24, paddingHorizontal: 10, justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.lensPill },
+  pill: { height: 24, paddingHorizontal: space.sm, justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.lensPill },
 });

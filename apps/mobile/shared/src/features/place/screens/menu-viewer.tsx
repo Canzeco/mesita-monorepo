@@ -8,7 +8,7 @@ import { WebView } from "react-native-webview";
 import { Text } from "@/components/text";
 import { drivePreviewUrl } from "@/generated/shared/lib/menu-url";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
-import { colors, space } from "@/theme";
+import { buttonHeight, colors, radius, space } from "@/theme";
 import { openExternal } from "@/lib/open-external";
 
 import { menuMeta, nutritionLine } from "./menu-copy";
@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
   stageRow: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: colors.page },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg },
-  view: { minHeight: 48, borderRadius: 24, paddingHorizontal: space.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  view: { minHeight: buttonHeight.main, borderRadius: radius.full, paddingHorizontal: space.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   caveat: { paddingHorizontal: space.md, paddingTop: space.sm, backgroundColor: colors.paper },
   zoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.sm, backgroundColor: colors.paper },
-  zoomBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  zoomBtn: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
 });

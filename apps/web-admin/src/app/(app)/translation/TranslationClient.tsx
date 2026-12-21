@@ -151,13 +151,13 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
         icon={<TranslateIcon />}
         title="Texts"
         right={
-          <span className="type-label text-muted-foreground tabular-nums" aria-live="polite">
+          <span className="text-ds-caption-2 text-ds-muted tabular-nums" aria-live="polite">
             {found.length === rows.length ? formatCount(rows.length) : `${formatCount(found.length)} of ${formatCount(rows.length)}`}
           </span>
         }
       >
-        <div className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-ds-lg">
+          <div className="grid gap-ds-lg sm:grid-cols-2">
             <SelectField label="Section" value={section} onChange={(v) => pick(() => setSection(v))}>
               <option value="">Every section</option>
               {apps.map((app) => (
@@ -174,7 +174,7 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
             </SelectField>
             <SearchField label="Search" value={q} onChange={(v) => pick(() => setQ(v))} placeholder="Words in English or Spanish" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-ds-sm">
             {TEXT_FILTERS.map((f) => {
               const n = inSection.filter(f.has).length;
               return n === 0 && f.key !== "all" && f.key !== filter ? null : (
@@ -185,7 +185,7 @@ export function TranslationClient({ audience, initial }: { audience: Audience; i
             })}
             {drafting ? (
               <>
-                <span className="text-muted-foreground text-sm tabular-nums" role="status">{`Translating ${drafting.done} of ${drafting.of}`}</span>
+                <span className="text-ds-muted text-ds-subhead tabular-nums" role="status">{`Translating ${drafting.done} of ${drafting.of}`}</span>
                 <Button
                   tone="ghost"
                   size="sm"
@@ -272,14 +272,14 @@ function TextTableRow({
   });
   return (
     <Tr>
-      <Td className="text-muted-foreground type-meta w-40 min-w-32 align-top [overflow-wrap:anywhere]">
-        <span className="block pt-2.5">{r.key}</span>
+      <Td className="text-ds-muted text-ds-caption-2 w-40 min-w-32 align-top [overflow-wrap:anywhere]">
+        <span className="block pt-ds-md">{r.key}</span>
       </Td>
       <Td className="min-w-64 align-top">
         {r.ownEnglish ? (
           <TextAreaCell ariaLabel={`${r.key}, English`} lang="en" value={shownText(r, "en", edits)} disabled={busy} onChange={(v) => onEdit(r, "en", v)} />
         ) : (
-          <p className="text-muted-foreground px-3 pt-2.5">{r.en.value}</p>
+          <p className="text-ds-muted px-ds-md pt-ds-md">{r.en.value}</p>
         )}
       </Td>
       <Td className="min-w-64 align-top">
@@ -291,10 +291,10 @@ function TextTableRow({
           disabled={busy}
           onChange={(v) => onEdit(r, "es-MX", v)}
         />
-        {note ? <p className={`type-meta mt-1 px-3 ${problem ? "text-destructive" : "text-muted-foreground"}`}>{note}</p> : null}
+        {note ? <p className={`text-ds-caption-2 mt-ds-xs px-ds-md ${problem ? "text-ds-danger" : "text-ds-muted"}`}>{note}</p> : null}
       </Td>
       <Td className="w-28 align-top">
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start gap-ds-xs">
           <Button tone="ghost" size="sm" disabled={busy} onClick={() => onTranslate(r)}>
             Translate
           </Button>

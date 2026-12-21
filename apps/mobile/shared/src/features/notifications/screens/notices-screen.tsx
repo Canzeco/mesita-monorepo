@@ -11,7 +11,7 @@ import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
-import { colors, radius, space } from "@/theme";
+import { buttonHeight, colors, radius, space } from "@/theme";
 
 import { businessWebUrl, openOtherApp } from "@/lib/other-app";
 import { listNotices, type Notice } from "../api";
@@ -119,11 +119,11 @@ export function NoticesScreen() {
 const styles = StyleSheet.create({
   // White, as every web Me page was (MESITA-4000).
   white: { flex: 1, backgroundColor: colors.paper },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   pressed: { backgroundColor: colors.fill },
-  photo: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill },
+  photo: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.fill },
   words: { flex: 1 },
-  view: { height: 32, paddingHorizontal: 14, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  view: { height: buttonHeight.small, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   allow: { gap: space.sm },
   empty: { flex: 1, padding: space.lg, backgroundColor: colors.paper },
   allowPad: { padding: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },

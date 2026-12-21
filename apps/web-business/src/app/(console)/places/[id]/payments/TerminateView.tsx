@@ -29,12 +29,12 @@ export async function TerminateView({ placeId, payments }: { placeId: string; pa
       <ol className="divide-hairline border-hairline divide-y border-t">
         {steps.map(({ title, line }, i) => (
           <li key={title} className="flex items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
-            <span aria-hidden className="text-muted-foreground border-border grid size-10 shrink-0 place-items-center rounded-full border-2 text-sm font-bold">
+            <span aria-hidden className="text-muted-foreground border-border grid size-10 shrink-0 place-items-center rounded-full border-2 text-ds-subhead font-bold">
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="font-sans text-[1.0625rem] font-semibold">{title}</h3>
-              <p className="text-muted-foreground mt-1 text-sm leading-normal">{line}</p>
+              <h3 className="font-sans text-ds-body font-semibold">{title}</h3>
+              <p className="text-muted-foreground mt-1 text-ds-subhead leading-normal">{line}</p>
             </div>
           </li>
         ))}
@@ -43,7 +43,7 @@ export async function TerminateView({ placeId, payments }: { placeId: string; pa
         {state === "can" ? (
           <TerminateCommerce placeId={placeId} />
         ) : (
-          <p className="text-muted-foreground flex items-start gap-2 text-sm" data-terminate-state={state}>
+          <p className="text-muted-foreground flex items-start gap-2 text-ds-subhead" data-terminate-state={state}>
             <InfoIcon size={18} weight="bold" className="mt-px shrink-0" aria-hidden />
             <span>{t(`commerce.no_${state}`)}</span>
           </p>

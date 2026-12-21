@@ -33,10 +33,11 @@ export function BottomBar() {
       aria-label={t("guest.nav.label")}
       hidden={typing}
       className={cn(
-        // Dark plum on the web (MESITA-7442, Pato 2026-12-18, as the wide
-        // top bar; the wine bar of MESITA-6891 is gone): pale words, the lit
-        // item a pink circle with a plum icon.
-        "guest-web fixed border-t-[#3a2a33] bg-[#191116] text-[#d4c9cf] inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden",
+        // Dark on the web (MESITA-7442, Pato 2026-12-18, as the wide top
+        // bar), in the design system's WebNav colours (MESITA-7625): an
+        // `ink` band, `on-dark-muted` words, the lit item `pink-200` on a
+        // `pink-950` circle.
+        "guest-web fixed bg-ds-ink text-ds-on-dark-muted inset-x-0 bottom-0 px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden",
         // A place owns the whole phone screen (routes.ts says where the bar
         // shows); from md it is a modal, so the bar stays under its dim.
         !barShowsOn(pathname) && "max-md:hidden",
@@ -49,13 +50,14 @@ export function BottomBar() {
           const { Icon } = item;
           const label = t(item.labelKey);
           const active = litTab === item.tab;
-          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid pink circle
-          // with a plum icon, a semibold pink label and a 4px bar on top.
+          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a `pink-950` circle
+          // with a `pink-200` icon, a semibold `pink-200` label and a 4px
+          // bar on top.
           // Each item is as wide as its word, so "For Businesses" fits on a
           // small phone (MESITA-7264).
           const className = cn(
-            "type-meta relative flex min-w-0 flex-auto flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
-            active ? "text-[#ff9dc0]" : "text-[#d4c9cf] hover:text-white",
+            "type-label relative flex min-w-0 flex-auto flex-col items-center gap-1 rounded-ds-sm px-0.5 py-1 font-semibold transition",
+            active ? "text-ds-pink-200" : "text-ds-on-dark-muted hover:text-ds-on-dark",
           );
           const here = pathname === item.href;
           const modified = (event: PointerEvent | MouseEvent) =>
@@ -82,12 +84,12 @@ export function BottomBar() {
               className={className}
             >
               {active && (
-                <span className="absolute -top-2 bg-[#ff5c97] left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
+                <span className="absolute -top-2 bg-ds-pink-200 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
               )}
               <span
                 className={cn(
                   "relative flex h-8 w-8 items-center justify-center rounded-full transition",
-                  active && "bg-[#ff5c97] text-[#191116]",
+                  active && "bg-ds-pink-950 text-ds-pink-200",
                 )}
               >
                 <Icon

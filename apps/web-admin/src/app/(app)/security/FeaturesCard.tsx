@@ -36,14 +36,14 @@ export function FeaturesCard({ flags, loadError }: { flags: MoneyStatus["flags"]
       readOnly
     >
       {!flags ? (
-        <Notice tone={loadError ? "error" : "warning"} className="mt-4">
+        <Notice tone={loadError ? "error" : "warning"} className="mt-ds-lg">
           {loadError ? `Couldn't load the features: ${loadError}` : "The server sent no features. Reload in a few minutes."}
         </Notice>
       ) : (
-        <div className="divide-border mt-2 divide-y">
+        <div className="divide-ds-separator mt-ds-sm divide-y">
           {flags.map((f) => (
-            <div key={f.name} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-              <p className="min-w-0 text-sm font-medium">{flagLabel(f.name)}</p>
+            <div key={f.name} className="grid grid-cols-1 gap-ds-xs py-ds-md sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-ds-2xl">
+              <p className="min-w-0 text-ds-subhead font-semibold">{flagLabel(f.name)}</p>
               {f.on ? (
                 <Chip tone="success" dot>
                   On

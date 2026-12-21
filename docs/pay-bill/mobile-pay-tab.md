@@ -15,4 +15,6 @@ The look is the Pay canvas Pato approved on 2026-12-11 (MESITA-6779). One color 
 
 The names on the four money tiles, Method, Tickets and Credits are all one size, 16 bold (`payLine`; Pato, MESITA-7259).
 
+The tab and every Pay page (`features/pay/screens/`) wear the design system (MESITA-7619): each corner, gap and fade is a token, circles are capsules, the bottom sheets 22, boxes and lists 12, and the pages' own buttons the system's 50 and 30 heights.
+
 "Credits", "Pay Bill" and "Tickets" stay English in every language, as the glossary keeps product names.

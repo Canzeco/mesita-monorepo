@@ -37,7 +37,7 @@ export function ActionBar({
   if (ask && question && !running) {
     return (
       <form
-        className="flex w-full flex-wrap items-center gap-3"
+        className="flex w-full flex-wrap items-center gap-ds-md"
         onSubmit={(e) => {
           e.preventDefault();
           if (!mayRun(ask, n, { typed })) return;
@@ -45,10 +45,10 @@ export function ActionBar({
           onRun(ask);
         }}
       >
-        <p className="min-w-0 flex-1 basis-64 text-sm" role="alert">
+        <p className="min-w-0 flex-1 basis-64 text-ds-subhead" role="alert">
           <span className="font-semibold">{question.title}</span>{" "}
-          <span className="text-muted-foreground">{question.body}</span>
-          {no > 0 ? <span className="text-destructive"> {no === 1 ? "1 other cannot" : `${no} others cannot`} and will say why.</span> : null}
+          <span className="text-ds-muted">{question.body}</span>
+          {no > 0 ? <span className="text-ds-danger"> {no === 1 ? "1 other cannot" : `${no} others cannot`} and will say why.</span> : null}
         </p>
         {question.typed ? (
           <TextField
@@ -73,11 +73,11 @@ export function ActionBar({
 
   return (
     <>
-      <span className="text-sm font-semibold tabular-nums">{placesWord(count)}</span>
+      <span className="text-ds-subhead font-semibold tabular-nums">{placesWord(count)}</span>
       <Button tone="ghost" size="sm" disabled={running !== null} onClick={onClear}>
         Clear
       </Button>
-      <span className="flex flex-wrap gap-2 sm:ml-auto">
+      <span className="flex flex-wrap gap-ds-sm sm:ml-auto">
         {ACTIONS.map((action) => (
           <Button
             key={action}

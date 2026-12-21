@@ -69,7 +69,7 @@ export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useField
       title="Limits"
     >
       {/* A phone stacks each field (two inputs side by side fit 375 px); from sm, the table. */}
-      <ul className="divide-border mt-4 divide-y sm:hidden">
+      <ul className="divide-ds-separator mt-ds-lg divide-y sm:hidden">
         {ROWS.map((r) => (
           <LimitStack
             key={r.field}
@@ -81,7 +81,7 @@ export function FieldLimitsCard({ editor }: { editor: ReturnType<typeof useField
           />
         ))}
       </ul>
-      <div className="mt-4 hidden sm:block">
+      <div className="mt-ds-lg hidden sm:block">
         <Table>
           <THead>
             <Tr>
@@ -119,14 +119,14 @@ type LimitProps = {
 
 function LimitStack({ label, unit, row, disabled, onChange }: LimitProps) {
   return (
-    <li className="py-3 first:pt-0">
-      <p className="text-sm font-medium">
+    <li className="py-ds-md first:pt-0">
+      <p className="text-ds-subhead font-semibold">
         {label}
-        <span className="text-muted-foreground type-label ml-2 font-normal">{unit}</span>
+        <span className="text-ds-muted text-ds-caption-2 ml-ds-sm font-normal">{unit}</span>
       </p>
-      <div className="mt-2 grid grid-cols-3 items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <span aria-hidden className="text-muted-foreground type-label">
+      <div className="mt-ds-sm grid grid-cols-3 items-end gap-ds-sm">
+        <div className="flex flex-col gap-ds-xs">
+          <span aria-hidden className="text-ds-muted text-ds-caption-2">
             Create
           </span>
           <NumberCell
@@ -138,8 +138,8 @@ function LimitStack({ label, unit, row, disabled, onChange }: LimitProps) {
             onChange={(v) => onChange("create", v)}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <span aria-hidden className="text-muted-foreground type-label">
+        <div className="flex flex-col gap-ds-xs">
+          <span aria-hidden className="text-ds-muted text-ds-caption-2">
             Enrich
           </span>
           <NumberCell
@@ -151,9 +151,9 @@ function LimitStack({ label, unit, row, disabled, onChange }: LimitProps) {
             onChange={(v) => onChange("enrich", v)}
           />
         </div>
-        <div className="flex flex-col gap-1 text-right">
-          <span className="text-muted-foreground type-label">Max</span>
-          <span className="text-muted-foreground flex h-11 items-center justify-end text-sm tabular-nums">
+        <div className="flex flex-col gap-ds-xs text-right">
+          <span className="text-ds-muted text-ds-caption-2">Max</span>
+          <span className="text-ds-muted flex h-11 items-center justify-end text-ds-subhead tabular-nums">
             {row.max}
           </span>
         </div>
@@ -167,7 +167,7 @@ function LimitRow({ label, unit, row, disabled, onChange }: LimitProps) {
     <Tr>
       <Td>
         {label}
-        <span className="text-muted-foreground type-label ml-2">{unit}</span>
+        <span className="text-ds-muted text-ds-caption-2 ml-ds-sm">{unit}</span>
       </Td>
       <Td className="text-right">
         <NumberCell
@@ -191,7 +191,7 @@ function LimitRow({ label, unit, row, disabled, onChange }: LimitProps) {
           className="ml-auto"
         />
       </Td>
-      <Td numeric className="text-muted-foreground">
+      <Td numeric className="text-ds-muted">
         {row.max}
       </Td>
     </Tr>

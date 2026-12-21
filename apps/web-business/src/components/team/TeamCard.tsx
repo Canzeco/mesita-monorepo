@@ -73,7 +73,7 @@ const ROW = ROW_LINE;
 const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-14 sm:pl-0";
 const QUIET = ROW_WORD;
 /** The role dropdown on a member's row: the same height as the row's buttons. */
-const ROLE_SELECT = cn(INPUT_BASE, "h-9 w-28 cursor-pointer rounded-lg px-2 text-sm font-medium disabled:opacity-50");
+const ROLE_SELECT = cn(INPUT_BASE, "h-9 w-28 cursor-pointer rounded-lg px-2 text-ds-subhead font-medium disabled:opacity-50");
 /** An armed two-tap button: the second tap takes access away. */
 const ARMED_DANGER = "bg-destructive text-destructive-foreground hover:text-destructive-foreground px-3 hover:opacity-90";
 
@@ -94,7 +94,7 @@ function Initial({ name, email, dashed = false }: { name: string | null; email: 
   return (
     <span
       aria-hidden
-      className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold", dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted")}
+      className={cn("grid size-10 shrink-0 place-items-center rounded-full text-ds-subhead font-bold", dashed ? "border-border text-muted-foreground border border-dashed" : "bg-muted")}
     >
       {initialsOf(name, email)}
     </span>
@@ -109,13 +109,13 @@ function Person({ m, role, children, table = false }: { m: TeamMember; role: Rea
       <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4 max-sm:basis-full">
         <Initial name={m.name} email={m.email} />
         <div className="min-w-0 flex-1">
-          <p className="text-[0.9375rem] font-semibold break-words">
+          <p className="text-ds-subhead font-semibold break-words">
             {label}
             {m.me ? <span className="text-muted-foreground font-normal">{" "}{t("general.label.you")}</span> : null}
           </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
           {m.live ? null : (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               <StatusBox label={t("general.label.verificationEnded")} color="amber" />
             </div>
           )}
@@ -287,13 +287,13 @@ export function TeamCard({
           placeholder={t("general.teamEmailsPlaceholder")}
           aria-label={t("general.label.theirGoogleEmails")}
           // 16 px on a phone, so iOS does not zoom into the field.
-          className={cn(INPUT_BASE, "bg-card h-11 w-auto min-w-0 flex-[1_1_14rem] px-4 text-base sm:text-sm")}
+          className={cn(INPUT_BASE, "bg-card h-11 w-auto min-w-0 flex-[1_1_14rem] px-4 text-ds-callout sm:text-ds-subhead")}
         />
         <select
           aria-label={t("general.label.role")}
           value={inviteRole}
           onChange={(e) => setInviteRole(e.target.value as InviteRole)}
-          className={cn(INPUT_BASE, "bg-card h-11 w-32 shrink-0 cursor-pointer px-3 text-base sm:text-sm")}
+          className={cn(INPUT_BASE, "bg-card h-11 w-32 shrink-0 cursor-pointer px-3 text-ds-callout sm:text-ds-subhead")}
         >
           {INVITE_ROLES.map((r) => (
             <option key={r} value={r}>
@@ -305,7 +305,7 @@ export function TeamCard({
           {busy === "invite" ? t("common.label.sending") : typed > 1 ? t("general.label.sendInvites", { number: typed }) : t("general.label.sendInvite")}
         </button>
       </div>
-      <p className="text-muted-foreground mx-1 text-sm">
+      <p className="text-muted-foreground mx-1 text-ds-subhead">
         {t(`general.teamRole_${inviteRole}`)} {t("general.teamLinkDays")}
       </p>
     </form>
@@ -317,9 +317,9 @@ export function TeamCard({
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
                 <div className="bg-muted size-9 shrink-0 animate-pulse rounded-full" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <div className="bg-muted h-3.5 w-40 max-w-full animate-pulse rounded" />
-                  <div className="bg-muted h-3 w-24 animate-pulse rounded" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="bg-muted h-3.5 w-40 max-w-full animate-pulse rounded-ds-xs" />
+                  <div className="bg-muted h-3 w-24 animate-pulse rounded-ds-xs" />
                 </div>
               </li>
             ))
@@ -340,7 +340,7 @@ export function TeamCard({
             />
           </li>
         ) : null}
-        {team && !owner ? <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
+        {team && !owner ? <li className="text-muted-foreground px-4 py-3 text-ds-subhead sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
           <Person table={table} m={owner} role={<TagBox strong>{ROLE_LABEL.owner}</TagBox>}>
             {staff && revokeOwner ? (
@@ -408,7 +408,7 @@ export function TeamCard({
             <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-4 max-sm:basis-full">
               <Initial name={null} email={i.email} dashed />
               <div className="min-w-0 flex-1">
-                <p className="text-[0.9375rem] font-semibold break-all">{i.email}</p>
+                <p className="text-ds-subhead font-semibold break-all">{i.email}</p>
                 <p className="text-muted-foreground">{t("general.teamInvited", { date: day(i.created_at, undefined, language) })}</p>
               </div>
             </div>
@@ -448,7 +448,7 @@ export function TeamCard({
         ))}
         {team && notice ? (
           <li className={ROW_PAD}>
-            <p role="status" className="bg-status-green text-status-green-foreground rounded-xl px-4 py-3 text-sm">
+            <p role="status" className="bg-status-green text-status-green-foreground rounded-xl px-4 py-3 text-ds-subhead">
               {notice}
             </p>
           </li>

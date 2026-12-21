@@ -162,7 +162,7 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
   }
   if (!body) return null;
   return (
-    <span role="img" aria-label={spoken} title={spoken} className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-[0.8125rem] tabular-nums">
+    <span role="img" aria-label={spoken} title={spoken} className="text-muted-foreground mt-2 flex items-center gap-2 text-ds-footnote tabular-nums">
       {body}
     </span>
   );
@@ -220,7 +220,7 @@ export function ProfileLinksCard({
                 onChange={(e) => setChannel(key, e.target.value)}
                 placeholder="https://…"
                 disabled={anyPending}
-                className={INPUT_BASE + " h-11 px-3.5"}
+                className={INPUT_BASE + " h-11 px-4"}
               />
             )}
             <ChannelStat channel={c.key} place={place} />

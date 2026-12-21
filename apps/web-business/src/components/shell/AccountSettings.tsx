@@ -19,9 +19,9 @@ function LanguageSwitch() {
   const t = useT();
   const { language, choose } = useLanguage();
   return (
-    <div role="group" aria-label={t("language.title")} className="bg-muted flex w-fit shrink-0 gap-0.5 rounded-full p-1">
+    <div role="group" aria-label={t("language.title")} className="bg-ds-fill flex w-fit shrink-0 gap-0.5 rounded-ds-sm p-0.5">
       {CONSOLE_LANGUAGES.map((l) => (
-        <button key={l} type="button" aria-pressed={l === language} onClick={() => choose(l)} className={cn(pillClass(l === language), "h-9")}>
+        <button key={l} type="button" aria-pressed={l === language} onClick={() => choose(l)} className={cn(pillClass(l === language), "h-8")}>
           {LANGUAGE_NAMES[l]}
         </button>
       ))}
@@ -40,16 +40,16 @@ export function AccountSettings() {
         {enabled ? (
           <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
             <div className="min-w-0 flex-[1_1_14rem]">
-              <p className="text-[0.9375rem] font-semibold">{t("language.title")}</p>
-              <p className="text-muted-foreground">{t("language.about")}</p>
+              <p className="text-ds-headline font-semibold">{t("language.title")}</p>
+              <p className="text-ds-muted">{t("language.about")}</p>
             </div>
             <LanguageSwitch />
           </div>
         ) : null}
         <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
           <div className="min-w-0 flex-[1_1_14rem]">
-            <p className="text-[0.9375rem] font-semibold">{t("tabs.label.guestApp")}</p>
-            <p className="text-muted-foreground">{t("account.guestAbout")}</p>
+            <p className="text-ds-headline font-semibold">{t("tabs.label.guestApp")}</p>
+            <p className="text-ds-muted">{t("account.guestAbout")}</p>
           </div>
           {/* The same tab: it is a switch. */}
           <a href={CONSUMER_URL} className={ROW_ACTION_CLASS}>

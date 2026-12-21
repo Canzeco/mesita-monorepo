@@ -44,15 +44,15 @@ function ProbeCard({
         ) : (
           // Not a state, the absence of one: muted text, so it never shares
           // the neutral chip with "No key" on a neighbouring card.
-          <span className="text-muted-foreground type-meta font-semibold">Not run</span>
+          <span className="text-ds-muted text-ds-caption-2 font-semibold">Not run</span>
         )
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-ds-md">
         {result ? (
           <div className={INSET_CLASS}>
-            <p className="text-foreground text-sm leading-relaxed break-words">{result.detail}</p>
-            <div className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 type-meta">
+            <p className="text-ds-ink text-ds-subhead leading-relaxed break-words">{result.detail}</p>
+            <div className="text-ds-muted mt-ds-sm flex flex-wrap gap-x-ds-md gap-y-ds-xs text-ds-caption-2">
               {result.httpStatus !== null ? <span>HTTP {result.httpStatus}</span> : null}
               {result.latencyMs !== null ? <span>{result.latencyMs} ms</span> : null}
               {result.envKeys.length > 0 ? (
@@ -123,7 +123,7 @@ export function BillingTestClient() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-ds-2xl">
       <SectionCard
         icon={<Activity />}
         title="Run every probe"

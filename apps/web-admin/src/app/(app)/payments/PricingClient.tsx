@@ -94,8 +94,8 @@ function VoucherBoxes({ pricing }: { pricing: Pricing }) {
     problem: bad ? `${VOUCHER_NAME[bad.k]}. ${bad.problem}` : null,
     confirm:
       changed.length > 0 ? (
-        <div className="space-y-2 text-sm">
-          <ul className="list-disc pl-5 tabular-nums">
+        <div className="space-y-ds-sm text-ds-subhead">
+          <ul className="list-disc pl-ds-xl tabular-nums">
             {changed.flatMap(({ k, prices, bonus }) => [
               ...prices.map(({ c, from, to }) => (
                 <li key={`${k}-${c}`}>
@@ -156,7 +156,7 @@ function VoucherBoxes({ pricing }: { pricing: Pricing }) {
               return (
                 <Tr key={code}>
                   <Td>
-                    {code.toUpperCase()} <span className="text-muted-foreground">· {country}</span>
+                    {code.toUpperCase()} <span className="text-ds-muted">· {country}</span>
                   </Td>
                   <Td>
                     <TextField
@@ -175,7 +175,7 @@ function VoucherBoxes({ pricing }: { pricing: Pricing }) {
             })}
           </TBody>
         </Table>
-        <div className="mt-4">
+        <div className="mt-ds-lg">
           <TextField
             label="Bonus (%)"
             inputMode="decimal"
@@ -185,7 +185,7 @@ function VoucherBoxes({ pricing }: { pricing: Pricing }) {
             onChange={(v) => edit(k, { bonus: v })}
           />
         </div>
-        {problem ? <p className="text-destructive mt-2 text-sm">{problem}</p> : null}
+        {problem ? <p className="text-ds-danger mt-ds-sm text-ds-subhead">{problem}</p> : null}
       </SectionCard>
     );
   });
@@ -239,7 +239,7 @@ function PriceBox({
     due,
     problem: built.problem,
     confirm: dirty && built.prices ? (
-      <div className="space-y-2 text-sm">
+      <div className="space-y-ds-sm text-ds-subhead">
         <p className="tabular-nums">
           {name}: {moneyLabel(saved[k].default, "usd")} → {moneyLabel(built.prices.default, "usd")}, in every country.
         </p>
@@ -262,9 +262,9 @@ function PriceBox({
   return (
     <SectionCard icon={icon} title={title}>
       <TextField aria-label={title} inputMode="decimal" className="max-w-40" value={text} disabled={saving} onChange={setText} />
-      {built.problem ? <p className="text-destructive mt-2 text-sm">{built.problem}</p> : null}
+      {built.problem ? <p className="text-ds-danger mt-ds-sm text-ds-subhead">{built.problem}</p> : null}
       {stripeMissing ? (
-        <p className="text-warning mt-2 text-sm">{`Stripe (${stripeMode}) has no price for this amount yet. Save makes it.`}</p>
+        <p className="text-ds-status-amber-ink mt-ds-sm text-ds-subhead">{`Stripe (${stripeMode}) has no price for this amount yet. Save makes it.`}</p>
       ) : null}
     </SectionCard>
   );

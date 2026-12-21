@@ -454,7 +454,7 @@ function Notice({ title, line, action, onAction }: { title: string; line: string
 const styles = StyleSheet.create({
   page: { padding: space.lg, gap: space.md, backgroundColor: colors.paper, flexGrow: 1 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md },
   rowRule: { borderTopWidth: 1, borderTopColor: colors.border },
   words: { flex: 1, minWidth: 0, gap: 2 },
   face: { width: 56, height: 56, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   info: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
   premierInfo: { backgroundColor: colors.premierGold },
   error: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.dangerSoft },
-  owner: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  owner: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, paddingVertical: space.md },
   notice: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm, padding: space.xl, backgroundColor: colors.paper },
   center: { textAlign: "center" },
   link: { minHeight: 44, justifyContent: "center" },

@@ -7,30 +7,30 @@ import { BOLD, WORDMARK_STEP } from "./brand-values";
 export function TypographySection() {
   return (
     <Section title="Typography">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="border-border rounded-xl border p-5">
+      <div className="grid grid-cols-1 gap-ds-lg sm:grid-cols-3">
+        <div className="border-ds-separator rounded-ds-lg border p-ds-xl">
           <p className="font-display text-3xl font-semibold tracking-tight">
             Descubre, reserva
           </p>
-          <p className="text-muted-foreground mt-3 font-mono type-label">
+          <p className="text-ds-muted mt-ds-md font-mono text-ds-caption-2">
             {BRAND_TYPE.display.family} · {BRAND_TYPE.display.token}
           </p>
-          <p className="text-muted-foreground mt-1 text-xs">
+          <p className="text-ds-muted mt-ds-xs text-ds-caption-1">
             {BRAND_TYPE.display.use}
           </p>
         </div>
-        <div className="border-border rounded-xl border p-5">
+        <div className="border-ds-separator rounded-ds-lg border p-ds-xl">
           <p className="text-base">
             The quick brown fox jumps over the lazy dog.
           </p>
-          <p className="text-muted-foreground mt-3 font-mono type-label">
+          <p className="text-ds-muted mt-ds-md font-mono text-ds-caption-2">
             {BRAND_TYPE.body.family} · {BRAND_TYPE.body.token}
           </p>
-          <p className="text-muted-foreground mt-1 text-xs">
+          <p className="text-ds-muted mt-ds-xs text-ds-caption-1">
             {BRAND_TYPE.body.use}
           </p>
         </div>
-        <div className="border-border rounded-xl border p-5">
+        <div className="border-ds-separator rounded-ds-lg border p-ds-xl">
           <p
             style={{
               fontFamily: `var(${BRAND_TYPE.wordmark.token})`,
@@ -41,10 +41,10 @@ export function TypographySection() {
           >
             Mesita
           </p>
-          <p className="text-muted-foreground mt-3 font-mono type-label">
+          <p className="text-ds-muted mt-ds-md font-mono text-ds-caption-2">
             {BRAND_TYPE.wordmark.family} · {BRAND_TYPE.wordmark.token}
           </p>
-          <p className="text-muted-foreground mt-1 text-xs">
+          <p className="text-ds-muted mt-ds-xs text-ds-caption-1">
             {BRAND_TYPE.wordmark.use}
           </p>
         </div>
@@ -59,20 +59,20 @@ export function TypeScaleSection() {
       title="Type scale"
       hint="One scale for every product: each step is a size and a line height, written as --type-size-* and --type-line-* in rem. Pixels are at a 16px root. Nothing is smaller than the floor."
     >
-      <div className="border-border overflow-hidden rounded-xl border">
+      <div className="border-ds-separator overflow-hidden rounded-ds-lg border">
         {BRAND_TYPE_SCALE.map((s) => (
           <div
             key={s.step}
-            className="border-border flex flex-col gap-1 border-b px-4 py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:gap-4"
+            className="border-ds-separator flex flex-col gap-ds-xs border-b px-ds-lg py-ds-md last:border-b-0 sm:flex-row sm:items-baseline sm:gap-ds-lg"
           >
-            <span className="w-16 shrink-0 font-mono text-xs font-semibold">{s.step}</span>
+            <span className="w-16 shrink-0 font-mono text-ds-caption-1 font-semibold">{s.step}</span>
             <span
               className="min-w-0 truncate sm:w-56 sm:shrink-0"
               style={{ fontSize: `var(${s.token})`, lineHeight: `var(${s.lineToken})` }}
             >
               Buy Credits
             </span>
-            <span className="text-muted-foreground min-w-0 type-body">
+            <span className="text-ds-muted min-w-0 text-ds-footnote">
               <span className="font-mono">
                 {s.size}/{s.line}px
               </span>{" "}
@@ -82,16 +82,16 @@ export function TypeScaleSection() {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-ds-lg grid grid-cols-1 gap-ds-md sm:grid-cols-2">
         {BRAND_TYPE_WEIGHTS.map((w) => (
-          <div key={w.token} className="border-border rounded-xl border p-4">
-            <p className="text-lg" style={{ fontWeight: `var(${w.token})` }}>
+          <div key={w.token} className="border-ds-separator rounded-ds-lg border p-ds-lg">
+            <p className="text-ds-headline" style={{ fontWeight: `var(${w.token})` }}>
               Pay Bill
             </p>
-            <p className="text-muted-foreground mt-1 font-mono type-label">
+            <p className="text-ds-muted mt-ds-xs font-mono text-ds-caption-2">
               {w.name} {w.value} · {w.token}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{w.use}</p>
+            <p className="text-ds-muted mt-ds-xs text-ds-caption-1 leading-relaxed">{w.use}</p>
           </div>
         ))}
       </div>

@@ -15,7 +15,7 @@ export function RulesSection() {
       title="Rules"
       hint={`Clear space: keep ${BRAND_GEOMETRY.clearSpace}× the mark's width free on every side. Minimum sizes: horizontal ${BRAND_GEOMETRY.minSize.horizontalPx}px wide, stacked ${BRAND_GEOMETRY.minSize.stackedPx}px, bare mark ${BRAND_GEOMETRY.minSize.markPx}px.`}
     >
-      <ul className="text-muted-foreground grid grid-cols-1 gap-2 type-body leading-relaxed sm:grid-cols-2">
+      <ul className="text-ds-muted grid grid-cols-1 gap-ds-sm text-ds-footnote leading-relaxed sm:grid-cols-2">
         {[
           "Don't rebuild the wordmark as live text — it's outlines so it can't reflow when Fraunces fails to load.",
           "Don't colour the mark and wordmark differently from each other.",
@@ -26,7 +26,7 @@ export function RulesSection() {
         ].map((rule) => (
           <li
             key={rule}
-            className="border-border rounded-xl border px-3.5 py-2.5"
+            className="border-ds-separator rounded-ds-lg border px-ds-md py-ds-md"
           >
             {rule}
           </li>
@@ -42,25 +42,25 @@ export function LogoMisuseSection() {
       title="Logo misuse"
       hint="The rules above, drawn with the shipped components so the mistake is recognisable on sight."
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-ds-lg sm:grid-cols-3">
         <Misuse rule="Rotate or skew it.">
-          <MesitaLogo variant="horizontal" className="text-primary h-9 w-auto -rotate-12" />
+          <MesitaLogo variant="horizontal" className="text-ds-tint h-9 w-auto -rotate-12" />
         </Misuse>
         <Misuse rule="Squash or stretch it.">
-          <MesitaLogo variant="horizontal" className="text-primary h-9 w-auto scale-y-50" />
+          <MesitaLogo variant="horizontal" className="text-ds-tint h-9 w-auto scale-y-50" />
         </Misuse>
         <Misuse rule="Put the pink logo on a pink surface: use the white one." pink>
-          <MesitaLogo variant="horizontal" className="text-primary h-9 w-auto" />
+          <MesitaLogo variant="horizontal" className="text-ds-tint h-9 w-auto" />
         </Misuse>
         <Misuse rule="Colour the mark and the wordmark differently.">
-          <span className="flex items-end gap-2">
-            <MesitaMark className="text-primary h-9 w-9" />
-            <MesitaWordmark className="text-foreground h-6 w-auto" />
+          <span className="flex items-end gap-ds-sm">
+            <MesitaMark className="text-ds-tint h-9 w-9" />
+            <MesitaWordmark className="text-ds-ink h-6 w-auto" />
           </span>
         </Misuse>
         <Misuse rule="Set the flame in a circle: the badge is a rounded square, and a circle crops the wisps.">
-          <span className="bg-pink-gradient flex h-16 w-16 items-center justify-center overflow-hidden rounded-full">
-            <MesitaMark className="h-full w-full text-white" />
+          <span className="bg-pink-gradient flex h-16 w-16 items-center justify-center overflow-hidden rounded-ds-full">
+            <MesitaMark className="h-full w-full text-ds-on-dark" />
           </span>
         </Misuse>
         <Misuse rule="Rebuild the wordmark as live text: it is outlines, so it cannot reflow.">
@@ -77,35 +77,35 @@ export function VoiceSection() {
       title="Voice"
       hint="How Mesita writes. These are the rules an agent copies into every screen, notification and email."
     >
-      <ul className="grid grid-cols-1 gap-2">
+      <ul className="grid grid-cols-1 gap-ds-sm">
         {VOICE.map((v) => (
-          <li key={v.rule} className="border-border rounded-xl border px-3.5 py-2.5 type-body leading-relaxed">
+          <li key={v.rule} className="border-ds-separator rounded-ds-lg border px-ds-md py-ds-md text-ds-footnote leading-relaxed">
             <span className="font-semibold">{v.rule}</span>{" "}
-            <span className="text-muted-foreground">{v.detail}</span>
+            <span className="text-ds-muted">{v.detail}</span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="border-border rounded-xl border p-4">
-          <p className="type-body font-semibold">Words that stay in English</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-ds-lg grid grid-cols-1 gap-ds-lg sm:grid-cols-2">
+        <div className="border-ds-separator rounded-ds-lg border p-ds-lg">
+          <p className="text-ds-footnote font-semibold">Words that stay in English</p>
+          <div className="mt-ds-sm flex flex-wrap gap-ds-sm">
             {glossary.terms.map((t) => (
               <Chip key={t}>{t}</Chip>
             ))}
           </div>
-          <p className="text-muted-foreground mt-2 font-mono type-label">
+          <p className="text-ds-muted mt-ds-sm font-mono text-ds-caption-2">
             assets/i18n/glossary.json · and every ticket status
           </p>
         </div>
-        <div className="border-border rounded-xl border p-4">
-          <p className="type-body font-semibold">The product nouns</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="border-ds-separator rounded-ds-lg border p-ds-lg">
+          <p className="text-ds-footnote font-semibold">The product nouns</p>
+          <div className="mt-ds-sm flex flex-wrap gap-ds-sm">
             {PRODUCT_NOUNS.map((n) => (
               <Chip key={n}>{n}</Chip>
             ))}
           </div>
-          <p className="text-muted-foreground mt-2 font-mono type-label">assets/i18n/glossary.json · docs/vocabulary</p>
+          <p className="text-ds-muted mt-ds-sm font-mono text-ds-caption-2">assets/i18n/glossary.json · docs/vocabulary</p>
         </div>
       </div>
     </Section>

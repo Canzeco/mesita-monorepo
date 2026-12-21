@@ -29,7 +29,7 @@ export function PlaceScroll({ children, staff = false, readOnly = false }: { chi
       <div className={onProfile ? undefined : "hidden"} inert={!onProfile}>
         {readOnly ? (
           <>
-            <p role="status" className="bg-status-grey text-status-grey-foreground mb-4 rounded-xl px-4 py-3 text-sm">
+            <p role="status" className="bg-status-grey text-status-grey-foreground mb-4 rounded-xl px-4 py-3 text-ds-subhead">
               {t("profile.viewerNote")}
             </p>
             <fieldset disabled className="contents">

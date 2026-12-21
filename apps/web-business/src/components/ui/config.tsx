@@ -25,39 +25,42 @@ export function Switch({
       disabled={pending}
       aria-pressed={on}
       aria-label={label}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
-        // ON wears the brand's near-black, Mesita Business's action colour.
-        on ? "bg-action-business" : "bg-foreground/25"
+      className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-ds-full transition disabled:opacity-ds-disabled ${
+        // The design system's Switch (MESITA-7626): pink when on, its grey off.
+        on ? "bg-ds-tint" : "bg-ds-switch-off"
       }`}
     >
       <span
-        className={`bg-action-business-foreground inline-block h-5 w-5 rounded-full shadow transition-transform ${
-          on ? "translate-x-6" : "translate-x-1"
+        className={`bg-ds-paper shadow-ds-segment inline-block size-[27px] rounded-ds-full transition-transform duration-150 ease-out motion-reduce:transition-none ${
+          on ? "translate-x-[22px]" : "translate-x-[2px]"
         }`}
       />
     </button>
   );
 }
 
-// The primary button is the page's main action: the brand's near-black with
-// its page-ground words (--action-business, docs/brand/colour.md Action colours; MESITA-5673).
+// The design system's Button (MESITA-7626). The primary button is the page's
+// main action: the system's `dark` capsule, ink with on-dark words
+// (--action-business reads ink since MESITA-7529). Secondary is `grey`, ghost
+// the plain word, danger the destructive fill.
 const BUTTON_TONE = {
-  primary: "bg-action-business text-action-business-foreground hover:opacity-90",
-  secondary:
-    "border-border text-muted-foreground hover:bg-muted hover:text-foreground border",
+  primary: "bg-ds-ink text-ds-on-dark active:opacity-ds-pressed hover:opacity-90",
+  secondary: "bg-ds-fill text-ds-ink hover:bg-ds-fill-strong",
   /** Filled destructive red (a reset, a removal). `size="icon"` is quiet: glyph, red on hover. */
-  danger: "bg-destructive text-destructive-foreground hover:opacity-90",
-  ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
+  danger: "bg-ds-danger text-ds-on-dark hover:opacity-90",
+  ghost: "text-ds-muted hover:bg-ds-fill hover:text-ds-ink",
 } as const;
 
+// A capsule in a row is 30 (`size-button-small`); the console's md is the
+// WebNav's 40.
 const BUTTON_SIZE = {
-  md: "h-10 px-5 text-sm",
-  sm: "h-8 px-3 text-xs",
-  icon: "h-8 w-8 p-0",
+  md: "h-10 px-5 text-ds-subhead",
+  sm: "h-ds-size-button-small px-4 text-ds-subhead",
+  icon: "size-ds-size-button-small p-0",
 } as const;
 
 const BUTTON_ICON_DANGER =
-  "text-muted-foreground hover:bg-destructive/10 hover:text-destructive";
+  "text-ds-muted hover:bg-ds-status-red hover:text-ds-danger";
 
 /** Config-skin button. `danger` is the destructive fill, never the Reserve red. */
 export function Button({
@@ -94,7 +97,7 @@ export function Button({
       title={title}
       aria-label={ariaLabel}
       className={
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 " +
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-ds-full font-semibold transition disabled:cursor-not-allowed disabled:opacity-ds-disabled " +
         toneClass +
         " " +
         BUTTON_SIZE[size]

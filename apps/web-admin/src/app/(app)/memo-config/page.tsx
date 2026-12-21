@@ -27,7 +27,7 @@ export default async function MemoConfigPage() {
       description="The AI agent guests chat with, in the app and on mesita.ai."
     >
       <DiscoverySaveScope initialUpdatedAt={seed.initialUpdatedAt}>
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-ds-2xl">
           <MemoVoiceBox {...seed} defaultVoice={loaded.ok ? loaded.memoDefaultVoice : null} />
           <MemoSearchBox {...seed} />
         </div>

@@ -5,7 +5,7 @@ import { businessPlaceHref } from "@/lib/business-url";
 
 export function PlaceName({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <PlaceDoor href={businessPlaceHref(id, "admin")} className={`rounded-sm underline-offset-4 hover:underline ${FOCUS_RING_CLASS}`}>
+    <PlaceDoor href={businessPlaceHref(id, "admin")} className={`rounded-ds-sm underline-offset-4 hover:underline ${FOCUS_RING_CLASS}`}>
       {children}
     </PlaceDoor>
   );

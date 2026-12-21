@@ -36,9 +36,9 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
       id={bid.id.slice(0, 8)}
       onClose={onClose}
     >
-      {note ? <p className="text-muted-foreground mb-3 text-sm">{note}</p> : null}
+      {note ? <p className="text-muted-foreground mb-3 text-ds-subhead">{note}</p> : null}
       <section aria-label={t("bids.label.theDeal")} className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">{t("bids.label.theDeal")}</h3>
+        <h3 className="text-ds-subhead font-semibold">{t("bids.label.theDeal")}</h3>
         <div className="flex flex-wrap items-center gap-5">
           <BidPie
             placeCents={bid.place_cents}
@@ -57,10 +57,10 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
         </div>
       </section>
       <section aria-label={t("bids.label.whatHappened")} className="border-border mt-3 border-t pt-3">
-        <h3 className="text-sm font-semibold">{t("bids.label.whatHappened")}</h3>
+        <h3 className="text-ds-subhead font-semibold">{t("bids.label.whatHappened")}</h3>
         <ol className="mt-1">
           {bid.timeline.map((s) => (
-            <li key={s.key} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+            <li key={s.key} className="flex items-baseline justify-between gap-4 py-2 text-ds-subhead">
               <span className="text-muted-foreground">{t(STEP_KEY[s.key])}</span>
               <span className="tabular-nums">{when(s.at, BID_TIMEZONE, language)}</span>
             </li>

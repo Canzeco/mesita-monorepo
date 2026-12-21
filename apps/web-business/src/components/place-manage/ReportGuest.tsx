@@ -13,7 +13,7 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 const NOTE_MAX = 1000;
-const BUTTON = cn("inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50", FOCUS_RING_CLASS);
+const BUTTON = cn("inline-flex h-11 items-center rounded-xl px-4 text-ds-subhead font-semibold disabled:opacity-50", FOCUS_RING_CLASS);
 
 export function ReportGuest({ placeId, customer, onBack }: { placeId: string; customer: string; onBack: () => void }) {
   const t = useT();
@@ -36,7 +36,7 @@ export function ReportGuest({ placeId, customer, onBack }: { placeId: string; cu
   if (sent) {
     return (
       <div className="flex flex-col items-start gap-4 pb-5">
-        <p role="status" className="text-sm">{t("customers.reportSent")}</p>
+        <p role="status" className="text-ds-subhead">{t("customers.reportSent")}</p>
         <button type="button" onClick={onBack} className={cn(BUTTON, "bg-muted hover:bg-muted/70")}>
           {t("customers.reportBack")}
         </button>
@@ -51,7 +51,7 @@ export function ReportGuest({ placeId, customer, onBack }: { placeId: string; cu
         void send();
       }}
     >
-      <label htmlFor={id} className="text-sm font-semibold">{t("customers.reportWhat")}</label>
+      <label htmlFor={id} className="text-ds-subhead font-semibold">{t("customers.reportWhat")}</label>
       <textarea
         id={id}
         rows={4}
@@ -60,10 +60,10 @@ export function ReportGuest({ placeId, customer, onBack }: { placeId: string; cu
         value={note}
         disabled={busy}
         onChange={(e) => setNote(e.target.value)}
-        className={cn(INPUT_BASE, "px-3.5 py-2.5 text-base sm:text-sm")}
+        className={cn(INPUT_BASE, "px-4 py-3 text-ds-callout sm:text-ds-subhead")}
       />
-      <p className="text-muted-foreground text-sm">{t("customers.reportHint")}</p>
-      {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
+      <p className="text-muted-foreground text-ds-subhead">{t("customers.reportHint")}</p>
+      {error ? <p role="alert" className="text-destructive text-ds-subhead">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy || !note.trim()} className={cn(BUTTON, "bg-action-business text-action-business-foreground hover:opacity-90")}>
           {busy ? t("customers.reportSending") : t("customers.reportSend")}

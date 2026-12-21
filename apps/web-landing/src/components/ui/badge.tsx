@@ -4,20 +4,21 @@ import { Slot } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
+// The design system's Badge (MESITA-7625, assets/design-system/build.py): a
+// 20px capsule with a 12px icon and a 12px semibold word. `default` is the
+// `ink` badge, `secondary` grey, `destructive` the red status, `outline` grey
+// words inside a hairline.
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 text-[12px] leading-4 font-semibold whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50 [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "bg-destructive text-white focus-visible:ring-destructive/20 [a&]:hover:bg-destructive/90",
-        outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
+        default: "bg-ds-ink text-ds-on-dark",
+        secondary: "bg-ds-status-grey text-ds-status-grey-ink",
+        destructive: "bg-ds-status-red text-ds-status-red-ink",
+        outline: "border-ds-separator text-ds-muted",
+        ghost: "text-ds-muted",
+        link: "text-ds-tint-text underline-offset-4 [a&]:hover:underline",
       },
     },
     defaultVariants: {

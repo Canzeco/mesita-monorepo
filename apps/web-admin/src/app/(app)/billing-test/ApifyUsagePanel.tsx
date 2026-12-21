@@ -21,10 +21,10 @@ function secs(v: number | null): string {
 }
 
 function rateTone(rate: number | null): string {
-  if (rate === null) return "text-muted-foreground";
-  if (rate >= 0.95) return "text-success";
-  if (rate >= 0.8) return "text-warning";
-  return "text-destructive";
+  if (rate === null) return "text-ds-muted";
+  if (rate >= 0.95) return "text-ds-status-green-ink";
+  if (rate >= 0.8) return "text-ds-status-amber-ink";
+  return "text-ds-danger";
 }
 
 function DailyBars({ daily }: { daily: ApifyUsage["month"]["daily"] }) {
@@ -37,20 +37,20 @@ function DailyBars({ daily }: { daily: ApifyUsage["month"]["daily"] }) {
     `${usd(total)} over ${daily.length} days, highest ${usd(peak.spendUsd, 3)} on ${peak.date}.`;
   return (
     <div>
-      <p className="text-muted-foreground type-eyebrow">
+      <p className="text-ds-muted text-ds-eyebrow uppercase font-semibold">
         Spend per day, this billing cycle
       </p>
-      <div role="img" aria-label={summary} className="mt-2 flex h-20 items-end gap-0.5">
+      <div role="img" aria-label={summary} className="mt-ds-sm flex h-20 items-end gap-0.5">
         {daily.map((d) => (
           <div
             key={d.date}
             title={`${d.date} · ${usd(d.spendUsd, 3)}`}
-            className="bg-foreground/70 hover:bg-foreground min-h-px flex-1 rounded-sm"
+            className="bg-ds-faint hover:bg-ds-ink min-h-px flex-1 rounded-ds-sm"
             style={{ height: `${(d.spendUsd / max) * 100}%` }}
           />
         ))}
       </div>
-      <div className="text-muted-foreground type-meta mt-1 flex justify-between">
+      <div className="text-ds-muted text-ds-caption-2 mt-ds-xs flex justify-between">
         <span>{daily[0].date}</span>
         <span>{daily[daily.length - 1].date}</span>
       </div>
@@ -63,33 +63,33 @@ function ScraperCard({ s }: { s: ApifyScraper }) {
   return (
     // A container: its four stats sit in one row only when the card itself is
     // wide enough, so a half-width card on a laptop never squeezes the numerals.
-    <div className={`${INSET_CLASS} @container flex min-w-0 flex-col gap-3`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`${INSET_CLASS} @container flex min-w-0 flex-col gap-ds-md`}>
+      <div className="flex items-start justify-between gap-ds-md">
         <div className="min-w-0">
-          <h3 className="font-display truncate text-sm font-semibold">{s.label}</h3>
-          <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{s.use}</p>
-          <p className="text-muted-foreground/80 type-meta mt-1 font-mono break-all">{s.actor}</p>
+          <h3 className="font-sans truncate text-ds-subhead font-semibold">{s.label}</h3>
+          <p className="text-ds-muted mt-ds-xs text-ds-caption-1 leading-relaxed">{s.use}</p>
+          <p className="text-ds-muted text-ds-caption-2 mt-ds-xs font-mono break-all">{s.actor}</p>
         </div>
-        <span className={`font-display shrink-0 text-lg font-semibold tabular-nums ${rateTone(s.successRate)}`}>
+        <span className={`shrink-0 text-ds-headline font-semibold tabular-nums ${rateTone(s.successRate)}`}>
           {pct(s.successRate)}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 @lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-ds-md gap-y-ds-lg @lg:grid-cols-4">
         <Stat label="Runs" value={String(s.runs)} hint={s.running ? `${s.running} running` : undefined} />
         <Stat label="Spend" value={usd(s.spendUsd)} />
         <Stat label="Per run" value={usd(s.avgCostUsd, 4)} />
         <Stat label="Avg time" value={secs(s.avgDurationSec)} />
       </div>
-      <div className="text-muted-foreground type-meta flex flex-wrap gap-x-3 gap-y-1">
-        <span className="text-success">{s.succeeded} succeeded</span>
-        <span className={s.failed ? "text-destructive" : undefined}>{s.failed} failed</span>
-        <span className={s.timedOut ? "text-warning" : undefined}>{s.timedOut} timed out</span>
+      <div className="text-ds-muted text-ds-caption-2 flex flex-wrap gap-x-ds-md gap-y-ds-xs">
+        <span className="text-ds-status-green-ink">{s.succeeded} succeeded</span>
+        <span className={s.failed ? "text-ds-danger" : undefined}>{s.failed} failed</span>
+        <span className={s.timedOut ? "text-ds-status-amber-ink" : undefined}>{s.timedOut} timed out</span>
         <span>{s.aborted} aborted</span>
       </div>
-      <div className="text-muted-foreground type-meta flex flex-wrap gap-x-3 gap-y-1">
+      <div className="text-ds-muted text-ds-caption-2 flex flex-wrap gap-x-ds-md gap-y-ds-xs">
         <span>Last run {when(s.lastRunAt)}</span>
         {problems > 0 ? (
-          <span className="text-destructive">
+          <span className="text-ds-danger">
             Last problem {when(s.lastFailureAt)} · {s.lastFailureStatus}
           </span>
         ) : null}
@@ -139,11 +139,11 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
         </Button>
       }
     >
-      <div className="flex flex-col gap-4" aria-busy={loading}>
+      <div className="flex flex-col gap-ds-lg" aria-busy={loading}>
         {error ? <Notice tone="error">{error}</Notice> : null}
 
         {m ? (
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-ds-sm sm:grid-cols-3">
             <Stat
               label="This billing cycle"
               value={usd(m.spendUsd)}
@@ -165,8 +165,8 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
 
         {m ? <DailyBars daily={m.daily} /> : null}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-xs">Runs started in the last</span>
+        <div className="flex flex-wrap items-center gap-ds-sm">
+          <span className="text-ds-muted text-ds-caption-1">Runs started in the last</span>
           {APIFY_WINDOWS.map((w) => (
             <ChoicePill key={w} active={days === w} disabled={loading} onClick={() => void load(w)}>
               {w === 1 ? "24 hours" : `${w} days`}
@@ -177,13 +177,13 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
         {usage ? (
           <>
             {usage.scrapers.length > 0 ? (
-              <div className={`grid gap-3 transition-opacity md:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
+              <div className={`grid gap-ds-md transition-opacity md:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
                 {usage.scrapers.map((s) => <ScraperCard key={s.key} s={s} />)}
               </div>
             ) : (
               <EmptyState>No Apify scraper ran in this window.</EmptyState>
             )}
-            <p className="text-muted-foreground type-meta">
+            <p className="text-ds-muted text-ds-caption-2">
               {usd(scraperSpend)} across these scrapers in the window
               {usage.other.runs > 0
                 ? ` · ${usage.other.runs} runs of other actors, ${usd(usage.other.spendUsd)}`
@@ -192,12 +192,12 @@ export function ApifyUsagePanel({ initial }: { initial: ActionResult<{ usage: Ap
               {` · read ${formatDateTime(usage.checkedAt)}`}
             </p>
             {usage.monthError ? (
-              <p className="text-destructive type-meta">
+              <p className="text-ds-danger text-ds-caption-2">
                 The month&apos;s spend or limit could not be read from Apify ({usage.monthError}); the month figures above are not zero, they are unknown.
               </p>
             ) : null}
             {usage.unresolvedScrapers.length > 0 ? (
-              <p className="text-destructive type-meta">
+              <p className="text-ds-danger text-ds-caption-2">
                 Apify did not resolve {usage.unresolvedScrapers.join(", ")}: its runs are not counted per scraper.
               </p>
             ) : null}

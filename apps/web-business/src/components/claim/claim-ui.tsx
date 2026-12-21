@@ -13,8 +13,8 @@ export const ERROR_KEY: Record<string, string> = {
 };
 
 export const PRIMARY =
-  "bg-action-business text-action-business-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50";
-export const QUIET_LINK = "text-muted-foreground hover:text-foreground text-sm transition-colors";
+  "bg-action-business text-action-business-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-ds-subhead font-semibold transition-opacity hover:opacity-90 disabled:opacity-50";
+export const QUIET_LINK = "text-muted-foreground hover:text-foreground text-ds-subhead transition-colors";
 
 /** What the owner typed for the hand check. It lives in ClaimForm, so a trip
  *  to the Call step and back keeps it (ManualStep unmounts on the way). */
@@ -27,12 +27,12 @@ export function Panel({ icon: Icon, tone = "muted", title, children }: { icon: L
       <span
         className={cn(
           "flex size-12 items-center justify-center rounded-full",
-          tone === "done" ? "bg-emerald-500/10 text-emerald-600" : tone === "warn" ? "bg-amber-500/10 text-amber-600" : "bg-card text-foreground shadow-sm",
+          tone === "done" ? "bg-ds-status-green text-ds-status-green-ink" : tone === "warn" ? "bg-ds-status-amber text-ds-status-amber-ink" : "bg-card text-foreground shadow-ds-card",
         )}
       >
         <Icon className="size-5" aria-hidden />
       </span>
-      <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+      <h3 className="text-ds-callout font-semibold tracking-tight">{title}</h3>
       {children}
     </section>
   );

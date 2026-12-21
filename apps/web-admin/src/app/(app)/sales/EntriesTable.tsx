@@ -38,7 +38,7 @@ export function EntriesTable({ initial }: { initial: StripeEntryPage }) {
         </Button>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-ds-lg">
         {page.incomplete.length > 0 ? (
           <Notice tone="warning">{`Stripe did not answer for ${page.incomplete.join(", ")}. Press Show more to ask again.`}</Notice>
         ) : null}
@@ -66,7 +66,7 @@ export function EntriesTable({ initial }: { initial: StripeEntryPage }) {
                 <Tr key={r.id}>
                   <Td className="whitespace-nowrap tabular-nums">{formatDateTime(r.at)}</Td>
                   <Td className="whitespace-nowrap">{r.type}</Td>
-                  <Td className="text-muted-foreground min-w-48 [overflow-wrap:anywhere]">{r.description ?? "—"}</Td>
+                  <Td className="text-ds-muted min-w-48 [overflow-wrap:anywhere]">{r.description ?? "—"}</Td>
                   <Td className="min-w-36">{r.account}</Td>
                   <Td numeric className="whitespace-nowrap">{money(r.amount_cents, r.currency)}</Td>
                   <Td numeric className="whitespace-nowrap">{money(r.fee_cents, r.currency)}</Td>

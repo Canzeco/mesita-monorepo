@@ -11,8 +11,8 @@ export default function ConsoleLoading() {
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex items-center gap-4 px-5 py-4">
               <div className="bg-muted size-10 animate-pulse rounded-xl" />
-              <div className="bg-muted h-4 flex-1 animate-pulse rounded" />
-              <div className="bg-muted h-4 w-16 animate-pulse rounded" />
+              <div className="bg-muted h-4 flex-1 animate-pulse rounded-ds-xs" />
+              <div className="bg-muted h-4 w-16 animate-pulse rounded-ds-xs" />
             </div>
           ))}
         </div>

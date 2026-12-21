@@ -23,11 +23,11 @@ function cell(t: SizeTotal, currency: string): string {
 
 function WeekTable({ week }: { week: VoucherSalesWeek }) {
   return (
-    <div className="mt-6" data-admin-voucher-week={week.week_start}>
-      <p className="text-sm font-semibold">
-        Week of {formatShortDate(`${week.week_start}T12:00:00Z`)} <span className="text-muted-foreground font-normal">· {week.currency}</span>
+    <div className="mt-ds-2xl" data-admin-voucher-week={week.week_start}>
+      <p className="text-ds-subhead font-semibold">
+        Week of {formatShortDate(`${week.week_start}T12:00:00Z`)} <span className="text-ds-muted font-normal">· {week.currency}</span>
       </p>
-      <div className="mt-2">
+      <div className="mt-ds-sm">
         <Table className="min-w-[640px]">
           <THead>
             <Tr>
@@ -69,10 +69,10 @@ function WeekTable({ week }: { week: VoucherSalesWeek }) {
 
 function PurchaseList({ purchases }: { purchases: VoucherPurchaseRow[] }) {
   return (
-    <div className="mt-8" data-admin-voucher-purchases>
-      <p className="text-sm font-semibold">Latest purchases</p>
-      <p className="text-muted-foreground text-xs">Open one to see its ticket.</p>
-      <div className="mt-2">
+    <div className="mt-ds-3xl" data-admin-voucher-purchases>
+      <p className="text-ds-subhead font-semibold">Latest purchases</p>
+      <p className="text-ds-muted text-ds-caption-1">Open one to see its ticket.</p>
+      <div className="mt-ds-sm">
         <Table className="min-w-[560px]">
           <THead>
             <Tr>

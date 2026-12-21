@@ -95,10 +95,10 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
         {problem ? <p className="text-destructive type-body font-medium">{problem}</p> : null}
         {!read ? <p className="text-destructive type-body">The ID&apos;s history didn&apos;t load.</p> : null}
         <ReadField label="Current" trailing={current ? <><CopyIdButton id={current} /><OpenLink href={mapsHref(current)} /></> : null}>
-          <span className="min-w-0 font-mono text-xs break-all">{current || "None"}</span>
+          <span className="min-w-0 font-mono text-ds-caption-1 break-all">{current || "None"}</span>
         </ReadField>
         <form
-          className="flex flex-col gap-1.5"
+          className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!busy && next) void save();
@@ -113,13 +113,13 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
               placeholder="ChIJ…"
               autoComplete="off"
               spellCheck={false}
-              className={cn(INPUT_BASE, "h-11 min-w-48 flex-1 px-3.5 font-mono text-base sm:text-sm")}
+              className={cn(INPUT_BASE, "h-11 min-w-48 flex-1 px-4 font-mono text-ds-callout sm:text-ds-subhead")}
             />
             {next && next !== current ? <OpenLink href={mapsHref(next)} /> : null}
             <button
               type="submit"
               disabled={busy || !next || next === current}
-              className="bg-action-business text-action-business-foreground inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="bg-action-business text-action-business-foreground inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
               {busy ? "Saving…" : "Use this ID"}
@@ -135,7 +135,7 @@ export function GoogleIdCard({ place }: { place: AdminPlace }) {
           <ReadField label="Before">
             <ul className="flex min-w-0 flex-col gap-1">
               {g.past.map((p) => (
-                <li key={p.id} className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs break-all">
+                <li key={p.id} className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-ds-caption-1 break-all">
                   {p.id} · until {formatAbsoluteUtc(p.retired_at)}
                   <button type="button" disabled={busy} onClick={() => setForgetting(p.id)} className="font-sans underline underline-offset-4 disabled:opacity-40">
                     Forget

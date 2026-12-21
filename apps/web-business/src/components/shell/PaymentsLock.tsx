@@ -20,18 +20,19 @@ import { cn } from "@/lib/utils";
 export function SetUpPaymentsPanel({ placeId, body }: { placeId: string; body?: string }) {
   const t = useT();
   return (
-    <div className="bg-card border-border flex flex-col items-center gap-4 rounded-2xl border px-6 py-16 text-center">
-      <span className="bg-muted text-foreground flex size-12 items-center justify-center rounded-full">
+    <div className="bg-ds-paper flex flex-col items-center gap-ds-lg rounded-ds-xl px-ds-2xl py-ds-3xl text-center">
+      {/* The system's EmptyState (MESITA-7626): a 56px tint-soft square. */}
+      <span className="bg-ds-tint-soft text-ds-tint-soft-text flex size-14 items-center justify-center rounded-ds-lg">
         <LockSimpleIcon size={22} weight="bold" aria-hidden />
       </span>
-      <div className="flex max-w-md flex-col gap-1.5">
-        <p className="text-base font-semibold">{t("monitor.lockedTitle")}</p>
-        <p className="text-muted-foreground text-sm">{body ?? t("monitor.lockedBody")}</p>
+      <div className="flex max-w-md flex-col gap-ds-xs">
+        <p className="text-ds-title-3 font-semibold">{t("monitor.lockedTitle")}</p>
+        <p className="text-ds-muted text-ds-subhead">{body ?? t("monitor.lockedBody")}</p>
       </div>
       <Link
         href={commerceHref(placeId, "setup")}
         className={cn(
-          "bg-action-business text-action-business-foreground inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold hover:opacity-90",
+          "bg-ds-ink text-ds-on-dark inline-flex h-ds-size-button items-center rounded-ds-full px-ds-2xl text-ds-headline font-semibold hover:opacity-90",
           FOCUS_RING_CLASS,
         )}
       >

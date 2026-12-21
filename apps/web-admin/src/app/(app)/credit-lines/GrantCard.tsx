@@ -31,7 +31,7 @@ export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; cha
 
   return (
     <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant balance limit">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-ds-lg sm:grid-cols-3">
         <SelectField label="Place" value={placeId} onChange={setPlaceId}>
           <option value="">Choose a place</option>
           {places.map((p) => (
@@ -41,7 +41,7 @@ export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; cha
         <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
         <TextField label="Note" value={note} onChange={setNote} maxLength={500} placeholder="Why" />
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="mt-ds-lg flex justify-end">
         <Button disabled={!valid} onClick={() => setAsking(true)}>
           Grant
         </Button>

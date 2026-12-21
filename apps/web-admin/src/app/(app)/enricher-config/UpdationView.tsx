@@ -67,9 +67,9 @@ function Schedule({
   disabled: boolean;
 }) {
   return (
-    <div className="mt-4">
+    <div className="mt-ds-lg">
       {onEnabled && (
-        <div className="mb-4">
+        <div className="mb-ds-lg">
           <SwitchRow
             label="On"
             checked={enabled !== false}
@@ -78,7 +78,7 @@ function Schedule({
           />
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-ds-lg sm:grid-cols-2">
         <NumberField
           label="First after N clicks"
           value={first}
@@ -96,7 +96,7 @@ function Schedule({
           disabled={disabled || enabled === false}
         />
       </div>
-      <p className="mt-3 text-sm font-medium">
+      <p className="mt-ds-md text-ds-subhead font-semibold">
         {enabled === false ? "Off" : viewsLine(level, first, every)}
       </p>
     </div>
@@ -119,7 +119,7 @@ function LevelCard({
       >
         {level.refreshes.length > 0 && (
           <Collapsible summary={`Refreshes ${level.refreshes.length} things`}>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-ds-sm">
               {level.refreshes.map((r) => (
                 <Chip key={r}>{r}</Chip>
               ))}
@@ -143,8 +143,8 @@ function EverySchedule({
   disabled: boolean;
 }) {
   return (
-    <div className="mt-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="mt-ds-lg">
+      <div className="grid gap-ds-lg sm:grid-cols-2">
         <NumberField
           label="Every M clicks"
           value={every}
@@ -154,7 +154,7 @@ function EverySchedule({
           disabled={disabled}
         />
       </div>
-      <p className="mt-3 text-sm font-medium">{viewsLine("rebuild", 0, every)}</p>
+      <p className="mt-ds-md text-ds-subhead font-semibold">{viewsLine("rebuild", 0, every)}</p>
     </div>
   );
 }
@@ -209,7 +209,7 @@ export function UpdationView({
 
       <LevelCard level={rebuild}>
         {/* Full width, as on Create: one estimate shape on both pages. */}
-        <div className="mt-2">
+        <div className="mt-ds-sm">
           <FlowEstimate caption="Settings under Create. One place." estimate={rebuildCost} />
         </div>
 
@@ -219,9 +219,9 @@ export function UpdationView({
           disabled={off}
         />
 
-        <p className="text-muted-foreground mt-4 text-sm">
+        <p className="text-ds-muted mt-ds-lg text-ds-subhead">
           Same steps and settings as{" "}
-          <a href="#s-create" className="text-foreground underline underline-offset-2">
+          <a href="#s-create" className="text-ds-ink underline underline-offset-2">
             Create ›
           </a>
         </p>

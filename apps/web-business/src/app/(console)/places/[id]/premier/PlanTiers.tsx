@@ -194,7 +194,7 @@ export function PlanTiers({
           className={cn(
             CTA_BUTTON_CLASS,
             "h-12 w-full justify-center disabled:opacity-60",
-            dark && "bg-[#E9C46A] text-neutral-950",
+            dark && "bg-ds-premier-gold text-ds-premier-ink",
           )}
         >
           {busy === pack.tier ? t("premier.label.openingCheckout") : words}
@@ -204,14 +204,14 @@ export function PlanTiers({
     if (current) return <CurrentMark dark={dark} />;
     if (ownerOnly) {
       return (
-        <p className={cn("flex items-start gap-2 text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>
+        <p className={cn("flex items-start gap-2 text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>
           <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
           <span>{t("premier.ownerOnly")}</span>
         </p>
       );
     }
-    if (pack?.code) return <p className={cn("text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>{t(`premier.refused.${pack.code}`)}</p>;
-    return <p className={cn("text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>{t("premier.catalogNote")}</p>;
+    if (pack?.code) return <p className={cn("text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>{t(`premier.refused.${pack.code}`)}</p>;
+    return <p className={cn("text-ds-subhead", dark ? "text-ds-on-dark-muted" : "text-muted-foreground")}>{t("premier.catalogNote")}</p>;
   }
 
   /** The tier's price: the shop's pack (the code's price when one applies), else the catalog. */
@@ -230,13 +230,13 @@ export function PlanTiers({
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {purchase ? (
-        <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm font-medium" role="status" aria-live="polite">
+        <p className="bg-muted/60 rounded-xl px-4 py-3 text-ds-subhead font-medium" role="status" aria-live="polite">
           {purchase.line}
           {polling ? ` · ${t("premier.checking")}` : null}
           {gaveUp ? ` · ${t("premier.gaveUp")}` : null}
         </p>
       ) : purchase === null ? (
-        <p className="text-muted-foreground bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm" role="status">
+        <p className="text-muted-foreground bg-muted/60 rounded-xl px-4 py-3 text-ds-subhead" role="status">
           {t("premier.notYours")}
         </p>
       ) : null}
@@ -277,14 +277,14 @@ export function PlanTiers({
       {error || footnote || noRefund ? (
         <div className="flex flex-col gap-2">
           {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
-          {footnote ? <p className="text-muted-foreground text-sm">{footnote}</p> : null}
-          {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
+          {footnote ? <p className="text-muted-foreground text-ds-subhead">{footnote}</p> : null}
+          {noRefund ? <p className="text-muted-foreground text-ds-caption-1">{noRefund}</p> : null}
         </div>
       ) : null}
 
       {showCode ? (
         <PlainCard title={t("premier.label.referralCode")}>
-          <div className="border-hairline flex flex-col gap-1.5 border-t px-4 py-4 sm:px-6">
+          <div className="border-hairline flex flex-col gap-2 border-t px-4 py-4 sm:px-6">
           {strip && savedCode ? (
             <SavedCodeStrip
               saved={savedCode}
@@ -311,7 +311,7 @@ export function PlanTiers({
                 : null}
             />
           )}
-          {codeNote ? <p className="text-muted-foreground text-sm" role="status">{codeNote}</p> : null}
+          {codeNote ? <p className="text-muted-foreground text-ds-subhead" role="status">{codeNote}</p> : null}
           </div>
         </PlainCard>
       ) : null}

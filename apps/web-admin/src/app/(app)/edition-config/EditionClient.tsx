@@ -76,7 +76,7 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
         <Notice tone="error">{`The Edition settings did not load, so the values below are defaults and cannot be saved. ${error ?? ""}`}</Notice>
       ) : null}
       <SectionCard icon={<ShieldCheck />} title="Safety checks">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-ds-md sm:grid-cols-2">
           <SwitchRow
             label="Check photos"
             quiet
@@ -95,7 +95,7 @@ export function EditionCards({ editor }: { editor: ReturnType<typeof useEditionE
       </SectionCard>
 
       <SectionCard icon={<Ruler />} title="Hand-edit limits">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-ds-md sm:grid-cols-2 lg:grid-cols-3">
           {number("max_photo_mb", "Photo size · MB")}
           {number("max_gallery_photos", "Gallery photos")}
           {number("max_description_chars", "Description · characters")}

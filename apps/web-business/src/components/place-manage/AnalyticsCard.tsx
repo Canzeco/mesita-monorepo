@@ -29,10 +29,10 @@ export function AnalyticsCard({ rows }: { rows: FourNumbers | ThreeNumbers }) {
     <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
       <dl className={cn("-mr-px -mb-px grid", rows.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 xl:grid-cols-4")}>
         {rows.map(([label, value, note, ink]) => (
-          <div key={label} className="border-hairline flex min-w-0 flex-col gap-1.5 border-r border-b p-4 sm:px-6 sm:py-5.5">
-            <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
-            <dd className={cn("font-display text-2xl font-semibold sm:text-[2rem] sm:leading-tight break-words whitespace-pre-line tabular-nums", ink && INK[ink])}>{value}</dd>
-            <dd className="text-muted-foreground text-[0.8125rem] tabular-nums">{note}</dd>
+          <div key={label} className="border-hairline flex min-w-0 flex-col gap-2 border-r border-b p-4 sm:px-6 sm:py-6">
+            <dt className="text-muted-foreground text-ds-footnote">{label}</dt>
+            <dd className={cn("font-display text-ds-title-2 font-semibold sm:text-ds-large-title sm:leading-tight break-words whitespace-pre-line tabular-nums", ink && INK[ink])}>{value}</dd>
+            <dd className="text-muted-foreground text-ds-footnote tabular-nums">{note}</dd>
           </div>
         ))}
       </dl>

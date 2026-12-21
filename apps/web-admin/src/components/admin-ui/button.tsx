@@ -39,14 +39,15 @@ type AsLink = Common & {
 };
 
 /**
- * The one button (MESITA-3948). Tones: primary (ink), secondary, ghost,
- * danger, danger-ghost. `type` defaults to "button": a submit button says
+ * The one button (MESITA-3948), on the design system's Button (MESITA-7627).
+ * Tones: primary (the pink capsule, dark words), tinted, secondary (grey),
+ * ghost (plain pink words), danger, danger-ghost (the destructive words). `type` defaults to "button": a submit button says
  * `type="submit"`.
  */
 export function Button(props: AsButton | AsLink) {
   const { tone = "primary", size = "md", pending = false, icon, className, children } = props;
   const classes = cn(buttonVariants({ tone, size }), className);
-  const lead = pending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : size === "icon" ? null : icon;
+  const lead = pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : size === "icon" ? null : icon;
   const body = (
     <>
       {lead}

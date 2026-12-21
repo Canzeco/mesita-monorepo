@@ -38,15 +38,15 @@ export default async function AdminRootPage({
   // element around it), then the heading, then the refusal if there is one,
   // then the one action. Everything starts on the same left edge.
   return (
-    <main className="bg-hero flex min-h-dvh items-center justify-center px-4 py-10">
-      <div className={`${OVERLAY_SURFACE_CLASS} flex w-full max-w-sm flex-col gap-8 p-6 sm:max-w-md sm:p-10`}>
-        <span className="text-primary inline-flex items-center self-start text-3xl leading-none" title="Mesita Beta">
+    <main className="bg-hero flex min-h-dvh items-center justify-center px-ds-lg py-ds-3xl">
+      <div className={`${OVERLAY_SURFACE_CLASS} flex w-full max-w-sm flex-col gap-ds-3xl p-ds-2xl sm:max-w-md sm:p-ds-3xl`}>
+        <span className="text-ds-tint inline-flex items-center self-start text-ds-title-1 leading-none" title="Mesita Beta">
           <MesitaLogo className="h-[1em] w-auto shrink-0" />
           <MesitaBetaTag />
         </span>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Mesita Admin</h1>
-          <p className="text-muted-foreground text-sm leading-relaxed">
+        <div className="flex flex-col gap-ds-sm">
+          <h1 className="font-sans text-ds-title-2 font-bold">Mesita Admin</h1>
+          <p className="text-ds-muted text-ds-subhead leading-relaxed">
             Sign in with your Google account.
           </p>
         </div>

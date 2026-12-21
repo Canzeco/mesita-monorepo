@@ -21,17 +21,17 @@ export function AddTierStep({ tiers, disabled, code }: { tiers: AddTiers; disabl
     <div className="flex flex-col gap-2">
       <div className="border-border flex items-center gap-3 rounded-2xl border p-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{t("add.tiers.name")}</span>
-          <span className="text-muted-foreground block text-xs">{t("add.tiers.line")}</span>
+          <span className="block text-ds-subhead font-semibold">{t("add.tiers.name")}</span>
+          <span className="text-muted-foreground block text-ds-caption-1">{t("add.tiers.line")}</span>
         </span>
-        <span className="flex shrink-0 flex-col items-end text-sm font-semibold">
-          {code.applied ? <s className="text-muted-foreground text-xs font-normal">{addPrice(tiers.totalCents)}</s> : null}
+        <span className="flex shrink-0 flex-col items-end text-ds-subhead font-semibold">
+          {code.applied ? <s className="text-muted-foreground text-ds-caption-1 font-normal">{addPrice(tiers.totalCents)}</s> : null}
           {addPrice(code.charge(tiers.totalCents))}
         </span>
       </div>
       <AddCodeField code={code} disabled={disabled} />
-      <p className="text-muted-foreground text-xs">{t("add.tiers.noControl")}</p>
-      {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
+      <p className="text-muted-foreground text-ds-caption-1">{t("add.tiers.noControl")}</p>
+      {noRefund ? <p className="text-muted-foreground text-ds-caption-1">{noRefund}</p> : null}
     </div>
   );
 }

@@ -80,6 +80,7 @@ const DROPPED_TABLES = [
   "consumer_plans",
   "consumer_review_claims",
   "consumer_subscriptions",
+  "consumer_suspensions", // MESITA-7614: no guest was ever suspended
   "coupons",
   "credit_gift_redeem_events",
   "credit_gifts",

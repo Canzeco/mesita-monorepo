@@ -44,9 +44,9 @@ export function SavedCodeStrip({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="font-mono text-base font-semibold tracking-wider">{saved.code}</span>
+        <span className="font-mono text-ds-callout font-semibold tracking-wider">{saved.code}</span>
         {ok ? (
-          <span className="bg-status-green text-status-green-foreground rounded-full px-2.5 py-0.5 text-sm font-semibold">
+          <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-0.5 text-ds-subhead font-semibold">
             {t("premier.percentOff", { percent: saved.discount_percent ?? 0 })}
           </span>
         ) : null}
@@ -55,7 +55,7 @@ export function SavedCodeStrip({
             type="button"
             onClick={onChange}
             disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-ds-subhead font-semibold disabled:opacity-60"
           >
             {t("premier.savedCodeChange")}
           </button>
@@ -63,13 +63,13 @@ export function SavedCodeStrip({
             type="button"
             onClick={onRemove}
             disabled={disabled}
-            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-ds-subhead font-semibold disabled:opacity-60"
           >
             {t("premier.savedCodeRemove")}
           </button>
         </span>
       </div>
-      <p className={cn("text-sm", ok ? "text-muted-foreground" : "text-destructive")} role="status">
+      <p className={cn("text-ds-subhead", ok ? "text-muted-foreground" : "text-destructive")} role="status">
         {ok ? t("premier.savedCodeNote") : t(`premier.savedRefused.${saved.status}`)}
       </p>
     </div>
@@ -95,8 +95,8 @@ export function PartnerCodeField({
   const t = useT();
   const bad = state.kind === "bad";
   return (
-    <div className="flex flex-col gap-1.5 sm:max-w-xs">
-      <label htmlFor="partner-code" className="text-sm font-medium">
+    <div className="flex flex-col gap-2 sm:max-w-xs">
+      <label htmlFor="partner-code" className="text-ds-subhead font-medium">
         {t("premier.label.code")}{" "}<span className="text-muted-foreground font-normal">{t("premier.label.optional")}</span>
       </label>
       <div className="flex items-center gap-2">
@@ -114,20 +114,20 @@ export function PartnerCodeField({
         enterKeyHint="done"
         aria-invalid={bad || undefined}
         aria-describedby="partner-code-state"
-        className={cn(INPUT_BASE, "h-11 min-w-0 flex-1 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
+        className={cn(INPUT_BASE, "h-11 min-w-0 flex-1 px-4 font-mono text-ds-callout tracking-wider uppercase sm:text-ds-subhead", bad && "border-destructive/60")}
       />
       {onCancel ? (
         <button
           type="button"
           onClick={onCancel}
           disabled={disabled}
-          className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+          className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-ds-subhead font-semibold disabled:opacity-60"
         >
           {t("premier.codeCancel")}
         </button>
       ) : null}
       </div>
-      <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
+      <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-ds-subhead">
         {state.kind === "checking" ? <span className="text-muted-foreground">{t("premier.checking")}</span> : null}
         {state.kind === "ok" ? (
           <span className="text-status-green-foreground font-medium">

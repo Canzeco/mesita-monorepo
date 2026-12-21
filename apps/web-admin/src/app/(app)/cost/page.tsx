@@ -84,20 +84,20 @@ function JobCard({ job, schedule }: { job: CostJob; schedule: ViewSchedule }) {
     >
       {/* Below sm one stacked row per call, so nothing scrolls sideways at
           375 px: the call wraps on its own line, the amount stays on the right. */}
-      <ul className="divide-border border-border mt-4 divide-y border-t sm:hidden">
+      <ul className="divide-ds-separator border-ds-separator mt-ds-lg divide-y border-t sm:hidden">
         {job.lines.map((line) => (
-          <li key={`${job.id}-${line.what}`} className="flex items-start justify-between gap-3 py-2.5">
+          <li key={`${job.id}-${line.what}`} className="flex items-start justify-between gap-ds-md py-ds-md">
             <div className="min-w-0">
-              <p className="text-foreground text-sm leading-relaxed">{line.what}</p>
-              <p className="text-muted-foreground type-meta mt-0.5">
+              <p className="text-ds-ink text-ds-subhead leading-relaxed">{line.what}</p>
+              <p className="text-ds-muted text-ds-caption-2 mt-0.5">
                 {line.vendor} · Count {line.count}
               </p>
             </div>
-            <span className="text-foreground shrink-0 text-sm tabular-nums">{usd(line.usd)}</span>
+            <span className="text-ds-ink shrink-0 text-ds-subhead tabular-nums">{usd(line.usd)}</span>
           </li>
         ))}
       </ul>
-      <Table className="mt-4 hidden sm:table">
+      <Table className="mt-ds-lg hidden sm:table">
         <THead>
           <Tr>
             <Th>Vendor</Th>
@@ -117,7 +117,7 @@ function JobCard({ job, schedule }: { job: CostJob; schedule: ViewSchedule }) {
           ))}
         </TBody>
       </Table>
-      {job.note ? <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{job.note}</p> : null}
+      {job.note ? <p className="text-ds-muted mt-ds-md text-ds-subhead leading-relaxed">{job.note}</p> : null}
     </SectionCard>
   );
 }
@@ -142,17 +142,17 @@ function SpendCard({ spend }: { spend: RunSpend }) {
       right={<Stat label="Average per build" value={spend.avgSucceededUsd === null ? "No builds" : usd(spend.avgSucceededUsd)} />}
     >
       {spend.runs === 0 ? (
-        <p className="text-muted-foreground mt-4 text-sm">No run recorded a cost in this window.</p>
+        <p className="text-ds-muted mt-ds-lg text-ds-subhead">No run recorded a cost in this window.</p>
       ) : (
-        <ul className="divide-border border-border mt-4 divide-y border-t text-sm">
-          <li className="flex justify-between gap-3 py-2.5">
+        <ul className="divide-ds-separator border-ds-separator mt-ds-lg divide-y border-t text-ds-subhead">
+          <li className="flex justify-between gap-ds-md py-ds-md">
             <span>
               All runs: {spend.runs}, {spend.succeeded} finished{spend.partial ? " (the newest 10,000)" : ""}
             </span>
             <span className="shrink-0 tabular-nums">{usd(spend.totalUsd)}</span>
           </li>
           {spend.byTrigger.map((t) => (
-            <li key={t.trigger} className="text-muted-foreground flex justify-between gap-3 py-2.5">
+            <li key={t.trigger} className="text-ds-muted flex justify-between gap-ds-md py-ds-md">
               <span>
                 {TRIGGER_NAMES[t.trigger] ?? t.trigger}: {t.runs}
               </span>
@@ -175,11 +175,11 @@ export default async function CostPage() {
       title="Cost"
       description="What a place costs to build and keep fresh, and what a reservation call costs."
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-ds-2xl">
         {error ? (
           <Notice tone="warning">
             Couldn&apos;t read Updation&apos;s schedule ({error}). The cadences and counts below are the defaults, not
-            what <Link className="font-medium underline" href={UPRICH_PARENT.href}>Updation</Link> has saved.
+            what <Link className="font-semibold underline" href={UPRICH_PARENT.href}>Updation</Link> has saved.
           </Notice>
         ) : null}
         {spend ? <SpendCard spend={spend} /> : null}
@@ -192,7 +192,7 @@ export default async function CostPage() {
         ))}
         <Notice tone="info">
           A page load pays nothing. On{" "}
-          <Link className="font-medium underline" href={UPRICH_PARENT.href}>Updation</Link>&apos;s schedule, over the first 300 unique
+          <Link className="font-semibold underline" href={UPRICH_PARENT.href}>Updation</Link>&apos;s schedule, over the first 300 unique
           viewers the variable side is about {usd(first300.fast)} of Fast Update ({times(first300.runs.fast)}),{" "}
           {usd(first300.deepUpdate)} of Deep Update ({times(first300.runs.deepUpdate)}), and{" "}
           {usd(first300.enrich)} of Rebuild on a place with no owner ({times(first300.runs.enrich)}). Create stays in Fixed.
@@ -201,7 +201,7 @@ export default async function CostPage() {
           <Suspense
             fallback={
               <CallCostShell>
-                <div className="mt-2">
+                <div className="mt-ds-sm">
                   <Spinner label="Reading ElevenLabs" />
                 </div>
               </CallCostShell>

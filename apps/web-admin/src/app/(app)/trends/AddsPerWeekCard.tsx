@@ -19,9 +19,9 @@ export function AddsPerWeekCard({ funnel }: { funnel: AddFunnel | null }) {
       id="adds-per-week"
     >
       {!funnel ? (
-        <Notice className="mt-4">Couldn&apos;t count the adds this time. Reload the page.</Notice>
+        <Notice className="mt-ds-lg">Couldn&apos;t count the adds this time. Reload the page.</Notice>
       ) : (
-        <div className="mt-4 flex flex-col gap-3 text-sm">
+        <div className="mt-ds-lg flex flex-col gap-ds-md text-ds-subhead">
           {funnel.capped ? <Notice tone="warning">The count hit its ceiling: these numbers are a floor.</Notice> : null}
           <Table>
             <THead>

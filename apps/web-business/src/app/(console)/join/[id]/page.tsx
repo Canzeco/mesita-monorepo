@@ -35,7 +35,7 @@ export default async function JoinPage({ params }: { params: Promise<{ id: strin
     <>
       <PageHeader title={place ? t("account.joinTitle", { place }) : t("account.joinEndedTitle")} />
       <PlainCard title={other ? t("account.joinOtherTitle") : t("account.joinEndedTitle")}>
-        <div className="border-hairline flex flex-col gap-4 border-t px-4 py-5 text-sm sm:px-6">
+        <div className="border-hairline flex flex-col gap-4 border-t px-4 py-5 text-ds-subhead sm:px-6">
           {other && r?.ok ? (
             <>
               <p>

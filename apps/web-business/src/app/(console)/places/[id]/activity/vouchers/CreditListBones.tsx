@@ -8,7 +8,7 @@ import { word } from "@/i18n/word";
 // table card: its header and six rows, the guest on the left and the figures
 // right-aligned. On a phone only the guest and two columns show, so nothing
 // scrolls sideways at 375 px; the rest join from sm.
-const BAR = "bg-muted animate-pulse rounded";
+const BAR = "bg-muted animate-pulse rounded-ds-xs";
 
 export function CreditListBones({
   label,
@@ -50,7 +50,7 @@ export function CreditListBones({
 
 function BonesRow({ columns, head = false }: { columns: number; head?: boolean }) {
   return (
-    <div className={cn("border-border flex items-center gap-6 border-b px-4 last:border-b-0 sm:px-5", head ? "py-3" : "py-3.5")}>
+    <div className={cn("border-border flex items-center gap-6 border-b px-4 last:border-b-0 sm:px-5", head ? "py-3" : "py-4")}>
       <div className={cn(BAR, "shrink-0", head ? "h-3 w-12" : "h-4 w-28")} />
       {Array.from({ length: columns }, (_, i) => (
         <div

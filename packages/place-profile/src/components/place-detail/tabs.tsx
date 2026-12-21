@@ -88,10 +88,10 @@ export function PlaceTabBar({
               // light"): a 3px underline (2px until MESITA-2675) and a bold
               // label; the rest muted, medium. BLUE (Pato, MESITA-2699: "use
               // blue to highlight overview or the selected section … maybe
-              // its too hidden"): blue-600, the map's guest blue and the
-              // distance arrow's; it was ink like Home's Places | Social.
+              // its too hidden"): it was blue-600; now the system's tint-text,
+              // the phone's lit tab (MESITA-7618).
               active
-                ? "border-blue-600 font-bold text-blue-600"
+                ? "border-ds-tint-text font-bold text-ds-tint-text"
                 : "text-muted-foreground hover:text-foreground border-transparent font-semibold",
             )}
           >

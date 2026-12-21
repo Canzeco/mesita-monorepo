@@ -79,12 +79,12 @@ export function ConfirmPanel({
 }) {
   return (
     <>
-      <Title className="font-display text-base font-semibold">{title}</Title>
+      <Title className="text-ds-headline font-sans font-semibold">{title}</Title>
       <Description asChild={Description !== "div" ? true : undefined}>
-        <div className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</div>
+        <div className="text-ds-muted text-ds-subhead mt-ds-sm">{body}</div>
       </Description>
-      {error ? <Notice className="mt-3">{error}</Notice> : null}
-      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      {error ? <Notice className="mt-ds-md">{error}</Notice> : null}
+      <div className="mt-ds-xl flex flex-col-reverse gap-ds-sm sm:flex-row sm:justify-end">
         <Button ref={cancelRef} tone="secondary" disabled={pending} onClick={onCancel}>
           {cancelLabel}
         </Button>

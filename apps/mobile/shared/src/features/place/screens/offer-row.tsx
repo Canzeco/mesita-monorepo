@@ -167,9 +167,9 @@ const styles = StyleSheet.create({
   rows: { gap: space.sm },
   split: { flexDirection: "row", gap: space.sm },
   // The Credits row's 52pt box: full width, the glyph beside the words.
-  tile: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, padding: 6, gap: 6 },
+  tile: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, padding: space.xs, gap: space.xs },
   // The row's solid buttons (MESITA-6566): 52pt, the glyph beside the word.
-  button: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: tileHeight, borderRadius: radius.lg, paddingHorizontal: space.xs },
+  button: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, height: tileHeight, borderRadius: radius.lg, paddingHorizontal: space.xs },
   reserveButton: { backgroundColor: colors.reserve },
   buyButton: { backgroundColor: colors.prepay },
   payButton: { backgroundColor: colors.payBill },

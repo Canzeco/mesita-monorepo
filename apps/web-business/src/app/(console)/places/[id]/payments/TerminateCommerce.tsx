@@ -77,7 +77,7 @@ export function TerminateCommerce({ placeId }: { placeId: string }) {
     step === 3 ? (
       <div className="flex flex-col gap-3">
         <input
-          className="border-border bg-card text-foreground h-11 w-full rounded-xl border px-3 text-base"
+          className="border-border bg-card text-foreground h-11 w-full rounded-xl border px-3 text-ds-callout"
           aria-label={title}
           autoCapitalize="characters"
           autoComplete="off"
@@ -103,7 +103,7 @@ export function TerminateCommerce({ placeId }: { placeId: string }) {
 
   return (
     <div>
-      <button type="button" className="border-destructive text-destructive hover:bg-destructive/5 inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold" onClick={() => setStep(1)} data-commerce-terminate>
+      <button type="button" className="border-destructive text-destructive hover:bg-destructive/5 inline-flex h-11 items-center rounded-full border px-5 text-ds-subhead font-semibold" onClick={() => setStep(1)} data-commerce-terminate>
         {t("commerce.terminate")}
       </button>
       <ConfirmDialog

@@ -45,7 +45,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
             {COLUMNS.map(({ key, label, min, max }) => (
               <Th key={key} numeric className="align-bottom whitespace-normal">
                 <span className="block">{label}</span>
-                <span className="text-muted-foreground type-meta block font-normal tabular-nums">
+                <span className="text-ds-muted text-ds-caption-2 block font-normal tabular-nums">
                   {min}–{max.toLocaleString("en-US")}
                 </span>
               </Th>
