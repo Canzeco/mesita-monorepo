@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { colors } from "@/theme";
+import { colors, radius } from "@/theme";
 
 import { capShown, left, resetDay, type GuestPlanView } from "../reserve-plan";
 import { Box } from "./box";
@@ -32,6 +32,6 @@ export function MonthBar({ view }: { view: GuestPlanView | null }) {
 }
 
 const styles = StyleSheet.create({
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.inkTenth, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.ink },
+  track: { height: 8, borderRadius: radius.full, backgroundColor: colors.clockTrack, overflow: "hidden" },
+  fill: { height: 8, borderRadius: radius.full, backgroundColor: colors.ink },
 });

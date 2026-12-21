@@ -28,5 +28,5 @@ export function AskedChange({ row }: { row: Reservation }) {
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, paddingHorizontal: space.lg, paddingVertical: 10 },
+  box: { gap: space.xs, borderRadius: radius.xl, backgroundColor: colors.paper, paddingHorizontal: space.lg, paddingVertical: space.md },
 });

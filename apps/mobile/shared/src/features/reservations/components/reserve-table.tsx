@@ -51,7 +51,7 @@ export function YoursHere({ rows, now, onOpen }: { rows: readonly Reservation[];
           <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${head}, ${status.label}`} onPress={() => onOpen(row.id)} style={({ pressed }) => [styles.row, pressed && pressedStyle]}>
             <View style={styles.words}><Text role="body">{head}</Text></View>
             <StatusBox status={status} />
-            <Icon name="chevron-right" size={16} color={colors.muted} />
+            <Icon name="chevron-right" size={16} color={colors.rowEnd} />
           </Pressable>
         );
       })}

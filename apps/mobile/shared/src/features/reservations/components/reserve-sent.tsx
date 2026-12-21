@@ -6,7 +6,7 @@ import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { buttonHeight, colors, pressedOpacity, radius, space } from "@/theme";
 
 import { reservationNote } from "../notes";
 import { prepayNudge } from "../prepay-nudge";
@@ -73,8 +73,8 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
         // arrival; a sooner one on the next visit.
         <View style={styles.prepay} testID="reserve-done-prepay">
           <Text role="strong" tone="bonusPillInk" style={styles.words}>{t(nudge.beforeTable ? "bookings.reserve.prepayBefore" : "bookings.reserve.prepayNextVisit", { pct: nudge.pct })}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.buyCredits")} onPress={onOffers} style={({ pressed }) => [styles.buy, pressed && pressedStyle]}>
-            <Text role="label" tone="onPrepay">{t("bookings.label.buy")}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("app.label.buyCredits")} hitSlop={space.sm} onPress={onOffers} style={({ pressed }) => [styles.buy, pressed && styles.pressed]}>
+            <Text role="paySmall" tone="onPrepay">{t("bookings.label.buy")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -86,6 +86,8 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
 const styles = StyleSheet.create({
   prepay: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.xl, backgroundColor: colors.bonusLow },
   words: { flex: 1 },
-  buy: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.prepay },
+  // The system's small Buy Credits Button: a 30pt green capsule, 15 bold (MESITA-7621).
+  buy: { minHeight: buttonHeight.small, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.prepay },
+  pressed: { opacity: pressedOpacity },
   center: { textAlign: "center" },
 });

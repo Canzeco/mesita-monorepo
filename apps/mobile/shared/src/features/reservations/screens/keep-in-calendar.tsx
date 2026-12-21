@@ -126,7 +126,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
 const styles = StyleSheet.create({
   box: { gap: space.sm, paddingVertical: space.sm },
   live: { flexDirection: "row", alignItems: "center", gap: space.md },
-  words: { flex: 1, gap: 2 },
+  words: { flex: 1, gap: space.xs },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   linkText: { textDecorationLine: "underline" },
 });
