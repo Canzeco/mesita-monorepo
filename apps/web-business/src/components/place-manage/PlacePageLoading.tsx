@@ -13,12 +13,12 @@ export function PlacePageLoading({ label, cards, className }: { label: string; c
         <div key={n} className="border-border bg-card divide-border divide-y rounded-2xl border">
           <div className="flex items-center gap-4 px-5 py-4 sm:px-6">
             <div className="bg-muted size-9 animate-pulse rounded-lg" />
-            <div className="bg-muted h-5 w-40 animate-pulse rounded" />
+            <div className="bg-muted h-5 w-40 animate-pulse rounded-ds-xs" />
           </div>
           {Array.from({ length: rows }, (_, i) => (
             <div key={i} className="flex min-h-17 items-center gap-4 px-5 py-3 sm:px-6">
-              <div className="bg-muted h-4 flex-1 animate-pulse rounded" />
-              <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+              <div className="bg-muted h-4 flex-1 animate-pulse rounded-ds-xs" />
+              <div className="bg-muted h-4 w-24 animate-pulse rounded-ds-xs" />
             </div>
           ))}
         </div>

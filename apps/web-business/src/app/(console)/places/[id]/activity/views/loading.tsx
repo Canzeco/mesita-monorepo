@@ -24,7 +24,7 @@ export default function Loading() {
       </div>
       <div className="border-border bg-card divide-border divide-y rounded-2xl border">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="grid min-h-14 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 sm:px-5">
+          <div key={i} className="grid min-h-14 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-5">
             <div className={cn(BONE_CLASS, "h-8 w-8 rounded-full")} />
             <div className="flex min-w-0 flex-col gap-2">
               <div className={cn(BONE_CLASS, "h-3.5 w-2/3")} />

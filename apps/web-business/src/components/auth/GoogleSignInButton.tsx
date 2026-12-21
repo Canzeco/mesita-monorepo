@@ -69,7 +69,7 @@ export function GoogleSignInButton({
         onClick={onClick}
         disabled={pending}
         className={cn(
-          "flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition disabled:opacity-60",
+          "flex items-center justify-center gap-2 rounded-full text-ds-subhead font-semibold transition disabled:opacity-60",
           className ??
             "border-border bg-background hover:bg-muted h-11 w-full border",
         )}

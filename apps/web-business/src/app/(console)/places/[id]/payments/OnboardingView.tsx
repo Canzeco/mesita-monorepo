@@ -49,7 +49,7 @@ import { word } from "@/i18n/word";
 
 /** The page's one colour: `bg-wine`, the design system's ink since MESITA-7529. */
 const BUTTON = cn(
-  "inline-flex h-12 shrink-0 items-center rounded-full px-6 text-base font-semibold bg-wine text-white transition hover:opacity-90 disabled:opacity-50",
+  "inline-flex h-12 shrink-0 items-center rounded-full px-6 text-ds-callout font-semibold bg-wine text-ds-on-dark transition hover:opacity-90 disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
@@ -246,7 +246,7 @@ export function OnboardingView({
     <div className="flex flex-col gap-4 sm:gap-6">
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
       {!canEdit ? (
-        <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-2xl px-5 py-3 text-sm sm:px-6" data-onboard-owner-only>
+        <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-2xl px-5 py-3 text-ds-subhead sm:px-6" data-onboard-owner-only>
           <InfoIcon size={18} weight="bold" className="mt-px shrink-0" aria-hidden />
           <span>{t("onboard.ownerOnly")}</span>
         </p>
@@ -265,20 +265,20 @@ export function OnboardingView({
                 id={`onboard-step-${n}`}
                 data-onboard-step={n}
                 data-onboard-status={state}
-                className={cn("flex scroll-mt-24 flex-wrap items-center gap-4 px-4 py-5 sm:px-6 sm:py-6", now && "bg-[#FCF5F8]")}
+                className={cn("flex scroll-mt-24 flex-wrap items-center gap-4 px-4 py-5 sm:px-6 sm:py-6", now && "bg-ds-tint-soft")}
               >
                 <span
                   aria-hidden
-                  className={cn(CIRCLE, done ? "bg-foreground text-paper" : now ? "bg-wine text-white" : "text-muted-foreground border-border border-2")}
+                  className={cn(CIRCLE, done ? "bg-foreground text-paper" : now ? "bg-wine text-ds-on-dark" : "text-muted-foreground border-border border-2")}
                 >
                   {done ? <CheckIcon size={18} weight="bold" /> : n}
                 </span>
                 <div className={cn("min-w-0", now ? "flex-[1_1_220px]" : "flex-1")}>
-                  <h3 className="font-sans text-[1.0625rem] font-semibold">
+                  <h3 className="font-sans text-ds-body font-semibold">
                     <span className="sr-only">{t("commerce.label.step")}{" "}{n}: </span>
                     {title}
                   </h3>
-                  <p className="text-muted-foreground mt-1 text-sm leading-normal">{say[key]}</p>
+                  <p className="text-muted-foreground mt-1 text-ds-subhead leading-normal">{say[key]}</p>
                 </div>
                 {done ? <StatusBox label={t("commerce.label.done")} color="green" /> : now ? action[key] : null}
               </li>
@@ -291,7 +291,7 @@ export function OnboardingView({
       <AgreementDialog contract={contract} currency={currency} currencyOpen={initial.currency_open} owes={null} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-ds-subhead")}>
           {error}
         </p>
       ) : null}

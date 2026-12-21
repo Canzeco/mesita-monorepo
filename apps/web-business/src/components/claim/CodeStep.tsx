@@ -42,7 +42,7 @@ function CodeBoxes({ value, onChange, checking, ariaLabel }: { value: string; on
             <span
               key={i}
               className={cn(
-                "bg-card flex aspect-[4/5] items-center justify-center rounded-xl font-mono text-2xl font-semibold shadow-sm ring-1 transition",
+                "bg-card flex aspect-[4/5] items-center justify-center rounded-xl font-mono text-ds-title-2 font-semibold shadow-ds-card ring-1 transition",
                 current ? "ring-foreground/40" : "ring-border",
               )}
             >
@@ -94,11 +94,11 @@ export function CodeStep({
   return (
     <Panel icon={test ? FlaskConical : Phone} title={test ? t("claim.codeTestTitle") : t("claim.codeTitle")}>
       {test ? (
-        <p className="text-muted-foreground max-w-xs text-sm">
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">
           {t("claim.codeTestBody")} <span className="text-foreground font-mono font-semibold">123456</span>
         </p>
       ) : (
-        <p className="text-muted-foreground max-w-xs text-sm">{t("claim.codeBody", { phone: place.masked_phone ?? t("claim.thePlace") })}</p>
+        <p className="text-muted-foreground max-w-xs text-ds-subhead">{t("claim.codeBody", { phone: place.masked_phone ?? t("claim.thePlace") })}</p>
       )}
       <form
         onSubmit={(e) => {
@@ -117,7 +117,7 @@ export function CodeStep({
           }}
         />
         {error ? (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive text-ds-subhead">
             {error}
           </p>
         ) : null}

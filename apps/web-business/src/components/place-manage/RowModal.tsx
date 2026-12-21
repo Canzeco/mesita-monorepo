@@ -61,7 +61,7 @@ export const OPENS =
 /** A link, or with `onClick` a button that acts inside the modal. */
 export type ModalAction = { key: string; label: React.ReactNode; icon?: Icon } & ({ href: string } | { onClick: () => void });
 
-const ACTION_CLASS = cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold", FOCUS_RING_CLASS);
+const ACTION_CLASS = cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-ds-subhead font-semibold", FOCUS_RING_CLASS);
 
 /** One line: a label on the left, the figure on the right. */
 export function Line({
@@ -79,7 +79,7 @@ export function Line({
   top?: boolean;
 }) {
   return (
-    <div className={cn("flex items-baseline justify-between gap-4 py-1.5 text-sm", top && "border-border mt-1 border-t pt-2.5")}>
+    <div className={cn("flex items-baseline justify-between gap-4 py-2 text-ds-subhead", top && "border-border mt-1 border-t pt-3")}>
       <dt className={cn("text-muted-foreground", strong && "text-foreground font-semibold")}>{label}</dt>
       <dd className={cn("text-right tabular-nums", strong && "font-semibold", muted && "text-muted-foreground")}>{value}</dd>
     </div>
@@ -118,7 +118,7 @@ export function SplitBarView({ bar }: { bar: SplitBar }) {
   const drawn = bar.parts.filter((p) => p.cents > 0);
   return (
     <section className="py-2">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
+      <div className="flex items-baseline justify-between gap-4 text-ds-subhead">
         <h3 className="font-semibold">{bar.title}</h3>
         <span className="font-semibold tabular-nums">{bar.total}</span>
       </div>
@@ -127,18 +127,18 @@ export function SplitBarView({ bar }: { bar: SplitBar }) {
           <span key={p.key} className={cn("min-w-1.5", SPLIT_TONE[p.key])} style={{ flexGrow: p.cents, flexBasis: 0 }} />
         ))}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-ds-subhead">
         {bar.parts.map((p) => (
           <li key={p.key} className="flex min-w-0 items-start gap-2">
-            <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", SPLIT_TONE[p.key])} aria-hidden />
+            <span className={cn("mt-2 size-2.5 shrink-0 rounded-full", SPLIT_TONE[p.key])} aria-hidden />
             <span className="min-w-0">
               <span className="text-muted-foreground">{p.label}</span> <span className="font-semibold tabular-nums">{p.amount}</span>
-              {p.note ? <span className="text-muted-foreground block text-xs">{p.note}</span> : null}
+              {p.note ? <span className="text-muted-foreground block text-ds-caption-1">{p.note}</span> : null}
             </span>
           </li>
         ))}
       </ul>
-      {bar.caption ? <p className="text-muted-foreground mt-1.5 text-xs">{bar.caption}</p> : null}
+      {bar.caption ? <p className="text-muted-foreground mt-2 text-ds-caption-1">{bar.caption}</p> : null}
     </section>
   );
 }
@@ -191,7 +191,7 @@ export function RowModal({
         if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-black/40 open:block",
+        "border-border bg-card text-foreground hidden overflow-y-auto border p-0 shadow-elev backdrop:bg-ds-dim open:block",
         "m-auto max-h-[88vh] w-[min(30rem,calc(100vw-2rem))] rounded-2xl",
         // A phone: a sheet from the bottom, full width, clear of the home indicator.
         "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
@@ -207,7 +207,7 @@ export function RowModal({
               </h2>
               {badge}
             </div>
-            {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
+            {sub ? <p className="text-muted-foreground mt-0.5 text-ds-subhead">{sub}</p> : null}
           </div>
           <button
             type="button"
@@ -219,7 +219,7 @@ export function RowModal({
           </button>
         </div>
         {big ? (
-          <p className={cn("font-display px-5 pt-3 text-3xl font-semibold tabular-nums", strike && "text-muted-foreground line-through")}>{big}</p>
+          <p className={cn("font-display px-5 pt-3 text-ds-title-1 font-semibold tabular-nums", strike && "text-muted-foreground line-through")}>{big}</p>
         ) : null}
         {children ? <div className="px-5 pt-2">{children}</div> : null}
         {actions.length || id ? (
@@ -242,7 +242,7 @@ export function RowModal({
                 </button>
               );
             })}
-            {id ? <span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">{id}</span> : null}
+            {id ? <span className="text-muted-foreground ml-auto font-mono text-ds-caption-1 tabular-nums">{id}</span> : null}
           </div>
         ) : (
           <div className="pb-5" />

@@ -36,10 +36,10 @@ export function GenerateSteps() {
         ))}
       </span>
       <span className="flex flex-col items-center">
-        <span key={step} className="text-sm font-semibold">
+        <span key={step} className="text-ds-subhead font-semibold">
           {t(STEPS[step].key)}…
         </span>
-        <span className="text-muted-foreground mt-0.5 text-xs">{t("profile.generateAbout")}</span>
+        <span className="text-muted-foreground mt-0.5 text-ds-caption-1">{t("profile.generateAbout")}</span>
       </span>
     </span>
   );

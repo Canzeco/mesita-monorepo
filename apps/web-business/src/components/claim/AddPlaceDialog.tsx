@@ -71,7 +71,7 @@ export function AddPlaceDialog({
         // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
         if (!adding && e.target === e.currentTarget) onClose();
       }}
-      className="bg-card m-auto w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border-0 p-0 shadow-elev backdrop:bg-black/40"
+      className="bg-card m-auto w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border-0 p-0 shadow-elev backdrop:bg-ds-dim"
     >
       {place?.google_place_id ? (
         // A fresh body per listing: no preview carries over.
@@ -132,7 +132,7 @@ function Body({
           </div>
         )}
         {preview?.photoUrl && preview.photoAuthor ? (
-          <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2 py-0.5 text-xs text-white">{t("add.photoBy", { author: preview.photoAuthor })}</span>
+          <span className="absolute bottom-2 left-3 rounded-full bg-ds-dim px-2 py-0.5 text-ds-caption-1 text-ds-on-dark">{t("add.photoBy", { author: preview.photoAuthor })}</span>
         ) : null}
         <button
           type="button"
@@ -146,9 +146,9 @@ function Body({
       </div>
       <div className="flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
-          <p className="text-lg font-semibold tracking-tight">{name}</p>
+          <p className="text-ds-body font-semibold tracking-tight">{name}</p>
           {preview?.category || rating ? (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+            <p className="text-muted-foreground flex items-center gap-2 text-ds-subhead">
               {preview?.category ? <span>{preview.category}</span> : null}
               {preview?.category && rating ? <span aria-hidden>·</span> : null}
               {rating ? (
@@ -159,24 +159,24 @@ function Body({
               ) : null}
             </p>
           ) : null}
-          {address ? <p className="text-muted-foreground text-sm">{address}</p> : null}
-          <p className="text-muted-foreground mt-1 text-sm">{t("add.notOnMesita")}</p>
+          {address ? <p className="text-muted-foreground text-ds-subhead">{address}</p> : null}
+          <p className="text-muted-foreground mt-1 text-ds-subhead">{t("add.notOnMesita")}</p>
         </div>
         {tierStep ? <AddTierStep tiers={tierStep.tiers} disabled={adding} code={tierStep.code} /> : null}
-        {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
+        {error ? <p role="alert" className="text-destructive text-ds-subhead">{error}</p> : null}
         {adding && building ? (
-          <p role="status" className="text-muted-foreground flex items-center justify-center gap-2 py-1 text-center text-sm">
+          <p role="status" className="text-muted-foreground flex items-center justify-center gap-2 py-1 text-center text-ds-subhead">
             <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
             {t("add.building")}
           </p>
         ) : adding && tierStep ? (
-          <p role="status" className="text-muted-foreground py-1 text-center text-sm">{t("add.tiers.opening")}</p>
+          <p role="status" className="text-muted-foreground py-1 text-center text-ds-subhead">{t("add.tiers.opening")}</p>
         ) : adding ? (
           <div role="status" className="flex flex-col items-center gap-2 py-1 text-center">
             <div className="flex h-10 items-center justify-center">
               <GenerateSteps />
             </div>
-            <p className="text-muted-foreground text-sm">{t("add.adding")}</p>
+            <p className="text-muted-foreground text-ds-subhead">{t("add.adding")}</p>
           </div>
         ) : (
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -184,7 +184,7 @@ function Body({
               type="button"
               onClick={onClose}
               disabled={adding}
-              className="border-border hover:bg-muted h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-50 sm:h-10"
+              className="border-border hover:bg-muted h-11 rounded-full border px-4 text-ds-subhead font-semibold disabled:opacity-50 sm:h-10"
             >
               {t("common.label.cancel")}
             </button>
@@ -192,7 +192,7 @@ function Body({
               type="button"
               onClick={onConfirm}
               disabled={adding || tierStep?.code.blocking === true}
-              className="bg-action-business text-action-business-foreground inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60 sm:h-10"
+              className="bg-action-business text-action-business-foreground inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-ds-subhead font-semibold disabled:opacity-60 sm:h-10"
             >
               <Plus className="size-4" aria-hidden /> {label}
             </button>

@@ -10,8 +10,8 @@ export function CurrentMark({ dark = false }: { dark?: boolean }) {
   return (
     <span
       className={cn(
-        "flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold",
-        dark ? "bg-white/10 text-neutral-200" : "bg-muted text-muted-foreground",
+        "flex h-12 w-full items-center justify-center rounded-full text-ds-subhead font-semibold",
+        dark ? "bg-ds-on-dark/10 text-ds-on-dark-muted" : "bg-muted text-muted-foreground",
       )}
     >
       {t("premier.currentPlan")}
@@ -47,44 +47,44 @@ export function Tier({
   cta: React.ReactNode;
 }) {
   const t = useT();
-  const muted = dark ? "text-neutral-400" : "text-muted-foreground";
+  const muted = dark ? "text-ds-on-dark-muted" : "text-muted-foreground";
   return (
     <li
       className={cn(
-        "relative row-span-4 grid grid-rows-subgrid gap-y-5 rounded-2xl border p-5 sm:p-7",
-        dark ? "border-[#141414] bg-[#141414] text-neutral-50" : "border-border bg-card",
+        "relative row-span-4 grid grid-rows-subgrid gap-y-5 rounded-2xl border p-5 sm:p-8",
+        dark ? "border-ds-premier-ink bg-ds-premier-ink text-ds-on-dark" : "border-border bg-card",
       )}
     >
       {flag ? (
-        <span className="absolute -top-3 left-6 rounded-full border border-neutral-950 bg-[#E9C46A] px-3 py-1 text-xs font-semibold text-neutral-950">
+        <span className="absolute -top-3 left-6 rounded-full border border-ds-premier-ink bg-ds-premier-gold px-3 py-1 text-ds-caption-1 font-semibold text-ds-premier-ink">
           {flag}
         </span>
       ) : null}
       <p className={CARD_TITLE_CLASS}>{name}</p>
       <div>
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-[2.75rem] leading-tight font-semibold tabular-nums">{amount}</span>
-          {was ? <span className={cn("text-sm tabular-nums line-through", muted)}>{was}</span> : null}
-          <span className={cn("text-sm", muted)}>{period}</span>
+          <span className="font-display text-ds-money-large leading-tight font-semibold tabular-nums">{amount}</span>
+          {was ? <span className={cn("text-ds-subhead tabular-nums line-through", muted)}>{was}</span> : null}
+          <span className={cn("text-ds-subhead", muted)}>{period}</span>
         </p>
-        {note ? <p className={cn("mt-1 text-sm", muted)}>{note}</p> : null}
+        {note ? <p className={cn("mt-1 text-ds-subhead", muted)}>{note}</p> : null}
         {codeLine ? (
-          <p className={cn("mt-1 text-sm font-medium", dark ? "[color:#7BD88F]" : "text-status-green-foreground")}>{codeLine}</p>
+          <p className={cn("mt-1 text-ds-subhead font-medium", dark ? "text-ds-buy-credits" : "text-status-green-foreground")}>{codeLine}</p>
         ) : null}
       </div>
       <div>{cta}</div>
-      <ul className={cn("flex flex-col gap-4 border-t pt-5", dark ? "border-white/10" : "border-border")}>
+      <ul className={cn("flex flex-col gap-4 border-t pt-5", dark ? "border-ds-on-dark/10" : "border-border")}>
         {features.map((key) => (
-          <li key={key} className="flex items-start gap-2.5">
+          <li key={key} className="flex items-start gap-3">
             <CheckIcon
               size={16}
               weight="bold"
               aria-hidden
-              className={cn("mt-1 shrink-0", dark ? "[color:#E9C46A]" : "text-status-green-foreground")}
+              className={cn("mt-1 shrink-0", dark ? "text-ds-premier-gold" : "text-status-green-foreground")}
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-base font-semibold">{t(key)}</span>
-              <span className={cn("text-sm", muted)}>{t(key.replace("premier.feat.", "premier.featSay."))}</span>
+              <span className="text-ds-callout font-semibold">{t(key)}</span>
+              <span className={cn("text-ds-subhead", muted)}>{t(key.replace("premier.feat.", "premier.featSay."))}</span>
             </span>
           </li>
         ))}

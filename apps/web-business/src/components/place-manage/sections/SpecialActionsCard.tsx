@@ -42,7 +42,7 @@ type Key = "enrich" | "google" | "reviews" | "enable" | "disable";
 type Note = { key: Key; ok: boolean; text: string };
 
 const BUTTON =
-  "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-ds-caption-1 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
 const PRIMARY = `${BUTTON} bg-action-business text-action-business-foreground hover:opacity-90`;
 const QUIET = `${BUTTON} border-border border hover:bg-muted`;
 
@@ -59,13 +59,13 @@ function Row({
 }) {
   return (
     <div
-      className="border-border/60 flex items-start justify-between gap-4 border-b py-3.5 first:pt-0 last:border-b-0 last:pb-0"
+      className="border-border/60 flex items-start justify-between gap-4 border-b py-4 first:pt-0 last:border-b-0 last:pb-0"
     >
       <div className="min-w-0">
         <span className="text-foreground/90 type-body font-medium">{name}</span>
         <p className="text-foreground/70 mt-1 type-label font-medium">{detail}</p>
         {note ? (
-          <p className={cn("mt-1.5 type-label", note.ok ? "text-muted-foreground" : "text-destructive")} aria-live="polite">
+          <p className={cn("mt-2 type-label", note.ok ? "text-muted-foreground" : "text-destructive")} aria-live="polite">
             {note.text}
           </p>
         ) : null}

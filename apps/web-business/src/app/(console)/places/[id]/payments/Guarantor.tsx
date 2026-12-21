@@ -77,11 +77,11 @@ export function GuarantorDialogs({ flow }: { flow: ReturnType<typeof useGuaranto
     <>
       <ConfirmDialog open={flow.asking} title={t("guarantor.replaceTitle")} body={t("guarantor.replaceBody")} confirmLabel={t("commerce.label.newLink")} busy={flow.busy} onConfirm={() => void flow.make()} onCancel={flow.cancel} />
       {flow.url ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation">
-          <div ref={box} role="dialog" aria-modal="true" aria-labelledby="guarantor-link-title" className="bg-background w-full max-w-md rounded-2xl p-6 text-sm shadow-xl">
-            <h2 id="guarantor-link-title" className="text-base font-semibold">{t("guarantor.dialogTitle")}</h2>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation">
+          <div ref={box} role="dialog" aria-modal="true" aria-labelledby="guarantor-link-title" className="bg-background w-full max-w-md rounded-2xl p-6 text-ds-subhead shadow-ds-float">
+            <h2 id="guarantor-link-title" className="text-ds-callout font-semibold">{t("guarantor.dialogTitle")}</h2>
             <p className="text-muted-foreground mt-2">{t("guarantor.dialogBody")}</p>
-            <p className="bg-muted mt-4 rounded-xl px-3 py-2.5 break-all select-all" data-guarantor-link>{flow.url}</p>
+            <p className="bg-muted mt-4 rounded-xl px-3 py-3 break-all select-all" data-guarantor-link>{flow.url}</p>
             <p className="mt-2">{t(copied === false ? "guarantor.noCopy" : "guarantor.once")}</p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} onClick={close}>{t("common.label.close")}</button>

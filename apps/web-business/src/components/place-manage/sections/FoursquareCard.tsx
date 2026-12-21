@@ -35,14 +35,14 @@ export function FoursquareCard({ place }: { place: AdminPlace }) {
       <div className="mt-5 flex flex-col gap-4">
         {typeof d?.popularity === "number" ? (
           <ReadField label="Popularity">
-            <span className="text-foreground text-2xl font-semibold tabular-nums">{d.popularity.toFixed(3)}</span>
-            <span className="text-muted-foreground type-meta block">
+            <span className="text-foreground text-ds-title-2 font-semibold tabular-nums">{d.popularity.toFixed(3)}</span>
+            <span className="text-muted-foreground text-ds-caption-2 block">
               0 to 1, from real visits, against places nearby. Boosts Discovery&apos;s Popularity.
             </span>
           </ReadField>
         ) : null}
         {typeof d?.rating === "number" || d?.stats ? (
-          <p className="text-muted-foreground type-meta">
+          <p className="text-muted-foreground text-ds-caption-2">
             {typeof d?.rating === "number"
               ? `Foursquare users rate it ${d.rating} / 10${d.stats?.total_ratings ? ` (${d.stats.total_ratings} ratings)` : ""}. `
               : ""}
@@ -54,7 +54,7 @@ export function FoursquareCard({ place }: { place: AdminPlace }) {
             Open on Foursquare
           </a>
         ) : null}
-        {url && !d ? <p className="text-muted-foreground type-meta">A Deep Update reads the details.</p> : null}
+        {url && !d ? <p className="text-muted-foreground text-ds-caption-2">A Deep Update reads the details.</p> : null}
       </div>
     </SectionCard>
   );

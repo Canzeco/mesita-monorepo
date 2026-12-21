@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { word } from "@/i18n/word";
 
 /** One mark's shape: a 20 px pill, its glyph, then its word. */
-const PILL = "inline-flex h-5 items-center gap-1 rounded-full pr-2 pl-1.5 text-xs font-semibold whitespace-nowrap";
+const PILL = "inline-flex h-5 items-center gap-1 rounded-full pr-2 pl-2 text-ds-caption-1 font-semibold whitespace-nowrap";
 
 /** A voucher's tone: the Buy Credits green, tinted, with ink words. */
 const VOUCHER_TONE = "bg-action-buy-credits/15 text-foreground";
@@ -78,7 +78,7 @@ const STATUS_TONE: Record<StatusColor, string> = {
 /** The one chip shape of the console (MESITA-5811): a small round pill
  *  with one word (square-cornered until MESITA-6781). Statuses wear StatusBox, plain tags TagBox; no page
  *  draws its own. */
-const CHIP = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap";
+const CHIP = "inline-flex items-center gap-2 rounded-full px-3 py-1 text-ds-caption-1 leading-none font-semibold whitespace-nowrap";
 
 /** A ticket's status box: the catalog's word in the catalog's colour. `dot`
  *  adds the live dot a state that is running wears (On, Visible). */
@@ -114,7 +114,7 @@ export function VisitBadge({ status, color }: { status: string; color: StatusCol
 /** A Stripe card payment's mark, in Stripe's purple. */
 export function CardBadge({ status }: { status: string | null }) {
   return (
-    <span className={PILL} style={{ color: "#635BFF", backgroundColor: "rgb(99 91 255 / 0.1)" }}>
+    <span className={cn(PILL, "bg-ds-mark-stripe/10 text-ds-mark-stripe")}>
       <CreditCardIcon size={12} weight="fill" aria-hidden />
       {status ?? word("monitor.label.card")}
     </span>

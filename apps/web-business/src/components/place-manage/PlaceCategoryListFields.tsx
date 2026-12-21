@@ -76,11 +76,11 @@ function slugsOf(value: unknown): string[] {
 function ChipList({ items }: { items: string[] }) {
   if (items.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="flex min-w-0 flex-wrap gap-1.5">
+    <span className="flex min-w-0 flex-wrap gap-2">
       {items.map((item) => (
         <span
           key={item}
-          className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-xs font-medium break-words"
+          className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex max-w-full items-center rounded-full border px-3 py-1 text-ds-caption-1 font-medium break-words"
         >
           {item}
         </span>
@@ -127,7 +127,7 @@ export function PlaceMesitaTagsField({
   return (
     <SettingsRow label={t("profile.label.mesitaTags")}>
       <PlaceTagsPicker value={value} onChange={onChange} disabled={disabled} />
-      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums" aria-live="polite">
+      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-ds-footnote tabular-nums" aria-live="polite">
         {value.length}{" "}{t("profile.label.of")}{" "}{max}
         {labelRight}
       </p>

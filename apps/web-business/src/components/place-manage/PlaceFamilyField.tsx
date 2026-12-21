@@ -30,7 +30,7 @@ export function PlaceFamilyField({
   return (
     <SettingsRow label={t("profile.label.mesitaFamilies")}>
       <PlaceFamilyPicker value={value} onChange={onChange} disabled={disabled} />
-      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums" aria-live="polite">
+      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-ds-footnote tabular-nums" aria-live="polite">
         {value.length}{" "}{t("profile.label.of")}{" "}{max}
         {labelRight}
       </p>

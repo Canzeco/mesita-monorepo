@@ -118,7 +118,7 @@ export function ReservationsPanel() {
               {own ? (
                 <button
                   type="button"
-                  className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 disabled:opacity-50"
+                  className="text-muted-foreground hover:text-foreground w-fit text-ds-subhead underline underline-offset-4 disabled:opacity-50"
                   disabled={pending !== null}
                   onClick={() => void save("phone", { id: place.id, reservation_target: null })}
                 >

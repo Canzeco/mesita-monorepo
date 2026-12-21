@@ -44,7 +44,7 @@ export function ClaimDialog({
         // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
         if (e.target === e.currentTarget) dialog.current?.close();
       }}
-      className="bg-card m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border-0 p-0 shadow-elev backdrop:bg-black/30 backdrop:backdrop-blur-sm"
+      className="bg-card m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border-0 p-0 shadow-elev backdrop:bg-ds-dim backdrop:backdrop-blur-sm"
     >
       {place ? (
         // A fresh flow per place: no code or form carries over.
@@ -62,22 +62,22 @@ export function ClaimDialog({
           <div className="flex flex-col items-center gap-3 px-6 text-center">
             {place.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={place.photo} alt="" className="size-16 rounded-2xl object-cover shadow-sm" />
+              <img src={place.photo} alt="" className="size-16 rounded-2xl object-cover shadow-ds-card" />
             ) : (
               <span className="bg-muted flex size-16 items-center justify-center rounded-2xl">
                 <MapPin className="text-muted-foreground size-6" aria-hidden />
               </span>
             )}
             <div className="flex min-w-0 flex-col items-center gap-1">
-              <p className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+              <p className="text-muted-foreground flex items-center gap-2 text-ds-caption-1 font-medium">
                 {t("claim.eyebrow")}
               </p>
-              <h2 className="text-xl font-semibold tracking-tight">{place.name ?? t("places.unnamed")}</h2>
-              {place.address ? <p className="text-muted-foreground line-clamp-2 text-sm">{place.address}</p> : null}
+              <h2 className="text-ds-title-3 font-semibold tracking-tight">{place.name ?? t("places.unnamed")}</h2>
+              {place.address ? <p className="text-muted-foreground line-clamp-2 text-ds-subhead">{place.address}</p> : null}
             </div>
           </div>
           {added ? (
-            <p className="text-muted-foreground text-center text-sm">
+            <p className="text-muted-foreground text-center text-ds-subhead">
               {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
             </p>
           ) : null}

@@ -28,7 +28,7 @@ export function OnboardingSteps({ current, className }: { current: OnboardingSte
               key={key}
               aria-current={here ? "step" : undefined}
               className={cn(
-                "flex min-h-14 items-center gap-2.5 rounded-2xl px-3 py-2 text-xs leading-snug sm:gap-3 sm:px-4 sm:text-sm",
+                "flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2 text-ds-caption-1 leading-snug sm:gap-3 sm:px-4 sm:text-ds-subhead",
                 here
                   ? "bg-foreground text-background font-bold"
                   : done
@@ -38,8 +38,8 @@ export function OnboardingSteps({ current, className }: { current: OnboardingSte
             >
               <span
                 className={cn(
-                  "hidden size-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums sm:flex",
-                  here ? "bg-background text-foreground" : done ? "bg-action-buy-credits text-black" : "border-border border-[1.5px]",
+                  "hidden size-7 shrink-0 items-center justify-center rounded-full text-ds-subhead font-extrabold tabular-nums sm:flex",
+                  here ? "bg-background text-foreground" : done ? "bg-action-buy-credits text-ds-ink" : "border-border border-[1.5px]",
                 )}
               >
                 {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <span aria-hidden>{n}</span>}

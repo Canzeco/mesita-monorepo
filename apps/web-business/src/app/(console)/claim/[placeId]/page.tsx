@@ -42,12 +42,12 @@ export default async function ClaimPlacePage({
     <>
       <PageHeader title={place.name ?? t("places.unnamed")} sub={place.address ?? undefined} />
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <Link href={PLACES} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 self-start text-sm font-medium">
+        <Link href={PLACES} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 self-start text-ds-subhead font-medium">
           <ArrowLeft className="size-4" aria-hidden />{" "}{t("common.label.places")}
         </Link>
         <OnboardingSteps current={3} />
         {added === "1" ? (
-          <p className="border-border bg-muted/50 rounded-xl border px-4 py-3 text-sm">
+          <p className="border-border bg-muted/50 rounded-xl border px-4 py-3 text-ds-subhead">
             {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
           </p>
         ) : null}
