@@ -234,8 +234,10 @@ export function menuOf(input: {
     // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596).
-      { ...lit(input.bidsOn ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
+      // Activity opens on its first sub-page: Bids with the flag on (MESITA-7596),
+      // Customers while payments are locked. The row itself never wears a
+      // padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
+      { ...lit(input.bidsOn && !input.locked ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
       tab("premier"),
       // One Commerce row, onboarded or not (MESITA-6371). A credit decision's
