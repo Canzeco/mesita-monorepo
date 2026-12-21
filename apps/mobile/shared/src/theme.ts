@@ -393,7 +393,7 @@ export const type = {
   payKicker: text.eyebrow,
   taskTitle: { ...ds("headline"), fontWeight: weight.semibold },
   taskLine: { ...ds("footnote"), fontWeight: weight.normal },
-  taskAction: { ...ds("subhead"), fontWeight: weight.normal },
+  taskAction: { ...ds("body"), fontWeight: weight.normal },
   taskClock: { ...ds("subhead"), fontWeight: weight.semibold, ...tabular },
   paySmall: { ...text.sm, fontWeight: weight.bold },
   bandTitle: { ...ds("title1"), fontWeight: weight.bold },
