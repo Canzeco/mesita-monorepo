@@ -7,15 +7,17 @@ import { radius } from "@/theme";
 /** Pulse's rhythm: opacity 1 → 0.5 → 1 every 2 s (the web's animate-pulse). */
 const PULSE_MS = 2000;
 
-/** A loading placeholder, as on the web (MESITA-5317): still, never pulsing,
- *  in the one bone grey a step darker than the page. */
+/** The design system's Skeleton (assets/design-system/build.py): a still
+ *  `fill-strong` shape where content will land, never pulsing or shimmering,
+ *  hidden from screen readers. Its corner is `radius-md` unless the caller
+ *  gives the corner of what replaces it, so nothing jumps when content arrives. */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const palette = usePalette();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ backgroundColor: palette.bone, borderRadius: radius.lg }, style]}
+      style={[{ backgroundColor: palette.bone, borderRadius: radius.md }, style]}
     />
   );
 }
