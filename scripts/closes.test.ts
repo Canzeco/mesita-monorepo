@@ -132,6 +132,63 @@ async function withFiles(
   return { ok: code === 0, out: dec.decode(stdout) + dec.decode(stderr) };
 }
 
+// THE BUSINESS TWIN (MESITA-7579, first MESITA-6845): the step that reads the PR's changed files.
+const twin = wf.jobs.closes.steps.find((s) =>
+  s.name?.startsWith("A Business change")
+)!.run!;
+const business = (body: string, files: string[]) =>
+  withFiles(twin, body, files);
+
+const WEB = "apps/web-business/src/app/(console)/places/[id]/bids/page.tsx";
+const PHONE = "apps/mobile/business/src/features/business/screens/bids-screen.tsx";
+
+Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business line", async () => {
+  for (
+    const files of [[WEB], [PHONE], [
+      PHONE,
+      "apps/mobile/business/src/app/business/places.tsx",
+    ], ["apps/mobile/business/src/features/side-menu.tsx"]]
+  ) {
+    const r = await business("Closes MESITA-1\nDocs: docs/a.md", files);
+    assert(!r.ok, `${files} passed`);
+    assertStringIncludes(r.out, "BUSINESS TWIN MISSING");
+  }
+  const short = await business("Closes MESITA-1\nBusiness: none — copy only", [
+    WEB,
+  ]);
+  assert(!short.ok, "a three-word reason passed");
+  const prose = await business("Closes MESITA-1\nsee Business: MESITA-7577 later", [
+    WEB,
+  ]);
+  assert(!prose.ok, "a Business line inside prose passed");
+});
+
+Deno.test("closes.yml: both surfaces, neither, tests only, or a valid Business line pass", async () => {
+  const cases: [string, string[]][] = [
+    ["Closes MESITA-1", [WEB, PHONE]],
+    ["Closes MESITA-1", [WEB, "apps/mobile/shared/src/components/side-menu.tsx"]],
+    ["Closes MESITA-1", [
+      "apps/web-admin/src/app/page.tsx",
+      "apps/mobile/consumer/src/app/(tabs)/pay/index.tsx",
+    ]],
+    ["Closes MESITA-1", ["apps/web-business/src/lib/money.test.ts"]],
+    ["Closes MESITA-1", ["apps/mobile/business/src/generated/business/words.ts"]],
+    // While the phone app catches up (MESITA-7577), web work names the catch-up.
+    ["Closes MESITA-1\nBusiness: MESITA-7577", [WEB]],
+    ["Closes MESITA-1\ntwin: MESITA-7577", [WEB]],
+    ["Closes MESITA-1\r\nBusiness: none — the phone has no payouts page", [
+      WEB,
+    ]],
+    ["Closes MESITA-1\nBusiness: none - a fix in phone-only push code", [
+      PHONE,
+    ]],
+  ];
+  for (const [body, files] of cases) {
+    const r = await business(body, files);
+    assert(r.ok, `${JSON.stringify(body)} ${files}: ${r.out}`);
+  }
+});
+
 // THE DIAGRAMS (MESITA-7120): code behind a lifecycle drawn in docs/diagrams/ changes with its diagram.
 const drawn = wf.jobs.closes.steps.find((s) =>
   s.name?.startsWith("A change to a drawn lifecycle")
