@@ -26,13 +26,19 @@ export async function openOtherApp(path: string, web: string): Promise<void> {
   await WebBrowser.openBrowserAsync(web).catch(() => undefined);
 }
 
+/** Activity's sub-pages, which live under /activity on the web (MESITA-7147). */
+const ACTIVITY = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+
 /** A Mesita Business page's address (`/business/place/<id>/bids?open=…`) on
- *  business.mesita.ai, the web console's own names (Card payments is /money). */
+ *  business.mesita.ai, the web console's own names: Activity's sub-pages
+ *  under /activity, Card payments as /money. */
 export function businessWebUrl(path: string): string {
   const [bare, query] = path.split("?");
   const rest = bare.replace(/^\/business\/?/, "");
-  const web = rest
-    .replace(/^place\/([^/]+)(\/card-payments)?/, (_, id: string, money?: string) => `places/${id}${money ? "/money" : ""}`)
-    .replace(/^claim\//, "claim/");
+  const web = rest.replace(/^place\/([^/]+)(?:\/([a-z-]+))?/, (_, id: string, tab?: string) => {
+    if (!tab) return `places/${id}`;
+    if (!ACTIVITY.includes(tab)) return `places/${id}/${tab}`;
+    return `places/${id}/activity/${tab === "card-payments" ? "money" : tab}`;
+  });
   return `https://business.mesita.ai/${web === "" ? "places" : web}${query ? `?${query}` : ""}`;
 }

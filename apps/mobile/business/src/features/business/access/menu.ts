@@ -11,6 +11,7 @@ export const PLACE_TABS = [
   "customers",
   "views",
   "likes",
+  "bookings",
   "visits",
   "vouchers",
   "past-bids",
@@ -20,6 +21,9 @@ export const PLACE_TABS = [
   "profile",
   "premier",
   "payments",
+  "team",
+  // No General on the web since MESITA-7443: its old address opens Profile,
+  // and its page is Team's until Team is its own (MESITA-7581).
   "general",
   "admin",
 ] as const;
@@ -28,9 +32,12 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
-  views: { label: "Views & Clicks", icon: "eye", line: "views" },
+  // Engagement (the web's common.label.engagement).
+  views: { label: "Engagement", icon: "eye", line: "views" },
   // Apart from Views (Pato, MESITA-7262).
   likes: { label: "Likes", icon: "heart", line: "likes" },
+  // Activity's Reservations: the tables guests booked through Mesita (MESITA-7413).
+  bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // MESITA-6544: the web's HandCoinsIcon, behind the `bids` flag.
@@ -43,7 +50,9 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   profile: { label: "Profile", icon: "store", line: "profile" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   payments: { label: "Commerce", icon: "dollar-sign", line: "payments" },
-  general: { label: "General", icon: "settings", line: "general" },
+  // Who runs this place (MESITA-7554): each place has its own team.
+  team: { label: "Team", icon: "users", line: "team" },
+  general: { label: "Team", icon: "users", line: "team" },
   admin: { label: "Admin", icon: "shield-check", line: "admin" },
 };
 
@@ -51,7 +60,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
 export const ACTIVITY_META: { label: string; icon: IconName } = { label: "Activity", icon: "chart-column" };
 
 export const PLACES = "/business/places";
-const ADD_PLACE = "/business/add";
+export const ADD_PLACE = "/business/add";
 const ACCOUNT = "/business/account";
 export const GOOGLE = "/business/google";
 
@@ -73,6 +82,28 @@ export function homeTab(bidsOn: boolean): PlaceTab {
 
 export function claimHref(placeId: string): string {
   return `/business/claim/${encodeURIComponent(placeId)}`;
+}
+
+/** A team invite's join link (the web's /join/<id>, MESITA-6944). */
+export function joinHref(inviteId: string): string {
+  return `/business/join/${encodeURIComponent(inviteId)}`;
+}
+
+/** Commerce's sub-pages (the web's COMMERCE_VIEWS, MESITA-7230): Account,
+ *  Payments, and the page that ends the account. */
+export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+export type CommerceView = (typeof COMMERCE_VIEWS)[number];
+
+export function commerceHref(placeId: string, view: CommerceView): string {
+  return `${placeHref(placeId, "payments")}/${view}`;
+}
+
+/** Admin's sub-pages (the web's ADMIN_VIEWS, MESITA-7260, MESITA-7564). */
+export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
+export function adminHref(placeId: string, view: AdminView): string {
+  return `${placeHref(placeId, "admin")}/${view}`;
 }
 
 /** A business.mesita.ai address of one of Activity's sub-pages
@@ -112,7 +143,7 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 /** Activity's sub-pages (the web's MONITOR_TABS): one menu row and one page
  *  (MESITA-7147); the select under its header moves between them, and they
  *  share the period picker. */
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
@@ -133,9 +164,6 @@ export function activityChoices(bidsOn: boolean, locked: boolean, open: PlaceTab
   return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && (k !== "past-bids" || bidsOn) && !(locked && PAYMENTS_LOCKED_TABS.includes(k))));
 }
 
-/** General lights on its own page. */
-const UNDER_GENERAL: readonly PlaceTab[] = ["general"];
-
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
 export const ROLE_LABEL = { owner: "Owner", editor: "Editor", viewer: "Viewer" } as const;
 
@@ -151,20 +179,29 @@ export function menuOf(input: {
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bidsOn?: boolean;
   liveBids?: number;
-  /** Payments were never turned on here: Payments wears a blue "Complete"
-   *  box (MESITA-6729) and Bids a padlock (MESITA-7102). */
+  /** Payments were never turned on here: Commerce wears the pink "Activate"
+   *  pill (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
+  /** Its name on the Account row (the web's AccountSelector, MESITA-7466): Google's name, else the email. */
+  person?: string | null;
+  /** The person runs at least one place: with none chosen, the switcher
+   *  says Choose a place, else Add your first place (MESITA-7465). */
+  hasPlaces?: boolean;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const account: MenuRow = { key: "account", label: "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
-  const role = place?.role ? ROLE_LABEL[place.role] : isStaff ? "Mesita staff" : null;
+  const account: MenuRow = { key: "account", label: input.person || "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
+  // Your role under the place, except your own (the web's capsule).
+  const role = place?.role ? (place.role === "owner" ? null : ROLE_LABEL[place.role]) : isStaff ? "Mesita staff" : null;
+  const choose = isStaff || input.hasPlaces === true;
   const switcher: Switcher = {
-    href: PLACES,
+    // With no place: Mesita staff and people who run one choose on Places;
+    // anyone else adds their first (MESITA-7465).
+    href: placeId || choose ? PLACES : ADD_PLACE,
     active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/business/claim/"),
-    name: placeId ? place?.name || "Place" : "Choose a place",
+    name: placeId ? place?.name || "Place" : choose ? "Choose a place" : "Add your first place",
     photo: placeId ? (place?.photo ?? null) : null,
     role: placeId ? role : null,
     hasPlace: placeId !== null,
@@ -185,20 +222,21 @@ export function menuOf(input: {
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
     // live Bids, with its flag; Activity, one row lit on all of its sub-pages
-    // (MESITA-7147); then Profile · Premier · Payments · General · Admin.
+    // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
       { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       tab("premier"),
-      // One Payments row, onboarded or not (MESITA-6371). A credit decision's
-      // dot first, then the blue "Complete" box while the payments onboarding
-      // is unfinished (MESITA-6729), then Connect Stripe's dot.
+      // One Commerce row, onboarded or not (MESITA-6371). A credit decision's
+      // dot first, then the pink "Activate" pill while the place is not
+      // activated (MESITA-6729), then Connect Stripe's dot.
       {
         ...tab("payments"),
-        ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Complete" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+        ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
       },
-      lit("general", UNDER_GENERAL),
+      // Who runs this place (MESITA-7554); its old General address lights it too.
+      lit("team", ["team", "general"]),
       ...(isStaff ? [tab("admin")] : []),
     ],
   };

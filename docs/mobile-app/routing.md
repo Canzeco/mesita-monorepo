@@ -82,7 +82,8 @@ business/src/app/
   kit.tsx                                     the Business kit, for screenshots
   business/                                   the Business frame
     index places add google account claim/[placeId]
-    place/[placeId]/ index profile general premier payments bids past-bids customers views visits vouchers gifts payouts card-payments all admin onboard
+    join/[id]
+    place/[placeId]/ index profile team premier payments/[view] bids past-bids customers views likes bookings visits vouchers gifts payouts card-payments admin/[view] general onboard
 ```
 
 A route file is about ten lines: read the params, set screen options, render the feature's screen.
