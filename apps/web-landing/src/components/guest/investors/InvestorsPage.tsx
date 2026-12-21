@@ -94,7 +94,7 @@ export function InvestorsPage() {
         <h1 className="text-[34px] leading-[1.02] font-bold tracking-[-0.04em] text-balance text-[#191116] md:text-[44px] lg:text-[44px] xl:text-[52px] lg:[@media(max-height:940px)]:text-[42px] lg:[@media(max-height:820px)]:text-[36px]">
           {t(`${R}.title`)}
         </h1>
-        <p className="max-w-[560px] text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px] lg:[@media(max-height:820px)]:text-[15.5px]">{t(`${R}.line`)}</p>
+        <p className="text-[16px] leading-[1.45] text-pretty text-[#3a3238] md:text-[17px] lg:[@media(max-height:820px)]:text-[15.5px]">{t(`${R}.line`)}</p>
         <Thesis />
         <InvestorForm />
       </div>
@@ -211,7 +211,7 @@ function InvestorForm() {
   }
 
   return (
-    <form onSubmit={send} noValidate className="flex max-w-[720px] flex-col gap-3" data-investors-form>
+    <form onSubmit={send} noValidate className="flex flex-col gap-3" data-investors-form>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <input
           className={`${FIELD} h-12`}
