@@ -681,32 +681,20 @@ button.verify-reject:disabled {
 }
 
 /* ── Loading bones (MESITA-4378): every load is a placeholder ─────────── */
+/* The system's Skeleton (MESITA-7628): a still fill-strong shape, never
+   pulsing, in the corner of what replaces it. */
 
 .bones {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ds-space-md);
   align-self: stretch;
-  padding-top: 8px;
+  padding-top: var(--ds-space-sm);
 }
 
 .bone {
-  border-radius: 12px;
-  background: var(--ds-fill);
-  animation: bone-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes bone-pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bone {
-    animation: none;
-  }
-
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-fill-strong);
 }
 
 /* ── The waiter types (MESITA-4871): one thing per screen, keys in the page ── */
@@ -724,10 +712,10 @@ button.verify-reject:disabled {
 .wp-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ds-space-sm);
   min-height: 48px;
-  margin: 0 -12px 12px;
-  padding: 0 12px 10px;
+  margin: 0 calc(-1 * var(--ds-space-md)) var(--ds-space-md);
+  padding: 0 var(--ds-space-md) var(--ds-space-sm);
   border-bottom: 1px solid var(--ds-separator);
   text-align: left;
 }
@@ -746,11 +734,14 @@ button.verify-reject:disabled {
 
 .wp-who span {
   color: var(--ds-muted);
-  font-size: 12px;
+  font-size: var(--ds-text-caption-1);
+  line-height: var(--ds-text-caption-1--line-height);
 }
 
 .wp-who b {
-  font-size: 18px;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
 }
 
 button.wp-back {
@@ -758,10 +749,10 @@ button.wp-back {
   width: 44px;
   height: 44px;
   margin: 0;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-md);
   background: transparent;
   color: var(--ds-ink);
-  font-size: 20px;
+  font-size: var(--ds-text-title-3);
   line-height: 1;
 }
 
@@ -784,7 +775,7 @@ button.wp-swap {
   margin: 0;
   background: transparent;
   color: var(--ds-muted);
-  font-size: 15px;
+  font-size: var(--ds-text-subhead);
   font-weight: 400;
   text-decoration: underline;
 }
@@ -820,12 +811,14 @@ button.wp-swap {
   font-weight: 600;
 }
 
+/* The system's AmountKeypad amount: money-huge, its currency first. */
 .wp-amount {
-  margin-top: 8px;
+  margin-top: var(--ds-space-sm);
   color: var(--ds-ink);
-  font-size: min(64px, 15vw);
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: min(var(--ds-text-money-huge), 15vw);
+  font-weight: var(--ds-text-money-huge--font-weight);
+  line-height: var(--ds-text-money-huge--line-height);
+  letter-spacing: var(--ds-text-money-huge--letter-spacing);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -838,44 +831,49 @@ button.wp-swap {
   vertical-align: 0.6em;
 }
 
+/* What is not typed yet reads as the Field's placeholder. */
 .wp-ghost {
-  color: #c4c4c4;
+  color: var(--ds-faint);
 }
 
 .wp-line {
-  font-size: 15px;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   font-variant-numeric: tabular-nums;
 }
 
+/* 10 · 15 · 20% · Other: the system's Chips, grey at rest, ink when picked. */
 .wp-tips {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: var(--ds-space-sm);
+  margin-bottom: var(--ds-space-sm);
 }
 
 .wp-tips button {
   height: 48px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--ds-border);
-  border-radius: 14px;
-  background: var(--ds-paper);
+  border: 0;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-fill);
   color: var(--ds-ink);
-  font-size: 16px;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+  font-weight: 600;
 }
 
 .wp-tips button[aria-pressed="true"] {
-  border-color: var(--ds-ink);
   background: var(--ds-ink);
   color: var(--ds-on-dark);
 }
 
+/* The system's AmountKeypad: twelve 56px keys, 28px regular digits on
+   paper, a pressed key shows fill. */
 .wp-pad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: clamp(48px, 9dvh, 68px);
-  gap: 6px;
+  grid-auto-rows: 56px;
 }
 
 button.wp-key {
@@ -883,10 +881,12 @@ button.wp-key {
   place-items: center;
   height: auto;
   margin: 0;
-  border-radius: 16px;
+  border-radius: var(--ds-radius-md);
   background: var(--ds-paper);
   color: var(--ds-ink);
-  font-size: 26px;
+  font-size: var(--ds-text-title-1);
+  line-height: var(--ds-text-title-1--line-height);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
   user-select: none;
@@ -897,13 +897,16 @@ button.wp-key:active {
   background: var(--ds-fill);
 }
 
+/* Send: the system's dark Button, the money step. */
 button.wp-go {
   flex-shrink: 0;
-  height: 56px;
-  margin-top: 10px;
-  border-radius: 16px;
+  height: var(--ds-size-button);
+  margin-top: var(--ds-space-md);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-ink);
-  font-size: 18px;
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1023,7 +1026,7 @@ button.wp-go.wp-no {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--ds-space-xl);
 }
 
 button.why-back {
@@ -1037,26 +1040,28 @@ button.why-back {
   background: var(--ds-dim);
 }
 
+/* The system's Window: a white card, 22px corner, floating over dim. */
 .why-card {
   position: relative;
   width: 100%;
   max-width: 380px;
-  border: 1px solid var(--ds-separator);
-  border-radius: 24px;
+  border-radius: var(--ds-radius-xl);
   background: var(--ds-paper);
+  box-shadow: var(--ds-shadow-float);
   text-align: left;
 }
 
 /* The ticket's clock, in the header. */
 .wp-timer {
-  font-size: 15px;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .tc-card {
-  padding: 20px;
+  padding: var(--ds-space-xl);
 }
 
 /* THE ✕ ASKS WHY (MESITA-5808): six large reasons, one tap each, two to a
@@ -1065,21 +1070,21 @@ button.why-back {
 .cx-reasons {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--ds-space-sm);
+  margin-top: var(--ds-space-lg);
 }
 
 button.cx-reason {
   min-height: 64px;
   height: auto;
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--ds-space-sm) var(--ds-space-md);
   border: 1px solid var(--ds-border);
-  border-radius: 16px;
+  border-radius: var(--ds-radius-lg);
   background: var(--ds-paper);
   color: var(--ds-ink);
-  font-size: 16px;
-  line-height: 1.25;
+  font-size: var(--ds-text-callout);
+  line-height: var(--ds-text-callout--line-height);
 }
 
 button.cx-reason:active {
@@ -1088,7 +1093,7 @@ button.cx-reason:active {
 }
 
 .cx-other {
-  margin-top: 12px;
+  margin-top: var(--ds-space-md);
 }
 
 .cx-picked {
@@ -1097,37 +1102,48 @@ button.cx-reason:active {
   color: var(--ds-ink);
 }
 
+/* The system's Field: 48px, hairline edge, 12px corner, 17px text. */
 .cx-note {
   display: block;
   width: 100%;
   height: 48px;
-  margin-top: 8px;
-  padding: 0 12px;
+  margin-top: var(--ds-space-sm);
+  padding: 0 var(--ds-space-lg);
   box-sizing: border-box;
   border: 1px solid var(--ds-border);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-md);
   background: var(--ds-paper);
   color: var(--ds-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--ds-text-body);
+}
+
+.cx-note::placeholder {
+  color: var(--ds-faint);
+}
+
+.cx-note:focus {
+  outline: 2px solid var(--ds-tint-text);
+  outline-offset: -1px;
+  border-color: var(--ds-tint-text);
 }
 
 .cx-other button.verify-reject {
-  margin-top: 12px;
+  margin-top: var(--ds-space-md);
 }
 
 button.cx-keep {
-  margin-top: 8px;
+  margin-top: var(--ds-space-sm);
 }
 
 /* THE LIVE PAGE (MESITA-5812). "Reconnecting…" in the catalog's amber while
    the guest is away; it ends nothing. */
 .proof-status.live-away {
   align-self: stretch;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--status-amber);
-  color: var(--status-amber-foreground);
+  padding: var(--ds-space-sm) var(--ds-space-md);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-status-amber);
+  color: var(--ds-status-amber-ink);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
