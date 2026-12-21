@@ -24,6 +24,7 @@ import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 import { word } from "@/i18n/word";
+import { readPhotoAnalysis } from "@/lib/photo-analysis";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 /** The server action's body cap is 4 MB; the shrunk JPEG is far below it. */
@@ -309,11 +310,19 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
       {open !== null && photos[open] ? (
         <PhotoDialog
           place={place}
-          url={photos[open]}
+          photos={photos}
           index={open}
-          count={photos.length}
           staff={staff}
-          onStep={(dir) => setOpen((o) => (o === null ? o : Math.min(photos.length - 1, Math.max(0, o + dir))))}
+          busy={busy}
+          onGo={setOpen}
+          onMakeCover={() => {
+            makeHero(open);
+            setOpen(0);
+          }}
+          onRemove={() => {
+            remove(open);
+            setOpen(photos.length <= 1 ? null : Math.min(open, photos.length - 2));
+          }}
           onClose={() => setOpen(null)}
         />
       ) : null}
@@ -348,27 +357,33 @@ function sourceLabel(place: AdminPlace, url: string): string {
 
 /**
  * The big view (MESITA-3519, Pato: "when you click an image it must be open
- * big and you must be able to see its metadata"). The photo at full size,
- * its place in the gallery, where it came from, and what the Images step's
- * Analysis prompt wrote about it. Staff also see both prompts: Enrich
- * describes every photo with the Analysis prompt, then one Sorting call reads
- * all the descriptions and returns the order.
+ * big and you must be able to see its metadata"). MESITA-7570 (Pato,
+ * 2026-12-20: "make design of selected photo prettier"): the photo large on
+ * dark with every photo in a row under it, and a white panel: Photo N of M ·
+ * Cover, where it came from, what it shows in one sentence, then the rest of
+ * Enrich's description as a short table (Shows, Quality of 5, Light, Shape,
+ * how early Enrich puts it), and Make cover and Remove. Staff read how Enrich
+ * picks in two lines; the prompts themselves live in Admin's Configurations.
  */
 function PhotoDialog({
   place,
-  url,
+  photos,
   index,
-  count,
   staff,
-  onStep,
+  busy,
+  onGo,
+  onMakeCover,
+  onRemove,
   onClose,
 }: {
   place: AdminPlace;
-  url: string;
+  photos: string[];
   index: number;
-  count: number;
   staff: boolean;
-  onStep: (dir: -1 | 1) => void;
+  busy: boolean;
+  onGo: (to: number) => void;
+  onMakeCover: () => void;
+  onRemove: () => void;
   onClose: () => void;
 }) {
   // MESITA-6029: Tab stays in the box and Escape closes it (useModalKeys);
@@ -376,20 +391,48 @@ function PhotoDialog({
   const box = useRef<HTMLDivElement | null>(null);
   useModalKeys(box, true, onClose);
   useReturnFocus();
+  const count = photos.length;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") onStep(-1);
-      if (e.key === "ArrowRight") onStep(1);
+      if (e.key === "ArrowLeft" && index > 0) onGo(index - 1);
+      if (e.key === "ArrowRight" && index < count - 1) onGo(index + 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onStep]);
+  }, [index, count, onGo]);
 
   const t = useT();
-  const description = place.photo_analysis?.[url]?.trim() ?? "";
-  const prompts = place.photo_prompts;
-  const navButton =
-    "inline-flex size-9 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:opacity-30";
+  const url = photos[index];
+  const a = readPhotoAnalysis(place.photo_analysis?.[url]);
+  const tag = (v: string) => t(`profile.tag.${v}`, { defaultValue: v.charAt(0).toUpperCase() + v.slice(1) });
+  const facts: { label: string; value: React.ReactNode }[] = [];
+  if (a?.kind) facts.push({ label: t("profile.label.factShows"), value: tag(a.kind) });
+  if (a?.quality)
+    facts.push({
+      label: t("profile.label.factQuality"),
+      value: (
+        <span className="inline-flex items-center gap-2.5">
+          <span aria-hidden className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((k) => (
+              <span key={k} className={`size-2.5 rounded-full ${k <= a.quality! ? "bg-foreground" : "bg-border"}`} />
+            ))}
+          </span>
+          <span className="tabular-nums">{t("profile.qualityOf", { n: a.quality })}</span>
+        </span>
+      ),
+    });
+  if (a?.light) facts.push({ label: t("profile.label.factLight"), value: tag(a.light) });
+  if (a?.shape) facts.push({ label: t("profile.label.factShape"), value: tag(a.shape) });
+  if (a?.verdict)
+    facts.push({
+      label: t("profile.label.factEnrich"),
+      value: (
+        <span className={a.verdict === "white" ? "text-positive" : a.verdict === "black" ? "text-destructive" : undefined}>
+          {t(`profile.verdict.${a.verdict}`)}
+        </span>
+      ),
+    });
+  const round = "inline-flex size-12 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 disabled:opacity-30";
 
   return createPortal(
     <div
@@ -397,72 +440,116 @@ function PhotoDialog({
       role="dialog"
       aria-modal="true"
       aria-label={t("profile.label.photoOf", { number: index + 1, total: count })}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex flex-col bg-[#0d0405] lg:flex-row"
     >
-      <div
-        className="border-border/70 bg-card shadow-elev flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border lg:flex-row"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+      <section aria-label={t("profile.label.photo", { number: index + 1 })} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex h-14 shrink-0 items-center justify-between px-5 text-sm text-white/75 lg:h-16 lg:px-6">
+          <span className="tabular-nums">
+            {index + 1} / {count}
+          </span>
+          <span className="hidden lg:inline">{t("profile.photoKeys")}</span>
+          <button type="button" aria-label={t("common.label.close")} onClick={onClose} className="-mr-2 inline-flex size-11 items-center justify-center rounded-full text-white lg:hidden">
+            <X className="size-6" />
+          </button>
+        </div>
+        <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 lg:px-24">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            key={url}
             src={photoUrl(url, "full")}
             onError={(e) => {
               if (e.currentTarget.src !== url) e.currentTarget.src = url;
             }}
-            alt={t("profile.label.photo", { number: index + 1 })}
-            className="max-h-[60dvh] w-full object-contain lg:max-h-[92dvh]"
+            alt={a?.shows || t("profile.label.photo", { number: index + 1 })}
+            className="max-h-full max-w-full rounded-2xl object-contain"
           />
-          <button type="button" aria-label={t("profile.label.previousPhoto")} disabled={index === 0} onClick={() => onStep(-1)} className={`${navButton} absolute left-3 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label={t("profile.label.previousPhoto")} disabled={index === 0} onClick={() => onGo(index - 1)} className={`${round} absolute top-1/2 left-3 -translate-y-1/2 lg:left-6`}>
             <ArrowLeft className="size-5" />
           </button>
-          <button type="button" aria-label={t("profile.label.nextPhoto")} disabled={index === count - 1} onClick={() => onStep(1)} className={`${navButton} absolute right-3 top-1/2 -translate-y-1/2`}>
+          <button type="button" aria-label={t("profile.label.nextPhoto")} disabled={index === count - 1} onClick={() => onGo(index + 1)} className={`${round} absolute top-1/2 right-3 -translate-y-1/2 lg:right-6`}>
             <ArrowRight className="size-5" />
           </button>
         </div>
-        <aside className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto p-5 lg:w-96">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-display text-base font-semibold">
-                {t("profile.label.photoOf", { number: index + 1, total: count })}
-                {index === 0 ? ` · ${t("profile.label.cover")}` : ""}
-              </p>
-              <p className="text-muted-foreground text-sm">{sourceLabel(place, url)}</p>
-            </div>
-            <button type="button" aria-label={t("common.label.close")} autoFocus onClick={onClose} className="text-muted-foreground hover:text-foreground">
-              <X className="size-5" />
+        <div aria-label={t("profile.label.everyPhoto")} className="flex h-24 shrink-0 items-center gap-2.5 overflow-x-auto px-5 lg:h-28 lg:justify-center lg:px-6">
+          {photos.map((src, k) => (
+            <button
+              key={src}
+              type="button"
+              aria-label={t("profile.label.photoOf", { number: k + 1, total: count })}
+              aria-current={k === index ? "true" : undefined}
+              onClick={() => onGo(k)}
+              className={`size-14 shrink-0 overflow-hidden rounded-lg transition lg:size-16 ${k === index ? "outline-2 outline-offset-3 outline-white" : "opacity-55 hover:opacity-90"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photoUrl(src, "card")} alt="" className="h-full w-full object-cover" />
             </button>
+          ))}
+        </div>
+      </section>
+
+      <aside aria-label={t("profile.label.aboutThisPhoto")} className="bg-card text-foreground flex max-h-[45dvh] w-full shrink-0 flex-col overflow-y-auto lg:max-h-none lg:w-[26.25rem]">
+        <div className="flex items-start justify-between gap-3 px-6 pt-6 lg:px-7 lg:pt-7">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[1.375rem] font-bold tracking-tight">{t("profile.label.photoOf", { number: index + 1, total: count })}</h2>
+              {index === 0 ? <span className="bg-foreground text-background rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold">{t("profile.label.cover")}</span> : null}
+            </div>
+            <p className="text-muted-foreground text-[0.9375rem]">{t("profile.fromSource", { source: sourceLabel(place, url) })}</p>
           </div>
+          <button type="button" aria-label={t("common.label.close")} autoFocus onClick={onClose} className="hover:bg-muted -mt-2 -mr-2.5 hidden size-11 items-center justify-center rounded-full lg:inline-flex">
+            <X className="size-[1.375rem]" />
+          </button>
+        </div>
 
-          <section>
-            <p className="text-muted-foreground type-eyebrow">{t("profile.label.whatEnrichSaw")}</p>
-            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line">
-              {description || t("profile.photoNoDescription")}
+        <p className="px-6 pt-5 text-[1.1875rem] leading-snug lg:px-7 lg:pt-6">{a?.shows || <span className="text-muted-foreground text-[0.9375rem]">{t("profile.photoNoDescription")}</span>}</p>
+        {a?.why ? <p className="text-muted-foreground px-6 pt-2 text-[0.9375rem] lg:px-7">{a.why}</p> : null}
+
+        {facts.length > 0 ? (
+          <dl className="border-hairline mx-6 mt-5 border-t lg:mx-7 lg:mt-6">
+            {facts.map((f) => (
+              <div key={f.label} className="border-hairline flex h-13 items-center justify-between border-b text-[0.9375rem]">
+                <dt className="text-muted-foreground">{f.label}</dt>
+                <dd className="font-semibold">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        <div className="flex gap-2.5 px-6 pt-6 lg:px-7">
+          <button
+            type="button"
+            disabled={busy || index === 0}
+            onClick={onMakeCover}
+            className="bg-foreground text-background h-12 flex-1 rounded-full text-base font-semibold transition hover:opacity-90 disabled:opacity-35"
+          >
+            {t("profile.label.makeCover")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRemove}
+            className="border-border hover:bg-muted h-12 flex-1 rounded-full border text-base font-semibold transition disabled:opacity-40"
+          >
+            {t("profile.label.remove")}
+          </button>
+        </div>
+        <p className="text-muted-foreground px-6 pt-3 text-sm leading-snug lg:px-7">{t("profile.photoOrderNote")}</p>
+
+        {staff ? (
+          <details open className="border-hairline mx-6 mt-7 border-t pt-2 lg:mx-7">
+            <summary className="flex h-11 cursor-pointer items-center text-[0.9375rem] font-semibold">{t("profile.label.howEnrichPicks")}</summary>
+            <ol className="mt-1 flex list-decimal flex-col gap-3 pl-5 text-sm leading-relaxed">
+              <li>{t("profile.howAnalysis")}</li>
+              <li>{t("profile.howSorting")}</li>
+            </ol>
+            <p className="text-muted-foreground mt-3 text-sm">
+              {t("profile.howWhere")}
+              {place.photo_prompts && !place.photo_prompts.vision ? ` ${t("profile.label.visionIsOff")}` : ""}
             </p>
-          </section>
-
-          {staff && prompts ? (
-            <>
-              <section>
-                <p className="text-muted-foreground type-eyebrow">{t("profile.label.analysisPromptDescribesEachPhoto")}</p>
-                <p className="bg-muted/60 mt-1.5 rounded-lg p-3 text-xs leading-relaxed whitespace-pre-line">
-                  {prompts.analysis}
-                </p>
-              </section>
-              <section>
-                <p className="text-muted-foreground type-eyebrow">{t("profile.label.sortingPromptReadsEveryDescriptionReturns")}</p>
-                <p className="bg-muted/60 mt-1.5 rounded-lg p-3 text-xs leading-relaxed whitespace-pre-line">
-                  {prompts.sorting}
-                </p>
-              </section>
-              <p className="text-muted-foreground text-xs">
-                {t("profile.label.todaysPromptsFromConfigurationsEnrichingImages")}{prompts.vision ? "" : ` ${t("profile.label.visionIsOff")}`}{t("profile.label.aDescriptionWasWrittenByThe")}
-              </p>
-            </>
-          ) : null}
-        </aside>
-      </div>
+          </details>
+        ) : null}
+        <div className="h-7 shrink-0" />
+      </aside>
     </div>,
     document.body,
   );
