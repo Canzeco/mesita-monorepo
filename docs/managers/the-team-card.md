@@ -16,7 +16,7 @@ The card reads `business-team-get` and writes through `business-editor-invite`, 
 `business-team-get` takes `{ place_id }`. Any member, and staff, may read it. It answers:
 
 - `role`: the caller's role here (`owner`, `editor`, `viewer`, `superadmin`).
-- `members`: each live seat with `id`, `name` (from the guest account), `email` (the Google email, read from Auth, since guest rows hold none), `role`, `live`, `expires_at` and `me` (this is the caller). The owner comes first, then editors, then viewers, each oldest first.
+- `members`: each live seat with `id`, `name` (from the guest account), `email` (the account's email, read from Auth, since guest rows hold none), `role`, `live`, `expires_at` and `me` (this is the caller). The owner comes first, then editors, then viewers, each oldest first.
 - `invites`: the open invites younger than 14 days, each with its `role`, only for the owner and staff ([Invites](invites.md)).
 
 A failed read of members, emails or invites answers 500; the card then shows an inline "didn't load" box with Try again, which reads the team again without reloading the page.
@@ -25,8 +25,8 @@ A failed read of members, emails or invites answers 500; the card then shows an 
 
 - **The title line** (for those who cannot change the team) says who you are here: the owner, an editor, a viewer ("You are a viewer. The owner and editors make the changes.") or Mesita staff.
 - **The owner's row**, then **each member's row**: their initials in a grey disc, the name (your own row adds "· You"), the email when it differs from the name, and the role. For the owner and staff the role on a member's row is a picker, Editor or Viewer; choosing the other one changes it at once. Everyone else sees a role chip (Owner, Editor or Viewer). "Nobody owns this place on Mesita yet." replaces the owner row when there is none.
-- **Each open invite** (owner and staff only): dashed initials, the email, "Invited <date> · joins when they sign in with Google", its role chip and an amber Invited chip.
-- **The invite line**, for the owner and staff, opened by the card's one button, **Invite**, which becomes Cancel: one field for one or more Google emails (commas, spaces or new lines between them), the role, and **Send invite** (Send N invites for several). Under it, what the picked role does, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") or Viewer ("Sees the profile, clicks and visits. Changes nothing."), and "The link lasts 14 days."
+- **Each open invite** (owner and staff only): dashed initials, the email, "Invited <date> · joins when they sign in with this email", its role chip and an amber Invited chip.
+- **The invite line**, for the owner and staff, opened by the card's one button, **Invite**, which becomes Cancel: one field for one or more emails (commas, spaces or new lines between them), the role, and **Send invite** (Send N invites for several). Under it, what the picked role does, Editor ("Edits the profile, sees customers, accepts bids. No money settings.") or Viewer ("Sees the profile, clicks and visits. Changes nothing."), and "The link lasts 14 days."
 
 Send invite sends one invite per email, one after another. The emails that failed stay in the field with their reasons; the rest are sent, and a green line says how many went out ("Invites sent: 2. Each gets an email with a link to join.", or, when an email could not be sent, "Invites saved: 2. Some emails didn't go out; tell them to sign in to Mesita Business with that email."). Role chips read Owner, Editor and Viewer in every language.
 

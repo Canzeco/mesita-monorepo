@@ -6,7 +6,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 
 | # | Stop | Where | Waits on |
 |---|---|---|---|
-| 1 | Sign in with Google | `/` | the owner |
+| 1 | Sign in with Google or an email code | `/` | the owner |
 | 2 | Routed by who you are | `/auth/post-signin` | nothing |
 | 3 | Find your place | `/places` | the owner |
 | 4 | Add it, if Mesita lacks it | dialog over `/places` | the owner |

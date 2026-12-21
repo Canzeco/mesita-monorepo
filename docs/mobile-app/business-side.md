@@ -14,7 +14,7 @@ Build a Business page from the web's code on the day: when this doc and `apps/we
 
 ## The door: who may enter
 
-- **The server's rule.** A `business-*` function takes only an account with a Google identity under its own email and no password identity (`isBusinessGoogleAccount` in `_shared/core/auth-super-admin.ts`); anything else gets 403 `google_only` ([Business app › sign-in](../business-app/README.md)).
+- **The server's rule.** A `business-*` function takes an account with a confirmed email and a Google or email-code identity under it (`isBusinessAccount` in `_shared/core/auth-super-admin.ts`; the email code is web only for now, MESITA-7565); anything else gets 403 `google_only` ([Business app › sign-in](../business-app/README.md)).
 - **Google signs in.** Mesita Business's only way in is Google (`signInAsBusiness`), landing on `/business`; guest onboarding (name, sex, year) is never asked here.
 - **Google is linked.** The device reads the account's providers from the session. An account without Google sees one screen, `business/google`: "Continue with Google" **links** Google to the same account (`supabase.auth.linkIdentity`, `access/google.ts`), so one person holds both roles under one account. If that Google account is already another Mesita user, the screen says so and offers to sign in with it instead; Sign out is under it. Manual linking is on (`enable_manual_linking = true` in `supabase/supabase/config.toml`, and in the cloud's Auth settings).
 - A `google_only` answer from any call opens `business/google`; auth does not read it as a dead session. The door's rule is pure and tested (`access/door.test.ts`). Linking cannot help an account that has Google plus a password identity, or Google under another email: that screen loops for it.
