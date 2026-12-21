@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { Window } from "@/components/window";
-import { colors } from "@/theme";
+import { colors, space } from "@/theme";
 
 import { FamilyChip } from "../components/family-chip";
 import { chipsFor, homeChips, isSpecial, type Chip, type ChipKey } from "../families";
@@ -61,9 +61,9 @@ export function CategoriesScreen({
 }
 
 const styles = StyleSheet.create({
-  specials: { flexDirection: "row", justifyContent: "center", paddingHorizontal: 6, paddingTop: 12 },
+  specials: { flexDirection: "row", justifyContent: "center", paddingHorizontal: space.sm, paddingTop: 12 },
   rule: { height: 1, marginTop: 12, marginHorizontal: 20, backgroundColor: colors.border },
-  grid: { rowGap: 12, paddingHorizontal: 6, paddingTop: 12, paddingBottom: 16 },
+  grid: { rowGap: 12, paddingHorizontal: space.sm, paddingTop: 12, paddingBottom: 16 },
   gridRow: { flexDirection: "row", columnGap: 2 },
   cell: { flex: 1 },
 });

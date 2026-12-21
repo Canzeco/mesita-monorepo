@@ -91,7 +91,7 @@ export function AppShell({ children }: AppShellProps) {
       >
         <div
           className={
-            "absolute inset-0 bg-foreground/40 backdrop-blur-sm transition-opacity duration-200 " +
+            "bg-ds-dim absolute inset-0 transition-opacity duration-200 " +
             (open ? "opacity-100" : "opacity-0")
           }
           onClick={close}
@@ -109,16 +109,15 @@ export function AppShell({ children }: AppShellProps) {
           aria-label="Admin navigation"
         >
           <Sidebar onNavigate={close} {...badges} />
-          {/* bg-card: the secondary tone has no fill of its own, and on the
-              dimmed scrim a bare outline read as nothing. top-6 lines it up
-              with the wordmark row. */}
+          {/* The secondary tone is the system's grey fill, which reads on the
+              dimmed scrim. top-6 lines it up with the wordmark row. */}
           {open && (
             <Button
               tone="secondary"
               size="icon"
               onClick={close}
               aria-label="Close menu"
-              className="bg-card absolute top-6 -right-12"
+              className="absolute top-6 -right-12"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -128,7 +127,8 @@ export function AppShell({ children }: AppShellProps) {
 
       <div className="flex min-w-0 min-h-0 flex-1 flex-col" inert={open}>
         {/* Mobile / tablet topbar — hidden lg+ */}
-        <header className="border-border bg-card/95 supports-[backdrop-filter]:bg-card/75 sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b px-4 py-2.5 backdrop-blur lg:hidden">
+        {/* The design system's NavBar: a translucent bar with a hairline foot. */}
+        <header className="border-ds-separator bg-ds-bar sticky top-0 z-30 flex min-h-11 shrink-0 items-center gap-ds-md border-b px-ds-lg py-ds-sm backdrop-blur lg:hidden">
           <Button
             ref={hamburgerRef}
             tone="secondary"

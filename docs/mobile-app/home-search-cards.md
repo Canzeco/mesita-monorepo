@@ -2,6 +2,8 @@
 
 How the phone's two browsing tabs look and behave: Home's ranked column of place cards, the Location page, the place card itself, Search's map, and the share code every place link carries. Which places come back and in what order is the server's ([Discovery](../discovery/README.md), [Search](../search/README.md), [Map](../map/README.md)); this page is how the phone shows them. The web copies this card at phone width, so the phone is its source.
 
+Look: [Design system](design-system.md) (MESITA-7617).
+
 ## Home
 
 - **The layout.** The white header row (MESITA-6967), then two bars: **Places · Social**, the design system's SegmentedControl with equal segments and pictures, the chosen one white on the grey track (MESITA-7511; `lens-bar.tsx`); under it the families row, hidden on Social: Menu pinned, then All and every family (`family-strip.tsx`). Menu opens the Categories window. A family narrows Places, and each family is its own list. A tap on the lit family clears it back to All, here and on Search's family chips (`selectChip`, `selectMapChip` in `location-context.tsx`). Then one column of place cards. Social's feed shows under the same header and bars ([Social](../social/README.md)). A temporary score label shows on cards only while Admin › Discovery › Score overlay is on; it is off by default, and a rank with no `showScores` hides it.

@@ -1,12 +1,14 @@
 import * as React from "react";
 import { cn } from "../cn";
-import { FOCUS_RING_CLASS } from "../classes";
 
-/** The field frame: 44px below sm (touch), 40px above; 16px text below sm (iOS zoom). No width or padding. */
-export const INPUT_FRAME_CLASS = cn(
-  "border-border bg-background placeholder:text-muted-foreground/60 h-11 min-w-0 rounded-xl border text-base transition disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:text-sm",
-  FOCUS_RING_CLASS,
-);
+/** The design system's Field box (MESITA-7627): 48px, white, a hairline edge,
+ *  a 12px corner, 17px text (so iOS never zooms); focus turns the edge
+ *  tint-text, 2px. No width or padding. */
+export const FIELD_BOX_CLASS =
+  "border-ds-border bg-ds-paper placeholder:text-ds-faint min-w-0 rounded-ds-md border text-ds-body outline-hidden transition focus-visible:border-ds-tint-text focus-visible:ring-1 focus-visible:ring-ds-tint-text disabled:cursor-not-allowed disabled:opacity-ds-disabled";
+
+/** The one-line field: the box at 48px. */
+export const INPUT_FRAME_CLASS = `${FIELD_BOX_CLASS} h-12`;
 
 function Input({
   className,
@@ -21,7 +23,7 @@ function Input({
     <input
       type={type}
       data-slot="input"
-      className={cn(INPUT_FRAME_CLASS, "w-full", leading ? "pr-3 pl-9" : "px-3", className)}
+      className={cn(INPUT_FRAME_CLASS, "w-full", leading ? "pr-ds-lg pl-10" : "px-ds-lg", className)}
       {...props}
     />
   );

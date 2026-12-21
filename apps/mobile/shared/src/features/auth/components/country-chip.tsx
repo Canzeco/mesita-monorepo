@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
+import { DS } from "@/generated/design-system";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { COUNTRIES, countryOf, type CountryCode } from "../countries";
@@ -17,7 +18,8 @@ type Props = { code: CountryCode; onChange: (code: CountryCode) => void };
  *  in this app as "?" (as the Tags box, MESITA-6322). No hidden system
  *  picker under the chip: its label showed through. Sign and Me › Phone.
  *  The chip is the design system's Chip (MESITA-7509): a 36 pt capsule of
- *  `fill`, 15 pt semibold, sitting 10 pt inside the field's left end. */
+ *  `fill`, 15 pt semibold, sitting 8 pt inside the field's left end; the
+ *  list's rows are the system's 44 pt rows (MESITA-7616). */
 export function CountryChip({ code, onChange }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -68,14 +70,17 @@ export function CountryChip({ code, onChange }: Props) {
   );
 }
 
+/** The system Chip's height: a 44 pt row less 8. */
+const CHIP_HEIGHT = DS.space.sizeRow - DS.space.sm;
+
 const styles = StyleSheet.create({
   chip: {
     alignSelf: "center",
-    height: 36,
+    height: CHIP_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginLeft: 10,
+    gap: space.xs,
+    marginLeft: space.sm,
     paddingLeft: space.lg,
     paddingRight: space.md,
     borderRadius: radius.full,
@@ -84,7 +89,7 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg },
   row: {
-    minHeight: 52,
+    minHeight: DS.space.sizeRow,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,

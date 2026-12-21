@@ -1,10 +1,10 @@
 # Design map: web-admin (§C)
 
-How Admin (`apps/web-admin`, admin.mesita.ai) builds its pages: one light skin, one kit, two page templates, five type roles, and a lint guard that fails any page drawing its own chrome. Code comments and lint messages cite this page as "Design §C". Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; this map says when to use what. Package law is `apps/web-admin/CLAUDE.md`.
+How Admin (`apps/web-admin`, admin.mesita.ai) builds its pages: one light skin, one kit, two page templates, five type roles, and a lint guard that fails any page drawing its own chrome. The kit and shell wear the [design system](design-system.md) (MESITA-7627): every class names a `ds-` token; the specs are the system's. Code comments and lint messages cite this page as "Design §C". Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; this map says when to use what. Package law is `apps/web-admin/CLAUDE.md`.
 
 ## The voice
 
-Calm and dense, light theme. Only the rail inverts: a dark rail in the console's ink (`bg-foreground` with `text-background`); the sign-in page stays light. Pink is an accent, never a canvas: it reaches Admin only through `--ring` (the focus ring) and the sign-in, access-gate and `/brand` pages. Primary buttons are **ink** (`bg-foreground text-background`), never `bg-primary`. `--radius` is 0.875rem (14px).
+Calm and light: white cards on the system's grey page. Only the rail inverts, in `ink`; the sign-in page stays light. Pink is the one accent (the main button with dark words, a switch that is on, a card's icon chip, the rail's current link, the focus ring), never a canvas.
 
 **One skin, one kit:** every page imports its chrome from the barrel `@/components/admin-ui` and nowhere deeper. Kit files import each other directly.
 
@@ -29,8 +29,6 @@ import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
 </ConfigPageLayout>
 ```
 
-A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard icon={<List />} title="…"><Table>…</Table></SectionCard></ConfigPageLayout>`.
-
 **Special pages:**
 
 - **Multiple Places** is three cards: Google Search, Mesita Search and Actions, whose bar sticks to the foot of the screen (`MultiplePlacesClient`, `ActionBar`).
@@ -43,58 +41,61 @@ A list skeleton: `<ConfigPageLayout title="…" description="…"><SectionCard i
 
 The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit internals and edited to the skin.
 
-- **The card:** `bg-card border-border rounded-2xl border p-4 sm:p-6`, no shadow. Its header is an optional muted icon (never a tinted icon chip), the title, a wrapping `text-sm` muted subtitle, and a right slot that stacks under the title below `sm`. `tone="danger"` is `border-destructive/40 bg-destructive/5` (used by the database reset).
-- **Only overlays float:** `OVERLAY_SURFACE_CLASS` (`bg-card border-border rounded-2xl border shadow-elev`) for popovers, map overlays and `ConfirmDialog`; `DRAWER_SURFACE_CLASS` (a shadow) for the phone drawer.
-- **Shapes:** buttons and chips `rounded-full`, inputs `rounded-xl`, inner wells `INSET_CLASS` (hairline, `rounded-xl`, `p-4`, no fill).
+- **The card** is the system's SectionCard: no border, no shadow; its right slot stacks under the title below `sm`. `tone="danger"` keeps it white, turns its icon chip `status-red` and adds the Danger tag (the database reset).
+- **Only overlays float:** `OVERLAY_SURFACE_CLASS` (the system's Window) for popovers, map overlays and `ConfirmDialog`; `DRAWER_SURFACE_CLASS` for the phone drawer.
+- **Shapes:** the system's corners; inner wells are `INSET_CLASS` (hairline, no fill).
 
 ## The kit
 
 `apps/web-admin/src/components/admin-ui/`, exported from `index.ts`:
 
 - **layout:** `ConfigPageLayout`, the one page template. `PageContainer` and `PageHeader` stay inside the kit (the template and the loading screen use them).
-- **card:** `SectionCard`, `CardGroup`, `Stat` (the only source of stat numerals). Every card has an icon, and its content starts 20px under the header: the kit sets that distance, never the page. `readOnly` adds the Read-only tag (values the console shows and cannot change); `tone="danger"` adds the Danger tag. A card never sits inside another. `CardGroup` is the only heading outside a card: the group label, an optional line, then its cards (`columns={2}` for small siblings: Ping's vendors, Database's jobs).
-- **button:** `Button`. Tones `primary`, `secondary`, `ghost`, `danger`, `danger-ghost`; sizes `md` (h-10), `sm` (h-8), `field` (h-11, h-10 from `sm`), `icon`. `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
-- **field:** `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `TextAreaCell` (a text box as a table cell, as tall as its text), `ReadField`; a labelled field sits in the internal `FieldWell` (label row, control, hint). A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
+- **card:** `SectionCard`, `CardGroup`, `Stat` (the only source of stat numerals, a StatGrid cell). Every card has an icon, and its content starts 16px under the header: the kit sets that distance, never the page. `readOnly` adds the Read-only tag (values the console shows and cannot change); `tone="danger"` adds the Danger tag. A card never sits inside another. `CardGroup` is the only heading outside a card: the group header, an optional line, then its cards (`columns={2}` for small siblings: Ping's vendors, Database's jobs).
+- **button:** `Button`, the system's Button. Tones `primary`, `tinted`, `secondary` (grey), `ghost` (plain), `danger` (danger words on grey: no red button) and `danger-ghost`; sizes `md` (50), `sm` (30), `field` (48, flush with a field), `icon` (30). `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
+- **field:** `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `TextAreaCell` (a text box as a table cell, as tall as its text), `ReadField`; a labelled field sits in the internal `FieldWell` (label row, control, hint). The box and label are the system's Field. A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
 - **region:** `RegionField`, an optional country picker: a combobox filter whose highlighted option a screen reader announces, closing on a click outside or blur.
 - **file:** `FileField`, one file picker; a read error shows as a `Notice`.
-- **chip:** `Chip` with tones `neutral`, `success` (done, live, on), `warning` (attention, pending, fallback), `danger` (failed, blocked). Categories are neutral and told apart by text; the dot marks only something live or running. `StatusChip` draws a ticket status in its catalog colour, at `xs`, in the catalog word's own case; Unknown is the grey box in title case.
-- **notice:** `Notice` with tones `error` (`role="alert"`), `warning`, `info` (muted) and `success`. Not dismissible. A note is info, a stop is warning, a done line is success.
-- **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
-- **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `PageErrorState`.
+- **chip:** `Chip`, the system's Badge, with tones `neutral`, `success` (done, live, on), `warning` (attention, pending, fallback), `danger` (failed, blocked). Categories are neutral and told apart by text; the dot marks only something live or running. `StatusChip` is the system's StatusBox in the catalog's colour and word; Unknown is the grey box.
+- **notice:** `Notice` with tones `error` (`role="alert"`), `warning`, `info` (grey) and `success`, in the system's status tones. Not dismissible. A note is info, a stop is warning, a done line is success.
+- **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`, the system's DataTable. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
+- **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label; still bones, never pulsing), `PageSkeleton`, `EmptyState` (centred), `PageErrorState` (the system's error state, a `tinted` Try again).
 - **dialog:** `ConfirmDialog` for one act, `ReviewDialog` for a row's facts with several decisions. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
 - **FAQs:** the last card. **save:** `usePageSave` (a part under the page's one `SaveBar`; the run is `save-run.ts`).
-- **controls:** `Switch` (checked is ink), `SwitchRow`, `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
+- **controls:** `Switch` (the system's), `SwitchRow` (a SettingsGroup row in a hairline box), `Checkbox` (picks a row of a list, 44px hit area), `ChoicePill` (the system's Chip), `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
 - **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
-- **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).
+- **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`). Jump chips and `PageTabs` are Chips: Admin's rows run past a SegmentedControl's four.
 
 **Escape hatches:** `className` is for layout only (margin, width, grid), merged with plain `clsx`. There is no tailwind-merge, which would cost every route about 7 KB. Refs forward and native props spread.
 
-**Focus and touch:** every control has the kit focus ring and a 44px hit area. `FOCUS_RING_CLASS` is `outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`. Keep `outline-hidden`, not `outline-none`: in Tailwind v4 only `outline-hidden` keeps a transparent outline under Windows forced colours, where box-shadow rings do not paint. The 2px offset is what makes a pink ring on an ink pill read as a ring rather than a border. `TOUCH_TARGET_CLASS` grows the hit area to 44px and leaves the paint alone.
+**Focus and touch:** every control has the kit focus ring (`FOCUS_RING_CLASS`, a 2px `ring` offset 2px, so a pink ring on a pink capsule reads as a ring) and a 44px hit area (`TOUCH_TARGET_CLASS`, paint untouched). Fields show focus as the system's `tint-text` edge. Keep `outline-hidden`, not `outline-none`: in Tailwind v4 only `outline-hidden` keeps a transparent outline under Windows forced colours, where box-shadow rings do not paint.
 
 ## The rail and shell
 
 `components/AppShell.tsx` and `components/Sidebar.tsx`:
 
 - From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
-- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Objects, Settings, Revisions, Activity, Analysis, with Account at the foot. Only the groups scroll, with a thin scrollbar at the left.
+- The rail is `ink` with the system's WebNav links: rows 40px (44px in the drawer), Phosphor icons, the open row a `pink-950` capsule with `pink-200` words and a filled icon. Group labels are dimmed, sentence case: Objects, Settings, Revisions, Activity, Analysis, with Account on top. Only the groups scroll, with a thin scrollbar at the left.
 - On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
+- Below `lg` the top bar is the system's NavBar; the drawer's scrim is `dim`.
 - Other shared piece: `GoogleSignInButton`.
 
 ## Type: five roles
 
-1. Page title: the band's `h1` (`font-display text-2xl font-semibold tracking-tight`).
-2. Card title: `SectionCard`'s (`font-display text-lg font-semibold`), one size on every card.
-3. Group label: `type-eyebrow`, drawn by `CardGroup` above cards.
-4. Body and help: `text-sm leading-relaxed text-muted-foreground`.
-5. Meta: `type-meta` or `type-label`.
+1. Page title: the band's `h1`, `title-1`.
+2. Card title: `SectionCard`'s `headline`, one size on every card.
+3. Group label: `eyebrow`, drawn by `CardGroup` above cards.
+4. Body and help: `subhead`; subtitles and hints `footnote`, muted.
+5. Meta: `footnote` or `caption-1`.
+
+Kit titles set `font-sans` over the `h1`–`h3` display face; page headings are MESITA-7631's.
 
 The `type-*` utilities are generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)). One lead per page: a `Stat` row where a count already shows (Ping), otherwise the most-used card. At most one `primary` button per card.
 
 ## Tokens
 
-The kit's tones wear the brand's [status colours](../brand/colour.md#status-colours): `--success` is `--status-green-foreground` on `--success-subtle` = `--status-green` (6.49:1); `--warning` is `--status-amber-foreground` on `--warning-subtle` = `--status-amber` (8.13:1); a `danger` chip is `--status-red` with its foreground; an error `Notice` stays `--destructive`. These aliases sit after `/* BRAND-TOKENS:END */` and hold no colour of their own. Info has no hue. Display tracking is `--type-tracking-display`, set once on `h1` to `h3` and `.font-display`; kit titles carry no tracking class. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
+The kit's tones name the system's status tokens directly; info has no hue. The `--success` and `--warning` aliases stay for page files. Kit titles take their `text-ds-*` letter-spacing, not `--type-tracking-display`. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
 
-**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `shadow-elev` (overlays), `scrollbar-none`, `pb-safe`.
+**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `shadow-elev` (pages only; the kit floats with `shadow-ds-float`), `scrollbar-none`, `pb-safe`.
 
 ## States
 
@@ -115,4 +116,4 @@ No exceptions: every file passes, and the one inline disable of the rule is the 
 
 ## Don't
 
-Dark page content · a rose wash on the canvas · a card shadow or a tinted icon chip · a page-local card, button, chip, input, banner, eyebrow, switch row or skeleton · an import from `admin-ui/ui/*` · an ESLint ignore or a second inline disable · a hand-rolled focus ring or a bare `outline-none`.
+Dark page content · a rose wash on the canvas · a card shadow · a red button · a page-local card, button, chip, input, banner, eyebrow, switch row or skeleton · an import from `admin-ui/ui/*` · an ESLint ignore or a second inline disable · a hand-rolled focus ring or a bare `outline-none`.

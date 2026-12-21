@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, text, weight } from "@/theme";
+import { colors, radius, space, text, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
 import { AddCard } from "./search-card";
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     paddingLeft: 20,
-    paddingRight: 10,
+    paddingRight: space.md,
     borderRadius: radius["2xl"],
     borderWidth: 1,
     borderColor: colors.border,
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     height: 36,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: space.sm,
     paddingHorizontal: 16,
     borderRadius: radius.full,
     backgroundColor: colors.ink,

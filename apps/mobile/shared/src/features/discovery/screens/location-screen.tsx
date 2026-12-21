@@ -162,11 +162,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: space.md,
-    paddingVertical: 10,
+    paddingVertical: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.fill,
   },
-  disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.paper },
+  disc: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.paper },
   discOn: { backgroundColor: colors.ink },
   words: { flex: 1, gap: 2 },
 });

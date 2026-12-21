@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, radius, shadow } from "@/theme";
+import { colors, radius, shadow, space } from "@/theme";
 
 import { PAGE_INSET, RAIL_BOTTOM } from "../search-map";
 import { SearchCardSkeleton } from "./search-card";
@@ -51,12 +51,12 @@ const styles = StyleSheet.create({
   loadingChrome: { paddingHorizontal: 12, gap: 4 },
   rail: { position: "absolute", left: 0, right: 0, bottom: RAIL_BOTTOM },
   pages: { flexDirection: "row", paddingLeft: PAGE_INSET / 2, alignItems: "flex-end", overflow: "hidden" },
-  pageBox: { paddingHorizontal: 3 },
+  pageBox: { paddingHorizontal: space.xs },
   barBlock: { height: 48, borderRadius: radius.full, backgroundColor: colors.paper, boxShadow: shadow.float },
   chipsBlock: { flexDirection: "row", gap: 8, overflow: "hidden", paddingVertical: 8 },
   chipBlock: { height: 32, borderRadius: radius.full, boxShadow: shadow.float },
   chipPulse: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, backgroundColor: colors.paper },
-  chipCopy: { height: 32, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 13 },
+  chipCopy: { height: 32, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md },
   chipMarkSpace: { width: 16, height: 16 },
   invisible: { opacity: 0 },
 });
