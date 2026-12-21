@@ -43,12 +43,12 @@ function FieldWell({
     <Root
       className={cn(
         "flex min-w-0 flex-col",
-        well ? "border-border bg-background gap-2 rounded-xl border p-4" : "gap-1.5",
+        well ? "border-ds-separator bg-ds-paper gap-ds-sm rounded-ds-lg border p-ds-lg" : "gap-ds-sm",
         className,
       )}
     >
-      <span className="flex min-h-4 items-start justify-between gap-3">
-        <span className="flex min-w-0 items-start gap-2 text-sm leading-snug font-medium">
+      <span className="flex min-h-4 items-start justify-between gap-ds-md">
+        <span className="text-ds-muted text-ds-footnote flex min-w-0 items-start gap-ds-sm font-semibold">
           {icon}
           {label}
         </span>
@@ -56,7 +56,7 @@ function FieldWell({
       </span>
       {children}
       {hint ? (
-        <span id={hintId} className="text-muted-foreground type-meta">
+        <span id={hintId} className="text-ds-muted text-ds-footnote">
           {hint}
         </span>
       ) : null}
@@ -94,7 +94,7 @@ export function TextField({
   const field = (
     <span className={cn("relative block", !label && className)}>
       {leading ? (
-        <span className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center">
+        <span className="pointer-events-none absolute top-1/2 left-ds-md flex -translate-y-1/2 items-center">
           {leading}
         </span>
       ) : null}
@@ -120,7 +120,7 @@ export function SearchField(props: Omit<Parameters<typeof TextField>[0], "leadin
   return (
     <TextField
       type="search"
-      leading={<Search aria-hidden className="text-muted-foreground h-4 w-4" />}
+      leading={<Search aria-hidden className="text-ds-faint h-4 w-4" />}
       {...props}
     />
   );
@@ -208,11 +208,11 @@ export function SelectField({
         {...rest}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(INPUT_FRAME_CLASS, "w-full appearance-none pr-9 pl-3")}
+        className={cn(INPUT_FRAME_CLASS, "w-full appearance-none pr-10 pl-ds-lg")}
       >
         {children}
       </select>
-      <ChevronDown aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2" />
+      <ChevronDown aria-hidden className="text-ds-faint pointer-events-none absolute top-1/2 right-ds-md h-4 w-4 -translate-y-1/2" />
     </span>
   );
   if (!label) return field;
@@ -318,7 +318,7 @@ export function NumberField({
       hintId={hintId}
       well={well}
       labelRight={
-        <span id={rangeId} className="text-muted-foreground type-meta shrink-0 tabular-nums">
+        <span id={rangeId} className="text-ds-muted text-ds-footnote shrink-0 tabular-nums">
           {min}–{max}
         </span>
       }
@@ -433,19 +433,19 @@ export function ReadField({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex min-h-4 items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-ds-sm">
+      <span className="flex min-h-4 items-center justify-between gap-ds-sm">
         <span
           className={
             boxed
-              ? "flex items-center gap-1.5 text-sm font-medium"
-              : "type-eyebrow text-muted-foreground flex items-center gap-1.5"
+              ? "text-ds-muted text-ds-footnote flex items-center gap-ds-xs font-semibold"
+              : "text-ds-muted text-ds-eyebrow flex items-center gap-ds-xs font-semibold uppercase"
           }
         >
           {icon}
           {label}
           {auto ? (
-            <span className="text-muted-foreground/70 inline-flex items-center gap-0.5 type-meta font-normal tracking-normal normal-case">
+            <span className="text-ds-muted text-ds-caption-2 inline-flex items-center gap-0.5 font-normal tracking-normal normal-case">
               <Lock aria-hidden className="h-3 w-3" />
               auto
             </span>
@@ -456,8 +456,8 @@ export function ReadField({
       <div
         className={
           boxed
-            ? "border-border bg-muted/40 flex min-h-11 min-w-0 items-center rounded-xl border px-3 text-sm sm:min-h-10"
-            : "flex min-h-9 items-center text-sm"
+            ? "border-ds-border bg-ds-fill text-ds-body flex min-h-12 min-w-0 items-center rounded-ds-md border px-ds-lg"
+            : "text-ds-subhead flex min-h-9 items-center"
         }
       >
         {children}
