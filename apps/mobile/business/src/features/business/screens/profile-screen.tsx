@@ -51,6 +51,7 @@ import { ChannelStat, Foot, IconLabel, OpenPill } from "../profile/editor-parts"
 import { PhoneField } from "../profile/phone-field";
 import { PhotosBox } from "../profile/photos-box";
 import { PictureBox } from "../profile/picture-box";
+import { ReservationsBox } from "../profile/reservations-box";
 import { ReviewsBox } from "../profile/reviews-box";
 import { Chips, ChipsField, FamiliesSheet, tagLabel, TagsSheet } from "../profile/pickers";
 
@@ -65,7 +66,8 @@ const CHANNEL_ICON: Record<ChannelKey, IconName> = {
   foursquare_url: "map-pin",
 };
 
-/** Profile's boxes, one shown at a time (the web's VIEWS, MESITA-6782). */
+/** Profile's boxes, one shown at a time (the web's VIEWS, MESITA-6782);
+ *  Reservations is the last, as on the web (MESITA-7538, MESITA-7585). */
 const VIEWS = [
   ["basics", "Basics"],
   ["photos", "Photos"],
@@ -73,6 +75,7 @@ const VIEWS = [
   ["hours", "Hours"],
   ["links", "Links"],
   ["reviews", "Reviews"],
+  ["reservations", "Reservations"],
 ] as const;
 type ViewKey = (typeof VIEWS)[number][0];
 
@@ -448,6 +451,9 @@ function Editor({
         ) : null}
 
         {view === "reviews" ? <ReviewsBox place={place} staff={staff} lng={lng} /> : null}
+
+        {/* Its rows save on their own tap, not with the page's Save. */}
+        {view === "reservations" ? <ReservationsBox place={place} onPlace={onPlace} t={t} /> : null}
         </View>
       </ScrollView>
       {names.length || pending || savedOk || error ? (
