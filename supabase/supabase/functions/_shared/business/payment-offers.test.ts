@@ -90,8 +90,10 @@ Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the gu
 
 Deno.test("MESITA-7557: Pay Bill only turns On; every other switch still turns Off", () => {
   assertEquals(alwaysOnSwitchOff("pay_cards", false), true);
+  assertEquals(alwaysOnSwitchOff("cash_payments", false), true);
   assertEquals(alwaysOnSwitchOff("pay_cards", true), false);
-  for (const key of ["voucher_200", "voucher_5000", "bids", "cash_payments", "stripe_payments"]) {
+  assertEquals(alwaysOnSwitchOff("cash_payments", true), false);
+  for (const key of ["voucher_200", "voucher_5000", "bids", "stripe_payments"]) {
     assertEquals(alwaysOnSwitchOff(key, false), false, key);
   }
 });

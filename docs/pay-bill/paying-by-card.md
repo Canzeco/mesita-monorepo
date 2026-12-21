@@ -11,7 +11,7 @@ Where a place turns on Mesita Payments, a guest can pay the part of the bill the
 - Accept Stripe Payments (`stripe_payments`) is on;
 - the place's Stripe account is charging in this mode.
 
-Otherwise the guest's card Pay answers 409 `card_off` ("This place takes the bill at the table. Pay there.") or `no_account` ("This place can't take cards yet. Pay at the table."), and the phone hides the card on that bill. Turning Pay Bill off still lets a bill already open be paid with credit and at the table, never by card.
+Otherwise the guest's card Pay answers 409 `card_off` ("This place takes the bill at the table. Pay there.") or `no_account` ("This place can't take cards yet. Pay at the table."), and the phone hides the card on that bill. Once on, the owner cannot turn either switch off (409 `pay_bill_always_on`, MESITA-7557): guests who hold the place's credit spend it on the bill. Only Mesita's `admin_pay_off` stops Pay Bill at a place; a bill already open can still be paid with credit and at the table, never by card.
 
 ## The flow
 

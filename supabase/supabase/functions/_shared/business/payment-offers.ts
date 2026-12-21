@@ -47,11 +47,14 @@ export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
 
 /** PAY BILL IS ALWAYS ON (MESITA-7557, Pato 2026-12-20: "pay bill no se
  *  puede desactivar… porque tienes deuda"): guests who hold the place's
- *  credit spend it on the bill, so `pay_cards` Off is refused (409
- *  pay_bill_always_on). On is still taken. Mesita's own `admin_pay_off` is
+ *  credit spend it on the bill, so the owner can turn neither of its two
+ *  stored switches Off: `cash_payments` (a bill can be opened at the place)
+ *  and `pay_cards` (the part credit does not cover, by card). Refused 409
+ *  pay_bill_always_on; On is still taken. Mesita's own `admin_pay_off` is
  *  another switch, untouched. Pure. */
+export const ALWAYS_ON_KEYS = ["cash_payments", "pay_cards"] as const;
 export function alwaysOnSwitchOff(key: unknown, enabled: unknown): boolean {
-  return key === "pay_cards" && enabled === false;
+  return enabled === false && (ALWAYS_ON_KEYS as readonly unknown[]).includes(key);
 }
 
 /** The patch one offer switch writes, given the place's settings now: the

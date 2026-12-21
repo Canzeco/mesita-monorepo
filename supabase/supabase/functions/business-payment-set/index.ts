@@ -24,9 +24,10 @@
 // The other switches keep their own keys (how a guest pays the bill):
 //   - Mesita Payments (pay_cards, shown as Pay Bill) On needs the Stripe
 //     account charging; Off is refused (409 pay_bill_always_on, MESITA-7557).
-//   - Pay Bill (cash_payments, MESITA-5605: the Visit Checkout switch) Off
-//     refuses a new bill at the place (service-bill-open, 409 pay_off); On is
-//     refused while Mesita holds Pay Bill off there (409 pay_off_by_mesita).
+//   - Pay Bill (cash_payments, MESITA-5605: the Visit Checkout switch): On is
+//     refused while Mesita holds Pay Bill off there (409 pay_off_by_mesita);
+//     Off is refused too since MESITA-7557 (409 pay_bill_always_on): guests
+//     who hold the place's credit spend it on the bill.
 //   - Accept Stripe Payments (stripe_payments) Off is refused while any offer
 //     is on (409 offers_on: offers need card payments).
 //
@@ -82,7 +83,7 @@ serveJson("business-payment-set", async (req) => {
   }
   // MESITA-6667: Medium is off sale; its switch only turns Off.
   if (offSaleSwitchOn(key, enabled)) return json(UNKNOWN_SWITCH, 400);
-  // MESITA-7557: Pay Bill is always on; its switch only turns On.
+  // MESITA-7557: Pay Bill is always on; its two switches only turn On.
   if (alwaysOnSwitchOff(key, enabled)) {
     return json({ ok: false, code: "pay_bill_always_on", error: "Pay Bill is always on: guests who hold your credit spend it on the bill." }, 409);
   }
