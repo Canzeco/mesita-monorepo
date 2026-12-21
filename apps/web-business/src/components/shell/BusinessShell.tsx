@@ -285,6 +285,7 @@ export function BusinessShell({
               active={pathname === ACCOUNT}
               name={person.name || person.email || t("common.label.account")}
               face={initialsOf(person.name, person.email)}
+              photo={person.photo ?? null}
             />
           </div>
         </nav>

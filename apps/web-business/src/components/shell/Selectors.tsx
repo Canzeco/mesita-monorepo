@@ -63,14 +63,19 @@ export function PlaceSelector({
   );
 }
 
-/** You, by your initials: opens Account. */
-export function AccountSelector({ href, active, name, face }: { href: string; active: boolean; name: string; face: string }) {
+/** You, by your photo, else your initials (MESITA-7562): opens Account. */
+export function AccountSelector({ href, active, name, face, photo = null }: { href: string; active: boolean; name: string; face: string; photo?: string | null }) {
   return (
     <Link href={href} aria-label={`${word("common.label.account")}: ${name}`} aria-current={active ? "page" : undefined} className={cn(BOX, active && "bg-(--rail-pill)")}>
       <span className={LINE}>
-        <span className={cn(MARK, "bg-(--brand-pink-100) text-(--brand-pink-deep) rounded-full text-[0.625rem] font-bold")} aria-hidden>
-          {face}
-        </span>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className={cn(MARK, "rounded-full object-cover")} />
+        ) : (
+          <span className={cn(MARK, "bg-(--brand-pink-100) text-(--brand-pink-deep) rounded-full text-[0.625rem] font-bold")} aria-hidden>
+            {face}
+          </span>
+        )}
         <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{name}</span>
         {CARET}
       </span>

@@ -16,6 +16,7 @@ import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
 import { isAllowedReturnUrl, paymentsLivemode, paymentsStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
 import { isUuid } from "../places/place-id.ts";
+import { CHECKOUT_BRANDING, checkoutImages } from "../integrations/stripe/checkout-look.ts";
 import { sendRefundNotices } from "../refunds/refund-notices.ts";
 import { MIN_CHARGE_CENTS, toStripeAmount } from "../wallet/money.ts";
 import { COMMERCE_DEBT_KIND, endCheckout, releaseDebtPayment, syncDebtPayment } from "./commerce-debt-sync.ts";
@@ -193,6 +194,8 @@ function debtCheckoutParams(a: {
   accountId: string;
   placeId: string;
   placeName: string;
+  /** MESITA-7563: the place's first photo, the debt line's picture. */
+  photo?: string | null;
   email: string | null;
   returnUrl: string;
   nowSec: number;
@@ -200,9 +203,9 @@ function debtCheckoutParams(a: {
 }): Record<string, unknown> {
   const { payment: p } = a;
   const words = LINES[a.lang];
-  const line = (name: string, cents: number) => ({
+  const line = (name: string, cents: number, images?: string[]) => ({
     quantity: 1,
-    price_data: { currency: p.currency, unit_amount: toStripeAmount(cents, p.currency), product_data: { name: name.slice(0, 250) } },
+    price_data: { currency: p.currency, unit_amount: toStripeAmount(cents, p.currency), product_data: { name: name.slice(0, 250), ...(images ? { images } : {}) } },
   });
   const metadata = { mesita_kind: COMMERCE_DEBT_KIND, payment_id: p.id, commerce_account_id: a.accountId, place_id: a.placeId };
   return {
@@ -216,8 +219,9 @@ function debtCheckoutParams(a: {
     cancel_url: a.returnUrl,
     expires_at: a.nowSec + CHECKOUT_TTL_SEC,
     metadata,
+    branding_settings: CHECKOUT_BRANDING,
     line_items: [
-      line(`${words.debt} · ${a.placeName}`, p.debt_cents),
+      line(`${words.debt} · ${a.placeName}`, p.debt_cents, checkoutImages(a.photo)),
       ...(p.fee_cents > 0 ? [line(words.fee, p.fee_cents)] : []),
       ...(p.late_cents > 0 ? [line(words.late, p.late_cents)] : []),
     ],
@@ -256,11 +260,11 @@ export async function startDebtCheckout(
   const now = deps.now ?? Date.now;
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
-  const { data: row, error } = await admin.from("commerce_accounts").select("owed_currency, places(name)")
+  const { data: row, error } = await admin.from("commerce_accounts").select("owed_currency, places(name, photos)")
     .eq("id", accountId).eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`commerce_accounts: ${error.message}`);
   if (!row) return debtRefusal("no_account");
-  const { owed_currency, places } = row as unknown as { owed_currency: string | null; places: { name: string | null } | null };
+  const { owed_currency, places } = row as unknown as { owed_currency: string | null; places: { name: string | null; photos?: string[] | null } | null };
   const currency = owed_currency ?? "";
   if (currency) await refreshRate(admin, currency);
 
@@ -317,6 +321,7 @@ export async function startDebtCheckout(
           accountId,
           placeId,
           placeName: places?.name?.trim() || "Mesita",
+          photo: places?.photos?.[0] ?? null,
           email: payer.email,
           returnUrl,
           nowSec: Math.floor(now() / 1000),
