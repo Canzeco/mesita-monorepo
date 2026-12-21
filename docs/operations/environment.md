@@ -45,7 +45,7 @@ Set per Vercel project:
   - `GUEST_WEB`, a server-only switch: `on` shows the browse-only guest web ([Guest web](../guest-web/overview.md)).
   - `NEXT_PUBLIC_BUSINESS_URL`, optional, for Claim links (`place-links.ts`; falls back to the production Business URL).
   - `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256`, public values for the app-link association files, set on production; unset, each file answers 404 ([Guest web links](../guest-web/links.md)).
-  - `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, optional (`lib/app-stores.ts`); each counts only over `https` on its store's host, and unset, `/app` says Soon. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are the same for the Business app's listing.
+  - `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, optional (`lib/app-stores.ts`); each counts only over `https` on its store's host, and unset, `/app` says Soon. `NEXT_PUBLIC_BUSINESS_APP_STORE_URL` and `NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL` are the same for the Business app's listing. web-business reads the same two (`lib/business-app-stores.ts`) for its pink banner's store buttons; unset, the banner says coming soon (MESITA-7642).
 
 `NEXT_PUBLIC_BUILD_SHA` is not set in Vercel: Business's `next.config.ts` bakes it from the build's commit.
 
