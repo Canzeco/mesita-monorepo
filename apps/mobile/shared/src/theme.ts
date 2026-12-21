@@ -440,8 +440,8 @@ export const type = {
   tileValue: { ...ds("callout"), fontWeight: weight.bold, ...tabular },
   sheetBody: { ...ds("callout"), fontWeight: weight.normal },
   voucherSize: { ...ds("caption1"), fontWeight: weight.bold, textTransform: "uppercase" },
-  voucherLine: { ...ds("callout"), fontWeight: weight.normal, ...tabular },
-  voucherLineBold: { ...ds("callout"), fontWeight: weight.bold, ...tabular },
+  voucherLine: { ...ds("body"), fontWeight: weight.normal, ...tabular },
+  voucherLineBold: { ...ds("body"), fontWeight: weight.semibold, ...tabular },
   voucherPct: { ...ds("moneyTitle"), fontWeight: weight.bold, ...tabular },
   voucherPctNarrow: { ...ds("title2"), fontWeight: weight.bold, ...tabular },
   voucherBonus: { ...ds("footnote"), fontWeight: weight.semibold },
@@ -467,8 +467,8 @@ export const radius = {
   full: DS.radius.full,
 } as const;
 
-/** The voucher card's corners: the card 12, its Bonus square 6. */
-export const voucherRadius = { card: DS.radius.md, square: DS.radius.xs } as const;
+/** The voucher card's corners (the system's VoucherCard, MESITA-7520): the card 16, its Bonus square 12. */
+export const voucherRadius = { card: DS.radius.lg, square: DS.radius.md } as const;
 
 /** The old names on the system's three shadows: card, float, segment. */
 export const shadow = {
