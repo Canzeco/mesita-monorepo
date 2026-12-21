@@ -67,7 +67,7 @@ Then, in this order:
 
 1. A migration sets `feature_flags.bids` to true ([Feature flags](../operations/feature-flags.md)). It is real money, so it waits for Pato.
 2. Both phone apps get a new build that has no Coming soon page (MESITA-7599 removed it). The tile then shows and opens Send a bid, and place profiles draw Bid Credits by themselves.
-3. The guest landing stops saying Coming soon.
+3. The guest landing stops saying Coming soon (MESITA-7600, merged together with the switch).
 4. The guests in `bid_interest` are told: an admin runs `admin-bid-interest-notify` until `more` is false ([Telling them](#telling-them)).
 5. The two `consumer-bid-interest-*` functions and the table are deleted (the phone's page went in MESITA-7599).
 

@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
-import { pct } from "@/lib/credit-terms";
+import { BID_BONUS, bidFallMinutes, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
@@ -13,8 +13,9 @@ import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 // credits. discovery and prepayments is the infrastructure"). A hook, four
 // short paragraphs and three diagrams: the inefficiency, dynamic pricing as
 // the mechanism, Bid Credits as the way, the infrastructure underneath.
-// The bid bonus (100% to 0%) is Pato's dictated wording for a product that is
-// off; the fee is the twin's (lib/platform-prices.ts).
+// The bid bonus (start, floor, minutes) is the server's bid_config through its
+// twin in lib/credit-terms.ts, live for the MVP (MESITA-7600); the fee is the
+// twin's (lib/platform-prices.ts).
 
 const E = "guest.apps.investors.essay";
 const P = "mt-6 text-[16.5px] leading-[1.65] text-pretty text-[#3a3238] md:text-[18px]";
@@ -42,7 +43,11 @@ export function ThesisEssay() {
         <HoursFigure />
         <LostFigure />
         <p className={P}>{t(`${E}.p2`)}</p>
-        <p className={P}>{t(`${E}.p3`)}</p>
+        <p className={P}>{t(`${E}.p3`, {
+            start: pct(BID_BONUS.start_bps),
+            floor: pct(BID_BONUS.floor_bps),
+            minutes: String(bidFallMinutes()),
+          })}</p>
         <BidsFigure />
         <p className={P}>{t(`${E}.p4`, { fee: pct(MESITA_FEE_BPS.bid) })}</p>
       </article>

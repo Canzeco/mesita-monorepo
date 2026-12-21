@@ -272,8 +272,7 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid.",
-          "soon": "Coming soon"
+          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid."
         },
         "add": {
           "name": "Add a place",
@@ -303,7 +302,7 @@
           "hook": "A flight costs less on a Tuesday. A hotel room costs less in the off-season. Dinner costs the same at 5 pm as at 9 pm, on a Tuesday as on a Saturday.",
           "p1": "That is a market inefficiency. A restaurant's costs are mostly fixed: rent and wages are owed whether its tables fill or not, and one more guest costs little beyond the ingredients. Yet demand moves by the hour. A restaurant's week divides into three kinds of hours: empty, half full and full. Only the full ones are priced right. In the others, tables that could sell for less than the menu price, and still for more than they cost to serve, earn nothing.",
           "p2": "The best mechanism for this is dynamic pricing: let the price follow demand, so the quiet hours cost less and fill. Airlines and hotels have done it for decades. Restaurants can't, because a menu is one public price, and a discount meant to fill a quiet hour also goes to every guest who would have paid in full.",
-          "p3": "Bid Credits, launching soon, are how restaurants get dynamic pricing. A guest offers an amount to several restaurants at once, with a bonus that starts at 100% and falls to 0% over an hour. The first restaurant to accept is paid immediately, and the guest gets the amount plus the bonus to spend there. The emptiest room accepts first, so the price follows demand. The deal is private, so the menu stays the same for everyone else.",
+          "p3": "Bid Credits are how restaurants get dynamic pricing. A guest offers an amount to several restaurants at once, with a bonus that starts at {{start}} and falls to {{floor}} over {{minutes}} minutes. The first restaurant to accept is paid immediately, and the guest gets the amount plus the bonus to spend there. The emptiest room accepts first, so the price follows demand. The deal is private, so the menu stays the same for everyone else.",
           "p4": "Discovery and prepayment are the infrastructure underneath. Discovery brings the guests: every restaurant on one map, and an agent that books the table. Prepayment makes each bid binding, because the guest's money is committed the moment a restaurant accepts. Mesita takes {{fee}} of every accepted bid.",
           "fig": {
             "hoursTitle": "One price, three kinds of hours",

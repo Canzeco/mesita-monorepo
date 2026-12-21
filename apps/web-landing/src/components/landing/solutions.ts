@@ -26,8 +26,8 @@ export const pesos = (mult: number) =>
 // Three guest solutions (MESITA-6561, Pato 2026-12-09): Global
 // Discovery · Discount Credits · Reservations Agent (that order since
 // MESITA-7540). Discount Credits has
-// three ways: Buy Credits, Gift Credits and Bid Credits (bids are on in
-// production, MESITA-6574), and Prepaid Sales names bids (MESITA-6633); the bid numbers
+// three ways: Buy Credits, Gift Credits and Bid Credits (live for the MVP
+// again, MESITA-7578/7600), and Prepaid Sales names bids (MESITA-6633); the bid numbers
 // come from lib/credit-terms.ts, twins of the server's.
 
 /** The bid amounts as words: "MX$200, MX$500 or MX$1,000". */
@@ -54,7 +54,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Discount Credits",
-    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits, coming soon: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls steadily to ${BID.floor} over ${BID.fall} minutes. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls steadily to ${BID.floor} over ${BID.fall} minutes. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Reservations Agent",

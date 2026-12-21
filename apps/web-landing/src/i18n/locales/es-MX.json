@@ -272,8 +272,7 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora.",
-          "soon": "Próximamente"
+          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora."
         },
         "add": {
           "name": "Agregar un lugar",
@@ -303,7 +302,7 @@
           "hook": "Un vuelo cuesta menos un martes. Un cuarto de hotel cuesta menos en temporada baja. Una cena cuesta lo mismo a las 5 pm que a las 9 pm, un martes que un sábado.",
           "p1": "Eso es una ineficiencia de mercado. Los costos de un restaurante son casi todos fijos: la renta y los sueldos se pagan aunque sus mesas no se llenen, y un comensal más cuesta poco más que los ingredientes. Pero la demanda cambia cada hora. La semana de un restaurante se divide en tres tipos de horas: vacías, a medias y llenas. Solo las llenas tienen el precio correcto. En las demás, mesas que podrían venderse por menos que el precio del menú, y aun así por más de lo que cuesta servirlas, no ganan nada.",
           "p2": "El mejor mecanismo para esto son los precios dinámicos: dejar que el precio siga a la demanda, para que las horas tranquilas cuesten menos y se llenen. Las aerolíneas y los hoteles lo hacen desde hace décadas. Los restaurantes no pueden, porque un menú es un solo precio público, y un descuento para llenar una hora tranquila también se lo lleva cada comensal que habría pagado completo.",
-          "p3": "Bid Credits, que llega pronto, es la forma en que los restaurantes obtienen precios dinámicos. Un comensal ofrece un monto a varios restaurantes a la vez, con un bono que empieza en 100% y baja a 0% en una hora. El primer restaurante que acepta recibe el pago de inmediato, y el comensal recibe el monto más el bono para gastarlo ahí. El salón más vacío acepta primero, así que el precio sigue a la demanda. El trato es privado, así que el menú queda igual para todos los demás.",
+          "p3": "Bid Credits es la forma en que los restaurantes obtienen precios dinámicos. Un comensal ofrece un monto a varios restaurantes a la vez, con un bono que empieza en {{start}} y baja a {{floor}} en {{minutes}} minutos. El primer restaurante que acepta recibe el pago de inmediato, y el comensal recibe el monto más el bono para gastarlo ahí. El salón más vacío acepta primero, así que el precio sigue a la demanda. El trato es privado, así que el menú queda igual para todos los demás.",
           "p4": "Discovery y el prepago son la infraestructura que lo sostiene. Discovery trae a los comensales: todos los restaurantes en un mapa, y un agente que reserva la mesa. El prepago vuelve firme cada puja, porque el dinero del comensal queda comprometido en el momento en que un restaurante acepta. Mesita se queda con {{fee}} de cada puja aceptada.",
           "fig": {
             "hoursTitle": "Un precio, tres tipos de horas",
