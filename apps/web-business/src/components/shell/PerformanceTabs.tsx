@@ -8,8 +8,9 @@ import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-/** A row of pills on one white capsule; below `md` a PillSelect stands in. */
-export const PILL_ROW_CLASS = "scrollbar-none border-border bg-card hidden min-w-0 gap-0.5 overflow-x-auto rounded-full border p-1 md:flex";
+/** A page's tabs: the system's SegmentedControl (MESITA-7626), a grey track
+ *  with a white lit segment; below `md` a PillSelect stands in. */
+export const PILL_ROW_CLASS = "scrollbar-none bg-ds-fill hidden min-w-0 gap-0.5 overflow-x-auto rounded-ds-sm p-0.5 md:flex";
 
 /** One native select drawn as a pill: the page picker on a phone, the period,
  *  and Profile's box picker on a phone. */
@@ -37,18 +38,18 @@ export function PillSelect<T extends string>({
         value={value}
         onChange={(e) => onPick(e.target.value as T)}
         className={cn(
-          "h-12 w-full cursor-pointer appearance-none rounded-full border py-0 pr-11 pl-5 text-sm font-semibold",
-          dark ? "bg-foreground border-foreground text-paper" : "border-border bg-card text-foreground",
+          "h-11 w-full cursor-pointer appearance-none rounded-ds-full border-0 py-0 pr-ds-3xl pl-ds-xl text-ds-subhead font-semibold",
+          dark ? "bg-ds-ink text-ds-on-dark" : "bg-ds-fill text-ds-ink",
           FOCUS_RING_CLASS,
         )}
       >
         {options.map(([k, l]) => (
-          <option key={k} value={k} className="bg-card text-foreground">
+          <option key={k} value={k} className="bg-ds-paper text-ds-ink">
             {l}
           </option>
         ))}
       </select>
-      <CaretDownIcon size={14} weight="bold" aria-hidden className={cn("pointer-events-none absolute right-4.5", dark ? "text-paper" : "text-foreground")} />
+      <CaretDownIcon size={14} weight="bold" aria-hidden className={cn("pointer-events-none absolute right-ds-lg", dark ? "text-ds-on-dark" : "text-ds-ink")} />
     </span>
   );
 }

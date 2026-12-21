@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 
 /** One line of an Account card: 64 px, what it is on the left, at most one
  *  quiet control on the right. */
-export const ACCOUNT_LINE = "flex min-h-16 items-center gap-3 px-4 py-2.5 text-sm sm:gap-4 sm:px-6";
+export const ACCOUNT_LINE = "flex min-h-16 items-center gap-ds-md px-ds-lg py-ds-md text-ds-subhead sm:gap-ds-lg sm:px-ds-2xl";
 
 const AVATAR_BUCKET = "business-avatars";
-const FIELD = "border-border bg-card focus-visible:ring-ring h-12 w-full rounded-xl border px-3.5 text-base outline-none focus-visible:ring-2";
+const FIELD = "border-ds-border bg-ds-paper focus-visible:ring-ds-tint h-12 w-full rounded-ds-md border px-ds-lg text-ds-body outline-none focus-visible:ring-2";
 
 export type AccountPerson = {
   id: string | null;
@@ -88,14 +88,14 @@ export function AccountCard({ person }: { person: AccountPerson }) {
   }
 
   return (
-    <Card className="flex flex-wrap items-center gap-6 p-6 sm:p-7">
+    <Card className="flex flex-wrap items-center gap-ds-2xl p-ds-2xl sm:p-ds-3xl">
       <h2 className="sr-only">{t("tabs.label.yourAccount")}</h2>
       <div className="relative shrink-0">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className={cn("size-28 rounded-full object-cover", busy === "photo" && "opacity-60")} />
+          <img src={photo} alt="" className={cn("size-28 rounded-ds-full object-cover", busy === "photo" && "opacity-ds-pressed")} />
         ) : (
-          <span aria-hidden className="bg-foreground text-paper grid size-28 place-items-center rounded-full text-4xl font-bold">
+          <span aria-hidden className="bg-ds-ink text-ds-on-dark text-ds-large-title grid size-28 place-items-center rounded-ds-full font-bold">
             {initialsOf(person.name, person.email)}
           </span>
         )}
@@ -105,7 +105,7 @@ export function AccountCard({ person }: { person: AccountPerson }) {
           disabled={!person.id || busy !== null}
           aria-label={t("account.photoChange")}
           title={t("account.photoChange")}
-          className="bg-foreground text-paper border-card absolute -right-0.5 -bottom-0.5 grid size-10 place-items-center rounded-full border-[3px] disabled:opacity-60"
+          className="bg-ds-ink text-ds-on-dark ring-ds-paper absolute -right-0.5 -bottom-0.5 grid size-10 place-items-center rounded-ds-full ring-2 disabled:opacity-ds-disabled"
         >
           <CameraIcon size={18} weight="bold" aria-hidden />
         </button>
@@ -126,34 +126,34 @@ export function AccountCard({ person }: { person: AccountPerson }) {
 
       <div className="min-w-0 flex-[1_1_16rem]">
         {editing ? (
-          <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+          <div className="grid max-w-xl gap-ds-md sm:grid-cols-2">
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-sm font-semibold">{t("account.firstName")}</span>
+              <span className="text-ds-muted mb-ds-sm block text-ds-footnote font-semibold">{t("account.firstName")}</span>
               <input value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" className={FIELD} autoFocus />
             </label>
             <label className="block">
-              <span className="text-muted-foreground mb-1.5 block text-sm font-semibold">{t("account.lastName")}</span>
+              <span className="text-ds-muted mb-ds-sm block text-ds-footnote font-semibold">{t("account.lastName")}</span>
               <input value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" className={FIELD} />
             </label>
           </div>
         ) : (
           <>
-            <p className="text-[1.75rem] leading-tight font-bold break-words">{who}</p>
-            <p className="text-muted-foreground mt-1 text-[1.0625rem] break-all">
+            <p className="text-ds-title-1 font-bold break-words">{who}</p>
+            <p className="text-ds-muted mt-ds-xs text-ds-body break-all">
               {person.name && person.email ? `${person.email} · ` : null}
               {t("tabs.label.googleAccount")}
             </p>
           </>
         )}
-        <p className="text-muted-foreground mt-2.5 text-[0.9375rem]">{t(editing ? "account.checksNote" : "account.faceAbout")}</p>
+        <p className="text-ds-muted mt-ds-md text-ds-subhead">{t(editing ? "account.checksNote" : "account.faceAbout")}</p>
         {error ? (
-          <p role="alert" className="text-destructive mt-2 text-sm">
+          <p role="alert" className="text-ds-danger mt-ds-sm text-ds-subhead">
             {error}
           </p>
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-ds-md">
         {editing ? (
           <>
             <button
