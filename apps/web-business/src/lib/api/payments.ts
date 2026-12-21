@@ -98,6 +98,9 @@ export type PlacePayments = {
   /** MESITA-3913: the one currency of this place's Loyalty Cards, from its
    *  country ("MXN", "USD"). Older servers lack it: MXN. */
   currency: string;
+  /** MESITA-7561: nothing locks the currency yet, so the terms let the owner
+   *  pick it. Older servers lack it: locked. */
+  currency_open: boolean;
   /** The Loyalty Cards Agreement (MESITA-3589); older servers lack it. */
   contract?: LoyaltyCardsContract;
   /** MESITA-7125: null while no guarantor is asked for. */
@@ -243,6 +246,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       account: r.data.account,
       settings: r.data.settings,
       currency: typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN",
+      currency_open: r.data.currency_open === true,
       // MESITA-3599: dropped here, every reload read the signed agreement as "Not signed".
       contract: r.data.contract,
       guarantor: readGuarantor((r.data as { guarantor?: unknown }).guarantor),
@@ -297,8 +301,10 @@ export async function setPlacePayment(placeId: string, key: PaymentKey, enabled:
 }
 
 /** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */
-export async function signLoyaltyCardsContract(placeId: string): Promise<Result<LoyaltyCardsContract>> {
-  const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-loyalty-cards-contract-sign", { place_id: placeId });
+/** MESITA-7561: `currency` is the owner's pick in the terms (MXN, USD or CAD);
+ *  the signature locks it. */
+export async function signLoyaltyCardsContract(placeId: string, currency?: string): Promise<Result<LoyaltyCardsContract>> {
+  const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-loyalty-cards-contract-sign", { place_id: placeId, ...(currency ? { currency } : {}) });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.contract };
 }

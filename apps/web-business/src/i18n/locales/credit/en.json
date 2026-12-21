@@ -14,9 +14,6 @@
   "agreementNewOwner": "This place has a new owner. Accept the terms to sell vouchers and bids again.",
   "agreementOwes": "Guests hold {{amount}} of prepaid balance at this place. This place keeps honoring it.",
   "pickAmount": "Pick an amount.",
-  "rateFrozen": "At today's rate: {{rate}} {{currency}} per USD (ECB, {{date}}). It is fixed the day the limit goes live.",
-  "fee": "Mesita fee: {{today}} of each voucher's price, never the bonus. The same at every place; it does not change.",
-  "signingAs": "Sending as {{name}}. Sending accepts the balance limit terms.",
   "termsChangedOpen": "The terms changed while this was open. Read them below and send again.",
   "savedReload": "Saved. Reload the page to see it.",
   "agreementLoadFailed": "The agreement didn't load.",
@@ -81,5 +78,17 @@
   "notHigher": "Your limit is already that high. Pick a higher one.",
   "label": {
     "contactMesita": "Contact Mesita"
-  }
+  },
+  "currencyPick": "Your restaurant's currency",
+  "currencyLocks": "Your guests' balance runs in it. It can't be changed after you accept.",
+  "currencyPickFirst": "Pick your currency to accept.",
+  "agreementConfirmIn": "Do you accept these terms, in {{currency}}?",
+  "inCurrency": "In {{currency}}",
+  "rateLabel": "Rate",
+  "rateValue": "{{rate}} {{currency}} per USD · ECB, {{date}}",
+  "rateFixed": "Fixed the day the limit goes live",
+  "feeLabel": "Mesita fee",
+  "feeValue": "{{today}} of each voucher's price, never the bonus",
+  "sendAccepts": "Sending as {{name}} accepts the",
+  "balanceLimitTerms": "balance limit terms"
 }

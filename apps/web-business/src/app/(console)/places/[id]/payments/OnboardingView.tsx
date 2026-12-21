@@ -288,7 +288,7 @@ export function OnboardingView({
       </PlainCard>
 
       <GuarantorDialogs flow={link} />
-      <AgreementDialog contract={contract} currency={currency} owes={null} flow={agreement} />
+      <AgreementDialog contract={contract} currency={currency} currencyOpen={initial.currency_open} owes={null} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>

@@ -8,6 +8,10 @@
 // place already has is not drawn, one that opens later is greyed with its
 // reason. The rule is the server's alone (MESITA-5686).
 //
+// MESITA-7561 (Pato, 2026-12-20, "better design for this modal"): a card a
+// size with the place's money under it, then the facts as rows (in the place's
+// currency, the rate, Mesita's fee), and one sentence that links the terms.
+//
 // MESITA-5766, MESITA-5895: past the month's number of requests the server
 // answers request_limit and the dialog names the day a slot frees. Tab and
 // Escape stay inside the box (useModalKeys).
@@ -90,9 +94,11 @@ export function CreditLineRequestDialog({
           {from === null ? t("commerce.label.requestYourBalanceLimit") : t("commerce.label.requestAHigherLimit")}
         </h2>
         <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
-          <p className="text-muted-foreground">{from === null ? t("credit.requestAbout") : t("credit.raiseAbout", { from: money(from, "USD") })}</p>
+          <p className="text-muted-foreground -mt-2">{from === null ? t("credit.requestAbout") : t("credit.raiseAbout", { from: money(from, "USD") })}</p>
+          {/* MESITA-7561: one card a size, the dollars large and the place's
+              money under them; a size that opens later is a line below. */}
           <div
-            className="flex flex-wrap gap-2"
+            className="grid grid-cols-2 gap-2"
             role="radiogroup"
             aria-label={t("common.label.amount")}
             // MESITA-6029: one Tab stop and the arrow keys over the open sizes.
@@ -100,24 +106,29 @@ export function CreditLineRequestDialog({
               if (!sending) onRovingKey(e, sizes, flow.usd, flow.pick, openSize);
             }}
           >
-            {options.map((o, i) => {
-              const open = o.open;
+            {options.filter((o) => o.open).map((o) => {
+              const on = flow.usd === o.usd_cents;
+              const local = catalog.fx && catalog.fx.source !== "identity" ? `≈ ${money(o.local_cents, currency)}` : null;
               return (
                 <button
                   key={o.usd_cents}
-                  ref={i === firstOpen ? firstChip : undefined}
+                  ref={options.indexOf(o) === firstOpen ? firstChip : undefined}
                   type="button"
                   role="radio"
-                  aria-checked={flow.usd === o.usd_cents}
+                  aria-checked={on}
                   tabIndex={o.usd_cents === sizeStop ? 0 : -1}
-                  aria-describedby={open ? undefined : `credit-size-${o.usd_cents}`}
-                  disabled={sending || !open}
+                  disabled={sending}
                   data-credit-size={o.usd_cents}
-                  data-credit-size-open={open}
-                  className={cn(PILL_BUTTON_CLASS, "h-10 px-3.5 text-sm", flow.usd === o.usd_cents ? "" : QUIET, !open && "cursor-not-allowed line-through disabled:opacity-40")}
+                  data-credit-size-open
+                  className={cn(
+                    "flex min-h-16 flex-col items-start justify-center rounded-xl border px-4 py-3 text-left transition disabled:opacity-60",
+                    on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-muted",
+                    FOCUS_RING_CLASS,
+                  )}
                   onClick={() => flow.pick(o.usd_cents)}
                 >
-                  {money(o.usd_cents, "USD")}
+                  <span className="text-lg font-semibold tabular-nums">{money(o.usd_cents, "USD")}</span>
+                  {local ? <span className={cn("text-xs tabular-nums", on ? "text-background/75" : "text-muted-foreground")}>{local}</span> : null}
                 </button>
               );
             })}
@@ -127,7 +138,7 @@ export function CreditLineRequestDialog({
               {closed.map((o) => {
                 const why = closedReason(o);
                 return (
-                  <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`}>
+                  <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`} data-credit-size={o.usd_cents} data-credit-size-open={false}>
                     {t(why.key, why.values)}
                   </li>
                 );
@@ -136,30 +147,47 @@ export function CreditLineRequestDialog({
           ) : null}
           {catalog.fx ? (
             option?.open ? (
-              <div data-credit-preview>
-                <p className="text-base font-semibold">{`= ${money(option.local_cents, currency)}`}</p>
+              // The facts, one row each: what it is in the place's money, the
+              // rate it was worked at, and Mesita's fee.
+              <dl className="border-border divide-border divide-y rounded-xl border" data-credit-preview>
                 {catalog.fx.source === "identity" ? null : (
-                  <p className="text-muted-foreground">{t("credit.rateFrozen", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</p>
+                  <>
+                    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                      <dt className="text-muted-foreground">{t("credit.inCurrency", { currency })}</dt>
+                      <dd className="text-base font-semibold tabular-nums">{money(option.local_cents, currency)}</dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                      <dt className="text-muted-foreground">{t("credit.rateLabel")}</dt>
+                      <dd className="text-right">
+                        <span className="tabular-nums">{t("credit.rateValue", { rate: Number(catalog.fx.rate).toFixed(4), currency, date: shortDay(catalog.fx.rate_date, language) })}</span>
+                        <span className="text-muted-foreground block text-xs">{t("credit.rateFixed")}</span>
+                      </dd>
+                    </div>
+                  </>
                 )}
-              </div>
+                <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                  <dt className="text-muted-foreground">{t("credit.feeLabel")}</dt>
+                  <dd className="text-right">{t("credit.feeValue", { today: bpsPct(catalog.fee.fee_bps) })}</dd>
+                </div>
+              </dl>
             ) : (
               <p className="text-muted-foreground">{t("credit.pickAmount")}</p>
             )
           ) : (
             <p className={cn(ERROR_BOX_CLASS, "text-sm")}>{catalog.fx_error?.error ?? t("credit.fxError")}</p>
           )}
-          <p className="text-muted-foreground">
-            {t("credit.fee", { today: bpsPct(catalog.fee.fee_bps) })}
+          <p className="text-muted-foreground break-words">
+            {t("credit.sendAccepts", { name: catalog.signer.name ?? catalog.signer.email ?? t("commerce.label.theOwner") })}{" "}
+            <button type="button" className={cn("text-foreground underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
+              {t("credit.balanceLimitTerms")}
+            </button>
+            .
           </p>
-          <button type="button" className={cn("min-h-11 self-start underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
-            {showTerms ? t("commerce.label.hideTerms") : t("commerce.label.readTerms")}
-          </button>
           {showTerms ? (
             <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs break-words whitespace-pre-line" data-credit-terms>
               {catalog.terms.text}
             </div>
           ) : null}
-          <p className="text-muted-foreground break-words">{t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? t("commerce.label.theOwner") })}</p>
         </div>
         {/* The send button is off whenever the server would refuse: say why. */}
         {!catalog.can_request ? (
