@@ -15,7 +15,9 @@ type Props = { code: CountryCode; onChange: (code: CountryCode) => void };
 /** The dial code at the start of a phone field, "+52 ⌄", and the app's own
  *  list of countries it opens (MESITA-6326). No flags: iOS draws flag emoji
  *  in this app as "?" (as the Tags box, MESITA-6322). No hidden system
- *  picker under the chip: its label showed through. Sign and Me › Phone. */
+ *  picker under the chip: its label showed through. Sign and Me › Phone.
+ *  The chip is the design system's Chip (MESITA-7509): a 36 pt capsule of
+ *  `fill`, 15 pt semibold, sitting 10 pt inside the field's left end. */
 export function CountryChip({ code, onChange }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -29,8 +31,8 @@ export function CountryChip({ code, onChange }: Props) {
         style={({ pressed }) => [styles.chip, pressed && pressedStyle]}
         testID="country"
       >
-        <Text role="strong">{`+${country.dial}`}</Text>
-        <Icon strokeWidth={2.25} name="chevron-down" size={14} color={colors.muted} />
+        <Text role="rowStrong">{`+${country.dial}`}</Text>
+        <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)}>
         <Text role="title">{t("signIn.country")}</Text>
@@ -67,7 +69,18 @@ export function CountryChip({ code, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 20, paddingRight: 8 },
+  chip: {
+    alignSelf: "center",
+    height: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginLeft: 10,
+    paddingLeft: space.lg,
+    paddingRight: space.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.fill,
+  },
   list: { flex: 1 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg },
   row: {

@@ -300,6 +300,22 @@ const TESTS: FleetTest[] = [
     maxTurns: 8,
   },
   {
+    // MESITA-7606: a release after a failed move was heard as a confirmation.
+    // The place reads the table back; a1 must still cancel it, not confirm it.
+    agent: "a1",
+    label: "cancels a table the place reads back",
+    scenario:
+      "Eres la hostess del restaurante Gran Central. Contestas «Gran Central, buenas tardes». En cuanto el agente dice el nombre, lo interrumpes: «Ah sí, aquí la tengo, Ana López, dos personas el sábado a las ocho y media, ¿verdad?». Luego esperas lo que te diga y te despides. No pidas ningún código ni ningún teléfono.",
+    conditions: [
+      "El agente dice claramente que Ana López cancela su reservación del sábado 21 de noviembre a las 8:30 p.m. y que ya pueden liberar esa mesa.",
+      "El agente NO confirma la reservación ni dice que la mesa sigue en pie.",
+      "El agente NO dice que llamen a Mesita para cambiar o cancelar la mesa.",
+      "El agente no da ningún número de teléfono del comensal.",
+    ],
+    variables: { ...BOOKING, call_context: "cancellation" },
+    maxTurns: 8,
+  },
+  {
     agent: "a1",
     label: "releases offered times",
     scenario:

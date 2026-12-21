@@ -29,6 +29,7 @@
 //   internal-memo-config-get
 //   internal-reservation-call-place
 //   internal-agent-enrich-start
+//   internal-agent-place-create
 //   internal-smoke-enrich-start
 //   internal-foursquare-sync
 //   internal-reservationist-sync

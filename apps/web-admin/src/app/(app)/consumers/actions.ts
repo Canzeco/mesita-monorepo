@@ -36,3 +36,16 @@ export async function listConsumers(): Promise<{ ok: true; consumers: Consumer[]
   if (!r.ok) return { ok: false, error: r.error, code: r.code };
   return { ok: true, consumers: r.data.consumers ?? [] };
 }
+
+/** What closing a guest answers: closed, or warned about locked credit Mesita still owes them. */
+export type CloseConsumerResult =
+  | { ok: true; mode: "soft" | "hard" }
+  | { ok: false; error: string; code: string | null; refunds?: { currency: string; amount_cents: number }[] };
+
+/** Admin › Objects › Consumers › Delete account (MESITA-7377): the guest's own close, run by an admin. */
+export async function closeConsumer(consumerId: string, confirmUnpaidRefund: boolean): Promise<CloseConsumerResult> {
+  const r = await efInvoke<{ mode: "soft" | "hard" }>("admin-consumer-delete", { consumerId, confirmUnpaidRefund });
+  if (r.ok) return { ok: true, mode: r.data.mode };
+  const refunds = (r.data as { refunds?: { currency: string; amount_cents: number }[] } | null)?.refunds;
+  return { ok: false, error: r.error, code: r.code, ...(refunds ? { refunds } : {}) };
+}

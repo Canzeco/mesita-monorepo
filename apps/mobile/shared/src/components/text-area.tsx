@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, radius, space, text, weight } from "@/theme";
 
 /** A multi-line field (web-business ui/manage TextArea): the label, its
- *  right slot, and "len / max" when `max` is given; typing stops at max. */
+ *  right slot, and "len / max" when `max` is given; typing stops at max.
+ *  It wears the system's Field (MESITA-7508): 13px semibold muted label,
+ *  white box, 1px `border` edge, 12px corner, 17px text, `faint` placeholder. */
 export function TextArea({
   label,
   value,
@@ -32,13 +34,13 @@ export function TextArea({
     <View style={styles.wrap}>
       {bare ? null : (
       <View style={styles.head}>
-        <Text role="label" style={styles.label}>
+        <Text role="note" tone="muted" style={styles.label}>
           {label}
         </Text>
         <View style={styles.right}>
           {labelRight}
           {max !== undefined ? (
-            <Text role="caption" tone="muted" style={styles.count}>
+            <Text role="note" tone="muted" style={styles.count}>
               {`${value.length} / ${max}`}
             </Text>
           ) : null}
@@ -53,9 +55,9 @@ export function TextArea({
         maxLength={max}
         editable={!disabled}
         placeholder={placeholder}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.inkRing}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
-        style={[styles.field, { minHeight: rows * type.prose.lineHeight + 20 }, disabled && styles.off]}
+        style={[styles.field, { minHeight: rows * text.lg.lineHeight + 24 }, disabled && styles.off]}
         textAlignVertical="top"
       />
     </View>
@@ -65,19 +67,20 @@ export function TextArea({
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-  label: { color: colors.ink, flexShrink: 1 },
+  label: { fontWeight: weight.semibold, flexShrink: 1 },
   right: { flexDirection: "row", alignItems: "center", gap: space.md },
   count: { fontVariant: ["tabular-nums"] },
   field: {
-    ...type.prose,
+    ...text.lg,
+    fontWeight: weight.normal,
     color: colors.ink,
     letterSpacing: 0,
-    borderRadius: radius.xl,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.fillSoft,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
-  off: { opacity: 0.5 },
+  off: { opacity: disabledOpacity },
 });

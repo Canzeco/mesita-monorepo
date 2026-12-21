@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { closeGuard, type CloseGuardDeps, isSuperAdmin, managesPlace } from "./guard.ts";
+import { closeGuard, type CloseGuardDeps, isSuperAdmin, managesPlace } from "./close-guard.ts";
 
 // A shared Google account must never lose Business or Admin because its
 // owner closed the guest account (MESITA-3777). The refusal is a 409 with a

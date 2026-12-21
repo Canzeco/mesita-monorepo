@@ -18,7 +18,7 @@ While bids were off, the Coming soon page's **Tell me when it's ready** button s
 
 It ran once on 2026-12-21, after the switch: production held 0 guests in `bid_interest`, so it told nobody and sent nothing. Then the list went (MESITA-7602): migration `20270209120000_bid_interest_drop.sql` drops the table and SQL `bid_interest_tell`, and the Edge Functions `consumer-bid-interest-get`, `consumer-bid-interest-save` and `admin-bid-interest-notify` are deleted from the repo and the cloud, with `_shared/wallet/bid-interest.ts` and the admin FAQ that counted the guests waiting.
 
-What stays: the notification kind `bids_open` (one per guest at most), its push switch `bids_open` ([Push switches](../notifications/switches.md)) and its sentence in `push-text.ts`. Nothing writes the kind now; the phone learns to draw it (MESITA-7607).
+What stays: the notification kind `bids_open` (one per guest at most), its push switch `bids_open` ([Push switches](../notifications/switches.md)) and its sentence in `push-text.ts`. Nothing writes the kind now. The phone draws the row (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)).
 
 ## The whole system in one read
 

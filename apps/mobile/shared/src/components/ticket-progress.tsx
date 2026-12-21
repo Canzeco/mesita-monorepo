@@ -25,7 +25,7 @@ const TONE = {
 
 /** THE BAR AT THE TOP OF EVERY TICKET (Pato, MESITA-7141): one segment and
  *  its word for each step of its life, ink where it has been, its status's
- *  colour where it stands, grey for what is still to come. It only says where
+ *  colour where it stands, `fill-strong` for what is still to come. It only says where
  *  the ticket is; nothing on it is a button. The steps of each type are
  *  lib/ticket-progress.ts. */
 export function TicketProgress({ progress }: { progress: Progress }) {
@@ -54,7 +54,7 @@ export function TicketProgress({ progress }: { progress: Progress }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: space.xs, paddingTop: space.xs, paddingBottom: space.md, paddingHorizontal: space.lg },
   step: { flex: 1, gap: 6 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: colors.border },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.bone },
   done: { backgroundColor: colors.ink },
   word: { textAlign: "center" },
 });

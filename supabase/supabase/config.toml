@@ -646,6 +646,9 @@ verify_jwt = true
 [functions.internal-agent-enrich-start]
 verify_jwt = true
 
+[functions.internal-agent-place-create]
+verify_jwt = true
+
 [functions.consumer-activity-list]
 verify_jwt = true
 
@@ -891,6 +894,11 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-members-list]
+verify_jwt = true
+
+# Admin › Objects › Consumers › Delete account (MESITA-7377): the guest's own
+# close, run by a super-admin.
+[functions.admin-consumer-delete]
 verify_jwt = true
 
 # Admin › Objects › Commerces (MESITA-7368).
