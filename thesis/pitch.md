@@ -51,7 +51,7 @@ Bids rest on what is already built: discovery, prepaid credits, and knowing who 
 
 ## 8. Business model
 
-Mesita's fee is a share of each sale it brings: 5% of vouchers and bills, 10% of accepted bids. The restaurant pays the card fees.
+Mesita's fee is a share of each sale it brings: 5% of vouchers, bills and accepted bids alike. The restaurant pays the card fees.
 
 **To fill:** revenue to date, and the average sale.
 
