@@ -135,6 +135,7 @@ export const TIMEOUT_CODE = 124;
 export const AUDIT_WORKFLOW = "pipeline-audit.yml";
 export const AUDIT_STALE_MS = 8 * 24 * 60 * 60 * 1000; // a weekly run, plus a day of slack
 export const AUDIT_TIMEOUT_MS = 3000;
+const ALERTS_TIMEOUT_MS = 8000;
 export const DRAFT_WAIT_MS = 60_000;
 export const DRAFT_POLL_MS = 10_000;
 
@@ -3516,9 +3517,12 @@ export type MainRun = {
  * sat open 5 to 15 days, and PRs merged onto a red main. A cancelled run is a superseded one, not
  * a failure.
  */
-export function describeAlerts(issues: AlertIssue[], runs: MainRun[]): string {
+export function describeAlerts(
+  issues: AlertIssue[] | null,
+  runs: MainRun[] | null,
+): string {
   const newest = new Map<string, MainRun>();
-  for (const r of runs) {
+  for (const r of runs ?? []) {
     const prev = newest.get(r.workflowName);
     if (!prev || r.createdAt > prev.createdAt) newest.set(r.workflowName, r);
   }
@@ -3526,43 +3530,60 @@ export function describeAlerts(issues: AlertIssue[], runs: MainRun[]): string {
     r.conclusion === "failure" || r.conclusion === "timed_out" ||
     r.conclusion === "startup_failure"
   ).sort((a, b) => a.workflowName.localeCompare(b.workflowName));
-  const parts: string[] = [];
+  const bad: string[] = [];
   if (red.length) {
-    parts.push(
+    bad.push(
       `main is RED on ${
         red.map((r) => `${r.workflowName} (${r.url})`).join(", ")
       }`,
     );
   }
-  if (issues.length) {
-    parts.push(
+  if (issues?.length) {
+    bad.push(
       `${issues.length} open deploy-watch issue(s): ${
         issues.slice(0, 5).map((i) => `#${i.number} ${i.title.slice(0, 70)}`)
           .join("; ")
       }${issues.length > 5 ? `; +${issues.length - 5} more` : ""}`,
     );
   }
-  return parts.length
-    ? `alerts: ${
-      parts.join(" · ")
-    } — fix one, or say why not, before new work lands on it (I-9)`
-    : "alerts: none (main is green on every workflow, no open deploy-watch issue)";
+  // What was looked at, and what was not: a quiet half is only as good as its sample.
+  const seen = [
+    runs
+      ? `${runs.length} newest push runs on main, ${newest.size} workflows`
+      : "push runs unknown (gh did not answer)",
+    issues
+      ? "deploy-watch issues"
+      : "deploy-watch issues unknown (gh did not answer)",
+  ].join("; ");
+  if (bad.length) {
+    return `alerts: ${
+      bad.join(" · ")
+    } — fix one, or say why not, before new work lands on it (I-9) [read: ${seen}]`;
+  }
+  return issues && runs
+    ? `alerts: none [read: ${seen}]`
+    : `alerts: unknown [read: ${seen}]; gh run list --branch main --event push`;
 }
 
-/** describeAlerts from gh; when gh cannot answer the line says so and boot goes on. */
+/** describeAlerts from gh. The two questions are asked together and fail apart: one that gh
+ *  does not answer leaves the other on the line, and boot goes on. */
 export async function alertsLine(env: Env, cwd: string): Promise<string> {
-  try {
-    const ask = async (args: string[]) => {
+  const ask = async <T>(args: string[]): Promise<T[] | null> => {
+    try {
       const r = await env.runner("gh", args, {
         cwd,
-        timeoutMs: AUDIT_TIMEOUT_MS,
+        timeoutMs: ALERTS_TIMEOUT_MS,
       });
-      if (r.code !== 0) throw new Error(r.stderr);
+      if (r.code !== 0) return null;
       const rows = JSON.parse(r.stdout);
-      if (!Array.isArray(rows)) throw new Error("not a list");
-      return rows;
-    };
-    const issues = await ask([
+      return Array.isArray(rows) ? rows as T[] : null;
+    } catch {
+      return null;
+    }
+  };
+  // 100 runs is one API page (about 2 s); 200 is two and passed 3 s.
+  const [issues, runs] = await Promise.all([
+    ask<AlertIssue>([
       "issue",
       "list",
       "--label",
@@ -3573,8 +3594,8 @@ export async function alertsLine(env: Env, cwd: string): Promise<string> {
       "30",
       "--json",
       "number,title",
-    ]) as AlertIssue[];
-    const runs = await ask([
+    ]),
+    ask<MainRun>([
       "run",
       "list",
       "--branch",
@@ -3584,14 +3605,12 @@ export async function alertsLine(env: Env, cwd: string): Promise<string> {
       "--status",
       "completed",
       "--limit",
-      "200",
+      "100",
       "--json",
       "workflowName,conclusion,url,createdAt",
-    ]) as MainRun[];
-    return describeAlerts(issues, runs);
-  } catch {
-    return "alerts: unknown (gh did not answer); gh run list --branch main --event push";
-  }
+    ]),
+  ]);
+  return describeAlerts(issues, runs);
 }
 
 /** `reclaim`: free disk as the fleet allows (the CLI turns it on locally, off with --no-sweep or in CI); off, boot only reports. */
