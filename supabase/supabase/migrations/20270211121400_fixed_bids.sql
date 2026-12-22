@@ -469,7 +469,9 @@ begin
     '[]'::jsonb, null);
   if not coalesce((v_open ->> 'ok')::boolean, false) then
     return jsonb_build_object('ok', false, 'code',
-      case when v_open ->> 'code' = 'place_cap' then 'place_cap' else 'in_progress' end);
+      -- guest_cap (MESITA-7247): the guest would pass their own credit limit.
+      -- The 5% fee rewrite (MESITA-7647) had dropped it; it is back.
+      case when v_open ->> 'code' in ('place_cap', 'guest_cap') then v_open ->> 'code' else 'in_progress' end);
   end if;
   v_purchase := (v_open ->> 'purchase_id')::uuid;
 
@@ -483,7 +485,7 @@ begin
 end;
 $function$;
 comment on function public.wallet_bid_accept_open(uuid, uuid, text) is
-  'MESITA-6542: the first step of a place''s Accept, under the bid''s row lock, which is what makes the win atomic: two places pressing together are served one after the other, and the second reads taken. The bid must be live, before expires_at and sent to p_place_id, and the place must not have answered it already (MESITA-7662: passed after Not now, card_declined after the guest''s bank refused the card there). The bonus is the bid''s own (wallet_bid_bonus_bps: fixed for a bid of MESITA-7662), in whole units of the bid''s currency rounded down; the fee is 5% of the price (MESITA-7647), stored as application_fee_cents and taken by the bid''s charge when money_config.collect_fee is on (MESITA-6768). Opens the wallet_purchases row (voucher bid) through wallet_open_purchase, which refuses place_cap when the place''s room is less than the full credit. Then the bid reads accepting, naming the place, the bonus and the purchase. Charges nothing. Answers { ok, status: accepting, purchase_id, bonus_bps, bonus_cents, amount_cents, currency, consumer_id, card_pm_id, livemode } (replay: true for the same place again) or { ok: false, code: no_account | not_found | taken | expired | cancelled | failed | passed | card_declined | currency_mismatch | place_off | place_cap | in_progress }. Called by business-bid-accept. Service role only.';
+  'MESITA-6542: the first step of a place''s Accept, under the bid''s row lock, which is what makes the win atomic: two places pressing together are served one after the other, and the second reads taken. The bid must be live, before expires_at and sent to p_place_id, and the place must not have answered it already (MESITA-7662: passed after Not now, card_declined after the guest''s bank refused the card there). The bonus is the bid''s own (wallet_bid_bonus_bps: fixed for a bid of MESITA-7662), in whole units of the bid''s currency rounded down; the fee is 5% of the price (MESITA-7647), stored as application_fee_cents and taken by the bid''s charge when money_config.collect_fee is on (MESITA-6768). Opens the wallet_purchases row (voucher bid) through wallet_open_purchase, which refuses place_cap when the place''s room is less than the full credit. Then the bid reads accepting, naming the place, the bonus and the purchase. Charges nothing. Answers { ok, status: accepting, purchase_id, bonus_bps, bonus_cents, amount_cents, currency, consumer_id, card_pm_id, livemode } (replay: true for the same place again) or { ok: false, code: no_account | not_found | taken | expired | cancelled | failed | passed | card_declined | currency_mismatch | place_off | place_cap | guest_cap | in_progress }. Called by business-bid-accept. Service role only.';
 
 -- ── Not now ─────────────────────────────────────────────────────────────────
 

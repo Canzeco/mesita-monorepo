@@ -35,7 +35,7 @@ Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing
 - The owners keenest on MX$10,000 up front are the ones short of cash, so it puts guests' money where it is least safe.
 - It mostly discounts a place's regulars, who already pay full price.
 - A MX$10,000 purchase is a way to pull cash from a card, and a dispute on it is ten times a MX$1,000 one.
-- An instant +50% breaks the ladder: waiting on a bid is meant to earn at least as much as buying at once, and the bid floor is 20%.
+- An instant +50% breaks the ladder: waiting on a bid is meant to earn more than buying at once, and a Small Bid's bonus is +50%.
 - It is money now, repaid later, with no legal review yet ([For the lawyer](for-the-lawyer.md)).
 
 **It may return** as a deliberate financing product for places with a track record, after the lawyer has looked. Bringing it back is one decision plus configuration: a price and a bonus on Admin › Pricing (the package row still allows a bonus up to +50%), on Big's key or a new one. No sale of it ever happened, so nothing has to be migrated.
