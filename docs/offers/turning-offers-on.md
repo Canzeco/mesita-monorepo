@@ -22,6 +22,7 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 | `stripe_payments` | Accept Stripe Payments | Off is refused while any offer is on (409 `offers_on`). |
 | `bids` | Take bids ([Bids](../bids/README.md)) | None; default on. |
 
+- **What setup leaves on** (Pato, 2026-12-22, MESITA-7697): a place finishes setup with **Small on and Big off**. Both columns are born `false`; when the place's first limit goes live, `putApprovedLimitLive` stores `voucher_200` on (with `prepayments` and `stripe_payments`, as the owner's own switch would) and writes nothing for `voucher_5000`. So setup carries no large debt the owner did not choose, and turning Big on is the owner's own switch. That write happens once: a raise of the limit, or a second go-live call, writes no voucher switch, so the owner's later choice is never undone. Bonuses and Mesita's fee are untouched and the same at every place.
 - **Off needs nothing** for a voucher and asks first in the page. Off stops new sales, never the credit guests already hold.
 - **The gate runs only at switch-on.** If Stripe later stops charging, voucher sales pause and nothing else changes.
 - **Refused keys**: `prepayments` is derived (on exactly while a voucher is) and refused as a key; `voucher_welcome`, `loyalty_cards` (cashback) and `voucher_vip` are refused 400 `unknown_switch`; `voucher_1000` (Medium, off sale) is refused On and still takes Off.

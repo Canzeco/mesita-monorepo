@@ -28,7 +28,7 @@ The body names the place, a `request_id`, the size and the `terms_version` shown
 
 ## Going live
 
-`putApprovedLimitLive` (`_shared/business/credit-line-go-live.ts`) runs at the three moments something may have just become true: right after an approval, when Stripe's webhook says the account takes payments, and when the Commerce page is read. With the limit approved, Stripe ready, the terms accepted by the current owner and the currency unchanged, it fixes the day's rate and `local_cents`, stamps `accepted_at`, and the limit is live. The acceptance on record is the request's, never whoever opened the page. When something is missing or the day has no rate, it waits and tries again at the next of those moments.
+`putApprovedLimitLive` (`_shared/business/credit-line-go-live.ts`) runs at the three moments something may have just become true: right after an approval, when Stripe's webhook says the account takes payments, and when the Commerce page is read. With the limit approved, Stripe ready, the terms accepted by the current owner and the currency unchanged, it fixes the day's rate and `local_cents`, stamps `accepted_at`, and the limit is live. The acceptance on record is the request's, never whoever opened the page. When something is missing or the day has no rate, it waits and tries again at the next of those moments. Going live also stores Pay Bill on, and a place's first limit stores the Small voucher on and leaves Big off ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
 
 **Only the increase is converted.** A place that went from US$1,000 to US$10,000 gets the US$9,000 at the rate of the day the higher limit goes live; the first US$1,000 keeps the rate it got. The amount never changes after.
 
