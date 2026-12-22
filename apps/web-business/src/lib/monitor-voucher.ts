@@ -37,6 +37,10 @@ export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: s
 // subtracts or applies a rate. The modal turns `cents` into a bar width and
 // nothing else. Stripe's fee and Mesita's net are not here: admin only.
 // Every amount reads in the purchase's own currency (MESITA-5850).
+// A Special row (MESITA-7726: the server names it, `voucher_kind: "special"`)
+// reads the same two server figures under other names: place_share_cents is
+// "Your share" and mesita_share_cents is "Mesita's share", and the credit it
+// issued is "Menu Advance credit sold", never capacity used.
 
 export type SplitTone = "place" | "mesita" | "now" | "bonus";
 type SplitPart = { key: SplitTone; label: string; cents: number; amount: string; note?: string };
@@ -82,6 +86,7 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
   const refunded = sentCents(p.refunded_cents) ?? 0;
   const lands = typeof p.bonus_available_at === "string" ? p.bonus_available_at : null;
   const shares = place !== null && mesita !== null;
+  const special = p.voucher_kind === "special";
 
   // A purchase with no stored fee has no shares: no bar and no share lines.
   // The shares are the purchase's originals, recorded on the sale and not
@@ -92,8 +97,8 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
           title: t("monitor.split.paid"),
           total: money(paidCents, row.currency),
           parts: [
-            { key: "place", label: t("common.label.place"), cents: place, amount: money(place, row.currency) },
-            { key: "mesita", label: "Mesita", cents: mesita, amount: money(mesita, row.currency) },
+            { key: "place", label: special ? t("monitor.label.yourShare") : t("common.label.place"), cents: place, amount: money(place, row.currency) },
+            { key: "mesita", label: special ? t("monitor.label.mesitasShare") : "Mesita", cents: mesita, amount: money(mesita, row.currency) },
           ],
           caption: refunded > 0 ? t("monitor.splitCaptionRefunded") : t("monitor.splitCaption"),
         }
@@ -121,13 +126,13 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: TFunction = 
     { label: t("monitor.label.amountPaid"), value: money(paidCents, row.currency) },
     ...(shares
       ? [
-          { label: t("monitor.label.placeShareAccrued"), value: money(place, row.currency) },
-          { label: t("monitor.label.mesitaShareAccrued"), value: money(mesita, row.currency) },
+          { label: t(special ? "monitor.label.yourShare" : "monitor.label.placeShareAccrued"), value: money(place, row.currency) },
+          { label: t(special ? "monitor.label.mesitasShare" : "monitor.label.mesitaShareAccrued"), value: money(mesita, row.currency) },
         ]
       : []),
     ...(now !== null ? [{ label: t("monitor.label.creditsNow"), value: money(now, row.currency) }] : []),
     ...(hasBonus ? [{ label: t("monitor.label.bonus"), value: `${money(bonus, row.currency)} · ${bonusNote}` }] : []),
-    ...(line !== null ? [{ label: t("monitor.label.balanceLimitUsed"), value: money(line, row.currency) }] : []),
+    ...(line !== null ? [{ label: t(special ? "monitor.label.menuAdvanceCredit" : "monitor.label.balanceLimitUsed"), value: money(line, row.currency) }] : []),
     ...(refunded > 0 ? [{ label: t("monitor.label.refunded"), value: money(refunded, row.currency) }] : []),
     ...(method ? [{ label: t("monitor.label.paymentMethod"), value: method }] : []),
     ...(ticket ? [{ label: t("common.label.status"), value: ticket.label, status: ticket.color }] : []),

@@ -15,6 +15,7 @@ import { GooglePanel } from "./GooglePanel";
 import { OnboardingView } from "./OnboardingView";
 import { CommerceEnded } from "./CommerceEnded";
 import { CreditBar } from "./CreditBar";
+import { SpecialBar } from "./SpecialBar";
 import { SetupPanel } from "./SetupPanel";
 import { TerminateView } from "./TerminateView";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
@@ -68,7 +69,10 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
       {ended ? <HideSubPages /> : null}
       {/* MESITA-7239: what is left to sell, over both Account and Sell. */}
       {payments.ok && !ended && view !== "terminate" && view !== "google" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
+      {/* MESITA-7726: the second capacity box, only when the server sent `special`. */}
+      {payments.ok && payments.data.special && !ended && view !== "terminate" && view !== "google" ? <SpecialBar placeId={id} special={payments.data.special} t={t} /> : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
+      {payments.ok && payments.data.special?.decision ? <CreditDecisionNotice placeId={id} decision={payments.data.special.decision} special /> : null}
       {!payments.ok ? (
         // A failed read: the kit's LoadFailed (MESITA-5795).
         <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />

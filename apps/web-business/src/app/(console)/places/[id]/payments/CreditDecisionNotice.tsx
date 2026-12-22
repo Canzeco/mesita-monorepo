@@ -25,17 +25,28 @@ import { markCreditDecisionShown } from "@/lib/shell-place";
  *  currency. */
 const amountOf = (d: CreditDecision): string => (d.usd_cents !== null ? money(d.usd_cents, "USD") : money(d.local_cents, d.currency));
 
-export function CreditDecisionNotice({ placeId, decision }: { placeId: string; decision: CreditDecision }) {
+export function CreditDecisionNotice({
+  placeId,
+  decision,
+  special = false,
+}: {
+  placeId: string;
+  decision: CreditDecision;
+  /** MESITA-7726: the decision is on a Special capacity request
+   *  (business-payments-get's `special.decision`). It says so, and it is
+   *  marked read with its own kind; the menu's dot is the balance limit's. */
+  special?: boolean;
+}) {
   const t = useT();
   const lineId = decision.line_id;
   useEffect(() => {
-    markCreditDecisionShown(lineId);
+    if (!special) markCreditDecisionShown(lineId);
     // Idempotent on the server: a second call (Strict Mode, another tab)
     // stamps nothing. A failed one leaves it unread for the next load.
-    void attempt(markCreditDecisionSeen(placeId, lineId)).then((r) => {
+    void attempt(markCreditDecisionSeen(placeId, lineId, special ? "special" : undefined)).then((r) => {
       if (!r.ok) console.error("[business] credit decision not marked read:", r.error);
     });
-  }, [placeId, lineId]);
+  }, [placeId, lineId, special]);
 
   const approved = decision.decision === "approved";
   const amount = amountOf(decision);
@@ -49,7 +60,7 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <p role="status" className="text-foreground text-ds-callout font-semibold break-words" data-credit-decision={decision.decision}>
-          {approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}
+          {t(`${special ? "credit.special" : "credit"}.${approved ? "decisionApproved" : "decisionRejected"}`, { amount })}
         </p>
         {approved ? (
           <p className="text-muted-foreground break-words" data-credit-decision-live>

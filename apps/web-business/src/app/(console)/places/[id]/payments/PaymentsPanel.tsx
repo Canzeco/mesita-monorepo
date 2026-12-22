@@ -11,6 +11,12 @@
 //              with a Paused pill while On and not selling, and Bid Credits
 //              (`bids`; Coming soon without the bids flag). Why a switch is
 //              locked or vouchers are not selling sits above the table.
+//              Special Small and Special Big (MESITA-7726) sit after Big, only
+//              when the server sent `special` with offers and the place has a
+//              Menu Advance or live Special capacity: no switch, a pill with
+//              how many are left, and the two shares in words. They are not
+//              in OFFER_ROWS, OFFER_KEYS or any setting: nothing here turns
+//              Special on or off.
 //   One footnote: a voucher Off stops new sales, never what guests hold.
 // The balance limit card (./CreditBar) sits above, drawn by CommercePage.
 // No Analytics here (MESITA-6731, Pato: "avoid redundancies, no
@@ -48,6 +54,7 @@ import { type CreditLimit, getPlacePayments, type LoyaltyCardsContract, type Off
 import { attempt } from "@/lib/attempt";
 import { afterReceive, offersSaleState, offersTestBand, saveSwitch } from "@/lib/offers-switch";
 import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
+import { specialSwitchRows } from "./special-rows";
 
 // THE TWO VOUCHERS (MESITA-5134; Medium off sale, MESITA-6667), in this
 // order. The prices are the server's catalog in the place's currency; an
@@ -210,6 +217,8 @@ export function PaymentsPanel({
         onToggle: toggle(v.key, isOn),
       };
     }),
+    // MESITA-7726: Special beside Small and Big; none with the gate off.
+    ...specialSwitchRows(initial.special, initial.currency ?? "MXN", t),
     // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
     ...(!bids
       ? [

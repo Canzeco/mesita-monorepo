@@ -79,10 +79,13 @@ function sizeOpensOnce(usdCents: number, needsUsdCents: number): { key: string; 
 
 /** Why a closed size is closed, as a catalog key and its values, by the
  *  server's code (MESITA-5956). */
-export function closedReason(o: CreditLineOption): { key: string; values: Record<string, string> } {
-  if (o.closed_code === "needs_smaller" && o.needs_usd_cents !== null) return sizeOpensOnce(o.usd_cents, o.needs_usd_cents);
-  if (o.closed_code === "lines_unread") return { key: "credit.linesUnread", values: {} };
-  return { key: "credit.sizeClosed", values: { amount: money(o.usd_cents, "USD") } };
+export function closedReason(o: CreditLineOption, special = false): { key: string; values: Record<string, string> } {
+  if (o.closed_code === "needs_smaller" && o.needs_usd_cents !== null) {
+    const s = sizeOpensOnce(o.usd_cents, o.needs_usd_cents);
+    return special ? { ...s, key: "credit.special.sizeOpensOnce" } : s;
+  }
+  if (o.closed_code === "lines_unread") return { key: special ? "credit.special.row.limitUnread" : "credit.linesUnread", values: {} };
+  return { key: special ? "credit.special.sizeClosed" : "credit.sizeClosed", values: { amount: money(o.usd_cents, "USD") } };
 }
 
 /** The size_locked refusal in the owner's language: the server names the size
@@ -91,11 +94,12 @@ function sizeLockedSentence(
   r: { error: string; extra?: Record<string, unknown> | null },
   usdCents: number | null,
   t: TFunction = EN_T,
+  special = false,
 ): string {
   const needs = r.extra?.needs_usd_cents;
   if (typeof needs !== "number" || usdCents === null) return r.error;
   const s = sizeOpensOnce(usdCents, needs);
-  return t(s.key, s.values);
+  return t(special ? "credit.special.sizeOpensOnce" : s.key, s.values);
 }
 
 export type CreditLineCatalog = {
@@ -206,7 +210,7 @@ const stay = { close: false, openTerms: false, pageError: null } as const;
  *  in the owner's language (MESITA-5956). */
 export function afterSend(
   r: SendResult,
-  sent: { usdCents: number | null; t?: TFunction } = { usdCents: null },
+  sent: { usdCents: number | null; t?: TFunction; special?: boolean } = { usdCents: null },
 ): AfterSend {
   if (r.ok) return { close: true, newRequestId: true, refresh: true, openTerms: false, dialogError: null, pageError: null };
   // MESITA-5849: the text accepted is the text shown. Refetch the terms, open
@@ -220,7 +224,7 @@ export function afterSend(
   // The size is not open to this place (the page was older than a decision).
   // Refetch so the dialog closes it; nothing was stored.
   if (r.code === "size_locked" || r.code === "limit_not_higher") {
-    const dialogError = r.code === "size_locked" ? sizeLockedSentence(r, sent.usdCents, sent.t) : (sent.t ?? EN_T)("credit.notHigher");
+    const dialogError = r.code === "size_locked" ? sizeLockedSentence(r, sent.usdCents, sent.t, sent.special) : (sent.t ?? EN_T)(sent.special ? "credit.special.notHigher" : "credit.notHigher");
     return { ...stay, newRequestId: false, refresh: true, dialogError };
   }
   // MESITA-5766: the month's requests are used. Nothing was stored; the
@@ -281,6 +285,10 @@ export type CreditLineCaseInputs = {
   /** The catalogs' `t` in the owner's language (MESITA-5832); English by
    *  default. The link labels are buttons and stay English. */
   t?: TFunction;
+  /** MESITA-7726: the row is Special capacity. It reads its own sentences
+   *  and never the balance limit's Mesita fee: Special has shares, said on
+   *  Sell and on each sale. */
+  special?: boolean;
 };
 
 /** Why the server will not take a request now (`blocked_by`), in the owner's
@@ -305,6 +313,7 @@ export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T
 }
 
 const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
+const SPECIAL_SUPPORT = "mailto:support@mesita.ai?subject=Special%20capacity";
 const TERMS_LINK = { href: "#loyalty-cards-agreement", get label() { return word("commerce.label.signTheAgreementFirst"); } };
 const LIVE = { get label() { return word("commerce.label.live"); }, color: "green" } as const;
 const PENDING = { get label() { return word("commerce.label.pending"); }, color: "amber" } as const;
@@ -322,10 +331,12 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const rejection = lastRejection(i.lines);
   const usd = (l: CreditLineView) => (l.usd_cents !== null ? money(l.usd_cents, "USD") : money(l.local_cents, l.currency));
 
-  if (i.limit === null) return { ...none, state: null, line: t("credit.row.limitUnread") };
+  const special = i.special === true;
+  const own = (key: string) => (special ? `credit.special.row.${key}` : `credit.row.${key}`);
+  if (i.limit === null) return { ...none, state: null, line: t(own("limitUnread")) };
   const size = liveUsd(i.lines);
   const now = live && i.limit.limit_cents !== null
-    ? [size !== null ? money(size, "USD") : money(i.limit.limit_cents, i.currency), i.limit.fee_bps ? t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) }) : null].filter(Boolean).join(" · ")
+    ? [size !== null ? money(size, "USD") : money(i.limit.limit_cents, i.currency), !special && i.limit.fee_bps ? t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) }) : null].filter(Boolean).join(" · ")
     : null;
   const after = (s: string) => (now ? `${now} · ${s}` : s);
 
@@ -336,7 +347,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   }
   if (i.catalog === null) return { ...none, state: live ? LIVE : null, line: after(t("credit.row.optionsFailed")) };
   if (!i.catalog.supported) {
-    return { ...none, state: live ? LIVE : OFF, line: after(t("credit.row.currencyUnsupported", { currency: i.currency.toUpperCase() })), link: { href: SUPPORT, label: t("credit.label.contactMesita") } };
+    return { ...none, state: live ? LIVE : OFF, line: after(t(own("currencyUnsupported"), { currency: i.currency.toUpperCase() })), link: { href: special ? SPECIAL_SUPPORT : SUPPORT, label: t("credit.label.contactMesita") } };
   }
   const reason = rejection || null;
   if (!i.agreementSigned) return { ...none, state: live ? LIVE : OFF, line: now ?? "", link: owner ? TERMS_LINK : null, reason };
@@ -345,7 +356,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     const more = owner && i.catalog.options.some((o) => o.open);
     return { state: LIVE, line: rejected ? after(rejected) : (now ?? ""), link: null, action: more ? "request_more" : "none", reason };
   }
-  const base = t(owner ? "credit.row.noLineOwner" : "credit.row.noLineEditor");
+  const base = t(own(owner ? "noLineOwner" : "noLineEditor"));
   return { state: rejected ? REJECTED : null, line: base, link: null, action: owner ? "request" : "none", reason };
 }
 

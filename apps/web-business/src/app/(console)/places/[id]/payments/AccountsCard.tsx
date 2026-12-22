@@ -8,6 +8,9 @@
 //                              not accepted, "A new version is ready to sign";
 //                              "View agreement" opens the text as accepted
 //   #credit-lines            · the balance limit
+//   #special-capacity        · Special capacity (MESITA-7726), only when the
+//                              server sent `special`: its own row, request
+//                              dialog and requests, under the balance limit's
 // The owner and Mesita staff accept and request; the server refuses anyone else.
 
 import { useState } from "react";
@@ -20,6 +23,7 @@ import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { GuarantorDialogs, GuarantorRow, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
 import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import type { SpecialPayments } from "@/lib/special";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
@@ -57,6 +61,9 @@ export function AccountsCard({
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
+  // MESITA-7726: Special capacity, the second box: null while the Special
+  // gate is off, and then nothing of it draws.
+  const [special, setSpecial] = useState<SpecialPayments | null>(initial.special);
   // Step 1 is the Stripe card above: the Stripe Account takes cards in the server's mode.
   const takesCards = stripeTakesCards(initial);
 
@@ -66,6 +73,7 @@ export function AccountsCard({
     setCreditLimit(r.data.credit_limit ?? null);
     setLines(r.data.credit_lines ?? []);
     setCatalog(r.data.credit_line_catalog);
+    setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
     setGuarantor(r.data.guarantor);
     // The credit bar is the page's (./CommercePage), read on the server.
@@ -83,6 +91,22 @@ export function AccountsCard({
     formatDay: day,
     t,
   });
+
+  // Special capacity's own flow and row: its lines, its sizes, its terms.
+  const specialLines = special?.lines ?? [];
+  const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
+  const specialCase = special
+    ? creditLineCase({
+        limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
+        lines: specialLines,
+        catalog: special.catalog,
+        currency,
+        agreementSigned: contract.signed,
+        formatDay: day,
+        t,
+        special: true,
+      })
+    : null;
 
   // Signing (./AgreementRow, shared with Onboard's second step, MESITA-5597).
   const agreement = useAgreement({
@@ -116,6 +140,14 @@ export function AccountsCard({
             <CreditLineRow rowCase={rowCase} flow={flow} />
           </ul>
           <CreditLinesTable lines={lines} />
+          {specialCase ? (
+            <>
+              <ul className="divide-hairline border-hairline divide-y border-t">
+                <CreditLineRow rowCase={specialCase} flow={specialFlow} special />
+              </ul>
+              <CreditLinesTable lines={specialLines} special />
+            </>
+          ) : null}
           <footer className={FOOT}>
             <p>{t("credit.honored")}</p>
           </footer>
@@ -126,6 +158,7 @@ export function AccountsCard({
       <AgreementDialog contract={contract} currency={currency} currencyOpen={false} owes={creditLimit && creditLimit.outstanding_cents > 0 ? moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) : null} flow={agreement} />
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
+      {specialFlow.open && special?.catalog ? <CreditLineRequestDialog catalog={special.catalog} currency={currency} lines={specialLines} flow={specialFlow} special /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-ds-subhead break-words shadow-ds-card")}>
           {error}

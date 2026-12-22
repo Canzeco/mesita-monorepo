@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { GuestAvatar, type GuestFace } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
+import { voucherKind } from "@/lib/ticket-desk";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, ReceiptIcon, TicketIcon, TrayIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
@@ -116,7 +117,7 @@ function MethodBadges({ row }: { row: MonitorRow }) {
 
 /** The row's badge: the voucher, the visit's status, how it was paid, or the gift. */
 function RowBadge({ kind, row }: { kind: MonitorKind; row: MonitorRow }) {
-  if (kind === "vouchers") return <VoucherBadge code={(row.payload.voucher as string | null) ?? null} />;
+  if (kind === "vouchers") return <VoucherBadge code={(row.payload.voucher as string | null) ?? null} kind={voucherKind(row.payload.voucher_kind)} />;
   if (kind === "visits") return <VisitBadge status={rowStatus(kind, row)} color={rowTicket(kind, row)?.color ?? "grey"} />;
   // Card, Cash or Credit, one badge per part (MESITA-4567, Pato: "payments
   // must include cash option").

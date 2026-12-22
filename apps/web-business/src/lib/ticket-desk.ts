@@ -17,8 +17,32 @@ const VOUCHER: Record<string, string> = {
   get special_big() { return word("common.label.voucher"); },
 };
 
-/** The product name of a voucher code; "Voucher" for one off the list. */
-export function voucherName(code: string | null): string {
+/** A voucher row's kind as the server names it (MESITA-7726): `voucher_kind`
+ *  on a Vouchers row, sent only while the Special gate is on. Null for any
+ *  other answer, and the row then reads as it always did. */
+export type VoucherKind = "standard" | "special" | "bid";
+export function voucherKind(v: unknown): VoucherKind | null {
+  return v === "standard" || v === "special" || v === "bid" ? v : null;
+}
+
+const BY_KIND: Record<string, string> = {
+  get voucher_200() { return word("monitor.label.voucherStandardSmall"); },
+  get voucher_1000() { return word("monitor.label.voucherStandardMedium"); },
+  get voucher_5000() { return word("monitor.label.voucherStandardBig"); },
+  get special_small() { return word("monitor.label.voucherSpecialSmall"); },
+  get special_big() { return word("monitor.label.voucherSpecialBig"); },
+};
+const KIND_WORD: Record<VoucherKind, string> = {
+  get standard() { return word("monitor.label.voucherStandard"); },
+  get special() { return word("monitor.label.voucherSpecial"); },
+  get bid() { return word("monitor.label.voucherBid"); },
+};
+
+/** The product name of a voucher code; "Voucher" for one off the list.
+ *  With the row's kind (MESITA-7726) the name says it: "Standard · Small",
+ *  "Special · Big", "Bid". */
+export function voucherName(code: string | null, kind: VoucherKind | null = null): string {
+  if (kind) return kind === "bid" ? KIND_WORD.bid : ((code && BY_KIND[code]) || KIND_WORD[kind]);
   if (!code) return word("common.label.voucher");
   return VOUCHER[code] ?? word("common.label.voucher");
 }
