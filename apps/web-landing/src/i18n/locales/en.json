@@ -227,8 +227,8 @@
       "soonLine": "For iPhone and Android.",
       "listing": {
         "consumerHeader": "Download the app for iPhone and Android.",
-        "businessHeader": "Download the app, or use it on the web.",
-        "businessWeb": "From any computer or phone.",
+        "businessHeader": "Web, iPhone and Android.",
+        "businessWeb": "Web, iPhone and Android.",
         "find": {
           "title": "Global Discovery",
           "line": "Restaurants, cafés and bars near you, with photos and reviews.",
@@ -410,9 +410,9 @@
     "create": {
       "title": "Add a place to Mesita.",
       "steps": {
-        "name": "Pick any restaurant, café or bar.",
-        "build": "Our AI builds its full page in minutes.",
-        "find": "Mesita users find it and walk in."
+        "name": "Type any restaurant, café or bar you know.",
+        "build": "Our AI finds its details and builds its page.",
+        "find": "Everyone on Mesita can see it."
       },
       "placeholder": "Type the name of a restaurant, café or bar",
       "go": "Add",
@@ -425,10 +425,11 @@
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 2 minutes, built by AI from the web",
-          "facts": "A full page: photos, hours, reviews and prices",
-          "map": "Mesita users find it when they choose where to go",
-          "claim": "The owner can claim it and manage its profile, Premier and prepaid sales in Mesita Business"
+          "built": "On Mesita in about 2 minutes",
+          "facts": "A full page built by AI: photos, hours, prices and reviews",
+          "map": "Everyone on Mesita can find it",
+          "reserve": "Guests can reserve a table there",
+          "claim": "The owner can claim it and manage it in Mesita Business"
         }
       },
       "currency": {

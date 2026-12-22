@@ -227,8 +227,8 @@
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "consumerHeader": "Descarga la app para iPhone y Android.",
-        "businessHeader": "Descarga la app, o úsala en la web.",
-        "businessWeb": "Desde cualquier computadora o teléfono.",
+        "businessHeader": "Web, iPhone y Android.",
+        "businessWeb": "Web, iPhone y Android.",
         "find": {
           "title": "Global Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
@@ -410,9 +410,9 @@
     "create": {
       "title": "Agrega un lugar a Mesita.",
       "steps": {
-        "name": "Elige cualquier restaurante, café o bar.",
-        "build": "Nuestra IA arma su página en minutos.",
-        "find": "Los usuarios de Mesita lo encuentran y van."
+        "name": "Escribe cualquier restaurante, café o bar que conozcas.",
+        "build": "Nuestra IA busca sus datos y arma su página.",
+        "find": "Todos en Mesita lo pueden ver."
       },
       "placeholder": "Escribe el nombre de un restaurante, café o bar",
       "go": "Agregar",
@@ -425,10 +425,11 @@
       "choice": {
         "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
-          "facts": "Una página completa: fotos, horario, reseñas y precios",
-          "map": "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir",
-          "claim": "El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business"
+          "built": "En Mesita en unos 2 minutos",
+          "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
+          "map": "Todos en Mesita lo pueden encontrar",
+          "reserve": "Los comensales pueden reservar mesa ahí",
+          "claim": "El dueño puede hacer Claim y manejarlo en Mesita Business"
         }
       },
       "currency": {

@@ -30,7 +30,7 @@ import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 
-const GETS = ["built", "facts", "map", "claim"] as const;
+const GETS = ["built", "facts", "map", "reserve", "claim"] as const;
 
 /** The name's fade: the photo darkens toward its foot. */
 const fade = `linear-gradient(to bottom, ${cardVeil.colors.map((c, i) => `${c} ${cardVeil.stops[i]}`).join(", ")})`;
