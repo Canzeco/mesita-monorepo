@@ -24,6 +24,7 @@ const FLAG_LABEL: Record<string, string> = {
   global_payouts: "Payouts to people",
   commerce_terminate: "Terminate a Commerce account",
   place_signal_notice: "Tell owners about guests' reports",
+  special_vouchers: "Special vouchers",
 };
 
 export const flagLabel = (name: string) => FLAG_LABEL[name] ?? humanizeCode(name);

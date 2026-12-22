@@ -11,14 +11,18 @@
 // calls nothing. The body is read and checked in
 // _shared/admin/special-advances.ts, which makes the one SQL call.
 //
-// Body: { purchase_id: uuid, reference: string (1 to 200) }
+// Body: { purchase_id: uuid, reference: string (1 to 200),
+//   expected_cents: whole number over 0, the amount the admin confirmed }
 // Response: what special_share_return_settle answers,
 //   { ok: true, purchase_id, place_id, settled_cents, ... }
 // Errors: bad_request 400 (field) · reference_required 400 · not_found 404 ·
-//   special_off 409 · not_special 409 · nothing_owed 409
+//   special_off 409 · not_special 409 · nothing_owed 409 ·
+//   amount_changed 409 (share_return_owed_cents: what is owed now; nothing is
+//   written)
 //
 // Example request:
-//   { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "reference": "SPEI 2027-03-02 0044" }
+//   { "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "reference": "SPEI 2027-03-02 0044",
+//     "expected_cents": 18000 }
 // Example response:
 //   { "ok": true, "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33",
 //     "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "settled_cents": 18000 }
