@@ -1,10 +1,10 @@
 # Sign the Commerce agreement
 
-The owner signs the **Commerce agreement** to open the place's [Commerce account](commerce-accounts.md), once per account, before anything else on Commerce. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Commerce account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
+The owner signs the **Commerce agreement** to open the place's [Commerce account](commerce-accounts.md), once per account, before anything else on Payments. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Commerce account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
-- The place's owner signs, or Mesita staff on the owner's behalf. It is step 1 of the onboarding steps on Business › Commerce ([Business app](../business-app/README.md)).
+- The place's owner signs, or Mesita staff on the owner's behalf. It is step 1 of the onboarding steps on Business › Payments ([Business app](../business-app/README.md)).
 - The signature comes before Stripe (Pato, 2026-12-17, MESITA-7260): the door never reads Stripe, so a place whose Stripe is missing or unfinished can sign.
 - A place already signed at the current version answers `already_signed`.
 - Signing never turns any offer on. That is the owner's next switch.

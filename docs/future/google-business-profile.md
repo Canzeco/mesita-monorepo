@@ -8,7 +8,7 @@ The place's profile on Google carries links to its page on Mesita: one for **Res
 
 ## What exists today
 
-One half is live, by hand. Mesita Business has a page, Commerce › Google, that hands the owner every word of an **Offer** to post on their own Google profile, with a link to the place's page on mesita.ai, where the voucher is bought. It also counts how many times that link was opened ([Commerce › Google](../business-app/google.md)).
+One half is live, by hand. Mesita Business has a page, Payments › Google, that hands the owner every word of an **Offer** to post on their own Google profile, with a link to the place's page on mesita.ai, where the voucher is bought. It also counts how many times that link was opened ([Payments › Google](../business-app/google.md)).
 
 So vouchers already reach Google as a post the owner writes. What is not there:
 
@@ -32,9 +32,9 @@ The first question decides everything else, and nobody has read Google's rules f
 ## Steps to start
 
 1. Read what Google allows on a restaurant's profile, for booking links and for other links.
-2. If the owner can add a link by hand, add it to Commerce › Google as one more thing to copy.
+2. If the owner can add a link by hand, add it to Payments › Google as one more thing to copy.
 3. Only then look at Mesita adding it for the owner.
 
 ## Where the detail lives
 
-[Commerce › Google](../business-app/google.md) · [Vouchers](../vouchers/README.md) · [Reservations](../reservations/README.md).
+[Payments › Google](../business-app/google.md) · [Vouchers](../vouchers/README.md) · [Reservations](../reservations/README.md).

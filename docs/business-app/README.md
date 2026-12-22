@@ -2,7 +2,7 @@
 
 Mesita Business is where a restaurant's own people run their place on Mesita. It has two faces that do the same things: the web console `apps/web-business` at business.mesita.ai, and the phone app Mesita Business in `apps/mobile`, its twin. Both are in the MVP (Pato, 2026-12-21, MESITA-7577); the app is [catching up with the website](../mobile-app/business-app-later.md) and opens to places once it has, and a Business change lands on both (Rules §2). Both are optional for a place; guests never see them. Everyone who uses them signs in with Google and is either the place's **owner**, one of its **editors**, or **Mesita staff**, who can open any place. Every page reads and writes through a `business-*` Edge Function, and each of those asks the server who you are at that place before it answers; hiding a menu row is never the lock.
 
-**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Commerce** and walk its steps: accept the terms, connect Stripe, request capacity of US$1,000 or US$10,000, and wait for Mesita to approve it. Once the limit is live the place is onboarded: Commerce › Sell opens, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **Profile › Settings** holds reservations and visibility, and **Places** holds the places they own, with Transfer and Remove. Each place has its own team: its owner invites editors and viewers to that place only ([Managers](../managers/README.md)).
+**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Payments** and walk its steps: accept the terms, connect Stripe, request capacity of US$1,000 or US$10,000, and wait for Mesita to approve it. Once the limit is live the place is onboarded: Payments › Sell opens, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Activity** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **Profile › Settings** holds reservations and visibility, and **Places** holds the places they own, with Transfer and Remove. Each place has its own team: its owner invites editors and viewers to that place only ([Managers](../managers/README.md)).
 
 **Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit and work the floor; *viewers* only look. *Onboarded* means the place has held live capacity. *Activity* is the one page of read-only record sub-pages (Monitor in the code).
 
@@ -31,7 +31,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/settings/team` | Settings › Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
 | `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Commerce account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
-| `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
+| `/places/<id>/payments` | Payments | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
 Activity is one menu row and one page; its sub-pages are the bar inside its header ([The page header](page-header.md)), and their old addresses one level up (`/places/<id>/customers` and the rest) redirect ([Activity](monitor.md#the-pages)). "Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
@@ -44,18 +44,22 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Finding and adding a place](finding-and-adding-a-place.md)
 - [Onboarding](onboarding.md)
 - [Onboarding: the claim](onboarding-claim.md)
-- [Onboarding: Commerce](onboarding-payments.md)
+- [Onboarding: Payments](onboarding-payments.md)
 - [Activity](monitor.md)
 - [Engagement](engagement.md)
 - [Profile](profile.md)
-- [Commerce](payments.md)
-- [Commerce › Google](google.md)
+- [Payments](payments.md)
+- [Payments › Google](google.md)
 - [Premier](premier.md)
 - [Admin](admin.md)
 - [Scores](scores.md)
 - [Page notes: place and account pages](page-notes-place-and-account.md)
 - [Page notes: money and guest pages](page-notes-money-and-guests.md)
 
+## The rail
+
+The side menu reads, in this order, on the web and on the phone: **Activity · Profile · Rewards · Payments · Card · Premier · Settings**, then Admin for Mesita staff (Pato, 2026-12-22, MESITA-7711); live Bids is its own first row while the `bids` flag is on. Rewards and Card have no page yet and their capabilities are off, so today the rail shows Activity · Profile · Payments · Premier · Settings. Their slots are marked in `menu()` (`BusinessShell.tsx`) and `menuOf` (the phone's `access/menu.ts`): Rewards before Payments, reading `capabilities.rewards`; Card after Payments, reading `capabilities.card`. **Payments** is the page that read Commerce until MESITA-7711, in English and in Spanish, as every page name; its sub-pages stay Account · Sell · Google. The **Commerce account** and the **Commerce agreement** keep their names, and so do the code's names (`CommercePage.tsx`, the `commerce` catalog).
+
 ## Hidden by Capabilities
 
-`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Commerce or Bids row or page, no visits, vouchers, past bids, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Commerce row in Settings. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.
+`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Payments or Bids row or page, no visits, vouchers, past bids, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Payments row in Settings. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.

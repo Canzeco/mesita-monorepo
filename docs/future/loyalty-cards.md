@@ -28,7 +28,7 @@ So the pass shows and identifies. Anything the guest does, such as buying credit
 
 ## What is missing
 
-- The switch that adds credits to a card, on the live Commerce steps.
+- The switch that adds credits to a card, on the live Payments steps.
 - The bill keypad on a card scan.
 - The payment that removes the line.
 
