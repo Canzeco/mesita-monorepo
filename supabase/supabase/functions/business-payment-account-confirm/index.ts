@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-payment-account-confirm
 //
-// MESITA-7108: Business › Commerce, "Keep this account". After a place changes
+// MESITA-7108: Business › Payments, "Keep this account". After a place changes
 // hands, card sales pause until the new owner keeps the connected Stripe
 // account (this door) or connects another (business-payment-onboarding-start
 // with `replace`). The owner, or Mesita staff for them.

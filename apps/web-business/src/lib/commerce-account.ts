@@ -33,7 +33,7 @@ export type CommerceDebt = {
   } | null;
 };
 
-/** On the Commerce page's read: also whether this person may end it, or pay
+/** On the Payments page's read: also whether this person may end it, or pay
  *  what it owes. Null while there is nothing to show (the flag off at an open
  *  account). */
 export type PlaceCommerce = CommerceAccount & { can_terminate: boolean; can_pay: boolean; debt: CommerceDebt | null };

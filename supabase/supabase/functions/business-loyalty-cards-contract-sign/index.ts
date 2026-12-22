@@ -8,7 +8,7 @@
 //
 // MESITA-7239: the signature brings the place US$10,000 of credit, in its own
 // currency at the ECB rate of the day the line opens. It opens here when
-// Stripe already charges, else on the Commerce page's first read after it
+// Stripe already charges, else on the Payments page's first read after it
 // does (place_credit_line_include refuses it before). A signature still
 // without its line gets it when this is called again.
 //
