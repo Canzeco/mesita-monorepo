@@ -66,10 +66,10 @@ export async function recordActivity(
       if (take.status === "refused") return json({ ok: true, kind, on: true, enriching: false });
       if (take.status === "failed") console.warn(`[consumer-activity-track] ${take.error}`);
     }
+    // `source` (MESITA-7684) is written here alone, on the insert: a
+    // reopen inside 30 minutes is no new row, so the first source stays.
     const { error } = await admin
       .from("place_events")
-      // `source` (MESITA-7684) is written here alone, on the insert: a
-      // reopen inside 30 minutes is no new row, so the first source stays.
       .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId, source: viewSource(body.source) });
     if (error) {
       if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
