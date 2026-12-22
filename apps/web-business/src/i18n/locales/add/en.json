@@ -26,10 +26,11 @@
   "box": {
     "once": "once, no subscription",
     "gets": {
-      "built": "On Mesita in about 2 minutes, built by AI from the web",
-      "facts": "A full page: photos, hours, reviews and prices",
-      "map": "Mesita users find it when they choose where to go",
-      "claim": "It isn't yours yet: you claim it next, then manage its profile, Premier and prepaid sales here"
+      "built": "On Mesita in about 2 minutes",
+      "facts": "A full page built by AI: photos, hours, prices and reviews",
+      "map": "Everyone on Mesita can find it",
+      "reserve": "Guests can reserve a table there",
+      "claim": "It isn't yours yet: you claim it next, then manage it here"
     },
     "pay": "Add it to Mesita · {{price}}",
     "payFree": "Add it to Mesita",

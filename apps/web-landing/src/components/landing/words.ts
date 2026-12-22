@@ -30,7 +30,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Créditos con Descuento",
-    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start}, baja de forma constante hasta ${BID.floor} en ${BID.fall} minutos. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer comensal con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
+    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits: ofrece pagar por adelantado ${bidAmounts("o")} en dos o más lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más el bono, que nunca cambia. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer comensal con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
   },
   {
     name: "Reservations Agent",
@@ -40,7 +40,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
 
 const PLACE_SOLUTIONS_ES: Solution[] = [
   {
-    name: "Global Discovery",
+    name: "More Customers",
     body: "Llena más mesas, con comensales nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, con la etiqueta Premier. Los comensales que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al comensal una razón para volver, o para mandar a un amigo con un regalo.",
   },
   {

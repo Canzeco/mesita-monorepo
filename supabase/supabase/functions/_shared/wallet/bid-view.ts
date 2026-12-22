@@ -7,13 +7,15 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
 import { saleSplit } from "./fee.ts";
 import { bidTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
-import { bidBonusCents } from "./bid-amounts.ts";
+import { bidBonusCents, bidSizeOf } from "./bid-amounts.ts";
 
 // MESITA-6773: the amounts live per currency in bid-amounts.ts (one table,
 // copied from packages/place-profile by `deno task sync-shared`).
 
-/** The falling bonus at `atMs`, in basis points: the SQL's
- *  wallet_bid_bonus_bps, mirrored for the screens. Pure. */
+/** A bid's bonus at `atMs`, in basis points: the SQL's
+ *  wallet_bid_bonus_bps, mirrored for the screens. A fixed bid
+ *  (MESITA-7662: start = floor, decay 0) answers the same number at every
+ *  moment; a bid of the falling model answers where its fall is. Pure. */
 export function bidBonusBps(
   b: { created_at: string; start_bps: number; floor_bps: number; decay_bps_per_min: number },
   atMs: number,
@@ -26,7 +28,7 @@ export function bidBonusBps(
 
 export { bidBonusCents };
 
-/** What the place keeps of the price after Mesita's 10% (MESITA-6645),
+/** What the place keeps of the price after Mesita's 5% (MESITA-6645, MESITA-7647),
  *  before Stripe's fee, which the place pays on its own account.
  *  MX$1,000 → MX$900. Pure. */
 export function bidPlaceCents(amountCents: number): number {
@@ -88,6 +90,8 @@ export function bidView(b: BidRow, nowMs: number, viewerPlaceId?: string | null)
   return {
     id: b.id,
     status,
+    /** MESITA-7662: Small or Big; null for a bid of the falling model. */
+    size: b.decay_bps_per_min === 0 ? bidSizeOf(b.amount_cents, b.currency) : null,
     amount_cents: b.amount_cents,
     currency: b.currency,
     bonus_bps: bps,
@@ -113,20 +117,45 @@ export async function readBid(admin: SupabaseClient, bidId: string): Promise<Bid
   return (data as BidRow | null) ?? null;
 }
 
-export async function bidPlaceIds(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
+/** What a place did with a bid sent to it (wallet_bid_places.answer,
+ *  MESITA-7662): nothing yet (null), Not now, an Accept the guest's bank
+ *  refused, or the win. */
+export type BidAnswer = "not_now" | "card_declined" | "accepted";
+
+/** One place a bid was sent to. */
+export type BidPlaceLink = { place_id: string; answer: BidAnswer | null; answered_at: string | null };
+
+/** Every place each bid was sent to, with its answer. */
+export async function bidPlaceLinks(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, BidPlaceLink[]>> {
+  const out = new Map<string, BidPlaceLink[]>();
   if (bidIds.length === 0) return out;
   // Paged to the end: up to 150 bids × max_places links can pass PostgREST's
-  // 1,000-row cap, and a cut read would undercount "N places competing".
+  // 1,000-row cap, and a cut read would undercount the places.
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin.from("wallet_bid_places").select("bid_id, place_id").in("bid_id", bidIds)
+    const { data, error } = await admin.from("wallet_bid_places").select("bid_id, place_id, answer, answered_at").in("bid_id", bidIds)
       .order("bid_id").order("place_id").range(from, from + PAGE - 1);
     if (error) throw new Error(`wallet_bid_places: ${error.message}`);
-    const rows = (data ?? []) as Array<{ bid_id: string; place_id: string }>;
-    for (const r of rows) out.set(r.bid_id, [...(out.get(r.bid_id) ?? []), r.place_id]);
+    const rows = (data ?? []) as Array<{ bid_id: string } & BidPlaceLink>;
+    for (const r of rows) {
+      out.set(r.bid_id, [...(out.get(r.bid_id) ?? []), { place_id: r.place_id, answer: r.answer ?? null, answered_at: r.answered_at ?? null }]);
+    }
     if (rows.length < PAGE) return out;
   }
+}
+
+export async function bidPlaceIds(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [bid, links] of await bidPlaceLinks(admin, bidIds)) out.set(bid, links.map((l) => l.place_id));
+  return out;
+}
+
+/** A place on the guest's bid as their screen reads it (MESITA-7662):
+ *  `waiting` while the bid is live and the place has not answered,
+ *  `no_answer` once the bid is over and it never did. Pure. */
+export function guestPlaceAnswer(link: BidPlaceLink, bidStatus: string | null): "waiting" | "no_answer" | BidAnswer {
+  if (link.answer) return link.answer;
+  return bidStatus === "live" ? "waiting" : "no_answer";
 }
 
 export const NOT_AVAILABLE = { ok: false, code: "not_available", error: "Bids are not available yet." };

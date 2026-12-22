@@ -2,8 +2,9 @@
 
 // The bid ticket, Business side (MESITA-6544): the Monitor row modal
 // (RowModal, opened by ?open=<bidId>, as every Monitor row) for one bid.
-// "Bid from Ana" and its status box, The deal (the pie and its rows: Guest
-// paid · Bonus · You owe Ana, in red · You receive in green), then
+// "Bid from Ana" and its status box, what this place answered (Not now, or
+// the guest's card declined here), The deal (the pie and its rows: Size ·
+// Guest paid · Bonus · You owe Ana, in red · You receive in green), then
 // What happened, the server's timeline. No "Credit Ana has used" line: a
 // spend is tied to a payment, not to the purchase a bid made, so the figure
 // cannot be exact (decision on MESITA-6544).
@@ -13,7 +14,7 @@ import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { when } from "@/lib/monitor";
 import type { PlaceBid } from "@/lib/api/bids";
-import { BID_TIMEZONE, bidBox, bidMoney, guestFirst, pctLabel } from "@/lib/bids";
+import { BID_TIMEZONE, answerKey, bidBox, bidMoney, guestFirst, pctLabel, sizeKey } from "@/lib/bids";
 import { useLanguage, useT } from "@/i18n/useT";
 import { BidPie } from "./BidPie";
 
@@ -26,7 +27,10 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
   const name = guestFirst(bid.guest);
   const box = bidBox(bid.status, secondsLeft);
   // MESITA-6766: what happened to the money after the win, under the badge.
-  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : null;
+  // MESITA-7662: a bid this place passed on, or whose card was declined here,
+  // is closed for it whatever its status says.
+  const passed = bid.your_answer === "not_now" || bid.your_answer === "card_declined" ? answerKey(bid.your_answer) : null;
+  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : passed ? t(passed) : null;
   return (
     <RowModal
       face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={40} />}
@@ -49,8 +53,9 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
             size={120}
           />
           <dl className="min-w-48 flex-1">
+            {bid.size ? <Line label={t("bids.label.size")} value={t(sizeKey(bid.size))} /> : null}
             <Line label={t("bids.label.guestPaid")} value={bidMoney(bid.amount_cents, cur)} />
-            <Line label={t("bids.label.bonus")} value={`${bidMoney(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
+            <Line label={t("bids.label.bonus")} value={`${bidMoney(bid.bonus_cents, cur)} · +${pctLabel(bid.bonus_bps)}`} />
             <Line label={t("bids.creditOwe", { name })} value={<span className="text-status-red-foreground font-semibold">{bidMoney(bid.credit_cents, cur)}</span>} />
             <Line label={t("bids.label.youReceive")} value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.place_cents, cur)}</span>} top />
           </dl>

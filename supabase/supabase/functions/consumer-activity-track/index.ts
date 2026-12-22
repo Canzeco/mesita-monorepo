@@ -60,6 +60,11 @@
 // an hour (limit anonymous_views_per_address_place_hour, MESITA-6190); past it a view is not counted. It is not an Enrich/Update vote (applyPlaceRequest): those runs
 // cost money and a signed-out count is too easy to inflate. Anything else
 // with no session is 401.
+//
+// A SIGNED-OUT VIEW MAY SAY WHERE IT CAME FROM (MESITA-7684): body `source`,
+// kept only when it is `google` (the tag on the link Commerce › Google hands
+// a place), and only on the row's insert. Anyone can send it: the count it
+// feeds is unverified.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

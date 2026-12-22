@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 
-import { useMyProfile } from "@/features/auth";
+import { useCapabilities, useMyProfile } from "@/features/auth";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { plain } from "@/lib/storage";
 
@@ -33,6 +33,25 @@ const AREA: Record<string, NewsArea> = {
   refund_paid: "tickets",
   refund_returned: "tickets",
 };
+
+/** THE NOTICES OF A PRODUCT THAT IS ON (MESITA-7700): a reservation's notice
+ *  is Reservations', a credit's, a bill's, a bid's or a refund's is Payments'.
+ *  While its product is off a notice is not listed and not counted; it is
+ *  kept, and returns with the switch. */
+const PAYMENTS_ONLY = new Set(["bids_open"]);
+export function useShownNotices(): (rows: readonly Notice[]) => Notice[] {
+  const { reservations, payments } = useCapabilities();
+  return useCallback(
+    (rows) =>
+      rows.filter((row) => {
+        const area = AREA[row.kind];
+        if (area === "reservations") return reservations;
+        if (area === "tickets" || PAYMENTS_ONLY.has(row.kind)) return payments;
+        return true;
+      }),
+    [reservations, payments],
+  );
+}
 
 const keyOf = (guestId: string, area?: NewsArea) => (area ? `${KEY}.${area}:${guestId}` : `${KEY}:${guestId}`);
 const seenKey = (guestId: string | null, area?: NewsArea) => ["notices-seen-at", guestId, area ?? "all"] as const;
@@ -84,11 +103,12 @@ function useUnseenCount(enabled: boolean, area?: NewsArea): number {
     if (enabled) foldNoticeRead(client);
   });
   const guestId = useGuestId();
+  const shown = useShownNotices();
   const notices = useQuery({ queryKey: noticesKey, queryFn: ({ signal }) => listNotices(signal), enabled });
   const seen = useQuery({ queryKey: seenKey(guestId), queryFn: () => plain.get(keyOf(guestId ?? "")), enabled: enabled && guestId !== null });
   const areaSeen = useQuery({ queryKey: seenKey(guestId, area), queryFn: () => plain.get(keyOf(guestId ?? "", area)), enabled: enabled && guestId !== null && area !== undefined });
   if (!enabled || !notices.data || guestId === null || seen.isPending || (area && areaSeen.isPending)) return 0;
-  return notices.data.filter((row) => (!area || (AREA[row.kind] === area && isUnseen(row.when, areaSeen.data ?? null))) && isUnseen(row.when, seen.data ?? null)).length;
+  return shown(notices.data).filter((row) => (!area || (AREA[row.kind] === area && isUnseen(row.when, areaSeen.data ?? null))) && isUnseen(row.when, seen.data ?? null)).length;
 }
 
 /** The red counts Me's cells show, and their sum, the bar's: ONE NUMBER

@@ -3,15 +3,17 @@ title: "Bid"
 ---
 stateDiagram-v2
   accTitle: Bid
-  accDescr: Cash offered to 2 to 20 places for an hour: the first place to accept wins and the card is charged only then.
+  accDescr: Cash offered to 2 to 20 places for 10 minutes at a fixed bonus: the first place to accept wins and the card is charged only then.
 
   [*] --> live: Send bid, the card is checked for MX$0
-  live --> accepting: a place presses Accept, the bonus is fixed
+  live --> live: a place says Not now, others are left
+  live --> accepting: a place presses Accept
   accepting --> accepted: the card is charged
-  accepting --> failed: the bank refuses the card
+  accepting --> live: the bank refuses the card, another place has not answered
+  accepting --> failed: the bank refuses the card, no place is left
   accepting --> live: the place's Stripe refuses, or it takes over 2 minutes
-  accepting --> expired: the same, past the hour
-  live --> expired: 1 hour passes
+  accepting --> expired: the same, past the 10 minutes
+  live --> expired: 10 minutes pass, or every place said Not now
   live --> cancelled: the guest takes it back
   accepted --> [*]
   failed --> [*]

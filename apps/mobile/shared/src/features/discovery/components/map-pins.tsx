@@ -4,7 +4,7 @@ import { Marker } from "react-native-maps";
 import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
 
-import { cardOffers, type CatalogPlace } from "../model";
+import { cardBonusesOf, type CatalogPlace } from "../model";
 import { labelWidth, LABEL_LEFT } from "../search-map";
 
 // SEARCH'S MAP PINS: the place discs and dots and their names, drawn by
@@ -14,7 +14,7 @@ import { labelWidth, LABEL_LEFT } from "../search-map";
 export type Pin = { id: string; lat: number; lng: number; name: string | null; red: boolean; dot: boolean };
 
 /** A place whose pin is red: Premier, or credits on sale. */
-export const isRed = (place: CatalogPlace) => place.isPremier || cardOffers(place).length > 0;
+export const isRed = (place: CatalogPlace) => place.isPremier || cardBonusesOf(place).some((b) => b.key === "buy");
 
 export function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: string; lat: number; lng: number; premier: boolean }[]): Pin[] {
   const fromCards = places.flatMap((place) =>
@@ -34,10 +34,10 @@ export function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: str
  *  the same colour, larger (MESITA-7136: it was purple, a fourth colour). The
  *  key carries the size and colour, so either change redraws the marker. */
 export function PlaceMarker({ pin, selected, onPress }: { pin: Pin; selected: boolean; onPress: () => void }) {
-  const fill = pin.red ? colors.mapOffer : colors.mapPin;
+  const fill = selected ? colors.mapSelected : pin.red ? colors.mapOffer : colors.mapPin;
   // The web's stacking: dot 1, red dot 2, pin 10, red pin 11, you 100, selected 200.
   const z = selected ? 200 : pin.dot ? (pin.red ? 2 : 1) : pin.red ? 11 : 10;
-  const pad = pin.dot ? 12 : 44;
+  const pad = pin.dot ? 20 : 44;
   return (
     <Marker
       key={`${pin.id}-${selected ? "on" : "off"}-${pin.red ? "red" : "ink"}`}
@@ -49,7 +49,7 @@ export function PlaceMarker({ pin, selected, onPress }: { pin: Pin; selected: bo
       onPress={pin.dot || Platform.OS === "ios" ? undefined : onPress}
     >
       <View style={[pinStyles.pad, { width: pad, height: pad }]}>
-        <View style={[pin.dot ? pinStyles.dot : pinStyles.disc, selected && pinStyles.discOn, { backgroundColor: fill }]} />
+        <View style={[pinStyles.disc, { backgroundColor: fill }]} />
       </View>
     </Marker>
   );

@@ -12,7 +12,7 @@
 // The web has no typed Google search (MESITA-6438: the bar filters the loaded
 // places by name), so the old prediction and overlay-pin helpers are gone.
 
-import { isPremierPlace, type OfferInput } from "@mesita/place-profile";
+import { isPremierPlace } from "@mesita/place-profile";
 import {
   MAP_PLACE_PIN_COLOR,
   MAP_PLACE_PIN_RADIUS,
@@ -69,14 +69,11 @@ export function pinGesture(
 }
 
 /** A catalog row's tone: red for Premier or credits on sale (the card's
- *  Discounts rule), black for every other Mesita place. */
+ *  Buy Bonus rule), black for every other Mesita place. */
 export function placePinTone(
   place: Pick<Place, "boost_tier" | "offers" | "vouchers_on_sale">,
 ): PinTone {
-  const offers = place.offers
-    ? { ...place.offers, vouchers_on_sale: place.vouchers_on_sale }
-    : null;
-  return isPremierPlace(place) || cardOfferBoxes(offers as OfferInput | null).length > 0
+  return isPremierPlace(place) || cardOfferBoxes(place).some((b) => b.key === "buy")
     ? "red"
     : "black";
 }

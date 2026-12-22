@@ -8,13 +8,14 @@ import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { Skeleton } from "@/components/skeleton";
+import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type PlaceViews, type ViewEvent, type ViewsList } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
@@ -40,16 +41,14 @@ function handleLine(e: ViewEvent, t: BusinessT): string | null {
 /** An event's key: what happened, when and who. */
 const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
 
-/** Engagement's three lists (the web's EngagementTab, MESITA-7542). */
-type EngagementTab = "views" | "clicks" | "likes";
-
-/** ACTIVITY › ENGAGEMENT (web views/page.tsx + EngagementCard + ViewsLog,
- *  MESITA-7474, MESITA-7586, MESITA-7634): one card whose rows Views ·
- *  Opens · Likes are the numbers and the picker, with the open one's own
- *  numbers under them. Opens and Likes end with their table; Views has none,
- *  since a view never says who. The Likes route opens on Likes; ?customer=
- *  shows one guest's clicks, with no card. */
-export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
+/** ACTIVITY › ENGAGEMENT (web views/page.tsx + EngagementNumbers +
+ *  EngagementCharts + ViewsLog, MESITA-7474, MESITA-7586, MESITA-7650): the
+ *  Activity pattern, as on every other page: the numbers Views · Opens ·
+ *  Likes, then each one's own rows under its coloured dot, then one table.
+ *  The table is Opens, or Likes on the Likes route or once picked by the two
+ *  words in its head; a view never says who, so Views has none. ?customer=
+ *  shows one guest's opens, the table alone. No chart yet. */
+export function ViewsScreen({ placeId, list: listRaw, customer: customerRaw }: { placeId: string; list: ViewsList; customer?: string }) {
   const customer = customerParam(customerRaw);
   const router = useRouter();
   const { guestId } = useSession();
@@ -57,9 +56,8 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
-  const [tab, setTab] = useState<EngagementTab>(customer ? "clicks" : list === "likes" ? "likes" : "views");
-  // The table's list: the data calls a click a view.
-  const logList: ViewsList = tab === "likes" ? "likes" : "views";
+  // The table's list: the data calls an open a view.
+  const [logList, setLogList] = useState<ViewsList>(!customer && listRaw === "likes" ? "likes" : "views");
   // MESITA-6754: the totals, analytics and log follow the period.
   const period = usePeriod();
   const summary = useQuery({ queryKey: ["business", "views", guestId, placeId, period], queryFn: () => getPlaceViews(placeId, period), enabled: !customer });
@@ -68,7 +66,6 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
     queryFn: ({ pageParam }) => listViewsLog(placeId, logList, customer, pageParam, period),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next ?? undefined,
-    enabled: tab !== "views",
   });
   const events = log.data?.pages.flatMap((p) => p.events) ?? [];
   // The log carries no count: the whole number is known once nothing older is
@@ -77,20 +74,20 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
   const tz = summary.data?.timezone ?? "America/Mexico_City";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
-  const s = summary.data;
-  const viewsOnly = tab === "views";
-  const label = (k: EngagementTab) => (k === "views" ? t("common.label.views") : k === "clicks" ? t("common.label.clicks") : t("monitor.label.likes"));
+  const s = summary.data ?? null;
+  const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
+  const label = (k: ViewsList) => (k === "likes" ? t("monitor.label.likes") : t("common.label.clicks"));
 
   return (
     <MonitorPage
       tab="views"
       t={t}
-      action={viewsOnly ? undefined : <ExportButton placeId={placeId} kind={logList} filter={{ id: null, customer }} name={logList === "likes" ? "likes" : "clicks"} timezone={tz} />}
-      pending={viewsOnly ? summary.isPending : log.isPending}
-      error={viewsOnly ? summary.error : log.isFetchNextPageError ? null : log.error}
+      action={<ExportButton placeId={placeId} kind={logList} filter={{ id: null, customer }} name={logList === "likes" ? "likes" : "clicks"} timezone={tz} />}
+      pending={log.isPending}
+      error={log.isFetchNextPageError ? null : log.error}
       refreshing={(log.isRefetching && !log.isFetchingNextPage) || summary.isRefetching}
       onRefresh={() => {
-        if (!viewsOnly) void log.refetch();
+        void log.refetch();
         if (!customer) void summary.refetch();
       }}
     >
@@ -103,12 +100,40 @@ export function ViewsScreen({ placeId, list, customer: customerRaw }: { placeId:
               </Text>
             </View>
           ) : null}
-          <EngagementCard tab={tab} data={s ?? null} t={t} onPick={setTab} label={label} />
+          <StatGrid
+            stats={[
+              { label: t("common.label.views"), value: n(s?.impressions), note: t("monitor.note.views"), wide: true },
+              { label: t("common.label.clicks"), value: n(s ? (s.analytics?.views ?? s.views) : null), note: t("monitor.note.clicks"), wide: true },
+              { label: t("monitor.label.likes"), value: n(s?.likes), note: t("monitor.note.likes"), wide: true },
+            ]}
+          />
+          {s ? <EngagementRows data={s} t={t} /> : null}
         </>
       )}
-      {!viewsOnly && log.data ? (
+      {log.data ? (
         <MonitorCard>
-          <TableHead title={label(tab)} total={total} />
+          {customer ? (
+            <TableHead title={label("views")} total={total} />
+          ) : (
+            // The card's title is its picker (web ViewsLog, MESITA-7650).
+            <View style={styles.pick} accessibilityRole="tablist">
+              {(["views", "likes"] as const).map((k) => {
+                const on = k === logList;
+                return (
+                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setLogList(k)} hitSlop={8} style={({ pressed }) => [styles.pickWord, pressed && pressedStyle]}>
+                    <Text role="boxTitle" tone={on ? "ink" : "muted"}>
+                      {label(k)}
+                    </Text>
+                    {on && total !== null ? (
+                      <Text role="boxTitle" tone="muted" style={styles.num}>
+                        {total.toLocaleString("en-US")}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           {customer ? (
             <FilterBanner
               sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -150,82 +175,65 @@ function RowWords({ label, note }: { label: string; note: string }) {
   );
 }
 
-/** Engagement in one card (the web's EngagementCard, MESITA-7634, Pato
- *  2026-12-21: "engagement views and all that"): Views · Opens · Likes, one
- *  row each with its one-line meaning and its number; the row is the picker,
- *  so no pills repeat the words; the open one sits on `fill`. Under them, in
- *  the same card, what only the open one can say: Views, where the card was
- *  seen; Opens, how many guests, how many came back, how many were signed
- *  out; Likes, how many clicks became one. No chart yet. */
-function EngagementCard({
-  tab,
-  data,
-  t,
-  onPick,
-  label,
-}: {
-  tab: EngagementTab;
-  data: PlaceViews | null;
-  t: BusinessT;
-  onPick: (k: EngagementTab) => void;
-  label: (k: EngagementTab) => string;
-}) {
-  const a = data?.analytics;
-  const src = data?.sources;
+/** What only each of the three can say (the web's EngagementCharts without
+ *  the bars, MESITA-7650): under its own word and coloured dot (grey seen,
+ *  ink opened, pink liked), Views, where the card was seen; Opens, how many
+ *  guests, how many came back, how many were signed out; Likes, how many
+ *  opens became one. */
+function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
+  const a = data.analytics;
+  const src = data.sources;
   const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
-  const top: Record<EngagementTab, { value: string; note: string }> = {
-    views: { value: n(data?.impressions), note: t("monitor.note.views") },
-    clicks: { value: n(a?.views ?? data?.views), note: t("monitor.note.clicks") },
-    likes: { value: n(data?.likes), note: t("monitor.note.likes") },
-  };
-  const clicks = a?.views ?? data?.views ?? 0;
-  const more: EngagementRow[] = !data
-    ? []
-    : tab === "views"
-      ? [
-          { key: "home", label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
-          { key: "search", label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
-          { key: "memo", label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
-          { key: "social", label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
-        ]
-      : tab === "clicks" && a
+  const opens = a?.views ?? data.views ?? 0;
+  const groups: { key: string; label: string; dot: string; rows: EngagementRow[] }[] = [
+    {
+      key: "views",
+      label: t("common.label.views"),
+      dot: colors.inkRing,
+      rows: [
+        { key: "home", label: t("monitor.label.home"), value: n(src?.home), note: t("monitor.note.home") },
+        { key: "search", label: t("monitor.label.search"), value: n(src?.search), note: t("monitor.note.search") },
+        { key: "memo", label: t("monitor.label.memo"), value: n(src?.memo), note: t("monitor.note.memo") },
+        { key: "social", label: t("monitor.label.social"), value: n(src?.social), note: t("monitor.note.social") },
+      ],
+    },
+    {
+      key: "clicks",
+      label: t("common.label.clicks"),
+      dot: colors.ink,
+      rows: a
         ? [
             { key: "guests", label: t("monitor.label.guests"), value: count(a.viewers), note: t("monitor.note.guests") },
             { key: "back", label: t("monitor.label.cameBack"), value: count(a.returning), note: t("monitor.note.cameBack") },
             { key: "anon", label: t("monitor.label.anonymous"), value: count(a.anonymous), note: t("monitor.note.anonymous") },
           ]
-        : [];
+        : [],
+    },
+    {
+      key: "likes",
+      label: t("monitor.label.likes"),
+      dot: colors.reserve,
+      rows: [{ key: "rate", label: t("monitor.label.likeRate"), value: opens > 0 ? `${Math.round((data.likes / opens) * 100)}%` : "—", note: t("monitor.note.likeRate") }],
+    },
+  ];
   return (
-    <View style={styles.card} accessibilityRole="tablist" accessibilityLabel={t("common.label.engagement")}>
-      {(["views", "clicks", "likes"] as const).map((k, i) => {
-        const on = k === tab;
-        return (
-          <Pressable
-            key={k}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${label(k)}: ${top[k].value}`}
-            onPress={() => onPick(k)}
-            style={({ pressed }) => [styles.row, i > 0 && styles.line, on && styles.lit, pressed && pressedStyle]}
-          >
-            <RowWords label={label(k)} note={top[k].note} />
-            <Text role="figure">{top[k].value}</Text>
-          </Pressable>
-        );
-      })}
-      {more.map((r) => (
-        <View key={r.key} style={[styles.row, styles.line]} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
-          <RowWords label={r.label} note={r.note} />
-          <Text role="rowValue">{r.value}</Text>
-        </View>
-      ))}
-      {tab === "likes" && data && clicks > 0 ? (
-        <View style={[styles.row, styles.line]}>
-          <Text role="voucherNote" tone="muted">
-            {t("monitor.label.likeRate", { rate: `${Math.round((data.likes / clicks) * 100)}%` })}
-          </Text>
-        </View>
-      ) : null}
+    <View style={styles.card}>
+      {groups
+        .filter((g) => g.rows.length)
+        .map((g, i) => (
+          <View key={g.key} style={i > 0 && styles.line}>
+            <View style={styles.group} accessibilityRole="header">
+              <View style={[styles.dot, { backgroundColor: g.dot }]} />
+              <Text role="rowStrong">{g.label}</Text>
+            </View>
+            {g.rows.map((r) => (
+              <View key={r.key} style={[styles.row, styles.line]} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+                <RowWords label={r.label} note={r.note} />
+                <Text role="rowValue">{r.value}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
     </View>
   );
 }
@@ -267,6 +275,7 @@ function EventSheet({
   onGo: (href: string) => void;
 }) {
   const { guestId } = useSession();
+  const paymentsOn = useCapabilities().payments;
   const { customer } = event;
   const guest = useQuery({
     queryKey: ["business", "customers", guestId, placeId, customer, "sheet"],
@@ -286,10 +295,15 @@ function EventSheet({
         g
           ? [
               { label: "Liked", value: g.saved ? "Yes" : "—" },
-              { label: "Visits", value: String(g.visits) },
-              { label: "Spent", value: money(g.spent_cents, g.currency) },
-              { label: "Credit (you owe)", value: money(g.owed_cents, g.currency) },
-              { label: "Vouchers", value: String(g.vouchers) },
+              // MESITA-7700: the guest's totals without the money ones while Payments is off.
+              ...(paymentsOn
+                ? [
+                    { label: "Visits", value: String(g.visits) },
+                    { label: "Spent", value: money(g.spent_cents, g.currency) },
+                    { label: "Credit (you owe)", value: money(g.owed_cents, g.currency) },
+                    { label: "Vouchers", value: String(g.vouchers) },
+                  ]
+                : []),
               { label: "Last seen", value: when(g.last_seen, timezone, lng) },
             ]
           : []
@@ -327,7 +341,11 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, backgroundColor: colors.paper, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 64 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  lit: { backgroundColor: colors.fill },
+  group: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  pick: { flexDirection: "row", alignItems: "center", gap: space.xl, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
+  pickWord: { flexDirection: "row", alignItems: "baseline", gap: space.sm, minHeight: 28 },
+  num: { fontVariant: ["tabular-nums"] },
   words: { flex: 1, minWidth: 0, gap: 2 },
   missing: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg, paddingVertical: space.md },
   bones: { gap: space.sm },

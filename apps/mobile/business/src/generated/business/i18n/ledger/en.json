@@ -34,7 +34,7 @@
   "refunded": "Refunded",
   "explainFreeTitle": "Today bills and vouchers carry no Mesita fee.",
   "explainFree": "They're your own guests paying you. Today Mesita charges nothing to move that money.",
-  "explainBidTitle": "10% only on bids you accept.",
+  "explainBidTitle": "5% on bids you accept.",
   "explainBid": "A bid brings a guest who wasn't coming and pays ahead. No bid accepted, no fee.",
   "explainStripeTitle": "Stripe's fee is Stripe's.",
   "explainStripe": "3.6% + MX$3 per card payment, plus IVA, on your account. Premier changes no fee.",

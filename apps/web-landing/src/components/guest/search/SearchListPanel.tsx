@@ -15,8 +15,6 @@ import {
   CARD_LINES,
   PHOTO,
   SearchListRow,
-  SOCIAL_BOX,
-  SOCIAL_ROW,
 } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
@@ -107,12 +105,7 @@ export function SearchListPanel({
                       <Skeleton className="h-3 w-2/5 rounded-(--ds-radius-xs)" />
                     </span>
                   </span>
-                  <span className={SOCIAL_ROW}>
-                    {[0, 1, 2].map((n) => (
-                      <Skeleton key={n} className={SOCIAL_BOX} />
-                    ))}
-                  </span>
-                  <SearchRowButtonsSkeleton className={CARD_FOOT} />
+                  <SearchRowButtonsSkeleton big className={CARD_FOOT} />
                 </span>
               </li>
             ))}

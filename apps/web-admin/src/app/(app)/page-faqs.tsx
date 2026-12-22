@@ -11,7 +11,7 @@ export const PAGE_FAQS = {
   multiple: [
     qa("What is this page for?", "Working on many places at once. Fill Actions with Google Place IDs, then press what to do with those places."),
     qa("How do places get into Actions?", "Three ways: a Google search adds what it finds, Select all adds every place on Mesita, or you paste or upload the IDs yourself."),
-    qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. Live means guests can see it."),
+    qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, New, Hidden, Build running, Live. Live means guests can see it. They are the words Mesita Business uses on the place's Admin page."),
     qa("How many places can one run take?", "250. With more in the box, each run takes the next 250."),
     qa("When are the Mesita Families picked?", "On Create, and again on Rebuild, from the rules on Settings › Places. Fast Update and Deep Update never change them."),
   ],
@@ -68,6 +68,8 @@ export const PAGE_FAQS = {
     qa("What does Manage do under All places?", "Mesita's own switches over a place's vouchers and Pay Bill: off stops new sales whatever the owner set, and credit already sold stays good. Close place and the statement of what it owes are there too."),
     qa("What is Grant balance limit?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
+    qa("What is Signals for?", "Places with a Commerce account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
+    qa("Does ending the Commerce account close the place?", "No. They end apart: a place whose Commerce account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Commerce account open."),
   ],
   reports: [
     qa("What arrives here?", "What consumers and places tell Mesita is wrong, and the messages visitors send from Contact on mesita.ai, newest first. A report alone changes nothing."),

@@ -15,9 +15,9 @@ const STEP = 8;
 /** The card name's line: base at leading-snug. */
 const NAME_LINE = text.base.fontSize * leading.snug;
 /** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): a card with
- *  the Reserve | Discounts row — padding, the name and two fact lines, then two
- *  button rows, 9 in from the edge — whether or not the place has them, so
- *  a place with neither never shrinks the rail. */
+ *  Reserve and the bonus strip under it (MESITA-7659): padding, the name and
+ *  two fact lines, then two button rows, whether or not the place has them,
+ *  so a place with neither never shrinks the rail. */
 const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
 
 type Props = {
@@ -26,18 +26,20 @@ type Props = {
   saved: boolean;
   onOpen: () => void;
   onReserve: () => void;
-  /** Discounts' tap: the place's Offers page (MESITA-5171). */
+  /** Buy Bonus's tap: the place's buy page (MESITA-5171, MESITA-7659). */
   onPrepay?: () => void;
+  /** Bid Bonus's tap: the bid page. */
+  onBid?: () => void;
   onSave: () => void;
   onShare: () => void;
 };
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
  *  MESITA-5171, his sketch and pick E): the web's RailCard. Photo 5 to info 8
- *  (MESITA-5175), Premier along the photo's bottom; name, facts, Reserve | Discounts, Save | Share.
+ *  (MESITA-5175); name with its Premier pill, facts, Reserve; under the row the bonus strip (MESITA-7659).
  *  It was a black Premier · Reserve · Prepay band over a 134 pt card
  *  (MESITA-5094 to MESITA-5145) with the credit chip on the photo. */
-export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onSave, onShare }: Props) {
+export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, onBid, onSave, onShare }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
@@ -47,6 +49,7 @@ export function SearchCard({ place, width, saved, onOpen, onReserve, onPrepay, o
         onOpen={onOpen}
         onReserve={onReserve}
         onPrepay={onPrepay}
+        onBid={onBid}
         onSave={onSave}
         onShare={onShare}
         onGenerate={place.googleOnly === true ? onOpen : undefined}

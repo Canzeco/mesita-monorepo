@@ -28,10 +28,10 @@ export type PlaceHit = {
   google_stars_overall: number | null;
   google_review_count: number | null;
   content_state: string | null;
-  // ── The state facts (labels: Building · Pulsing · Rebuilding · Built ·
-  //    Disabled · Stripe). All derived (or
+  // ── The state facts (labels: New · Trading · Build running · Full ·
+  //    Hidden · Stripe). All derived (or
   //    projected) in admin-places-search, except Enriching which is
-  //    content_state generating (MESITA-453 whole-pipeline). Disabled is
+  //    content_state generating (MESITA-453 whole-pipeline). Hidden is
   //    `!listed`: the operator's off switch.
   /** Google Place ID spine — what every Multiple Places write goes by. */
   google_place_id: string | null;

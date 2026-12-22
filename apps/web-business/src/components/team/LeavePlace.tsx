@@ -1,8 +1,8 @@
 "use client";
 
 // Leave, on each place of Places an editor or a viewer is on (MESITA-7554;
-// on Account's organizations, MESITA-7453; a card on General before). The owner never leaves: staff hand the place over
-// first. The button asks first in the
+// on Account's organizations, MESITA-7453; a card on General before). The owner never leaves (the server answers `take_out`): they
+// transfer or remove the place on Settings › Place. The button asks first in the
 // kit's ConfirmDialog (danger); the same leavePlace call runs on confirm, a
 // refusal stays in the dialog, and success goes to the place list as before.
 
@@ -16,7 +16,7 @@ import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
-export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; name: string }) {
+export function LeavePlace({ placeIds, name, after, className }: { placeIds: readonly string[]; name: string; /** Where to go once you left (Settings: the place is no longer yours to see). */ after?: string; className?: string }) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -33,13 +33,14 @@ export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; na
       if (!r.ok && r.code !== "not_found") {
         setBusy(false);
         router.refresh();
-        return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
+        return setError(r.code === "take_out" ? t("general.leaveOwner") : r.error);
       }
       // The side menu stops naming the place you just left (MESITA-6029).
       forgetShellPlace(placeId);
     }
     setAsking(false);
     setBusy(false);
+    if (after) return router.replace(after);
     router.refresh();
   }
 
@@ -52,7 +53,7 @@ export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; na
           setError(null);
           setAsking(true);
         }}
-        className={cn(ROW_ACTION_CLASS, "border-destructive/40 text-destructive hover:bg-destructive/10")}
+        className={className ?? cn(ROW_ACTION_CLASS, "border-destructive/40 text-destructive hover:bg-destructive/10")}
       >
         {t("general.label.leave")}
       </button>

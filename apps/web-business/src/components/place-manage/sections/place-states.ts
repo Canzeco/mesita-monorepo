@@ -3,14 +3,10 @@
 // from Google or Mesita). Read-only. Since MESITA-3589 every state has data.
 //
 // The calculation lives in @mesita/place-profile (place-states.ts) since
-// MESITA-3595, so the admin console's tables read the same one and the two
-// apps can never disagree.
+// MESITA-3595; the words every screen prints are place-boxes.ts's.
 
 export {
   moneyPlaceStates,
-  ownedChip,
   ownedState,
-  PLACE_STATE_ROWS,
-  type PlaceStateKey,
   type StripeState,
 } from "@mesita/place-profile/lib/place-states";

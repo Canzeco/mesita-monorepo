@@ -73,13 +73,13 @@ export function TabBar(props: Props) {
               }}
               style={styles.item}
             >
-              <View style={styles.icon}>
+              <View style={[styles.icon, focused && !photo && styles.iconOn]}>
                 {photo ? (
                   <View style={[styles.photoFrame, focused && styles.photoOn]}>
                     <Image source={photo} style={styles.photo} contentFit="cover" />
                   </View>
                 ) : (
-                  <Icon name={item.icon} size={24} color={focused ? colors.tabActive : colors.inkRing} strokeWidth={2} />
+                  <Icon name={item.icon} size={focused ? 20 : 24} color={focused ? colors.onInk : colors.inkRing} strokeWidth={2} />
                 )}
                 {bubble ? (
                   <View style={styles.bubbleSpot}>
@@ -148,7 +148,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around" },
   // .tab: flex 1; min-height 49; column, centred; gap 2
   item: { flex: 1, minWidth: 0, minHeight: 49, alignItems: "center", justifyContent: "center", gap: 2 },
-  icon: { position: "relative", width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+  iconOn: { backgroundColor: colors.buttonMain },
+  icon: { position: "relative", width: 44, height: 28, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   photo: { width: 24, height: 24, borderRadius: radius.full },
   // The ring sits outside the 24pt photo: clear at rest, tint-text when lit.
   photoFrame: { width: 28, height: 28, borderRadius: radius.full, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },

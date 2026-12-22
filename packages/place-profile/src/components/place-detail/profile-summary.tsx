@@ -138,11 +138,10 @@ export function ProfileSummary({
             the first tag before the category. The word is Premier (MESITA-7229, was Promoted), with
             the red seal and no level (MESITA-3420). */}
         {isPremierPlace(place) ? (
-          // YELLOW (Pato, 2026-11-27, MESITA-5095: "make it yellow"): the
-          // cards' gold, a 1px black border and a black rosette, so the tag
-          // matches Home and Search.
-          <ProfileFact data-profile-premier className="border-ds-premier-ink bg-ds-premier-gold text-ds-on-buy-credits">
-            <PremierRosette decorative className="h-4 w-4" fill="var(--ds-premier-ink)" check="var(--ds-paper)" />
+          // PINK, DARK WORDS (Pato, 2026-12-22, MESITA-7659): the cards'
+          // Premier pill, one line; it was gold (MESITA-5095).
+          <ProfileFact data-profile-premier className="border-ds-tint bg-ds-tint text-ds-on-tint whitespace-nowrap">
+            <PremierRosette decorative className="h-4 w-4" fill="var(--ds-ink)" check="var(--ds-paper)" />
             {PREMIER_TAG}
           </ProfileFact>
         ) : null}

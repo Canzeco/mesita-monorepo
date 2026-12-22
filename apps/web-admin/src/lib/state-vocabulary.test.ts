@@ -7,17 +7,17 @@ import {
 } from "./state-vocabulary";
 
 describe("state vocabulary", () => {
-  it("is six yes/no profile facts plus nine Crenup steps 0–8", () => {
+  it("is six yes/no facts in Mesita Business's words (MESITA-7698) plus nine Crenup steps 0–8", () => {
     // The MVP First Stage cut the commercial facts: Verified (MESITA-2106),
     // then Owned · Partnered · Rewards · Mesita Pay · Mesita Credits
     // (MESITA-2115). Stripe came back as one fact (MESITA-3394), then moved
     // to Place States with its seven values (MESITA-3595, docs/places/place-states.md).
     expect(GENERAL_STATE_FACTS.map((f) => f.label)).toEqual([
-      "Building",
-      "Pulsing",
-      "Rebuilding",
-      "Built",
-      "Disabled",
+      "New",
+      "Trading",
+      "Build running",
+      "Full",
+      "Hidden",
       "Deleted",
     ]);
     expect([...BAD_WHEN_TRUE]).toEqual(["building", "disabled", "deleted"]);

@@ -32,7 +32,7 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, 
 
 
 // Commerce's panel (screens/payments-screen.tsx), one of its two views
-// (MESITA-7587, the web's CommerceTabs): ACCOUNT (`setup`) is the setup steps
+// (MESITA-7587, the web's sub-page bar): ACCOUNT (`setup`) is the setup steps
 // until the place is onboarded, then the Accounts card; SELL (`manage`) is
 // what guests can buy, padlocked until the place is onboarded.
 export type CommercePane = "setup" | "manage";
@@ -145,7 +145,6 @@ export function Panel({
   const limit = data.creditLimit;
   const payBill = payBillSwitch(settings);
   // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
-  const cardsOn = settings[CARDS_KEY] === true;
   const pkg = data.package ?? PACKAGE_SEED;
   // Where the Accounts card sits in the page and its credit rows in the card, for the step links.
   const spots = useRef({ stripe: 0, credit: 0 });
@@ -197,9 +196,8 @@ export function Panel({
   }
 
   function askOff(k: SwitchKey) {
-    const name = k === CARDS_KEY ? PAYMENT_NAMES.bill : (OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer");
-    const body = k === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher");
-    Alert.alert(t("offers.turnOffTitle", { name }), body, [
+    const name = OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer";
+    Alert.alert(t("offers.turnOffTitle", { name }), t("offers.turnOffVoucher"), [
       { text: "Cancel", style: "cancel" },
       { text: "Turn off", style: "destructive", onPress: () => void setOffer(k, false) },
     ]);
@@ -364,10 +362,12 @@ export function Panel({
       name: PAYMENT_NAMES.bill,
       explanation: t("offers.explainBill"),
       feeBps: rates?.bill_bps ?? null,
-      on: cardsOn,
-      locked: pending || (!cardsOn && (!takesCards || payBill.byMesita)),
-      saving: busy === CARDS_KEY,
-      onToggle: () => (cardsOn ? askOff(CARDS_KEY) : void setOffer(CARDS_KEY, true)),
+      // Always on (MESITA-7661, the web's row): a pill and one line, never a
+      // switch. Only Mesita's own switch stops it, and the pill says so.
+      status: t(payBill.byMesita ? "offers.offByMesita" : "offers.alwaysOn"),
+      note: payBill.byMesita ? null : t("offers.alwaysOnWhy"),
+      on: true,
+      locked: true,
     },
     ...voucherRows,
     ...(bidsOn
@@ -441,17 +441,21 @@ export function Panel({
               : account.state === "none" || status.stripe === "locked"
                 ? t("onboard.stripeOpen")
                 : stripeLine,
-      request:
-        status.request === "done"
-          ? t("onboard.requestDone", { amount })
-          : status.request === "unknown"
+      // One row for the request and Mesita's answer (MESITA-7661).
+      limits:
+        status.limits === "done"
+          ? t("onboard.limitsDone")
+          : status.limits === "unknown"
             ? t("onboard.unread")
-            : status.request === "rejected"
-              ? steps.rejection
-                ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
-                : t("onboard.requestRejected")
-              : t("onboard.requestOpen"),
-      approval: status.approval === "done" ? t("onboard.approvalDone", { amount }) : t(status.approval === "review" ? "onboard.approvalReview" : "onboard.approvalLocked"),
+            : status.limits === "review"
+              ? steps.approved
+                ? t("onboard.approvalDone", { amount })
+                : t("onboard.approvalReview")
+              : status.limits === "rejected"
+                ? steps.rejection
+                  ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
+                  : t("onboard.requestRejected")
+                : t("onboard.requestOpen"),
     };
     // Sell waits behind the padlock until the steps are done (web SetUpPaymentsPanel).
     if (view === "manage") return <SetUpPayments t={t} body={t("offers.lockedBody")} onOpen={() => onView("setup")} />;
@@ -479,7 +483,8 @@ export function Panel({
               </>
             ),
             account: <CreditBox input={creditInput} setup="account" refetch={reread} onError={setError} t={t} lng={lng} />,
-            request: <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />,
+            // Request before a request and after a decline; nothing while Mesita reads it.
+            limits: status.limits === "review" ? null : <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />,
             guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
           }}
         />

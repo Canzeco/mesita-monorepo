@@ -45,7 +45,7 @@ A door closed to viewers answers 403 `viewer_only` (`viewerRefused`). They are `
 Every `business-*` door that touches one place calls `requirePlaceAccess` (`_shared/business/place-access.ts`) before anything else:
 
 1. The caller must already be signed in to Business with Google or an email code; any other session gets 403 `google_only` from `requireBusinessRequest` (`_shared/core/request.ts`). How Business signs in is [Sign-in](../sign-in/README.md).
-2. A caller in `super_admins` gets the role `superadmin` and no seat.
+2. A caller in `super_admins` gets the role `superadmin` and no `manager` row. Their own live seat, when they hold one, is told apart as `seat` (MESITA-7696; null with none): it opens no door, and only decides what is the owner's own page, Settings › Place, which staff who own a place see like any owner.
 3. Otherwise the caller's live row for the place decides: `owner`, `editor` or `viewer`.
 4. Anyone else gets **404** `not_found`, "Place not found", never 403. A stranger cannot learn from this door whether a place exists or who runs it.
 
@@ -55,7 +55,7 @@ Hiding a button in an app is never the gate. The web console and the phone draw 
 
 ## Each member's own notifications
 
-A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is only in the Business phone app, back in the MVP and catching up (MESITA-7577), not on the website ([Switches](../notifications/switches.md#a-team-members-own-switches)).
+A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is on the Business phone app's Account page, one set of switches written to every seat the person holds (MESITA-7660), not on the website ([Switches](../notifications/switches.md#a-team-members-own-switches)).
 
 ## Other things a seat decides
 

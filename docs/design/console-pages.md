@@ -32,6 +32,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/tickets` | Tickets (Activity) | `(app)/tickets` | page | Every place's clicks, likes, visits, reservations, vouchers, gifts and payouts, a tab each |
 | `/issues` | none (unlisted since MESITA-7448) | `(app)/issues` | page | What only a person can put right: stuck money, disputes, dead calls, Google IDs |
 | `/sales` | Sales (Activity) | `(app)/sales` | page | Every entry in Stripe, Mesita's and each place's, and the way into Stripe |
+| `/bids` | Bids (Activity) | `(app)/bids` | page | Every bid, where it went, each place's answer and who took it |
 | `/trends` | Trends (Analysis) | `(app)/trends` | page | Vouchers by week, the Pay Bill offer, places added, the funnels |
 | `/billing-test` | Ping (Analysis) | `(app)/billing-test` | page | Runs every vendor probe; the Apify scrapers' runs and cost |
 | `/cost` | Cost (Analysis) | `(app)/cost` | page | US dollars per place after Google's free cap, and what a reservation call costs |
@@ -81,6 +82,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#reservations` |
-| `/places/[id]/settings` | — | `next.config.ts` | redirect | to `profile#reservations` |
+| `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Commerce account and Remove this place (MESITA-7660, MESITA-7696) |
+| `/places/[id]/settings`, `/places/[id]/team` | — | `next.config.ts` | redirect | to `settings/team` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |
 | `/places/[id]/inbox` | — | `(console)/places/[id]/inbox` | redirect | to the place's first page, for old links |

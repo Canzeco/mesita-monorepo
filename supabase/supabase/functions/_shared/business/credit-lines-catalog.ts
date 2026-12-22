@@ -143,6 +143,6 @@ export function sizeOpening(lines: readonly LimitLine[], usdCents: number): Size
  *  says its own from the code (MESITA-5956). */
 export function sizeClosedSentence(usdCents: number, s: Extract<SizeOpening, { open: false }>): string {
   return s.code === "held"
-    ? `Your balance limit is already ${moneyLabel(s.from_usd_cents, "USD")}. Ask for a higher one`
-    : `${moneyLabel(usdCents, "USD")} opens once your balance limit is ${moneyLabel(s.needs_usd_cents, "USD")}`;
+    ? `Your capacity is already ${moneyLabel(s.from_usd_cents, "USD")}. Ask for a higher one`
+    : `${moneyLabel(usdCents, "USD")} opens once your capacity is ${moneyLabel(s.needs_usd_cents, "USD")}`;
 }

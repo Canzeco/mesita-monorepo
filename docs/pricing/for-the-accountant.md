@@ -12,7 +12,7 @@ The brief Pato sends a Mexican accountant (contador) about invoices (CFDI) and t
 
 - **The restaurant is the seller.** Every guest payment is a direct charge on the restaurant's own Stripe account (Stripe Connect). The money lands with the restaurant, never with Mesita. Mesita's fee is split off that same charge by Stripe as an "application fee" and goes to Mesita's Stripe account at once. Nothing is invoiced or charged to the restaurant later. Planned, not live: when a restaurant ends its selling account it pays Mesita the credit its guests hold ([Termination](for-the-accountant-termination.md), questions 18 to 21).
 - **Mesita pays Stripe's card fee**, not the restaurant (in Mexico about 3.6% + MX$3 plus IVA per card charge). Stripe bills it to Mesita.
-- **The rates.** 5% of a voucher's price, 5% of the part of a bill paid by card through Mesita (never the tip), 10% of an accepted bid. The bonus credit never carries a fee.
+- **The rates.** 5% of a voucher's price, 5% of the part of a bill paid by card through Mesita (never the tip), 5% of an accepted bid. One rate for every sale (MESITA-7647; a bid's was 10% before). The bonus credit never carries a fee.
 - **Credit.** A guest buys prepaid credit at one restaurant (a voucher or a bid). It is spent only there, at the table, never cash, never withdrawn, never expires. The restaurant adds bonus credit on top, which it honours in food.
 - **Status.** Today the restaurant still pays Stripe's card fee: its Stripe account is created that way, and accounts where Mesita pays it wait for a Stripe test. The fee switch is built and off: Stripe refused, in live mode, a fee from Mesita's US platform on a Mexican account (MESITA-6645). No real restaurant has sold through Mesita yet, so no invoice has been issued and nothing is owed.
 
@@ -43,17 +43,17 @@ At the table the waiter types a MX$500 bill and a MX$50 tip; the guest pays from
 
 When a guest pays part of a bill with credit, only the card part carries the 5%: the credit part already paid its fee when the voucher was sold. A bill paid with credit only, or at the table in cash or by the restaurant's own terminal, carries no fee.
 
-### Flow 3: a MX$1,000 accepted bid
+### Flow 3: a MX$2,000 accepted bid
 
-A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; the restaurant accepts and offers a bonus ([Bids](../bids/README.md)).
+A guest offers MX$2,000 (a Big Bid, at a fixed +60% bonus) for credit to several restaurants Mesita brought them to; the first to accept is paid ([Bids](../bids/README.md)).
 
 | Line | Amount |
 | --- | --- |
-| The guest's card is charged, on the restaurant's account | MX$1,000 |
-| Mesita's fee (10% of the price) | MX$100 |
-| The restaurant receives at once | MX$900 |
-| Stripe's card fee, paid by Mesita | about MX$45 |
-| The guest's credit at the restaurant | MX$1,000 now + MX$410 bonus an hour later = MX$1,410 |
+| The guest's card is charged, on the restaurant's account | MX$2,000 |
+| Mesita's fee (5% of the price) | MX$100 |
+| The restaurant receives at once | MX$1,900 |
+| Stripe's card fee, paid by Mesita | about MX$90 |
+| The guest's credit at the restaurant | MX$2,000 now + MX$1,200 bonus 3 hours later = MX$3,200 |
 
 ### Flow 4: what Mesita sells directly
 

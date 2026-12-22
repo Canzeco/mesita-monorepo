@@ -29,7 +29,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Thing | The standard | Never |
 |---|---|---|
 | Colours | Pink, white, dark, and three greys | A new colour for a feature |
-| Vouchers | Green, always: the card, Discounts, Buy Credits | Green on anything that is not a voucher |
+| Vouchers | Green, always: the card, Buy Bonus, Buy Credits | Green on anything that is not a voucher |
 | Bid Credits | Blue, always: the tile, the button, the badge | Blue on anything that is not a bid |
 | Gift Credits | Purple, always: the tile and the badge | Purple on anything that is not a gift |
 | Main action | One pink capsule a screen, dark words on it | Two pink buttons; white words on pink; a red button |
@@ -46,7 +46,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 | The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
 | Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
-Outfit writes the word "mesita." and nothing else. Two vouchers exist, Small and Big; the system draws no Welcome voucher (Pato, 2026-12-19). Premier keeps its gold pill. Every amount carries its currency.
+Outfit writes the word "mesita." and nothing else. Two vouchers exist, Small and Big; the system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; gold is for Premier's own pages. Every amount carries its currency.
 
 ## The components
 
@@ -56,7 +56,7 @@ Thirty-two, each with a preview and a spec in `build.py`:
 - **Forms:** Field, Switch, SegmentedControl, AmountKeypad.
 - **Status:** StatusBox, Badge, CountBubble, TicketProgress, Steps, Spinner, Skeleton.
 - **Rows:** SettingsGroup, SectionCard, StatGrid, DataTable.
-- **Chrome:** NavBar, TaskHeader, TabBar, WebNav.
+- **Chrome:** NavBar, TaskHeader, TabBar, WebNav, PageHeader (Mesita Business's page band with its sub-page bar, MESITA-7676).
 - **Places and money:** PlaceCard, VoucherCard, PayTile, CardFace.
 - **Tickets:** TicketCard, Happened.
 - **States and overlays:** EmptyState, Window, Sheet, Toast.

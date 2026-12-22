@@ -26,8 +26,9 @@ import { Pill } from "../components/pill";
 import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
 import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
-import { AdminTabs, adminViewOf, StatesTabs } from "../admin/admin-tabs";
+import { adminViewOf, StatesTabs, useAdminSubPages } from "../admin/admin-tabs";
 import { LifecycleCard } from "../admin/lifecycle-card";
+import { PLACE_VERB, PLACE_WORD } from "@/generated/shared/lib/place-boxes";
 import { FoursquareCard, ScoresCard, StatesCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
@@ -37,19 +38,19 @@ import { attempt } from "../payments/rules";
 // lands on Profile, as on the web. The web's sub-pages (AdminPage.tsx and
 // AdminSection.tsx, MESITA-7260, caught up in MESITA-7588), one at an
 // address, picked from the ink select under the header:
-//   Ranking `scores`  Scores
-//   Rush    `rush`    the Rush table
-//   States  `status`  one list (MESITA-7539); `lifecycle` the same states as
-//                     roads (MESITA-7564, 7574)
+//   States  `status`  one list (MESITA-7539), then Metadata; `lifecycle` the
+//                     same states as roads (MESITA-7564, 7574)
 //   Actions `actions` Special actions (Rebuild, Fast Update, Deep Update,
-//                     Enable, Disable)
-//   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
-//                     Profile › Links)
+//                     Show, Hide: place-boxes.ts's words, MESITA-7698)
 //   Team    `team`    Verification (the claim requests; Approve asks first,
 //                     Reject carries a note), then Team with the staff-only
 //                     Revoke on the owner
-//   Data    `data`    Vectors, Metadata
-// The route reads `view` from the address; Admin alone opens Ranking.
+//   Ranking `scores`  Scores, then Vectors
+//   Rush    `rush`    the Rush table
+//   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
+//                     Profile › Links)
+// The route reads `view` from the address; Admin alone opens States. The
+// order is the web's, and Data is gone (MESITA-7689).
 
 const SUMMARY_MAX_WORDS = 60;
 
@@ -67,13 +68,13 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const queue = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal), enabled: read.data?.staff === true });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.admin;
+  const subPages = useAdminSubPages(placeId, view, queue.data?.length ?? 0, t);
   const refetch = async () => void (await read.refetch());
   if (read.data && !read.data.staff) return <Redirect href={placeHref(placeId, "profile") as Href} />;
   const place = read.data?.place;
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
-      <AdminTabs placeId={placeId} view={view} waiting={queue.data?.length ?? 0} />
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={subPages} />
       {read.isPending ? (
         <Skeleton style={styles.bone} />
       ) : !place ? (
@@ -91,7 +92,10 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           />
         </>
       ) : view === "scores" ? (
-        <ScoresCard place={place} />
+        <>
+          <ScoresCard place={place} />
+          <Vectors place={place} />
+        </>
       ) : view === "rush" ? (
         <RushTableCard place={place} onRetry={() => void read.refetch()} />
       ) : view === "actions" ? (
@@ -100,7 +104,10 @@ export function AdminScreen({ placeId }: { placeId: string }) {
         <>
           <StatesTabs placeId={placeId} view={view} />
           {view === "status" ? (
-            <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+            <>
+              <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+              <Metadata place={place} />
+            </>
           ) : (
             <LifecycleCard key={`lifecycle-${placeId}`} place={place} lng={lng} />
           )}
@@ -110,12 +117,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           <GoogleIdCard key={`google-id-${placeId}`} place={place} refetch={refetch} />
           <FoursquareCard place={place} />
         </>
-      ) : (
-        <>
-          <Vectors place={place} />
-          <Metadata place={place} />
-        </>
-      )}
+      ) : null}
     </FormScroll>
   );
 }
@@ -227,7 +229,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
   );
 }
 
-type Key = "enrich" | "google" | "reviews" | "enable" | "disable";
+type Key = "enrich" | "google" | "reviews" | "show" | "hide";
 
 function ActionRow({ name, detail, note, children }: { name: string; detail: string; note: { ok: boolean; text: string } | null; children: ReactNode }) {
   return (
@@ -275,7 +277,7 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
   const off = busy !== null;
 
   return (
-    <SectionCard icon="zap" title="Special actions" subtitle="What Mesita runs on this place.">
+    <SectionCard icon="zap" title="Special actions">
       <ActionRow name="Rebuild" detail="The whole build again: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
         <Pill
           primary
@@ -296,20 +298,20 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
       <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N clicks, less often." note={noteFor("reviews")}>
         <Pill label={label("reviews", "Deep Update", "Updating…")} onPress={() => !off && void run("reviews", () => deepUpdatePlace(place.id), "Reviews updated.")} />
       </ActionRow>
-      <ActionRow name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>
-        <Pill label={label("enable", "Enable", "Enabling…")} onPress={() => !off && void run("enable", () => setPlaceListed(place.id, true), listed === true ? "Already enabled." : "Enabled. Guests can find it again.")} />
+      <ActionRow name={PLACE_VERB.show.label} detail={PLACE_VERB.show.line} note={noteFor("show")}>
+        <Pill label={label("show", PLACE_VERB.show.label, PLACE_VERB.show.doing)} onPress={() => !off && void run("show", () => setPlaceListed(place.id, true), listed === true ? `Already ${PLACE_WORD.live}.` : `${PLACE_WORD.live}. Guests can find it again.`)} />
       </ActionRow>
-      <ActionRow name="Disable" detail="Hides the place from guests at once. Nothing is deleted." note={noteFor("disable")}>
+      <ActionRow name={PLACE_VERB.hide.label} detail={PLACE_VERB.hide.line} note={noteFor("hide")}>
         <Pill
-          label={label("disable", "Disable", "Disabling…")}
+          label={label("hide", PLACE_VERB.hide.label, PLACE_VERB.hide.doing)}
           onPress={() => {
             if (off) return;
             Alert.alert(
-              "Disable this place?",
-              `Guests stop finding ${place.name ?? "this place"} everywhere at once — browse, search, and any link already shared. Tickets and history are untouched, and you can enable it again whenever you want.`,
+              `${PLACE_VERB.hide.label} this place?`,
+              `Guests stop finding ${place.name ?? "this place"} everywhere at once — browse, search, and any link already shared. Tickets and history are untouched, and you can show it again whenever you want.`,
               [
                 { text: "Cancel", style: "cancel" },
-                { text: "Disable", style: "destructive", onPress: () => void run("disable", () => setPlaceListed(place.id, false), listed === false ? "Already disabled." : "Disabled. Guests no longer see it.") },
+                { text: PLACE_VERB.hide.label, style: "destructive", onPress: () => void run("hide", () => setPlaceListed(place.id, false), listed === false ? `Already ${PLACE_WORD.hidden}.` : `${PLACE_WORD.hidden}. Guests no longer see it.`) },
               ],
             );
           }}

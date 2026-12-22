@@ -3,6 +3,7 @@
 // it; every field is null-safe on the adapter side, so the view never guards
 // against a missing column — an empty list simply hides its box.
 
+import type { Capabilities } from "./capabilities";
 import type { MoneyVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
@@ -116,6 +117,10 @@ export type PlaceScore = {
 };
 
 export type PlaceDetail = {
+  /** The products Mesita has switched on (MESITA-7700), from
+   *  consumer-place-get. Absent (an older read, admin's preview): each at its
+   *  default (capabilities.ts). Read it through `capabilityOn`. */
+  capabilities?: Capabilities;
   /** Reserve: the Reservations switch on AND a number to call (MESITA-3622). */
   reservations_enabled?: boolean;
   /** May this viewer buy an Upgrade here (MESITA-5694)? The server's
@@ -126,6 +131,9 @@ export type PlaceDetail = {
    *  with the `bids` flag on and the place taking bids (place_settings.bids).
    *  Absent (an older EF, a Google-only card) or false hides Bid Credits. */
   bids?: boolean;
+  /** The bonus a bid starts at, in whole percent (MESITA-7659), sent only
+   *  where `bids` is true: the Bid Bonus button's number. Absent: no button. */
+  bid_pct?: number;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The
    *  Vouchers tab reads it. Absent on a Google-only card and on older EFs. */

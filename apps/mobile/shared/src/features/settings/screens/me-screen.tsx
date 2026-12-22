@@ -11,7 +11,7 @@ import { InstagramMark } from "@/components/instagram-mark";
 import { InstagramWash } from "@/components/instagram-wash";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { useMyProfile, type Profile } from "@/features/auth";
+import { useCapabilities, useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useMeNews } from "@/features/notifications";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
@@ -86,10 +86,12 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const t = useT();
   const now = useNow();
   const news = useMeNews(true);
-  const tables = useReservationHalf("upcoming");
+  // MESITA-7700: a product that is off has no cell, no count and no read.
+  const caps = useCapabilities();
+  const tables = useReservationHalf("upcoming", caps.reservations);
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
-  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
+  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: caps.payments });
   const state = (): MeState => {
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
     if (profile.fetchStatus === "paused") return { kind: "error", message: "", offline: true, requestId: null };
@@ -106,20 +108,25 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     onReservations: { fresh: news.reservations, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
+  // Reservations is the Reservations product's cell; every ticket is a payment's.
+  const hidden: Tile["key"][] = [...(caps.reservations ? [] : ["onReservations" as const]), ...(caps.payments ? [] : ["onTickets" as const])];
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
-  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
   state,
   nav,
   signals = {},
+  hidden = [],
   onRetry,
 }: {
   state: MeState;
   nav?: Partial<MeNav>;
   signals?: Signals;
+  /** The cells of a product Mesita switched off (MESITA-7700): not drawn. */
+  hidden?: readonly Tile["key"][];
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -192,7 +199,7 @@ export function MeView({
             </Pressable>
           </View>
           <View style={styles.grid}>
-            {ME_TILES.map((tile) => {
+            {ME_TILES.filter((tile) => !hidden.includes(tile.key)).map((tile) => {
               const signal = signals[tile.key];
               return (
                 <Pressable

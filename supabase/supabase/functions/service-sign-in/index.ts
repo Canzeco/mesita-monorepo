@@ -16,6 +16,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
@@ -31,6 +32,12 @@ serveJson("service-sign-in", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const by = readSignInBy(bodyRes.body);
   if (!by) return json({ ok: false, code: "bad_request", error: "Scan the guest's QR again" }, 400);
+  // MESITA-7700: with Payments off a scanned QR opens no bill, and the staff
+  // page says so. A bill already open (bill_id) is money in flight.
+  if (by.kind === "token") {
+    const off = await capabilityRefusal(admin, "payments");
+    if (off) return off;
+  }
 
   try {
     const codeHash = by.kind === "token" ? await hashPayCode(by.token) : null;

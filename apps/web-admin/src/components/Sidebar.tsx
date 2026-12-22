@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import { CAPABILITIES_PARENT } from "@/app/(app)/capabilities/nav";
 import { BILLING_TEST_PARENT } from "@/app/(app)/billing-test/nav";
 import { COST_PARENT } from "@/app/(app)/cost/nav";
 import { DB_PARENT } from "@/app/(app)/manage-database/nav";
@@ -12,6 +13,7 @@ import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
 import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
 import { SALES_PARENT } from "@/app/(app)/sales/nav";
+import { BIDS_PARENT } from "@/app/(app)/bids/nav";
 import { TRENDS_PARENT } from "@/app/(app)/trends/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { LIMITS_PARENT } from "@/app/(app)/limits/nav";
@@ -50,6 +52,11 @@ type NavItem = {
 // (MESITA-1073).
 // Each label lives in its route's nav.ts; the Sidebar is their only consumer.
 const ACCOUNT_NAV: NavItem = { href: "/account", label: "Account", Icon: UserCircleIcon };
+
+// Capabilities sits directly under Account, above the groups (Pato,
+// 2026-12-22, MESITA-7700): the four switches that hide a whole product
+// everywhere. Fixed with Account, so it never scrolls away.
+export const TOP_NAV: NavItem[] = [ACCOUNT_NAV, CAPABILITIES_PARENT];
 
 // The rail (MESITA-7364 and MESITA-7367, Pato, 2026-12-18), with Account fixed at the
 // top, under the wordmark (Pato, 2026-12-20, MESITA-7501): Objects is what staff look up, Settings every page where
@@ -95,9 +102,9 @@ export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARE
 
 // Activity: Tickets, every place's views, likes, visits, reservations,
 // vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412), then Sales,
-// every Stripe entry (MESITA-7452). Logs left the rail
-// "for the moment"; its page stays at /logs.
-export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT];
+// every Stripe entry (MESITA-7452), then Bids, every bid and who took it
+// (MESITA-7662). Logs left the rail "for the moment"; its page stays at /logs.
+export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT, BIDS_PARENT];
 
 // Analysis: what sold each week, what a place and a call cost, and Ping, which probes the vendors.
 export const ANALYSIS_NAV: NavItem[] = [TRENDS_PARENT, COST_PARENT, BILLING_TEST_PARENT];
@@ -242,11 +249,11 @@ export function Sidebar({ onNavigate, creditBadge = null, verificationsBadge = n
 
       <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col">
         <div className="border-ds-on-dark-muted/20 mb-ds-md shrink-0 border-b pb-ds-md">
-          <NavLink
-            {...ACCOUNT_NAV}
-            active={isNavActive(pathname, ACCOUNT_NAV.href)}
-            onNavigate={onNavigate}
-          />
+          <div className="flex flex-col gap-0.5">
+            {TOP_NAV.map((item) => (
+              <NavLink key={item.href} {...item} active={isNavActive(pathname, item.href)} onNavigate={onNavigate} />
+            ))}
+          </div>
         </div>
         <div dir="rtl" className="-mr-1 -ml-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain py-0.5 pr-1 pl-3 [scrollbar-color:color-mix(in_srgb,var(--background)_25%,transparent)_transparent] [scrollbar-width:thin]">
           {SIDEBAR_SECTIONS.map((section) => (

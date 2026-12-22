@@ -121,6 +121,9 @@ export const colors = {
   price: C.positive,
   closed: C.danger,
   distance: C.muted,
+  // A card's price tier (MESITA-7673): the place's signs dark, the rest faint.
+  priceSign: C.ink,
+  priceSignOff: C.faint,
   star: C.star,
   premier: C.premierGold,
   ad: C.muted,
@@ -218,6 +221,7 @@ export const colors = {
   testBannerInk: C.statusAmberInk,
   mapPin: C.mapPin,
   mapOffer: C.mapPinOffer,
+  mapSelected: C.mapPinSelected,
   mapYou: C.mapYou,
   mapWait: C.mapPark,
   mapLand: C.mapLand,
@@ -268,6 +272,12 @@ export const colors = {
   onWineSoft: C.pink100,
   onWineWash: C.pink700,
   onWineDanger: C.statusRed,
+  /** The header's sub-page bar (the web's SubPageBar, MESITA-7676): its
+   *  track is the band a little lighter; Activity's period is the tint with
+   *  dark words, the one control there that must be seen. */
+  subPageTrack: "rgba(255, 255, 255, 0.12)",
+  periodPill: C.tint,
+  onPeriodPill: C.onTint,
   hairline: C.separator,
   clockTrack: C.fillStrong,
   menuGround: C.ink,

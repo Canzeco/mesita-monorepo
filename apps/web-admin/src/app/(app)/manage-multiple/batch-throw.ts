@@ -84,13 +84,13 @@ function rowAfterThrow(action: CrenupAction, error: string, found: Recheck | und
   const name = found.name;
   if (action === "list") {
     return found.listed
-      ? { state: "ok", name, detail: `Enabled (${CHECKED})` }
-      : retryRow(error, "Still disabled", name);
+      ? { state: "ok", name, detail: `Live (${CHECKED})` }
+      : retryRow(error, "Still hidden", name);
   }
   if (action === "unlist") {
     return !found.listed
-      ? { state: "ok", name, detail: `Disabled (${CHECKED})` }
-      : retryRow(error, "Still enabled", name);
+      ? { state: "ok", name, detail: `Hidden (${CHECKED})` }
+      : retryRow(error, "Still live", name);
   }
   if (action === "delete") {
     return found.state === "archived"

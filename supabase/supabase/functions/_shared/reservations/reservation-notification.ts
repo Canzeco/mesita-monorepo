@@ -67,6 +67,8 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "refund_returned",
   "bank_changed",
   "bids_open",
+  // MESITA-7658: guests reported the place closed or not taking their credit.
+  "place_reported",
 ] as const;
 
 export type ReservationOutcome =

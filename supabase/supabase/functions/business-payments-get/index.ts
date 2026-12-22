@@ -59,6 +59,10 @@
 //                          pending_exists | approved_waiting |
 //                          fx_unavailable | fx_stale | null, the first missing
 //                          step in the request's own order
+//             google (MESITA-7684): { texts: { en, es-MX: { title, details } }
+//                          | null (no voucher On), link, google_place_id,
+//                          days, opens_30d | null } the Offer Commerce ›
+//                          Google shows (_shared/business/google-offer.ts)
 //             instagram_url: the place profile's Instagram link, or null
 //             timezone: the place's IANA zone (placeZone, MESITA-5975), the
 //                          clock cash_due's times print in

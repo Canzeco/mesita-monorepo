@@ -6,7 +6,7 @@ How a place's offers go on and off: the owner's switches in Business › Commerc
 
 Business › Commerce (`/places/<id>/payments`, `payments/CommercePage.tsx` in `apps/web-business`, and the phone's Business side) has two sub-pages, Account · Payments ([Commerce](../business-app/payments.md#account-and-payments)). Where the offers stand is read on the server every time:
 
-- **The steps**, until the place is onboarded (`OnboardingView.tsx`): a "How it works" card that shows the vouchers as the server's catalog prices them in the place's currency, Mesita's fee and the bonus wait, then the steps: Accept the terms, Connect Stripe, Request your balance limit, Mesita approves. Each step's state and lock is the server's (`onboarding` in `business-place-get`).
+- **The steps**, until the place is onboarded (`OnboardingView.tsx`): a "How it works" card that shows the vouchers as the server's catalog prices them in the place's currency, Mesita's fee and the bonus wait, then the three steps: Sign the Commerce agreement, Connect Stripe, Get your limits (Mesita's approval is inside the third). Each step's state and lock is the server's (`onboarding` in `business-place-get`).
 - **The switches**, once it is, on Sell (`PaymentsPanel.tsx`, Payments until MESITA-7557): the What guests can buy table and one footnote. The accounts behind them (`AccountsCard.tsx`: the Stripe account, the Commerce account, the balance limit and its requests) are on Account. The page draws no numbers: the fee breakdown has no screen ([Credits › The fee breakdown](../credits/fee-breakdown.md)).
 
 "Onboarded" is one rule, `placeOnboarded` (`apps/web-business/src/lib/onboarding.ts`): the place has ever held a live balance limit in its own currency (`ever_approved_line`). That is stricter on purpose than the two conditions that unlock the voucher switches: without a live limit the vouchers stay paused (`no_line`), so a place on a new Commerce account sells nothing until it has one. The rule is one-way (a limit that ends, or Stripe that stops charging, never sends a place back to the steps), and a read the server could not answer counts as onboarded, so a failed read never hides the switches. No flag decides it. When the limit goes live the page refreshes and the server draws the switches.
@@ -18,12 +18,12 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 | Key | What it is | Gate |
 | --- | --- | --- |
 | `voucher_200`, `voucher_5000` | Small and Big | On needs the Commerce account signed at the current terms version (409 `needs_contract`, "Sign the Commerce account first." or "The Commerce account has new terms: sign the new version.") and the Stripe account charging (409 `needs_stripe`). On also sets Accept Stripe Payments on. |
-| `cash_payments` | Pay Bill: guests pay the bill at the table through Mesita | Off refuses a new bill at the place (`service-bill-open` 409 `pay_off`). On is refused while Mesita holds Pay Bill off (409 `pay_off_by_mesita`). Whatever the switch says, Pay Bill waits for an active Commerce account ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). |
-| `pay_cards` | Mesita Payments: Pay Bill by card | On needs the Stripe account charging. |
+| `cash_payments`, `pay_cards` | Pay Bill: a bill can open at the place, and be paid by card | **Not the owner's to switch** (Pato, 2026-12-22, MESITA-7661): the Sell row shows no switch and reads Always on. The server turns both on when the place's limit goes live and refuses Off for both (409 `pay_bill_always_on`). On is refused while Mesita holds Pay Bill off (409 `pay_off_by_mesita`). No reader of whether a bill may open looks at `cash_payments` any more: only Mesita's `admin_pay_off` and an active Commerce account decide ([Where checkout is on](../pay-bill/pay-is-waiter-led.md#where-checkout-is-on)). |
 | `stripe_payments` | Accept Stripe Payments | Off is refused while any offer is on (409 `offers_on`). |
 | `bids` | Take bids ([Bids](../bids/README.md)) | None; default on. |
 
-- **Off needs nothing** and asks first in the page. Off stops new sales, never the credit guests already hold.
+- **What setup leaves on** (Pato, 2026-12-22, MESITA-7697): a place finishes setup with **Small on and Big off**. Both columns are born `false`; when the place's first limit goes live, `putApprovedLimitLive` stores `voucher_200` on (with `prepayments` and `stripe_payments`, as the owner's own switch would) and writes nothing for `voucher_5000`. So setup carries no large debt the owner did not choose, and turning Big on is the owner's own switch. That write happens once: a raise of the limit, or a second go-live call, writes no voucher switch, so the owner's later choice is never undone. Bonuses and Mesita's fee are untouched and the same at every place.
+- **Off needs nothing** for a voucher and asks first in the page. Off stops new sales, never the credit guests already hold.
 - **The gate runs only at switch-on.** If Stripe later stops charging, voucher sales pause and nothing else changes.
 - **Refused keys**: `prepayments` is derived (on exactly while a voucher is) and refused as a key; `voucher_welcome`, `loyalty_cards` (cashback) and `voucher_vip` are refused 400 `unknown_switch`; `voucher_1000` (Medium, off sale) is refused On and still takes Off.
 - There is no switch for credits: a guest's credit is always accepted where Pay Bill is on.
@@ -37,9 +37,9 @@ When the vouchers cannot sell, an amber strip above the table says why, reading 
 
 ## Mesita's override
 
-Mesita can switch a place's vouchers or Pay Bill off above the owner: `place_settings.admin_vouchers_off` and `admin_pay_off`. They never write the owner's switches, so clearing one returns the place to the owner's own settings.
+Mesita can switch a place's vouchers or Pay Bill off above the owner: `place_settings.admin_vouchers_off` and `admin_pay_off`. They never write the owner's switches, so clearing one returns the vouchers to the owner's own settings and Pay Bill to Always on.
 
 - **Where**: Admin › Approvals, the All places list (`apps/web-admin/src/app/(app)/credit-lines/PlaceActions.tsx`), through `admin-place-offers-set` (super admins). A note is required to switch one off; each change is an `admin_operator_events` row.
 - **A closed place** is refused with 409 `place_closed` before anything is written, and its switches are disabled until it is reopened. The trigger `internal.place_settings_closed_guard` holds the same rule for every writer: no write may turn either override back to false while `places.closed_at` is set ([Closure](../closure/README.md)).
 - **While vouchers are off**, every voucher reads "Not available", the buy door refuses `not_available`, and the place earns no commerce points for its vouchers ([The score › Commerce](../discovery/the-score.md#commerce)).
-- **While Pay Bill is off**, no bill opens, the owner's switch reads Off and locked with "Mesita switched Pay Bill off at this place.", and the guest cannot spend credit there. The credit stays the place's debt.
+- **While Pay Bill is off**, no bill opens, the owner's Pay Bill row reads **Off by Mesita**, and the guest cannot spend credit there. The credit stays the place's debt.

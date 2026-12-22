@@ -17,6 +17,7 @@ export default function Route() {
       onOpen={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
       onReserve={(id) => router.push(reserveHref(live, id))}
       onOffers={(id) => router.push({ pathname: "/place/[id]/offers", params: { id } })}
+      onBid={() => router.push("/pay/bid")}
       onAdd={(at, q) => router.push(`/place/add?${new URLSearchParams({ ...(at ? { lat: String(at.lat), lng: String(at.lng) } : {}), ...(q ? { q } : {}) }).toString()}`)}
     />
   );

@@ -5,8 +5,8 @@
 // setup page, not a dashboard. The onboarded view (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5: "one table for switches", the rest in one Accounts box).
 // One column, top to bottom:
-//   What guests can buy   ./SwitchesTable: Pay Bill (`pay_cards`, Always
-//              on once on: the server refuses Off, MESITA-7557), Small
+//   What guests can buy   ./SwitchesTable: Pay Bill (Always on, no
+//              switch: MESITA-7661; the server refuses Off, MESITA-7557), Small
 //              Voucher (`voucher_200`), Big Voucher (`voucher_5000`), each
 //              with a Paused pill while On and not selling, and Bid Credits
 //              (`bids`; Coming soon without the bids flag). Why a switch is
@@ -64,11 +64,11 @@ const OFFER_ROWS: OfferRow[] = [
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the two vouchers, Bill (`pay_cards`,
- *  MESITA-6656: the bill by card through Mesita) and Bid (`bids`). */
+/** Every switch on this page: the two vouchers and Bid (`bids`). Pay Bill
+ *  (`pay_cards`, the row's key) is always on and has none (MESITA-7661). */
 const CARDS_KEY = "pay_cards" as const;
 const BIDS_KEY = "bids" as const;
-type SwitchKey = OfferKey | typeof CARDS_KEY | typeof BIDS_KEY;
+type SwitchKey = OfferKey | typeof BIDS_KEY;
 
 /** The voucher rows, priced from the server's catalog. Shared with the steps view. */
 function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
@@ -151,11 +151,9 @@ export function PaymentsPanel({
     return r.data;
   }
 
-  // Bill: the bill by card through Mesita (`pay_cards`, MESITA-6656). Read
-  // as stored (absent is Off); On needs Stripe; Mesita's own switch
-  // (`admin_pay_off`) locks it.
+  // Pay Bill has no owner switch (MESITA-7661); only Mesita's own
+  // (`admin_pay_off`) stops it, and the page says so.
   const payBill = payBillSwitch(settings);
-  const cardsOn = settings[CARDS_KEY] === true;
   const bidsOn = settings[BIDS_KEY] !== false;
   const rates = initial.fee_rates;
 
@@ -189,14 +187,14 @@ export function PaymentsPanel({
       kind: "bill",
       name: PAYMENT_NAMES.bill,
       explanation: t(initial.fee_charged ? "offers.explainBill" : "offers.explainBillNoFee"),
-      // Once on it stays on (MESITA-7557): a pill, no switch. Off, it can still turn on.
-      status: cardsOn ? { label: t("offers.alwaysOn"), tone: "always" } : null,
-      note: cardsOn ? t("offers.alwaysOnWhy") : null,
+      // Always on (MESITA-7661, Pato 2026-12-22): a pill and one line, never
+      // a switch. The server turns it on when the first limit goes live.
+      // Only Mesita's own switch stops it: the pill says so.
+      status: { label: t(payBill.byMesita ? "offers.offByMesita" : "offers.alwaysOn"), tone: "always" },
+      note: payBill.byMesita ? null : t("offers.alwaysOnWhy"),
       feeBps: rates?.bill_bps ?? null,
-      on: cardsOn,
-      locked: pending || (!cardsOn && (!takesCards || payBill.byMesita)),
-      saving: busy === CARDS_KEY,
-      onToggle: toggle(CARDS_KEY, cardsOn),
+      on: true,
+      locked: true,
     },
     ...voucherSwitchRows(initial, t).map((v): SwitchRow => {
       const isOn = settings[v.key] === true;
@@ -272,7 +270,7 @@ export function PaymentsPanel({
     );
   }
 
-  const offName = askingOff === CARDS_KEY ? PAYMENT_NAMES.bill : OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? PAYMENT_NAMES.bid;
+  const offName = OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? PAYMENT_NAMES.bid;
 
   return (
     <>
@@ -338,6 +336,12 @@ export function PaymentsPanel({
       </div>
 
       <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
+      {/* MESITA-7684: only while a voucher is On, since Google shows vouchers. */}
+      {settings.voucher_200 || settings.voucher_5000 ? (
+        <Link href={commerceHref(placeId, "google")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
+          {t("commerce.google.sellLink")}
+        </Link>
+      ) : null}
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={() => setAskingOff(null)}>
@@ -353,7 +357,7 @@ export function PaymentsPanel({
             <h2 id="hc-offers-off-title" className="text-ds-callout font-semibold">
               {t("offers.turnOffTitle", { name: offName })}
             </h2>
-            <p className="text-muted-foreground mt-2">{askingOff === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher")}</p>
+            <p className="text-muted-foreground mt-2">{t("offers.turnOffVoucher")}</p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET)} autoFocus onClick={() => setAskingOff(null)}>
                 {t("common.label.cancel")}

@@ -3,19 +3,20 @@ import { StyleSheet, View } from "react-native";
 import { GuestAvatar, StatusBox } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { Text } from "@/components/text";
-import { pctLabel } from "@/features/pay";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { businessColors as colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { when } from "../monitor/model";
 import { accountLines } from "../monitor/row-account";
-import { BID_TIMEZONE, bidBox, guestFirst, type PlaceBid } from "./api";
+import { answerKey, BID_TIMEZONE, bidBox, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
 import { BidPie } from "./bid-pie";
 
 // THE BID TICKET, BUSINESS SIDE, ON A PHONE (MESITA-6544, the web's
-// bids/BidTicket): "Bid from Ana" and its status box; The deal (the pie,
-// Guest paid · Bonus · Credit you owe Ana in red · You receive in green);
+// bids/BidTicket): "Bid from Ana" and its status box; what this place
+// answered (Not now, or the guest's card declined here, MESITA-7662); The
+// deal (the pie, Size · Guest paid · Bonus · You owe Ana in red · You
+// receive in green);
 // What happened, the server's timeline. No "credit used" line (decision on
 // MESITA-6544: a spend is tied to a payment, not to the bid's purchase).
 
@@ -27,7 +28,10 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
   const name = guestFirst(bid.guest);
   const box = bidBox(bid.status, secondsLeft);
   // MESITA-6766: what happened to the money after the win, under the badge.
-  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : null;
+  // MESITA-7662: a bid this place passed on, or whose card was declined here,
+  // is closed for it whatever its status says.
+  const passed = bid.your_answer === "not_now" || bid.your_answer === "card_declined" ? answerKey(bid.your_answer) : null;
+  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : passed ? t(passed) : null;
   return (
     <DetailSheet
       open
@@ -56,8 +60,9 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
             label={t("bids.pieLabel", { credit: money(bid.credit_cents, cur), cash: money(bid.place_cents, cur), give: money(bid.give_cents, cur) })}
           />
           <View style={styles.lines}>
+            {bid.size ? <Line label="Size" value={t(sizeKey(bid.size))} /> : null}
             <Line label="Guest paid" value={money(bid.amount_cents, cur)} />
-            <Line label="Bonus" value={`${money(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
+            <Line label="Bonus" value={`${money(bid.bonus_cents, cur)} · +${pctLabel(bid.bonus_bps)}`} />
             <Line label={t("bids.creditOwe", { name })} value={money(bid.credit_cents, cur)} ink="statusRedInk" />
             <Line label="You receive" value={money(bid.place_cents, cur)} ink="statusGreenInk" top />
           </View>

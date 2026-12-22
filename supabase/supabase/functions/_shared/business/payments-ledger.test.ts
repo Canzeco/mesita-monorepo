@@ -1,6 +1,6 @@
 // Business › Payments' fee breakdown (MESITA-6649): money shown to the
 // owner. Each row's Stripe fee is the one Stripe reported (never a rate),
-// Mesita's fee follows the model (bills and vouchers 0, bids 10% as stored),
+// Mesita's fee follows the model (bills and vouchers 0, bids as stored),
 // and every period's total is its three kinds added up.
 
 import { assertEquals } from "jsr:@std/assert@1";

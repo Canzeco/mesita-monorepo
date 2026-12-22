@@ -8,12 +8,19 @@ import { businessWebUrl } from "@/lib/other-app";
 import { bandColors, businessColors as colors, space } from "@/theme";
 
 import { Pill } from "./pill";
+import { SubPageBar, type SubPages } from "./sub-page-bar";
 
 /** Every Business page's header (the web's PageHeader at phone width,
  *  MESITA-6782): a wine band across the whole page with the page's name and
- *  one line; the page's buttons wrap in a row under them, white on wine. Its
- *  negative margins undo the page's own padding (16 at the sides, 24 above). */
-export function PageHead({ title, sub, right }: { title: string; sub?: string | null; right?: ReactNode }) {
+ *  one line; the page's buttons wrap in a row under them, white on wine; and,
+ *  inside the same band, the page's sub-pages in one bar (MESITA-7676: a
+ *  select under the band before). With a bar the line is last, under it, and
+ *  is the open sub-page's own (MESITA-7690): always one line, cut short when
+ *  it does not fit, so the band is as tall on every sub-page. A page with no
+ *  sub-pages has no bar and its line under its name. Its negative margins
+ *  undo the page's own padding (16 at the sides, 24 above). */
+export function PageHead<T extends string = string>({ title, sub, right, subPages }: { title: string; sub?: string | null; right?: ReactNode; subPages?: SubPages<T> | null }) {
+  const line = subPages ? (subPages.items.find((p) => p.key === subPages.value)?.line ?? sub ?? "") : null;
   return (
     <PaletteProvider value={bandColors}>
       <View style={styles.band}>
@@ -21,13 +28,21 @@ export function PageHead({ title, sub, right }: { title: string; sub?: string | 
           <Text role="bandTitle" accessibilityRole="header">
             {title}
           </Text>
-          {sub ? (
+          {sub && !subPages ? (
             <Text role="small" tone="muted">
               {sub}
             </Text>
           ) : null}
         </View>
         {right ? <View style={styles.actions}>{right}</View> : null}
+        {subPages ? (
+          <View style={styles.sub}>
+            <SubPageBar {...subPages} />
+            <Text role="small" tone="muted" numberOfLines={1}>
+              {line}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </PaletteProvider>
   );
@@ -58,5 +73,6 @@ const styles = StyleSheet.create({
   stub: { gap: space.md },
   band: { gap: space.lg, marginHorizontal: -space.lg, marginTop: -space.xl, paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: 20, backgroundColor: colors.wine },
   words: { gap: 6 },
+  sub: { gap: space.md },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 });

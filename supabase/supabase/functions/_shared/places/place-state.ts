@@ -60,7 +60,7 @@ export function isPlaceOpenable(state: unknown): boolean {
   return isPlaceListed(state) || isPlaceBuilding(state);
 }
 
-/** Delete wrote `archived` (admin-place-delete): terminal, so Enable refuses
+/** Delete wrote `archived` (admin-place-delete): terminal, so Show refuses
  *  it (MESITA-4909). */
 export function isPlaceDeleted(state: unknown): boolean {
   return state === "archived";

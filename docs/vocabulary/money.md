@@ -1,38 +1,38 @@
 # Money
 
-The money words. In one sentence: a guest prepays a place and holds **credits** there; the place owes those credits as meals, within its **balance limit**; the guest spends them on a **bill** at the table. The ledger and its rules are in [Credits](../credits/README.md); each way to get or spend credit has its own folder, linked below.
+The money words. In one sentence: a guest prepays a place and holds **credits** there; the place owes those credits as meals, within its **capacity**; the guest spends them on a **bill** at the table. The ledger and its rules are in [Credits](../credits/README.md); each way to get or spend credit has its own folder, linked below.
 
 ## What the guest holds
 
-- **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "balance limit" is the place's.
+- **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "capacity" is the place's.
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
 - **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab the section reads **Credits**.
-- **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after a voucher is paid, 1 hour after a bid is, and reads Pending until then.
+- **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after a voucher is paid or a bid is accepted, and reads Pending until then.
 
 ## Getting credits
 
 - **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and the bonus 3 hours later. Two are on sale, the same at every place: **Small** (MX\$200, +10%) and **Big** (MX\$2,000, +20%, one per purchase). Stored keys keep older amounts: `voucher_200` is Small, `voucher_5000` is Big. **Medium** (`voucher_1000`) is off sale (`OFF_SALE_VOUCHERS`); its key and columns stay. Prices live in `cashback_defaults`, set on Admin › Pricing. [Vouchers](../vouchers/README.md).
 - **Buy Credits** — buying a voucher: a tile on the Pay tab ("Prepay and get a bonus"), a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
 - **Offers** — a place's page where the guest buys its vouchers. A place that cannot sell reads "Not available" on Buy Credits. The owner switches each voucher on Mesita Business's **Commerce** page.
-- **Bid Credits** — a guest offers to prepay MX\$200, MX\$500 or MX\$1,000 (in dollars, US\$20, US\$50, US\$100, US\$200 or US\$500; `BID_AMOUNTS_BY_CURRENCY`) at two or more places; the first place to **Accept** is paid, and the guest gets that credit plus a bonus that falls over time. Behind the `bids` flag. [Bids](../bids/README.md).
+- **Bid Credits** — a guest offers to prepay a **Small Bid** of MX\$200 or a **Big Bid** of MX\$2,000 (in dollars, US\$10 or US\$100; `BID_AMOUNTS_BY_CURRENCY`) at two or more places, which have 10 minutes to answer **Not now** or **Accept**; the first place to Accept is paid, and the guest gets that credit plus a fixed bonus, +50% on a Small Bid and +60% on a Big Bid. Behind the `bids` flag. [Bids](../bids/README.md).
 - **Gift** — part of a guest's credit at one place, sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back until then. A gift changes who holds the credit, never what the place owes. [Gifts](../gifts/README.md).
 
 ## Spending credits
 
-- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, card, or credits"), and the owner's switch on Commerce (`place_settings.cash_payments`). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** on (`pay_cards`). [Pay bill](../pay-bill/README.md).
+- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, card, or credits"), and a row of the owner's Commerce › Sell that is **Always on**, with no switch (MESITA-7661; `place_settings.cash_payments` and `pay_cards` are the server's). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita once the place's balance limit is live (`pay_cards`). [Pay bill](../pay-bill/README.md).
 - **Pay Bill offer** — one optional box on the guest's bill, before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder (`_shared/bills/bill-offer.ts`). It reads "Buy credits for {{price}} here and pay this bill with it". The admin console's **Pay Bill offer** card shows how it does.
 - **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work is not listed there and shows no Pay Bill button. How many checkouts a guest or a place may open an hour is a live setting.
 
 ## The place's side
 
-- **Commerce** — the module and its page in Mesita Business (was Payments until 2026-12-15; the address and the code still say `payments`): the place's own Stripe Connect account, the Commerce account and its balance limit, and the offers. The place is the merchant of record. [Stripe Connect](../stripe-connect/README.md).
-- **Onboard** — the steps Commerce shows until the place can sell: accept the terms, connect Stripe, request a balance limit, Mesita approves. It has no page of its own (`/onboard` leads to Commerce).
-- **Commerce account** — what lets a place sell credit: an owner signs its terms, the credits agreement with Mesita, once, before connecting Stripe. It holds the balance limit and the credit guests hold. A place has one open at a time and keeps the ended ones. Code keeps `loyalty_cards_contracts` and `business-loyalty-cards-contract-sign`. [Commerce accounts](../credit-lines/commerce-accounts.md).
-- **balance limit** — the most prepaid balance (face value) a place's guests can hold there at one moment; it frees up as they spend. The owner requests US\$1,000 or US\$10,000, later up to US\$100,000, and Mesita approves it on Admin › **Approvals**. It only grows while the Commerce account is open. States **Waiting · Approved · Live · Rejected · Withdrawn · Ended**. Never "credit", "credit line" or "prepayment limit" to a place; code keeps `credit_line`. [Balance limit](../credit-lines/README.md).
+- **Commerce** — the module and its page in Mesita Business (was Payments until 2026-12-15; the address and the code still say `payments`): the place's own Stripe Connect account, the Commerce account and its capacity, and the offers. The place is the merchant of record. [Stripe Connect](../stripe-connect/README.md).
+- **Onboard** — the steps Commerce shows until the place can sell: sign the Commerce agreement, connect Stripe, get the limits (request one; Mesita approves it). It has no page of its own (`/onboard` leads to Commerce).
+- **Commerce account** — what lets a place sell credit: an owner signs the **Commerce agreement**, the place's contract with Mesita, once, before connecting Stripe. It holds the capacity and the credit guests hold. A place has one open at a time and keeps the ended ones. Code keeps `loyalty_cards_contracts` and `business-loyalty-cards-contract-sign`. [Commerce accounts](../credit-lines/commerce-accounts.md).
+- **capacity** — what the owner reads since 2026-12-22 (MESITA-7672; "balance limit" before, and still the word in the Commerce agreement's text, the code and older docs): the most prepaid balance (face value) a place's guests can hold there at one moment; it frees up as they spend. The owner requests US\$1,000 or US\$10,000, later up to US\$100,000, and Mesita approves it on Admin › **Approvals**. It only grows while the Commerce account is open. States **Waiting · Approved · Live · Rejected · Withdrawn · Ended**. Never "credit", "credit line" or "prepayment limit" to a place; code keeps `credit_line`. [Balance limit](../credit-lines/README.md).
 - **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; the **limit** is the sum of its live lines; available is limit minus outstanding. Credit sold draws on the oldest line first; credit spent repays the oldest line first.
 - **Activity** — Mesita Business's record of the place (code and function names say monitor) ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
-- **Mesita's fee** — 5% of a voucher's price and of a card bill's card part; 10% of what the guest pays on an accepted bid; all charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
-- **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's switches and never write them.
+- **Mesita's fee** — 5% of a voucher's price, of a card bill's card part and of what the guest pays on an accepted bid; taken at the charge, never billed later. There is no fee invoice. [Pricing](../pricing/README.md).
+- **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's voucher switches and the always-on Pay Bill, and never write them.
 - **closed** — a place Mesita hid, with both overrides on, until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
 
 ## Trouble

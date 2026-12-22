@@ -68,9 +68,10 @@
   --ds-map-label: #9a9a9a;
   --ds-map-area-label: #7a7a7a;
   --ds-map-pin: var(--ds-ink);
-  --ds-map-pin-offer: var(--ds-tint);
+  --ds-map-pin-offer: var(--ds-gift-credits-ink);
+  --ds-map-pin-selected: var(--ds-tint);
   --ds-map-pin-label-off: var(--ds-muted);
-  --ds-map-you: var(--ds-ink);
+  --ds-map-you: var(--ds-bid-credits);
   --ds-mark-apple: #000000;
   --ds-mark-google-blue: #4285f4;
   --ds-mark-google-red: #ea4335;
@@ -250,6 +251,7 @@
   --color-ds-map-area-label: var(--ds-map-area-label);
   --color-ds-map-pin: var(--ds-map-pin);
   --color-ds-map-pin-offer: var(--ds-map-pin-offer);
+  --color-ds-map-pin-selected: var(--ds-map-pin-selected);
   --color-ds-map-pin-label-off: var(--ds-map-pin-label-off);
   --color-ds-map-you: var(--ds-map-you);
   --color-ds-mark-apple: var(--ds-mark-apple);
@@ -546,8 +548,6 @@
   --color-bone: var(--bone);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-reserve: var(--reserve);
-  --color-reserve-foreground: var(--reserve-foreground);
   --color-on-media: var(--on-media);
   --color-on-media-muted: var(--on-media-muted);
   --color-media-glass: var(--media-glass);
@@ -669,14 +669,6 @@
   --accent-foreground: var(--ds-ink);
   --destructive: var(--ds-danger);
   --destructive-foreground: var(--paper);
-  /* Reserve is the system's `primary`: `tint` under dark words (MESITA-7625;
-     it was the guest web's own pink #ff5c97, MESITA-7444). Buy Credits is
-     the system's `buy`: green means prepaid credits and nothing else (it was
-     that pink too, MESITA-7455). */
-  --reserve: var(--ds-tint);
-  --reserve-foreground: var(--ds-on-tint);
-  --buy-credits: var(--ds-buy-credits);
-  --buy-credits-foreground: var(--ds-on-buy-credits);
   --border: var(--ds-border);
   --input: var(--fill);
   --ring: var(--ds-ink);

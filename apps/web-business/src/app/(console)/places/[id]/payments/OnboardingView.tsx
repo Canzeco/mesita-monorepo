@@ -2,15 +2,21 @@
 
 // Commerce's first view (MESITA-6353): what a place that is not onboarded sees,
 // and nothing else.
-// FOUR STEPS (MESITA-7407, Pato 2026-12-18), one card of rows:
-//   1 Accept the terms            always first; one box the owner scrolls
-//                                 through and accepts twice (./AgreementRow)
-//   2 Connect Stripe              openStripe (./StripeRow)
-//   3 Request your balance limit  one click (./CreditLineRequestDialog)
-//   4 Mesita approves             nothing to press: Mesita reads the request
-// 2 and 3 open together once the terms are accepted, in either order. The limit
-// goes live when Mesita approved it and Stripe takes payments, whichever is
-// last; the server does it, with no click.
+// THREE STEPS (MESITA-7661, Pato 2026-12-22; four since MESITA-7407), one
+// card of rows:
+//   1 Sign the Commerce agreement  always first: the place's contract with
+//                                  Mesita, the legal frame without numbers,
+//                                  where the currency is picked; one box the
+//                                  owner scrolls through and signs twice
+//                                  (./AgreementRow)
+//   2 Connect Stripe               openStripe (./StripeRow)
+//   3 Get your limits              Request (./CreditLineRequestDialog); once
+//                                  sent the row waits with no button while
+//                                  Mesita reads it; a decline opens it again
+//                                  with Mesita's reason; Done once live
+// 2 and 3 open together once the agreement is signed, in either order. The
+// limit goes live when Mesita approved it and Stripe takes payments, whichever
+// is last; the server does it, with no click.
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // (`onboardSteps`), and the server repeats each lock when the step is tried
 // (MESITA-5577); its refusal is shown as it says it. A step the server could
@@ -18,8 +24,8 @@
 // While something waits on Mesita or the guarantor, the page reads again when
 // the owner comes back to the tab and once a minute in view; a live limit calls
 // router.refresh(), and the management view takes this one's place.
-// A FIFTH STEP (MESITA-7125), only while the terms ask for a guarantor (none
-// does today): "Your guarantor signs", after the terms.
+// A FOURTH STEP (MESITA-7125), only while the terms ask for a guarantor (none
+// does today): "Your guarantor signs", after the agreement.
 // Each step is its circle, its title and one line; a step asking for something
 // now is tinted and carries the one button; a done step wears a dark tick.
 // Explanations read in the owner's language (the `onboard` catalog keys);
@@ -55,11 +61,10 @@ const BUTTON = cn(
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
 
 const STEPS = [
-  { key: "account", get title() { return word("commerce.label.acceptTheTerms"); } },
+  { key: "account", get title() { return word("commerce.label.signTheCommerceAgreement"); } },
   { key: "guarantor", get title() { return word("commerce.label.yourGuarantorSigns"); } },
   { key: "stripe", get title() { return word("commerce.label.connectStripe"); } },
-  { key: "request", get title() { return word("commerce.label.requestYourBalanceLimit"); } },
-  { key: "approval", get title() { return word("commerce.label.mesitaApproves"); } },
+  { key: "limits", get title() { return word("commerce.label.getYourLimits"); } },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
 
@@ -108,8 +113,7 @@ export function OnboardingView({
     account: steps.account,
     guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done",
     stripe: steps.stripe,
-    request: steps.request,
-    approval: steps.approval,
+    limits: steps.limits,
   };
   const shown = STEPS.filter((s) => s.key !== "guarantor" || guarantor !== null);
 
@@ -189,31 +193,30 @@ export function OnboardingView({
             : account.state === "none" || status.stripe === "locked"
               ? t("onboard.stripeOpen")
               : t(stripeCopy.line, { count: stripeCopy.count ?? 0 }),
-    request:
-      status.request === "done"
-        ? t("onboard.requestDone", { amount })
-        : status.request === "unknown"
+    // One row for the request and Mesita's answer (MESITA-7661).
+    limits:
+      status.limits === "done"
+        ? t("onboard.limitsDone")
+        : status.limits === "unknown"
           ? unread
-          : status.request === "rejected"
-            ? steps.rejection
-              ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
-              : t("onboard.requestRejected")
-            : // The terms are accepted and the server would still refuse: say why.
-              status.request === "open" && canEdit && catalog?.blocked_by
-              ? (blockSentence(catalog.blocked_by, t) ?? t("onboard.requestOpen"))
-              : t("onboard.requestOpen"),
-    approval:
-      status.approval === "done"
-        ? t("onboard.approvalDone", { amount })
-        : status.approval === "review"
-          ? t("onboard.approvalReview")
-          : t("onboard.approvalLocked"),
+          : status.limits === "review"
+            ? steps.approved
+              ? t("onboard.approvalDone", { amount })
+              : t("onboard.approvalReview")
+            : status.limits === "rejected"
+              ? steps.rejection
+                ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
+                : t("onboard.requestRejected")
+              : // The agreement is signed and the server would still refuse: say why.
+                status.limits === "open" && canEdit && catalog?.blocked_by
+                ? (blockSentence(catalog.blocked_by, t) ?? t("onboard.requestOpen"))
+                : t("onboard.requestOpen"),
   };
   // An open step's one button.
   const action: Record<StepKey, ReactNode> = {
     account: (
       <button type="button" className={BUTTON} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-        {t("commerce.label.readAndAccept")}
+        {t("commerce.label.readAndSign")}
       </button>
     ),
     guarantor:
@@ -234,12 +237,13 @@ export function OnboardingView({
         </button>
       </span>
     ),
-    request: (
-      <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
-        {t("commerce.label.request")}
-      </button>
-    ),
-    approval: null,
+    // Request before a request and after a decline; nothing while Mesita reads it.
+    limits:
+      status.limits === "review" ? null : (
+        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
+          {t("commerce.label.request")}
+        </button>
+      ),
   };
 
   return (

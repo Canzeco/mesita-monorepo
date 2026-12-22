@@ -28,6 +28,8 @@ export type Column<R> = {
   /** What the code knows the column by; its label is a text an admin can change. */
   id?: "when" | "id" | "to" | "status" | "credit" | "lastSeen";
   label: string;
+  /** A money figure of the Payments capability: gone while it is off (MESITA-7700). */
+  money?: true;
   /** Right-aligned, tabular figures. */
   numeric?: boolean;
   /** `lng`: the console's language for a date on screen; the CSV export
@@ -150,12 +152,17 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
 
 export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { get label() { return word("monitor.label.liked"); }, text: (c) => (c.saved ? word("monitor.label.yes") : "—") },
-  { get label() { return word("common.label.visits"); }, numeric: true, text: (c) => String(c.visits) },
-  { get label() { return word("monitor.label.spent"); }, numeric: true, text: (c) => money(c.spent_cents, c.currency) },
-  { id: "credit", get label() { return word("monitor.label.credit"); }, numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
-  { get label() { return word("common.label.vouchers"); }, numeric: true, text: (c) => String(c.vouchers) },
+  { money: true, get label() { return word("common.label.visits"); }, numeric: true, text: (c) => String(c.visits) },
+  { money: true, get label() { return word("monitor.label.spent"); }, numeric: true, text: (c) => money(c.spent_cents, c.currency) },
+  { money: true, id: "credit", get label() { return word("monitor.label.credit"); }, numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
+  { money: true, get label() { return word("common.label.vouchers"); }, numeric: true, text: (c) => String(c.vouchers) },
   whenColumn<CustomerRow>("lastSeen", "monitor.label.lastSeen", (c) => c.last_seen),
 ];
+
+/** A guest's columns: without the money ones while Payments is off (MESITA-7700). */
+export function customerColumns(paymentsOn: boolean): Column<CustomerRow>[] {
+  return paymentsOn ? CUSTOMER_COLUMNS : CUSTOMER_COLUMNS.filter((c) => !c.money);
+}
 
 /** A CSV cell a spreadsheet will not run as a formula: only a complete
  *  number keeps a leading minus unquoted (MESITA-6032). */

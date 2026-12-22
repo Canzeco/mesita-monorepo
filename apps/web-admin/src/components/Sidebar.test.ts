@@ -1,13 +1,14 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_NAV, ANALYSIS_NAV, OBJECTS_NAV, REVISIONS_NAV, SETTINGS_NAV, TRANSLATION_NAV } from "./Sidebar";
+import { ACTIVITY_NAV, ANALYSIS_NAV, OBJECTS_NAV, REVISIONS_NAV, SETTINGS_NAV, TOP_NAV, TRANSLATION_NAV } from "./Sidebar";
 
 const APP = join(__dirname, "..", "app", "(app)");
 
 // The rail's labels and order are free to change; what breaks the console is
 // a row that lights with another or opens no page.
 const RAILS = {
+  Top: TOP_NAV,
   Objects: OBJECTS_NAV,
   Settings: SETTINGS_NAV,
   Translation: TRANSLATION_NAV,

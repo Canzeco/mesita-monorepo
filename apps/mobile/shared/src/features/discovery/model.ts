@@ -1,5 +1,6 @@
 import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
-import { prepayPreviewPct, type OfferInput } from "@/generated/shared/lib/offers";
+import { formatCompactCount } from "@/generated/shared/lib/format";
+import { cardBonuses, type CardBonus, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
 import i18n from "@/lib/i18n/config";
@@ -64,6 +65,9 @@ export type CatalogPlace = {
   priceRange?: string | null;
   rating: number | null;
   reviews: number | null;
+  /** The place's followers on each network; absent from an older answer. */
+  instagramFollowers?: number | null;
+  facebookFollowers?: number | null;
   hours: unknown;
   openNow?: boolean | null;
   opensAt?: string | null;
@@ -141,14 +145,6 @@ function hoursTail(openNow: boolean, when: string | null | undefined): string | 
   return openNow ? `until ${label}` : `opens ${label}`;
 }
 
-/** $ to $$$$ from a price range's low end ("MX$200–300" → $$): the web's
- *  priceSymbolsFromRange (home/place-facts.tsx). */
-function priceFromRange(range: string | null | undefined): string | null {
-  const low = Number(range?.match(/[\d.,]+/)?.[0]?.replace(/,/g, ""));
-  if (!Number.isFinite(low) || low <= 0) return null;
-  return "$".repeat(low < 200 ? 1 : low < 300 ? 2 : low < 500 ? 3 : 4);
-}
-
 /** Past this a card shows no distance. */
 const FAR_KM = 50;
 
@@ -176,10 +172,26 @@ export function factsOf(p: CatalogPlace): Facts {
   const distance = km !== null && km > 0 && km <= FAR_KM ? `${tenths < 10 ? tenths.toFixed(1) : Math.round(km)} km` : null;
   return {
     kind,
-    price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),
+    // THE TIER, NEVER THE MONEY (Pato, MESITA-7673): "$" to "$$$$" from the
+    // place's own price level; no level, no price, never one worked out of a
+    // range. The place screen keeps the range.
+    price: formatPlacePriceLevelSymbols(p.priceLevel),
     open: openFactOf(p),
     distance,
   };
+}
+
+/** THE CARD'S NETWORK COUNTERS (MESITA-7687, the web's cardNetworks):
+ *  Instagram, then Facebook, each its followers in short ("116K"). A network
+ *  with none on record is left out; a Google-only row has none. Never
+ *  Google's stars (MESITA-6802). */
+export function networksOf(p: Pick<CatalogPlace, "instagramFollowers" | "facebookFollowers" | "googleOnly">): { key: "instagram" | "facebook"; count: string }[] {
+  if (p.googleOnly) return [];
+  const rows: ["instagram" | "facebook", number | null | undefined][] = [
+    ["instagram", p.instagramFollowers],
+    ["facebook", p.facebookFollowers],
+  ];
+  return rows.flatMap(([key, n]) => (typeof n === "number" && n > 0 ? [{ key, count: formatCompactCount(n) }] : []));
 }
 
 export type Placeholder = { kind: "emoji"; emoji: string } | { kind: "initial"; text: string };
@@ -191,23 +203,13 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
   return { kind: "initial", text: p.name.trim().slice(0, 1).toUpperCase() || "·" };
 }
 
-/** `words` is the whole label (spoken); `word` and `pct` its two halves. */
-export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
-
-/** The card's one offer (MESITA-5145): "Discounts +N%", N the bonus of the
- *  first voucher this guest can buy here, Big, then Small.
- *  Cashback is off in the MVP: no Pay box. None for a Google-only row.
- *  The word is `place.cardOffer`: "Discounts" (MESITA-6547, Pato 2026-12-10,
- *  as the web's MESITA-6563), "Descuentos" in Spanish; "Buy Credits" under
- *  MESITA-5539, "Prepay" before that. The key stays `prepay`. Read on each
- *  call, never at module load, so a language switch takes effect. */
-export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
-  const offers = p.googleOnly ? null : p.offers;
-  if (!offers) return [];
-  const prepay = prepayPreviewPct(offers);
-  if (prepay <= 0) return [];
-  const word = i18n.t("place.cardOffer");
-  return [{ key: "prepay", words: `${word} +${prepay}%`, word, pct: prepay }];
+/** THE CARD'S BONUS BUTTONS (MESITA-7659, Pato 2026-12-22): Buy and Bid
+ *  only, the shared rule's (cardBonuses): the highest voucher bonus on sale
+ *  here, and the bonus a bid starts at where the place takes bids. No Pay
+ *  box. None for a Google-only row. It was one "Discounts" cell
+ *  (MESITA-5145, MESITA-6547). */
+export function cardBonusesOf(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardBonus[] {
+  return cardBonuses(p.googleOnly ? null : p.offers);
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

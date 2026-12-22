@@ -4,15 +4,15 @@ Activity is one page of read-only sub-pages that show a place's records: who its
 
 ## The pages
 
-The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are a row of tabs under the header: **Customers · Engagement · Reservations · Visits · Vouchers · Bids · Gifts · Payouts**, Bids only while the `bids` flag is on and always after Vouchers (Pato, 2026-12-21, MESITA-7644: "in activity send bids after vouchers") (every bid sent here, the live ones on top; live bids also have their own menu row). The tabs are words on one hairline, the open one in ink with a 2px ink underline, the rest grey; no track, no boxes, no padlocks (Pato, 2026-12-21, MESITA-7634: the pill row "look like shit"). The Activity row opens on the first tab, Customers, which is never locked (MESITA-7634, MESITA-7644). The phone's select has the same order. The period picker ends the row. Below 768px the period sits above and the tabs scroll sideways in one line, the open one scrolled into view.
+The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one page, **Activity**, whose sub-pages are the one bar inside the header ([The page header](page-header.md)): **Customers · Engagement · Reservations · Visits · Vouchers · Bids · Gifts · Payouts**, Bids only while the `bids` flag is on and always after Vouchers (Pato, 2026-12-21, MESITA-7644: "in activity send bids after vouchers") (every bid sent here, the live ones on top; live bids also have their own menu row). The Activity row opens on the first sub-page, Customers, which is never locked (MESITA-7634, MESITA-7644). No sub-page wears a padlock (MESITA-7634). The phone's bar has the same order. The period is a pink select among the header's controls, before Export (MESITA-7676).
 
-- **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `visits`, `vouchers`, `past-bids`, `gifts`, `payouts`, and `money` for Card payments), so a link, a filter (`?id=`, `?customer=`) and the browser's Back land on the right one. `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, redirect with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the tabs are `components/shell/ActivityTabs.tsx` (`TAB_ROW_CLASS`, `tabClass` in `PerformanceTabs.tsx`).
+- **Addresses.** Each sub-page is its own address, `/places/<id>/activity/<sub-page>` (`customers`, `views`, `likes`, `bookings` for Reservations, `visits`, `vouchers`, `past-bids`, `gifts`, `payouts`, and `money` for Card payments), so a link, a filter (`?id=`, `?customer=`) and the browser's Back land on the right one. `/places/<id>/activity` typed by hand opens Customers. The old addresses, one level up, redirect with the query kept (`next.config.ts`). Links are built by `placeTabHref` (`lib/routes.ts`); the bar's list is `components/shell/place-sub-pages.ts`, drawn by `SubPageBar.tsx`.
 - **Card payments** has no tab; links from Customers and Visits reach it, and the row names it last while it is open.
 - **Before payments are turned on** (Pato, 2026-12-17, MESITA-7228): every tab shows. Customers, Engagement and Reservations work; the money pages carry no mark in the row and open one **Activate Commerce first** panel, centred in a full-width card, with a button to Commerce ([Overview](overview.md#the-console-grows-with-the-place)).
-- **The phone** is the same: one Activity row, and under the header a select of the sub-pages beside the period ([The business side](../mobile-app/business-side.md)).
+- **The phone** is the same: one Activity row, the same bar inside the header, and the pink period among its buttons ([The business side](../mobile-app/business-side.md)).
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
-- **Engagement**: Views, Opens and Likes on one page, each with its own analytics ([Engagement](engagement.md)).
+- **Engagement**: Views, Opens and Likes on one page, each with its own chart and colour, then the Opens or Likes table ([Engagement](engagement.md)).
   - **Likes**: who liked the place, same log, same naming rule. An unlike removes that guest's likes. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line under the title says bookings from the place's phone or another system are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Visits**: bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own card terminal, and Mesita never knows which (MESITA-7272). A payment never mixes a Mesita card and money outside.
@@ -40,7 +40,7 @@ One row (`AnalyticsCard`), four unless the table says fewer: label over number o
 
 ## The period
 
-A round select sits under the header (MESITA-6728): **Last 7 days · Last 30 days · Last 90 days · All time**, rolling windows (MESITA-6863; `components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it.
+A pink select sits in the header, before Export (MESITA-6728; pink and in the header since MESITA-7676, it was a grey pill at the end of the tabs): **Last 7 days · Last 30 days · Last 90 days · All time**, rolling windows (MESITA-6863; `components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it.
 
 - **The server cuts, never the page.** The page sends `period` (`7d`, `30d`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`).
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick the page opens on Last 30 days; a caller that sends none gets all time.
@@ -51,7 +51,7 @@ A round select sits under the header (MESITA-6728): **Last 7 days · Last 30 day
   - **Reservations:** by the day of the ask, not the booked day.
   - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
-  - **Phone:** one picker beside the page picker for every page, remembered on the device (`features/business/monitor/period.ts`).
+  - **Phone:** one pink picker in the header for every page, remembered on the device (`features/business/monitor/period.ts`).
 
 ## The table
 

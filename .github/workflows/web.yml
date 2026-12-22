@@ -3,6 +3,14 @@ name: web
 # The four apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
 # runs web-admin, web-landing, web-business and web-service too.
+#
+# An app's check also runs when a file it reads from outside its folder
+# changes: tests in web-admin, web-landing and web-business import or read
+# supabase/supabase/functions/_shared, and web-admin imports the glossary.
+# #7220 changed a _shared file web-business tests import, the check was
+# SKIPPED, and main went red unseen (MESITA-7664). `deno task test:rules`
+# (ci-filters.test.ts) fails when a package reads an outside file its filter
+# does not list.
 on:
   push:
     branches: [main]
@@ -12,6 +20,9 @@ on:
       - "apps/web-business/**"
       - "apps/web-service/**"
       - "packages/place-profile/**"
+      # Files the apps read from outside their folder (ci-filters.test.ts).
+      - "supabase/supabase/functions/_shared/**"
+      - "assets/i18n/**"
       - ".github/workflows/web.yml"
       - ".github/actions/pnpm-check/**"
   # Every PR runs this workflow; the `changes` job decides which checks have
@@ -46,18 +57,22 @@ jobs:
             web-admin:
               - 'apps/web-admin/**'
               - 'packages/place-profile/**'
+              - 'supabase/supabase/functions/_shared/**'
+              - 'assets/i18n/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
             web-landing:
               - 'apps/web-landing/**'
               # The guest web draws the place screen (MESITA-6434).
               - 'packages/place-profile/**'
+              - 'supabase/supabase/functions/_shared/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
             web-business:
               - 'apps/web-business/**'
               # The console's place panels import packages/place-profile.
               - 'packages/place-profile/**'
+              - 'supabase/supabase/functions/_shared/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
             web-service:

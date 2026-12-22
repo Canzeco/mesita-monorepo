@@ -26,10 +26,11 @@
   "box": {
     "once": "un solo pago, sin suscripción",
     "gets": {
-      "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
-      "facts": "Una página completa: fotos, horario, reseñas y precios",
-      "map": "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir",
-      "claim": "Aún no es tuyo: después haces Claim y manejas aquí su perfil, Premier y Prepaid Sales"
+      "built": "En Mesita en unos 2 minutos",
+      "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
+      "map": "Todos en Mesita lo pueden encontrar",
+      "reserve": "Los comensales pueden reservar mesa ahí",
+      "claim": "Aún no es tuyo: después haces Claim y lo manejas aquí"
     },
     "pay": "Add it to Mesita · {{price}}",
     "payFree": "Add it to Mesita",

@@ -98,7 +98,7 @@ colors = [
     c("danger", "#e31418", "An error's words and a destructive action's words on paper (4.6:1)."),
     c("positive", "#00813a", "Open, a gain, credits given back, in words (5.2:1 on paper)."),
     c("star", "#fabc00", "A rating's star. An icon only."),
-    c("premier-gold", "#e9c46a", "The Premier pill. The one colour outside pink, white and dark that is a product's own."),
+    c("premier-gold", "#e9c46a", "Premier's own pages. The one colour outside pink, white and dark that is a product's own. The Premier pill on a card is pink."),
     c("premier-ink", "#141414", "Words on premier-gold."),
     c("bar", "rgba(255, 255, 255, 0.92)", "A translucent bar over content: the tab bar, a nav bar while scrolled."),
     c("dim", "rgba(0, 0, 0, 0.4)", "Behind a window."),
@@ -117,9 +117,10 @@ colors = [
     c("map-label", "#9a9a9a", "A road's name."),
     c("map-area-label", "#7a7a7a", "A district's name."),
     c("map-pin", "{ink}", "A place's pin and its name."),
-    c("map-pin-offer", "{tint}", "The pin of a place that is Premier or sells credits."),
+    c("map-pin-offer", "{gift-credits-ink}", "The dot of a place that is Premier or sells credits. Purple."),
+    c("map-pin-selected", "{tint}", "The dot the guest picked. Pink."),
     c("map-pin-label-off", "{muted}", "The name under a pin that is not selected."),
-    c("map-you", "{ink}", "The you-are-here dot, ringed in paper."),
+    c("map-you", "{bid-credits}", "The you-are-here dot, ringed in paper. Blue."),
     # Third-party marks: each company's own colour, only inside that company's own mark
     # (a logo, a card network, a share target). Never a fill, a word or a button.
     c("mark-apple", "#000000", "Apple's mark: Sign in with Apple, Apple Pay, Apple Calendar."),
@@ -410,19 +411,20 @@ An on/off switch: a 51×31 capsule with a 27px white knob, `tint` when on.
 
 comp("SegmentedControl", "Forms", 110, f"""
 body{{background:var(--paper)}}
-.seg{{display:flex;padding:2px;background:var(--fill);border-radius:var(--radius-sm);width:343px;max-width:100%}}
-.seg button{{flex:1;height:32px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;border-radius:var(--radius-xs);font-size:13px;line-height:18px;font-weight:600;color:var(--ink);cursor:pointer}}
-.seg button[aria-selected=true]{{background:var(--paper);box-shadow:var(--shadow-segment)}}
+.seg{{display:flex;gap:4px;width:343px;max-width:100%}}
+.seg button{{flex:1;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);background:var(--paper);border-radius:var(--radius-lg);font-size:15px;line-height:20px;font-weight:600;color:var(--muted);cursor:pointer}}
+.seg button[aria-selected=true]{{background:var(--ink);border-color:var(--ink);color:var(--on-dark)}}
 """, f"""<div class="seg" role="tablist" aria-label="Tickets">
 <button role="tab" aria-selected="true">{icon('ticket', 14, 2.25)}Active</button><button role="tab" aria-selected="false">{icon('gift', 14, 2.25)}Gifts</button><button role="tab" aria-selected="false">{icon('history', 14, 2.25)}Past</button>
 </div>
 <script>
 document.querySelectorAll('.seg button').forEach(function (b) {{ b.addEventListener('click', function () {{ document.querySelectorAll('.seg button').forEach(function (o) {{ o.setAttribute('aria-selected', 'false'); }}); b.setAttribute('aria-selected', 'true'); }}); }});
 </script>""", """
-A page's own tabs: a grey track with a white lit segment, 13px semibold, two to four choices.
+A page's own tabs: a row of rounded boxes with a hairline edge, 40px tall, the lit one dark (Pato, 2026-12-21).
 
 - For views of one page: Tickets' Active · Gifts · Past, Home's Places · Social.
-- The lit segment is `paper` with `shadow-segment`; the words stay `ink`. No pink: this is where you are, not an action.
+- The lit box is `ink` with `on-dark` words; the rest are `paper` with a `border` edge. No pink: this is where you are, not an action.
+- Tabs inside a card (a place's Credits card) keep the small form: a grey `fill` track, the lit segment `paper` with `shadow-segment`.
 - An icon may lead each word at 14px.
 - More than four choices is a row of Chips instead.
 - The consumer provides: the tabs (`id`, `label`, optional `icon`), the lit one, and `onPick`.
@@ -722,14 +724,14 @@ def tab(name, label, on=False, bubble=""):
 comp("TabBar", "Chrome", 110, """
 .tb{background:var(--bar);border-top:1px solid var(--separator);padding:6px 0 2px;display:flex}
 .tab{flex:1;min-height:49px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--faint);font-size:11px;line-height:13px;font-weight:600}
-.tab span.ic{position:relative;display:flex}
+.tab span.ic{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:28px;border-radius:var(--radius-full)}
 .tab{color:var(--muted)}.tab .ic{color:var(--faint)}
-.on,.on .ic{color:var(--tint-text)}
+.on{color:var(--tint-text)}.on .ic{background:var(--tint);color:var(--paper)}.on .ic svg{width:20px;height:20px}
 .bub{position:absolute;top:-6px;right:-12px;height:20px;min-width:20px;padding:0 5px;border-radius:var(--radius-full);background:var(--tint);border:2px solid var(--paper);color:var(--on-tint);font-size:11px;line-height:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 """, f"""<div class="phone"><nav class="tb" aria-label="Main">{tab('mark', 'Home', True)}{tab('search', 'Search')}{tab('qr', 'Pay')}{tab('user', 'Me', False, '3')}</nav></div>""", """
 The bottom bar: Home · Search · Pay · Me, each a 24px icon over an 11px semibold label, on a translucent bar with a hairline on top.
 
-- The lit item is `tint-text`, icon and word. The rest are grey: `faint` icons, `muted` words.
+- The lit item wears a `tint` capsule (44 by 28) with a white 20px icon, over a `tint-text` word (Pato, 2026-12-21). The rest are grey: `faint` icons, `muted` words.
 - Home's icon is Mesita's mark. Me wears the guest's photo when there is one, and the count.
 - It pads the bottom safe area. A task's code and receipt hide it.
 - Labels do not grow with Dynamic Type.
@@ -752,31 +754,70 @@ The web's top bar: a 60px dark band with capsule links and one pink button on th
 - The band is `ink`. Links are 15px semibold in `on-dark-muted`; the current one is a `pink-950` capsule with `pink-200` words.
 - One `primary` button at most, on the right, 40px tall.
 - On a phone-width page it gives way to the `NavBar` and `TabBar`.
-- This is the only dark chrome in the system. Pages under it are white and grey.
+- With Mesita Business's `PageHeader` it is the only dark chrome in the system. Pages under it are white and grey.
 - The consumer provides: the links, the current one, and the button.
+""")
+
+comp("PageHeader", "Chrome", 250, BTN + """
+body{padding:0}
+.ph{background:var(--ink);color:var(--on-dark);padding:var(--space-2xl) var(--space-3xl);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xl) var(--space-2xl)}
+.ph h1{margin:0;font-size:28px;line-height:34px;font-weight:700}
+.ph p{flex-basis:100%;margin:calc(var(--space-md) - var(--space-xl)) 0 0;min-height:20px;font-size:15px;line-height:20px;color:var(--on-dark-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm)}
+.ph .pill{height:44px;display:inline-flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-xl);border:0;border-radius:var(--radius-full);font:inherit;font-size:15px;line-height:20px;font-weight:600;cursor:pointer}
+.ph .period{background:var(--tint);color:var(--on-tint)}
+.ph .quiet{background:var(--fill);color:var(--ink)}
+.bar{flex-basis:100%;max-width:77rem;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:var(--space-xs);padding:var(--space-xs);border-radius:var(--radius-lg);background:rgba(255,255,255,.12);overflow-x:auto;scrollbar-width:none}
+.bar a{height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-lg);border-radius:var(--radius-md);color:var(--on-dark);text-decoration:none;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
+.bar a[aria-current]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow-segment)}
+.ph :focus-visible{outline-color:var(--on-dark)}
+""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button class="pill period">Last 30 days {icon('chevron-down', 16, 2.5)}</button><button class="pill quiet">{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
+Every Mesita Business page's header, web and phone: a dark band with the page's name, its controls, its sub-pages in one bar inside it, and one line.
+
+- The band is `ink` on the web (the wine on the phone). The name is 28px bold; the line 15px in `on-dark-muted`.
+- Controls sit on the right, 44px capsules; under the name on a narrow screen. A control that changes what the page shows (Activity's period) is `tint` with `on-tint` words; the rest are `fill` with `ink` words.
+- Sub-pages are one bar under the name: a `radius-lg` track of white at 12%, 4px inside, each sub-page a link 44px tall, 15px semibold, white. The open one is a `paper` chip, `radius-md`, `ink` words, `shadow-segment`, marked `aria-current`.
+- The sub-pages share the bar in equal parts, each at most 176px wide. When they do not fit the bar scrolls sideways with the open one in view and the hidden edge fading: never a second row, never smaller words.
+- A sub-page that is locked wears a 14px padlock after its word.
+- The line is last, 12px under the bar, and is the open sub-page's own: one sentence on what that sub-page shows, changing with the selection. It is always one row, cut with an ellipsis when it does not fit, so the band is as tall on every sub-page.
+- A page with no sub-pages has the same band without the bar, its line 4px under the name. No underline tabs and no grey segmented row under the band.
+- The consumer provides: the name, the controls, and the sub-pages with the open one and each one's line; or, with no sub-pages, the page's line.
 """)
 
 # ---- Places and money
 comp("PlaceCard", "Places", 250, BTN + f"""
-.pc{{display:flex;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
+.pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
+.pr{{display:flex}}
 .ph{{width:38%;min-height:200px;background:var(--ink);color:var(--pink-200);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;position:relative}}
-.prem{{position:absolute;top:10px;left:10px;height:24px;padding:0 10px;border-radius:var(--radius-full);background:var(--premier-gold);color:var(--premier-ink);font-size:12px;font-weight:700;display:flex;align-items:center}}
+.nm{{display:flex;align-items:center;gap:6px;min-width:0}}
+.nm h3{{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.prem{{flex:none;height:20px;padding:0 8px;border-radius:var(--radius-full);background:var(--tint);color:var(--on-tint);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
+.bon{{display:flex;gap:var(--space-sm)}}
+.bon .btn{{flex:1;min-width:0;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-xs);gap:4px;align-items:baseline;line-height:40px;white-space:nowrap}}
+.bon .btn b{{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}}
+.bon .btn span{{font-size:15px;font-weight:600}}
 .info{{flex:1;min-width:0;padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}}
 .info h3{{margin:0;font-size:20px;line-height:25px;font-weight:600}}
 .info p{{margin:0;font-size:15px;line-height:20px;color:var(--muted)}}
 .info p b{{color:var(--positive);font-weight:600}}
+.ps{{color:var(--ink);font-weight:600;letter-spacing:.02em}}
+.ps i{{font-style:normal;opacity:.3}}
+.info p.net{{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500}}
+.info p.net svg{{flex:none}}
 .acts{{display:flex;gap:var(--space-sm);margin-top:auto}}
 .acts .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);font-size:15px;gap:6px}}
 .quiet{{display:flex;gap:var(--space-sm)}}
 .quiet .btn{{flex:1;min-height:36px;border-radius:var(--radius-md);font-size:15px;font-weight:400;gap:6px}}
-""", f"""<article class="pc"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T<span class="prem">Premier</span></div><div class="info"><div><h3>Taquería Orinoco</h3><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · MX$100–200</p></div><div class="acts"><button class="btn primary">{icon('calendar-check', 16, 2.25)}Reserve</button><button class="btn buy">{icon('badge-percent', 16, 2.25)}Discounts</button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></article>""", """
-One place: the photo on the left, its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
+""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · <span class="ps">$<i>$$$</i></span></p><p class="net">{icon('instagram', 12, 2)}116K · {icon('facebook', 12, 2)}150K</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy</span></button><button class="btn bid"><b>+50%</b><span>Bid</span></button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div></article>""", """
+One place: the photo on the left, the card's full height, and its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
 
-- The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price range.
-- What you can do sits at the bottom: Reserve (`primary`, pink) and Discounts (`buy`, green, because it sells vouchers), side by side with their icons; one alone takes the row.
-- Like and Share sit under them as grey buttons. A liked place's Like is `ink`.
+- The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price tier: four dollar signs, the place's own in `ink` and the rest greyed. A card never prints a money range; the place screen does.
+- Under the facts, one small grey line counts the place's followers: each network's mark at 12px and a short number ("116K"), a dot between, `caption` size in `muted`. It fills the card's spare room and never adds height; a place with no counter has no line. Never Google's stars.
+- Reserve is `dark`, alone on its row, with its icon. Like and Share sit under it as grey buttons. A liked place's Like is `ink`.
+- The bonus buttons sit directly under Reserve, in its column, with its width, height, corner and gap, never under the photo: Buy Bonus on `buy-credits` green with `on-buy-credits` words at the left, Bid Bonus on `bid-credits` blue with white `on-bid-credits` words at the right, two equal halves. Each is a big bold percent and a smaller label on one baseline, centred, never wrapped: "+20% Buy" and "+50% Bid" as halves, "+20% Buy Bonus" when one alone takes the full width.
+- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither, no row. A card never mentions Pay Bill.
 - Buttons inside a card use a 12px corner, not a capsule, so they read as part of the card.
-- Premier is a gold capsule on the photo's top left.
+- Premier is a pink pill with dark words beside the name, on one line; nothing sits on the photo.
 - With no photo, the place's initial on `ink`.
 - The whole card opens the place; each button catches its own tap.
 - The consumer provides: the place (name, photo, facts, what it offers), `saved`, and the handlers.
@@ -821,16 +862,14 @@ body{{background:var(--paper)}}
 .tile b{{font-size:17px;line-height:22px;font-weight:600}}
 .tile span{{font-size:13px;line-height:18px;color:var(--muted)}}
 .mk{{width:48px;height:48px;border-radius:24px;background:var(--tint);color:var(--on-tint)!important;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);font-size:22px!important;font-weight:700}}
-.buyt{{background:var(--buy-credits-wash)}}.buyt .mk{{background:var(--buy-credits);color:var(--on-buy-credits)!important}}.buyt span{{color:var(--buy-credits-ink)}}
-.bidt{{background:var(--bid-credits-wash)}}.bidt .mk{{background:var(--bid-credits);color:var(--on-bid-credits)!important}}.bidt span{{color:var(--bid-credits-ink)}}
-.giftt{{background:var(--gift-credits-wash)}}.giftt .mk{{background:var(--gift-credits-ink);color:var(--on-dark)!important}}.giftt span{{color:var(--gift-credits-ink)}}
-.bill{{background:var(--ink);color:var(--on-dark)}}
-.bill span{{color:var(--on-dark-muted)}}
+.buyt,.bidt,.giftt{{background:var(--ink);color:var(--on-dark)}}.buyt .mk,.bidt .mk,.giftt .mk{{background:var(--paper);color:var(--ink)!important}}.buyt span,.bidt span,.giftt span{{color:var(--on-dark-muted)}}
+.bill{{background:var(--tint);color:var(--on-tint)}}.bill .mk{{background:var(--ink);color:var(--tint)!important}}
+.bill span{{color:var(--on-tint)}}
 """, f"""<div class="phone"><div class="grid">{tile(icon('qr', 24, 2.25), 'Pay Bill', 'Show your code to the waiter', 'bill')}<div class="three">{tile('%', 'Buy Credits', 'Pay ahead, get a bonus', 'buyt')}{tile(icon('gavel', 24, 2.25), 'Bid Credits', 'Name an amount', 'bidt')}{tile(icon('gift', 24, 2.25), 'Gift Credits', 'Send to a friend', 'giftt')}</div></div></div>""", """
 A money action on Pay: a 48px round mark over a 17px semibold name and one 13px line, in a tile with a 22px corner.
 
-- Pay Bill is the dark tile: `ink` with white words and a pink mark, as wide as the three under it.
-- Buy Credits is green (`buy-credits-wash`, a `buy-credits` mark), Bid Credits is blue (`bid-credits-wash`, a `bid-credits` mark) and Gift Credits is purple (`gift-credits-wash`, a `gift-credits-ink` mark), side by side.
+- Pay Bill is the pink tile: `tint` with dark words and a dark mark holding a pink code, as wide as the three under it (Pato, 2026-12-21).
+- Buy, Bid and Gift Credits are dark tiles side by side: `ink` with white words and a white mark holding a dark icon. Pay wears no green, blue or purple.
 - One line under the name says what it does, two lines at most.
 - Each action also keeps its own mark (the code, the percent, the gavel, the gift), so colour never works alone.
 - The consumer provides: the mark, the name, the line and `onPress`.
@@ -1071,17 +1110,17 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Soft pink | `tint-soft` + `tint-soft-text` | The second button, an icon's square. |
 | White | `paper` | Cards, lists, bars. |
 | Grey ground | `page`, `fill` | Behind grouped lists; a quiet control. |
-| Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, the Buy Credits tile. Dark words on it. |
-| Blue | `bid-credits` + `bid-credits-wash` | Bid Credits only: its tile, its button, its badge. White words on it. |
-| Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its tile and its badge. |
-| Dark | `ink` | Text, the paying button, the web's top bar, a picked chip, a gift card. |
+| Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, a voucher badge. Dark words on it. |
+| Blue | `bid-credits` + `bid-credits-wash` | Bid Credits only: its button and its badge; also the map's you-are-here dot. White words on it. |
+| Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its badge; also the map dot of a place that is Premier or sells credits. |
+| Dark | `ink` | Text, the paying button, the credit tiles on Pay, the web's top bar, a picked chip or tab, a gift card. |
 | Hairline | `separator` | Every line. |
 
 - **Pink carries dark words.** `ink` on `pink-500` is 5.2:1; white on it is 3.66:1 and fails. So the main button reads "Reserve" in dark on pink.
 - **Dark is the money step.** The button that pays is `ink`, so paying never looks like browsing.
 - **Status is the exception.** Five soft tones (green, amber, blue, grey, red) with dark words, for ticket states only. See StatusBox.
 - **Words that carry meaning:** `positive` for Open and money received, `danger` for an error and money owed.
-- **Premier** keeps its gold pill.
+- **Premier** is a pink pill with dark words beside a place's name. `premier-gold` is for Premier's own pages only.
 
 ## Type
 

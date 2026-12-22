@@ -1,18 +1,22 @@
 // MESITA-6542 (money): the bid's numbers as the screens read them, the same
 // rule as the SQL (wallet_bid_bonus_bps, wallet_bid_accept_open). The bonus
 // starts at 100% and falls 2 points a minute down to 20%; it is paid in whole
-// pesos, rounded down; the place keeps 90% of the price after Mesita's 10%
-// (MESITA-6645). Pato's worked example: MX$1,000 accepted at 70.42% → credit
-// MX$1,704, the place keeps MX$900, the MX$704 bonus lands 1 hour later.
+// pesos, rounded down; the place keeps 95% of the price after Mesita's 5%
+// (MESITA-6645; 10% until MESITA-7647). Pato's worked example: MX$1,000 accepted at 70.42% → credit
+// MX$1,704, the place keeps MX$950, the MX$704 bonus lands 3 hours later.
+//
+// MESITA-7662: a bid sent today is fixed (Small MX$200 at +50%, Big MX$2,000
+// at +60%, 10 minutes); it is stored start = floor with no fall, so the same
+// rule reads it. The falling numbers below are how a bid sent before reads.
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { parseBidListBody, placeBidSplit, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
-import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow } from "./bid-view.ts";
+import { bidsLeftBySize, bidSizeCreditCents, bidSizes, parseBidListBody, placeBidSplit, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
+import { bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, guestPlaceAnswer, type BidRow } from "./bid-view.ts";
 import { changeBidCard, parseBidSend, sendBid } from "./bid-guest.ts";
 import { acceptBid, acceptRefusal } from "./bid-accept.ts";
 import { availableAtFor } from "./wallet.ts";
-import { BID_AMOUNTS_BY_CURRENCY, isBidAmountIn } from "./bid-amounts.ts";
+import { BID_AMOUNTS_BY_CURRENCY, BID_AMOUNTS_EVER, bidSizeOf, bidsLeft, isBidAmountIn } from "./bid-amounts.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC } from "./money.ts";
@@ -38,35 +42,79 @@ Deno.test("bids: Pato's worked example, MX$1,000 at 70.42%", () => {
   const bonus = bidBonusCents(100000, 7042);
   assertEquals(bonus, 70400);
   assertEquals(100000 + bonus, 170400);
-  assertEquals(bidPlaceCents(100000), 90000);
-  assertEquals(bidPlaceCents(20000), 18000);
+  assertEquals(bidPlaceCents(100000), 95000);
+  assertEquals(bidPlaceCents(20000), 19000);
   assertEquals(bidBonusCents(20000, 2000), 4000);
   assertEquals(bidBonusCents(50000, 9999), 49900);
 });
 
-Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 1 hour later, a voucher's still 3 (MESITA-6760)", () => {
+Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 3 hours later, as a voucher's (MESITA-7662)", () => {
+  assertEquals(BID_BONUS_WAIT_SEC, 3 * 3600);
   assertEquals(availableAtFor("bid", T0, "paid"), new Date(T0).toISOString());
-  assertEquals(availableAtFor("bid", T0, "bonus"), new Date(T0 + 3600_000).toISOString());
+  assertEquals(availableAtFor("bid", T0, "bonus"), new Date(T0 + 3 * 3600_000).toISOString());
   assertEquals(availableAtFor("voucher_200", T0, "bonus"), new Date(T0 + 3 * 3600_000).toISOString());
 });
 
-Deno.test("bids: only MX$200, MX$500 and MX$1,000 in pesos; US$20, 50, 100, 200 and 500 in dollars (MESITA-6773)", () => {
-  assertEquals([20000, 50000, 100000].every((c) => isBidAmountIn(c, "mxn")), true);
-  assertEquals([0, 10000, 20001, 200, 1000, 500000, 2000].some((c) => isBidAmountIn(c, "mxn")), false);
-  assertEquals([2000, 5000, 10000, 20000, 50000].every((c) => isBidAmountIn(c, "usd")), true);
-  assertEquals([100000, 1000, 2500, 0].some((c) => isBidAmountIn(c, "USD")), false);
-  assertEquals([2000, 20000].some((c) => isBidAmountIn(c, "cad")), false, "bids are off in any other currency");
-  const body = { request_id: crypto.randomUUID(), amount_cents: 50000, place_ids: [crypto.randomUUID()], card_pm_id: "pm_abcdefgh123" };
+Deno.test("bids: two sizes only, MX$200 and MX$2,000 in pesos, US$10 and US$100 in dollars (MESITA-7662)", () => {
+  assertEquals([20000, 200000].every((c) => isBidAmountIn(c, "mxn")), true);
+  assertEquals([0, 10000, 20001, 200, 1000, 500000, 2000, 50000, 100000].some((c) => isBidAmountIn(c, "mxn")), false);
+  assertEquals([1000, 10000].every((c) => isBidAmountIn(c, "usd")), true);
+  assertEquals([100000, 2000, 5000, 20000, 50000, 2500, 0].some((c) => isBidAmountIn(c, "USD")), false);
+  assertEquals([1000, 20000].some((c) => isBidAmountIn(c, "cad")), false, "bids are off in any other currency");
+  assertEquals([bidSizeOf(20000, "mxn"), bidSizeOf(200000, "mxn"), bidSizeOf(1000, "usd"), bidSizeOf(10000, "USD")], ["small", "big", "small", "big"]);
+  assertEquals([bidSizeOf(100000, "mxn"), bidSizeOf(20000, "usd"), bidSizeOf(20000, "cad")], [null, null, null], "an amount of the falling model has no size");
+  const body = { request_id: crypto.randomUUID(), amount_cents: 200000, place_ids: [crypto.randomUUID()], card_pm_id: "pm_abcdefgh123" };
   const ok = parseBidSend(body);
   assertEquals(ok.ok && ok.currency, "mxn", "a phone that names no currency bids in pesos");
-  assertEquals(parseBidSend({ ...body, amount_cents: 30000 }), { ok: false, field: "amount_cents", error: "A bid is MX$200, MX$500 or MX$1,000" });
+  assertEquals(parseBidSend({ ...body, amount_cents: 50000 }), { ok: false, field: "amount_cents", error: "A bid is MX$200 or MX$2,000" });
   assertEquals(parseBidSend({ ...body, amount_cents: 2000 }).ok, false, "MX$20 is not a peso amount");
-  const us = parseBidSend({ ...body, amount_cents: 2000, currency: "USD" });
-  assertEquals(us.ok && [us.amountCents, us.currency], [2000, "usd"]);
-  assertEquals(parseBidSend({ ...body, amount_cents: 100000, currency: "usd" }), { ok: false, field: "amount_cents", error: "A bid is US$20, US$50, US$100, US$200 or US$500" });
+  const us = parseBidSend({ ...body, amount_cents: 1000, currency: "USD" });
+  assertEquals(us.ok && [us.amountCents, us.currency], [1000, "usd"]);
+  assertEquals(parseBidSend({ ...body, amount_cents: 100000, currency: "usd" }), { ok: false, field: "amount_cents", error: "A bid is US$10 or US$100" });
   assertEquals(parseBidSend({ ...body, amount_cents: 2000, currency: "cad" }), { ok: false, field: "currency", error: "Bids are in MXN or USD" });
   assertEquals(parseBidSend({ ...body, place_ids: [] }).ok, false);
   assertEquals(parseBidSend({ ...body, card_pm_id: "card_1" }).ok, false);
+});
+
+// MESITA-7662 (money): what a place owes for a bid, and how many its room holds.
+Deno.test("bids: Small is +50% and Big +60%, fixed; a place's bids left are its room over the full credit", () => {
+  const cfg = { small_bonus_bps: 5000, big_bonus_bps: 6000 };
+  assertEquals(bidSizes(BID_AMOUNTS_BY_CURRENCY.mxn, cfg), [
+    { key: "small", amount_cents: 20000, bonus_bps: 5000 },
+    { key: "big", amount_cents: 200000, bonus_bps: 6000 },
+  ]);
+  // MX$200 pays MX$300 of credit; MX$2,000 pays MX$3,200. The place keeps 95%.
+  assertEquals([bidSizeCreditCents(20000, 5000), bidSizeCreditCents(200000, 6000)], [30000, 320000]);
+  assertEquals([bidPlaceCents(20000), bidPlaceCents(200000)], [19000, 190000]);
+  // A fixed bid reads the same bonus at every moment.
+  const fixed = { created_at: new Date(T0).toISOString(), start_bps: 6000, floor_bps: 6000, decay_bps_per_min: 0 };
+  assertEquals([bidBonusBps(fixed, T0), bidBonusBps(fixed, T0 + 9 * 60_000), bidBonusBps(fixed, T0 + 3600_000)], [6000, 6000, 6000]);
+  // Room MX$1,000: three Small bids, no Big one.
+  assertEquals(bidsLeftBySize(100000, "mxn", cfg), { small: 3, big: 0 });
+  assertEquals(bidsLeftBySize(1000000, "mxn", cfg), { small: 33, big: 3 });
+  assertEquals(bidsLeftBySize(319999, "mxn", cfg), { small: 10, big: 0 }, "one cent short of a Big bid's credit is none left");
+  assertEquals(bidsLeftBySize(16000, "usd", cfg), { small: 10, big: 1 });
+  assertEquals(bidsLeftBySize(1000000, "cad", cfg), { small: 0, big: 0 }, "no bids where bids are off");
+  assertEquals([bidsLeft(0, 30000), bidsLeft(-5, 30000), bidsLeft(100000, 0)], [0, 0, 0]);
+});
+
+Deno.test("bids: each place's answer as the guest reads it (MESITA-7662)", () => {
+  const link = (answer: "not_now" | "card_declined" | "accepted" | null) => ({ place_id: "p", answer, answered_at: answer ? new Date(T0).toISOString() : null });
+  assertEquals(guestPlaceAnswer(link(null), "live"), "waiting");
+  assertEquals(guestPlaceAnswer(link(null), "expired"), "no_answer");
+  assertEquals(guestPlaceAnswer(link(null), "accepted"), "no_answer");
+  assertEquals(guestPlaceAnswer(link("not_now"), "live"), "not_now");
+  assertEquals(guestPlaceAnswer(link("card_declined"), "live"), "card_declined");
+  assertEquals(guestPlaceAnswer(link("accepted"), "accepted"), "accepted");
+});
+
+Deno.test("bids: a place that already answered is told so at Accept (MESITA-7662)", async () => {
+  const passed = acceptRefusal("passed");
+  assertEquals(passed.status, 409);
+  assertEquals(await passed.json(), { ok: false, code: "passed", error: "You passed on this bid." });
+  const declined = acceptRefusal("card_declined");
+  assertEquals(declined.status, 409);
+  assertEquals((await declined.json()).error, "The guest's card was declined. Nothing was charged, and this bid is closed for your place.");
 });
 
 Deno.test("bids: the bonus is whole dollars in dollars, rounded down, as whole pesos in pesos (MESITA-6773)", () => {
@@ -84,7 +132,7 @@ Deno.test("bids: one table, copied byte for byte from packages/place-profile and
   const here = await Deno.readTextFile(new URL("./bid-amounts.ts", import.meta.url));
   const source = await Deno.readTextFile(new URL("../../../../../packages/place-profile/src/lib/bid-amounts.ts", import.meta.url));
   assertEquals(here, source, "edit packages/place-profile/src/lib/bid-amounts.ts, then run `deno task sync-shared`");
-  assertEquals({ mxn: [...BID_AMOUNTS_BY_CURRENCY.mxn], usd: [...BID_AMOUNTS_BY_CURRENCY.usd] }, { mxn: [20000, 50000, 100000], usd: [2000, 5000, 10000, 20000, 50000] });
+  assertEquals({ mxn: [...BID_AMOUNTS_BY_CURRENCY.mxn], usd: [...BID_AMOUNTS_BY_CURRENCY.usd] }, { mxn: [20000, 200000], usd: [1000, 10000] });
   // The newest migration that writes wallet_bid_amounts holds the same lists.
   const dir = new URL("../../../migrations/", import.meta.url);
   const files: string[] = [];
@@ -96,7 +144,12 @@ Deno.test("bids: one table, copied byte for byte from packages/place-profile and
   }
   for (const [currency, list] of Object.entries(BID_AMOUNTS_BY_CURRENCY)) {
     assertEquals(sql.includes(`when '${currency}' then array[${list.join(", ")}]`), true, `wallet_bid_amounts('${currency}') differs`);
-    assertEquals(sql.includes(`(currency = '${currency}' and amount_cents in (${list.join(", ")}))`), true, `the ${currency} CHECK differs`);
+  }
+  // The table's CHECK keeps every amount ever sold, so a bid of the falling
+  // model still reads (MESITA-7662).
+  for (const [currency, list] of Object.entries(BID_AMOUNTS_EVER)) {
+    assertEquals(sql.includes(`currency = '${currency}' and amount_cents = any (array[${list.join(", ")}])`), true, `the ${currency} CHECK differs`);
+    assertEquals((BID_AMOUNTS_BY_CURRENCY as Record<string, readonly number[]>)[currency].every((c) => (list as readonly number[]).includes(c)), true);
   }
 });
 
@@ -173,14 +226,14 @@ Deno.test("bids: a refunded, partly refunded, disputed or paid-then-needs_review
 });
 
 // MESITA-6544: Monitor › Bids' four numbers are money an owner reads.
-Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645), credit = price + bonus, only this place's unrefunded wins", () => {
+Deno.test("bids: the place's numbers — 95% received (Mesita's 5%, MESITA-7647), credit = price + bonus, only this place's unrefunded wins", () => {
   const future = new Date(T0 + 10 * 60_000).toISOString();
   const past = new Date(T0 - 10 * 60_000).toISOString();
   const row = (over: Partial<PlaceBidStatRow>): PlaceBidStatRow => ({
     status: "accepted", expires_at: past, accepted_place_id: "p1", amount_cents: 100000, bonus_cents: 70400, purchase_status: "paid", ...over,
   });
   const stats = placeBidStats([
-    row({}), // MX$1,000 at 70.42%: receives MX$900, gives MX$1,704
+    row({}), // MX$1,000 at 70.42%: receives MX$950, gives MX$1,704
     row({ amount_cents: 20000, bonus_cents: 4000 }), // MX$200 at 20%: receives MX$190, gives MX$240
     row({ accepted_place_id: "p2" }), // another place won it
     row({ purchase_status: "refunded" }),
@@ -189,19 +242,21 @@ Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645
     row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
     row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
   ], "p1", T0, true);
-  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 90000 + 18000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
+  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 95000 + 19000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
   assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
 });
 
 // MESITA-7595 (money): the place's pages say what it really gets. Off (today),
-// no 10% is shown and the whole price is the place's; on, 10% and 90%. A won
-// bid reads its own charge, whatever the switch says now.
-Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee off 0/100%, a won bid reads its charge", () => {
-  assertEquals(placeBidSplit(100000, true), { fee_cents: 10000, place_cents: 90000 });
-  assertEquals(placeBidSplit(20000, true), { fee_cents: 2000, place_cents: 18000 });
+// no fee is shown and the whole price is the place's; on, 5% and 95%. A won
+// bid reads its own charge, whatever the switch says now: one opened at the
+// old 10% keeps it (MESITA-7647).
+Deno.test("bids: the place's share follows collect_fee — fee on 5%/95%, fee off 0/100%, a won bid reads its charge", () => {
+  assertEquals(placeBidSplit(100000, true), { fee_cents: 5000, place_cents: 95000 });
+  assertEquals(placeBidSplit(20000, true), { fee_cents: 1000, place_cents: 19000 });
   assertEquals(placeBidSplit(100000, false), { fee_cents: 0, place_cents: 100000 });
   assertEquals(placeBidSplit(20000, false), { fee_cents: 0, place_cents: 20000 });
   // Won with the fee carried: the stored fee, even with the switch off now.
+  // This row was opened at the old 10% and still reads 10%.
   const carried = { application_fee_cents: 10000, fee_collected: FEE_AT_CHARGE };
   assertEquals(placeBidSplit(100000, false, carried), { fee_cents: 10000, place_cents: 90000 });
   // Won without it (the row's default 'invoice'): no fee, even with the switch on now.
@@ -217,7 +272,7 @@ Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee o
   });
   assertEquals(placeBidStats([won({})], "p1", T0, false).received_cents, 100000);
   assertEquals(placeBidStats([won({})], "p1", T0).received_cents, 100000);
-  assertEquals(placeBidStats([won({})], "p1", T0, true).received_cents, 90000);
+  assertEquals(placeBidStats([won({})], "p1", T0, true).received_cents, 95000);
   assertEquals(placeBidStats([won({ purchase_fee: none })], "p1", T0, true).received_cents, 100000);
   assertEquals(placeBidStats([won({ purchase_fee: carried })], "p1", T0, false).received_cents, 90000);
 });
@@ -332,8 +387,10 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>, stripeOver?: (method: s
           return Promise.resolve({ data: { ok: false, code: "not_accepting", status: bid.status }, error: null });
         }
         closes.push({ outcome: String(params.p_outcome), code: (params.p_code as string | null) ?? null });
-        bid.status = params.p_outcome as string;
-        return Promise.resolve({ data: { ok: true }, error: null });
+        // MESITA-7662: a refused card ends that place's Accept only; with
+        // another place still to answer, the bid goes back to live.
+        bid.status = params.p_outcome === "failed" ? "live" : params.p_outcome as string;
+        return Promise.resolve({ data: { ok: true, status: bid.status }, error: null });
       }
       if (name === "wallet_bid_accept_release") {
         // The SQL's rule: only the accepting place, only a row failed and
@@ -464,7 +521,7 @@ Deno.test("bids: Mesita's own abort before confirming leaves the bid live and as
   assertEquals(w.bid.status, "live");
 });
 
-Deno.test("bids: a real card decline still fails the bid for every place", async () => {
+Deno.test("bids: a real card decline ends that place's Accept only; the bid stays open for the others (MESITA-7662)", async () => {
   const w = acceptWorld({}, (method, path) => {
     const own = OWN_CARD(method, path);
     if (own) return own;
@@ -474,10 +531,10 @@ Deno.test("bids: a real card decline still fails the bid for every place", async
   assertEquals(res.status, 409);
   const body = await res.json();
   assertEquals(body.code, "card_declined");
-  assertEquals(body.error, "The guest's card was declined. This bid is closed.");
+  assertEquals(body.error, "The guest's card was declined. Nothing was charged, and this bid is closed for your place.");
   assertEquals(w.closes, [{ outcome: "failed", code: "card_declined" }]);
   assertEquals(w.releases, []);
-  assertEquals(w.bid.status, "failed");
+  assertEquals(w.bid.status, "live");
 });
 
 // MESITA-6591 (money): a stale twin press never fails a bid another place

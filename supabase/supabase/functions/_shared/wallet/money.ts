@@ -2,7 +2,8 @@
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
 // Mesita's fee is 5% of what the guest pays on a voucher and on a bill paid
-// by card through Mesita, and 10% of the price on an accepted bid
+// by card through Mesita, and on the price of an accepted bid: one rate
+// (a bid's was 10% until MESITA-7647)
 // (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BILL / MESITA_FEE_BPS_BID; Pato,
 // 2026-12-11, MESITA-6699 / MESITA-6725). Each row records its fee when it
 // opens (application_fee_cents; a voucher's computed in fee.ts alone,
@@ -33,10 +34,12 @@ export const MESITA_FEE_BPS_VOUCHER = 500;
  *  Payments (MESITA-6713). Changing it is a PR. */
 export const MESITA_FEE_BPS_BILL = 500;
 
-/** Mesita's fee on a bid, in basis points: 10% of what the guest paid
- *  (MESITA-6645). Taken at the charge (MESITA-6768, wallet/bid-charge.ts).
+/** Mesita's fee on a bid, in basis points: 5% of what the guest paid, the
+ *  same rate as a voucher and a card bill (Pato, 2026-12-21, MESITA-7647:
+ *  "the fees must always be 5%, no matter what, even on bids"; it was 10%).
+ *  Taken at the charge (MESITA-6768, wallet/bid-charge.ts).
  *  wallet_bid_accept_open writes the same number. */
-export const MESITA_FEE_BPS_BID = 1000;
+export const MESITA_FEE_BPS_BID = 500;
 
 /** The fallback currency when a place's is unknown. Each place's own is
  *  places.currency, set from its country (MESITA-3913). */
@@ -107,11 +110,11 @@ export function bps(cents: number, rateBps: number): number {
  *  bonus at once. */
 export const BONUS_WAIT_SEC = 3 * 60 * 60;
 
-/** The bonus wait of a won bid: 1 hour after the charge (Pato, 2026-12-11,
- *  MESITA-6760). Shorter than a voucher's, so a guest who bids before sitting
- *  down uses the bonus on that meal; still a wait, so a guest with the bill
- *  already in hand does not bid to cut it. */
-export const BID_BONUS_WAIT_SEC = 60 * 60;
+/** The bonus wait of a won bid: 3 hours after the charge, the same as a
+ *  voucher's (Pato, 2026-12-22, MESITA-7662: "credits now, bonus later"; it
+ *  was 1 hour, MESITA-6760). A guest with the bill already in hand has no
+ *  reason to bid to cut it. */
+export const BID_BONUS_WAIT_SEC = BONUS_WAIT_SEC;
 
 type VoucherEntry = {
   /** What the guest pays, in centavos. */

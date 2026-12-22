@@ -245,6 +245,7 @@ export async function listCatalog(
     ]);
     return json({
       ok: true,
+      capabilities: loaded.capabilities,
       rankMode,
       places: withLikes(fillPlaces, fillLikes).map((p) =>
         "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
@@ -341,6 +342,8 @@ export async function listCatalog(
 
   return json({
     ok: true,
+    // Admin console › Capabilities (MESITA-7700): what a client draws.
+    capabilities: loaded.capabilities,
     // No radius on the wire: the Catalog has none and the location sheet
     // names none (MESITA-2914).
     location: city ? { kind: "city", radiusKm: cityRadiusKm } : { kind: location.kind },

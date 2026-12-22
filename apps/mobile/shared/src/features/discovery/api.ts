@@ -29,6 +29,8 @@ const offersSchema = z
     voucher_pct: z.record(z.string(), z.number()).nullish().catch(null),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
     preview_order: z.array(z.string()).nullish().catch(null),
+    // MESITA-7659: the bonus a bid starts at, where the place takes bids.
+    bid_pct: z.number().nullish().catch(null),
   })
   .nullish()
   .catch(null)
@@ -78,6 +80,8 @@ export const placeSchema = z
     google_review_count: number,
     google_rating: number,
     google_count: number,
+    instagram_followers_count: number,
+    facebook_followers: number,
     hours: z.unknown().optional(),
     open_now: z.boolean().nullish().catch(null),
     opens_at: text,
@@ -136,6 +140,8 @@ export const placeSchema = z
       priceRange: orNull(p.price_range),
       rating: p.google_rating ?? orNull(p.google_stars_overall),
       reviews: p.google_count ?? orNull(p.google_review_count),
+      instagramFollowers: orNull(p.instagram_followers_count),
+      facebookFollowers: orNull(p.facebook_followers),
       hours: p.hours,
       openNow: orNull(p.open_now),
       opensAt: orNull(p.opens_at),

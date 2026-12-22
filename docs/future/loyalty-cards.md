@@ -1,109 +1,54 @@
 # Loyalty cards
 
-**State: designed, not built.**
+**State: designed, not built.** The visits card this page used to describe is being built as **Rewards**: how it works is in [Rewards](../rewards/README.md), and nothing about it is repeated here. This page keeps only what Rewards does not build: credits on the card, and a price to remove the "Powered by Mesita" line. It is Pato's direction of 2026-12-22, by voice. No code, no price, no date.
 
-## What it is
+## Credits are a switch the place turns on later
 
-A loyalty card that belongs to the restaurant, not to Mesita. It lives at `card.mesita.ai/<place>`, on a page with the restaurant's own brand. There is no search bar and no other restaurant on it, only a small "Powered by Mesita" at the bottom. So a restaurant can hand it out without sending its guests to its competitors.
+The same card can later hold credits: prepayments with a bonus, as [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md) are today. The place turns that on through its Commerce account, in the three steps every place takes: **Sign agreement · Connect Stripe · Request capacity** ([Commerce accounts](../credit-lines/commerce-accounts.md)).
 
-The guest scans a QR code and has the card. No app to download.
+The first pitch to a place does not promise the money layer. It offers a free visits card and nothing else. The switch is there when the place asks what more the card can do.
 
-## How it would work
+## One scan for the visit and the bill
 
-### The guest
+A Rewards card and Pay Bill use one QR. With Rewards alone, the staff's scan counts the visit. Once the place takes payments, the same scan would also show the bill keypad of [Pay bill](../pay-bill/README.md). Rewards is built so this is possible, and does not build it.
 
-1. **Scans the restaurant's QR code**, at the table, at the door or on a flyer.
-2. **Signs in once**, with their phone number and a code sent by WhatsApp.
-3. **Can save the card** to Apple Wallet or Google Wallet. There it shows the restaurant's brand, the balance and the visits, and it updates by itself.
-4. **Earns credits**, by buying or by doing something the restaurant rewards.
-5. **Pays tonight's bill with the same card.** Credits go first. The rest is paid by card inside Mesita, with the tip, or straight to the restaurant in cash or on its own terminal.
+## A price to remove the line
 
-### The restaurant
+The card is free for the place and shows "Powered by Mesita". Premier removes the line. A place that wants the line gone without Premier could pay for that alone. No price is set. What a place pays Mesita would sit on one page: [Billing](billing.md).
 
-It puts a QR code anywhere, with words like "Scan this and get your reward". The guest does the action and earns the credits, up to the limit the restaurant sets. The waiter has nothing to mark.
+## What a wallet pass allows
 
-### Mesita
+As understood, not re-read in Apple's and Google's documents.
 
-Mesita gets accounts, saved cards and a pass in the guest's phone. "Powered by Mesita" is the only door from the card to the full app at mesita.ai.
+**It has:** a fixed template of fields, a logo, one picture strip (the circles are a picture Mesita draws again after each visit), one QR code with one line of words under it, links on the back, updates and lock-screen notices sent by Mesita, and coming forward on the phone when the guest is near the place.
 
-## The reward is always credits
+**It does not have:** buttons, HTML or a layout of Mesita's own, buying inside the pass, or a code that rotates.
 
-Never a product. No free coffee and no free dessert, not even for visits. The reasons:
-
-- Credits apply by themselves on the next bill.
-- The waiter has nothing to check or mark.
-- There is one system of rewards, not two.
-
-## What the card offers
-
-Two kinds of products.
-
-**Vouchers: the guest pays first.** A prepayment with a bonus, for example pay $1,000 and get $1,200. The restaurant gets cash up front, and Mesita earns its fee.
-
-**Actions: the guest does something and earns credits.**
-
-| Action | What the guest does |
-| --- | --- |
-| Loyalty | Comes back; the credits arrive after a number of visits |
-| Story | Posts a story about the place ([Mesita Stories](mesita-stories.md)) |
-
-The restaurant sets each action's limit.
-
-## Who wins what
-
-| Who | What they get |
-| --- | --- |
-| The restaurant | A free loyalty program with its own brand, which also brings prepaid money |
-| The guest | Credits, without downloading anything |
-| Mesita | Accounts, saved cards and a pass in the guest's phone |
-
-## What exists today
-
-The money half of this idea is live. The card itself is not.
-
-- **Credits at one place**, with a ledger: [Credits](../credits/README.md).
-- **Two vouchers at every place**, Small (MX$200, +10%) and Big (MX$2,000, +20%): [Vouchers](../vouchers/README.md). The prices are Mesita's, the same everywhere; a place only switches each one on or off.
-- **Paying a bill with credits first** and the rest by card or cash: [Pay bill](../pay-bill/README.md).
-- **The guest's page for one place in the app.** Pay opens it: a pink card with the balance and the next bonus, and the place's tickets. Its code is called `loyalty-card-screen.tsx`, in `apps/mobile/shared/src/features/wallet/screens/`. That name is old. It is the credits page inside the Mesita app, not this card.
-
-The old "Loyalty Cards" of November 2026 was something else again: the switch for money back on each bill. It is gone, and the word is banned on screens in favour of Credits ([Banned words](../vocabulary/banned.md)).
+So the pass shows and identifies. Anything the guest does, such as buying credits, happens on a page the pass links to, or in the app.
 
 ## What is missing
 
-- The address `card.mesita.ai` and the branded page.
-- Sign-in by WhatsApp code. Today a guest signs in with Apple, Google or a text message ([Sign-in](../sign-in/README.md)), and the guest website has no sign-in at all.
-- Buying credits and paying a bill on the web. Both are in the phone app only.
-- Passes for Apple Wallet and Google Wallet, and the updates they need.
-- Counting visits for a reward, and the actions with their limits.
-- The QR codes and where the restaurant sets all this up.
+- The switch that adds credits to a card, on the live Commerce steps.
+- The bill keypad on a card scan.
+- The payment that removes the line.
 
 ## Why it waits
 
-It is out of the MVP (Pato, 2026-12-17). A card is worth having when the restaurant already sells credit on Mesita, and the first places must get there first. It also needs a second way in, on the web, beside the app guests are being asked to download.
+Rewards comes first and has not been tried with a place.
 
-## When to bring it back
+## When to bring it
 
-When places already sell vouchers and ask for something to hand to their own guests. **Suggestion:** start with the branded page and the vouchers, which reuse live systems, and add the actions after.
-
-## Steps to bring it back
-
-1. Decide what the first version holds (see the questions).
-2. Pick a new name for screens, or lift the ban on "Loyalty Cards".
-3. Build sign-in on the web, with the same guest account the app uses, so one person never has two balances.
-4. Build the branded page, the card and the QR code.
-5. Bring voucher buying and bill paying to the web, on the same server functions the app calls.
-6. Add the Wallet passes.
-7. Add the actions, starting with visits.
+**Suggestion:** after Rewards is on at three to five real places, and scans a week say the card is used. A card nobody scans is not a door.
 
 ## Open questions
 
-- **A balance belongs to one person.** If the guest later downloads Mesita, the card's credits must already be there. That means the same account, matched by phone number.
-- **What counts as a visit?** A paid bill is the only proof Mesita has today.
-- **How many visits, and how many credits?** Does the restaurant choose, or does Mesita fix it as it does with vouchers? The example of $1,000 for $1,200 is not one of today's two vouchers.
-- **Who pays for rewards earned by actions?** The plan says credits at the place, so the place does. They then count against its [balance limit](../credit-lines/README.md), like every credit.
-- **Does a place need a Commerce account** to hand out cards that only reward visits?
-- **What brand material** does the page need, and who uploads it?
+- **Who types the bill amount?** Kept open by Pato. Today the staff's phone sends the bill.
+- **What does the place pay** to remove the line? No price is set.
+
+## Where the drawings are
+
+On the design canvas in Claude, boards "Wallet pass" and "Loyalty pass". They are not in the repo's `designs/` folder yet.
 
 ## Where the detail lives
 
-[Credits](../credits/README.md) · [Vouchers](../vouchers/README.md) · [Pay bill](../pay-bill/README.md) · [Mesita Stories](mesita-stories.md).
+[Rewards](../rewards/README.md) · [Pay bill](../pay-bill/README.md) · [Credits](../credits/README.md) · [Vouchers](../vouchers/README.md) · [Commerce accounts](../credit-lines/commerce-accounts.md) · [Express Website](express-website.md) · [Billing](billing.md).

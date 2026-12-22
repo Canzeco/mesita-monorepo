@@ -13,12 +13,12 @@ import { businessColors as colors, disabledOpacity, radius, space } from "@/them
 import { ACTIVITY_META, TAB_META, type PlaceTab } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
-import { PerformanceStrip } from "../components/performance-strip";
+import { PeriodPill, useActivitySubPages } from "../components/activity-head";
 import { CurrencyMissing } from "./api";
 
 /** One of Activity's sub-pages (MESITA-6782, MESITA-7147): the wine header,
- *  Activity with the sub-page's one line and its action; the sub-page and
- *  period selects; then the body; bones while it loads; the owner-only card, a currency still being
+ *  Activity with the sub-page's one line and its action; its period and its
+ *  sub-pages in the header; then the body; bones while it loads; the owner-only card, a currency still being
  *  updated, or "These didn't load." with Try again. Pulls to refresh. */
 export function MonitorPage({
   tab,
@@ -40,6 +40,7 @@ export function MonitorPage({
   children?: ReactNode;
 }) {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
+  const subPages = useActivitySubPages(placeId, tab);
   const said = useErrorCopy(error instanceof CurrencyMissing ? null : error);
   let body: ReactNode = children;
   if (pending) {
@@ -61,8 +62,17 @@ export function MonitorPage({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <PageHead title={ACTIVITY_META.label} sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
-      <PerformanceStrip placeId={placeId} tab={tab} />
+      <PageHead
+        title={ACTIVITY_META.label}
+        sub={t(`tabs.${TAB_META[tab].line}`)}
+        subPages={subPages}
+        right={
+          <>
+            <PeriodPill />
+            {action}
+          </>
+        }
+      />
       {body}
     </ScrollView>
   );

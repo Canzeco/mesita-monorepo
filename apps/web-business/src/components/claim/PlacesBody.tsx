@@ -35,8 +35,7 @@ export function PlacesBody({
   you,
   asked,
   isSuperAdmin,
-  canRemove,
-  canMove,
+  canEnd = false,
 }: {
   places: OwnedPlace[];
   /** The ids of the places that are yours. */
@@ -48,8 +47,8 @@ export function PlacesBody({
   /** Your claims and asks to join with no seat yet. */
   asked: MyPlace[];
   isSuperAdmin: boolean;
-  canRemove: boolean;
-  canMove: boolean;
+  /** The `commerce_terminate` switch, for a Closing place's line. */
+  canEnd?: boolean;
 }) {
   const t = useT();
   const first = places.length === 0 && asked.length === 0;
@@ -75,10 +74,9 @@ export function PlacesBody({
       places={places}
       openId={inUse?.place_id ?? null}
       lineOf={(id) => roles[id] || you}
-      canRemove={canRemove}
-      canMove={canMove}
       owns={(id) => owned.includes(id)}
       leaves
+      canEnd={canEnd}
       after={
         asked.length > 0
           ? asked.map((p) => {

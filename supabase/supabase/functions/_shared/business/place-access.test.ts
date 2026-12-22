@@ -25,8 +25,9 @@ const row = (role: "owner" | "editor") => ({
 });
 
 Deno.test("staff wins even when the manager read fails, and gets no manager row", async () => {
-  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: broken }), user, "p1"), { role: "superadmin", manager: null });
-  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: row("owner") }), user, "p1"), { role: "superadmin", manager: null });
+  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: broken }), user, "p1"), { role: "superadmin", manager: null, seat: null });
+  // Their own seat is told apart (MESITA-7696): staff who own the place get Settings › Place.
+  assertEquals(await placeAccess(admin({ super_admins: staff, place_members: row("owner") }), user, "p1"), { role: "superadmin", manager: null, seat: "owner" });
 });
 
 Deno.test("a failing manager read for someone who is not staff is an error, not a 404", async () => {

@@ -22,8 +22,13 @@ import { bidPlaceCents, bidView, NOT_AVAILABLE, readBid } from "./bid-view.ts";
 /** What a place reads when another place won the bid first. */
 export const TAKEN_LINE = "Taken by another place";
 
-/** What a place reads when its Accept's charge failed (Bids 0, Q4). */
-const DECLINED_LINE = "The guest's card was declined. This bid is closed.";
+/** What a place reads when its Accept's charge failed (Bids 0, Q4;
+ *  MESITA-7662: only its own Accept ends, the bid stays open for the others). */
+const DECLINED_LINE = "The guest's card was declined. Nothing was charged, and this bid is closed for your place.";
+
+/** What a place reads when it presses Accept after its own Not now
+ *  (MESITA-7662: Not now is final for that bid). */
+const PASSED_LINE = "You passed on this bid.";
 
 /** What a place reads when its own Stripe account is not ready to charge:
  *  before an Accept, and when its account refused the charge (MESITA-6591). */
@@ -144,10 +149,12 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
       console.log("[business-bid-accept]", JSON.stringify({ outcome: "moved_on", bid_id: bidId, place_id: placeId, code }));
       return await movedOn(retry());
     }
-    console.log("[business-bid-accept]", JSON.stringify({ outcome: "failed", bid_id: bidId, place_id: placeId, code }));
+    // MESITA-7662: `live` means the bid went back to the other places; only
+    // a bid that ended `failed` tells the guest.
+    console.log("[business-bid-accept]", JSON.stringify({ outcome: "card_declined", bid_id: bidId, place_id: placeId, code, bid_status: closed?.status ?? null }));
     // MESITA-6767: the guest hears it now (the row is the close's own,
     // written by trigger); the minute cron is the net.
-    if (closed?.ok) runInBackground(sendBidEndedPush(admin, bidId));
+    if (closed?.ok && closed.status === "failed") runInBackground(sendBidEndedPush(admin, bidId));
     return json({ ok: false, code: "card_declined", error: DECLINED_LINE }, 409);
   };
   /** MESITA-6591: a place-side refusal ends this place's Accept, not the
@@ -235,9 +242,14 @@ export function acceptRefusal(code: string): Response {
     case "cancelled":
       return json({ ok: false, code, error: "The guest cancelled this bid." }, 409);
     case "failed":
+      return json({ ok: false, code, error: "This bid ended." }, 409);
+    // MESITA-7662: this place already answered this bid.
+    case "passed":
+      return json({ ok: false, code, error: PASSED_LINE }, 409);
+    case "card_declined":
       return json({ ok: false, code, error: DECLINED_LINE }, 409);
     case "place_cap":
-      return json({ ok: false, code, error: "Your balance limit has no room for this bid right now." }, 409);
+      return json({ ok: false, code, error: "Your capacity has no room for this bid right now." }, 409);
     // MESITA-7247: the guest is at their own limit here; the bid stays live.
     case "guest_cap":
       return json({ ok: false, code, error: "This guest can't hold more credit at your place right now." }, 409);
@@ -249,4 +261,19 @@ export function acceptRefusal(code: string): Response {
     default:
       return json({ ok: false, code: "in_progress", error: "This bid is already being accepted." }, 409);
   }
+}
+
+/** business-bid-decline's body (MESITA-7662): the place answers Not now.
+ *  Final for that place on that bid; nothing is charged, and when no place
+ *  is left the bid ends at once (wallet_bid_decline). */
+export async function declineBid(admin: SupabaseClient, placeId: string, bidId: string, byUserId: string | null): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const bid = await readBid(admin, bidId);
+  if (!bid || bid.livemode !== paymentsLivemode()) return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  const { data, error } = await admin.rpc("wallet_bid_decline", { p_bid_id: bidId, p_place_id: placeId, p_by: byUserId });
+  if (error) throw new Error(`wallet_bid_decline: ${error.message}`);
+  const res = data as { ok: boolean; code?: string; status?: string; bid_status?: string };
+  if (!res.ok) return acceptRefusal(res.code ?? "unknown");
+  console.log("[business-bid-decline]", JSON.stringify({ outcome: "not_now", bid_id: bidId, place_id: placeId, bid_status: res.bid_status ?? null }));
+  return json({ ok: true, status: "not_now" });
 }

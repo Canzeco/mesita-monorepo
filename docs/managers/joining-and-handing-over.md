@@ -1,6 +1,6 @@
 # Joining, transferring, removing a place
 
-Three things move people and places (MESITA-7447, MESITA-7469, MESITA-7554). Each waits for the right person: nobody joins a place without its owner, nobody becomes the owner of a place without accepting, and no place leaves while guests hold credit there. Each is about one place.
+Three things move people and places (MESITA-7447, MESITA-7469, MESITA-7554). Each waits for the right person: nobody joins a place without its owner, nobody becomes the owner of a place without accepting, and no place leaves while its Commerce account is open or owes. Each is about one place.
 
 While a place is being removed (Closing) or offered to another person, it has one row in `place_handovers`: `place_id` (the key), `owner_id` (the owner who started it), `closing_at`, and `move_to_email` with `move_at`. With neither, there is no row. The trigger `place_members_handover` drops the row when the place's owner changes, so an offer or a Closing never outlives the owner who made it. `place_transfer_counts` (`owner_id`, `since`, `offers`) counts an owner's offers for the 10-a-day cap. Both tables are Edge-Function-only.
 
@@ -15,7 +15,7 @@ A place has one owner, and a second person who proves they work there **asks** t
 
 ## Transferring a place to another person
 
-One place at a time. **Transfer** on a place's row of the Places page asks for the other person's email and says, in numbered lines, what will happen; `business-place-transfer` with `offer` stores the email on the place's `place_handovers` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
+One place at a time. **Transfer** on the **Transfer this place** row of the place's Settings › Place page (`/places/<id>/settings/place`, the owner only; it was on the Places list until MESITA-7660) asks for the other person's email and says, in numbered lines, what will happen; `business-place-transfer` with `offer` stores the email on the place's `place_handovers` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
 
 **A place whose guests hold credit cannot be offered** (MESITA-7477): the dialog shows the amount and leads to Remove instead, and the server answers `credit` with `owed_cents` and `currency`. The reason is in the money: a purchase settles on the Stripe account that was connected when it opened, so cash paid to the old owner would leave the new one owing the credit. A purchase still open counts as credit. Premier is paid once by a person and its days stay with the place, so nobody keeps being charged after a transfer.
 
@@ -41,10 +41,21 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 
 ## Removing a place
 
-**Remove** on a place's row of the Places page (`business-place-remove` with `{ place_id, action: "close" }`, the owner or Mesita staff; SQL `place_close`):
+**Commerce first, then Remove** (Pato, 2026-12-22, MESITA-7658). A place and its [Commerce account](../credit-lines/commerce-accounts.md) end apart, and the account ends first: an owner cannot remove a place whose Commerce account is open or still owes.
 
-- **Nothing owed and nothing in flight**: it leaves at once. Every seat and invite there ends, the owner's too, so the place has nobody and anyone who works there can claim it.
-- **Guests still hold credit**: it is **Closing**. It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The row says how much is left. **Keep it** (`cancel`) puts everything back. When the balance reaches zero the same Remove (`close`) finishes it; it never leaves by itself.
+**Remove** on the **Remove this place** row of the place's Settings › Place page (`business-place-remove` with `{ place_id, action: "close" }`, the owner or Mesita staff; SQL `place_close`):
+
+- **It leaves at once** when the place never had a Commerce account, its account is settled, or its account was opened and never signed and owes nothing; and nothing is in flight. Every seat and invite there ends, the owner's too, so the place has nobody and anyone who works there can claim it.
+- **Otherwise it is Closing**: a signed account still open, guests holding credit, a payment in flight, or an ended account that still owes (Payment due, In collection, Clearing). It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The answer carries `owed_cents`, `currency` and `commerce`, the account's status. **Keep it** (`cancel`) puts everything back. The same Remove (`close`) finishes it once the account is settled; it never leaves by itself.
+
+**What that row, and the place's line on Places, say while it is Closing**, on the web and the phone:
+
+- Guests hold credit: "Guests still hold {amount} and can keep spending it."
+- Its account is open, and `commerce_terminate` is off: "To remove this place, end its Commerce account first. Ending isn't open in the app yet: write to support@mesita.ai and Mesita ends it with you."
+- Its account is open, and `commerce_terminate` is on: "To remove this place, end its Commerce account first, in Commerce › Account.", and on Settings › Place an **End the account** link to Commerce › Terminate.
+- Its account ended and owes: "Its Commerce account ended and still owes. The place leaves once that is paid."
+
+Ending a Commerce account is built and off (`commerce_terminate`, [Terminate](../credit-lines/terminate-a-commerce-account.md)), so today an owner with an open, signed account cannot finish a Remove from the app: the place stays Closing and the row sends them to support@mesita.ai. The line reads the flag from `business-identity-get` (`closingLine`, MESITA-7699), so it corrects itself when the flag turns on. Remove is hidden on that row until the account is settled; Keep it stays.
 
 Once the database has written, the door answers ok whatever happens to the audit row. A 500 from the write says "We could not confirm this. Reload before trying again.", because the place may have left; only a failed read says nothing changed.
 

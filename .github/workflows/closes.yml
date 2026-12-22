@@ -40,11 +40,31 @@ jobs:
       contents: read
       pull-requests: read
     steps:
+      # A re-run replays the event that started the run, so its payload carries the body as
+      # it was then: a failed run could never pass once the body was corrected (#7300 failed
+      # twice on a body its `edited` run had already passed). Every step below judges the body
+      # as it is now, read here; the payload is the fallback when the API does not answer
+      # (MESITA-7665).
+      - name: Read the PR body as it is now
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          EVENT_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if gh api "repos/$REPO/pulls/$PR" --jq '.body // ""' > "$RUNNER_TEMP/body.txt"; then
+            echo "ok: read the live body of PR $PR ($(wc -c < "$RUNNER_TEMP/body.txt" | tr -d ' ') bytes)"
+          else
+            echo "::warning::could not read PR $PR from the API; judging the body the event carried"
+            printf '%s' "$EVENT_BODY" > "$RUNNER_TEMP/body.txt"
+          fi
       - name: Body carries Closes MESITA-<id> and a Docs line, and the branch carries the same id
         env:
           BODY: ${{ github.event.pull_request.body }}
+          LIVE: ${{ runner.temp }}/body.txt
           HEAD: ${{ github.head_ref }}
         run: |
+          if [ -n "${LIVE:-}" ] && [ -f "$LIVE" ]; then BODY=$(cat "$LIVE"); fi
           # A body edited in the browser arrives with CRLF line ends: the carriage
           # returns go first, so every line below is anchored at both ends. A
           # Closes or Docs line is a line of its own, never words inside prose.
@@ -86,8 +106,10 @@ jobs:
       - name: A Business change on one surface carries its twin or a Business line
         env:
           BODY: ${{ github.event.pull_request.body }}
+          LIVE: ${{ runner.temp }}/body.txt
           CHANGED: ${{ runner.temp }}/changed.txt
         run: |
+          if [ -n "${LIVE:-}" ] && [ -f "$LIVE" ]; then BODY=$(cat "$LIVE"); fi
           BODY=$(printf '%s' "$BODY" | tr -d '\r')
           FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
           WEB=$(printf '%s\n' "$FILES" | grep -E '^apps/web-business/src/' | head -1 || true)
@@ -112,8 +134,10 @@ jobs:
       - name: A change to a drawn lifecycle carries its diagram or a Diagrams line
         env:
           BODY: ${{ github.event.pull_request.body }}
+          LIVE: ${{ runner.temp }}/body.txt
           CHANGED: ${{ runner.temp }}/changed.txt
         run: |
+          if [ -n "${LIVE:-}" ] && [ -f "$LIVE" ]; then BODY=$(cat "$LIVE"); fi
           BODY=$(printf '%s' "$BODY" | tr -d '\r')
           FILES=$(grep -Ev '\.test\.(ts|tsx|mjs)$|/__tests__/' "$CHANGED" || true)
           # One row a lifecycle: its docs/diagrams/ name, the code paths that move it (under
@@ -121,6 +145,7 @@ jobs:
           MAP='
           place _shared/places/(place-state|place-archive|closed-reports|place-create-)|_shared/business/(place-closure|place-verification|verification-decide|credit-line|connect-onboarding|onboarding-state|payment-switch|payments-stripe-state)|(admin|business|consumer)-place-(create|close|reopen|delete|archive)|business-verification-|(admin|business)-credit-line-|business-payment-(set|onboarding|account)|business-loyalty-cards-contract- place_credit_lines|place_verification_requests|place_payment_accounts|place_archive|loyalty_cards_contracts
           commerce-account _shared/(business|admin)/commerce-account|admin-commerce-account- public\.commerce_account
+          money _shared/wallet/fee\.|_shared/business/payments-connect|_shared/payouts/ payout_config|collect_fee
           memo _shared/discovery/(chat-(tools|wiring|agent)|memo-(ask|prompt|openai-turn))|consumer-memo-ask memo_config
           reservation _shared/reservations/(reservation-|call-outcome|retry-sweep|guest-answer)|(consumer|agent-[a-z]+)-reservation-(create|confirm|cancel|update|change)|cron-reservations- public\.reservations|reservation_changes
           visit _shared/bills/(pay-bill|guest-bill|close-bill|tab|settle-payment)|(service|consumer)-bill-|service-sign-in pay_bills|pay_bill_

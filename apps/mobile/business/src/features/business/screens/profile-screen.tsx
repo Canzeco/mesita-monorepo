@@ -18,11 +18,10 @@ import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity, useFramePlace } from "../access/queries";
+import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
-import { SelectPill } from "../components/select-pill";
 import { ErrorLine, FromNote, PlainCard, SettingsRow } from "../components/settings-card";
 import { getProfile, updatePlace, type ProfileData, type ProfilePlace } from "../profile/api";
 import { getDraft, setDraft, useDraft } from "../profile/draft";
@@ -67,15 +66,17 @@ const CHANNEL_ICON: Record<ChannelKey, IconName> = {
 };
 
 /** Profile's boxes, one shown at a time (the web's VIEWS, MESITA-6782);
- *  Reservations is the last, as on the web (MESITA-7538, MESITA-7585). */
+ *  Reservations is the last, as on the web (MESITA-7538, MESITA-7585). Each
+ *  with its one line, the header's while it is open (MESITA-7690): the words
+ *  its card wore, said once. */
 const VIEWS = [
-  ["basics", "Basics"],
-  ["photos", "Photos"],
-  ["location", "Location"],
-  ["hours", "Hours"],
-  ["links", "Links"],
-  ["reviews", "Reviews"],
-  ["reservations", "Reservations"],
+  ["basics", "Basics", "profile.aboutSubtitle"],
+  ["photos", "Photos", "tabs.line.photos"],
+  ["location", "Location", "profile.locationSubtitle"],
+  ["hours", "Hours", "profile.hoursSubtitle"],
+  ["links", "Links", "profile.linksSubtitle"],
+  ["reviews", "Reviews", "tabs.line.reviews"],
+  ["reservations", "Reservations", "tabs.line.reservations"],
 ] as const;
 type ViewKey = (typeof VIEWS)[number][0];
 
@@ -206,6 +207,9 @@ function Editor({
     }
   };
   const [view, setView] = useState<ViewKey>("basics");
+  // MESITA-7700 (the web's profileViews): no Reservations box while that capability is off.
+  const reservationsOn = useCapabilities().reservations;
+  const views = reservationsOn ? VIEWS : VIEWS.filter(([key]) => key !== "reservations");
   const pending = save.isPending;
   const owned = new Set(place.operator_fields ?? []);
   const resetControl = (field: OperatorField) =>
@@ -268,8 +272,12 @@ function Editor({
   return (
     <KeyboardAvoidingView style={styles.page} behavior="padding">
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        <PageHead title={TAB_META.profile.label} sub={sub} right={<Pill head label="Preview" onPress={preview} />} />
-        <SelectPill dark label="Profile section" value={view} options={VIEWS} onPick={setView} />
+        <PageHead
+          title={TAB_META.profile.label}
+          sub={sub}
+          right={<Pill head label="Preview" onPress={preview} />}
+          subPages={{ label: "Profile section", value: view, items: views.map(([key, label, line]) => ({ key, label, line: t(line) })), onPick: setView }}
+        />
         {readOnly ? (
           <View style={styles.viewerNote}>
             <Text role="small" tone="muted">
@@ -281,7 +289,7 @@ function Editor({
         <View pointerEvents={readOnly ? "none" : "auto"} style={styles.sections}>
 
         {view === "basics" ? (
-          <PlainCard title="Basics" sub={t("profile.aboutSubtitle")}>
+          <PlainCard title="Basics">
             <SettingsRow label="Google name" action={<FromNote />}>
               {(place.google_name ?? "").trim() || "—"}
             </SettingsRow>
@@ -358,7 +366,7 @@ function Editor({
         ) : null}
 
         {view === "location" ? (
-          <PlainCard title="Location" sub={t("profile.locationSubtitle")}>
+          <PlainCard title="Location">
             <SettingsRow label="Google address" action={<FromNote />}>
               {googleAddress(place)}
             </SettingsRow>
@@ -394,7 +402,7 @@ function Editor({
         ) : null}
 
         {view === "hours" ? (
-          <PlainCard title="Hours" sub={zone ? t("profile.hoursSubtitleZone", { zone }) : t("profile.hoursSubtitle")}>
+          <PlainCard title="Hours" sub={zone ? t("profile.hoursSubtitleZone", { zone }) : undefined}>
             {DAYS.map((d) => (
               <DayRow key={d} day={d} hours={form.hours[d]} disabled={pending} onChange={(patch) => setDay(d, patch)} />
             ))}
@@ -402,7 +410,7 @@ function Editor({
         ) : null}
 
         {view === "links" ? (
-          <PlainCard title="Links" sub={t("profile.linksSubtitle")}>
+          <PlainCard title="Links">
             {CHANNELS.map((c) => {
               const val = form.channels[c.key];
               const verified = c.readOnly || c.key === "whatsapp_url" ? null : verifiedAction(c.key, val);
@@ -453,7 +461,7 @@ function Editor({
         {view === "reviews" ? <ReviewsBox place={place} staff={staff} lng={lng} /> : null}
 
         {/* Its rows save on their own tap, not with the page's Save. */}
-        {view === "reservations" ? <ReservationsBox place={place} onPlace={onPlace} t={t} /> : null}
+        {view === "reservations" && reservationsOn ? <ReservationsBox place={place} onPlace={onPlace} t={t} /> : null}
         </View>
       </ScrollView>
       {names.length || pending || savedOk || error ? (

@@ -6,7 +6,10 @@
 // Signed at an older terms version reads unsigned, "A new version is ready
 // to sign". The owner and Mesita staff sign; the server refuses anyone else,
 // and signing comes before Stripe (MESITA-7260).
-// ACCEPTED TWICE (MESITA-7260, Pato 2026-12-17: "just a modal with scroll where
+// "COMMERCE AGREEMENT" (MESITA-7661, Pato 2026-12-22): the step, this dialog
+// and the signed row say agreement and Sign; "Commerce account" still names
+// the account itself.
+// SIGNED TWICE (MESITA-7260, Pato 2026-12-17: "just a modal with scroll where
 // you display TOS and i click accept twice"): Accept opens once the text was
 // scrolled to its end, then a plain No or Yes. No identity check for now; the
 // full contract and Docusign come later (MESITA-7261).
@@ -120,7 +123,7 @@ export function AgreementRow({
   const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at, undefined, language) : null;
   return (
     <li id="loyalty-cards-agreement" className={ACCOUNT_ROW} data-place-state="loyalty_cards_contract">
-      <span className={LABEL}>{t("commerce.label.commerceAccount")}</span>
+      <span className={LABEL}>{t("commerce.label.commerceAgreement")}</span>
       <div className="min-w-0">
         <p className="break-words">{contract.new_owner ? t("credit.agreementNewOwner") : resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
         {date ? <p className="text-muted-foreground mt-0.5 text-ds-footnote tabular-nums">{date}</p> : null}
@@ -203,7 +206,7 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
       >
         <div className="px-5 pt-5 sm:px-6 sm:pt-6">
           <h2 id="hc-agreement-title" className="text-ds-callout font-semibold">
-            {t("commerce.label.commerceTerms")}
+            {t("commerce.label.commerceAgreement")}
           </h2>
         </div>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
@@ -277,7 +280,7 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
                   {t("commerce.label.no")}
                 </button>
                 <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead")} disabled={flow.signing} onClick={() => void flow.agree(choosing ? agreed ?? undefined : undefined)}>
-                  {flow.signing ? t("commerce.label.accepting") : t("commerce.label.yesIAccept")}
+                  {flow.signing ? t("commerce.label.signing") : t("commerce.label.yesISign")}
                 </button>
               </div>
             </>
@@ -292,7 +295,7 @@ function AgreementBox({ contract, currency, currencyOpen, owes, flow }: Agreemen
                 </button>
                 {/* No Accept to a text the owner could not read, or with no currency. */}
                 <button type="button" className={cn(PILL_BUTTON_CLASS, "h-10 px-4 text-ds-subhead")} disabled={!contract.text || !read || !agreed} onClick={() => setConfirming(true)}>
-                  {t("commerce.label.accept")}
+                  {t("commerce.label.sign")}
                 </button>
               </div>
             </>
@@ -325,7 +328,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-signed-agreement-title" className="text-ds-callout font-semibold">
-          {t("commerce.label.commerceAccount")}
+          {t("commerce.label.commerceAgreement")}
         </h2>
         <p className="text-muted-foreground mt-1 text-ds-caption-1 break-words" data-signed-agreement-meta>
           {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}

@@ -205,6 +205,9 @@ const CONSUMER_READ_ALLOWLIST = [
   // Admin › Tickets (MESITA-7412): the name of each guest on a view, like,
   // visit, voucher or gift. Read-only, error checked.
   "_shared/admin/tickets-list.ts",
+  // Admin › Activity › Bids (MESITA-7662): the first name and last initial of
+  // each guest who sent a bid. Read-only, error checked.
+  "_shared/admin/bids-list.ts",
   "_shared/reservations/reservation-book.ts",
   // takeMove (MESITA-7258): the guest's own cap override, error checked.
   "_shared/reservations/reservation-cap.ts",

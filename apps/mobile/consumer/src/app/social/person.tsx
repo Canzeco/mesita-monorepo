@@ -28,6 +28,7 @@ export default function Route() {
         onOpenPlace: (id) => router.push({ pathname: "/place/[id]", params: { id } }),
         onReserve: (placeId) => router.push(reserveHref(live, placeId)),
         onOffers: (id) => router.push({ pathname: "/place/[id]/offers", params: { id } }),
+        onBid: () => router.push("/pay/bid"),
       }}
     />
   );

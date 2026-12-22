@@ -13,11 +13,11 @@ import {
   HeartIcon,
   ReceiptIcon,
   FireIcon,
+  GearSixIcon,
   GiftIcon,
   MegaphoneIcon,
   ShieldCheckIcon,
   StorefrontIcon,
-  UsersIcon,
   CurrencyDollarIcon,
   TicketIcon,
   UsersThreeIcon,
@@ -62,7 +62,8 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // page called Payments"): Stripe, the Commerce account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
   payments: { get label() { return word("common.label.commerce"); }, icon: CurrencyDollarIcon },
-  // Its own team (MESITA-7554): the owner, editors and viewers of this place.
-  team: { get label() { return word("tabs.label.team"); }, icon: UsersIcon },
+  // Settings (MESITA-7660): the place's team (MESITA-7554) and, for its
+  // owner, Transfer and Remove.
+  settings: { get label() { return word("profile.label.settings"); }, icon: GearSixIcon },
   admin: { get label() { return word("tabs.label.admin"); }, icon: ShieldCheckIcon },
 };

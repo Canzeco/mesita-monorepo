@@ -226,7 +226,7 @@ export function CreateDialog({
               </span>
             </div>
             <ul className="flex flex-col gap-3 text-balance md:gap-3">
-              {["built", "facts", "map", "claim"].map((k) => (
+              {["built", "facts", "map", "reserve", "claim"].map((k) => (
                 <li
                   key={k}
                   className="text-ds-muted flex gap-3 text-[15px] leading-[1.35] md:text-[15px]"

@@ -183,7 +183,7 @@ export function ProfileLinksCard({
 }) {
   const t = useT();
   return (
-    <SettingsCard title={t("profile.label.links")} sub={t("profile.linksSubtitle")}>
+    <SettingsCard title={t("profile.label.links")}>
       {CHANNELS.map((c) => {
         const key = c.key;
         const val = form.channels[key] ?? "";

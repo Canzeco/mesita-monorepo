@@ -1,6 +1,7 @@
 import { getPremier } from "@/lib/api/premier";
 import { PremierPanel } from "./PremierPanel";
 import { word } from "@/i18n/word";
+import { requireCapability } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("premier.label.premier"); } };
@@ -17,6 +18,8 @@ export default async function PremierPage({
   searchParams: Promise<{ refill?: string | string[]; flow?: string | string[] }>;
 }) {
   const { id } = await params;
+  // MESITA-7700: with the capability off this address is a 404, like any unknown one.
+  await requireCapability("premier");
   const { refill, flow } = await searchParams;
   // MESITA-6467: the upgrade flow a verified claim continued here with.
   const flowId = typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;

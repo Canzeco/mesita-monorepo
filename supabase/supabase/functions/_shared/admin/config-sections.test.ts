@@ -52,6 +52,7 @@ function seedRow(): Row {
     feature_flags: null,
     notifications_config: null,
     edition_config: null,
+    capabilities_config: null,
     updated_at: STAMP,
     updated_by: null,
   };
@@ -221,6 +222,8 @@ const CASES: Record<string, SectionCase> = {
         express_wallets: ["apple_pay", "google_pay"],
         guest_grace_seconds: 30,
         waiter_grace_seconds: 15,
+        closure_report_guests: 3,
+        closure_report_days: 30,
       });
       assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
     },
@@ -251,6 +254,18 @@ const CASES: Record<string, SectionCase> = {
     // Refused, never clamped: 9 MB is over the bucket's own limit.
     invalid: { config: { max_photo_mb: 9 }, expectedUpdatedAt: STAMP },
     refuse: { status: 400, contains: "max_photo_mb must be an integer 1-8" },
+  },
+
+  capabilities: {
+    // MESITA-7700: the answer is all four states; only the sent key is stored.
+    valid: { config: { payments: false }, expectedUpdatedAt: STAMP },
+    assertSaved: (saved, row) => {
+      assertEquals(saved.config, { reservations: true, payments: false, card: false, premier: true, rewards: false });
+      assertEquals(row.capabilities_config, { payments: false });
+    },
+    // Refused, never coerced: "off" is not a boolean, so no product is hidden by a typo.
+    invalid: { config: { payments: "off" }, expectedUpdatedAt: STAMP },
+    refuse: { status: 400, contains: "payments must be true or false" },
   },
 
 
@@ -514,6 +529,7 @@ const STAMPED_SAVES: Record<string, Row> = {
   edition: { config: { check_photos: false } },
   enricher: { gatherGoogleImages: 8, analyzeGoogleImages: 8 },
   reservations: { config: { testCall: { enabled: false } } },
+  capabilities: { config: { premier: false } },
 };
 
 Deno.test("every section's save is stamped: STAMPED_SAVES names every registry key", () => {

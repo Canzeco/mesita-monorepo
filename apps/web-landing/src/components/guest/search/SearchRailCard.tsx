@@ -10,39 +10,44 @@ import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
 import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { PremierPill } from "@/components/guest/home/offer-button";
-import { PlaceOpenLine } from "@/components/guest/home/place-facts";
+import { cardFacts } from "@/components/guest/home/place-card";
+import {
+  NetworkCounts,
+  PlaceOpenLine,
+  PriceSigns,
+} from "@/components/guest/home/place-facts";
 import {
   ROW_INFO,
   ROW_PHOTO,
 } from "@/components/guest/home/place-grid-classes";
-import { searchFactLine } from "./SearchListRow";
 import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // THE MAP CARD (imported from the old guest web's SearchRailCard.tsx,
-// f89818baa^; MESITA-6438): photo 5, info 8 (Pato, MESITA-5175), Home's card
-// boxes on a 5fr · 8fr grid, touching:
+// f89818baa^; MESITA-6438): photo 5, info 8 (Pato, MESITA-5175) on a
+// 5fr · 8fr grid, touching; the photo is the card's full height:
 //
 //   ┌───────┐┌──────────────────────┐
-//   │[Promo]││ Name                 │
-//   │ photo ││ Kind · $$            │  ← no distance (6609), no stars (6801)
-//   │       ││ Open · until 03:30   │
-//   │       ││ [Reserve ][Discounts] │  ← red, green; grey when not offered
+//   │       ││ Name  [★ Premier]    │  ← the pink pill beside the name
+//   │       ││ Kind · $$            │  ← no distance (6609), no stars (6801)
+//   │ photo ││ Open · until 03:30   │
+//   │       ││ ◎ 116K · f 150K      │  ← small, grey; only what is known
+//   │       ││ [      Reserve     ] │  ← black
+//   │       ││ [+20% Buy][+50% Bid] │  ← green, blue; only what is live
 //   └───────┘└──────────────────────┘
 //
-// THE APP'S PLACE ITEM (MESITA-6609, Pato 2026-12-10; it reverses
-// MESITA-6571's "no buttons in a Search row"): the list rows beside the map
-// wear the same buttons (SearchRowButtons; MESITA-6706: Reserve · Discounts
-// only, no Like or Share). A place that takes no
-// reservations or sells no credits shows that cell grey, never hidden.
+// The bonus buttons sit under Reserve in its column, with its width, height
+// and corner (MESITA-7673; never a strip under the photo). Nothing sits on
+// the photo.
 //
 // EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
-// 1 + 8 + 22 + 2 + 40 + 8 + 32 + 8 + 32 + 8 + 1 = 162, held at 164px (as
-// before MESITA-6571). Buttons are 32 tall (Home's).
+// 1 + 6 + (22 + 18 + 18 + 14) + 4 + 32 + 8 + 32 + 6 + 1 = 162, held at
+// 164px whether or not the place has a bonus row or a counters line
+// (MESITA-7687: the counters took the card's spare room, not more height).
+// Buttons are 32 tall.
 //
-// Reserve and Discounts open the app modal naming the place.
+// Every button opens the app modal naming the place.
 
-/** Every map card's height, in px (MESITA-6319; 164 again with the four
- *  buttons, MESITA-6609). */
+/** Every map card's height, in px (MESITA-6319). */
 const MAP_CARD_MIN_H = "min-h-[164px]";
 
 /** Photo 5, info 8. */
@@ -54,6 +59,9 @@ const RAIL_CARD = cn(
   MAP_CARD_MIN_H,
   "shadow-ds-card relative isolate w-full rounded-(--ds-radius-md)",
 );
+
+/** The info box, tightened so four lines and two button rows fit 164. */
+const RAIL_INFO = cn(ROW_INFO, "gap-1 py-1.5");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
  *  photo, three text bars and the two button rows, a card's height. */
@@ -93,7 +101,8 @@ export function RailCard({
 }) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
-  const facts = searchFactLine(place);
+  const kind = cardFacts(place).kind;
+  const priced = cardFacts(place).price !== null;
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
   const ad = place.ad === true;
   const focus =
@@ -142,34 +151,41 @@ export function RailCard({
             )}
           </span>
         )}
-        {isPremierPlace(place) ? <PremierPill /> : null}
       </button>
 
-      <div className={ROW_INFO}>
+      <div className={RAIL_INFO}>
         <button
           type="button"
           onPointerDown={tap}
           onClick={onOpen}
           className={cn(
-            "flex min-w-0 flex-col gap-0.5 rounded-(--ds-radius-sm) text-left after:absolute after:inset-0 after:rounded-r-(--ds-radius-md) after:content-['']",
+            "flex min-w-0 flex-col rounded-(--ds-radius-sm) text-left after:absolute after:inset-0 after:rounded-r-(--ds-radius-md) after:content-['']",
             focus,
           )}
         >
-          <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">
-            {place.name}
-          </p>
-          {facts ? (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="text-foreground min-w-0 truncate text-base leading-snug font-semibold tracking-tight">
+              {place.name}
+            </span>
+            {isPremierPlace(place) ? <PremierPill /> : null}
+          </span>
+          {kind || priced ? (
             <span
-              className="text-muted-foreground block truncate text-[15px] leading-5"
+              className="text-muted-foreground flex min-w-0 text-[15px] leading-[18px]"
               data-row-facts
             >
-              {facts}
+              <span className="min-w-0 truncate">{kind}</span>
+              {/* The price keeps its width; the kind is what gets cut. */}
+              <span className="shrink-0 whitespace-pre">
+                <PriceSigns place={place} lead={kind ? " · " : undefined} />
+              </span>
             </span>
           ) : null}
           <PlaceOpenLine
             place={place}
-            className="text-foreground text-[15px] leading-5"
+            className="text-foreground text-[15px] leading-[18px]"
           />
+          <NetworkCounts place={place} className="h-3.5" />
         </button>
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}

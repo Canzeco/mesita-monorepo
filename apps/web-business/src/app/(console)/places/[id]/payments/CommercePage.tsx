@@ -6,11 +6,12 @@ import { commerceHref, commerceLanding, type CommerceView as View, placeTabHref 
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
 import Link from "next/link";
 import { terminateState } from "@/lib/commerce-account";
-import { CommerceTabs } from "@/components/shell/CommerceTabs";
+import { HideSubPages } from "@/lib/sub-pages-hidden";
 import { SetUpPaymentsPanel } from "@/components/shell/PaymentsLock";
 import { LoadFailed } from "@/components/shell/Page";
 import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
+import { GooglePanel } from "./GooglePanel";
 import { OnboardingView } from "./OnboardingView";
 import { CommerceEnded } from "./CommerceEnded";
 import { CreditBar } from "./CreditBar";
@@ -28,6 +29,9 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 //              onboarded, then the accounts they opened (./SetupPanel)
 //   manage     Sell: what guests can buy (./PaymentsPanel); until the place is
 //              onboarded, a padlock and "Activate Commerce first"
+//   google     Google (MESITA-7684): the Offer the place posts on its Google
+//              profile and the opens it brought (./GooglePanel); the same
+//              padlock as Sell until the place is onboarded; no balance bar
 //   terminate  how ending the account works, what guests hold, and the button
 //              (./TerminateView)
 // `/payments` alone has no view: it opens the one the place needs now
@@ -60,9 +64,10 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
     <div className="flex flex-col gap-4 sm:gap-6">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
-      {ended ? null : <CommerceTabs placeId={id} view={view} locked={inSteps} />}
+      {/* An ended account is one page: the header drops Account · Sell (MESITA-7676). */}
+      {ended ? <HideSubPages /> : null}
       {/* MESITA-7239: what is left to sell, over both Account and Sell. */}
-      {payments.ok && !ended && view !== "terminate" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
+      {payments.ok && !ended && view !== "terminate" && view !== "google" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {!payments.ok ? (
         // A failed read: the kit's LoadFailed (MESITA-5795).
@@ -77,8 +82,10 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
         view === "setup" ? (
           <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
         ) : (
-          <SetUpPaymentsPanel placeId={id} body={t("offers.lockedBody")} />
+          <SetUpPaymentsPanel placeId={id} body={t(view === "google" ? "commerce.google.lockedBody" : "offers.lockedBody")} />
         )
+      ) : view === "google" ? (
+        <GooglePanel placeId={id} google={payments.data.google} timezone={payments.data.timezone} />
       ) : view === "setup" ? (
         <SetupPanel placeId={id} initial={payments.data} back={back} />
       ) : (

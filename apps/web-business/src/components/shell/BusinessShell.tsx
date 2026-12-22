@@ -13,8 +13,8 @@
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
-//            overwhelm); its sub-pages are pills under its header (ActivityTabs)
-//   Profile · Premier · Commerce · Team · Admin — the same list, no title over them
+//            overwhelm); its sub-pages are the bar in its header (SubPageBar)
+//   Profile · Premier · Commerce · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Commerce shows the onboarding steps until the place is onboarded
@@ -22,13 +22,15 @@
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
-//   Account — a capsule at the foot (MESITA-7535), your initials and your name (Pato,
-//            2026-12-19, MESITA-7466: "i fucking hate more button"): /account
-//            holds the email, Sign out, Language and Open Mesita.
+//   Account — at the foot (MESITA-7535), the same box as the place, one row:
+//            your photo or initials, your name, a chevron (Pato, 2026-12-19,
+//            MESITA-7466: "i fucking hate more button"; 2026-12-22,
+//            MESITA-7671: "leave only the account"). /account holds the rest.
 //
-// Rows are 44px with 20px icons and 15px words, the bar 280px wide and dark,
-// the design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar",
-// "fix size details"; 48px rows on a white 312px bar, MESITA-7497).
+// One set of sizes (RailRow, Selectors): rows and boxes 48px with 17px words,
+// 22px icons in a 24px column, 12px side padding, 16px between the place, the
+// rows and the account; the bar 280px wide and dark, the design system's ink
+// (Pato, 2026-12-20, MESITA-7500: "dark sidebar"; MESITA-7559; MESITA-7671).
 //
 // The menu was ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -52,7 +54,7 @@
 // whole width. The button wears a row's dot, so its news still shows.
 //
 // Over the page column, on every page: the phone app's pink banner (AppBar,
-// MESITA-7642): Mesita Business's store buttons, or "coming soon", and a close.
+// MESITA-7642): Mesita Business's store buttons, or Get the app. No close.
 //
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
@@ -72,12 +74,14 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
+  CAPABILITY_DEFAULTS,
   MONITOR_TABS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
+  type Capabilities,
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
@@ -101,6 +105,9 @@ function menu(
   /** Payments were never turned on here: Payments wears a white "Activate" pill
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
+  /** MESITA-7700: Premier and Commerce have no row while their capability is
+   *  off (Bids goes with its flag, which reads off without Payments). */
+  capabilities: Capabilities = CAPABILITY_DEFAULTS,
 ): { switcher: Switcher; rows: Row[] } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const role = roleLabel(place?.role) ?? (isSuperAdmin ? word("tabs.label.mesitaStaff") : null);
@@ -137,17 +144,21 @@ function menu(
       // padlock; only its money tabs do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
-      tab("premier"),
+      ...(capabilities.premier ? [tab("premier")] : []),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
-      {
-        ...tab("payments"),
-        ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
-      },
-      // Who runs this place (MESITA-7554): each place has its own team.
-      tab("team"),
+      ...(capabilities.payments
+        ? [
+            {
+              ...tab("payments"),
+              ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
+            },
+          ]
+        : []),
+      // Settings (MESITA-7660): the place's team and, for its owner, Place.
+      tab("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? [tab("admin")] : []),
     ],
@@ -158,6 +169,7 @@ export function BusinessShell({
   isSuperAdmin,
   offered = false,
   bids = false,
+  capabilities = CAPABILITY_DEFAULTS,
   person = { name: null, email: null },
   children,
 }: {
@@ -169,11 +181,13 @@ export function BusinessShell({
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
+  /** Mesita's capabilities, as the server answered (MESITA-7700). */
+  capabilities?: Capabilities;
   children: React.ReactNode;
 }) {
   const t = useT();
   const pathname = usePathname();
-  const flags = useMemo(() => ({ bids }), [bids]);
+  const flags = useMemo(() => ({ bids, capabilities }), [bids, capabilities]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
@@ -199,6 +213,7 @@ export function BusinessShell({
     creditDecisionDot(placeId),
     { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
     locked,
+    capabilities,
   );
 
   // A place someone offered you waits on Places.
@@ -265,7 +280,7 @@ export function BusinessShell({
           <span className="font-wordmark text-ds-on-dark text-ds-title-2 leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
         </Link>
         {/* Outside the rows' scroller: they stay put on a short window. */}
-        <div className="mb-ds-lg flex flex-col gap-ds-sm">
+        <div className="mb-ds-lg flex flex-col">
           {/* One button: the place in use, and your role there when it is not yours. */}
           <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} news={offer} />
         </div>
@@ -281,7 +296,7 @@ export function BusinessShell({
               <p className="text-ds-on-dark-muted px-ds-md py-ds-sm text-ds-subhead">{t("tabs.label.pagesAfterAdd")}</p>
             )}
           </div>
-          <div className="mt-ds-md self-end">
+          <div className="mt-ds-lg self-end">
             <AccountSelector
               href={ACCOUNT}
               active={pathname === ACCOUNT}

@@ -1,16 +1,15 @@
 // State — two boxes (Pato, 2026-08-25 · Profile States + Enrichment Steps, 2026-10-13).
 //
-//   PROFILE STATES (6)  One box (docs/places/place-states.md, MESITA-3586):
-//                 Building · Pulsing (Google active) · Rebuilding · Built ·
-//                 Disabled · Deleted (GENERAL_STATE_FACTS).
-//   PLACE STATES  What the business decides (docs/places/place-states.md): Owned ·
-//                 Stripe Account · Reservations · Commerce · Pay Bill ·
-//                 Vouchers. Words and calculation are
-//                 @mesita/place-profile's place-states.ts, shared with
-//                 Business › Admin (MESITA-3595).
+//   STATE FACTS (6)  The yes/no facts the tables read off a search row
+//                 (GENERAL_STATE_FACTS). Their words are Mesita Business's,
+//                 read from @mesita/place-profile's place-boxes.ts, never
+//                 retyped (MESITA-7698): New · Trading · Build running ·
+//                 Full · Hidden · Deleted. They read Building · Pulsing ·
+//                 Rebuilding · Built · Disabled until then. The keys are
+//                 wire and filter keys and keep their names.
 //   PROFILE STATS (2)  their own box (MESITA-2735): Viewed · Liked — unique
 //                 members from place_activity. No request count.
-//                 All are bools (`true` / `false`). Disabled is the
+//                 All are bools (`true` / `false`). Hidden is the
 //                 operator's off switch (places.status is not active):
 //                 `true` is the warning.
 //   ENRICHMENT STEPS (8)  their own box: 1. Details Enriched …
@@ -18,8 +17,8 @@
 //                 Seed is Create-only and is not a step on this box.
 //                 The stored key of function 8 stays `embedding`.
 //
-// Repeating the row name on the chip is redundant. Rebuilding is the live
-// run; Built is last-completed — they are independent. There is ONE ladder
+// Repeating the row name on the chip is redundant. Build running is the live
+// run; Full is last-completed — they are independent. There is ONE ladder
 // (MESITA-2027): Create runs 0–8, the whole pipeline (MESITA-6926); Rebuild
 // (flow id `enrich`) runs 1–8, one Render task per place, and its write
 // stamps each step (MESITA-2420). Enrichment Steps prints the Rebuild pass
@@ -38,31 +37,30 @@
 // `pulse` (a subprocess of Details) or `menu` (operator input, not an
 // Enricher step) is ignored on read, never folded.
 
-/** The yes/no Profile States (docs/places/place-states.md, MESITA-3586), in the order the
- *  consoles print them. web-business's vocabulary lists the same, less Deleted.
- *  Stripe left this list for Place States (MESITA-3595), where it has
- *  docs/places/place-states.md's values (@mesita/place-profile's place-states.ts), so
- *  it is not a yes/no here.
+import { BUILD_RUNNING, googleStatus, PLACE_WORD, PROFILE_WORD } from "@mesita/place-profile/lib/place-boxes";
+
+/** The yes/no facts of a place (docs/places/place-states.md), each under the
+ *  word Mesita Business gives that value (place-boxes.ts, MESITA-7698).
  *
  *  MESITA-6926: Create runs the whole pipeline and a new place is hidden
- *  (places.status = "building") until its first build lands, so "Created"
- *  said nothing (every row is created) and left: Building is that hidden
- *  first build. Rebuilding is a live Rebuild run on a place already built
- *  (wire key `enriching`); Built is the last full build that landed (wire
- *  key `enriched`, `enriched_at` set). */
+ *  (places.status = "building") until its first build lands: New is that
+ *  hidden first build. Build running is a live Rebuild run on a place
+ *  already built (wire key `enriching`); Full is the last full build that
+ *  landed (wire key `enriched`, `enriched_at` set). Trading is Google saying
+ *  the business operates (key `pulsing`). */
 export const GENERAL_STATE_FACTS = [
-  { key: "building", label: "Building" },
-  { key: "pulsing", label: "Pulsing" },
-  { key: "enriching", label: "Rebuilding" },
-  { key: "enriched", label: "Built" },
-  { key: "disabled", label: "Disabled" },
-  { key: "deleted", label: "Deleted" },
+  { key: "building", label: PLACE_WORD.new },
+  { key: "pulsing", label: googleStatus("OPERATIONAL") },
+  { key: "enriching", label: BUILD_RUNNING },
+  { key: "enriched", label: PROFILE_WORD.full },
+  { key: "disabled", label: PLACE_WORD.hidden },
+  { key: "deleted", label: PLACE_WORD.deleted },
 ] as const;
 
 type GeneralStateKey = (typeof GENERAL_STATE_FACTS)[number]["key"];
 
-/** Facts where `true` is the problem: a Disabled place is switched off, a
- *  Building place is still hidden from guests. The tables draw them rose
+/** Facts where `true` is the problem: a Hidden place is switched off, a
+ *  New place is still hidden from guests. The tables draw them rose
  *  when true and green when false. */
 export const BAD_WHEN_TRUE: ReadonlySet<GeneralStateKey> = new Set(["building", "disabled", "deleted"]);
 

@@ -1,6 +1,6 @@
 # Draft contract: United States
 
-**Version 0.3. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
+**Version 0.4. DRAFT. NOT APPROVED. NOT LIVE.** For the lawyer (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). The lawyer fills in `[____]`; Mesita fills in `{braces}` at signing. Same clauses in [Mexico](draft-contract-mexico.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
 
 ## Mesita Commerce Account Agreement: United States
 
@@ -22,7 +22,7 @@ If this section and the clauses differ, the clauses apply.
 
 ### Details of this agreement
 
-- Agreement: United States, version 0.3
+- Agreement: United States, version 0.4
 - Responsible person ("you"): {full name, as on their ID}
 - Verified ID: {type, country and date of the check}
 - Email and phone for notices: {email} · {phone}
@@ -98,7 +98,7 @@ If this section and the clauses differ, the clauses apply.
 
 ### 8. Mesita's fee
 
-8.1. Mesita may charge up to 5% of a voucher's price, up to 5% of the part of a bill paid by card through Mesita, not counting the tip, and up to 10% of the price of a guest's bid that the Restaurant accepts. It never charges on the Bonus.
+8.1. Mesita may charge up to 5% of a voucher's price, up to 5% of the part of a bill paid by card through Mesita, not counting the tip, and up to 5% of the price of a guest's bid that the Restaurant accepts. It never charges on the Bonus.
 
 8.2. The fee is taken when the guest is charged. Any taxes are handled as the Schedule says.
 

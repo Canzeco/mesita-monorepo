@@ -12,6 +12,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readInstagramDmConfig } from "../social/instagram-dm.ts";
 import { isInstagramCopy, photoCopyEnabled, photoState } from "../social/instagram-photo.ts";
 import { accountDeletedResponse, isDeletedConsumer } from "./delete-history-free.ts";
+import { readCapabilities } from "../core/capabilities.ts";
 import { readFlags } from "../core/flags.ts";
 
 const PROFILE_FAILED = "Couldn't load your profile. Try again.";
@@ -39,6 +40,8 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
   // The guest app's flags (MESITA-5734, MESITA-5731), read once beside the
   // row: a failed read reads as off and never fails the profile.
   const flags = readFlags(admin).catch(() => null);
+  // Never throws: a failed read is the defaults (MESITA-7700).
+  const capabilities = readCapabilities(admin);
 
   // Read once. If absent, insert with a generated code and re-read.
   const existing = await admin
@@ -127,5 +130,8 @@ export async function readProfile(ctx: UserRequest): Promise<Response> {
       guest_language: f?.guest_language === true,
       realtime: f?.realtime === true,
     })),
+    // Admin console › Capabilities (MESITA-7700): the products Mesita offers
+    // now. The app hides a product that is off; the doors refuse it.
+    capabilities: await capabilities,
   });
 }

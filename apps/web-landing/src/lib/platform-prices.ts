@@ -67,5 +67,5 @@ export function referralEarnCents(key: PlatformPriceKey): number {
 export const MESITA_FEE_BPS = {
   voucher: 500,
   bill: 500,
-  bid: 1000,
+  bid: 500,
 } as const;

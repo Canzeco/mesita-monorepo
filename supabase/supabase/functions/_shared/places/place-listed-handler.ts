@@ -66,7 +66,7 @@ export async function handleSetPlaceListed(req: Request, source: string): Promis
 
   // A deleted place never comes back through this toggle (MESITA-4909).
   if (listed && isPlaceDeleted(currentState)) {
-    return json({ ok: false, code: "deleted", error: "This place was deleted. Enable can't bring it back." }, 409);
+    return json({ ok: false, code: "deleted", error: "This place was deleted. Show can't bring it back." }, 409);
   }
 
   // MESITA-7097: a place Mesita closed stays hidden until it is reopened.

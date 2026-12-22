@@ -14,7 +14,7 @@ import type { AdminPlace } from "../actions";
 import { SectionCard } from "@/components/ui/manage";
 import { cn } from "@/lib/utils";
 import { moneyPlaceStates, ownedState, type StripeState } from "./place-states";
-import { STRIPE_DETAIL, VOUCHERS_PAUSED } from "./PlaceStateRows";
+import { STRIPE_LINE as STRIPE_DETAIL, VOUCHERS_STOPPED as VOUCHERS_PAUSED } from "@mesita/place-profile/lib/place-boxes";
 import { type Read, usePlaceStateReads } from "./use-place-state-reads";
 
 type Step = { key: string; label: string; line: string };
@@ -27,6 +27,8 @@ const nowOf = <T,>(read: Read<T>, key: (v: T) => string): Now =>
 
 // ── The roads ──────────────────────────────────────────────────────────────
 
+// The words are the States list's (MESITA-7691, lib/place-boxes.ts): New,
+// Hidden, Build running, Setup, Selling, Blocked, Free.
 // The whole life starts at Live (Pato, 2026-12-20, MESITA-7574: "fuck the
 // building cycle… that shit is secondary"). Building is off the road, and
 // Rebuilding is lit beside the step the place is on, since a live place can
@@ -34,16 +36,16 @@ const nowOf = <T,>(read: Read<T>, key: (v: T) => string): Now =>
 const LIFE: Step[] = [
   { key: "live", label: "Live", line: "Guests see it." },
   { key: "owned", label: "Owned", line: "Someone proved they run it." },
-  { key: "signed", label: "Commerce signed", line: "The owner accepted the Commerce terms." },
+  { key: "signed", label: "Signed", line: "The owner accepted the Commerce terms." },
   { key: "stripe", label: "Stripe connected", line: "It takes cards and is paid out." },
-  { key: "selling", label: "Sells", line: "Guests buy its vouchers." },
+  { key: "selling", label: "Selling", line: "Guests buy its vouchers." },
 ];
 const LIFE_SIDE: Step[] = [
-  { key: "rebuilding", label: "Rebuilding", line: "A build runs; the place stays live and changes when it ends." },
-  { key: "building", label: "Building", line: "Its first build runs, hidden; it goes Live when it ends." },
-  { key: "disabled", label: "Disabled", line: "Hidden: Google said it closed, or a person hid it." },
-  { key: "closed", label: "Closed", line: "Mesita closed it: hidden, sells nothing. Reads Disabled here." },
-  { key: "deleted", label: "Deleted", line: "Archived for good; only a place that never signed." },
+  { key: "rebuilding", label: "Build running", line: "A build runs; the place stays live and changes when it ends." },
+  { key: "building", label: "New", line: "Its first build runs, hidden; it goes Live when it ends." },
+  { key: "disabled", label: "Hidden", line: "Google said it closed, or a person hid it." },
+  { key: "closed", label: "Closed", line: "Mesita closed it: hidden, sells nothing. Reads Hidden here." },
+  { key: "deleted", label: "Deleted", line: "Removed for good; only a place that never signed." },
 ];
 
 const OWNERSHIP: Step[] = [
@@ -64,17 +66,17 @@ const STRIPE_SIDE: Step[] = (["Action needed", "Payouts paused", "Restricted", "
 }));
 
 const COMMERCE: Step[] = [
-  { key: "unsigned", label: "Not signed", line: "No Commerce account yet." },
-  { key: "signed", label: "Signed", line: "Setting up: Stripe, a balance limit and a voucher switched on." },
-  { key: "selling", label: "Active", line: "It sells vouchers." },
+  { key: "unsigned", label: "None", line: "No Commerce account: the owner has not signed." },
+  { key: "signed", label: "Setup", line: "Signed. Stripe, capacity or a voucher is still missing." },
+  { key: "selling", label: "Selling", line: "Guests can buy its credit." },
 ];
 const COMMERCE_SIDE: Step[] = [
-  { key: "paused", label: "Paused", line: "It sold and cannot now: Stripe, a new owner, the guarantor or Mesita." },
+  { key: "paused", label: "Blocked", line: "It is set up and something stops the sale: a new owner, the guarantor, Mesita or a full capacity." },
   { key: "terminated", label: "Terminated", line: "Ended for good; built and off until the contract text is published." },
 ];
 
 const PREMIER: Step[] = [
-  { key: "off", label: "No plan", line: "Ranked like any place." },
+  { key: "off", label: "Free", line: "Ranked like any place." },
   { key: "on", label: "Premier", line: "A year of Premier: guests see its tag." },
 ];
 
@@ -125,9 +127,9 @@ export function LifecycleCards({ place }: { place: AdminPlace }) {
     <SectionCard title="Lifecycle" subtitle="Each road a place travels, in order. The black step is where this place is now; the states off the road sit under it.">
       <div className="mt-5 flex flex-col">
         <Road title="The whole life" steps={LIFE} side={LIFE_SIDE} now={lifeNow} also={rebuilding && state === "active" ? "rebuilding" : null} />
-        <Road title="Ownership" steps={OWNERSHIP} now={ownershipNow} />
+        <Road title="Owner" steps={OWNERSHIP} now={ownershipNow} />
         <Road title="Stripe Account" steps={STRIPE} side={STRIPE_SIDE} now={stripeNow} />
-        <Road title="Commerce account" steps={COMMERCE} side={COMMERCE_SIDE} now={commerceNow} note={commerceWhy} />
+        <Road title="Commerce" steps={COMMERCE} side={COMMERCE_SIDE} now={commerceNow} note={commerceWhy} />
         <Road title="Premier" steps={PREMIER} now={premierNow} />
       </div>
     </SectionCard>

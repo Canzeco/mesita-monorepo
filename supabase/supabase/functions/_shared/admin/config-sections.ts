@@ -1,6 +1,6 @@
 // _shared/admin/config-sections.ts — THE registry of admin config sections.
 //
-// Seven sections over six jsonb columns on the public.app_config singleton
+// Eight sections over seven jsonb columns on the public.app_config singleton
 // (money_config holds two sections, `money` and `checkout_copy`), reached through exactly two edge functions (MESITA-1724):
 //
 //   POST admin-config-get     { }                  -> the Crenup payload
@@ -40,6 +40,8 @@ import {
   readMoneySection,
   writeMoneySection,
 } from "./config-section-money.ts";
+import { capabilitiesFrom } from "../core/capabilities.ts";
+import { writeCapabilitiesSection } from "./config-section-capabilities.ts";
 import {
   readReservationsSection,
   writeReservationsSection,
@@ -104,6 +106,15 @@ export const CONFIG_SECTIONS: Record<string, ConfigSection> = {
     normalize: editionConfigFrom,
     read: readEditionSection,
     write: writeEditionSection,
+  },
+  // Admin › Capabilities (MESITA-7700): the four switches that hide a whole
+  // product everywhere. The read is every capability's state (stored, else
+  // its default); the write merges per key and refuses a key that is not a
+  // capability or a value that is not a boolean.
+  capabilities: {
+    column: "capabilities_config",
+    normalize: capabilitiesFrom,
+    write: writeCapabilitiesSection,
   },
 };
 

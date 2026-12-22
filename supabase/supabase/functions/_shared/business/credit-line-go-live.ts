@@ -16,6 +16,24 @@
 // The write is place_credit_line_accept, under the row lock, which checks the
 // state, the currency, Stripe and the guarantor again and answers a second
 // call with the one on record.
+//
+// PAY BILL IS ALWAYS ON (MESITA-7661, Pato 2026-12-22): a place with a live
+// limit owes food, and guests spend their credits by paying the bill. So the
+// moment a limit is live this also stores both of Pay Bill's switches On
+// (`cash_payments`, `pay_cards`): the owner has no switch for either and
+// business-payment-set refuses Off. Stripe charges by then, so the SQL Stripe
+// guard lets `pay_cards` through. A failed write is logged and never undoes
+// the limit.
+//
+// SMALL STARTS ON, BIG STARTS OFF (MESITA-7697, Pato 2026-12-22: setup should
+// feel without risk, and turning Big on is the owner's own choice). This is
+// the one place a voucher switch gets its first value. Both columns are born
+// false; the place's FIRST live limit stores Small On, with the two switches
+// the owner's own Small switch would set (offerPatch: `prepayments`,
+// `stripe_payments`). Big is never written here, so it stays Off until the
+// owner turns it on in Commerce › Sell. A raise (raises_from_usd_cents > 0)
+// or a second call writes no voucher switch: an owner's later choice is never
+// undone. The terms and Stripe were checked above, so both SQL guards pass.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -24,6 +42,7 @@ import { type FxError, type FxRate, fxStore, localCents, usdRate } from "./fx.ts
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 import { acceptCreditLineRow, CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
+import { writePlaceSwitches } from "../places/place-doc.ts";
 
 type Deps = Pick<OnboardingRead, "env" | "stripe"> & {
   /** The day's rate; a parameter only so a test can answer it. */
@@ -39,6 +58,16 @@ type WaitingRow = CreditLineRow & {
 /** The increase a request adds, in US cents. */
 export function increaseUsdCents(row: { usd_cents: number | null; raises_from_usd_cents?: number | null }): number {
   return Number(row.usd_cents ?? 0) - Number(row.raises_from_usd_cents ?? 0);
+}
+
+/** What the end of Commerce setup stores for the vouchers (MESITA-7697): Small
+ *  On, and the two switches that follow a voucher On. Big has no key here: it
+ *  starts Off and only the owner turns it on. */
+export const SETUP_VOUCHERS = { voucher_200: true, prepayments: true, stripe_payments: true } as const;
+
+/** The place's first limit, the end of setup; a raise builds on a live one. */
+function firstLimit(row: { raises_from_usd_cents?: number | null }): boolean {
+  return Number(row.raises_from_usd_cents ?? 0) === 0;
 }
 
 /** Puts the place's approved limit live when everything it waits for is true.
@@ -90,5 +119,11 @@ export async function putApprovedLimitLive(admin: SupabaseClient, placeId: strin
   });
   if (!written.ok) return log(written.code), false;
   log(written.replay ? "already_live" : "live", { local_cents: local, fx_date: fx.rate_date });
+  const on = await writePlaceSwitches(admin, placeId, { cash_payments: true, pay_cards: true, updated_at: new Date().toISOString(), updated_by: line.signed_by });
+  if (on.error) log("pay_bill_on_failed", { error: on.error.message });
+  if (!written.replay && firstLimit(line)) {
+    const small = await writePlaceSwitches(admin, placeId, { ...SETUP_VOUCHERS, updated_at: new Date().toISOString(), updated_by: line.signed_by });
+    if (small.error) log("small_on_failed", { error: small.error.message });
+  }
   return !written.replay;
 }

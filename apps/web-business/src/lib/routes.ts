@@ -13,6 +13,7 @@
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Commerce (MESITA-7230)
 //   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
+//   /places/<id>/settings/<view>  one sub-page of Settings (MESITA-7660)
 //
 // Old addresses (the phone's More, Products, top-level Payments/Rewards/
 // Settings, a place's Billing, Future and Preview, "internal" for admin
@@ -39,8 +40,10 @@ export const ADD_PLACE = "/add";
 // a place's ways to pay live on Payments.
 // No Reviews tab (MESITA-3393, Pato: "move reviews inside Profile"): the
 // reviews boxes sit under the Profile editor; /reviews redirects there.
-// No General (MESITA-7443): its Reservations are Profile's last pill. Team is
-// its own page (MESITA-7554: each place has its own team, no organization); Leave is on Places.
+// No General (MESITA-7443): its Reservations are Profile's last pill.
+// Settings (MESITA-7660) is the place's last row: Team (MESITA-7554: each
+// place has its own team, no organization) and Place, its owner's Transfer and
+// Remove. Leave is on Places.
 // No Stories (MESITA-4766); /stories redirects to Offers.
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
@@ -52,7 +55,7 @@ export const ADD_PLACE = "/add";
 // address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "team", "admin"] as const;
+const PLACE_TABS = ["bids", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
@@ -74,9 +77,11 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
 
 /** Commerce's sub-pages (MESITA-7230). The menu has two (MESITA-7260): Account
  *  (`setup`: the steps, then the accounts behind them) and Payments (`manage`:
- *  what guests can pay you). `terminate` is a page Account links to at its
- *  end. `/payments` alone opens the one the place needs now. */
-export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+ *  what guests can pay you); `google` is the third (MESITA-7684): the Offer
+ *  the place posts on its Google profile. `terminate` is a page Account links
+ *  to at its end. `/payments` alone opens the one the place needs now. The
+ *  phone keeps a copy of this list (apps/mobile/business …/access/menu.ts). */
+export const COMMERCE_VIEWS = ["setup", "manage", "google", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView, anchor?: string): string {
@@ -89,6 +94,16 @@ export function commerceLanding(onboarded: boolean, fromStripe: boolean): Commer
   return fromStripe || !onboarded ? "setup" : "manage";
 }
 
+/** Settings' sub-pages (MESITA-7660, Pato 2026-12-22): Team, who runs the
+ *  place, and Place, where its owner transfers or removes it. `/settings`
+ *  alone, and the old `/team`, open Team (next.config.ts). */
+export const SETTINGS_VIEWS = ["team", "place"] as const;
+export type SettingsView = (typeof SETTINGS_VIEWS)[number];
+
+export function settingsHref(placeId: string, view: SettingsView): string {
+  return `${placeTabHref(placeId, "settings")}/${view}`;
+}
+
 /** Admin's sub-pages (MESITA-7260, Pato 2026-12-17: "in admin you also add
  *  subpages… like in activity"). `/admin` alone is the first one. */
 // One topic a sub-page (Pato, 2026-12-19, MESITA-7476: "better division of
@@ -97,7 +112,12 @@ export function commerceLanding(onboarded: boolean, fromStripe: boolean): Commer
 // States has two sub-pages (MESITA-7564, Pato 2026-12-20: "add subpage called
 // Lifecycle, in states"): the list and the lifecycle. Lifecycle is an address
 // of its own but no pill of its own: the States pill stands for both.
-export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
+// THE ORDER is the order staff asks (MESITA-7689, Pato 2026-12-22: "a better
+// way to sort them"): what the place is (States), what Mesita does to it
+// (Actions), who runs it (Team), then why it shows where it does (Ranking,
+// Rush) and where its facts come from (Sources). Data is gone: its Metadata
+// is on States' List and its Vectors on Ranking.
+export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 /** The pills of Admin's row: every view but Lifecycle, which is under States. */
@@ -106,8 +126,51 @@ export const ADMIN_PILLS = ADMIN_VIEWS.filter((v) => v !== "lifecycle");
 /** The pill a view lights: Lifecycle lights States. */
 export const adminPillOf = (view: AdminView): AdminView => (view === "lifecycle" ? "status" : view);
 
+/** The sub-page Admin opens on, and where a retired address lands. */
+export const ADMIN_HOME: AdminView = "status";
+
 export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
+}
+
+/** Capabilities (MESITA-7700): Mesita's four global switches, as
+ *  business-identity-get answers them. Off hides the whole product: no row,
+ *  no sub-page, and its address is a 404. */
+export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
+export type CapabilityName = keyof Capabilities;
+
+/** Mesita with no switch touched: what an older server or a failed read means. */
+export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
+
+/** The answer as sent: a real boolean is that state, anything else the default. */
+export function readCapabilities(v: unknown): Capabilities {
+  const sent = (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  const out = { ...CAPABILITY_DEFAULTS };
+  for (const name of Object.keys(out) as CapabilityName[]) if (typeof sent[name] === "boolean") out[name] = sent[name];
+  return out;
+}
+
+/** The capability each place page belongs to (MESITA-7700); a page not here
+ *  belongs to none. Payments holds Commerce, the bids and Activity's money
+ *  lists; Customers and Engagement stay, without their money figures. The
+ *  phone keeps a copy (apps/mobile/business …/access/menu.ts). */
+const TAB_CAPABILITY: Partial<Record<PlaceTab, CapabilityName>> = {
+  bids: "payments",
+  visits: "payments",
+  vouchers: "payments",
+  "past-bids": "payments",
+  gifts: "payments",
+  money: "payments",
+  payouts: "payments",
+  payments: "payments",
+  bookings: "reservations",
+  premier: "premier",
+};
+
+/** Whether a place page exists with these capabilities. */
+export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
+  const needs = TAB_CAPABILITY[tab];
+  return !needs || capabilities[needs];
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`
@@ -134,14 +197,16 @@ export function returnUrl(path: string): string {
   return `${window.location.origin}${path}`;
 }
 
-/** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { bids: boolean };
+/** The server's flags a place address depends on (business-identity-get),
+ *  and its capabilities (MESITA-7700); none sent reads as the defaults. */
+export type PlaceTabFlags = { bids: boolean; capabilities?: Capabilities };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/bids` and `/past-bids` are no tab with
  *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
- *  flag again. Components
+ *  flag again. A page whose capability is off is no tab either (MESITA-7700).
+ *  Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
@@ -150,7 +215,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const seg = inActivity ? parts[4] : parts[3];
   if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
   const tab = PLACE_TABS.find((t) => t === seg);
-  return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;
+  return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
 }
 
 /** The place id in a pathname, or null. */

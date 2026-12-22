@@ -9,7 +9,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **An admin editor for the Commerce account terms.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the balance limit decision email.**
 - **Lowering a place's balance limit.** A limit only grows; the brake is switching its selling off ([It only grows](../credit-lines/README.md#it-only-grows)).
-- **A per-place fee.** The fee is the same at every place: 5% on vouchers and card bills, 10% on bids.
+- **A per-place fee.** The fee is the same at every place and on every sale: 5% on vouchers, card bills and bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
@@ -18,7 +18,7 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 - **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned; its 5% of the card part is taken at the charge, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
 - **The Welcome voucher** and its requirements: deleted for good 2026-12-19 (MESITA-7490, Pato: "forever"). Small and Big are the only two ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
-- **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers and card bills and 10% on bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
+- **The 95% split** (the place nets 95% of every purchase): replaced by Mesita's fee, 5% on vouchers, card bills and bids, taken at the charge ([Mesita's fee](../pricing/mesitas-fee.md)).
 - **Discount**: gone 2026-11-27.
 - **VIP and split bills**: dropped from the schema 2026-12-02. **The Story reward**: gone.
 - **The fee invoice through Stripe Billing**: off 2026-12-01.
@@ -35,7 +35,7 @@ Big at MX$10,000 paid +50% (MX$15,000 of credit), and Mesita called it financing
 - The owners keenest on MX$10,000 up front are the ones short of cash, so it puts guests' money where it is least safe.
 - It mostly discounts a place's regulars, who already pay full price.
 - A MX$10,000 purchase is a way to pull cash from a card, and a dispute on it is ten times a MX$1,000 one.
-- An instant +50% breaks the ladder: waiting on a bid is meant to earn at least as much as buying at once, and the bid floor is 20%.
+- An instant +50% breaks the ladder: waiting on a bid is meant to earn more than buying at once, and a Small Bid's bonus is +50%.
 - It is money now, repaid later, with no legal review yet ([For the lawyer](for-the-lawyer.md)).
 
 **It may return** as a deliberate financing product for places with a track record, after the lawyer has looked. Bringing it back is one decision plus configuration: a price and a bonus on Admin › Pricing (the package row still allows a bonus up to +50%), on Big's key or a new one. No sale of it ever happened, so nothing has to be migrated.

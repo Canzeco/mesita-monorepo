@@ -124,8 +124,11 @@ update public.wallet_bids set created_at = now() - interval '45 minutes', expire
 select public.wallet_bids_expire();
 select is((select array[status, accepted_place_id::text, purchase_id::text] from public.wallet_bids where id = (select id from bid_b)),
   array['live', null, null]::text[], 'the cron puts a bid left accepting on a place-side release back to live');
-select is((select array[status, failure_code] from public.wallet_bids where id = (select id from bid_c)),
-  array['failed', 'charge_failed'], 'a card decline still fails the bid');
+select is(
+  (select array[b.status, b.failure_code, (select answer from public.wallet_bid_places k where k.bid_id = b.id and k.place_id = '00000000-0000-4000-8000-000000016591')]
+     from public.wallet_bids b where b.id = (select id from bid_c)),
+  array['live', null, 'card_declined']::text[],
+  'a card decline ends that place''s Accept, never released: the bid is live for the other place (MESITA-7662)');
 select is((select status from public.wallet_bids where id = (select id from bid_d)), 'expired',
   'a place-side release past the bid''s time reads expired, not failed');
 select is(pg_temp.accept((select id from bid_b), '00000000-0000-4000-8000-000000016591') ->> 'status', 'accepting',

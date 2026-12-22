@@ -54,42 +54,42 @@ type Email = "live" | "approved" | "rejected" | "raise_rejected";
 const EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
   live: {
     en: {
-      subject: "Your balance limit is live",
-      text: (v) => `Mesita approved a balance limit of ${v.amount} for ${v.place}, and it is live. Your guests can hold up to that much prepaid balance at once.\n\nOpen Commerce: ${v.link}`,
+      subject: "Your capacity is live",
+      text: (v) => `Mesita approved ${v.amount} of capacity for ${v.place}, and it is live. Your guests can hold up to that much prepaid balance at once.\n\nOpen Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: "Tu límite de saldo está activo",
-      text: (v) => `Mesita aprobó un límite de saldo de ${v.amount} para ${v.place} y ya está activo. Tus clientes pueden tener hasta esa cantidad de saldo prepagado al mismo tiempo.\n\nAbrir Commerce: ${v.link}`,
+      subject: "Tu capacidad está activa",
+      text: (v) => `Mesita aprobó ${v.amount} de capacidad para ${v.place} y ya está activa. Tus clientes pueden tener hasta esa cantidad de saldo prepagado al mismo tiempo.\n\nAbrir Commerce: ${v.link}`,
     },
   },
   approved: {
     en: {
-      subject: "Mesita approved your balance limit",
-      text: (v) => `Mesita approved a balance limit of ${v.amount} for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Commerce: ${v.link}`,
+      subject: "Mesita approved your capacity",
+      text: (v) => `Mesita approved ${v.amount} of capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita aprobó tu límite de saldo",
-      text: (v) => `Mesita aprobó un límite de saldo de ${v.amount} para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Commerce: ${v.link}`,
+      subject: "Mesita aprobó tu capacidad",
+      text: (v) => `Mesita aprobó ${v.amount} de capacidad para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Commerce: ${v.link}`,
     },
   },
   rejected: {
     en: {
-      subject: "Mesita didn't approve your balance limit",
-      text: (v) => `Mesita didn't approve a balance limit of ${v.amount} for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
+      subject: "Mesita didn't approve your capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó tu límite de saldo",
-      text: (v) => `Mesita no aprobó un límite de saldo de ${v.amount} para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
+      subject: "Mesita no aprobó tu capacidad",
+      text: (v) => `Mesita no aprobó ${v.amount} de capacidad para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
     },
   },
   raise_rejected: {
     en: {
-      subject: "Mesita didn't approve a higher balance limit",
-      text: (v) => `Mesita didn't approve a balance limit of ${v.amount} for ${v.place}. The limit you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
+      subject: "Mesita didn't approve more capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of capacity for ${v.place}. The capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Commerce: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó un límite de saldo mayor",
-      text: (v) => `Mesita no aprobó un límite de saldo de ${v.amount} para ${v.place}. El límite que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
+      subject: "Mesita no aprobó más capacidad",
+      text: (v) => `Mesita no aprobó ${v.amount} de capacidad para ${v.place}. La capacidad que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Commerce: ${v.link}`,
     },
   },
 };

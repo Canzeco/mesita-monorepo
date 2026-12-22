@@ -7,12 +7,12 @@
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
-// (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 10% of what the guest
+// (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 5% of what the guest
 // pays (MESITA-6645), taken at the charge as Stripe's application fee
-// (MESITA-6768): the place receives the price less the 10%, and pays
+// (MESITA-6768): the place receives the price less the 5%, and pays
 // Stripe's card fee on its own account (FEE_PAYER, fee.ts). Collection waits
 // on money_config.collect_fee (fee.ts), and the place's pages follow it
-// (MESITA-7595, placeBidSplit): off, no 10% is shown and the place's share
+// (MESITA-7595, placeBidSplit): off, no fee is shown and the place's share
 // is the whole price; docs/bids/mesitas-fee.md.
 //
 // The doors: consumer-bid-send, consumer-bid-card, consumer-bid-cancel,
@@ -40,18 +40,47 @@ import { readPlaces } from "../places/place-read.ts";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
 import { feeAtCharge, type FeeRow, saleSplit } from "./fee.ts";
 import { readMoneyConfig } from "./money-config.ts";
-import { BID_AMOUNTS_BY_CURRENCY, BID_DEFAULT_CURRENCY } from "./bid-amounts.ts";
-import { BID_COLUMNS, bidPlaceIds, type BidRow, bidTimeline, bidView, NOT_AVAILABLE } from "./bid-view.ts";
+import { BID_AMOUNTS_BY_CURRENCY, BID_DEFAULT_CURRENCY, bidBonusCents, type BidSize, bidsLeft } from "./bid-amounts.ts";
+import { BID_COLUMNS, type BidAnswer, bidPlaceLinks, type BidRow, bidTimeline, bidView, NOT_AVAILABLE } from "./bid-view.ts";
 import { TAKEN_LINE } from "./bid-accept.ts";
 
 /** What a guest reads on every bid screen (Pato: "Every guest bid screen
- *  says so"): the bonus waits 1 hour (BID_BONUS_WAIT_SEC). */
-export const BID_BONUS_WAIT_LINE = "The bonus lands 1 hour after a place accepts.";
+ *  says so"): the bonus waits 3 hours (BID_BONUS_WAIT_SEC, MESITA-7662). */
+export const BID_BONUS_WAIT_LINE = "The bonus lands 3 hours after a place accepts.";
+
+/** bid_config's numbers when the row cannot be read. */
+const RULES_FALLBACK = { small_bonus_bps: 5000, big_bonus_bps: 6000, life_min: 10, min_places: 2, max_places: 20 };
+
+/** The two sizes of a currency with their fixed bonus (MESITA-7662): the
+ *  Small Bid first, the Big Bid second. Pure. */
+export function bidSizes(amounts: readonly number[], cfg: { small_bonus_bps: number; big_bonus_bps: number }): Array<{ key: BidSize; amount_cents: number; bonus_bps: number }> {
+  return amounts.slice(0, 2).map((amount, i) => ({
+    key: i === 0 ? "small" as const : "big" as const,
+    amount_cents: amount,
+    bonus_bps: i === 0 ? cfg.small_bonus_bps : cfg.big_bonus_bps,
+  }));
+}
+
+/** A size's full credit, price plus bonus: what a place owes in food for
+ *  one bid of it, and what its room must hold. Pure. */
+export function bidSizeCreditCents(amountCents: number, bonusBps: number): number {
+  return amountCents + bidBonusCents(amountCents, bonusBps);
+}
+
+/** How many Small and Big bids a room of `roomCents` still holds, in
+ *  `currency` (MESITA-7662: bids share the room vouchers use). Pure. */
+export function bidsLeftBySize(roomCents: number, currency: string, cfg: { small_bonus_bps: number; big_bonus_bps: number }): Record<BidSize, number> {
+  const amounts = (BID_AMOUNTS_BY_CURRENCY as Record<string, readonly number[]>)[currency] ?? [];
+  const out: Record<BidSize, number> = { small: 0, big: 0 };
+  for (const s of bidSizes(amounts, cfg)) out[s.key] = bidsLeft(roomCents, bidSizeCreditCents(s.amount_cents, s.bonus_bps));
+  return out;
+}
 
 /** The numbers a send screen shows before any bid exists. */
 export async function readRules(admin: SupabaseClient) {
-  const { data, error } = await admin.from("bid_config").select("start_bps, floor_bps, decay_bps_per_min, hold_min, min_places, max_places").maybeSingle();
+  const { data, error } = await admin.from("bid_config").select("small_bonus_bps, big_bonus_bps, life_min, min_places, max_places").maybeSingle();
   if (error) throw new Error(`bid_config: ${error.message}`);
+  const cfg = (data ?? RULES_FALLBACK) as typeof RULES_FALLBACK;
   return {
     // An older phone reads only these two: the peso amounts.
     amounts_cents: [...BID_AMOUNTS_BY_CURRENCY[BID_DEFAULT_CURRENCY]],
@@ -59,7 +88,16 @@ export async function readRules(admin: SupabaseClient) {
     // MESITA-6773: the amounts in each currency bids are on in; a bid's
     // currency is its places'.
     amounts_by_currency: Object.fromEntries(Object.entries(BID_AMOUNTS_BY_CURRENCY).map(([c, list]) => [c, [...list]])),
-    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 50, hold_min: 0, min_places: 2, max_places: 20 }),
+    // MESITA-7662: the two sizes of each currency with their fixed bonus.
+    sizes_by_currency: Object.fromEntries(Object.entries(BID_AMOUNTS_BY_CURRENCY).map(([c, list]) => [c, bidSizes(list, cfg)])),
+    ...cfg,
+    // What a phone built for the falling bonus reads (MESITA-7662): it
+    // draws "from floor to start", so it shows the two fixed bonuses; the
+    // fall is never applied, each bid carries its own numbers.
+    start_bps: Math.max(cfg.small_bonus_bps, cfg.big_bonus_bps),
+    floor_bps: Math.min(cfg.small_bonus_bps, cfg.big_bonus_bps),
+    decay_bps_per_min: Math.max(1, Math.abs(cfg.big_bonus_bps - cfg.small_bonus_bps)),
+    hold_min: Math.max(0, cfg.life_min - 1),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
@@ -163,7 +201,7 @@ export function parseBidListBody(body: Record<string, unknown>):
  *  charged (MESITA-7595). A bid this place won reads its own charge: the
  *  fee stored on the purchase row when the row says the charge carried it
  *  (feeAtCharge), else none. A bid not yet won reads the switch now:
- *  Mesita's 10% with money_config.collect_fee on, nothing off. The two
+ *  Mesita's 5% with money_config.collect_fee on, nothing off. The two
  *  always add up to the price. Pure. */
 export function placeBidSplit(
   amountCents: number,
@@ -264,7 +302,7 @@ export async function listPlaceBids(
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();
   const sentHere = () =>
-    admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id)`)
+    admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id, answer)`)
       .eq("wallet_bid_places.place_id", placeId).eq("livemode", livemode);
 
   const liveQ = sentHere().in("status", ["live", "accepting"]).order("created_at", { ascending: false }).limit(100);
@@ -281,7 +319,7 @@ export async function listPlaceBids(
   // four numbers (a place's bids are all in it).
   const currency = await readPlaceBidCurrency(admin, placeId);
   // MESITA-7595: the one switch for Mesita's fee. Off (a failed read too),
-  // the place's pages show no 10% and the whole price as theirs.
+  // the place's pages show no fee and the whole price as theirs.
   const { collect_fee: collectFee } = await readMoneyConfig(admin);
   const [liveRes, histRes, room, statRows] = await Promise.all([
     liveQ,
@@ -291,28 +329,34 @@ export async function listPlaceBids(
   ]);
   if (liveRes.error) throw new Error(`wallet_bids: ${liveRes.error.message}`);
   if (histRes?.error) throw new Error(`wallet_bids: ${histRes.error.message}`);
-  const liveRows = (liveRes.data ?? []) as unknown as BidRow[];
-  const histRows = (histRes?.data ?? []) as unknown as BidRow[];
+  type SentRow = BidRow & { wallet_bid_places?: Array<{ place_id: string; answer: BidAnswer | null }> | null };
+  const liveRows = (liveRes.data ?? []) as unknown as SentRow[];
+  const histRows = (histRes?.data ?? []) as unknown as SentRow[];
   const all = [...liveRows, ...histRows];
   const ids = all.map((b) => b.id);
+  /** This place's own answer to a bid (MESITA-7662). */
+  const answerOf = (b: SentRow): BidAnswer | null => (b.wallet_bid_places ?? []).find((l) => l.place_id === placeId)?.answer ?? null;
+  // MESITA-7662: the place's bids left, from its room and the two sizes.
+  const rules = await readRules(admin);
+  const left = bidsLeftBySize(room?.available_cents ?? 0, currency, rules);
   const [faces, counts, accounts, charges] = await Promise.all([
     guestFaces(admin, all),
-    bidPlaceIds(admin, ids),
+    bidPlaceLinks(admin, ids),
     readActivityAccounts(admin, placeId, "bids", ids),
     readWonCharges(admin, all.filter((b) => b.accepted_place_id === placeId && b.purchase_id).map((b) => b.purchase_id as string)),
   ]);
 
-  const shape = (b: BidRow) => {
+  const shape = (b: SentRow) => {
     const view = bidView(b, nowMs, placeId);
     // MESITA-7595: what the place really gets. A bid it won reads its own
-    // charge; any other reads the switch now (no 10% while it is off).
+    // charge; any other reads the switch now (no fee while it is off).
     const won = b.accepted_place_id === placeId && b.purchase_id ? charges.get(b.purchase_id) ?? null : null;
     const split = placeBidSplit(b.amount_cents, collectFee, won);
     const placeCents = split.place_cents;
     return {
       ...view,
       place_cents: placeCents,
-      // Mesita's fee as it is (or will be) charged: 10% with collect_fee
+      // Mesita's fee as it is (or will be) charged: 5% with collect_fee
       // on, 0 off (MESITA-6768, MESITA-7595). The apps show it, never compute it.
       fee_cents: split.fee_cents,
       // The credit the place gives beyond the cash it gets (the Accept
@@ -321,6 +365,10 @@ export async function listPlaceBids(
       status_label: view.status === "taken" ? TAKEN_LINE : null,
       // Whether the place's room holds the full credit now; Accept decides.
       fits: room ? view.credit_cents <= room.available_cents : null,
+      // MESITA-7662: this place's own answer, and how many bids of this
+      // bid's size its room still holds once it accepts this one.
+      your_answer: answerOf(b),
+      bids_left_after: room ? Math.max(0, bidsLeft(room.available_cents, view.credit_cents) - 1) : 0,
       places_count: (counts.get(b.id) ?? []).length,
       timeline: bidTimeline(b, view),
       guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
@@ -331,8 +379,10 @@ export async function listPlaceBids(
   // Oldest first (MESITA-6791): the bid closing soonest is on top. The read
   // itself stays newest first, so its limit never drops a fresh bid for rows
   // already past their time.
-  const live = liveRows.map(shape).filter((v) => v.status === "live").reverse();
-  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, accounts: accounts.accounts, live });
+  // MESITA-7662: a bid this place answered (Not now, or a card refused at
+  // its Accept) leaves its live list at once; it reads in History when it ends.
+  const live = liveRows.filter((b) => answerOf(b) === null).map(shape).filter((v) => v.status === "live").reverse();
+  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, bids_left: left, life_min: rules.life_min, accounts: accounts.accounts, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
   return json({
@@ -341,6 +391,8 @@ export async function listPlaceBids(
     can_accept: canAccept,
     currency,
     place_credit: room,
+    bids_left: left,
+    life_min: rules.life_min,
     accounts: accounts.accounts,
     live,
     history: histRows.map(shape),

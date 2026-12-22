@@ -11,6 +11,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, cardVeil, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
+import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { GenerateSteps } from "../components/generate-steps";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "./api";
@@ -30,7 +31,7 @@ import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 
-const GETS = ["built", "facts", "map", "claim"] as const;
+const GETS = ["built", "facts", "map", "reserve", "claim"] as const;
 
 /** The name's fade: the photo darkens toward its foot. */
 const fade = `linear-gradient(to bottom, ${cardVeil.colors.map((c, i) => `${c} ${cardVeil.stops[i]}`).join(", ")})`;
@@ -62,6 +63,8 @@ export function AddBody({
   payNote: string | null;
 }) {
   const locale = useLocale();
+  // MESITA-7700: the pitch promises no reservations while they are off.
+  const reservationsOn = useCapabilities().reservations;
   const pending = tiers === undefined;
   const blocked = pending || (!!tiers && partner.blocking);
   // undefined while the read runs, null when it failed.
@@ -143,7 +146,7 @@ export function AddBody({
         ) : null}
 
         <View style={styles.gets}>
-          {GETS.map((k) => (
+          {GETS.filter((k) => k !== "reserve" || reservationsOn).map((k) => (
             <View key={k} style={styles.get}>
               <Icon name="check" size={18} strokeWidth={2.6} color={colors.mesitaOne} />
               <Text role="small" tone="muted" style={styles.flex}>

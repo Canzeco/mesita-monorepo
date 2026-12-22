@@ -63,7 +63,7 @@
   "viewerOnlyTitle": "Viewers don't see these.",
   "viewerOnlyBody": "Ask the owner to make you an editor.",
   "note": {
-    "customers": "Guests who liked, visited or bought here",
+    "customers": "Different guests, each counted once",
     "customerVisits": "Bills they paid here",
     "spent": "Everything they paid here",
     "owe": "Credit guests can still use here for food, products or services",
@@ -93,7 +93,8 @@
     "social": "Seen in Social",
     "guests": "Different guests who opened your profile",
     "cameBack": "Guests who opened it on two or more days",
-    "anonymous": "Opens by people who are not signed in"
+    "anonymous": "Opens by people who are not signed in",
+    "likeRate": "Opens that became a like"
   },
   "label": {
     "likes": "Likes",
@@ -180,7 +181,7 @@
     "guestName": "Guest name",
     "customerNo": "Customer no.",
     "split": "Split · {{shares}}",
-    "balanceLimitUsed": "Balance limit used",
+    "balanceLimitUsed": "Capacity used",
     "home": "Home",
     "search": "Search",
     "memo": "Memo",
@@ -188,7 +189,7 @@
     "guests": "Guests",
     "cameBack": "Came back",
     "anonymous": "Anonymous",
-    "likeRate": "{{rate}} of clicks became a like",
+    "likeRate": "Like rate",
     "perDay": "{{what}} per day",
     "lastDays": "Last {{days}} days",
     "mostInADay": "Most in a day: {{n}}"

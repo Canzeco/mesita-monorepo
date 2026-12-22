@@ -71,8 +71,8 @@ Deno.test("approved: one email to the signer, in Spanish for a peso place, with 
   const body = JSON.parse(String(calls[0].init.body));
   assertEquals(body.to, ["owner@example.com"]);
   assertEquals(body.from, "Mesita <hola@mesita.ai>");
-  assertEquals(body.subject, "Mesita aprobó tu límite de saldo");
-  assertStringIncludes(body.text, "límite de saldo de US$1,000");
+  assertEquals(body.subject, "Mesita aprobó tu capacidad");
+  assertStringIncludes(body.text, "US$1,000 de capacidad");
   assertStringIncludes(body.text, "en cuanto tu cuenta de Stripe reciba pagos");
   assertStringIncludes(body.text, "Taquería Uno");
   assertStringIncludes(body.text, `https://business.mesita.ai/places/${PLACE}/payments`);
@@ -84,9 +84,9 @@ Deno.test("rejected: the reason Mesita wrote, in English for a dollar place", as
   await notifyCreditLineDecision(adminWith(r), LINE, { env: KEYS, fetchFn });
   const body = JSON.parse(String(calls[0].init.body));
   assertEquals(body.to, ["boss@example.com"]);
-  assertEquals(body.subject, "Mesita didn't approve your balance limit");
+  assertEquals(body.subject, "Mesita didn't approve your capacity");
   assertStringIncludes(body.text, "Mesita's reason: Too new to judge.");
-  assertStringIncludes(body.text, "US$1,000 for");
+  assertStringIncludes(body.text, "US$1,000 of capacity for");
 });
 
 Deno.test("a live limit says so; a rejected raise says the limit the place has stays", async () => {
@@ -95,10 +95,10 @@ Deno.test("a live limit says so; a rejected raise says the limit the place has s
     await notifyCreditLineDecision(adminWith(row({ currency: "USD", ...r })), LINE, { env: KEYS, fetchFn });
     return JSON.parse(String(calls[0].init.body));
   };
-  assertEquals((await sent({ accepted_at: "2026-12-18T00:00:00Z" })).subject, "Your balance limit is live");
+  assertEquals((await sent({ accepted_at: "2026-12-18T00:00:00Z" })).subject, "Your capacity is live");
   const raise = await sent({ status: "rejected", decision_note: "Wait", usd_cents: 1_000_000, raises_from_usd_cents: 100_000 });
   assertStringIncludes(raise.text, "US$10,000");
-  assertStringIncludes(raise.text, "The limit you have stays as it is.");
+  assertStringIncludes(raise.text, "The capacity you have stays as it is.");
 });
 
 Deno.test("a failed or thrown send never throws: the decision's answer stands", async () => {

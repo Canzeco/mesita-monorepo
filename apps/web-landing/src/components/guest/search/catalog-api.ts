@@ -12,6 +12,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { invokeEF } from "@/lib/api/_invoke";
 import { stripInsecurePhotos, type Place } from "@/lib/api/places";
+import {
+  capabilitiesFrom,
+  withoutHiddenProducts,
+  type Capabilities,
+} from "@/lib/capabilities";
 
 /** A Map dot (MESITA-3980): a ranked place past the pins, where it is and
  *  nothing else ("zoom in here"), never a card. */
@@ -32,6 +37,9 @@ type ViewportPlaces = {
   reloadIdleSec?: number;
   /** Min share of the last-reload screen a move must cover (MESITA-2732). */
   reloadMinViewportPct?: number;
+  /** What is on (MESITA-7700): the answer's `capabilities`, the defaults
+   *  when it sent none. */
+  capabilities: Capabilities;
 };
 
 /** The EF's `dots`, kept only where id, lat and lng are real: a bad row
@@ -69,6 +77,7 @@ export async function apiFetchNearbyCatalog(
   const data = await invokeEF<{
     places?: Place[];
     dots?: unknown;
+    capabilities?: unknown;
     reloadIdleSec?: number;
     reloadMinViewportPct?: number;
   }>(client, "consumer-places-list", {
@@ -78,9 +87,16 @@ export async function apiFetchNearbyCatalog(
     lng: center.lng,
     ...(bounds ? { bounds } : {}),
   });
+  const capabilities = capabilitiesFrom(data.capabilities);
   return {
-    places: (data.places ?? []).map(stripInsecurePhotos),
-    dots: readMapDots(data.dots),
+    places: (data.places ?? []).map((p) =>
+      withoutHiddenProducts(stripInsecurePhotos(p), capabilities),
+    ),
+    // Premier hidden (MESITA-7700): no dot is a Premier dot.
+    dots: readMapDots(data.dots).map((d) =>
+      capabilities.premier ? d : { ...d, premier: false },
+    ),
+    capabilities,
     reloadIdleSec: finite(data.reloadIdleSec),
     reloadMinViewportPct: finite(data.reloadMinViewportPct),
   };

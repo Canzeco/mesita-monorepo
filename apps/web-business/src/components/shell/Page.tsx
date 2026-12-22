@@ -4,40 +4,59 @@ import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { word } from "@/i18n/word";
+import { SubPageBar, type SubPage } from "./SubPageBar";
 
-// One header on every page (Pato, MESITA-3232): a band across the whole page,
-// the name and one line. Ink (wine until MESITA-7529); `.business-header` swaps the
-// tokens, so an outlined pill in it reads white on it. The title is the
-// system's large-title (34, 28 on a phone), the line its subhead (MESITA-7626). The negative margins undo <main>'s padding in
-// BusinessShell, and the space below matches its top padding.
+// One header on every page (Pato, MESITA-3232; one component with its
+// sub-pages inside it, MESITA-7676): an ink band across the whole page
+// (`.business-header` swaps the tokens, so an outlined pill in it reads white
+// on it). Left, the name in the system's large-title (34, 28 on a phone) and
+// one line in its subhead (MESITA-7626); right, the page's controls. Under
+// them, still inside the band, the page's sub-pages as one bar (SubPageBar),
+// and under the bar the one line, which is then the open sub-page's own
+// (MESITA-7690): title, bar, line. A page with none has the same header
+// without the bar, its line under the title. The negative margins undo
+// <main>'s padding in BusinessShell, and the space below matches its top
+// padding.
 export function PageHeader({
   title,
   sub,
   right,
   mark,
-  below,
+  subPages,
 }: {
-  /** Under the title, inside the band (MESITA-7546): the page's pills. */
-  below?: React.ReactNode;
+  /** The page's sub-pages (MESITA-7676): one bar under the title, in the band. */
+  subPages?: { label: string; items: readonly SubPage[]; current: string; line?: string } | null;
   /** Before the title (MESITA-7545): a mark, such as a logo. */
   mark?: React.ReactNode;
   title: string;
   sub?: React.ReactNode;
   right?: React.ReactNode;
 }) {
+  // The open sub-page's line; `subPages.line` when the open page is one the
+  // bar does not name (Likes, under Engagement). `sub` is the page's own.
+  const line = subPages ? (subPages.line ?? subPages.items.find((p) => p.key === subPages.current)?.line ?? sub) : null;
   return (
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
-    // page's buttons wrap in a row under them; from `lg` they sit at the right.
-    <header className="business-header bg-ds-ink text-ds-on-dark -mx-4 -mt-6 mb-ds-lg flex flex-col gap-ds-lg px-4 pt-ds-2xl pb-ds-xl sm:-mx-8 sm:mb-ds-2xl sm:px-8 sm:pb-ds-2xl lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:px-12 lg:pt-ds-3xl lg:pb-ds-3xl">
+    // page's controls wrap in a row under them; from `lg` they sit at the right.
+    <header className="business-header bg-ds-ink text-ds-on-dark -mx-4 -mt-6 mb-ds-lg flex flex-col gap-ds-lg px-4 pt-ds-2xl pb-ds-xl sm:-mx-8 sm:mb-ds-2xl sm:px-8 sm:pb-ds-2xl lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-ds-2xl lg:gap-y-ds-xl lg:px-12 lg:pt-ds-3xl lg:pb-ds-2xl">
       <div className="flex min-w-0 items-center gap-ds-lg sm:gap-ds-xl">
         {mark}
         <div className="min-w-0">
           <h1 className="text-ds-title-1 font-bold break-words sm:text-ds-large-title">{title}</h1>
-          {sub ? <p className="text-ds-on-dark-muted mt-ds-xs text-ds-subhead">{sub}</p> : null}
+          {sub && !subPages ? <p className="text-ds-on-dark-muted mt-ds-xs text-ds-subhead">{sub}</p> : null}
         </div>
       </div>
       {right}
-      {below ? <div className="basis-full">{below}</div> : null}
+      {subPages ? (
+        <div className="min-w-0 basis-full">
+          <SubPageBar label={subPages.label} items={subPages.items} current={subPages.current} />
+          {/* Always one line, cut short on a narrow screen, so the band is as
+              tall on every sub-page. */}
+          <p data-sub-page-line="" title={typeof line === "string" ? line : undefined} className="text-ds-on-dark-muted mt-ds-md min-h-[1lh] truncate text-ds-subhead">
+            {line}
+          </p>
+        </div>
+      ) : null}
     </header>
   );
 }

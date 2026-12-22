@@ -91,7 +91,7 @@ export function ProfileBasicsCard({
   // operator's to edit; an edit sticks through Enrich until its Reset
   // (MESITA-2829, families since MESITA-2893).
   return (
-    <SettingsCard title={t("profile.label.basics")} sub={t("profile.aboutSubtitle")}>
+    <SettingsCard title={t("profile.label.basics")}>
       <SettingsRow label={t("profile.label.googleName")} action={<FromNote />}>
         {(place.google_name ?? "").trim() || "—"}
       </SettingsRow>

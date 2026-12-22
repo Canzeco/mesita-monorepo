@@ -117,7 +117,7 @@ async function setPlaceListed(
 
 // Verified and Partnered are read-only here (MESITA-1664): this console has no
 // write door for them. Google's business
-// status is display-only. Disable is the operator write
+// status is display-only. Hide is the operator write
 // (admin-place-listed-set).
 
 /** Soft delete: writes places.state = 'archived' — the terminal value
@@ -274,7 +274,7 @@ export async function createPlacesFromGooglePlaceIds(
   return Object.fromEntries(rows);
 }
 
-/** Enable, Disable, Delete, Update Google or Update Reviews every place at
+/** Show, Hide, Delete, Update Google or Update Reviews every place at
  *  once. Keyed by the Mesita place id. */
 export async function writePlaces(
   placeIds: string[],

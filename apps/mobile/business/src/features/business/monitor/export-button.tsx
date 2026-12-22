@@ -36,6 +36,7 @@ export function ExportButton({
   filter,
   name,
   timezone = "America/Mexico_City",
+  paymentsOn = true,
 }: {
   placeId: string;
   kind: ExportKind;
@@ -44,8 +45,10 @@ export function ExportButton({
   name: string;
   /** The place's timezone, for a list whose read answers none (Views). */
   timezone?: string;
+  /** Customers only (MESITA-7700): off, the file has no money columns. */
+  paymentsOn?: boolean;
 }) {
-  return <ExportFile name={name} build={() => exportCsv(placeId, kind, filter, timezone)} />;
+  return <ExportFile name={name} build={() => exportCsv(placeId, kind, filter, timezone, paymentsOn)} />;
 }
 
 /** The button itself: `build` reads the rows and answers the file's text. */

@@ -49,8 +49,7 @@ export type Coords = { lat: number; lng: number };
  *  so the guest's Pay button is true. One rule, service-bill-open's own: the
  *  place is active, has a Commerce account and nobody switched Pay Bill off. `offBy` is the bill-open
  *  gate's answer for the place's place_settings row (`payBillOffBy`: Mesita's
- *  `admin_pay_off` first, then the owner's Pay Bill switch, `cash_payments`
- *  explicitly false; no row reads on). `commerce`: the place's Commerce account
+ *  `admin_pay_off`; the owner has no switch, MESITA-7661; no row reads on). `commerce`: the place's Commerce account
  *  is active (commerceActivePlaces, MESITA-7240). */
 export function checkoutOk(active: boolean, offBy: PayBillOffBy | null, commerce: boolean): boolean {
   return active && commerce && offBy === null;

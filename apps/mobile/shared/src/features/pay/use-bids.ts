@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 
+import { useCapabilities } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { landsIn, type PlaceTicketRow } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -10,7 +11,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import { readPayMethod } from "./api";
-import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, wholePct, type Bid } from "./bids";
+import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, secondsLeftAt, wholePct, type Bid } from "./bids";
 
 /** How often a live bid is read again while the screen is in front: a place
  *  that accepts shows within this. */
@@ -21,10 +22,12 @@ export function useBids(enabled = true) {
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   const focused = useIsFocused();
+  // MESITA-7700: Payments off, the bids are not read (their door refuses).
+  const on = useCapabilities().payments;
   const query = useQuery({
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
-    enabled,
+    enabled: enabled && on,
     // A location that lands late keeps the last answer on screen while the
     // new one is read, so Bid Credits never drops out (MESITA-7643).
     placeholderData: keepPreviousData,
@@ -63,20 +66,28 @@ export function useNow(on: boolean, ms = 1000): number {
 export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
   const { query } = useBids(!!placeId);
   const now = useNow(false);
-  if (!query.data) return null;
+  const read = query.data;
+  if (!read) return null;
   return {
-    rows: query.data.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now)),
-    takesBids: query.data.places.some((p) => p.place_id === placeId),
+    rows: read.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now, read.readAt)),
+    takesBids: read.places.some((p) => p.place_id === placeId),
   };
 }
 
-function placeBidRow(b: Bid, now: number): PlaceTicketRow {
+/** A live bid in one line of a ticket row: its fixed bonus and the whole
+ *  minutes it has left, counted from the read (MESITA-7662). */
+export function bidLeftLine(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left">, readAt: number, now = Date.now()): string {
+  const minutes = Math.ceil(secondsLeftAt(b, readAt, Math.max(now, readAt)) / 60);
+  return `${i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })} · ${i18n.t("bids.row.left", { count: minutes })}`;
+}
+
+function placeBidRow(b: Bid, now: number, readAt: number): PlaceTicketRow {
   const won = bidWon(b.status);
   const live = b.status === "live";
   const waits = b.status === "paid_bonus_pending" && !!b.bonus_available_at && Date.parse(b.bonus_available_at) > now;
   const day = new Date(b.created_at).toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
   const line = live
-    ? i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })
+    ? bidLeftLine(b, readAt)
     : [
         waits && b.bonus_available_at ? i18n.t("tickets.row.bonusIn", { time: landsIn(b.bonus_available_at, now) }) : day,
         won ? i18n.t("tickets.row.paid", { amount: moneyLabel(b.amount_cents, b.currency) }) : null,

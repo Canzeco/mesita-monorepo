@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Star, X } from "lucide-react";
-import { PillSelect } from "@/components/shell/PerformanceTabs";
+import { PillSelect } from "@/components/shell/PillSelect";
 import { cn, numberOrNull } from "@/lib/utils";
 import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { day } from "@/lib/format";

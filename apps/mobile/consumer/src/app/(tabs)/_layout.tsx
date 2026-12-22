@@ -1,8 +1,8 @@
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
-import { useGate, useMyProfile } from "@/features/auth";
+import { useCapabilities, useGate, useMyProfile } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { useMeNews } from "@/features/notifications";
 import { useWarmBids } from "@/features/pay";
@@ -44,7 +44,9 @@ const innerOf = (route: object) => (route as { state?: Inner }).state;
 
 function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
-  const items = ITEMS;
+  // MESITA-7700: with Payments off the bar has no Pay tab; its route redirects.
+  const { payments } = useCapabilities();
+  const items = useMemo(() => (payments ? ITEMS : ITEMS.filter((item) => item.route !== CHROME.pay.route)), [payments]);
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useMeNews(member).total;
   const t = useT();

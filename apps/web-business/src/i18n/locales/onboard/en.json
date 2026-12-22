@@ -1,18 +1,17 @@
 {
   "unread": "Couldn't check this step. Reload the page.",
-  "ownerOnly": "Only the owner can accept the terms, connect Stripe or request a limit. You can see where your place stands.",
-  "termsOpen": "Read them and accept.",
-  "termsDone": "Accepted.",
+  "ownerOnly": "Only the owner can sign the Commerce agreement, connect Stripe or request capacity. You can see where your place stands.",
+  "termsOpen": "Your place's contract with Mesita. You pick your currency in it.",
+  "termsDone": "Signed.",
   "stripeOpen": "Guest payments land in your own Stripe account the moment they pay.",
   "stripeDone": "Stripe can take payments.",
   "stripeUnread": "Couldn't check Stripe. Reload the page.",
   "stripeExpired": "The Stripe setup link expired. Open it again.",
   "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
   "requestOpen": "US$1,000 or US$10,000: the most prepaid balance your guests can hold here at once. It can grow later.",
-  "requestDone": "{{amount}} requested.",
   "requestRejected": "Mesita didn't approve the last request. You can send another.",
   "requestRejectedWhy": "Mesita didn't approve the last request: {{reason}} You can send another.",
-  "approvalLocked": "You start selling once Mesita approves and Stripe is ready.",
+  "limitsDone": "Your capacity is live.",
   "approvalReview": "Mesita is reviewing your request. This page updates on its own.",
   "approvalDone": "{{amount}} approved. You start selling once Stripe is ready."
 }

@@ -16,7 +16,7 @@ A voucher purchase is a PaymentIntent created on the place's account with the `S
 
 ## Mesita's fee on the charge
 
-Every voucher, card bill and bid charge carries Mesita's fee (5%, 5% of the card part, 10%) as `application_fee_amount` when `money_config.collect_fee` is on: Stripe sends the place the price less the fee and Mesita the fee, at the charge (Pato, 2026-12-13, MESITA-6768). The rows are marked `application_fee` before the PaymentIntent is created (`chargeFeeParams` in `_shared/wallet/fee.ts`), and a refund Mesita makes on such a charge returns the fee's share with it (`refund_application_fee`; Stripe returns it in proportion).
+Every voucher, card bill and bid charge carries Mesita's fee (5% of the price; on a bill, of the card part) as `application_fee_amount` when `money_config.collect_fee` is on: Stripe sends the place the price less the fee and Mesita the fee, at the charge (Pato, 2026-12-13, MESITA-6768). The rows are marked `application_fee` before the PaymentIntent is created (`chargeFeeParams` in `_shared/wallet/fee.ts`), and a refund Mesita makes on such a charge returns the fee's share with it (`refund_application_fee`; Stripe returns it in proportion).
 
 The switch is **off**. Mesita's platform is a US account, and Stripe refused an application fee from it on a Mexican connected account in live mode (2026-11-08). Off, no charge carries a fee and nothing bills it later; turning it on is Pato's, after a live test. Who pays Stripe's card fee is the account's `fees.payer`, set at creation ([Connect Stripe](connect-stripe.md)). The whole model is in [Mesita's fee](../pricing/mesitas-fee.md).
 

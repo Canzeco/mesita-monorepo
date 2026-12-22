@@ -30,7 +30,8 @@ function LanguageSwitch() {
 }
 
 /** Account › Settings (MESITA-7535; MESITA-7562): Language, while its flag
- *  is on, then the guest app, the switch to the guest web in the same tab. */
+ *  is on, Notifications (MESITA-7660: one line saying they are set on the
+ *  phone), then the guest app, the switch to the guest web in the same tab. */
 export function AccountSettings() {
   const t = useT();
   const { enabled } = useLanguage();
@@ -46,6 +47,14 @@ export function AccountSettings() {
             <LanguageSwitch />
           </div>
         ) : null}
+        {/* Yours, like language (MESITA-7660): the switches are on the phone
+            app's Account, the only place a push arrives (MESITA-7231). */}
+        <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p className="text-ds-headline font-semibold">{t("account.notifications")}</p>
+            <p className="text-ds-muted">{t("account.notificationsWeb")}</p>
+          </div>
+        </div>
         <div className={cn(ACCOUNT_LINE, "flex-wrap")}>
           <div className="min-w-0 flex-[1_1_14rem]">
             <p className="text-ds-headline font-semibold">{t("tabs.label.guestApp")}</p>

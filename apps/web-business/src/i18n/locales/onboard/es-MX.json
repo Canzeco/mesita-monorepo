@@ -1,18 +1,17 @@
 {
   "unread": "No pudimos revisar este paso. Recarga la página.",
-  "ownerOnly": "Solo el dueño puede aceptar los términos, conectar Stripe o solicitar un límite. Puedes ver en qué paso va tu lugar.",
-  "termsOpen": "Léelos y acepta.",
-  "termsDone": "Aceptados.",
+  "ownerOnly": "Solo el dueño puede firmar el acuerdo de Commerce, conectar Stripe o solicitar capacidad. Puedes ver en qué paso va tu lugar.",
+  "termsOpen": "El contrato de tu lugar con Mesita. Ahí eliges tu moneda.",
+  "termsDone": "Firmado.",
   "stripeOpen": "Los pagos de los clientes llegan a tu propia cuenta de Stripe en cuanto pagan.",
   "stripeDone": "Stripe ya puede cobrar.",
   "stripeUnread": "No pudimos revisar Stripe. Recarga la página.",
   "stripeExpired": "El enlace de configuración de Stripe expiró. Ábrelo de nuevo.",
   "stripeChecking": "Stripe sigue revisando tus datos. Recarga esta página en un momento.",
   "requestOpen": "US$1,000 o US$10,000: lo máximo de saldo prepagado que tus clientes pueden tener aquí al mismo tiempo. Puede crecer después.",
-  "requestDone": "{{amount}} solicitado.",
   "requestRejected": "Mesita no aprobó la última solicitud. Puedes enviar otra.",
   "requestRejectedWhy": "Mesita no aprobó la última solicitud: {{reason}} Puedes enviar otra.",
-  "approvalLocked": "Empiezas a vender cuando Mesita apruebe y Stripe esté listo.",
+  "limitsDone": "Tu capacidad está activa.",
   "approvalReview": "Mesita está revisando tu solicitud. Esta página se actualiza sola.",
   "approvalDone": "{{amount}} aprobado. Empiezas a vender cuando Stripe esté listo."
 }

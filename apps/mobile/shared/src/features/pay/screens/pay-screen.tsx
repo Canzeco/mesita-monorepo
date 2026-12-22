@@ -21,7 +21,7 @@ import { pendingLine } from "../open-bill";
 import { walletReady } from "../wallet-sheet";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
-import { clockLabel, liveBid, bonusBpsAt, secondsLeftAt, wholePct } from "../bids";
+import { bidSizeKey, clockLabel, liveBid, secondsLeftAt, wholePct } from "../bids";
 import { useBids } from "../use-bids";
 
 /** How often the Pay Bill tile reads the open bill while the Pay tab is in front. */
@@ -73,7 +73,8 @@ export function PayScreen({
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
   // BID CREDITS (MESITA-6543; MESITA-7599): the blue tile shows only while
   // the `bids` flag is on (the read answers null when it is off) and opens
-  // Send a bid; a live bid is the first row, with its falling bonus.
+  // Send a bid; a live bid is the first row, with its time left and its
+  // fixed bonus (MESITA-7662).
   const bids = useBids(true).query;
   const bidsOn = !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
@@ -112,10 +113,10 @@ export function PayScreen({
         >
           {/* The system's PayTile (MESITA-7521): Pay Bill is the dark tile,
               white words, a pink mark. */}
-          <View style={[styles.mark, { backgroundColor: colors.buttonMain }]}>
-            <Icon strokeWidth={2.25} name="qr" size={24} color={colors.onButtonMain} />
+          <View style={[styles.mark, { backgroundColor: colors.ink }]}>
+            <Icon strokeWidth={2.25} name="qr" size={24} color={colors.buttonMain} />
           </View>
-          <Text role="payLine" tone="onInk" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
+          <Text role="payLine" tone="ink" numberOfLines={1}>{bill ? t("pay.tile.seeBill") : t("pay.payBill")}</Text>
           <Text role="note" style={styles.billLine} numberOfLines={bill ? 1 : 2}>
             {bill
               ? `${bill.place.name ?? t("pay.pending.yourBill")} · ${moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}`
@@ -126,7 +127,8 @@ export function PayScreen({
         {live && bids.data ? (
           <LiveBidRow
             time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
-            pct={wholePct(bonusBpsAt(live, bids.data.readAt, now))}
+            size={bidSizeKey(live)}
+            pct={wholePct(live.bonus_bps)}
             onPress={onBid}
           />
         ) : null}
@@ -148,7 +150,7 @@ export function PayScreen({
             wash={colors.prepayWash}
             markFill={colors.prepay}
             soft="prepayInk"
-            mark={<Text role="title" tone="onPrepay" style={styles.percent}>%</Text>}
+            mark={<Text role="title" style={styles.percent}>%</Text>}
             onPress={() => onList("prepay")}
           />
           {bidsOn ? (
@@ -158,7 +160,7 @@ export function PayScreen({
               wash={colors.bidWash}
               markFill={colors.bid}
               soft="bidInk"
-              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.onBid} />}
+              mark={<Icon strokeWidth={2.25} name="gavel" size={24} color={colors.ink} />}
               onPress={onBid}
             />
           ) : null}
@@ -169,7 +171,7 @@ export function PayScreen({
             wash={colors.giftWash}
             markFill={colors.giftInk}
             soft="giftInk"
-            mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.onInk} />}
+            mark={<Icon strokeWidth={2.25} name="gift" size={24} color={colors.ink} />}
             onPress={onGift}
           />
           </>
@@ -284,13 +286,13 @@ function CreditTile({
       testID={testID}
       accessibilityLabel={`${title}. ${line}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, styles.creditTile, { backgroundColor: wash }, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.tile, styles.creditTile, { backgroundColor: colors.ink }, pressed && pressedStyle]}
     >
-      <View style={[styles.mark, { backgroundColor: markFill }]}>
+      <View style={[styles.mark, { backgroundColor: colors.paper }]}>
         {mark}
       </View>
-      <Text role="payLine" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
-      <Text role="note" tone={soft} numberOfLines={2} style={styles.centered}>{line}</Text>
+      <Text role="payLine" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+      <Text role="note" numberOfLines={2} style={styles.tileLine}>{line}</Text>
     </Pressable>
   );
 }
@@ -342,8 +344,8 @@ function ThinScroll({ contentContainerStyle, children }: { contentContainerStyle
   );
 }
 
-/** The live bid (MESITA-6779): its clock and its falling bonus; opens it. */
-function LiveBidRow({ time, pct, onPress }: { time: string; pct: string; onPress: () => void }) {
+/** The live bid (MESITA-6779): its clock, its size and its bonus; opens it. */
+function LiveBidRow({ time, size, pct, onPress }: { time: string; size: "small" | "big" | null; pct: string; onPress: () => void }) {
   const t = useT();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.live, pressed && pressedStyle]}>
@@ -352,7 +354,7 @@ function LiveBidRow({ time, pct, onPress }: { time: string; pct: string; onPress
       </View>
       <View style={styles.flex}>
         <Text role="small" tone="muted" style={styles.digits}>{t("bids.row.time", { time })}</Text>
-        <Text role="payLine">{t("bids.row.bonus", { pct })}</Text>
+        <Text role="payLine">{size ? `${t(`bids.size.${size}`)} · ${t("bids.row.bonus", { pct })}` : t("bids.row.bonus", { pct })}</Text>
       </View>
       <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
     </Pressable>
@@ -460,8 +462,9 @@ const styles = StyleSheet.create({
   tile: { borderRadius: radius.panel, paddingVertical: space.lg, paddingHorizontal: space.sm, gap: space.xs, alignItems: "center" },
   // The system's PayTile (MESITA-7521): Pay Bill dark, the credit tiles
   // green, blue and purple washes, each with its full-strength mark.
-  tileBill: { justifyContent: "center", backgroundColor: colors.ink },
-  billLine: { color: colors.onInkSoft, textAlign: "center" },
+  tileBill: { justifyContent: "center", backgroundColor: colors.buttonMain },
+  billLine: { color: colors.ink, textAlign: "center" },
+  tileLine: { color: colors.onInkSoft, textAlign: "center" },
   mark: { width: 48, height: 48, borderRadius: radius.full, marginBottom: space.sm, alignItems: "center", justifyContent: "center" },
   percent: { fontWeight: weight.bold },
   // Centred on the circle's foot, under the gavel (Pato, MESITA-7391).

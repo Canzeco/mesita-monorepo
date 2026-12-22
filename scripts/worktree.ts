@@ -135,6 +135,7 @@ export const TIMEOUT_CODE = 124;
 export const AUDIT_WORKFLOW = "pipeline-audit.yml";
 export const AUDIT_STALE_MS = 8 * 24 * 60 * 60 * 1000; // a weekly run, plus a day of slack
 export const AUDIT_TIMEOUT_MS = 3000;
+const ALERTS_TIMEOUT_MS = 8000;
 export const DRAFT_WAIT_MS = 60_000;
 export const DRAFT_POLL_MS = 10_000;
 
@@ -2170,6 +2171,99 @@ export function checksVerdict(
   };
 }
 
+/** The files that decide how a branch is checked and landed; a change to one on main means this checkout runs an old copy. */
+const PIPELINE_PATHS = [
+  ".github/required-checks.json",
+  "scripts/worktree.ts",
+  "scripts/preflight.sh",
+];
+
+/**
+ * What main did since this branch left it, as advisory lines (MESITA-7666). Every required check
+ * runs on the PR alone, so two green PRs can be red together: three times in two weeks, parallel
+ * PRs each passed and main went red. A line here blocks nothing. Before the checks it says land
+ * goes on and how to stop; after them the merge is next, so it says what to look at on main.
+ */
+export function mainMovedNotices(
+  mine: string[],
+  theirs: string[],
+  behind: number,
+  when: "before" | "after" = "before",
+): string[] {
+  const out: string[] = [];
+  const list = (fs: string[]) =>
+    fs.slice(0, 5).join(", ") +
+    (fs.length > 5 ? `, +${fs.length - 5} more` : "");
+  const set = new Set(mine);
+  const both = theirs.filter((f) => set.has(f));
+  if (both.length) {
+    out.push(
+      when === "before"
+        ? `notice: main changed ${both.length} file(s) this branch also changes (${
+          list(both)
+        }) — the checks run without main's version — land goes on; to be safe stop it, git merge origin/main, push, and rerun deno task land (advisory, MESITA-7666)`
+        : `notice: main changed ${both.length} file(s) this PR also changes (${
+          list(both)
+        }) and the checks ran without main's version — merging now; afterwards look at the push runs on main for this commit (I-9, MESITA-7666)`,
+    );
+  }
+  const pipeline = when === "before"
+    ? theirs.filter((f) => PIPELINE_PATHS.includes(f))
+    : [];
+  if (pipeline.length) {
+    out.push(
+      `notice: main changed how branches land, ${behind} commit(s) since this branch left it (${
+        list(pipeline)
+      }) — this checkout runs the old copy — git merge origin/main before the next land to run the current one (advisory, MESITA-7666)`,
+    );
+  }
+  return out;
+}
+
+/** mainMovedNotices for the checkout at cwd; any git failure means no notice, never a failed land. */
+export async function landNotices(
+  env: Env,
+  cwd: string,
+  when: "before" | "after" = "before",
+): Promise<string[]> {
+  try {
+    if (
+      (await git(env, cwd, "fetch", "--quiet", "origin", "main")).code !== 0
+    ) {
+      return [];
+    }
+    const base = (await git(env, cwd, "merge-base", "HEAD", "origin/main"))
+      .stdout.trim();
+    if (!base) return [];
+    // --no-renames: a file main renamed and this branch edited is listed under both names.
+    const names = async (to: string) => {
+      const r = await git(
+        env,
+        cwd,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        base,
+        to,
+      );
+      return r.code === 0 ? r.stdout.split("\n").filter(Boolean) : [];
+    };
+    const behind = Number(
+      (await git(env, cwd, "rev-list", "--count", `${base}..origin/main`))
+        .stdout.trim(),
+    ) || 0;
+    if (!behind) return [];
+    return mainMovedNotices(
+      await names("HEAD"),
+      await names("origin/main"),
+      behind,
+      when,
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The Actions run id behind a check run, from its details URL; null for another app's check. */
 export function runIdOf(r: CheckRun): string | null {
   return r.details_url?.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
@@ -2247,6 +2341,13 @@ export async function land(
       "I-2",
     );
   }
+  const notice = async (when: "before" | "after") => {
+    for (const l of await landNotices(env, cwd, when)) {
+      env.log(l);
+      out.push(l);
+    }
+  };
+  await notice("before");
   for (const l of await pr(env, opts)) {
     env.log(l);
     out.push(l);
@@ -2319,6 +2420,7 @@ export async function land(
     await env.sleep(LAND_POLL_MS);
   }
   out.push(`PR #${n}: every required check passed`);
+  await notice("after"); // main may have moved during the wait
   const merge = await env.runner("gh", [
     "api",
     "-X",
@@ -3401,6 +3503,116 @@ export async function auditLine(env: Env, cwd: string): Promise<string> {
   }
 }
 
+export type AlertIssue = { number: number; title: string };
+export type MainRun = {
+  workflowName: string;
+  conclusion: string | null;
+  url: string;
+  createdAt: string;
+};
+
+/**
+ * What is wrong on main right now, in one line (MESITA-7677): the open deploy-watch issues, and
+ * each workflow whose newest finished push run failed. Nobody was told: three deploy-watch issues
+ * sat open 5 to 15 days, and PRs merged onto a red main. A cancelled run is a superseded one, not
+ * a failure.
+ */
+export function describeAlerts(
+  issues: AlertIssue[] | null,
+  runs: MainRun[] | null,
+): string {
+  const newest = new Map<string, MainRun>();
+  for (const r of runs ?? []) {
+    const prev = newest.get(r.workflowName);
+    if (!prev || r.createdAt > prev.createdAt) newest.set(r.workflowName, r);
+  }
+  const red = [...newest.values()].filter((r) =>
+    r.conclusion === "failure" || r.conclusion === "timed_out" ||
+    r.conclusion === "startup_failure"
+  ).sort((a, b) => a.workflowName.localeCompare(b.workflowName));
+  const bad: string[] = [];
+  if (red.length) {
+    bad.push(
+      `main is RED on ${
+        red.map((r) => `${r.workflowName} (${r.url})`).join(", ")
+      }`,
+    );
+  }
+  if (issues?.length) {
+    bad.push(
+      `${issues.length} open deploy-watch issue(s): ${
+        issues.slice(0, 5).map((i) => `#${i.number} ${i.title.slice(0, 70)}`)
+          .join("; ")
+      }${issues.length > 5 ? `; +${issues.length - 5} more` : ""}`,
+    );
+  }
+  // What was looked at, and what was not: a quiet half is only as good as its sample.
+  const seen = [
+    runs
+      ? `${runs.length} newest push runs on main, ${newest.size} workflows`
+      : "push runs unknown (gh did not answer)",
+    issues
+      ? "deploy-watch issues"
+      : "deploy-watch issues unknown (gh did not answer)",
+  ].join("; ");
+  if (bad.length) {
+    return `alerts: ${
+      bad.join(" · ")
+    } — fix one, or say why not, before new work lands on it (I-9) [read: ${seen}]`;
+  }
+  return issues && runs
+    ? `alerts: none [read: ${seen}]`
+    : `alerts: unknown [read: ${seen}]; gh run list --branch main --event push`;
+}
+
+/** describeAlerts from gh. The two questions are asked together and fail apart: one that gh
+ *  does not answer leaves the other on the line, and boot goes on. */
+export async function alertsLine(env: Env, cwd: string): Promise<string> {
+  const ask = async <T>(args: string[]): Promise<T[] | null> => {
+    try {
+      const r = await env.runner("gh", args, {
+        cwd,
+        timeoutMs: ALERTS_TIMEOUT_MS,
+      });
+      if (r.code !== 0) return null;
+      const rows = JSON.parse(r.stdout);
+      return Array.isArray(rows) ? rows as T[] : null;
+    } catch {
+      return null;
+    }
+  };
+  // 100 runs is one API page (about 2 s); 200 is two and passed 3 s.
+  const [issues, runs] = await Promise.all([
+    ask<AlertIssue>([
+      "issue",
+      "list",
+      "--label",
+      "deploy-watch",
+      "--state",
+      "open",
+      "--limit",
+      "30",
+      "--json",
+      "number,title",
+    ]),
+    ask<MainRun>([
+      "run",
+      "list",
+      "--branch",
+      "main",
+      "--event",
+      "push",
+      "--status",
+      "completed",
+      "--limit",
+      "100",
+      "--json",
+      "workflowName,conclusion,url,createdAt",
+    ]),
+  ]);
+  return describeAlerts(issues, runs);
+}
+
 /** `reclaim`: free disk as the fleet allows (the CLI turns it on locally, off with --no-sweep or in CI); off, boot only reports. */
 export async function boot(
   env: Env,
@@ -3433,6 +3645,7 @@ export async function boot(
     lines.push(`gate: ${await installHook(env, main)}`);
     lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
     lines.push(await auditLine(env, main));
+    lines.push(await alertsLine(env, main));
     lines.push(
       "fleet: none here (a cloud clone is one workspace; sweep and repair-lobby run on the fleet's host)",
     );
@@ -3513,6 +3726,7 @@ export async function boot(
   lines.push(`gate: ${await installHook(env, main)}`);
   lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
   lines.push(await auditLine(env, main));
+  lines.push(await alertsLine(env, main));
   const busy = await busyPaths(env);
   const fleet = await inspect(env, main, await listFleet(env, main), {
     landed: true,
