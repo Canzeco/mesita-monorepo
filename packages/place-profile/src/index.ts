@@ -18,7 +18,7 @@ export type { PlaceBalance, PlaceDetail, PlaceMoney, VoucherCatalogLine, Voucher
 export { VOUCHER_KEYS } from "./place-detail";
 export { placeMoneyFrom } from "./place-to-detail";
 export { TestBand, TEST_BAND_TEXT } from "./components/TestBand";
-export { moneyState, type MoneyState, type MoneyVoucherKey, type VoucherReason } from "./money-state";
+export { isSpecialVoucher, moneyState, type MoneyState, type MoneyVoucherKey, type SpecialVoucherKey, type StandardVoucherKey, type VoucherKind, voucherKindOf, type VoucherReason } from "./money-state";
 // MESITA-5145: the Pay Bill offer's pick and request id (a sync-shared twin).
 export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type BillOfferKey } from "./bill-offer";
 export { MONEY_CODES, type MoneyCode } from "./money-codes";

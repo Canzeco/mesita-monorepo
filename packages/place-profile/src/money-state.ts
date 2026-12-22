@@ -29,7 +29,9 @@
 // Two blind spots on purpose, because the list rows cannot see them: the
 // admin pause and the guest's own limits do not turn the mark off.
 
-export const MONEY_VOUCHER_KEYS = [
+/** The Standard vouchers: the three a place switches on and off, each a
+ *  column of its settings. */
+export const STANDARD_VOUCHER_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
@@ -38,11 +40,52 @@ export const MONEY_VOUCHER_KEYS = [
   // "complete remove and deprecate welcome voucher forever"): so did
   // voucher_welcome. It never sold one in production.
 ] as const;
+export type StandardVoucherKey = (typeof STANDARD_VOUCHER_KEYS)[number];
+
+/** The Special vouchers (MESITA-7718): credit a place sells out of a Menu
+ *  Advance. `special_small` sells at Small's price and `special_big` at
+ *  Big's; the place has no switch for them (an advance that is selling is the
+ *  switch). */
+export const SPECIAL_VOUCHER_KEYS = ["special_small", "special_big"] as const;
+export type SpecialVoucherKey = (typeof SPECIAL_VOUCHER_KEYS)[number];
+
+/** Every voucher key a purchase can hold. */
+export const MONEY_VOUCHER_KEYS = [...STANDARD_VOUCHER_KEYS, ...SPECIAL_VOUCHER_KEYS] as const;
 export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
+
+/** The Standard voucher whose price a Special voucher sells at. */
+export const SPECIAL_PRICE_OF = {
+  special_small: "voucher_200",
+  special_big: "voucher_5000",
+} as const satisfies Record<SpecialVoucherKey, StandardVoucherKey>;
+
+/** The three kinds of voucher (MESITA-7718): Standard, Special, Bid. */
+export type VoucherKind = "standard" | "special" | "bid";
+
+/** THE ONE TEST for "which kind is this" (MESITA-7718; SQL's twin is
+ *  internal.voucher_is_special). Nothing else compares key strings. A won
+ *  bid's purchase holds the key `bid`; every other key that is not Special,
+ *  a retired one included, is Standard. Pure. */
+export function voucherKindOf(key: string | null | undefined): VoucherKind {
+  if (key === "bid") return "bid";
+  if (typeof key === "string" && (SPECIAL_VOUCHER_KEYS as readonly string[]).includes(key)) return "special";
+  return "standard";
+}
+
+/** Whether a key is one of the Special vouchers, as a type guard. Pure. */
+export function isSpecialVoucher(key: string | null | undefined): key is SpecialVoucherKey {
+  return voucherKindOf(key) === "special";
+}
+
+/** Whether a key is one of the three Standard vouchers on the catalog, as a
+ *  type guard. Pure. */
+export function isStandardVoucher(key: string | null | undefined): key is StandardVoucherKey {
+  return typeof key === "string" && (STANDARD_VOUCHER_KEYS as readonly string[]).includes(key);
+}
 
 /** MESITA-5134: the order a one-voucher preview picks in (the place card,
  *  the list rows): the first of these on sale is the one shown. */
-export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_5000", "voucher_200", "voucher_1000"];
+export const PREVIEW_ORDER: readonly StandardVoucherKey[] = ["voucher_5000", "voucher_200", "voucher_1000"];
 
 /** Catalog vouchers that are not sold. A key here stays in the catalog, but
  *  moneyState never lists it: not in `sell`, not in `unavailable`, never a
@@ -51,11 +94,11 @@ export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_5000", "vouch
  *  MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
  *  $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two vouchers
  *  sell, Small and Big. */
-export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_1000"]);
+export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set<MoneyVoucherKey>(["voucher_1000"]);
 
 /** The voucher a preview shows: the first of PREVIEW_ORDER in `sell` (the
  *  vouchers on sale, the guest's own when known), or null when none is. */
-export function previewVoucher(sell: readonly MoneyVoucherKey[]): MoneyVoucherKey | null {
+export function previewVoucher(sell: readonly MoneyVoucherKey[]): StandardVoucherKey | null {
   return PREVIEW_ORDER.find((k) => sell.includes(k)) ?? null;
 }
 
@@ -83,7 +126,7 @@ export type MoneySettings = {
    *  returns the place to the owner's switches, which it never touches. */
   admin_vouchers_off?: boolean;
   admin_pay_off?: boolean;
-} & Record<MoneyVoucherKey, boolean>;
+} & Record<StandardVoucherKey, boolean>;
 
 /** The place's connected account as the ledger last saw it; null = none. */
 export type MoneyAccount = { charges_enabled: boolean } | null;
@@ -111,12 +154,27 @@ export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> =
 
 export type PayWay = "credit" | "card" | "both" | "none";
 
+/** What the caller knows beyond the switches (MESITA-7718). `special` is
+ *  the Special gate as the server read it: the flag `special_vouchers` AND
+ *  money_config.collect_special_share. Absent or false, moneyState says
+ *  nothing about Special and its answer is today's, key for key. */
+export type MoneyGate = { special?: boolean };
+
+/** Special vouchers as the switches and the account allow them
+ *  (MESITA-7718). Whether one can be bought also needs a selling advance
+ *  with room, which only the server knows (the offer's `left_count`). */
+export type SpecialMoneyState = {
+  sell: SpecialVoucherKey[];
+  unavailable: Partial<Record<SpecialVoucherKey, VoucherReason>>;
+};
+
 export type MoneyState = {
-  /** The vouchers a guest can buy here now. */
-  sell: MoneyVoucherKey[];
-  /** Every voucher not in `sell`, with its reason (OFF_SALE_VOUCHERS are
-   *  in neither). */
-  unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>>;
+  /** The Standard vouchers a guest can buy here now. Never a Special key:
+   *  those are in `special`. */
+  sell: StandardVoucherKey[];
+  /** Every Standard voucher not in `sell`, with its reason
+   *  (OFF_SALE_VOUCHERS are in neither). */
+  unavailable: Partial<Record<StandardVoucherKey, VoucherReason>>;
   /** A bill paid outside can be confirmed here by the waiter's Received
    *  (Cash Payments On and a place code). */
   cash: boolean;
@@ -135,10 +193,14 @@ export type MoneyState = {
    *  own switch and never decides whether Prepay shows. */
   vouchers_on_sale: boolean;
   /** MESITA-5134: the one voucher a preview shows (PREVIEW_ORDER), or null. */
-  preview_voucher: MoneyVoucherKey | null;
+  preview_voucher: StandardVoucherKey | null;
+  /** MESITA-7718: present only when the caller passed the Special gate on.
+   *  It never moves `sell`, the green mark, `vouchers_on_sale` or the
+   *  preview. */
+  special?: SpecialMoneyState;
 };
 
-export function moneyState(settings: MoneySettings, account: MoneyAccount, balance: MoneyBalance): MoneyState {
+export function moneyState(settings: MoneySettings, account: MoneyAccount, balance: MoneyBalance, gate?: MoneyGate): MoneyState {
   const charges = account?.charges_enabled === true;
   // Mesita Payments (MESITA-3396) needs the account too. Absent means on.
   // Accept Stripe Payments (MESITA-3946) is over both card products.
@@ -151,11 +213,11 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   const cash = !adminPayOff && settings.cash_payments === true;
   // Mesita Prepayments (MESITA-3597). Absent means on, as pay_cards.
   const prepayments = stripe && settings.prepayments !== false;
-  const sell: MoneyVoucherKey[] = [];
-  const unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
+  const sell: StandardVoucherKey[] = [];
+  const unavailable: Partial<Record<StandardVoucherKey, VoucherReason>> = {};
   // MESITA-5134: each voucher is its own switch; Cashback (loyalty_cards)
   // no longer gates them.
-  for (const key of MONEY_VOUCHER_KEYS) {
+  for (const key of STANDARD_VOUCHER_KEYS) {
     if (OFF_SALE_VOUCHERS.has(key)) continue;
     if (adminVouchersOff || settings[key] !== true || !prepayments) unavailable[key] = "off";
     else if (!charges) unavailable[key] = "needs_account";
@@ -171,6 +233,19 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
   const payBillOff = adminPayOff || settings.cash_payments === false;
   const pay: PayWay = payBillOff ? "none" : credit && cards ? "both" : credit ? "credit" : cards ? "card" : "none";
   const mesita_pay = sell.length > 0;
+  // MESITA-7718: Special has no owner switch per key. Mesita's own switch,
+  // Accept Stripe Payments and Mesita Prepayments stop it as they stop every
+  // sale; then the account must charge.
+  let special: SpecialMoneyState | undefined;
+  if (gate?.special === true) {
+    special = { sell: [], unavailable: {} };
+    for (const key of SPECIAL_VOUCHER_KEYS) {
+      if (adminVouchersOff || !prepayments) special.unavailable[key] = "off";
+      else if (!charges) special.unavailable[key] = "needs_account";
+      else if (NOT_YET_SELLABLE[key]) special.unavailable[key] = NOT_YET_SELLABLE[key];
+      else special.sell.push(key);
+    }
+  }
   return {
     sell,
     unavailable,
@@ -180,5 +255,6 @@ export function moneyState(settings: MoneySettings, account: MoneyAccount, balan
     mesita_pay,
     vouchers_on_sale: sell.length > 0,
     preview_voucher: previewVoucher(sell),
+    ...(special ? { special } : {}),
   };
 }

@@ -16,6 +16,8 @@ flowchart LR
 
   guest -->|"1 Pay Bill · 2 Buy Credits · 3 Bid Credits: card charge on the place's account"| place
   place -.->|"Mesita's 5% fee, at the charge: built and off"| mesita
+  guest -.->|"15 A Special voucher: card charge on the place's account, built and off"| place
+  place -.->|"15 Mesita's share of a Special sale, at the charge: built and off"| mesita
   guest -->|"4 Gift Credits: no money, credit moves in Mesita's ledger, same place"| friend
   place -->|"5 Payout: Stripe's own"| pbank
   buyer -->|"6 Add a place US$20 · Premier US$200 a year: card charge on Mesita's account"| mesita

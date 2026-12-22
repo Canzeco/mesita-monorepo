@@ -135,6 +135,11 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-profile-update": "open",
   "consumer-push-unregister": "uncounted",
   "consumer-reservation-update": "reserve",
+  // MESITA-7703 (Rewards): the test guest holds no card, so it counts in no
+  // place's Members and no scan can count its visits.
+  "consumer-reward-card-get": "open",
+  "consumer-reward-join": "uncounted",
+  "consumer-reward-leave": "open",
 };
 
 const REFUSALS: Partial<Record<TestGuestRule, string>> = {

@@ -22,6 +22,9 @@ const MARK: Record<string, Icon> = {
   voucher_200: TicketIcon,
   voucher_1000: TicketIcon,
   voucher_5000: TicketIcon,
+  // MESITA-7718: the Special keys, the same mark.
+  special_small: TicketIcon,
+  special_big: TicketIcon,
 };
 
 export function VoucherBadge({ code }: { code: string | null }) {

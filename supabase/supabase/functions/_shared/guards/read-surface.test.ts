@@ -255,6 +255,10 @@ const CONSUMER_READ_ALLOWLIST = [
   // chose to show their profile to the places they bid to. Read-only, error
   // logged (a failed read shows "Private guest").
   "_shared/wallet/bids.ts",
+  // Rewards (MESITA-7703): a member's first name and initial for the owner's
+  // list and the staff's screen, and the first name and birth year joining
+  // needs. Read-only, error thrown.
+  "_shared/rewards/guests.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).

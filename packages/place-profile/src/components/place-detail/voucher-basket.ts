@@ -1,12 +1,12 @@
 import type { VoucherBasketItem } from "../../actions";
 import type { PlaceProfileCatalogKey } from "../../i18n";
 import { bonusAfterSec } from "../../lib/offers";
-import type { MoneyVoucherKey } from "../../money-state";
+import type { MoneyVoucherKey, StandardVoucherKey } from "../../money-state";
 import type { VoucherCatalogLine } from "../../place-detail";
 
 
 export type Product = {
-  key: MoneyVoucherKey;
+  key: StandardVoucherKey;
   /** The product's name on a receipt line and a spoken label. */
   name: PlaceProfileCatalogKey;
   /** The card's title, in capitals on the row. */
@@ -43,22 +43,26 @@ export function listedProducts(): Product[] {
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
  *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5). The server refuses past them whatever this says. */
-export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
+export const BASKET_MAX = {
   voucher_200: 5,
   voucher_1000: 5,
   voucher_5000: 5,
-};
+  // MESITA-7718: a Special voucher is bought alone, one unit (the server
+  // answers special_alone past it). No basket holds one yet.
+  special_small: 1,
+  special_big: 1,
+} satisfies Record<MoneyVoucherKey, number>;
 
 /** How many of each voucher the guest picked on the Offers page. */
-export type Basket = Partial<Record<MoneyVoucherKey, number>>;
+export type Basket = Partial<Record<StandardVoucherKey, number>>;
 
 /** WHAT PAY CHARGES (MESITA-4647): the picked vouchers in the page's order,
  *  each clamped to its cap, the zero ones and the ones not buyable dropped.
  *  Pure: it decides the basket a card is charged for. */
 export function basketItems(
   basket: Basket,
-  buyable: (k: MoneyVoucherKey) => boolean = () => true,
-  catalog?: Partial<Record<MoneyVoucherKey, VoucherCatalogLine>>,
+  buyable: (k: StandardVoucherKey) => boolean = () => true,
+  catalog?: Partial<Record<StandardVoucherKey, VoucherCatalogLine>>,
 ): VoucherBasketItem[] {
   return listedProducts().flatMap((p) => {
     const raw = basket[p.key] ?? 0;
@@ -72,7 +76,7 @@ export function basketItems(
 }
 
 /** One line of a purchase as the receipt draws it, copied when Pay is tapped. */
-export type ReceiptLine = { key: MoneyVoucherKey; short: string; qty: number; pay: string };
+export type ReceiptLine = { key: StandardVoucherKey; short: string; qty: number; pay: string };
 
 /** How a basket's charge ended, built from the copy taken at Pay (never the
  *  live pick or catalog, which may change while the bank answers). */
@@ -96,13 +100,13 @@ export type Receipt = {
 
 /** The basket's sums from the server's catalog lines, or null when a line
  *  is missing (then nothing can be added up, and Pay waits). */
-export function basketTotals(items: VoucherBasketItem[], catalog: Partial<Record<MoneyVoucherKey, VoucherCatalogLine>>) {
+export function basketTotals(items: VoucherBasketItem[], catalog: Partial<Record<StandardVoucherKey, VoucherCatalogLine>>) {
   let price = 0;
   let bonus = 0;
   let credit = 0;
   let wait = 0;
   for (const i of items) {
-    const line = catalog[i.voucher as MoneyVoucherKey];
+    const line = catalog[i.voucher as StandardVoucherKey];
     if (!line) return null;
     price += line.price_cents * i.qty;
     bonus += line.bonus_cents * i.qty;

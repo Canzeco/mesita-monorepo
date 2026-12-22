@@ -60,6 +60,24 @@
 //                account, not of the charge: the charge is the same either
 //                way.
 //
+//   Special      vouchers (MESITA-7718) use the same column and the same
+//                mark for another number and another switch. The row's
+//                application_fee_cents holds MESITA'S SHARE of the sale,
+//                specialShareCents: the price less the place's share
+//                (special_config.place_share_bps, 10%), so Mesita 90% and
+//                the place 10%; wallet_open_purchase recomputes it and
+//                refuses a row that disagrees. Its switch is
+//                money_config.collect_special_share, never collect_fee
+//                (collectSwitchFor picks by the voucher's kind; a Special
+//                voucher is bought alone, so one purchase has one switch).
+//                Both switches off is today's charge. A Special purchase
+//                paid without the mark owes its share (specialShareOwedCents;
+//                SQL keeps it in share_owed_cents). A refund or a lost
+//                dispute returns none of the share by code: what the place
+//                is owed back is share_return_owed_cents, cleared when
+//                application_fee.refunded reports it (applySpecialFeeRefunded)
+//                or when an admin settles it.
+//
 // Pato, 2026-12-13 (MESITA-6768): "10% is instantly, not billed monthly …
 // stripe sends the restaurant 90% and 10% to ours. then we pay the stripe
 // fee ourselves. same for bill and vouchers." The monthly bill
@@ -67,8 +85,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
-import type { MoneyVoucherKey } from "./money-state.ts";
+import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, SPECIAL_CONFIG_DEFAULT, type SpecialConfig, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
+import { type MoneyVoucherKey, voucherKindOf } from "./money-state.ts";
 
 /** Who pays Stripe's processing fee. */
 type FeePayer = "application" | "account";
@@ -106,6 +124,59 @@ export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
  *  on the row when the purchase opens and read from there ever after. */
 export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
   return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
+}
+
+// ── Special vouchers: Mesita's share (MESITA-7718) ────────────────────────
+
+/** Mesita's share of one Special sale: floor(price × (10000 −
+ *  place_share_bps) / 10000), the price only, never the bonus. With the
+ *  default 1000 the place keeps 10% and Mesita takes 90%; the floor leaves
+ *  the odd cent with the place. TWIN of wallet_open_purchase's own
+ *  computation, which refuses a row that disagrees (share_mismatch). Pure. */
+export function specialShareCents(priceCents: number, placeShareBps: number = SPECIAL_CONFIG_DEFAULT.place_share_bps): number {
+  return bps(Math.max(0, priceCents), 10000 - Math.min(Math.max(placeShareBps, 0), 10000));
+}
+
+/** How one Special sale divides: Mesita's share and the place's, which
+ *  always add up to the price. Pure. */
+export function specialSplit(priceCents: number, placeShareBps: number = SPECIAL_CONFIG_DEFAULT.place_share_bps): { share_cents: number; place_cents: number } {
+  const share = specialShareCents(priceCents, placeShareBps);
+  return { share_cents: share, place_cents: Math.max(0, priceCents) - share };
+}
+
+/** What a purchase row stores in application_fee_cents when it opens: a
+ *  Special voucher's share of its price, any other voucher's fee. The one
+ *  place the two are told apart. Pure. */
+export function purchaseFeeCents(
+  key: MoneyVoucherKey,
+  currency: string,
+  terms: { feeBps?: number; prices?: VoucherPriceTable | null; special?: SpecialConfig | null },
+): number {
+  if (voucherKindOf(key) === "special") {
+    return specialShareCents(voucherPriceCents(key, currency, terms.prices) ?? 0, (terms.special ?? SPECIAL_CONFIG_DEFAULT).place_share_bps);
+  }
+  return voucherFeeCents(key, currency, terms.feeBps, terms.prices);
+}
+
+/** The two switches of money_config a voucher charge can follow. */
+export type CollectSwitches = { collect_fee: boolean; collect_special_share: boolean };
+
+/** Whether this purchase's charge carries its application fee: a Special
+ *  purchase follows collect_special_share and nothing else, every other
+ *  purchase follows collect_fee and nothing else. `voucher` is the lead's
+ *  key (a Special voucher is bought alone, so the lead is the purchase). On
+ *  a replay pass the STORED row's key, never the request's. Pure. */
+export function collectSwitchFor(voucher: string | null | undefined, config: CollectSwitches): boolean {
+  return voucherKindOf(voucher) === "special" ? config.collect_special_share === true : config.collect_fee === true;
+}
+
+/** Mesita's share a paid Special purchase still owes because its charge
+ *  carried none (the switch went off between the open and the charge): the
+ *  stored share; 0 for a marked row and for any other kind. SQL writes the
+ *  same number to share_owed_cents when the purchase is credited. Pure. */
+export function specialShareOwedCents(row: FeeRow & { voucher?: string | null }): number {
+  if (voucherKindOf(row.voucher) !== "special" || feeAtCharge(row)) return 0;
+  return Math.max(0, row.application_fee_cents ?? 0);
 }
 
 /** The place's voucher fee in basis points: 5%, every place, always
@@ -307,4 +378,39 @@ export async function recordFeeReturned(
     if (!res?.ok) throw new Error(`wallet_fee_returned: ${res?.code ?? "unknown"}`);
   }
   return returned;
+}
+
+// ── Special: the share Stripe returned (MESITA-7718) ───────────────────────
+
+/** What special_fee_refunded_apply answered. */
+export type SpecialFeeRefundedResult = {
+  ok: boolean;
+  code?: string;
+  /** True when this event id was applied before: nothing was written now. */
+  replay?: boolean;
+  /** What this event cleared of share_return_owed, capped at what is owed. */
+  applied_cents?: number;
+  share_return_owed_cents?: number;
+};
+
+/** One application_fee.refunded event on a Special purchase: hands Stripe's
+ *  number for this row to special_fee_refunded_apply, which is idempotent per
+ *  event id and caps the amount at what the row owes back. A failed call or
+ *  an `ok: false` answer throws, so the receiver answers non-2xx and Stripe
+ *  delivers again; `not_found` is the caller's to turn into 200 + a log
+ *  (returned, never thrown). */
+export async function applySpecialFeeRefunded(
+  admin: SupabaseClient,
+  args: { purchaseId: string; eventId: string; feeRefundedCents: number },
+): Promise<SpecialFeeRefundedResult> {
+  const { data, error } = await admin.rpc("special_fee_refunded_apply", {
+    p_purchase_id: args.purchaseId,
+    p_event_id: args.eventId,
+    p_fee_refunded_cents: Math.max(0, Math.floor(args.feeRefundedCents)),
+  });
+  if (error) throw new Error(`special_fee_refunded_apply: ${error.message}`);
+  const res = (data ?? {}) as SpecialFeeRefundedResult;
+  if (res.ok) return res;
+  if (res.code === "not_found") return res;
+  throw new Error(`special_fee_refunded_apply: ${res.code ?? "unknown"}`);
 }

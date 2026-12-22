@@ -314,6 +314,7 @@ export const FUTURE = [
   "place-modules",
   "portuguese",
   "referrals",
+  "special-vouchers",
 ];
 
 /** `docs/future/<name>.md` for a listed name, nothing deeper. */

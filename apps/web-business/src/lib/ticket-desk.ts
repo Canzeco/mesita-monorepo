@@ -11,6 +11,10 @@ const VOUCHER: Record<string, string> = {
   get voucher_200() { return word("common.label.smallVoucher"); },
   get voucher_1000() { return word("common.label.mediumVoucher"); },
   get voucher_5000() { return word("common.label.bigVoucher"); },
+  // MESITA-7718: the Special keys read the plain word until Business has
+  // their own (what any key off this list already read).
+  get special_small() { return word("common.label.voucher"); },
+  get special_big() { return word("common.label.voucher"); },
 };
 
 /** The product name of a voucher code; "Voucher" for one off the list. */

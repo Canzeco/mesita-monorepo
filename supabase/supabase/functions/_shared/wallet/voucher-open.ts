@@ -1,18 +1,27 @@
 // The buy door of a voucher (MESITA-3303): why a buy is refused, what its
 // Stripe object carries, and the one `opening` row under the Credits Limit.
 // Split from vouchers.ts (MESITA-7043); the offer is vouchers.ts's.
+//
+// MESITA-7718, a SPECIAL voucher opens here too, on its own path: its own
+// gates (specialBuyRefusal), its room is an advance's (never the balance
+// limit: the standard place_cap check is skipped, and wallet_open_purchase
+// draws the credit from the oldest selling advance under the place's lock),
+// its bonus is special_config's and application_fee_cents holds Mesita's
+// share (fee.ts purchaseFeeCents). Every code wallet_open_purchase can answer
+// has a line in openRefusal, so none falls through to the 500.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MIN_CHARGE_CENTS, MONEY_CURRENCY, type VoucherBonusBps, currencyForCountry, voucherPriceCents } from "./money.ts";
-import { voucherFeeCents } from "./fee.ts";
+import { purchaseFeeCents } from "./fee.ts";
 import { readCashbackRates, readVoucherPrices, voucherBonusFrom } from "./cashback.ts";
 import type { MoneyCode } from "./money-codes.ts";
-import { type MoneyVoucherKey, OFF_SALE_VOUCHERS, type VoucherReason } from "./money-state.ts";
+import { isSpecialVoucher, isStandardVoucher, type MoneyVoucherKey, OFF_SALE_VOUCHERS, type SpecialVoucherKey, type StandardVoucherKey, type VoucherReason } from "./money-state.ts";
 import type { AccountRow } from "../business/payments.ts";
 import type { VoucherPlace } from "./wallet.ts";
-import { catalogLines, type VoucherCatalogLine, type VoucherOfferCore } from "./vouchers.ts";
-import { basketItems, type BasketItem, type PurchaseOrigin } from "./voucher-basket.ts";
-import { readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
+import { allLines, catalogLines, specialLines, type VoucherCatalogLine, type VoucherOfferCore } from "./vouchers.ts";
+import { basketItems, type BasketItem, type PurchaseOrigin, SPECIAL_ALONE_ERROR } from "./voucher-basket.ts";
+import { readSpecialConfig } from "./special.ts";
+import { readPlaceCreditTerms, readPlaceStandardOutstanding } from "./voucher-limit.ts";
 
 /** The connected account's currency, from its country: Stripe's default
  *  currency is not stored, and a MX account settles in pesos. */
@@ -35,7 +44,7 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
 };
 
 /** Why a voucher cannot be bought right now, or null when it can. */
-export function buyRefusal(offer: VoucherOfferCore, voucher: MoneyVoucherKey, account: AccountRow | null): BuyRefusal | null {
+export function buyRefusal(offer: VoucherOfferCore, voucher: StandardVoucherKey, account: AccountRow | null): BuyRefusal | null {
   // An off-sale voucher is not sold anywhere, whatever the place's switch.
   if (OFF_SALE_VOUCHERS.has(voucher)) return { ok: false, status: 409, ...REFUSAL_FOR.off };
   if (voucherPriceCents(voucher, offer.currency) === null) {
@@ -52,6 +61,52 @@ export function buyRefusal(offer: VoucherOfferCore, voucher: MoneyVoucherKey, ac
   const min = MIN_CHARGE_CENTS[offer.currency] ?? 0;
   // MESITA-5551: the offer's own line, the stored price.
   if (offer.catalog[voucher].price_cents < min) {
+    return { ok: false, status: 409, code: "below_minimum", error: "This amount is below Stripe's minimum charge" };
+  }
+  return null;
+}
+
+// ── Special (MESITA-7718) ──────────────────────────────────────────────────
+
+/** Special vouchers are not sold right now: the flag or the share switch is
+ *  off. The buy door answers it before any row opens. */
+export const SPECIAL_OFF: BuyRefusal = { ok: false, status: 409, code: "special_off", error: "Special vouchers aren't on sale right now." };
+
+/** A Special voucher shares its basket or asks for more than one. */
+export const SPECIAL_ALONE: BuyRefusal = { ok: false, status: 400, code: "special_alone", error: SPECIAL_ALONE_ERROR, detail: { field: "items" } };
+
+/** No advance has room for the whole voucher. Nothing was written. */
+export function specialSoldOut(voucher: string, leftCount: unknown): BuyRefusal {
+  const left = Number(leftCount);
+  return {
+    ok: false, status: 409, code: "special_sold_out", error: "That one just sold out here.",
+    detail: { voucher, left_count: Number.isFinite(left) && left > 0 ? Math.floor(left) : 0 },
+  };
+}
+
+/** The place cannot sell Special now: no Special capacity, a signature
+ *  missing, the owner not confirmed, or the account closing. */
+export const SPECIAL_UNAVAILABLE: BuyRefusal = { ok: false, status: 409, code: "special_unavailable", error: "This place isn't selling Special vouchers right now." };
+
+/** Why a Special voucher cannot be bought right now, or null when it can.
+ *  The offer must have been read with the Special gate on (voucherOffer's
+ *  `special` option): an offer without its Special part is special_off. The
+ *  account's currency and Stripe's minimum are checked as for any voucher;
+ *  the place's switches, the admin pause and the vouchers left come from the
+ *  offer's row. The guest's own limit is wallet_open_purchase's (guest_cap). */
+export function specialBuyRefusal(offer: VoucherOfferCore, voucher: SpecialVoucherKey, account: AccountRow | null): BuyRefusal | null {
+  if (voucherPriceCents(voucher, offer.currency) === null) {
+    return { ok: false, status: 409, code: "currency_mismatch", error: "Vouchers aren't sold in this place's currency" };
+  }
+  const acctCurrency = accountCurrency(account);
+  if (offer.charges_enabled && acctCurrency && acctCurrency !== offer.currency) {
+    return { ok: false, status: 409, code: "currency_mismatch", error: "This place's Stripe account does not settle in its currency" };
+  }
+  const row = offer.special?.offers.find((r) => r.voucher === voucher);
+  if (!row) return SPECIAL_OFF;
+  if (row.reason === "sold_out") return specialSoldOut(voucher, row.left_count);
+  if (row.reason) return { ok: false, status: 409, ...REFUSAL_FOR[row.reason] };
+  if (row.price_cents < (MIN_CHARGE_CENTS[offer.currency] ?? 0)) {
     return { ok: false, status: 409, code: "below_minimum", error: "This amount is below Stripe's minimum charge" };
   }
   return null;
@@ -78,7 +133,7 @@ export function voucherMetadata(args: {
   amountCents?: number;
 }): Record<string, string> {
   const units = [args.voucher, ...(args.followers ?? [])];
-  const lines = catalogLines(args.currency);
+  const lines = allLines(args.currency);
   const meta: Record<string, string> = {
     mesita_kind: "wallet_voucher",
     purchase_id: args.purchaseId,
@@ -102,20 +157,19 @@ export function voucherMetadata(args: {
  *  changed). Pure. */
 export function priceChanged(
   items: readonly BasketItem[],
-  lines: Record<MoneyVoucherKey, VoucherCatalogLine>,
+  lines: Partial<Record<MoneyVoucherKey, VoucherCatalogLine>>,
 ): Array<{ voucher: MoneyVoucherKey; qty: number; price_cents: number; bonus_cents: number; credit_cents: number }> | null {
+  // A key with no line here (a Special key against an offer read without
+  // its Special part) counts as changed: it was never shown at this price.
   const changed = items.some((i) => {
     const line = lines[i.voucher];
-    return !i.expected || i.expected.price_cents !== line.price_cents || i.expected.credit_cents !== line.credit_cents;
+    return !line || !i.expected || i.expected.price_cents !== line.price_cents || i.expected.credit_cents !== line.credit_cents;
   });
   if (!changed) return null;
-  return items.map((i) => ({
-    voucher: i.voucher,
-    qty: i.qty,
-    price_cents: lines[i.voucher].price_cents,
-    bonus_cents: lines[i.voucher].bonus_cents,
-    credit_cents: lines[i.voucher].credit_cents,
-  }));
+  return items.flatMap((i) => {
+    const line = lines[i.voucher];
+    return line ? [{ voucher: i.voucher, qty: i.qty, price_cents: line.price_cents, bonus_cents: line.bonus_cents, credit_cents: line.credit_cents }] : [];
+  });
 }
 
 export type PurchaseRow = { id: string; status: string; stripe_checkout_session_id: string | null };
@@ -134,7 +188,7 @@ export function overCreditLimit(
 ): boolean {
   if (limitCents === null) return true;
   const keys: readonly MoneyVoucherKey[] = typeof voucher === "string" ? [voucher] : voucher;
-  const lines = catalogLines(currency, bonus);
+  const lines = allLines(currency, bonus);
   return outstandingCents + keys.reduce((sum, k) => sum + lines[k].credit_cents, 0) > limitCents;
 }
 
@@ -176,7 +230,7 @@ export async function openPurchaseRow(
      *  against (the offer's). The prices are read again here, for the rows;
      *  a save between the two reads answers 409 price_changed, so a row is
      *  never opened at a price the guest did not see. Absent: no check. */
-    seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
+    seen?: Partial<Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>>;
     /** MESITA-5659: the minutes the guest has to pay
      *  (money_config.guest_pay_window_minutes, read by the caller for this
      *  buy). Kept on the lead and every follower, so a later save in Admin ›
@@ -188,8 +242,15 @@ export async function openPurchaseRow(
   const followers = args.followers ?? [];
   // MESITA-6212: an off-sale voucher never opens a row, whoever calls.
   if ([args.voucher, ...followers].some((k) => OFF_SALE_VOUCHERS.has(k))) return { ok: false, status: 409, ...REFUSAL_FOR.off };
+  // MESITA-7718: a Special voucher opens alone, on its own path.
+  if (isSpecialVoucher(args.voucher)) {
+    if (followers.length > 0) return SPECIAL_ALONE;
+    return await openSpecialRow(admin, { ...args, voucher: args.voucher });
+  }
+  const units = [args.voucher, ...followers];
+  if (!units.every(isStandardVoucher)) return SPECIAL_ALONE;
   const [outstanding, terms, rates, prices] = await Promise.all([
-    readPlaceOutstanding(admin, args.place.id, args.currency, args.livemode),
+    readPlaceStandardOutstanding(admin, args.place.id, args.currency, args.livemode),
     readPlaceCreditTerms(admin, args.place.id, args.livemode),
     readCashbackRates(admin, args.place.id),
     // MESITA-5551: the stored prices; a failed read refuses the buy.
@@ -201,7 +262,7 @@ export async function openPurchaseRow(
   if (args.seen) {
     const seen = args.seen;
     const moved = priceChanged(
-      basketItems([args.voucher, ...followers]).map((i) => ({ ...i, expected: seen[i.voucher] })),
+      basketItems(units).map((i) => ({ ...i, expected: seen[i.voucher] })),
       lines,
     );
     if (moved) {
@@ -209,45 +270,146 @@ export async function openPurchaseRow(
     }
   }
   // MESITA-5300: the basket as a whole does not fit the place's room.
-  const capped = { ok: false as const, status: 409, code: "place_cap" as const, error: "Not that many left. Try fewer." };
-  if (overCreditLimit(outstanding, [args.voucher, ...followers], limit, args.currency, bonus)) return capped;
-  const row = (k: MoneyVoucherKey) => ({
+  if (overCreditLimit(outstanding, units, limit, args.currency, bonus)) return PLACE_CAP;
+  const row = (k: StandardVoucherKey) => ({
+    ...rowBase(args, k, lines[k]),
+    // MESITA-5409: the place's fee, priced before the lock (the limit is re-read inside it).
+    application_fee_cents: purchaseFeeCents(k, args.currency, { feeBps: terms.feeBps, prices }),
+  });
+  const { data, error } = await admin.rpc("wallet_open_purchase", {
+    p_lead: { ...row(args.voucher), ...leadExtras(args) },
+    p_followers: followers.filter(isStandardVoucher).map(row),
+    p_limit_cents: limit,
+  });
+  if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
+  return openAnswer(data, { currency: args.currency, voucher: args.voucher, lines });
+}
+
+type OpenArgs = {
+  consumerId: string;
+  place: VoucherPlace;
+  account: AccountRow;
+  currency: string;
+  requestId: string;
+  livemode: boolean;
+  paySource?: "card" | "express";
+  origin?: PurchaseOrigin | null;
+  payWindowMinutes?: number;
+};
+
+/** The columns every purchase row is opened with, from its catalog line. */
+function rowBase(args: OpenArgs, k: MoneyVoucherKey, line: VoucherCatalogLine) {
+  return {
     consumer_id: args.consumerId,
     place_id: args.place.id,
-    amount_cents: lines[k].price_cents,
+    amount_cents: line.price_cents,
     currency: args.currency,
     livemode: args.livemode,
     stripe_account_id: args.account.stripe_account_id,
     voucher: k,
-    bonus_cents: lines[k].bonus_cents,
-    // MESITA-5409: the place's fee, priced before the lock (the limit is re-read inside it).
-    application_fee_cents: voucherFeeCents(k, args.currency, terms.feeBps, prices),
+    bonus_cents: line.bonus_cents,
     pay_source: args.paySource === "express" ? "express" : "card",
     pay_with: args.paySource === "express" ? "express" : null,
-  });
-  const { data, error } = await admin.rpc("wallet_open_purchase", {
-    p_lead: {
-      ...row(args.voucher),
-      request_id: args.requestId,
-      ...(args.origin ? { origin: args.origin } : {}),
-      // MESITA-5659: the lead's window is every row's (one PaymentIntent).
-      ...(args.payWindowMinutes !== undefined ? { pay_window_minutes: args.payWindowMinutes } : {}),
-    },
-    p_followers: followers.map(row),
-    p_limit_cents: limit,
-  });
-  if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
-  const res = (data ?? {}) as { ok?: boolean; code?: string; purchase_id?: string; held_cents?: number; limit_cents?: number };
+  };
+}
+
+/** What only the lead row carries. */
+function leadExtras(args: OpenArgs) {
+  return {
+    request_id: args.requestId,
+    ...(args.origin ? { origin: args.origin } : {}),
+    // MESITA-5659: the lead's window is every row's (one PaymentIntent).
+    ...(args.payWindowMinutes !== undefined ? { pay_window_minutes: args.payWindowMinutes } : {}),
+  };
+}
+
+/** MESITA-5300: the basket as a whole does not fit the place's room. */
+const PLACE_CAP: BuyRefusal = { ok: false, status: 409, code: "place_cap", error: "Not that many left. Try fewer." };
+
+type OpenResult = { ok?: boolean; code?: string; purchase_id?: string; held_cents?: number; limit_cents?: number; left_count?: number };
+
+/** EVERY CODE wallet_open_purchase answers, as the door's refusal; null for
+ *  one this door does not know (the caller throws: a 500, never a guess).
+ *  MESITA-7718 added the Special ones. `share_mismatch` (special_config
+ *  moved between this door's read and the lock, so the row's bonus or share
+ *  is no longer the configured one) reads as price_changed with the current
+ *  lines: the guest sees the new amounts and taps again. Pure. */
+export function openRefusal(
+  res: OpenResult,
+  ctx: { currency: string; voucher: MoneyVoucherKey; lines: Partial<Record<MoneyVoucherKey, VoucherCatalogLine>> },
+): BuyRefusal | null {
+  switch (res.code) {
+    case "place_cap":
+      return PLACE_CAP;
+    // MESITA-7247: the guest's own limit here, 10 Big vouchers of credit.
+    case "guest_cap":
+      return {
+        ok: false, status: 409, code: "guest_cap", error: "That's more credit than you can hold here. Spend some first.",
+        detail: { held_cents: res.held_cents, limit_cents: res.limit_cents, currency: ctx.currency },
+      };
+    case "special_off":
+      return SPECIAL_OFF;
+    case "special_alone":
+      return SPECIAL_ALONE;
+    case "special_unavailable":
+      return SPECIAL_UNAVAILABLE;
+    case "special_sold_out":
+      return specialSoldOut(ctx.voucher, res.left_count);
+    case "share_mismatch": {
+      const line = ctx.lines[ctx.voucher];
+      return {
+        ok: false, status: 409, code: "price_changed", error: "Prices here changed. Check the new amounts.",
+        detail: { lines: line ? [{ voucher: ctx.voucher, qty: 1, price_cents: line.price_cents, bonus_cents: line.bonus_cents, credit_cents: line.credit_cents }] : [] },
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** wallet_open_purchase's answer as openPurchaseRow's. An unknown code
+ *  throws. */
+function openAnswer(
+  data: unknown,
+  ctx: { currency: string; voucher: MoneyVoucherKey; lines: Partial<Record<MoneyVoucherKey, VoucherCatalogLine>> },
+): { ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true; twinId?: string } | BuyRefusal {
+  const res = (data ?? {}) as OpenResult;
   if (res.ok && typeof res.purchase_id === "string") return { ok: true, duplicate: false, purchaseId: res.purchase_id };
   // MESITA-5848: an open twin names its lead; the guest's own request_id does not.
   if (res.code === "duplicate") return typeof res.purchase_id === "string" ? { ok: true, duplicate: true, twinId: res.purchase_id } : { ok: true, duplicate: true };
-  if (res.code === "place_cap") return capped;
-  // MESITA-7247: the guest's own limit here, 10 Big vouchers of credit.
-  if (res.code === "guest_cap") {
-    return {
-      ok: false, status: 409, code: "guest_cap", error: "That's more credit than you can hold here. Spend some first.",
-      detail: { held_cents: res.held_cents, limit_cents: res.limit_cents, currency: args.currency },
-    };
-  }
+  const refusal = openRefusal(res, ctx);
+  if (refusal) return refusal;
   throw new Error(`wallet_open_purchase: ${res.code ?? "unknown"}`);
+}
+
+/** MESITA-7718: one Special voucher, one row, no followers. The price is its
+ *  Standard size's stored price, the bonus special_config's, and
+ *  application_fee_cents Mesita's share of the price; wallet_open_purchase
+ *  recomputes the last two and refuses a row that disagrees. No balance
+ *  limit is read and none is sent (p_limit_cents null): the room is the
+ *  advance's, found and drawn inside the place's lock. A failed read of the
+ *  prices or of special_config throws: no row opens at a guessed number. */
+async function openSpecialRow(
+  admin: SupabaseClient,
+  args: OpenArgs & { voucher: SpecialVoucherKey; seen?: Partial<Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>> },
+): Promise<{ ok: true; duplicate: false; purchaseId: string } | { ok: true; duplicate: true; twinId?: string } | BuyRefusal> {
+  const [prices, special] = await Promise.all([readVoucherPrices(admin), readSpecialConfig(admin)]);
+  const lines = specialLines(args.currency, voucherBonusFrom(null, prices, special));
+  if (args.seen) {
+    const moved = priceChanged([{ voucher: args.voucher, qty: 1, expected: args.seen[args.voucher] ?? null }], lines);
+    if (moved) {
+      return { ok: false, status: 409, code: "price_changed", error: "Prices here changed. Check the new amounts.", detail: { lines: moved } };
+    }
+  }
+  const { data, error } = await admin.rpc("wallet_open_purchase", {
+    p_lead: {
+      ...rowBase(args, args.voucher, lines[args.voucher]),
+      application_fee_cents: purchaseFeeCents(args.voucher, args.currency, { prices, special }),
+      ...leadExtras(args),
+    },
+    p_followers: [],
+    p_limit_cents: null,
+  });
+  if (error) throw new Error(`wallet_open_purchase: ${error.message}`);
+  return openAnswer(data, { currency: args.currency, voucher: args.voucher, lines });
 }

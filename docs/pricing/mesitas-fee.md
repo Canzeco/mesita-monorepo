@@ -21,6 +21,8 @@ Worked examples, in pesos:
 
 `money_config.collect_fee` is the one switch. On, every voucher, card bill and bid charge carries its row's stored fee as `application_fee_amount`. Off, no charge carries a fee and Mesita receives nothing: nothing bills the fee later.
 
+A [Special voucher](../vouchers/special.md) is the one exception, and it is not this fee: its charge carries Mesita's share of the sale, and follows its own switch, `money_config.collect_special_share`. `collect_fee` never touches a Special charge, and `collect_special_share` never touches any other (MESITA-7718). Both are off.
+
 It is **off**, and only Pato turns it on, after a live-mode test. On 2026-11-08 Stripe refused an application fee from Mesita's US platform on a Mexican connected account in live mode (MESITA-6645, MESITA-6648, MESITA-6459). The code is complete and tested; flipping that switch is the step that waits for the live test.
 
 ## Who pays Stripe

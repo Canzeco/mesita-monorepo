@@ -18,7 +18,21 @@
 // still answers). The /wallet page paints once, from this one answer. The
 // Loyalty Card, Activity and Gift reads leave it off and never wait on Stripe.
 //
-// Body: { session_id?: string, with_cards?: boolean }
+// Body: { session_id?: string, with_cards?: boolean, special?: true }
+//   MESITA-7718, `special`: a client that knows Special vouchers sends
+//   `special: true`. Only then, and only while the flag `special_vouchers`
+//   AND money_config.collect_special_share are on, a Special purchase's entry
+//   carries its own key (voucher: special_small | special_big) with
+//   voucher_kind: "special", and a Special purchase still Processing or
+//   Failed is listed in `purchases`. For every other client the entry carries
+//   the key of the Standard voucher of the same price (credit a guest holds
+//   is never hidden, and the balance always counts it) and an uncredited
+//   Special purchase is left out. A guest with no Special purchase gets the
+//   same answer either way.
+//   Example request:  { "with_cards": false, "special": true }
+//   Example response: { "ok": true, "test_mode": true, "balances": [{ "place_id": "5b0b7d0e-…", "currency": "mxn",
+//     "balance_cents": 26666, "entries": [{ "id": "…", "kind": "purchase", "amount_cents": 20000,
+//       "voucher": "special_small", "voucher_kind": "special", "ticket_status": "paid_bonus_pending" }] }] }
 // Response: { ok: true, test_mode,
 //             balances: [{ place: { id, slug, name, photo, boost_tier, mesita_pay } | null, place_id, currency,
 //               offers: { sell } (MESITA-4262, what Home's offer button says),
@@ -86,5 +100,5 @@ serveJson("consumer-wallet-get", async (req) => {
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   const sessionId = typeof body.session_id === "string" ? body.session_id : null;
 
-  return await readWallet(admin, userId, { sessionId, withCards: body.with_cards === true });
+  return await readWallet(admin, userId, { sessionId, withCards: body.with_cards === true, special: body.special === true });
 });

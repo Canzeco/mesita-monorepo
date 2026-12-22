@@ -3,7 +3,7 @@
 // MESITA-6568: the beat and the moving track are gone.
 
 import type { RewardsSection } from "../rewards-section";
-import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
+import { PREVIEW_ORDER, type MoneyVoucherKey, type StandardVoucherKey, type VoucherReason } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
 import { moneyLabel, timeOfDay } from "./money";
@@ -102,7 +102,7 @@ export function bonusPctWords(pct: number): string {
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
-): MoneyVoucherKey | null {
+): StandardVoucherKey | null {
   if (!o || !prepayOnSale(o)) return null;
   return previewOrder(o.preview_order).find((k) => !RETIRED_VOUCHERS.includes(k) && o.sell.includes(k)) ?? null;
 }
@@ -111,10 +111,10 @@ export function previewVoucherOf(
  *  when the server sent one, else PREVIEW_ORDER. Known keys only, each once,
  *  and any key it lacks appended in the fixed order, so a malformed order
  *  can never hide a voucher on sale. */
-export function previewOrder(order: readonly string[] | null | undefined): MoneyVoucherKey[] {
-  const out: MoneyVoucherKey[] = [];
+export function previewOrder(order: readonly string[] | null | undefined): StandardVoucherKey[] {
+  const out: StandardVoucherKey[] = [];
   for (const k of order ?? []) {
-    if ((PREVIEW_ORDER as readonly string[]).includes(k) && !out.includes(k as MoneyVoucherKey)) out.push(k as MoneyVoucherKey);
+    if ((PREVIEW_ORDER as readonly string[]).includes(k) && !out.includes(k as StandardVoucherKey)) out.push(k as StandardVoucherKey);
   }
   for (const k of PREVIEW_ORDER) if (!out.includes(k)) out.push(k);
   return out;
@@ -130,7 +130,7 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
 // MEDIUM IS GONE FOR THE MVP (Pato, 2026-12-11, MESITA-6667: "(Small:
 // $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two packs,
 // Small · Big.
-export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_5000"];
+export const ALWAYS_SHOWN: readonly StandardVoucherKey[] = ["voucher_200", "voucher_5000"];
 
 /** A voucher no guest surface shows or sells (Medium,
  *  MESITA-6667). The key stays in the catalog types for historic purchases
@@ -168,7 +168,7 @@ export function offerReasonWord(reason: VoucherReason | undefined, locale?: stri
  *  doesn't sell yet. NO CREDIT LINE IS NOT SOLD OUT (Pato, 2026-12-04,
  *  Genesis B2 point 5, MESITA-5744): a place with no approved credit line
  *  has sold nothing; every voucher reads the place's "Not at this place yet". */
-export function offerLockWord(m: OfferLockInput | null | undefined, key: MoneyVoucherKey, locale?: string | null): string | null {
+export function offerLockWord(m: OfferLockInput | null | undefined, key: StandardVoucherKey, locale?: string | null): string | null {
   if (!m) return offerReasonWord(undefined, locale);
   if (m.vouchers_on_sale === false && m.vouchers_paused === "no_line") return offerReasonWord(undefined, locale);
   if ((m.vouchers_on_sale === false && m.vouchers_paused === "limit") || m.stock?.[key]?.state === "sold_out") return placeProfileWord(locale, "wordSoldOut");
@@ -240,13 +240,17 @@ export const GREEN_FADED = "bg-ds-buy-credits-wash text-neutral-950";
 // and all pay buttons must be green"; discount or cashback, it doesn't matter).
 // PREPAY AND PAY BILL BOTH GREEN (Pato, 2026-11-28, MESITA-5145: "green
 // buttons and clear labels"): the purple went; the words tell them apart.
-export const VOUCHER_TONE: Record<MoneyVoucherKey, string> = {
+export const VOUCHER_TONE = {
   // ONE GREEN FOR ALL (Pato, 2026-11-29, MESITA-5234: "all must be same
   // color").
   voucher_200: GREEN,
   voucher_1000: GREEN,
   voucher_5000: GREEN,
-};
+  // MESITA-7718: the Special keys, listed so the table covers every key. No
+  // screen draws a Special voucher yet.
+  special_small: GREEN,
+  special_big: GREEN,
+} satisfies Record<MoneyVoucherKey, string>;
 // THE WORDS (Pato, 2026-11-17, MESITA-4219): Classic, the best standard
 // voucher, leads; every pill reads "+N% Bonus" on every screen (the "+"
 // back, MESITA-4221). Prepay led with "+N%" before.

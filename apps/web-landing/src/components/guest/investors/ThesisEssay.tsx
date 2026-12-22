@@ -73,6 +73,7 @@ const SECTIONS: { key: string; paras: number; figures?: ReactNode }[] = [
   },
   { key: "lower", paras: 3 },
   { key: "does", paras: 5 },
+  { key: "guests", paras: 5 },
   { key: "two", paras: 4 },
   { key: "auction", paras: 5, figures: <BidsFigure /> },
   { key: "sale", paras: 2 },
