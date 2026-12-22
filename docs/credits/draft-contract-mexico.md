@@ -1,6 +1,6 @@
 # Draft contract: Mexico
 
-**Versión 0.3. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
+**Versión 0.4. BORRADOR. SIN APROBAR. SIN PUBLICAR.** Para el abogado (MESITA-3274): [questions](for-the-lawyer-termination.md#the-contract). El abogado llena `[____]`; Mesita llena `{llaves}` al firmar. Same clauses in [United States](draft-contract-united-states.md) and [Canada](draft-contract-canada.md); [version rule](../credit-lines/sign-the-commerce-account.md#the-full-contract-comes-later-not-built).
 
 ## Contrato de Cuenta Commerce de Mesita: México
 
@@ -22,7 +22,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 ### Datos de este contrato
 
-- Contrato: México, versión 0.3
+- Contrato: México, versión 0.4
 - Responsable ("usted"): {nombre completo, como en su identificación}
 - Identificación verificada: {tipo, país y fecha}
 - Avisos: {correo} · {teléfono}
@@ -98,7 +98,7 @@ Si esta sección no coincide con las cláusulas, valen las cláusulas.
 
 ### 8. La comisión de Mesita
 
-8.1. Mesita puede cobrar hasta 5% del precio de un voucher, hasta 5% de la parte de una cuenta pagada con tarjeta por Mesita, sin contar la propina, y hasta 10% del precio de una oferta de cliente (*bid*) que el Restaurante acepte. Nunca cobra sobre el Bono.
+8.1. Mesita puede cobrar hasta 5% del precio de un voucher, hasta 5% de la parte de una cuenta pagada con tarjeta por Mesita, sin contar la propina, y hasta 5% del precio de una oferta de cliente (*bid*) que el Restaurante acepte. Nunca cobra sobre el Bono.
 
 8.2. La comisión se descuenta en el momento del cobro. Los impuestos que correspondan se tratan como diga el Anexo.
 
