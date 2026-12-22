@@ -252,6 +252,10 @@ export type PlaceProfileCatalogKey =
   | "wordBidCredits"
   | "wordBuyLoading"
   | "wordBidSpoken"
+  | "wordBuyBonus"
+  | "wordBidBonus"
+  | "wordBuyBonusSpoken"
+  | "wordBidBonusSpoken"
   | "wordReserve"
   | "wordYourTable"
   | "wordReserveATable"
@@ -475,6 +479,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBidCredits: "Bid Credits",
     wordBuyLoading: "Buy Credits, loading",
     wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordBuyBonus: "Buy Bonus",
+    wordBidBonus: "Bid Bonus",
+    wordBuyBonusSpoken: "Buy Credits at {place}, up to {pct}% bonus",
+    wordBidBonusSpoken: "Bid Credits at {place}, up to {pct}% bonus",
     wordReserve: "Reserve",
     wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
     wordReserveATable: "Reserve a table",
@@ -697,6 +705,10 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBidCredits: "Bid Credits",
     wordBuyLoading: "Buy Credits, loading",
     wordBidSpoken: "Bid Credits: name an amount and let places compete with a bonus",
+    wordBuyBonus: "Buy Bonus",
+    wordBidBonus: "Bid Bonus",
+    wordBuyBonusSpoken: "Buy Credits en {place}, hasta {pct}% de bono",
+    wordBidBonusSpoken: "Bid Credits en {place}, hasta {pct}% de bono",
     wordReserve: "Reserve",
     wordYourTable: "Your table here: {state}, {when}. Opens Reserve.",
     wordReserveATable: "Reservar una mesa",

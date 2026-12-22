@@ -14,7 +14,8 @@ import { useT } from "@/lib/i18n/useT";
 // (MESITA-6536, MESITA-6782): the word, with no Beta tag (the web's MESITA-7465); the place
 // as one card one step lighter that is itself the switch (MESITA-6852: no Switch place pill); then the rows in one
 // list with no titles (Pato, 2026-12-16, MESITA-7177), the open page a soft grey pill; at the foot one
-// Account row (MESITA-6720) wearing the account's photo or initials, where the switch to the guest app lives. A row, the scrim or
+// Account row (MESITA-6720) wearing the account's photo or initials over one grey line of what it holds
+// (MESITA-7660: "Language, notifications, sign out"), where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
 
 const MENU_WIDTH = 288;
@@ -34,6 +35,8 @@ export type MenuItem = {
   locked?: boolean;
   /** Live bids now: a wine round count. */
   live?: number;
+  /** A second, grey line under the label (MESITA-7660): what the Account page holds. */
+  sub?: string;
   /** The Account row's face: the photo, else the initials, in place of the icon. */
   face?: { photo: string | null; initials: string };
   onPress: (() => void) | null;
@@ -144,9 +147,20 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       <View style={styles.iconSlot}>
         {row.face ? <Face face={row.face} /> : <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />}
       </View>
-      <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
-        {row.label}
-      </Text>
+      {row.sub ? (
+        <View style={styles.flex}>
+          <Text role="rowText" numberOfLines={1} style={[styles.onInk, row.active && styles.on]}>
+            {row.label}
+          </Text>
+          <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
+            {row.sub}
+          </Text>
+        </View>
+      ) : (
+        <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
+          {row.label}
+        </Text>
+      )}
       {row.live ? (
         <View style={styles.live}>
           <Text role="button" maxFontSizeMultiplier={1} style={[styles.onInk, styles.liveCount]}>
@@ -178,7 +192,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       accessibilityLabel={row.locked ? t("app.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}
+      style={({ pressed }) => [styles.row, row.sub ? styles.tall : null, (row.active || pressed) && styles.pill]}
     >
       {inner}
     </Pressable>
@@ -210,6 +224,7 @@ const styles = StyleSheet.create({
   initials: { alignItems: "center", justifyContent: "center", backgroundColor: colors.menuPill },
   initialsText: { fontWeight: weight.bold },
   row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: radius.xl },
+  tall: { height: 56 },
   pill: { backgroundColor: colors.menuRow },
   live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
   news: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.brand },

@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { COL_ACTS, COL_MID, COL_STATE, Module, PlaceFace, ROW_LINE, ROW_PILL, ROW_WORD, UseState } from "@/components/place-manage/SettingsRows";
+import { COL_ACTS, COL_MID, COL_STATE, Module, PlaceFace, ROW_LINE, ROW_PILL, UseState } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { LeavePlace } from "@/components/team/LeavePlace";
-import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { type OwnedPlace, answerPlaceOpen, removePlace, transferPlace } from "@/lib/api/my-places";
+import { type OwnedPlace, answerPlaceOpen } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { usePlaceTabFlags } from "@/lib/place-tab";
-import { placeHomeHref, placeTabHref } from "@/lib/routes";
-import { forgetShellPlace } from "@/lib/shell-place";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { placeHomeHref, settingsHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /** The browser's timezone; UTC on the server and for the first paint. */
@@ -23,22 +20,45 @@ export function useBrowserTimezone(): string {
   return useSyncExternalStore(noSubscription, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "UTC");
 }
 
+/** MESITA-7658: guests reported the place; someone who runs it answers that it
+ *  is open. Mesita reads the answer; nothing else changes. */
+function WeAreOpen({ placeId }: { placeId: string }) {
+  const t = useT();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  if (said) return <span className="text-muted-foreground">{said}</span>;
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={ROW_PILL}
+      onClick={() => {
+        setBusy(true);
+        void attempt(answerPlaceOpen(placeId)).then((r) => {
+          setBusy(false);
+          setSaid(r.ok ? t("owner.reportedThanks") : r.error);
+          if (r.ok) router.refresh();
+        });
+      }}
+    >
+      {t("owner.label.weAreOpen")}
+    </button>
+  );
+}
+
 /** The Places module of the Places page (MESITA-7548's table; MESITA-7554:
  *  no organization holds them): a row a place. The row opens its
- *  place; its state is In use or Switch. Its owner also gets Remove
- *  (MESITA-7447) and Transfer (MESITA-7469, MESITA-7477; "Move" before): offer
- *  one place to another person by email, who can accept from 24 hours later,
- *  and nothing changes until they do. A place whose guests hold credit cannot
- *  be offered: its dialog says so and leads to Remove. One whose guests still
- *  hold credit is Closing until they spend it. */
+ *  place; its state is In use or Switch, or Closing while its owner takes it
+ *  out and guests still hold credit, and an open transfer offer says who it
+ *  waits for. Anyone on its team but the owner leaves it here. Transfer and
+ *  Remove are the place's own: Settings › Place (PlaceSettings, MESITA-7660). */
 export function OwnedPlacesCard({
   id,
   title,
   places,
   openId = null,
   lineOf,
-  canRemove,
-  canMove,
   owns = () => true,
   leaves = false,
   right,
@@ -51,10 +71,7 @@ export function OwnedPlacesCard({
   openId?: string | null;
   /** The "You are" column: your role there. */
   lineOf?: (placeId: string) => string | null;
-  canRemove: boolean;
-  /** Only the owner transfers a place; Mesita staff use Admin. */
-  canMove: boolean;
-  /** Whether the place is yours: Transfer and Remove show only there. */
+  /** Whether the place is yours: an owner never leaves. */
   owns?: (placeId: string) => boolean;
   /** An editor or a viewer leaves a place that is not theirs (MESITA-7554). */
   leaves?: boolean;
@@ -65,53 +82,8 @@ export function OwnedPlacesCard({
   after?: React.ReactNode;
 }) {
   const t = useT();
-  const router = useRouter();
-  const [asking, setAsking] = useState<OwnedPlace | null>(null);
-  const [moving, setMoving] = useState<OwnedPlace | null>(null);
-  const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const { language } = useLanguage();
   const timezone = useBrowserTimezone();
-
-  async function move(place: OwnedPlace, change: { action: "offer"; email: string } | { action: "cancel" }) {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    const r = await attempt(transferPlace(place.place_id, change));
-    setBusy(false);
-    if (!r.ok) {
-      // No answer, or a 500: the server may have written it. Show what is true.
-      if (!("status" in r) || r.status >= 500) router.refresh();
-      return setError(r.code ? t(`owner.refused.${r.code}`, { defaultValue: r.error }) : r.error);
-    }
-    if (change.action === "offer" && r.data.email_sent === false) setNotice(t("owner.emailNotSent"));
-    setMoving(null);
-    setEmail("");
-    router.refresh();
-  }
-
-  async function answerOpen(place: OwnedPlace) {
-    setBusy(true);
-    setError(null);
-    const r = await attempt(answerPlaceOpen(place.place_id));
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    setNotice(t("owner.reportedThanks"));
-    router.refresh();
-  }
-
-  async function act(place: OwnedPlace, action: "close" | "cancel") {
-    setBusy(true);
-    setError(null);
-    const r = await attempt(removePlace(place.place_id, action));
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    if (r.data.outcome === "removed") forgetShellPlace(place.place_id);
-    setAsking(null);
-    router.refresh();
-  }
 
   const { bids } = usePlaceTabFlags();
   return (
@@ -123,10 +95,8 @@ export function OwnedPlacesCard({
           {places.map((p) => {
             const name = p.name ?? t("places.unnamed");
             const on = p.place_id === openId;
-            // Transfer and Remove are its owner's; anyone else on its team leaves.
+            // Its owner transfers or removes it in Settings › Place; anyone else on its team leaves.
             const mine = owns(p.place_id);
-            const mayMove = canMove && mine;
-            const mayRemove = canRemove && mine;
             return (
               <li key={p.place_id} className={cn(ROW_LINE, "hover:bg-muted/50 focus-within:bg-muted/50 transition-colors")}>
                 <PlaceFace photo={p.photo} />
@@ -164,50 +134,11 @@ export function OwnedPlacesCard({
                 <span className={COL_MID}>{lineOf?.(p.place_id)}</span>
                 <span className={COL_STATE}>{p.closing ? <StatusBox label={t("owner.label.closing")} color="amber" /> : <UseState on={on} />}</span>
                 <span className={COL_ACTS}>
-                  {p.reported ? (
-                    <button type="button" disabled={busy} onClick={() => void answerOpen(p)} className={ROW_PILL}>
-                      {t("owner.label.weAreOpen")}
-                    </button>
-                  ) : null}
-                  {p.move && mayMove ? (
-                    <button type="button" disabled={busy} onClick={() => void move(p, { action: "cancel" })} className={ROW_PILL}>
-                      {t("owner.label.cancelOffer")}
-                    </button>
-                  ) : null}
-                  {mayMove && !p.move && !p.closing ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-label={t("owner.label.moveName", { name })}
-                      onClick={() => {
-                        setError(null);
-                        setNotice(null);
-                        setEmail("");
-                        setMoving(p);
-                      }}
-                      className={ROW_WORD}
-                    >
-                      {t("owner.label.move")}
-                    </button>
-                  ) : null}
-                  {p.closing && mayRemove ? (
-                    <button type="button" disabled={busy} onClick={() => void act(p, "cancel")} className={ROW_PILL}>
-                      {t("owner.label.keepPlace")}
-                    </button>
-                  ) : null}
-                  {mayRemove && (!p.closing || (p.closing.owed_cents === 0 && !p.closing.commerce)) ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-label={t("general.label.remove", { name })}
-                      onClick={() => {
-                        setError(null);
-                        setAsking(p);
-                      }}
-                      className={ROW_WORD}
-                    >
-                      {t("general.label.remove2")}
-                    </button>
+                  {p.reported ? <WeAreOpen placeId={p.place_id} /> : null}
+                  {mine && (p.closing || p.move) ? (
+                    <Link href={settingsHref(p.place_id, "place")} className={ROW_PILL}>
+                      {t("profile.label.settings")}
+                    </Link>
                   ) : null}
                   {!mine && leaves ? <LeavePlace placeIds={[p.place_id]} name={name} /> : null}
                 </span>
@@ -216,86 +147,6 @@ export function OwnedPlacesCard({
           })}
           {after}
         </ul>
-      )}
-      {error && !asking && !moving ? <p role="alert" className={cn(ERROR_BOX_CLASS, "m-4 sm:mx-6")}>{error}</p> : null}
-      {notice && !moving ? <p role="status" className={cn(ERROR_BOX_CLASS, "m-4 sm:mx-6")}>{notice}</p> : null}
-      <ConfirmDialog
-        open={asking !== null}
-        danger
-        title={t("owner.removeTitle", { name: asking?.name ?? t("places.unnamed") })}
-        body={t("owner.removeBody")}
-        confirmLabel={t("general.label.remove2")}
-        busy={busy}
-        error={error}
-        onConfirm={() => {
-          if (asking) void act(asking, "close");
-        }}
-        onCancel={() => setAsking(null)}
-      />
-      {moving?.credit?.blocked ? (
-        <ConfirmDialog
-          open
-          title={t("owner.moveTitle", { name: moving.name ?? t("places.unnamed") })}
-          body={
-            <>
-              {moving.credit.owed_cents > 0 && moving.credit.currency ? (
-                <p className="text-foreground font-medium">{t("owner.moveCredit", { amount: money(moving.credit.owed_cents, moving.credit.currency) })}</p>
-              ) : null}
-              <p className="mt-2">{t("owner.moveBlocked")}</p>
-            </>
-          }
-          confirmLabel={canRemove ? t("general.label.remove2") : t("common.label.close")}
-          onConfirm={() => {
-            const place = moving;
-            setMoving(null);
-            if (canRemove) setAsking(place);
-          }}
-          onCancel={() => setMoving(null)}
-        />
-      ) : (
-        <ConfirmDialog
-          open={moving !== null}
-          danger
-          title={t("owner.moveTitle", { name: moving?.name ?? t("places.unnamed") })}
-          body={
-            <>
-              <label className="text-foreground block font-medium" htmlFor="move-email">
-                {t("owner.label.theirEmail")}
-              </label>
-              <input
-                id="move-email"
-                type="email"
-                autoComplete="off"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className={cn(INPUT_BASE, "text-foreground mt-2 h-11 px-3")}
-              />
-              {moving?.credit ? <p className="text-foreground mt-4 font-medium">{t("owner.moveNoCredit")}</p> : null}
-              <ol className="mt-3 list-decimal space-y-2 pl-5">
-                <li>{t("owner.moveStep1")}</li>
-                <li>{t("owner.moveStep2")}</li>
-                <li>{t("owner.moveStep3")}</li>
-              </ol>
-              {moving ? (
-                <p className="mt-3">
-                  {t("owner.moveExport")}{" "}
-                  <Link href={placeTabHref(moving.place_id, "customers")} target="_blank" className="text-foreground font-medium underline underline-offset-2">
-                    {t("owner.label.openActivity")}
-                  </Link>
-                </p>
-              ) : null}
-              <p className="text-foreground mt-3 font-semibold">{t("owner.cannotUndo")}</p>
-            </>
-          }
-          confirmLabel={t("owner.label.sendOffer")}
-          busy={busy}
-          error={error}
-          onConfirm={() => {
-            if (moving) void move(moving, { action: "offer", email: email.trim() });
-          }}
-          onCancel={() => setMoving(null)}
-        />
       )}
     </Module>
   );

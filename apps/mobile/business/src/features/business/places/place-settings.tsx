@@ -1,0 +1,219 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
+import { useState } from "react";
+import { Alert, StyleSheet, View } from "react-native";
+
+import { Field } from "@/components/field";
+import { StatusBox } from "@/components/status-box";
+import { Text } from "@/components/text";
+import { useSession } from "@/features/auth";
+import { EdgeError } from "@/lib/edge";
+import { useLocale } from "@/lib/i18n/useT";
+import { space } from "@/theme";
+
+import { PLACES, placeHref } from "../access/menu";
+import { businessKeys } from "../access/queries";
+import { forgetPlace } from "../access/side";
+import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
+import { day, money, when } from "../monitor/model";
+import { removePlace, transferPlace, type OwnedPlace } from "./api";
+import { myPlacesKey } from "./my-places";
+
+// SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
+// these sat on each row of Places before): its owner's two rows, each with
+// one line saying what it does. Transfer offers the place to another person
+// by email, who can accept from 24 hours later, for 30 days, and nothing
+// changes until they do; a place whose guests hold credit cannot be offered,
+// and its alert says so and leads to Remove. Remove takes it off Mesita;
+// while its guests hold credit it is Closing until they spend it. A window on
+// the web is the phone's alert here; the server decides every rule.
+
+const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** A refusal in the web's words (owner.refused.<code>), else the server's sentence. */
+function said(t: BusinessT, r: { error: string; code?: string | null }): string {
+  if (!r.code) return r.error;
+  const key = `owner.refused.${r.code}`;
+  const w = t(key, { defaultValue: r.error });
+  return w === key ? r.error : w;
+}
+
+export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT }) {
+  const router = useRouter();
+  const client = useQueryClient();
+  const { guestId } = useSession();
+  const lng = useLocale();
+  const [moving, setMoving] = useState(false);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const placeId = place.place_id;
+  const name = place.name ?? t("places.unnamed");
+  const closing = place.closing ?? null;
+  const move = place.move ?? null;
+
+  /** Both reads again: what you own and who you are to Business. */
+  const reread = () => {
+    void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
+    void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
+  };
+
+  async function run<T>(p: () => Promise<T>, then?: (v: T) => void) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const v = await p();
+      then?.(v);
+      reread();
+    } catch (err) {
+      const e = err instanceof EdgeError ? err : null;
+      // No answer, or a 500: the server may have written it. Show what is true.
+      if (!e || (e.status ?? 500) >= 500) reread();
+      setError(e ? said(t, { error: e.message, code: e.kind === "refusal" ? e.code : null }) : err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const remove = () =>
+    Alert.alert(t("owner.removeTitle", { name }), t("owner.removeBody"), [
+      { text: t("common.label.cancel"), style: "cancel" },
+      {
+        text: t("general.label.remove2"),
+        style: "destructive",
+        onPress: () =>
+          void run(
+            () => removePlace(placeId, "close"),
+            (outcome) => {
+              if (outcome !== "removed") return;
+              // It is no longer yours: the menu forgets it, and Places opens.
+              forgetPlace(placeId);
+              router.replace(PLACES as Href);
+            },
+          ),
+      },
+    ]);
+
+  const transfer = () => {
+    if (place.credit?.blocked) {
+      const owes = place.credit.owed_cents > 0 && place.credit.currency ? `${t("owner.moveCredit", { amount: money(place.credit.owed_cents, place.credit.currency) })}\n\n` : "";
+      return Alert.alert(t("owner.moveTitle", { name }), `${owes}${t("owner.moveBlocked")}`, [
+        { text: t("common.label.close"), style: "cancel" },
+        { text: t("general.label.remove2"), style: "destructive", onPress: remove },
+      ]);
+    }
+    setError(null);
+    setNotice(null);
+    setEmail("");
+    setMoving(true);
+  };
+
+  const sendOffer = () => {
+    const to = email.trim();
+    if (!to) return;
+    const steps = [1, 2, 3].map((n) => `${n}. ${t(`owner.moveStep${n}`)}`).join("\n");
+    const body = [place.credit ? t("owner.moveNoCredit") : null, steps, t("owner.moveExport"), t("owner.cannotUndo")].filter(Boolean).join("\n\n");
+    Alert.alert(t("owner.moveTitle", { name }), body, [
+      { text: t("common.label.cancel"), style: "cancel" },
+      {
+        text: t("owner.label.sendOffer"),
+        style: "destructive",
+        onPress: () =>
+          void run(
+            () => transferPlace(placeId, { action: "offer", email: to }),
+            (r) => {
+              if (r.emailSent === false) setNotice(t("owner.emailNotSent"));
+              setMoving(false);
+              setEmail("");
+            },
+          ),
+      },
+    ]);
+  };
+
+  return (
+    <>
+      <PlainCard title={t("common.label.place")}>
+        <SettingsRow
+          label={t("owner.transferPlace")}
+          action={
+            move ? (
+              <Pill label={t("owner.label.cancelOffer")} disabled={busy} onPress={() => void run(() => transferPlace(placeId, { action: "cancel" }))} />
+            ) : closing || moving ? null : (
+              <Pill label={t("owner.label.move")} hint={t("owner.label.moveName", { name })} disabled={busy} onPress={transfer} />
+            )
+          }
+        >
+          <Text role="small">{t("owner.transferAbout")}</Text>
+          {move ? (
+            <Text role="small" tone="muted">
+              {move.opens_at && move.ends_at
+                ? t("owner.movingToOpens", { email: move.email, opens: when(move.opens_at, timezone(), lng), ends: day(move.ends_at, timezone(), lng) })
+                : t("owner.movingTo", { email: move.email })}
+            </Text>
+          ) : null}
+          {moving ? (
+            <View style={styles.edit}>
+              <Field
+                label={t("owner.label.theirEmail")}
+                value={email}
+                onChangeText={setEmail}
+                autoFocus
+                inputMode="email"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="name@example.com"
+                returnKeyType="send"
+                onSubmitEditing={sendOffer}
+              />
+              <View style={styles.actions}>
+                <Pill label={t("common.label.cancel")} disabled={busy} onPress={() => setMoving(false)} />
+                <Pill primary label={t("owner.label.sendOffer")} disabled={busy || !email.trim()} onPress={sendOffer} />
+              </View>
+              <Pill label={t("owner.label.openActivity")} onPress={() => router.push(placeHref(placeId, "customers") as Href)} />
+            </View>
+          ) : null}
+        </SettingsRow>
+        <SettingsRow
+          label={t("owner.removePlace")}
+          action={
+            <View style={styles.actions}>
+              {closing ? <Pill label={t("owner.label.keepPlace")} disabled={busy} onPress={() => void run(() => removePlace(placeId, "cancel"))} /> : null}
+              {!closing || (closing.owed_cents === 0 && !closing.commerce) ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
+            </View>
+          }
+        >
+          <Text role="small">{t("owner.removeAbout")}</Text>
+          {closing ? (
+            <>
+              <View style={styles.start}>
+                <StatusBox status={{ label: t("owner.label.closing"), tone: "amber" }} />
+              </View>
+              <Text role="small" tone="muted">
+                {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
+                {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
+              </Text>
+            </>
+          ) : null}
+        </SettingsRow>
+        <ErrorLine row text={error} />
+      </PlainCard>
+      {notice ? (
+        <Text role="small" tone="muted" accessibilityRole="alert">
+          {notice}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  edit: { gap: space.md, paddingTop: space.sm },
+  start: { flexDirection: "row", marginTop: 2 },
+});
