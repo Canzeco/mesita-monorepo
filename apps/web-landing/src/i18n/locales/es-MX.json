@@ -249,7 +249,7 @@
           "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo."
         },
         "discovery": {
-          "title": "Global Discovery",
+          "title": "More Customers",
           "line": "Los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
           "say": "Los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
@@ -277,7 +277,7 @@
           "title": "Una mesa vacía le sigue costando al restaurante su renta y su personal.",
           "p1": "La renta y los sueldos son fijos: se pagan con la mesa llena o vacía. Servir una comida más en una mesa vacía solo suma sus ingredientes, una fracción del precio de menú.",
           "p2": "Por eso un restaurante puede darle más comida a un comensal que paga por adelantado y aun así ganar en una mesa que no habría ganado nada. El comensal paga menos por comida. El restaurante cobra hoy y gana un cliente.",
-          "photo": "Un restaurante a la hora de la cena, con su dueño de pie en el salón"
+          "photo": "El salón de un restaurante entre la comida y la cena, con todas las mesas puestas y vacías"
         },
         "does": {
           "eyebrow": "Qué hace Mesita",

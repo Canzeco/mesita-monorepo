@@ -40,7 +40,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
 
 const PLACE_SOLUTIONS_ES: Solution[] = [
   {
-    name: "Global Discovery",
+    name: "More Customers",
     body: "Llena más mesas, con comensales nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, con la etiqueta Premier. Los comensales que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al comensal una razón para volver, o para mandar a un amigo con un regalo.",
   },
   {

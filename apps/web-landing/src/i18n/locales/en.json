@@ -249,7 +249,7 @@
           "line": "Send a friend part of your credit at a place. One link, and it is theirs."
         },
         "discovery": {
-          "title": "Global Discovery",
+          "title": "More Customers",
           "line": "Guests nearby find your place when they choose where to go.",
           "say": "Guests nearby see your place when they pick where to go."
         },
@@ -277,7 +277,7 @@
           "title": "An empty table still costs a restaurant its rent and its staff.",
           "p1": "Rent and wages are fixed: they are paid whether a table is full or empty. Serving one more meal at an empty table adds only its ingredients, a fraction of the menu price.",
           "p2": "So a restaurant can give a guest more food for paying ahead and still earn on a table that would have earned nothing. The guest pays less per meal. The restaurant is paid today and gets a customer.",
-          "photo": "A restaurant at dinner, its owner standing in the dining room"
+          "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
         },
         "does": {
           "eyebrow": "What Mesita does",
