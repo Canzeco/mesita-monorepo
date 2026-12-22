@@ -27,6 +27,10 @@
   --ds-on-buy-credits: #0a0a0a;
   --ds-buy-credits-wash: #bdefd2;
   --ds-buy-credits-ink: #0f4d2c;
+  --ds-special-credits: #e9c46a;
+  --ds-on-special-credits: #0a0a0a;
+  --ds-special-credits-wash: #f6e7bf;
+  --ds-special-credits-ink: #5c4407;
   --ds-bid-credits: #2563eb;
   --ds-on-bid-credits: #ffffff;
   --ds-bid-credits-wash: #c7dbff;
@@ -209,6 +213,10 @@
   --color-ds-on-buy-credits: var(--ds-on-buy-credits);
   --color-ds-buy-credits-wash: var(--ds-buy-credits-wash);
   --color-ds-buy-credits-ink: var(--ds-buy-credits-ink);
+  --color-ds-special-credits: var(--ds-special-credits);
+  --color-ds-on-special-credits: var(--ds-on-special-credits);
+  --color-ds-special-credits-wash: var(--ds-special-credits-wash);
+  --color-ds-special-credits-ink: var(--ds-special-credits-ink);
   --color-ds-bid-credits: var(--ds-bid-credits);
   --color-ds-on-bid-credits: var(--ds-on-bid-credits);
   --color-ds-bid-credits-wash: var(--ds-bid-credits-wash);
