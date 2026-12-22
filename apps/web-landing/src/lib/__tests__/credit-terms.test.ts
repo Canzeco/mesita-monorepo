@@ -46,20 +46,19 @@ describe("the Business page's credit numbers", () => {
     }
   });
 
-  it("the bid amounts and bonus fall equal the server's", () => {
+  it("the bid sizes, their fixed bonus and their minutes equal the server's (MESITA-7662)", () => {
     // MESITA-6773: the amounts live per currency; the landing shows pesos.
     const amounts = read("wallet/bid-amounts.ts").match(/mxn: \[([0-9, ]+)\]/);
     expect(amounts).not.toBeNull();
     expect([...BID_AMOUNTS_CENTS]).toEqual(
       amounts![1].split(",").map((n) => Number(n.trim())),
     );
-    expect(BID_BONUS.start_bps).toBe(num(bids, /start_bps: ([0-9]+),/));
-    expect(BID_BONUS.floor_bps).toBe(num(bids, /floor_bps: ([0-9]+),/));
-    expect(BID_BONUS.decay_bps_per_min).toBe(
-      num(bids, /decay_bps_per_min: ([0-9]+),/),
+    expect(BID_BONUS.small_bonus_bps).toBe(
+      num(bids, /small_bonus_bps: ([0-9]+),/),
     );
-    expect(BID_BONUS.hold_min).toBe(num(bids, /hold_min: ([0-9]+),/));
-    expect(bidMinutes()).toBe(60);
+    expect(BID_BONUS.big_bonus_bps).toBe(num(bids, /big_bonus_bps: ([0-9]+),/));
+    expect(BID_BONUS.life_min).toBe(num(bids, /life_min: ([0-9]+),/));
+    expect(bidMinutes()).toBe(10);
   });
 
   it("the countries equal the ones a Stripe account can open in", () => {

@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
-import { BID_BONUS, bidFallMinutes, pct } from "@/lib/credit-terms";
+import { BID_BONUS, bidMinutes, pct } from "@/lib/credit-terms";
 import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
@@ -48,9 +48,9 @@ export function ThesisEssay() {
         <LostFigure />
         <p className={P}>
           {t(`${E}.p2`, {
-            start: pct(BID_BONUS.start_bps),
-            floor: pct(BID_BONUS.floor_bps),
-            minutes: String(bidFallMinutes()),
+            small: pct(BID_BONUS.small_bonus_bps),
+            big: pct(BID_BONUS.big_bonus_bps),
+            minutes: String(bidMinutes()),
           })}
         </p>
         <BidsFigure />
