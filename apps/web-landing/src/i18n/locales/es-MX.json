@@ -268,7 +268,44 @@
         "earns": "Cómo gana Mesita",
         "thesis": {
           "eyebrow": "Nuestra tesis",
-          "line": "Las mesas vacías se vuelven liquidez y clientes."
+          "line": "Las mesas vacías se vuelven liquidez y clientes.",
+          "say": "Un comensal le paga a un restaurante antes de la visita y recibe crédito por más de lo que pagó, para gastarlo en ese restaurante. El restaurante cobra antes de servir la comida.",
+          "read": "Lee la tesis"
+        },
+        "why": {
+          "eyebrow": "Por qué las mesas vacías",
+          "title": "Una mesa vacía le sigue costando al restaurante su renta y su personal.",
+          "p1": "La renta y los sueldos son fijos: se pagan con la mesa llena o vacía. Servir una comida más en una mesa vacía solo suma sus ingredientes, una fracción del precio de menú.",
+          "p2": "Por eso un restaurante puede darle más comida a un comensal que paga por adelantado y aun así ganar en una mesa que no habría ganado nada. El comensal paga menos por comida. El restaurante cobra hoy y gana un cliente.",
+          "photo": "Un restaurante a la hora de la cena, con su dueño de pie en el salón"
+        },
+        "does": {
+          "eyebrow": "Qué hace Mesita",
+          "title": "Tres productos en una app para comensales.",
+          "discovery": "Restaurantes, cafés y bares en un mapa, en la app y en mesita.ai. Llegando a Monterrey.",
+          "prepaid": "Un comensal paga por adelantado en un lugar y recibe {{small}} o {{big}} más para gastar ahí. El crédito solo sirve en ese lugar y nunca vence.",
+          "agent": "Un agente de IA llama al lugar y reserva la mesa. El comensal no llama."
+        },
+        "steps": {
+          "eyebrow": "Cómo funciona un prepago",
+          "title": "Cuatro pasos, ya en operación.",
+          "step": "Paso {{n}}",
+          "s1": {
+            "name": "El lugar vende vouchers",
+            "say": "Acepta los términos, conecta su propia cuenta de Stripe y recibe un límite de lo que puede deberles a los comensales. Dos vouchers: {{smallPrice}} con {{smallBonus}} más, {{bigPrice}} con {{bigBonus}} más."
+          },
+          "s2": {
+            "name": "Un comensal paga por adelantado",
+            "say": "Con tarjeta, en la app. Lo que pagó es crédito al instante. El bono se suma tres horas después."
+          },
+          "s3": {
+            "name": "El lugar cobra",
+            "say": "El pago llega a la cuenta de Stripe del propio lugar. El lugar le debe al comensal el crédito, en comida."
+          },
+          "s4": {
+            "name": "El comensal come",
+            "say": "En la mesa, el personal escanea el QR del comensal y el crédito paga la cuenta. Lo que se gasta libera el mismo monto del límite del lugar."
+          }
         },
         "resale": {
           "figure": "2 por 1",
