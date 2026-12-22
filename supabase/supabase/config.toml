@@ -266,6 +266,11 @@ verify_jwt = false
 [functions.public-calendar-feed-get]
 verify_jwt = false
 
+# MESITA-7724: which products are on, for the guest web's pages that read no
+# place. Public: no input, and the answer is five booleans.
+[functions.public-capabilities-get]
+verify_jwt = false
+
 # Memo — the consumer AI concierge (Mesita's third agent, alongside the
 # Enricher and the Reservationist). Members only (MESITA-4246): the
 # function opens through requireConsumerRequest, which checks the session, a

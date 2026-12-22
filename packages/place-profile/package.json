@@ -10,6 +10,7 @@
     "./helpers": "./src/place-to-detail-helpers.ts",
     "./photo": "./src/photo-url.ts",
     "./image-hosts": "./src/image-hosts.ts",
+    "./capabilities": "./src/capabilities.ts",
     "./lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {

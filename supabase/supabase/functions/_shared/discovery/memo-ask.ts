@@ -109,7 +109,7 @@ export async function askMemo(
   const answer = await completeChatTurn({
     openaiKey,
     model: (cfg.model ?? DEFAULT_MODELS_CONFIG.memo.model!).trim(),
-    system: resolveMemoSystemPrompt(cfg.instructions, user === null),
+    system: resolveMemoSystemPrompt(cfg.instructions, user === null, deps.bookingOff),
     // The turn's facts are a message of their own, after the thread, never
     // part of the system prompt (MESITA-6175).
     context: await chatFacts(deps, state, seenPlaceIds(body.seen)),
