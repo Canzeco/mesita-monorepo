@@ -25,6 +25,7 @@ import { parseCreditLineRequest } from "./credit-lines-parse.ts";
 import { type NewLine, type RequestDeps, requestCreditLine } from "./credit-line-request.ts";
 import { lineViews, readPlaceLines } from "./credit-lines-views.ts";
 import { putApprovedLimitLive } from "./credit-line-go-live.ts";
+import { SPECIAL_OFF, specialRequestOff } from "./credit-line-send.ts";
 import { LOYALTY_CARDS_TERMS_VERSION } from "./payments-terms.ts";
 
 const REQ = "11111111-1111-4111-8111-111111111111";
@@ -288,4 +289,43 @@ Deno.test("live: a first special line stores Pay Bill on and never a voucher swi
   const t = world([waiting("standard-line")]);
   await putApprovedLimitLive(t.client, PLACE, { env: ENV, rate: () => Promise.resolve(RATE) });
   assertEquals(vouchers(t.switches), 1);
+});
+
+// ── The flag: a place asks for Special capacity only when it is on ─────────
+
+/** app_config as flags.ts reads it, counting the reads. */
+function flagged(flags: unknown, error: { message: string } | null = null) {
+  const state = { reads: 0 };
+  const client = {
+    from: (table: string) => {
+      if (table !== "app_config") throw new Error(`unexpected table ${table}`);
+      state.reads++;
+      return { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: error ? null : { feature_flags: flags }, error }) }) }) };
+    },
+  } as unknown as SupabaseClient;
+  return { client, state };
+}
+
+Deno.test("flag: off, missing or unread, a special request is 404 not_available; on, it goes through", async () => {
+  const special = { request_id: REQ, usd_cents: 100_000, terms_version: SPECIAL_TERMS_VERSION, kind: "special" as const };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    for (const w of [flagged({}), flagged({ special_vouchers: false }), flagged({ special_vouchers: "true" }), flagged(null, { message: "boom" })]) {
+      const res = await specialRequestOff(w.client, special);
+      assertEquals([res?.status, await res?.json()], [404, SPECIAL_OFF]);
+    }
+  } finally {
+    console.error = originalError;
+  }
+  assertEquals(SPECIAL_OFF.code, "not_available");
+  assertEquals(await specialRequestOff(flagged({ special_vouchers: true }).client, special), null);
+});
+
+Deno.test("flag: a standard request never reads it, whatever it says", async () => {
+  const standard = { request_id: REQ, usd_cents: 100_000, terms_version: CREDIT_TERMS_VERSION };
+  for (const w of [flagged({}), flagged({ special_vouchers: true })]) {
+    assertEquals(await specialRequestOff(w.client, standard), null);
+    assertEquals(w.state.reads, 0);
+  }
 });

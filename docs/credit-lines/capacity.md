@@ -19,7 +19,7 @@ A line is `standard` or `special` (`place_credit_lines.kind`, MESITA-7712). The 
 - **Special capacity** is `place_special_limit(place, livemode)`: the sum of `local_cents` of the place's live special lines. `place_credit_lines_live(place, livemode, kind)` answers the lines of one kind.
 - **The ledger links** draw on and repay standard lines only. Nothing draws on a special line yet.
 - **The outstanding is one number.** It is everything the place owes its guests, whatever capacity the credit was sold under.
-- **The summed check.** A standard sale is refused (`place_cap`) when the outstanding plus the basket passes the balance limit, and also when it passes the balance limit plus Special capacity. Today the first test always decides; the second holds the total once credit is sold under Special capacity.
+- **Special capacity gives a standard sale no room.** `wallet_open_purchase` reads the balance limit alone and refuses a basket that would pass it (`place_cap`), whatever Special capacity is live. The rule that bounds the total arrives with the Special sale.
 
 A function that reads `place_credit_lines` names the kind it means or is listed, with its reason, in `tests/database/capacity_kind_readers.test.sql`. The ones that read both kinds on purpose: ending a Commerce account ends every line, an approved line of either kind locks the place's currency, and an accepted line of either kind makes the Commerce account active.
 

@@ -16,6 +16,8 @@
 // capacity). Each kind is its own pipeline: its own waiting request, its own
 // sizes (above that kind's live total) and its own terms (special-2026-12 for
 // special). A request_id already stored under the other kind is kind_mismatch.
+// A special request needs the flag special_vouchers: off, it answers 404
+// not_available before anything is read or written. Standard never reads it.
 //
 // Body: { place_id, request_id: uuid, usd_cents (the new total),
 //         terms_version (the version of the text the box showed),
@@ -32,7 +34,8 @@
 //   terms_changed 409 (terms_version, the current one; retryable) ·
 //   fx_unavailable 503 (retry_after_s) · fx_stale 503 ·
 //   request_id_conflict 409 (line_id, usd_cents) · request_limit 429
-//   (retry_at, when a slot frees) · kind_mismatch 409 (line_id, kind)
+//   (retry_at, when a slot frees) · kind_mismatch 409 (line_id, kind) ·
+//   not_available 404 (kind special while the flag special_vouchers is off)
 //
 // Example request:
 //   { "place_id": "5d1c1f0e-8a4b-4a0e-9d55-2f6f3b1a7c90", "request_id": "c1b0a7e2-6d3f-4a59-b1c8-2e7d9f0a4b63",
@@ -50,7 +53,7 @@ import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-acco
 import { isUuid } from "../_shared/places/place-id.ts";
 import { creditLineError } from "../_shared/business/credit-lines.ts";
 import { parseCreditLineRequest } from "../_shared/business/credit-lines-parse.ts";
-import { sendCreditLineRequest } from "../_shared/business/credit-line-send.ts";
+import { sendCreditLineRequest, specialRequestOff } from "../_shared/business/credit-line-send.ts";
 
 serveJson("business-credit-line-request", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -63,6 +66,9 @@ serveJson("business-credit-line-request", async (req) => {
   if (!isUuid(placeId)) return creditLineError("bad_request", "place_id must be a Mesita place id");
   const parsed = parseCreditLineRequest(bodyRes.body);
   if ("code" in parsed) return creditLineError(parsed.code, parsed.error, parsed.extra);
+  // MESITA-7712: Special capacity is asked for only with the flag on.
+  const off = await specialRequestOff(admin, parsed);
+  if (off) return off;
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

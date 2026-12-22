@@ -14,7 +14,7 @@ All places and Closures are in [Approvals and People](../admins/credit-lines-and
 
 A request is for a balance limit (`standard`) or for Special capacity (`special`); [Two capacities](README.md#two-capacities). `admin-credit-lines-list` reads one kind at a time, standard unless its body says `kind: "special"`: the lines, the count that waits and each line's current limit are that kind's, and each line carries its `kind`. The page lists the standard ones; no screen lists the special ones yet.
 
-A decision names the kind it decides (`admin_decide_credit_line(…, kind)`), standard when the body names none. A line of the other kind is refused with `kind_mismatch` and nothing is written. Approving or rejecting one kind never changes a line, a limit or a waiting request of the other. A grant takes a `kind` the same way and raises that kind's limit alone.
+A decision names the kind it decides (`admin_decide_credit_line(…, kind)`), standard when the body names none. A line of the other kind is refused with `kind_mismatch` and nothing is written. Approving or rejecting one kind never changes a line, a limit or a waiting request of the other. A grant takes a `kind` the same way and raises that kind's limit alone; a special grant records the terms `special-2026-12`, a standard one `legacy-2026-12`. The flag `special_vouchers` does not gate these doors: a staff grant is how a pilot starts.
 
 ## The actions
 
