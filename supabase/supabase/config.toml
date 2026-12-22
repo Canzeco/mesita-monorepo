@@ -1106,6 +1106,10 @@ verify_jwt = true
 [functions.business-bid-accept]
 verify_jwt = true
 
+# MESITA-7662: a place answers Not now to a bid; it is out of that bid.
+[functions.business-bid-decline]
+verify_jwt = true
+
 # MESITA-4502: the guest's one saved way to pay.
 [functions.consumer-pay-method-set]
 verify_jwt = true
@@ -1258,4 +1262,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.admin-texts-translate]
+verify_jwt = true
+
+# MESITA-7662: Admin › Activity › Bids, every bid, each place's answer and
+# the money.
+[functions.admin-bids-list]
 verify_jwt = true

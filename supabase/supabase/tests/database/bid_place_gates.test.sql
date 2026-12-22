@@ -57,7 +57,7 @@ select pg_temp.line('00000000-0000-4000-8000-000000036588');
 select pg_temp.line('00000000-0000-4000-8000-000000046588');
 
 create or replace function pg_temp.send(p_guest text, p_request text, p_places uuid[]) returns jsonb language sql as $$
-  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, 100000, p_places, 'pm_test6588card', false, false)
+  select public.wallet_bid_open(p_guest::uuid, p_request::uuid, 200000, p_places, 'pm_test6588card', false, false)
 $$;
 create or replace function pg_temp.accept(p_bid uuid, p_place text) returns jsonb language sql as $$
   select public.wallet_bid_accept_open(p_bid, p_place::uuid, 'acct_test_6588')
