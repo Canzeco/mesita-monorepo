@@ -60,7 +60,7 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
       return setError(r.code ? t(`owner.refused.${r.code}`, { defaultValue: r.error }) : r.error);
     }
     setAsking(null);
-    // MESITA-7700: with Payments off there is no Commerce page; its Profile opens.
+    // MESITA-7700: with Payments off there is no Payments page; its Profile opens.
     if (action === "accept") return router.push(paymentsOn ? commerceHref(offer.place_id, "setup") : placeTabHref(offer.place_id, "profile"));
     router.refresh();
   }
