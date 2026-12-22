@@ -27,7 +27,7 @@ Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`)
 
 ## `/business-portal`
 
-`components/guest/business/BusinessPage.tsx` draws the listing for businesses: a chef-owner, arms crossed, in his busy restaurant (`public/guest/app-business.webp`, portrait 4:5, generated from text in one pass like the Consumers photo and under the same rule: generate it again, never edit it), "Liquidity that comes with future customers.", More Customers and Prepaid Sales, and one button, **Open Mesita for Businesses**, to business.mesita.ai; the page never prints that host (Pato, MESITA-7297). It has no shortcut to `/add`. `src/app/(guest)/business-portal/page.tsx` draws it. What the business side does is [Business app](../business-app/README.md).
+`components/guest/business/BusinessPage.tsx` draws the listing for businesses: a chef-owner, arms crossed, in his busy restaurant (`public/guest/app-business.webp`, portrait 4:5, generated from text in one pass like the Consumers photo and under the same rule: generate it again, never edit it), "Empty tables become liquidity and customers." (the thesis line, which Pato moved here from the top of For Investors, MESITA-7693), More Customers and Prepaid Sales, and one button, **Open Mesita for Businesses**, to business.mesita.ai; the page never prints that host (Pato, MESITA-7297). It has no shortcut to `/add`. `src/app/(guest)/business-portal/page.tsx` draws it. What the business side does is [Business app](../business-app/README.md).
 
 The page names no bids, no fees and no plan prices, so no flag switches any of it.
 
