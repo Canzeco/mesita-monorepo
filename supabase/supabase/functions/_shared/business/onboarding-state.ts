@@ -94,7 +94,7 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
  *  (l.currency = lower(p.currency)): a line approved in an earlier currency
  *  opens nothing, so the gate fails closed like has_approved_line. `null`
  *  when either read fails. MESITA-7712: a line of either kind counts, as in
- *  commerceActivePlaces: the place holds live capacity, so its Commerce pages
+ *  commerceActivePlaces: the place holds live capacity, so its Payments pages
  *  are open. */
 export async function everApprovedLineByPlace(
   admin: SupabaseClient,

@@ -75,7 +75,7 @@ serveJson("admin-credit-line-decide", async (req) => {
   }
   console.log("[admin-credit-line-decide]", JSON.stringify({ line_id: lineId, action, kind, by: ctx.user.id }));
   // The approval has landed whatever happens next: a limit that could not go
-  // live here does on account.updated or on the next Commerce page read.
+  // live here does on account.updated or on the next Payments page read.
   const live = action === "approve" && typeof res.place_id === "string" &&
     await putApprovedLimitLive(ctx.admin, res.place_id, { kind }).catch((err) => {
       console.error("[admin-credit-line-decide]", err instanceof Error ? err.message : String(err));

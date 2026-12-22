@@ -277,7 +277,7 @@ export async function dispatch(
         }).catch((err) => console.error("[connect-events] express_domains_failed", JSON.stringify({ place_id: acct.place_id, error: String(err).slice(0, 200) })));
         // MESITA-7407: a balance limit Mesita approved before Stripe was ready
         // goes live now. A failure is logged and never blocks the snapshot:
-        // the Commerce page's read is the safety net.
+        // the Payments page's read is the safety net.
         await putApprovedLimitLive(admin, acct.place_id as string, { stripe: deps.stripe })
           .catch((err) => console.error("[connect-events] balance_limit_failed", JSON.stringify({ place_id: acct.place_id, error: String(err).slice(0, 200) })));
       }

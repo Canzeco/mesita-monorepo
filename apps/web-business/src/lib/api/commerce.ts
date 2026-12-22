@@ -30,7 +30,7 @@ export async function terminateCommerce(placeId: string, accountId: string, expe
 }
 
 /** Opens the Stripe Checkout for the whole debt. The server works out the
- *  amount; `returnUrl` is this Commerce page. */
+ *  amount; `returnUrl` is this Payments page. */
 export async function startDebtPayment(placeId: string, accountId: string, returnUrl: string, lang: string): Promise<Result<{ url: string }>> {
   const r = await efInvoke<{ url?: string }>("business-commerce-debt-start", {
     place_id: placeId,
