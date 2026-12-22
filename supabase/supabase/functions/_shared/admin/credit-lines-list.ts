@@ -1,5 +1,10 @@
 // Admin › Manage › Credit lines and its sidebar badge (MESITA-5409), served by
 // admin-credit-lines-list (moved out of its index.ts, MESITA-5448).
+//
+// MESITA-7712: one kind a read, standard unless asked: the lines, the count
+// that waits and each place's limit are that kind's (admin_credit_lines(mode,
+// kind); the limit under All places stays the balance limit). Each line
+// carries its `kind`.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -11,6 +16,7 @@ import { rate4 } from "../business/fx.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { ADMIN_OFFERS_COLUMNS, adminOffersView } from "../business/admin-offers.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "../business/commerce-accounts.ts";
+import type { CapacityKind } from "../business/credit-lines.ts";
 import { type AdminDebtPayment, readAdminDebtPayment } from "../business/commerce-debt.ts";
 
 /** Mesita's two switches on one place (MESITA-5724), as All places shows
@@ -68,24 +74,26 @@ type PlaceCommerceAccount = {
 
 type Line = { status: string; signed_at: string; fx_rate: string | number | null; commerce_account_status?: string; [k: string]: unknown };
 
-export async function listCreditLines(admin: SupabaseClient, input: { pendingOnly: boolean }): Promise<Response> {
+export async function listCreditLines(admin: SupabaseClient, input: { pendingOnly: boolean; kind?: CapacityKind }): Promise<Response> {
   const livemode = paymentsLivemode();
+  const kind: CapacityKind = input.kind ?? "standard";
 
   if (input.pendingOnly) {
     // A count and the oldest one row: no list to cap (MESITA-6203).
     const [countRes, oldestRes] = await Promise.all([
-      admin.from("place_credit_lines").select(`id, ${OPEN_ACCOUNT}`, { count: "exact", head: true }).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "pending"),
-      admin.from("place_credit_lines").select(`signed_at, ${OPEN_ACCOUNT}`).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "pending").order("signed_at", { ascending: true }).limit(1),
+      admin.from("place_credit_lines").select(`id, ${OPEN_ACCOUNT}`, { count: "exact", head: true }).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind).eq("status", "pending"),
+      admin.from("place_credit_lines").select(`signed_at, ${OPEN_ACCOUNT}`).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind).eq("status", "pending").order("signed_at", { ascending: true }).limit(1),
     ]);
     if (countRes.error) return json({ ok: false, error: `place_credit_lines: ${countRes.error.message}` }, 500);
     if (oldestRes.error) return json({ ok: false, error: `place_credit_lines: ${oldestRes.error.message}` }, 500);
     const oldest = ((oldestRes.data ?? []) as { signed_at: string }[])[0]?.signed_at ?? null;
-    return json({ ok: true, test_mode: !livemode, pending: { count: countRes.count ?? 0, oldest_signed_at: oldest } });
+    return json({ ok: true, test_mode: !livemode, kind, pending: { count: countRes.count ?? 0, oldest_signed_at: oldest } });
   }
 
   // Every account, a key page at a time: no place past a cap goes missing.
   const [linesRes, canTerminate, accounts] = await Promise.all([
-    admin.rpc("admin_credit_lines", { p_livemode: livemode }),
+    // The one-argument form is the standard list; a special read names its kind.
+    admin.rpc("admin_credit_lines", kind === "special" ? { p_livemode: livemode, p_kind: kind } : { p_livemode: livemode }),
     // MESITA-7124: whether All places offers Terminate.
     flagOn(admin, "commerce_terminate"),
     readKeyset<{ place_id: string }>((after, limit) => {
@@ -179,6 +187,7 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   return json({
     ok: true,
     test_mode: !livemode,
+    kind,
     can_terminate: canTerminate,
     pending: { count: pending.length, oldest_signed_at: pending[0]?.signed_at ?? null },
     lines,

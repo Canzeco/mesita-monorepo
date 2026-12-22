@@ -16,6 +16,10 @@
 // email. The language follows the currency (MXN reads es-MX, else en): the row
 // stores no language and the currency is the place's own.
 //
+// MESITA-7712: a Special capacity decision sends the same email with its own
+// noun, "Special capacity", and without the one sentence that is only true of
+// the balance limit (what guests can hold of the place's own vouchers).
+//
 // NEVER throws and never blocks: with no EMAIL_API_KEY / EMAIL_FROM it logs a
 // skip, a failed read or send logs one error line with the row id, and the
 // decision has already landed either way.
@@ -38,6 +42,8 @@ type DecidedLine = {
   decision_note: string | null;
   accepted_at: string | null;
   raises_from_usd_cents: number;
+  /** MESITA-7712; a row read without it is standard. */
+  kind?: string | null;
 };
 
 export const BUSINESS_CONSOLE_ORIGIN = "https://business.mesita.ai";
@@ -94,6 +100,51 @@ const EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
   },
 };
 
+/** MESITA-7712: the same four emails for a Special capacity line. Only the
+ *  noun changes, and "live" drops the balance limit's last sentence. */
+const SPECIAL_EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
+  live: {
+    en: {
+      subject: "Your Special capacity is live",
+      text: (v) => `Mesita approved ${v.amount} of Special capacity for ${v.place}, and it is live.\n\nOpen Payments: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Tu capacidad Special está activa",
+      text: (v) => `Mesita aprobó ${v.amount} de capacidad Special para ${v.place} y ya está activa.\n\nAbrir Payments: ${v.link}`,
+    },
+  },
+  approved: {
+    en: {
+      subject: "Mesita approved your Special capacity",
+      text: (v) => `Mesita approved ${v.amount} of Special capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Mesita aprobó tu capacidad Special",
+      text: (v) => `Mesita aprobó ${v.amount} de capacidad Special para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
+    },
+  },
+  rejected: {
+    en: {
+      subject: "Mesita didn't approve your Special capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Special capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Mesita no aprobó tu capacidad Special",
+      text: (v) => `Mesita no aprobó ${v.amount} de capacidad Special para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+    },
+  },
+  raise_rejected: {
+    en: {
+      subject: "Mesita didn't approve more Special capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Special capacity for ${v.place}. The Special capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+    },
+    "es-MX": {
+      subject: "Mesita no aprobó más capacidad Special",
+      text: (v) => `Mesita no aprobó ${v.amount} de capacidad Special para ${v.place}. La capacidad Special que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+    },
+  },
+};
+
 /** The email for a decided request, or null when it is neither approved nor
  *  rejected. The size is the US$ total asked for. Pure. */
 function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): { subject: string; text: string } | null {
@@ -101,7 +152,7 @@ function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORIGIN): {
   const which: Email = line.status === "approved"
     ? (line.accepted_at ? "live" : "approved")
     : (line.raises_from_usd_cents > 0 ? "raise_rejected" : "rejected");
-  const t = EMAIL_TEXTS[which][emailLanguage(line.currency)];
+  const t = (line.kind === "special" ? SPECIAL_EMAIL_TEXTS : EMAIL_TEXTS)[which][emailLanguage(line.currency)];
   return {
     subject: t.subject,
     text: t.text({
@@ -126,7 +177,7 @@ export async function notifyCreditLineDecision(
   try {
     const { data, error } = await admin
       .from("place_credit_lines")
-      .select("id, place_id, status, currency, local_cents, usd_cents, signed_by_email, decision_note, accepted_at, raises_from_usd_cents, places(name)")
+      .select("id, place_id, status, currency, local_cents, usd_cents, signed_by_email, decision_note, accepted_at, raises_from_usd_cents, kind, places(name)")
       .eq("id", lineId)
       .maybeSingle();
     if (error || !data) {
@@ -147,6 +198,7 @@ export async function notifyCreditLineDecision(
       decision_note: typeof row.decision_note === "string" ? row.decision_note : null,
       accepted_at: typeof row.accepted_at === "string" ? row.accepted_at : null,
       raises_from_usd_cents: Number(row.raises_from_usd_cents ?? 0),
+      kind: typeof row.kind === "string" ? row.kind : null,
     };
     const email = creditLineEmail(line);
     if (!email) return { status: "skipped", reason: "not_decided" };
