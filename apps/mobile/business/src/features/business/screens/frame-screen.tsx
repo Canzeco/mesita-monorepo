@@ -12,7 +12,7 @@ import { businessColors as colors, space } from "@/theme";
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
 import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, tabOn, titleOf, type MenuRow } from "../access/menu";
-import { isGoogleOnly, isNotYours, useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
+import { isGoogleOnly, isNotYours, useBusinessIdentity, useCapabilities, useFramePlace, useHearCapabilityOff } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
@@ -41,6 +41,7 @@ function Frame({ children }: { children: ReactNode }) {
   const providers = useProviders();
   const google = providers?.includes("google") ?? false;
   const identity = useBusinessIdentity(google);
+  useHearCapabilityOff();
   const door = providers === null ? null : doorOf({ signedIn: true, providers, refusedGoogleOnly: isGoogleOnly(identity.error) });
   const onGoogle = pathname === GOOGLE;
 

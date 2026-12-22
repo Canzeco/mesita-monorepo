@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/error-state";
 import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
+import { useCapabilities } from "@/features/auth";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -43,6 +44,15 @@ function MemberClaim({ token }: { token: string }) {
   const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
+  // MESITA-7724: Payments off, a friend's gift is still taken; its credits
+  // page does not open, so the button goes to Me, which says what is held.
+  const paymentsOn = useCapabilities().payments;
+  const openCredits = (id: string) => (
+    <Button
+      label={t(paymentsOn ? "pay.claim.openCard" : "app.label.done")}
+      onPress={() => (paymentsOn ? router.replace({ pathname: "/wallet/place/[id]", params: { id } }) : router.replace("/me"))}
+    />
+  );
   const [busy, setBusy] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   // A refusal that ends the link (MESITA-5993): no Try again under it.
@@ -101,9 +111,7 @@ function MemberClaim({ token }: { token: string }) {
         <GiftFace name={name} photo={null} amount={moneyLabel(claimed.amountCents, claimed.currency)} />
         <Text role="title">{moneyLabel(claimed.amountCents, claimed.currency)}{" "}{t("pay.label.isYours")}</Text>
         <Text role="small" tone="muted">{t("pay.claim.taken", { place: name })}</Text>
-        {claimed.placeId ? (
-          <Button label={t("pay.claim.openCard")} onPress={() => router.replace({ pathname: "/wallet/place/[id]", params: { id: claimed.placeId! } })} />
-        ) : null}
+        {claimed.placeId ? openCredits(claimed.placeId) : null}
       </>
     );
   } else if (claimError) {
@@ -119,9 +127,7 @@ function MemberClaim({ token }: { token: string }) {
     body = (
       <>
         <Text role="small">{gift.yours ? t("pay.send.alreadyYours", { place: name }) : GIFT_LINK_REFUSAL.claimed}</Text>
-        {gift.yours && gift.placeId ? (
-          <Button label={t("pay.claim.openCard")} onPress={() => router.replace({ pathname: "/wallet/place/[id]", params: { id: gift.placeId! } })} />
-        ) : null}
+        {gift.yours && gift.placeId ? openCredits(gift.placeId) : null}
       </>
     );
   } else if (gift.status === "taken_back") {

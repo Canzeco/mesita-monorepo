@@ -13,8 +13,9 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   const { billId } = useLocalSearchParams<{ billId?: string }>();
-  // MESITA-7700: a saved card pays only Payments' products.
-  if (!useCapabilities().payments) return <Redirect href="/" />;
+  // MESITA-7700: a saved card pays only Payments' products. An open bill can
+  // still take one (MESITA-7724).
+  if (!useCapabilities().payments && !billId) return <Redirect href="/" />;
   return (
     <AddCardScreen
       onClose={() => router.back()}

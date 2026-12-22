@@ -22,12 +22,10 @@ export function useBids(enabled = true) {
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   const focused = useIsFocused();
-  // MESITA-7700: Payments off, the bids are not read (their door refuses).
-  const on = useCapabilities().payments;
   const query = useQuery({
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
-    enabled: enabled && on,
+    enabled,
     // A location that lands late keeps the last answer on screen while the
     // new one is read, so Bid Credits never drops out (MESITA-7643).
     placeholderData: keepPreviousData,
@@ -37,9 +35,10 @@ export function useBids(enabled = true) {
 }
 
 /** Starts the bids read when the app opens (MESITA-7643), so Pay already
- *  has it and Bid Credits lands with Buy and Gift Credits. */
+ *  has it and Bid Credits lands with Buy and Gift Credits. With Payments off
+ *  there is no Pay to warm (MESITA-7700); a bid's own ticket still reads. */
 export function useWarmBids(): void {
-  useBids(true);
+  useBids(useCapabilities().payments);
 }
 
 /** The guest's saved cards, read again when the screen comes back to the

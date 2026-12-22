@@ -58,9 +58,12 @@ type State =
 export function PlaceUpgradePage({
   place,
   placeRef,
+  sells = true,
 }: {
   place: PlaceDetail;
   placeRef: string;
+  /** False while Premier is off (MESITA-7724): only what became of a payment. */
+  sells?: boolean;
 }) {
   const t = usePlaceCopy();
   const locale = usePlaceProfileLocale();
@@ -179,6 +182,7 @@ export function PlaceUpgradePage({
             placeRef={placeRef}
             view={view}
             day={day}
+            sells={sells}
           />
         ) : null}
       </div>
@@ -194,11 +198,13 @@ function UpgradeBody({
   placeRef,
   view,
   day,
+  sells,
 }: {
   place: PlaceDetail;
   placeRef: string;
   view: PremierView;
   day: (iso: string) => string;
+  sells: boolean;
 }) {
   const t = usePlaceCopy();
   const locale = usePlaceProfileLocale();
@@ -321,115 +327,119 @@ function UpgradeBody({
         />
       ) : null}
 
-      <>
-        <div
-          className="rounded-ds-xl bg-ds-ink text-ds-on-dark flex flex-col gap-3 overflow-hidden p-5"
-          data-place-upgrade-plan
-        >
-          <span className="bg-ds-paper/15 inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-[13px] font-bold">
-            <Crown className="size-3.5" strokeWidth={2.2} aria-hidden />
-            {t("upgradePlan")}
-          </span>
-          <p className="text-[28px] leading-[30px] font-extrabold tracking-[-0.02em]">
-            {t("upgradeLead")}
-          </p>
-          <p className="text-ds-on-dark/85 text-[15px]">{t("upgradeAnyone")}</p>
-        </div>
+      {sells ? (
+        <>
+          <div
+            className="rounded-ds-xl bg-ds-ink text-ds-on-dark flex flex-col gap-3 overflow-hidden p-5"
+            data-place-upgrade-plan
+          >
+            <span className="bg-ds-paper/15 inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-[13px] font-bold">
+              <Crown className="size-3.5" strokeWidth={2.2} aria-hidden />
+              {t("upgradePlan")}
+            </span>
+            <p className="text-[28px] leading-[30px] font-extrabold tracking-[-0.02em]">
+              {t("upgradeLead")}
+            </p>
+            <p className="text-ds-on-dark/85 text-[15px]">
+              {t("upgradeAnyone")}
+            </p>
+          </div>
 
-        {pack ? (
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span
-              className="text-ds-ink text-[34px] font-extrabold tracking-[-0.03em]"
-              data-place-upgrade-price
-            >
-              {usdCents(code.charge(pack.priceCents))}
-            </span>
-            {code.charge(pack.priceCents) !== pack.priceCents ? (
-              <s className="text-ds-muted text-base font-semibold">
-                {usdCents(pack.priceCents)}
-              </s>
-            ) : null}
-            <span className="text-ds-muted text-[15px]">
-              {t("upgradeForYear")}
-            </span>
-          </p>
-        ) : null}
-        <ul className="flex flex-col gap-2">
-          <li className="text-ds-ink flex items-start gap-3 text-[15px] leading-5">
-            <Check
-              className="text-ds-ink mt-0.5 size-4 shrink-0"
-              strokeWidth={2.6}
-              aria-hidden
-            />
-            {t("upgradePerk")}
-          </li>
-          {view.level > 0 && view.until ? (
+          {pack ? (
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span
+                className="text-ds-ink text-[34px] font-extrabold tracking-[-0.03em]"
+                data-place-upgrade-price
+              >
+                {usdCents(code.charge(pack.priceCents))}
+              </span>
+              {code.charge(pack.priceCents) !== pack.priceCents ? (
+                <s className="text-ds-muted text-base font-semibold">
+                  {usdCents(pack.priceCents)}
+                </s>
+              ) : null}
+              <span className="text-ds-muted text-[15px]">
+                {t("upgradeForYear")}
+              </span>
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-2">
             <li className="text-ds-ink flex items-start gap-3 text-[15px] leading-5">
               <Check
                 className="text-ds-ink mt-0.5 size-4 shrink-0"
                 strokeWidth={2.6}
                 aria-hidden
               />
-              <span>
-                {t("upgradeNow", { date: day(view.until) })}
-                {pack?.available ? ` ${t("upgradeAfter")}` : ""}
-              </span>
+              {t("upgradePerk")}
             </li>
-          ) : null}
-        </ul>
-
-        {pack && pack.available ? (
-          <>
-            {code.on ? (
-              <CodeField code={code} listCents={pack.priceCents} />
+            {view.level > 0 && view.until ? (
+              <li className="text-ds-ink flex items-start gap-3 text-[15px] leading-5">
+                <Check
+                  className="text-ds-ink mt-0.5 size-4 shrink-0"
+                  strokeWidth={2.6}
+                  aria-hidden
+                />
+                <span>
+                  {t("upgradeNow", { date: day(view.until) })}
+                  {pack?.available ? ` ${t("upgradeAfter")}` : ""}
+                </span>
+              </li>
             ) : null}
-            <div className="flex flex-col gap-2">
-              {error ? (
-                <p
-                  role="alert"
-                  className="text-ds-danger text-[15px]/5 font-semibold"
-                >
-                  {error}
-                </p>
+          </ul>
+
+          {pack && pack.available ? (
+            <>
+              {code.on ? (
+                <CodeField code={code} listCents={pack.priceCents} />
               ) : null}
-              <button
-                type="button"
-                disabled={paying || code.checking}
-                onClick={() => void pay()}
-                className={PRIMARY_INK}
-                data-place-upgrade-pay
-              >
-                {paying ? (
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              <div className="flex flex-col gap-2">
+                {error ? (
+                  <p
+                    role="alert"
+                    className="text-ds-danger text-[15px]/5 font-semibold"
+                  >
+                    {error}
+                  </p>
                 ) : null}
-                {t("upgradePay", {
-                  price: usdCents(code.charge(pack.priceCents)),
-                })}
-              </button>
-              <p className="text-ds-muted text-center text-[13px] leading-[18px]">
-                {t("upgradeStripe")}
-              </p>
-            </div>
-          </>
-        ) : (
-          <p
-            className="rounded-ds-lg bg-ds-fill text-ds-muted px-4 py-4 text-center text-[15px]/5"
-            role="status"
-          >
-            {t(REFUSED[pack?.code ?? ""] ?? "upgradeClosed")}
+                <button
+                  type="button"
+                  disabled={paying || code.checking}
+                  onClick={() => void pay()}
+                  className={PRIMARY_INK}
+                  data-place-upgrade-pay
+                >
+                  {paying ? (
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                  ) : null}
+                  {t("upgradePay", {
+                    price: usdCents(code.charge(pack.priceCents)),
+                  })}
+                </button>
+                <p className="text-ds-muted text-center text-[13px] leading-[18px]">
+                  {t("upgradeStripe")}
+                </p>
+              </div>
+            </>
+          ) : (
+            <p
+              className="rounded-ds-lg bg-ds-fill text-ds-muted px-4 py-4 text-center text-[15px]/5"
+              role="status"
+            >
+              {t(REFUSED[pack?.code ?? ""] ?? "upgradeClosed")}
+            </p>
+          )}
+
+          <p className="text-ds-muted text-center text-[12px] leading-relaxed">
+            {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
           </p>
-        )}
 
-        <p className="text-ds-muted text-center text-[12px] leading-relaxed">
-          {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
-        </p>
-
-        {purchase ? (
-          <a href={placePath(placeRef)} className={PRIMARY_INK}>
-            {t("upgradeBackToPlace", { place: place.name })}
-          </a>
-        ) : null}
-      </>
+          {purchase ? (
+            <a href={placePath(placeRef)} className={PRIMARY_INK}>
+              {t("upgradeBackToPlace", { place: place.name })}
+            </a>
+          ) : null}
+        </>
+      ) : null}
     </>
   );
 }

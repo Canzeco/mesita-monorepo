@@ -35,6 +35,11 @@ export function useCapabilities(): Capabilities {
   return useQuery(mine(guestId), queryClient).data?.capabilities ?? CAPABILITY_DEFAULTS;
 }
 
+/** The same, outside a component. */
+export function cachedCapabilities(guestId: string): Capabilities {
+  return queryClient.getQueryData<Profile>(profileKeys.mine(guestId))?.capabilities ?? CAPABILITY_DEFAULTS;
+}
+
 /** Read my profile again now, past any cached one. */
 export function rereadMyProfile(guestId: string): Promise<Profile> {
   return queryClient.fetchQuery({

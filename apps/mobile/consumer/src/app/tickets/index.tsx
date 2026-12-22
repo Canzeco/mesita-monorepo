@@ -1,18 +1,22 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { useCapabilities } from "@/features/auth";
 import { TicketsScreen, ticketsTab } from "@/features/settings/screens/tickets-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
+  // MESITA-7724: Payments off, a payment's credits page is the place itself,
+  // and an empty tab offers nothing.
+  const { payments } = useCapabilities();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   return (
     <TicketsScreen
       initialTab={ticketsTab(tab)}
       onVisit={(id) => router.push({ pathname: "/tickets/visit", params: { id } })}
       onReceipt={(id) => router.push({ pathname: "/tickets/receipt", params: { id } })}
-      onPlace={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
+      onPlace={(id) => router.push({ pathname: payments ? "/wallet/place/[id]" : "/place/[id]", params: { id } })}
       onGift={(id) => router.push({ pathname: "/tickets/gift", params: { id } })}
       onVoucher={(placeId, entry) => router.push({ pathname: "/tickets/credit", params: { placeId, entry } })}
       onBid={(id) => router.push({ pathname: "/tickets/bid", params: { id } })}

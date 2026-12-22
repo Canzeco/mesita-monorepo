@@ -9,6 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
+import { useCapabilities } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
 import { buttonHeight, colors, radius, space } from "@/theme";
@@ -30,12 +31,14 @@ function Allow({ boxed = false }: { boxed?: boolean }) {
   );
 }
 
-function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
+/** With Payments off (MESITA-7724) a notice whose page starts a payment or is
+ *  a credits page opens Tickets, where what it tells of is. */
+function openNotice(router: ReturnType<typeof useRouter>, row: Notice, paymentsOn: boolean) {
   const view = row.view;
   if (!view) return;
   if ("reservationId" in view) router.push({ pathname: "/reservations/[id]", params: { id: view.reservationId } });
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
-  else if ("payCode" in view) router.push("/pay/code");
+  else if ("payCode" in view) router.push(paymentsOn ? "/pay/code" : { pathname: "/tickets", params: { tab: "visits" } });
   // A paid bill (MESITA-5809): its visit's ticket, as on the web.
   else if ("visitId" in view) router.push({ pathname: "/tickets/visit", params: { id: view.visitId } });
   // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
@@ -57,7 +60,7 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // Guests reported the place (MESITA-7658): Business › Places, where its
   // row says so and holds "We're open".
   else if ("reportedPlaceId" in view) void openOtherApp("/business/places", businessWebUrl("/business/places"));
-  else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
+  else router.push(paymentsOn ? { pathname: "/wallet/place/[id]", params: { id: view.placeId } } : "/tickets");
 }
 
 export function NoticesScreen() {
@@ -66,7 +69,7 @@ export function NoticesScreen() {
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
-  // MESITA-7700: the notices of a product that is off are not listed.
+  const paymentsOn = useCapabilities().payments;
   const shown = useShownNotices();
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <PageLoading />;
@@ -102,7 +105,7 @@ export function NoticesScreen() {
           key={row.id}
           accessibilityRole={row.view ? "button" : undefined}
           disabled={!row.view}
-          onPress={() => openNotice(router, row)}
+          onPress={() => openNotice(router, row, paymentsOn)}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}

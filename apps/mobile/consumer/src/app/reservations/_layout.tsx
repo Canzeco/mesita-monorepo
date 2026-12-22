@@ -1,13 +1,12 @@
-import { Redirect, Stack } from "expo-router";
+import { Stack } from "expo-router";
 
 import { headerOptions } from "@/components/header";
-import { useCapabilities } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+/** A table already booked opens whatever the Reservations switch says
+ *  (MESITA-7724); only Reserve goes with it. */
 export default function Layout() {
-  // MESITA-7700: Reservations off, no reservation opens.
-  if (!useCapabilities().reservations) return <Redirect href="/" />;
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />

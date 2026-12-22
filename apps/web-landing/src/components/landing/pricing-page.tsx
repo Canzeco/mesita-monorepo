@@ -27,6 +27,8 @@ type Plan = { key: PlatformPriceKey; name: string; per: string; what: string };
 type Words = {
   title: string;
   lede: string;
+  /** The lede while Premier is off (MESITA-7724). */
+  ledeNoPremier: string;
   currency: string;
   plan: string;
   price: string;
@@ -49,6 +51,8 @@ type Words = {
 const EN: Words = {
   title: "Plans and prices",
   lede: "Claiming your place on Mesita is free. You pay only to add a place Mesita does not list yet, or to show a place higher with Premier.",
+  ledeNoPremier:
+    "Claiming your place on Mesita is free. You pay only to add a place Mesita does not list yet.",
   currency: "Prices are in US dollars, paid by card.",
   plan: "Plan",
   price: "Price",
@@ -88,6 +92,8 @@ const EN: Words = {
 const ES: Words = {
   title: "Planes y precios",
   lede: "Reclamar tu lugar en Mesita es gratis. Solo pagas por agregar un lugar que Mesita todavía no tiene, o por mostrar un lugar más arriba con Premier.",
+  ledeNoPremier:
+    "Reclamar tu lugar en Mesita es gratis. Solo pagas por agregar un lugar que Mesita todavía no tiene.",
   currency:
     "Los precios están en dólares estadounidenses y se pagan con tarjeta.",
   plan: "Plan",
@@ -135,8 +141,18 @@ const LOCALE: Record<AppLanguage, string> = {
   "es-MX": "es-MX",
 };
 
-export function PricingPage({ lang }: { lang: AppLanguage }) {
+export function PricingPage({
+  lang,
+  premier = true,
+}: {
+  lang: AppLanguage;
+  /** Off (Admin › Capabilities, MESITA-7724): nothing about Premier. */
+  premier?: boolean;
+}) {
   const w = PRICING_WORDS[lang];
+  const plans = premier
+    ? w.plans
+    : w.plans.filter((plan) => plan.key !== "premier_pro_cents");
   return (
     <div lang={lang} className="bg-background min-h-screen">
       <Nav />
@@ -147,7 +163,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
               {w.title}
             </h1>
             <p className="text-muted-foreground text-[17px] leading-relaxed">
-              {w.lede}
+              {premier ? w.lede : w.ledeNoPremier}
             </p>
           </header>
 
@@ -162,7 +178,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
                   </tr>
                 </thead>
                 <tbody className="divide-border divide-y">
-                  {w.plans.map(({ key, name, per, what }) => (
+                  {plans.map(({ key, name, per, what }) => (
                     <tr key={key} className="align-top">
                       <th
                         scope="row"
@@ -192,24 +208,26 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
             <p className="text-muted-foreground text-[15px]/5">{w.currency}</p>
           </div>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
-              {w.premierTitle}
-            </h2>
-            <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
-              <li>{w.term}</li>
-              <li>{w.noCancel}</li>
-              <li id="premier-order">
-                {w.order}{" "}
-                <a
-                  href={PREMIER_ORDER_DOC}
-                  className="text-foreground underline underline-offset-4"
-                >
-                  {w.orderLink}
-                </a>
-              </li>
-            </ul>
-          </section>
+          {premier ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
+                {w.premierTitle}
+              </h2>
+              <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
+                <li>{w.term}</li>
+                <li>{w.noCancel}</li>
+                <li id="premier-order">
+                  {w.order}{" "}
+                  <a
+                    href={PREMIER_ORDER_DOC}
+                    className="text-foreground underline underline-offset-4"
+                  >
+                    {w.orderLink}
+                  </a>
+                </li>
+              </ul>
+            </section>
+          ) : null}
 
           <section className="flex flex-col gap-3">
             <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
@@ -218,7 +236,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
             <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
               <li>{w.addNotOwner}</li>
               <li>{w.payNotControl}</li>
-              <li>{w.whoPays}</li>
+              {premier ? <li>{w.whoPays}</li> : null}
             </ul>
           </section>
 

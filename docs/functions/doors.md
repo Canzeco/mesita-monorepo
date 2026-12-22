@@ -24,7 +24,7 @@ Every door runs `openRequest` first, in this order: answer a CORS preflight, ref
 | `agent-*` | `requireAgentRequest` | An `x-agent-secret` header equal to the agents' tool secret in Vault. A missing or wrong secret is 401; a Vault read that fails is 503. |
 | `cron-*`, `internal-*` | `requireInternalRequest` | A service-role bearer. |
 | `internal-enricher-*` | `requireEnrichWriteRequest` | `Authorization: Bearer <ENRICH_WRITE_KEY>`, compared in constant time. |
-| `service-*`, `public-*`, a `consumer-*` with its own proof | `openRequest` alone | Anyone; the handler checks its own proof (a scan token, a calendar token). |
+| `service-*`, `public-*`, a `consumer-*` with its own proof | `openRequest` alone | Anyone; the handler checks its own proof (a scan token, a calendar token), or has nothing to protect (`public-capabilities-get`). |
 | `webhook-*` | none | Each answers its vendor's protocol (signatures, plain text, hook envelopes) and opens by hand. |
 
 ## Two limits on every guest

@@ -14,7 +14,10 @@ import { Text } from "@/components/text";
 import { useCapabilities, useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useMeNews } from "@/features/notifications";
+import { BIDS_KEY, readBids } from "@/features/pay";
 import { isOver, reservationStatus, useNow, useReservationHalf } from "@/features/reservations";
+import { heldByCurrency, walletQuery } from "@/features/wallet";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { REFERRALS_OPEN } from "@/lib/referrals-open";
@@ -86,12 +89,16 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
   const t = useT();
   const now = useNow();
   const news = useMeNews(true);
-  // MESITA-7700: a product that is off has no cell, no count and no read.
-  const caps = useCapabilities();
-  const tables = useReservationHalf("upcoming", caps.reservations);
+  // A PRODUCT THAT IS OFF KEEPS WHAT THE GUEST HOLDS (MESITA-7724):
+  // Reservations stays. With Payments off, Tickets is there only while a bill
+  // or a bid is in flight, and one line, which opens nothing, says the credits.
+  const paymentsOn = useCapabilities().payments;
+  const tables = useReservationHalf("upcoming");
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
-  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: caps.payments });
+  const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal) });
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: !paymentsOn });
+  const held = useQuery({ ...walletQuery(heldByCurrency), enabled: !paymentsOn });
   const state = (): MeState => {
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
     if (profile.fetchStatus === "paused") return { kind: "error", message: "", offline: true, requestId: null };
@@ -108,11 +115,12 @@ export function MeScreen({ nav }: { nav: Omit<MeNav, "onBusiness"> }) {
     onReservations: { fresh: news.reservations, note: ahead > 0 ? t("me.signal.upcoming", { count: ahead }) : null },
     onTickets: { fresh: news.tickets, note: open > 0 ? t("me.spoken.open", { count: open }) : null },
   };
-  // Reservations is the Reservations product's cell; every ticket is a payment's.
-  const hidden: Tile["key"][] = [...(caps.reservations ? [] : ["onReservations" as const]), ...(caps.payments ? [] : ["onTickets" as const])];
+  const inFlight = open > 0 || (bids.data?.bids.some((b) => b.status === "live") ?? false);
+  const hidden: (keyof MeNav)[] = paymentsOn ? [] : [...(inFlight ? [] : ["onTickets" as const]), "onPartners"];
+  const credits = paymentsOn ? null : (held.data ?? []).filter((c) => c.cents > 0).map((c) => moneyLabel(c.cents, c.currency)).join(" · ") || null;
 
   const onBusiness = () => void WebBrowser.openBrowserAsync("https://mesita.ai/business").catch(() => undefined);
-  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} nav={{ ...nav, onBusiness }} signals={signals} hidden={hidden} credits={credits} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -120,13 +128,16 @@ export function MeView({
   nav,
   signals = {},
   hidden = [],
+  credits = null,
   onRetry,
 }: {
   state: MeState;
   nav?: Partial<MeNav>;
   signals?: Signals;
-  /** The cells of a product Mesita switched off (MESITA-7700): not drawn. */
-  hidden?: readonly Tile["key"][];
+  /** The doors of a product Mesita switched off (MESITA-7700): not drawn. */
+  hidden?: readonly (keyof MeNav)[];
+  /** The credits held while Payments is off (MESITA-7724), read only. */
+  credits?: string | null;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -222,10 +233,18 @@ export function MeView({
               );
             })}
           </View>
+          {credits ? (
+            <View testID="me-credits" accessible style={styles.card}>
+              <View style={styles.cardText}>
+                <Text role="label" tone="muted">{t("tickets.look.yourCredits")}</Text>
+                <Text role="title" tone="ink">{credits}</Text>
+              </View>
+            </View>
+          ) : null}
           {/* REFERRALS, ONE BOX THE TOP CARD'S SIZE (MESITA-6716, Pato:
               "in a box the same size than the header"): white since
               MESITA-6968, the 50% big. */}
-          {REFERRALS_OPEN ? (
+          {REFERRALS_OPEN && !hidden.includes("onPartners") ? (
             <Pressable
               testID="me-referrals"
               accessibilityRole="button"
