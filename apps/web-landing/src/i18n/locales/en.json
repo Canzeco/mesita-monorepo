@@ -374,6 +374,14 @@
               "p4": "The third is the visit. The guest comes in and pays the bill with the credit.",
               "p5": "Prepayment has a second effect: the money arrives before the guest does. One sale brings the restaurant the two things it used to buy apart, the customer and the cash. The restaurant settles that money later in food, and food costs it far less than its menu price. It is a sale and not a loan. The restaurant owes meals, not money."
             },
+            "guests": {
+              "title": "Why guests come",
+              "p1": "A discount only works if someone is there to take it. So Mesita does not start with the discount. It starts with the two things a guest needs on any night out: where to go, and a table.",
+              "p2": "Every restaurant, café and bar Mesita can find is in the app from the first day, on one map, with photos and reviews. The place does nothing for that. Mesita builds each profile from public sources, and the owner can claim it later. A guest can open Mesita in a city where no place sells credit yet and still use it.",
+              "p3": "Then the table. The guest gives a date, a time and a party size, and Mesita's agent phones the place and asks, as any caller would. It works with any place that answers its phone, so the place needs no software and no account.",
+              "p4": "Paying less comes third. A guest who already found and booked a place in the app is shown what paying ahead gets them there: {{vSmall}} or {{vBig}} more on a voucher, {{small}} or {{big}} on a bid. Each layer brings the guest back for the next one, and neither of the first two waits for a restaurant to sign anything.",
+              "p5": "This is the part of the thesis with the least proof. Whether guests open Mesita on a night they are not looking for a discount is not known yet."
+            },
             "two": {
               "title": "Liquidity and customers come from two different sales",
               "p1": "The line at the top promises a restaurant two things. They do not come from the same sale, and the difference matters.",
