@@ -249,20 +249,20 @@
           "line": "Send a friend part of your credit at a place. One link, and it is theirs."
         },
         "discovery": {
-          "title": "More Customers",
-          "line": "Guests nearby find your place when they choose where to go.",
-          "say": "Guests nearby see your place when they pick where to go."
+          "title": "Place Discovery",
+          "line": "More customers: guests nearby find your place when they choose where to go.",
+          "say": "More customers: guests nearby see your place when they pick where to go."
         },
         "prepaid": {
           "title": "Prepaid Sales",
-          "line": "Regulars pay you today for meals they eat later. No bank, no loan.",
+          "line": "Regulars pay you today and spend it with you later. No bank, no loan.",
           "say": "Guests buy credit today and spend it at your tables later."
         },
         "advance": {
-          "title": "Menu Advances",
+          "title": "Forward Sales",
           "badge": "Not available yet",
-          "line": "Mesita pays you today for meals at half menu price. You serve them later.",
-          "say": "Mesita pays you today for meals at half your menu price, and you serve them later."
+          "line": "Mesita pays you today for food and drinks at half menu price. You serve them later.",
+          "say": "Mesita pays you today for food and drinks at half your menu price, and you serve them later."
         },
         "scanShort": "Scan with your phone"
       },
