@@ -6,7 +6,7 @@ import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
-import { getIdentityCached } from "@/lib/identity";
+import { capabilityOn, getIdentityCached } from "@/lib/identity";
 import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
@@ -28,8 +28,9 @@ export default async function ClaimPlacePage({
   const { added, flow } = await searchParams;
   // MESITA-6467: Upgrade's claim carries its flow, so a verified claim
   // continues to the tier (the place's Premier page) on the same flow.
-  const flowId = typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;
-  const [found, t, identity] = await Promise.all([findPlaces({ placeId }), getServerT(), getIdentityCached()]);
+  // MESITA-7700: with Premier off the flow is dropped: the claim is a plain one.
+  const [found, t, identity, premierOn] = await Promise.all([findPlaces({ placeId }), getServerT(), getIdentityCached(), capabilityOn("premier")]);
+  const flowId = premierOn && typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;
   if (!found.ok) throw new Error(found.error);
   const hit = found.data[0];
   if (!hit?.id) notFound();

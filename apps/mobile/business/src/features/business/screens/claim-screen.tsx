@@ -10,7 +10,7 @@ import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { PLACES, placeHref } from "../access/menu";
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { ClaimForm } from "../components/claim-form";
 import { OnboardingSteps } from "../components/onboarding-steps";
@@ -20,8 +20,11 @@ import { findPlaces, type ClaimablePlace } from "../places/api";
 /** CLAIM ONE PLACE (web-business claim/[placeId]/page.tsx): a deep link,
  *  Claim again, or View on a request under review. An owner lands on the
  *  place; a place nobody can find is "Not found". */
-export function ClaimScreen({ placeId, added, flowId = null }: { placeId: string; added: boolean; flowId?: string | null }) {
+export function ClaimScreen({ placeId, added, flowId: flowParam = null }: { placeId: string; added: boolean; flowId?: string | null }) {
   const router = useRouter();
+  // MESITA-7700 (the web's claim page): with Premier off the upgrade flow is
+  // dropped and the claim is a plain one.
+  const flowId = useCapabilities().premier ? flowParam : null;
   const identity = useBusinessIdentity();
   const t = useBusinessT(identity.data?.flags.business_language === true);
   const found = useQuery({

@@ -2,6 +2,7 @@
 // batches for a whole page (MESITA-3312, MESITA-5303). Split from payments.ts (MESITA-7042).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { readCapabilities } from "../core/capabilities.ts";
 import { moneyState, type MoneyVoucherKey, previewVoucher } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { type CashbackRates, type PreviewOrderKey, readCashbackRatesMany, readPreviewOrder, readVoucherPrices, voucherBonusFrom } from "../wallet/cashback.ts";
@@ -138,7 +139,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config, previewOrder, room, rates, prices, bidPct] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder, room, rates, prices, bidPct, caps] = await Promise.all([
     admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
@@ -167,7 +168,14 @@ export async function withVouchersUpTo<T extends { id: string }>(
     // MESITA-7659: the card's Bid Bonus percent, one read for the page; null
     // (the flag off, a failed read) draws no Bid button. Never throws.
     bidTopPct(admin),
+    // Admin console › Capabilities (MESITA-7700); a failed read is the defaults.
+    readCapabilities(admin),
   ]);
+  // A HIDDEN PRODUCT IS ON NO CARD (MESITA-7700): Premier off, no tier on the
+  // row (no seal, no Premier mark); Payments off, the row of a place that
+  // sells nothing (no percent pill, no bonus button, no Pay mark).
+  if (!caps.premier) places = places.map((p) => "boost_tier" in p ? { ...p, boost_tier: 0 } : p);
+  if (!caps.payments) return places.map((p) => ({ ...p, vouchers_up_to_pct: null, mesita_pay: false, vouchers_on_sale: false, preview_voucher: null, offers: NO_LIST_ROW_OFFERS }));
   if (settingsRes.error) {
     console.error("[payments] settings_read_failed", JSON.stringify({ code: settingsRes.error.code, message: settingsRes.error.message, places: ids.length }));
   }

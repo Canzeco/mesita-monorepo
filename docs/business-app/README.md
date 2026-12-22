@@ -30,7 +30,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/profile` | Profile | team | The place editor, Reservations and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
 | `/places/<id>/settings/team` | Settings › Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
-| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
+| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place, Commerce account and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
@@ -49,8 +49,13 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Engagement](engagement.md)
 - [Profile](profile.md)
 - [Commerce](payments.md)
+- [Commerce › Google](google.md)
 - [Premier](premier.md)
 - [Admin](admin.md)
 - [Scores](scores.md)
 - [Page notes: place and account pages](page-notes-place-and-account.md)
 - [Page notes: money and guest pages](page-notes-money-and-guests.md)
+
+## Hidden by Capabilities
+
+`business-identity-get` answers `capabilities`, and the web and the phone draw nothing of a product that is off ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** no Commerce or Bids row or page, no visits, vouchers, past bids, gifts, card payments or payouts under Activity, no money columns or figures on Customers (and none in its export), no Commerce row in Settings. **Reservations off:** no Activity › Reservations and no reservations box on Profile. **Premier off:** no Premier row or page, and a claim offers no plan. A hidden page's address answers not found (web) or opens Customers (phone). What states a debt that still exists stays: the credit guests hold, in the transfer, remove and closing dialogs.

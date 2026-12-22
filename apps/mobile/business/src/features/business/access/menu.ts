@@ -31,6 +31,36 @@ export const PLACE_TABS = [
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
+/** Capabilities (MESITA-7700, the web's lib/routes): Mesita's four global
+ *  switches, as business-identity-get answers them. Off hides the whole
+ *  product: no row, no sub-page, and its address opens the place's first page. */
+export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
+
+/** Mesita with no switch touched: what an unread identity means. */
+export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
+
+/** The capability each place page belongs to (the web's TAB_CAPABILITY); a
+ *  page not here belongs to none. Customers and Engagement stay, without
+ *  their money figures. */
+const TAB_CAPABILITY: Partial<Record<PlaceTab, keyof Capabilities>> = {
+  bids: "payments",
+  visits: "payments",
+  vouchers: "payments",
+  "past-bids": "payments",
+  gifts: "payments",
+  "card-payments": "payments",
+  payouts: "payments",
+  payments: "payments",
+  bookings: "reservations",
+  premier: "premier",
+};
+
+/** Whether a place page exists with these capabilities. */
+export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
+  const needs = TAB_CAPABILITY[tab];
+  return !needs || capabilities[needs];
+}
+
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
   customers: { label: "Customers", icon: "users", line: "customers" },
@@ -93,8 +123,9 @@ export function joinHref(inviteId: string): string {
 }
 
 /** Commerce's sub-pages (the web's COMMERCE_VIEWS, MESITA-7230): Account,
- *  Payments, and the page that ends the account. */
-export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+ *  Payments, Google (MESITA-7684: the web's page; the phone opens Commerce
+ *  for it until its own page is built), and the page that ends the account. */
+export const COMMERCE_VIEWS = ["setup", "manage", "google", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView): string {
@@ -175,9 +206,10 @@ export function isPerformance(tab: PlaceTab | null): boolean {
  *  every one from day one, locked or not; past Bids with its flag; Likes is
  *  Engagement's own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
-export function activityChoices(bidsOn: boolean, open: PlaceTab): PlaceTab[] {
+export function activityChoices(bidsOn: boolean, open: PlaceTab, capabilities: Capabilities = CAPABILITY_DEFAULTS): PlaceTab[] {
   // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
-  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn)));
+  // MESITA-7700: a sub-page whose capability is off is no choice, open or not.
+  return PERFORMANCE_TABS.filter((k) => tabOn(k, capabilities) && (k === open || (k !== "card-payments" && k !== "likes" && (k !== "past-bids" || bidsOn))));
 }
 
 /** A locked page waits for payments to be turned on (PAYMENTS_LOCKED_TABS). */
@@ -210,8 +242,12 @@ export function menuOf(input: {
   /** The person runs at least one place: with none chosen, the switcher
    *  says Choose a place, else Add your first place (MESITA-7465). */
   hasPlaces?: boolean;
+  /** MESITA-7700: Premier and Commerce have no row while their capability is
+   *  off (Bids goes with its flag, which reads off without Payments). */
+  capabilities?: Capabilities;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
+  const capabilities = input.capabilities ?? CAPABILITY_DEFAULTS;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: MenuRow = { key: "account", label: input.person || "Account", icon: "circle-user", href: ACCOUNT, active: pathname === ACCOUNT, ...(input.face ? { face: input.face } : {}) };
   // Your role under the place, except your own (the web's capsule).
@@ -251,14 +287,18 @@ export function menuOf(input: {
       // wears a padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
-      tab("premier"),
+      ...(capabilities.premier ? [tab("premier")] : []),
       // One Commerce row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
-      {
-        ...tab("payments"),
-        ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
-      },
+      ...(capabilities.payments
+        ? [
+            {
+              ...tab("payments"),
+              ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+            },
+          ]
+        : []),
       // Settings (MESITA-7660): the team and, for its owner, Place; its old
       // Team and General addresses light it too.
       lit("settings", ["settings", "team", "general"]),

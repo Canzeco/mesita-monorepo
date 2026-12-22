@@ -21,6 +21,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { COMMERCE_ENDED, commerceEnded } from "../_shared/business/commerce-accounts.ts";
@@ -32,6 +33,9 @@ import { connectCountryFor, startPaymentOnboarding } from "../_shared/business/c
 serveJson("business-payment-onboarding-start", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
+  const off = await capabilityRefusal(ctx.admin, "payments");
+  if (off) return off;
   const { admin, user } = ctx;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);

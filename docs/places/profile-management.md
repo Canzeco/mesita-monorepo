@@ -18,11 +18,11 @@ Staff reach it from Admin › **Places** (`/manage-single`): every place Mesita 
 - **Photos** and **Profile picture** ([the gallery](gallery-and-photos.md)).
 - **Google Reviews**: stars, counts and the stored reviews. The old `/reviews` address redirects here.
 
-**The Admin tab** is staff only; an owner who opens it lands on Profile. It holds, in one column, Scores, **States** (one list), **Special actions**, **Google ID**, Foursquare, the Rush table, then Verification and Team ([Managers](../managers/README.md), [Verifications](../verifications/README.md)), then Embedding and Metadata (`sections/AdminSection.tsx`). Special actions are the five writes Mesita runs on one place: Rebuild (`business-place-enrich`; on a place already built it asks to confirm), Fast Update (`business-place-google-update`), Deep Update (the Reviews Sync), Enable and Disable (`business-place-listed-set`; Disable asks to confirm). There is no step-by-step enrichment card; each run's stamps stay in `place_enrichment_events`. The states are explained in [the state of a place](place-states.md).
+**The Admin tab** is staff only; an owner who opens it lands on Profile. It holds, in one column, Scores, **States** (one list), **Special actions**, **Google ID**, Foursquare, the Rush table, then Verification and Team ([Managers](../managers/README.md), [Verifications](../verifications/README.md)), then Embedding and Metadata (`sections/AdminSection.tsx`). Special actions are the five writes Mesita runs on one place: Rebuild (`business-place-enrich`; on a place already built it asks to confirm), Fast Update (`business-place-google-update`), Deep Update (the Reviews Sync), Show and Hide (`business-place-listed-set`; Hide asks to confirm). There is no step-by-step enrichment card; each run's stamps stay in `place_enrichment_events`. The states are explained in [the state of a place](place-states.md).
 
 ## Admin › Multiple Places
 
-`/manage-multiple` works on many places at once: one list, from Mesita, a Google search or pasted IDs, and one bar that runs Create, Fast Update, Deep Update, Rebuild, Enable, Disable or Delete on the places in the box; a place that cannot take the action says why. The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
+`/manage-multiple` works on many places at once: one list, from Mesita, a Google search or pasted IDs, and one bar that runs Create, Fast Update, Deep Update, Rebuild, Show, Hide or Delete on the places in the box; a place that cannot take the action says why. The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
 
 ## Settings › Places › Categories
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { useCapabilities } from "@/features/auth";
 import i18n from "@/lib/i18n/config";
 import { notePremierAd } from "@/lib/track";
 import { colors, motion, radius, space, text, tracking, type, weight } from "@/theme";
@@ -76,14 +77,17 @@ const STEP = space.sm;
  */
 export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, onBid, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
   const t = useT();
+  // MESITA-7700: a product Mesita switched off draws nothing on a card: no
+  // Reserve (a held table included), no bonus buttons, no Premier pill.
+  const caps = useCapabilities();
   const facts = factsOf(place);
-  const bonuses = cardBonusesOf(place);
+  const bonuses = caps.payments ? cardBonusesOf(place) : [];
   const networks = networksOf(place);
   const google = place.googleOnly === true;
   // A LIVE TABLE SAYS ITS STATUS (MESITA-4453): the red half names it, and
   // shows even if the place stopped taking reservations since.
-  const holding = google ? null : table;
-  const reservable = !google && (place.reservable === true || holding !== null);
+  const holding = google || !caps.reservations ? null : table;
+  const reservable = !google && caps.reservations && (place.reservable === true || holding !== null);
   const placeholder = placeholderOf(place);
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
@@ -134,7 +138,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             <Text numberOfLines={map ? 1 : 2} style={[styles.name, styles.shrink]}>
               {place.name}
             </Text>
-            {place.isPremier ? (
+            {place.isPremier && caps.premier ? (
               <View style={styles.premier}>
                 <Text numberOfLines={1} style={styles.premierWord}>{`★ ${placeWord("wordPremier")}`}</Text>
               </View>

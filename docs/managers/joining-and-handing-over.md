@@ -51,10 +51,11 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 **What that row, and the place's line on Places, say while it is Closing**, on the web and the phone:
 
 - Guests hold credit: "Guests still hold {amount} and can keep spending it."
-- Its account is open: "To remove this place, end its Commerce account first. Ending isn't open in the app yet: write to support@mesita.ai and Mesita ends it with you."
+- Its account is open, and `commerce_terminate` is off: "To remove this place, end its Commerce account first. Ending isn't open in the app yet: write to support@mesita.ai and Mesita ends it with you."
+- Its account is open, and `commerce_terminate` is on: "To remove this place, end its Commerce account first, in Commerce › Account.", and on Settings › Place an **End the account** link to Commerce › Terminate.
 - Its account ended and owes: "Its Commerce account ended and still owes. The place leaves once that is paid."
 
-Ending a Commerce account is built and off (`commerce_terminate`, [Terminate](../credit-lines/terminate-a-commerce-account.md)), so today an owner with an open, signed account cannot finish a Remove from the app: the place stays Closing and the row sends them to support@mesita.ai. Remove is hidden on that row until the account is settled; Keep it stays.
+Ending a Commerce account is built and off (`commerce_terminate`, [Terminate](../credit-lines/terminate-a-commerce-account.md)), so today an owner with an open, signed account cannot finish a Remove from the app: the place stays Closing and the row sends them to support@mesita.ai. The line reads the flag from `business-identity-get` (`closingLine`, MESITA-7699), so it corrects itself when the flag turns on. Remove is hidden on that row until the account is settled; Keep it stays.
 
 Once the database has written, the door answers ok whatever happens to the audit row. A 500 from the write says "We could not confirm this. Reload before trying again.", because the place may have left; only a failed read says nothing changed.
 

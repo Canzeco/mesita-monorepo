@@ -26,9 +26,9 @@ export function factOn(
     if (hit.business_state == null || hit.business_state === "") return "unknown";
     return hit.business_state === "OPERATIONAL";
   }
-  // Disabled is the operator's off switch: places.state is not active. A
-  // deleted (archived) place is Deleted, never Disabled.
-  // A building place is hidden on purpose and is not Disabled either.
+  // Hidden is the operator's off switch: places.state is not active. A
+  // deleted (archived) place is Deleted, never Hidden.
+  // A new place is hidden on purpose and reads New, not Hidden.
   if (key === "disabled")
     return !hit.listed && hit.state !== "archived" && hit.state !== "building";
   if (key === "deleted") return hit.state === "archived";
@@ -36,14 +36,14 @@ export function factOn(
   // high-water reaching 8: that is the completeness meter, and a Created
   // place must never read Enriched off either it or content_state.
   if (key === "enriched") return hit.enriched;
-  // Rebuilding: a live run on a place already built. The first build's run
-  // reads Building above, not Rebuilding.
+  // Build running: a live run on a place already built. The first build's
+  // run reads New above.
   if (key === "enriching") return hit.enriching && hit.state !== "building";
   return "unknown";
 }
 
 /** Closed (MESITA-7325): staff stamped the place closed on Commerce ›
- *  Closures. It is not Disabled (a switch) and not Pulsing off (Google's
+ *  Closures. It is not Hidden (a switch) and not Google's status (Google's
  *  word): a closed place stays hidden until staff reopen it. A payload
  *  without the stamp reads "unknown", never "no". */
 export function isClosed(hit: Pick<PlaceHit, "closed_at">): boolean | "unknown" {

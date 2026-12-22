@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 
+import { useCapabilities } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { landsIn, type PlaceTicketRow } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -21,10 +22,12 @@ export function useBids(enabled = true) {
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   const focused = useIsFocused();
+  // MESITA-7700: Payments off, the bids are not read (their door refuses).
+  const on = useCapabilities().payments;
   const query = useQuery({
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
-    enabled,
+    enabled: enabled && on,
     // A location that lands late keeps the last answer on screen while the
     // new one is read, so Bid Credits never drops out (MESITA-7643).
     placeholderData: keepPreviousData,

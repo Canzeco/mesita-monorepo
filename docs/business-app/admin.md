@@ -23,7 +23,7 @@ They are sorted by the question staff asks (Pato, 2026-12-22, MESITA-7689; the o
 
 There is no Data sub-page: its Metadata is on States and its Vectors on Ranking, and `/admin/data` opens States.
 
-Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone they are the same bar inside the header, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone they are the same bar inside the header, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads a word, an amount or a date (Live, On, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 
@@ -33,39 +33,42 @@ How popular Mesita thinks the place is, by the numbers of Home's row, without Pr
 
 One card, one list (Pato, 2026-12-20, MESITA-7539: "i don't want two different lists"), read-only; the writes are Special actions. A value that failed to load shows "?", never a false no.
 
-First what Google and Mesita say about the profile (`StateRows.tsx`): **Building, Pulsing, Rebuilding, Built, Premier, Disabled**, each Yes or No (Premier reads its plan), defined in [Place states](../places/place-states.md).
+The list reads by box (Pato, 2026-12-22, MESITA-7691: "express that taxonomy and lifecycle somehow in the business console admin page"; `StatesByBox.tsx`). A place holds five boxes, each a titled group of rows: **Place, Profile, Team, Premier, Commerce**. Every row names its state and its kind beside it, says in one line what it means now, and carries a chip with the current value, black when it is the good or the reached one:
 
-Then what the business decided (`PlaceStateRows.tsx`). Each money row is On only when a guest can use it now, and its line says what stops it:
+- a **life cycle** also draws every value it can take, in order, as pills under the row, the current one black;
+- a **switch** reads On or Off;
+- a **fact** reads its word, amount or date.
 
-- **Owned**: Owned (the owner is named), Claim pending or Unclaimed.
-- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner ([Stripe Connect](../stripe-connect/README.md)).
-- **Commerce account**: Signed or Not signed ([Commerce accounts](../credit-lines/commerce-accounts.md)).
-- **Reservations**: the switch on Profile › Reservations.
-- **Pay Bill**: guests pay the bill with their credit, and the rest at the table. Off when the owner or Mesita switched it off.
-- **Pay Bill by card**: a saved card can pay the rest through Mesita. On only with Pay Bill on, the Stripe Account taking cards and the owner's card switch on.
-- **Small voucher**, **Big voucher**: each on sale now, or why not: its own switch, selling switched off, Mesita's pause, Stripe, the capacity, a new owner or the guarantor.
-- **Bids**: On with Mesita's `bids` flag on and the owner's Take bids switch on.
+| Box | Rows |
+|---|---|
+| **Place** | Place (New · Live · Hidden · Deleted) · Google status · Reservations |
+| **Profile** | Profile (Basic · Full) · Build (Idle · Running · Failed) · Built on |
+| **Team** | Owner (Unclaimed · Claim pending · Owned) |
+| **Premier** | Premier (Free · Premier) |
+| **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Capacity · Pay Bill · Card pay · Small voucher · Big voucher · Bids, each product Off · Stopped · On |
 
-The admin console's tables keep the six columns of `PLACE_STATE_ROWS` (`@mesita/place-profile`).
+The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita/place-profile`, which the phone runs from its generated copy; they are defined in [Place states](../places/place-states.md#states-by-box). A place Mesita closed reads Hidden: this page's read has no closure field. The admin console's tables say the same words (MESITA-7698), and add Closed, which only their read knows.
 
 ## Lifecycle
 
 States has two sub-pages under a smaller row of pills, **List** (the list above) and **Lifecycle** (`/admin/lifecycle`, `LifecycleCards.tsx`; Pato, 2026-12-20, MESITA-7564). The States pill stays lit on both. Lifecycle draws the same facts as roads, one card: each road's steps in order, the step this place is on in black with a ring, the steps behind it filled, the ones ahead hollow, and the states off the road as dashed chips under it, filled when the place is there. The road's chip names where it is; "…" while reading and "?" when a read failed, and then no step is marked. It reads what the List reads (`use-place-state-reads.ts`), and follows [the place](../diagrams/place.md) and [Commerce account](../diagrams/commerce-account.md) diagrams.
 
-- **The whole life**: Live, Owned, Commerce signed, Stripe connected, Sells; the place stands on the furthest step it has reached with every step before it. Building is off the road, secondary (Pato, 2026-12-20, MESITA-7574), with Disabled, Closed and Deleted; Closed has no field on this page, so a closed place reads Disabled. **Rebuilding** is lit beside the step while a build runs on a live place, since a place can be live and rebuilding at once.
-- **Ownership**: Unclaimed, Claim pending, Owned.
+The roads say the List's words (MESITA-7691).
+
+- **The whole life**: Live, Owned, Signed, Stripe connected, Selling; the place stands on the furthest step it has reached with every step before it. New is off the road, secondary (Pato, 2026-12-20, MESITA-7574), with Hidden, Closed and Deleted; Closed has no field on this page, so a closed place reads Hidden. **Build running** is lit beside the step while a build runs on a live place, since a place can be live and building at once.
+- **Owner**: Unclaimed, Claim pending, Owned.
 - **Stripe Account**: None, Onboarding, In review, Connected. Off the road: Action needed, Payouts paused, Restricted, New owner.
-- **Commerce account**: Not signed, Signed (setting up), Active (it sells vouchers). Off the road: Paused (signed, and a new owner, the guarantor, Mesita's pause or full capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
-- **Premier**: No plan, Premier.
+- **Commerce**: None, Setup, Selling. Off the road: Blocked (set up, and a new owner, the guarantor, Mesita's pause or full capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
+- **Premier**: Free, Premier.
 
 ## Special actions
 
-The five staff writes, one button each, under "What Mesita runs on this place." (`SpecialActionsCard.tsx`). Each shows its result under its row.
+The five staff writes, one button each (`SpecialActionsCard.tsx`). Each shows its result under its row.
 
 - **Enrich**: the whole Enricher run, `business-place-enrich`: links, reviews, photos and the presentation; it replaces what it finds. Confirmed first. See [Enrichment](../enrichment/README.md).
 - **Fast Update**: Google's facts, `business-place-google-update`: the name, hours, address, links, stars and review count, and Google's business status. It never touches the photos or Mesita's own description and categories, and it keeps pinned fields. Each run also records the review count the Scores card's recent popularity is measured from. See [Fast Update](../updation/fast-update.md).
 - **Deep Update**: `admin-place-reviews-reload`: Google stars, up to 100 Google reviews (through Apify), Instagram and Facebook followers, the Foursquare details and score, and the Rush table. See [Deep Update](../updation/deep-update.md).
-- **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Disable is confirmed, hides the place at once and deletes nothing.
+- **Show** and **Hide**: whether guests see the place, `business-place-listed-set`; they move the Place state between Live and Hidden and read Enable and Disable until MESITA-7698 (`PLACE_VERB`). Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Hide is confirmed, hides the place at once and deletes nothing.
 
 Fast and Deep Update also run by themselves every N opens, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
 

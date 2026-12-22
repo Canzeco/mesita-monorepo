@@ -129,7 +129,8 @@
     "too_many_open": "Tienes otra cuenta abierta. Termínala primero.",
     "already_final": "Esta cuenta ya no está abierta",
     "refused": "No se pudo completar. Inténtalo de nuevo.",
-    "not_accepted": "El cliente todavía no toca I paid"
+    "not_accepted": "El cliente todavía no toca I paid",
+    "not_available": "Los pagos están desactivados por ahora."
   },
   "home": {
     "line": "Escanea el QR de Mesita de un cliente para enviarle su cuenta. Tú escribes la cuenta y la propina."

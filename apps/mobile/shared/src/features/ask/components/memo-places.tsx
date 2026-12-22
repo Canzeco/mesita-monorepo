@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { openFactOf, type Facts } from "@/features/discovery";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { useSeenCard } from "@/lib/seen-places";
 import { buttonHeight, colors, pressedStyle, radius, space, text, weight } from "@/theme";
@@ -30,6 +31,8 @@ const openOf = (p: AskPlace) => openFactOf({ hours: p.hours, timezone: p.timezon
 
 export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen: () => void; onReserve: () => void }) {
   const t = useT();
+  // MESITA-7700: no Reserve while Reservations is off.
+  const reservationsOn = useCapabilities().reservations;
   const line = [place.kind, place.address].filter(Boolean).join(" · ");
   const card = useRef<ComponentRef<typeof View>>(null);
   useSeenCard(card, place.id, "memo");
@@ -50,7 +53,7 @@ export function BigPlace({ place, onOpen, onReserve }: { place: AskPlace; onOpen
           <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.button, styles.see, pressed && pressedStyle]}>
             <Text role="heading">{t("search.ask.seePlace")}</Text>
           </Pressable>
-          {place.takes_reservations === false ? null : (
+          {place.takes_reservations === false || !reservationsOn ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel={t("place.spoken.reserveAt", { place: place.name })} onPress={onReserve} style={({ pressed }) => [styles.button, styles.reserve, pressed && pressedStyle]}>
               <Icon name="calendar-check" size={18} strokeWidth={2.25} color={colors.onButtonMain} />
               <Text role="heading" tone="onButtonMain">{t("app.label.reserve")}</Text>

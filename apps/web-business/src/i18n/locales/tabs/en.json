@@ -1,8 +1,8 @@
 {
-  "views": "How many times guests see your place, who opens it and who likes it.",
+  "views": "Who sees your place, opens it and likes it.",
   "likes": "Guests who liked your place.",
   "bookings": "Tables guests booked here through Mesita.",
-  "visits": "Bills guests paid outside Mesita (cash or card terminal) or in Mesita (card or credits).",
+  "visits": "Bills guests paid, in Mesita or outside it.",
   "vouchers": "Credit guests bought ahead to spend here.",
   "bids": "Bids guests are sending you right now.",
   "gifts": "Credit guests sent each other to spend here.",
@@ -15,6 +15,22 @@
   "payments": "Your accounts and what guests can pay you.",
   "admin": "Mesita staff only.",
   "past-bids": "Amounts guests offered to pay up front.",
+  "line": {
+    "photos": "The photos guests see of your place.",
+    "reviews": "What guests wrote about you on Google.",
+    "reservations": "How guests book a table here.",
+    "account": "Your agreement, Stripe and capacity.",
+    "sell": "What guests can pay you here.",
+    "google": "The offer your place posts on Google.",
+    "team": "Who runs this place.",
+    "place": "Handing this place over or taking it down.",
+    "adminScores": "How this place ranks, and why.",
+    "adminRush": "When guests come, hour by hour.",
+    "adminStatus": "The states this place is in.",
+    "adminActions": "What Mesita runs on this place.",
+    "adminSources": "The outside listings this place is tied to.",
+    "adminTeam": "Who runs this place and who asked to."
+  },
   "label": {
     "yourAccount": "Your account",
     "googleAccount": "Account",
@@ -53,5 +69,6 @@
     "team": "Team",
     "settingsPage": "Settings page"
   },
-  "settings": "Who runs this place, and handing it over or taking it down."
+  "settings": "Who runs this place, and handing it over or taking it down.",
+  "settingsTeam": "Who runs this place, and leaving it."
 }

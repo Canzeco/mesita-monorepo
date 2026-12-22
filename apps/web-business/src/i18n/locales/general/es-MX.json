@@ -23,7 +23,7 @@
   "teamError_cannot_remove_owner": "Primero haz dueño a alguien más.",
   "teamError_not_an_editor": "Solo alguien del equipo puede ser el dueño.",
   "leaveConfirm": "Dejarás de ver y de cambiar este lugar en Mesita Business. Su dueño puede volver a invitarte.",
-  "leaveTransferFirst": "Eres el dueño de este lugar. Pide primero a Mesita que lo pase a su nuevo dueño.",
+  "leaveOwner": "Eres el dueño de este lugar. Transfiérelo o quítalo en Settings › Place.",
   "leaveTitle": "¿Dejar este lugar?",
   "notificationsAllowed": "Permitidas",
   "notificationsBlocked": "Bloqueadas",

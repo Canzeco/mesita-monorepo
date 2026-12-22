@@ -4,6 +4,7 @@ import { CalendarCheck } from "lucide-react";
 import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
+import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -24,6 +25,9 @@ import { Skeleton } from "../home/Skeleton";
 //   Buy shows the highest bonus among the vouchers the place sells, Bid the
 //   bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither,
 //   no row. No Pay Bill here.
+// - A HIDDEN PRODUCT HAS NO BUTTON (MESITA-7700, Admin console ›
+//   Capabilities): Reservations off, no Reserve; Payments off, no bonus
+//   buttons; both off, nothing is drawn.
 // - Every button opens the app modal naming the place (AppDialogs): the web
 //   sells nothing.
 
@@ -60,23 +64,28 @@ export function SearchRowButtons({
   big?: boolean;
 }) {
   const t = useT();
-  const bonuses = isGoogleOnlyPlace(place) ? [] : cardOfferBoxes(place);
+  const caps = useCapabilities();
+  const bonuses =
+    !caps.payments || isGoogleOnlyPlace(place) ? [] : cardOfferBoxes(place);
+  if (!caps.reservations && bonuses.length === 0) return null;
   return (
     <div className={cn("flex flex-col gap-2", className)} data-row-buttons>
-      <button
-        type="button"
-        onClick={() => openAppDialog("reserve", place.name)}
-        aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(CELL, LIVE, DARK, WORD, "gap-1", big && BIG, big && BIG_WORD)}
-        data-tile-reserve
-      >
-        <CalendarCheck
-          aria-hidden
-          strokeWidth={2.25}
-          className={cn("size-3.5 shrink-0", big && "size-4")}
-        />
-        <span className="truncate">{t("common.label.reserve")}</span>
-      </button>
+      {caps.reservations ? (
+        <button
+          type="button"
+          onClick={() => openAppDialog("reserve", place.name)}
+          aria-label={t("home.card.reserveInApp", { place: place.name })}
+          className={cn(CELL, LIVE, DARK, WORD, "gap-1", big && BIG, big && BIG_WORD)}
+          data-tile-reserve
+        >
+          <CalendarCheck
+            aria-hidden
+            strokeWidth={2.25}
+            className={cn("size-3.5 shrink-0", big && "size-4")}
+          />
+          <span className="truncate">{t("common.label.reserve")}</span>
+        </button>
+      ) : null}
       {bonuses.length > 0 ? (
         <div
           className={cn(

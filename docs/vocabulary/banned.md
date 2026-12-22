@@ -23,7 +23,10 @@ Retired words: on the left the word never to write, on the right what to say now
 - **Add** (for buying credit) → Buy Credits, on the Pay tab. On the guest web, **Add** is the menu item for adding a place.
 - **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay and get a bonus" stays.
 - **Selected · Mesita Selected** (a place mark) → nothing.
-- **Active · Listed** (as place states) → Pulsing · Disabled.
+- **Active · Listed** (as place states) → Trading (Google status) · Live.
+- **Building · Pulsing · Rebuilding · Built · Disabled** (as place states) → New · Trading (Google status) · Build running · Full (Profile) · Hidden (MESITA-7698; [Place states](state.md)). "Building the profile…" stays as the wait line while a place is added.
+- **Enable · Disable** (the buttons on a place) → Show · Hide.
+- **Profile States · Place States** (as two lists) → a place's states, by box.
 - **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, database columns.
 - **carousel** → row card, row.
 - **ambiance** *(ratchet)* → ambience.
@@ -47,14 +50,14 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Money
 
-- **reward** → bonus (a voucher's or a bid's extra credit).
+- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the visits card and nothing else ([Rewards](../rewards/README.md)).
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
 - **Story · Stories · Story Reward · Post** → nothing.
 - **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita.
 - **Cash Payments** → Pay Bill.
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
-- **House Credits · Loyalty Cards** → Credits.
+- **House Credits · Loyalty Cards** → Credits. The visits card is Rewards, never a loyalty card.
 - **Credits Agreement**, **Credit Account**, **Commerce agreement** → Commerce account, which an owner signs to open; the text they read is its terms (MESITA-7389). As a place's state, in the admin console and Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
 - **Credits Limit** → capacity ("balance limit" until MESITA-7672).
 

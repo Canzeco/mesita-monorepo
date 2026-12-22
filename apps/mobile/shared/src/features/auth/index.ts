@@ -6,7 +6,7 @@ export { useGate } from "./hooks";
 export { readLink } from "./links";
 export { COUNTRIES, countryOf, type CountryCode } from "./countries";
 export { authMessage, phoneOf, RESEND_SECONDS, type Profile } from "./model";
-export { patchMyProfile, rereadMyProfile, setMyProfile, useMyProfile } from "./queries";
+export { patchMyProfile, rereadMyProfile, setMyProfile, useCapabilities, useMyProfile } from "./queries";
 export { BUSINESS_ROUTE_GROUPS, ME_PAGES, ROUTE_GROUPS, type BusinessRootRoute, type RootRoute } from "./routes";
 export { listen, sendBusinessEmailCode, sendPhoneChange, signInAsBusiness, signOut, start, verifyBusinessEmailCode, verifyPhoneChange } from "./session";
 export { captureShareLink } from "./share";

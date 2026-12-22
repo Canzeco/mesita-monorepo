@@ -230,6 +230,7 @@ export const DOCS_DOMAINS = [
   "realtime",
   "referrals",
   "reservations",
+  "rewards",
   "search",
   "sign-in",
   "social",
@@ -280,7 +281,7 @@ export function overDocBudgetMessage(path: string, words: number): string {
 // ── Diagrams: one lifecycle per file, in docs/diagrams/ (MESITA-7098) ───────
 // Pato's list (2026-12-15); inside docs/ since 2026-12-18 (Pato), not a domain. A new lifecycle is
 // a visible row here; each file owes the Docs' ceiling.
-export const DIAGRAMS = ["README", "bid", "commerce-account", "memo", "place", "referral", "refund", "reservation", "visit", "voucher"];
+export const DIAGRAMS = ["README", "bid", "commerce-account", "memo", "money", "place", "referral", "refund", "reservation", "visit", "voucher"];
 
 /** `docs/diagrams/<name>.md` for a listed name, nothing deeper. */
 export function isDiagramFile(path: string): boolean {
@@ -294,11 +295,14 @@ export function isDiagramFile(path: string): boolean {
 // loses its row and its file. Each file owes the Docs' ceiling.
 export const FUTURE = [
   "README",
+  "billing",
   "business-api-and-pos",
   "business-phone-app",
   "credit-requests",
   "email-migration",
   "events",
+  "express-website",
+  "google-business-profile",
   "guest-calls",
   "loyalty-cards",
   "mcp-connector",

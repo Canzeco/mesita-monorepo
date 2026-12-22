@@ -4,6 +4,8 @@ export { PlaceDetailTitle } from "./components/PlaceDetailTitle";
 export { PlaceTopBar } from "./components/PlaceTopBar";
 export { PremierBadge, PremierRosette } from "./components/PremierBadge";
 export { isPremierPlace, premierTier, PREMIER_TAG } from "./premier";
+// MESITA-7700: the four global switches and their defaults.
+export { capabilitiesFrom, capabilityOn, CAPABILITY_DEFAULTS, CAPABILITY_NAMES, type Capabilities, type CapabilityName } from "./capabilities";
 export { DefaultAvatar } from "./components/DefaultAvatar";
 export { ImageCarousel } from "./components/ImageCarousel";
 export { PlaceTabBar, type PlaceTab } from "./components/place-detail/tabs";
@@ -22,12 +24,9 @@ export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type
 export { MONEY_CODES, type MoneyCode } from "./money-codes";
 export {
   moneyPlaceStates,
-  ownedChip,
   ownedState,
-  PLACE_STATE_ROWS,
   stripeState,
   type OwnedState,
-  type PlaceStateKey,
   type PlaceStatesAccount,
   type PlaceStatesSettings,
   type PlaceStateValue,

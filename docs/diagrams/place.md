@@ -16,9 +16,9 @@ A place has one owner. A second person who proves they run it asks that owner, a
 
 | Part | States |
 | --- | --- |
-| Status (`places.status`) | Building (`building`) · Live (`active`) · Disabled (`paused`) · Deleted (`archived`) |
-| Google's word (`business_status`) | Operating · Closed for a while · Closed for good · Unknown |
-| Profile | Building · Pulsing (Fast Update) · Rebuilding (Deep Update) · Built · Failed |
+| Place (`places.status`) | New (`building`) · Live (`active`) · Hidden (`paused`) · Deleted (`archived`) |
+| Google status (`business_status`) | Trading · On break · Shut down · Unknown |
+| Profile and its build | Basic · Full; the build Idle · Running · Failed |
 | Plan | Free · Premier |
 | Owner | Unclaimed · Claim pending · Owned · Closing (its owner is taking it out) |
 | Commerce account | None · Open · Terminated (built, and off until the contract text is published) |
@@ -26,7 +26,7 @@ A place has one owner. A second person who proves they run it asks that owner, a
 | Commerce account's signature | Not signed · Signed · New owner |
 | Guarantor, in the Commerce account | Not required (every place today) · Not asked · Waiting · Signed |
 | Balance limit, in the Commerce account | Waiting (`pending`) · Approved · Live (`accepted_at`) · Ended |
-| Reservations, Vouchers | On · Off, each the owner's switch |
+| Reservations, Vouchers | On · Off, each the owner's switch. Setup ends with Small on and Big off (MESITA-7697) |
 | Pay Bill | Always on once the limit is live; the owner has no switch |
 | Mesita's locks | Vouchers locked · Pay Bill locked, over the owner's side |
 | Closed (`closed_at`) | Open · Closed |

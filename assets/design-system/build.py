@@ -762,7 +762,7 @@ comp("PageHeader", "Chrome", 250, BTN + """
 body{padding:0}
 .ph{background:var(--ink);color:var(--on-dark);padding:var(--space-2xl) var(--space-3xl);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xl) var(--space-2xl)}
 .ph h1{margin:0;font-size:28px;line-height:34px;font-weight:700}
-.ph p{margin:var(--space-xs) 0 0;font-size:15px;line-height:20px;color:var(--on-dark-muted)}
+.ph p{flex-basis:100%;margin:calc(var(--space-md) - var(--space-xl)) 0 0;min-height:20px;font-size:15px;line-height:20px;color:var(--on-dark-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm)}
 .ph .pill{height:44px;display:inline-flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-xl);border:0;border-radius:var(--radius-full);font:inherit;font-size:15px;line-height:20px;font-weight:600;cursor:pointer}
 .ph .period{background:var(--tint);color:var(--on-tint)}
@@ -771,16 +771,17 @@ body{padding:0}
 .bar a{height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-lg);border-radius:var(--radius-md);color:var(--on-dark);text-decoration:none;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
 .bar a[aria-current]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow-segment)}
 .ph :focus-visible{outline-color:var(--on-dark)}
-""", f"""<header class="ph"><div><h1>Activity</h1><p>Guests who liked, visited or bought here.</p></div><div class="ctl"><button class="pill period">Last 30 days {icon('chevron-down', 16, 2.5)}</button><button class="pill quiet">{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav></header>""", """
-Every Mesita Business page's header, web and phone: a dark band with the page's name, one line, its controls, and its sub-pages in one bar inside it.
+""", f"""<header class="ph"><div><h1>Activity</h1></div><div class="ctl"><button class="pill period">Last 30 days {icon('chevron-down', 16, 2.5)}</button><button class="pill quiet">{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav><p>Guests who liked, visited or bought here.</p></header>""", """
+Every Mesita Business page's header, web and phone: a dark band with the page's name, its controls, its sub-pages in one bar inside it, and one line.
 
 - The band is `ink` on the web (the wine on the phone). The name is 28px bold; the line 15px in `on-dark-muted`.
 - Controls sit on the right, 44px capsules; under the name on a narrow screen. A control that changes what the page shows (Activity's period) is `tint` with `on-tint` words; the rest are `fill` with `ink` words.
 - Sub-pages are one bar under the name: a `radius-lg` track of white at 12%, 4px inside, each sub-page a link 44px tall, 15px semibold, white. The open one is a `paper` chip, `radius-md`, `ink` words, `shadow-segment`, marked `aria-current`.
 - The sub-pages share the bar in equal parts, each at most 176px wide. When they do not fit the bar scrolls sideways with the open one in view and the hidden edge fading: never a second row, never smaller words.
 - A sub-page that is locked wears a 14px padlock after its word.
-- A page with no sub-pages has the same band without the bar. No underline tabs and no grey segmented row under the band.
-- The consumer provides: the name, the line, the controls, and the sub-pages with the open one.
+- The line is last, 12px under the bar, and is the open sub-page's own: one sentence on what that sub-page shows, changing with the selection. It is always one row, cut with an ellipsis when it does not fit, so the band is as tall on every sub-page.
+- A page with no sub-pages has the same band without the bar, its line 4px under the name. No underline tabs and no grey segmented row under the band.
+- The consumer provides: the name, the controls, and the sub-pages with the open one and each one's line; or, with no sub-pages, the page's line.
 """)
 
 # ---- Places and money

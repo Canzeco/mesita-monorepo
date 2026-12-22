@@ -13,6 +13,7 @@ import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
 import { bestVoucherPct, bonusPctWords, type OfferSlide } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
+import { capabilityOn } from "@/generated/shared/capabilities";
 
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
 // Credits as its own long row with credit here (lib/credits-row.ts words), then
@@ -28,12 +29,12 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 export function OfferRow({
   place,
   loading,
-  table,
+  table: heldTable,
   onReserve,
   onOffers,
   onCredits,
   onBid,
-  onPayBill,
+  onPayBill: payBillDoor,
 }: {
   place: PlaceDetail;
   /** The first money read is out: Offers says "…" and does nothing. */
@@ -51,6 +52,12 @@ export function OfferRow({
   const pt = usePlaceT();
   const clock = useTenMinuteClock();
   const locale = useLocale();
+  // MESITA-7700: Reservations or Payments off, nothing of it is drawn here: a
+  // held table, the guest's credit and Pay Bill included. mesitaRowState
+  // reads the same switches for Reserve and the bonuses.
+  const paymentsOn = capabilityOn(place, "payments");
+  const table = capabilityOn(place, "reservations") ? heldTable : null;
+  const onPayBill = paymentsOn ? payBillDoor : null;
   const row = mesitaRowState(place, loading, locale);
   const times = useMemo<OfferSlide[]>(
     () =>
@@ -73,12 +80,12 @@ export function OfferRow({
   // the bonus a bid starts at, only where the place read's `bids` is true
   // (MESITA-6568). Neither, no strip.
   const buyPct = row.offers.works ? Math.max(bestVoucherPct(place.money), row.offers.slides[0]?.bonus ?? 0) : 0;
-  const bidPct = place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   // The table's day and time too, while the button has the row to itself
   // (Pato, 2026-12-17, MESITA-7256); beside Pay Bill, and on cards, its state alone.
   const alone = !onPayBill;
   // The bonus time on the device's clock, read again every ten minutes.
-  const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
+  const credits = !paymentsOn ? null : creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
   const creditsBonus = credits?.bonus ? pt(credits.bonus.key, credits.bonus.values) : null;
 

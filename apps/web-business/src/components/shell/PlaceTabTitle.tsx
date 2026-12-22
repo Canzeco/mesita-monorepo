@@ -1,8 +1,9 @@
 "use client";
 
 // The open place page's header (MESITA-3151; the band, MESITA-3232): its
-// name, one line, its controls and its sub-pages, all in the one PageHeader
-// (MESITA-7676). The place's name and your role are in the side menu.
+// name, its controls, its sub-pages and one line, all in the one PageHeader
+// (MESITA-7676). With sub-pages the line is the open one's, under the bar
+// (MESITA-7690). The place's name and your role are in the side menu.
 
 import { usePlaceTab } from "@/lib/place-tab";
 import { PageHeader } from "./Page";
@@ -24,7 +25,9 @@ export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; 
   // each keeps its own line.
   const { label } = MONITOR_TABS.includes(tab) ? ACTIVITY_META : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
-  const sub = t(`tabs.${tab}`);
+  // Settings for an editor or a viewer is the team and leaving: handing the
+  // place over or taking it down is its owner's (MESITA-7699).
+  const sub = t(tab === "settings" && !owner ? "tabs.settingsTeam" : `tabs.${tab}`);
   return (
     <PageHeader
       title={label}

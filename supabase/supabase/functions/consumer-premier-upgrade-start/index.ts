@@ -16,6 +16,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { checkRefill } from "../_shared/premier/premier-purchase.ts";
@@ -25,6 +26,9 @@ import { startUpgrade } from "../_shared/premier/upgrade-start.ts";
 serveJson("consumer-premier-upgrade-start", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
+  const off = await capabilityRefusal(ctx.admin, "premier");
+  if (off) return off;
   const { admin, user } = ctx;
 
   const bodyRes = await readJson<Record<string, unknown>>(req);

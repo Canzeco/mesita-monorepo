@@ -1,6 +1,6 @@
 # Onboarding: Commerce
 
-Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then turn on what guests can buy. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then choose what guests can buy (Small is on from the start, Big is the owner's to turn on). This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
 
 ## The steps view
 
@@ -43,12 +43,12 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 - **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The capacity is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.
 - **Later**, the Capacity row on Account offers **Request more capacity**. The [balance bar](payments.md#the-balance-bar) heads both pages from then on.
 
-## 10. Turn the vouchers on
+## 10. Choose the vouchers
 
-Now Commerce › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
+Now Commerce › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
-- **The owner does:** turns on the vouchers to sell. A switch saves at once; Off asks first.
+- **The owner does:** nothing to start selling Small; turns Big on when they want it, or Small off. A switch saves at once; Off asks first.
 - **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link above the table; On but not selling, with the same strip saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold balance up to the limit).
 
-**Done:** guests see the vouchers on the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Commerce](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.
+**Done:** guests see the vouchers that are on at the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Commerce](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.

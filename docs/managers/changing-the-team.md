@@ -34,13 +34,13 @@ An owner offers one place to another person, who accepts ([Transferring a place]
 
 ## Leaving
 
-`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the place's row on Places, for an editor or a viewer, and it asks first (`components/team/LeavePlace.tsx`). `place_member_leave` decides under the lock:
+`business-place-leave` with `{ place_id }`, for the caller's own seat. In the console it is **Leave** on the place's row on Places and the **Leave this place** row under the team on the place's Settings › Team (MESITA-7696), for an editor or a viewer, and it asks first (`components/team/LeavePlace.tsx`). `place_member_leave` decides under the lock:
 
 - No live seat → 404 `not_found`.
-- The **owner** → 409 `take_out`: an owner never leaves; they transfer or remove the place on its Settings › Place page, and guest credit is honoured ([Removing a place](joining-and-handing-over.md#removing-a-place)).
+- The **owner** → 409 `take_out`: an owner never leaves; they transfer or remove the place on its Settings › Place page, which is what the web and the phone say for this code (`general.leaveOwner`, MESITA-7699), and guest credit is honoured ([Removing a place](joining-and-handing-over.md#removing-a-place)).
 - Otherwise the seat ends with `revoked_by` `self`.
 
-Audit action `place_leave`. After leaving, the console forgets the place in its side menu. The person can be invited again. Mesita staff have no seat and no Leave.
+Audit action `place_leave`. After leaving, the console forgets the place in its side menu. The person can be invited again. Mesita staff with no seat have no Leave.
 
 ## Mesita staff revoke a seat
 

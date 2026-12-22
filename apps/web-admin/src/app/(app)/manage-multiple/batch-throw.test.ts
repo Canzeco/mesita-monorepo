@@ -34,7 +34,7 @@ describe("a thrown batch never marks rows failed on the throw alone", () => {
     expect(rows.g2?.state).toBe("error");
   });
 
-  it("Delete, Enable and Disable read what landed from the place's state", () => {
+  it("Delete, Show and Hide read what landed from the place's state", () => {
     const found = new Map([
       ["g1", place({ state: "archived", listed: false })],
       ["g2", place({ state: "live", listed: true })],

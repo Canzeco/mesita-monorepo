@@ -2,9 +2,9 @@
 
 Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)), and it does not close the place either: the two end apart ([Signals that a place stopped](signals.md#the-two-endings)). The credit its guests still hold there stays the place's debt to them, at face value.
 
-## Disabled is not closed
+## Hidden is not closed
 
-A place is **disabled** automatically when Google stops reporting it as operating (the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`, [Place states](../places/place-states.md)), or by hand from Admin (`admin-place-listed-set`). A disabled place sells no vouchers and opens no bills: `consumer-voucher-buy` refuses with "This place can't sell vouchers" and `service-bill-open` with "This place can't take payments", so guests cannot spend their credit there until it is enabled again. Disabling moves no money and does not close the place; Google saying it is operating again never re-enables it. Closing is a separate, deliberate step.
+A place is **hidden** automatically when Google stops reporting it as operating (the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`, [Place states](../places/place-states.md)), or by hand from Admin (`admin-place-listed-set`). A hidden place sells no vouchers and opens no bills: `consumer-voucher-buy` refuses with "This place can't sell vouchers" and `service-bill-open` with "This place can't take payments", so guests cannot spend their credit there until a person shows it again. Hiding moves no money and does not close the place; Google saying it is operating again never shows it. Closing is a separate, deliberate step.
 
 ## Close
 
@@ -13,7 +13,7 @@ Admin › Revisions › Approvals shows **Close place** on each open row of All 
 `admin-place-close` calls `admin_close_place` (`_shared/business/place-closure.ts`), which in one transaction:
 
 - stamps `places.closed_at`, `closed_by` and `closed_note`;
-- hides the place: the trigger `closed_place_stays_hidden` turns `active` into `paused` while `closed_at` is set, whoever writes it, and Enable answers 409 `place_closed`;
+- hides the place: the trigger `closed_place_stays_hidden` turns `active` into `paused` while `closed_at` is set, whoever writes it, and Show answers 409 `place_closed`;
 - answers the place's waiting guest reports as closed;
 - sets both of Mesita's override switches on the place's settings, `admin_vouchers_off` (stops every voucher sale) and `admin_pay_off` (stops Pay Bill), so new voucher sales and new bills stop.
 

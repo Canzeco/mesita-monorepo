@@ -50,7 +50,7 @@ These hang off a place by `place_id`, each behind its own Edge Functions:
 
 ## Deletion
 
-A place with history is never hard-deleted; references to it stay valid forever, which is what `on delete restrict` on reservations enforces. A place's deletion is its status: Delete (`admin-place-delete`) writes `archived`, Disable writes `paused` ([the state of a place](place-states.md)). Guests follow the same law with their own door ([Consumers](../consumers/README.md)).
+A place with history is never hard-deleted; references to it stay valid forever, which is what `on delete restrict` on reservations enforces. A place's deletion is its status: Delete (`admin-place-delete`) writes `archived`, Hide writes `paused` ([the state of a place](place-states.md)). Guests follow the same law with their own door ([Consumers](../consumers/README.md)).
 
 ## Atomic writes
 

@@ -8,6 +8,7 @@ import type { Timer } from "../core/timing.ts";
 import { accountForRead, accountView } from "./payments.ts";
 import { syncPendingAccount } from "./payments-other-accounts.ts";
 import { readSettings } from "./payments-settings.ts";
+import { googleOfferView, readGoogleOpens } from "./google-offer.ts";
 import { readContract, readCurrentTerms } from "./payments-terms.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -212,7 +213,7 @@ export async function readPaymentsPage(
   // MESITA-5975: the place's own clock, which cash due prints in and the
   // ledger's day, week and month start in.
   // Promise.resolve: a query builder runs again on every then, so it is read once.
-  const profileP = Promise.resolve(readPlaces(admin, `instagram_url, ${PLACE_ZONE_COLUMNS}`, { raw: true }).eq("id", placeId).maybeSingle());
+  const profileP = Promise.resolve(readPlaces(admin, `instagram_url, google_place_id, ${PLACE_ZONE_COLUMNS}`, { raw: true }).eq("id", placeId).maybeSingle());
   // MESITA-6649: the fee breakdown (payments-ledger.ts), keyed on the
   // currency and the zone, so it starts as soon as both answer. A failed
   // read is null: the page shows the rest.
@@ -400,10 +401,22 @@ export async function readPaymentsPage(
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   // A failed read still answers a zone: the longitude guess's last resort.
   const timezone = placeZone(profileRes.data as { timezone?: unknown; lng?: unknown } | null);
+  // MESITA-7684: Commerce › Google's words, from the vouchers switched On,
+  // and the opens its tagged link brought.
+  const offerOf = (k: "voucher_200" | "voucher_5000") => settings[k] === true ? { price_cents: catalog[k].price_cents, credit_cents: catalog[k].credit_cents } : null;
+  const google = googleOfferView({
+    placeId,
+    googlePlaceId: (profileRes.data as { google_place_id?: unknown } | null)?.google_place_id,
+    currency,
+    small: offerOf("voucher_200"),
+    big: offerOf("voucher_5000"),
+    opens: await readGoogleOpens(admin, placeId),
+  });
   timer.log(placeId);
   return json({
     ok: true,
     can_edit: canEdit,
+    google,
     cashback,
     catalog,
     fee_bps,

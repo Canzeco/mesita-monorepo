@@ -17,7 +17,7 @@ import { businessWebUrl, openOtherApp } from "@/lib/other-app";
 import { listNotices, type Notice } from "../api";
 import { AllowPush, usePushPermission } from "../components/allow-push";
 import { noticeSentence } from "../copy";
-import { useMarkSeen } from "../seen";
+import { useMarkSeen, useShownNotices } from "../seen";
 
 /** The shared button, with this list's padding. */
 function Allow({ boxed = false }: { boxed?: boolean }) {
@@ -66,6 +66,8 @@ export function NoticesScreen() {
   const [now] = useState(() => Date.now());
   const query = useQuery({ queryKey: ["notices"], queryFn: ({ signal }) => listNotices(signal) });
   useMarkSeen(query.data);
+  // MESITA-7700: the notices of a product that is off are not listed.
+  const shown = useShownNotices();
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <PageLoading />;
   if (query.isError) {
@@ -82,7 +84,8 @@ export function NoticesScreen() {
   // THE WEB'S LAST ME › NOTIFICATIONS (MESITA-6345, its NotificationsList on
   // a white page): empty is Liked's page (MESITA-6344), Allow above it; rows run edge
   // to edge, a hairline under each, every row one size with a grey View.
-  if (query.data.length === 0) {
+  const rows = shown(query.data);
+  if (rows.length === 0) {
     return (
       // Liked's empty page (MESITA-6344); Allow stays on top, as on the list.
       <View style={styles.empty}>
@@ -94,7 +97,7 @@ export function NoticesScreen() {
   return (
     <ScrollView style={styles.white}>
       <Allow boxed />
-      {query.data.map((row) => (
+      {rows.map((row) => (
         <Pressable
           key={row.id}
           accessibilityRole={row.view ? "button" : undefined}

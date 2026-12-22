@@ -1,0 +1,49 @@
+# Rewards
+
+Rewards is a free visits card a place gives its guests. The owner sets one number, how many visits fill the card: 5, 8 or 10. The guest shows the card on each visit, the staff scan it, and the visit counts. When the card is full the place gives the guest whatever it wants, staff tap Given, and the card starts again.
+
+It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
+
+**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Every Rewards door reads that switch and refuses while it is off; turning it on is Pato's, on Admin › Capabilities. What is built so far is the model below. The doors, the pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
+
+## The rules
+
+1. **One visit a day** per guest per place, on the place's own calendar day. A second scan the same day counts nothing.
+2. **A full card counts no more visits** until it is redeemed with Given.
+3. **A changed number applies to the next cycle.** A card that is running keeps the number it started with.
+
+Nobody confirms a visit: the scan itself counts it. Leaving a card keeps its count; coming back is the same card.
+
+## What the owner sets
+
+Three things, on Business › Rewards:
+
+- **Visits to fill the card:** 5, 8 or 10.
+- **The reward, in one line.** Optional, at most 60 characters, empty by default. Empty, the card names no reward.
+- **Nearby notice,** on by default: the card shows on the guest's lock screen when they are near the place.
+
+There is no "how often" to notify. A wallet tells the guest only when the card really changed (a visit counted, the card filled, the reward given), so there is nothing to set.
+
+## A visit is the umbrella
+
+A **visit** is one fact: this guest came to this place on this day and was scanned. It has up to two parts. The **reward** part is what the scan did to the card: a visit counted, or a full card given. The **bill** part is money paid through Mesita that day ([Pay bill](../pay-bill/README.md)). So a visit is reward only, bill only, or both, and all three are one row shape. Nothing is ever called a payment event.
+
+Business › Activity › Visits lists every visit with two columns, Reward and Bill, either of which may be empty, and a filter: All · Reward · Bill. There is no separate Rewards page under Activity. The visit ticket of Pay Bill and its status words do not change.
+
+## What the owner reads
+
+Four numbers on Business › Rewards, all time: **Members** (guests holding the card now), **Visits** (scans that counted), **Cards filled**, **Rewards given** (full cards marked Given).
+
+## The card
+
+The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code; it is made so the Pay Bill scan can later read the same code ([Pay bill](../pay-bill/README.md)).
+
+## Words
+
+The product is **Rewards**, the thing a guest holds is the **card**, a counted scan is a **visit**, and the staff's tap on a full card is **Given**. A voucher's or a bid's extra credit is still a bonus, never a reward ([Banned words](../vocabulary/banned.md)).
+
+## Topics
+
+- [The model](model.md)
+
+What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

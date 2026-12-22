@@ -9,6 +9,7 @@ import type { MemoPlace } from "@/lib/api/memo";
 import type { Place } from "@/lib/api/places";
 import { cardPhoto } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
+import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
 import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
@@ -71,7 +72,9 @@ export function BigPlace({
   const t = useT();
   const href = placeHref(place.slug || place.id);
   const line = [place.kind, place.address].filter(Boolean).join(" · ");
-  const reserves = place.takes_reservations !== false;
+  // Reservations hidden (MESITA-7700): no Reserve on Memo's card either.
+  const caps = useCapabilities();
+  const reserves = caps.reservations && place.takes_reservations !== false;
   const button = cn(
     "flex min-h-[46px] items-center justify-center gap-2 rounded-ds-md px-3 text-[15px] font-semibold transition active:scale-[0.98]",
     RING,

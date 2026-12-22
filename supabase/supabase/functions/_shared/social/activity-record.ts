@@ -12,6 +12,7 @@ import { applyPlaceRequest } from "../places/place-requests.ts";
 import { runGooglePlaceUpdate } from "../places/admin-google-place-update.ts";
 import { runReviewsUpdate } from "../places/reviews-update.ts";
 import { runInBackground } from "../core/background.ts";
+import { viewSource } from "../business/google-offer.ts";
 
 export type ActivityBody = {
   kind?: string;
@@ -19,6 +20,8 @@ export type ActivityBody = {
   on?: boolean;
   quiet?: boolean;
   anonymous_id?: string;
+  /** MESITA-7684: where the open came from, `google` or absent. */
+  source?: string;
 };
 
 /** A reopen inside this is the same view (place_activity_to_events' rule for
@@ -63,9 +66,11 @@ export async function recordActivity(
       if (take.status === "refused") return json({ ok: true, kind, on: true, enriching: false });
       if (take.status === "failed") console.warn(`[consumer-activity-track] ${take.error}`);
     }
+    // `source` (MESITA-7684) is written here alone, on the insert: a
+    // reopen inside 30 minutes is no new row, so the first source stays.
     const { error } = await admin
       .from("place_events")
-      .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId });
+      .insert({ consumer_id: null, place_id: placeId, kind: "viewed", anonymous_id: anonymousId, source: viewSource(body.source) });
     if (error) {
       if (error.code === "23503") return json({ ok: false, error: "That place isn't available" }, 404);
       return failWithRequestId("consumer-activity-track", "Couldn't record that. Try again.", error.message);

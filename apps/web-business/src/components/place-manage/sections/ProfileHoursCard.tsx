@@ -15,11 +15,12 @@ const HOURS_ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-
 
 /** THE TIMEZONE UNDER HOURS (Pato, MESITA-3437: "in business profile mention
  *  timezone too"): the times are the place's local times, so the card says
- *  which zone, "America/Monterrey (CST)". No zone, the plain line. In the
+ *  which zone, "America/Monterrey (CST)". No zone, no line: "When this place
+ *  opens" is the header's, under the sub-page bar (MESITA-7690). In the
  *  console's language (MESITA-5955); the zone's short name stays the
  *  runtime's English abbreviation, as the zone id does. */
-function hoursSubtitle(timezone: string | null, t: TFunction): string {
-  if (!timezone) return t("profile.hoursSubtitle");
+function hoursSubtitle(timezone: string | null, t: TFunction): string | undefined {
+  if (!timezone) return undefined;
   let short = "";
   try {
     short =
@@ -27,7 +28,7 @@ function hoursSubtitle(timezone: string | null, t: TFunction): string {
         .formatToParts(new Date())
         .find((p) => p.type === "timeZoneName")?.value ?? "";
   } catch {
-    return t("profile.hoursSubtitle");
+    return undefined;
   }
   return t("profile.hoursSubtitleZone", { zone: `${timezone.replace(/_/g, " ")}${short ? ` (${short})` : ""}` });
 }

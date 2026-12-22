@@ -23,6 +23,8 @@ export type SubPage = {
   locked?: string;
   /** An empty slot after the word a page may portal a count into. */
   slotId?: string;
+  /** One sentence on what this sub-page is: the header's line while it is open (MESITA-7690). */
+  line?: string;
 };
 
 /** The widest a sub-page grows: past it the bar stops short of the header's

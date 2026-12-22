@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
+import { notFound } from "next/navigation";
+
 import { PlaceUpgradePage } from "@/components/guest/place/PlaceUpgradePage";
+import { placeCapabilities } from "@/lib/capabilities";
 import { loadPlaceOrLeave, safeDecode } from "@/lib/load-place";
 import { placeTitleMetadata } from "@/lib/place-metadata";
 
@@ -16,5 +19,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 export default async function PlaceUpgradeRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const place = await loadPlaceOrLeave(id);
+  // Premier hidden (MESITA-7700): this page does not exist.
+  if (!placeCapabilities(place).premier) notFound();
   return <PlaceUpgradePage place={place} placeRef={safeDecode(id).trim()} />;
 }

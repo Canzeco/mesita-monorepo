@@ -1,19 +1,18 @@
 # Place modules
 
-**State: ideas.** Ten products for restaurants. None has a design, a price, a date or any code behind it.
+**State: ideas.** Nine products for restaurants. None has a design, a price, a date or any code behind it. A tenth, the website, got a direction of its own on 2026-12-22 and moved to [Express Website](express-website.md).
 
 ## Where they were shown
 
-Nowhere in Mesita Business now (Pato, 2026-12-17, MESITA-7236). Until then a page there, **All products** (`/places/<id>/all`), listed what a place could use and, under it, these ten with a grey Coming box. They were words only: no link, no form, no sign-up. It made owners ask for things that do not exist. The page and its sentences are in git at commit `bd2741a8e7`, in `apps/web-business/src/app/(console)/places/[id]/all/` and `apps/web-business/src/i18n/locales/all/`.
+Nowhere in Mesita Business now (Pato, 2026-12-17, MESITA-7236). Until then a page there, **All products** (`/places/<id>/all`), listed what a place could use and, under it, these and the website with a grey Coming box. They were words only: no link, no form, no sign-up. It made owners ask for things that do not exist. The page and its sentences are in git at commit `bd2741a8e7`, in `apps/web-business/src/app/(console)/places/[id]/all/` and `apps/web-business/src/i18n/locales/all/`.
 
 A guest still sees one of them: the **Menu** tab of every place says "Smart Menu" and "Table orders and takeaway orders. Coming soon."
 
-## The ten at a glance
+## The nine at a glance
 
 | Product | In one line | Joined to |
 | --- | --- | --- |
-| Smart Menu | A menu the guest can ask, order from and pay on | Express Website, Orders, POS |
-| Express Website | The place's own website, made from its profile | Smart Menu |
+| Smart Menu | A menu the guest can ask, order from and pay on | [Express Website](express-website.md), Orders, POS |
 | Mesita Capital | Cash today for credit spent later | Credits |
 | Marketing Agent | AI that makes, posts and advertises content | The place's profile |
 | Answering Agent | AI that answers every channel | Orders, Reservations |
@@ -33,14 +32,6 @@ A guest still sees one of them: the **Menu** tab of every place says "Smart Menu
 
 **Open.** Who corrects a wrong price or allergen the AI read? An allergen mistake can hurt someone.
 
-## Express Website
-
-**What it is.** A website on the place's own domain, made from its Mesita profile, with the same menu, hours and photos. The owner changes it by asking. Ordering and reservation buttons already work.
-
-**What exists.** The profile, and each place's public page on mesita.ai ([Guest web](../guest-web/README.md)).
-
-**Open.** Who buys and renews the domain, and what happens to the site if the place leaves?
-
 ## Mesita Capital
 
 **What it is.** Cash for the place today. It sells Mesita an agreed amount of future credit at a discount. Mesita gives that credit to guests, who spend it over time, so the money brings visits with it.
@@ -49,7 +40,7 @@ A guest still sees one of them: the **Menu** tab of every place says "Smart Menu
 
 **A warning already written down.** The MX$10,000 voucher was a small version of this, and Pato took it out. The places that want cash most are the ones likeliest to close ([Why it left](../credits/not-built-and-gone.md#out-of-the-mvp-may-come-back-the-mx10000-50-voucher)). Here Mesita's own money is at risk.
 
-**Open.** Where does the money come from? Is it a loan under the law? Both come before any code.
+**Open.** Where does the money come from, and what does the law call it? Both come before any code.
 
 ## Marketing Agent
 
@@ -58,6 +49,10 @@ A guest still sees one of them: the **Menu** tab of every place says "Smart Menu
 **What exists.** The place's profile and photos. No connection to a place's Google or Meta account.
 
 **Open.** Does the owner approve every post? AI pictures of food that is not what arrives at the table would mislead guests.
+
+### Ads run by Mesita's AI
+
+A narrower version of the same idea: Mesita's AI runs the place's ads, and the place pays a monthly fee. Pato raised it on 2026-12-22, by voice, and set it aside the same day as too much for now. No fee is set, and nothing is designed.
 
 ## Answering Agent
 

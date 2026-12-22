@@ -17,7 +17,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Stories](mesita-stories.md) | Designed, not built (older versions were built and removed) | Bills paid on Mesita, and Meta's message access |
-| [Loyalty cards](loyalty-cards.md) | Designed, not built | Places that already sell credit |
+| [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
 | [Portuguese](portuguese.md), a third language | Built, then removed | A city where people read Portuguese |
@@ -28,7 +28,11 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | --- | --- | --- |
 | [Referrals](referrals.md) | Built, switched off | Stripe's approval to pay people's banks; it is run by hand until then |
 | [Mesita Business, the phone app](business-phone-app.md) | Back in the MVP, catching up to the website (MESITA-7577) | Level with the website, then opened to places |
-| [Place modules](place-modules.md): Smart Menu, website, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
+| [Express Website](express-website.md), one template filled from the profile | Designed, not built | The loyalty card, and a domain a place can buy inside Mesita Business |
+| [Billing](billing.md), one page for what the place pays Mesita | Idea | A second thing to sell a place, beside Premier |
+| [Google Business Profile](google-business-profile.md), links from Google to Reserve and to vouchers | Idea | What Google allows, read in its own rules |
+| [Ads run by Mesita's AI](place-modules.md#ads-run-by-mesitas-ai), for a monthly fee | Idea | Set aside on 2026-12-22 as too much for now |
+| [Place modules](place-modules.md): Smart Menu, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 | [Organizations](organizations.md), one holder for an owner's places and one team | Built, then removed | Owners who run several places; credit stays per place even then |
 

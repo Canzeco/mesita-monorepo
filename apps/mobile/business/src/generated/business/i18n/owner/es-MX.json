@@ -9,7 +9,8 @@
   "declineTitle": "¿Rechazar a {{name}}?",
   "declineBody": "Puede pedirlo otra vez después de 30 días.",
   "closingOwes": "Los comensales aún tienen {{amount}} y pueden seguir usándolo.",
-  "closingCommerce": "Para quitar este lugar, primero termina su cuenta de Commerce. Todavía no se puede terminar desde la app: escribe a support@mesita.ai y Mesita la termina contigo.",
+  "closingCommerce": "Para quitar este lugar, primero termina su cuenta de Commerce, en Commerce › Account.",
+  "closingCommerceSupport": "Para quitar este lugar, primero termina su cuenta de Commerce. Todavía no se puede terminar desde la app: escribe a support@mesita.ai y Mesita la termina contigo.",
   "closingDebt": "Su cuenta de Commerce terminó y aún debe. El lugar sale cuando eso se pague.",
   "closingReady": "Ningún comensal tiene crédito aquí. Quítalo cuando se liquide su último pago.",
   "removeTitle": "¿Quitar {{name}}?",
@@ -51,6 +52,11 @@
   "refuseTitle": "¿Rechazar {{name}}?",
   "refuseBody": "Se queda con su dueño.",
   "label": {
+    "commerceSelling": "Vendiendo",
+    "commerceNotSelling": "Sin vender",
+    "commerceEnded": "Terminó, aún debe",
+    "openCommerce": "Abrir Commerce",
+    "endCommerce": "Terminar la cuenta",
     "requests": "Requests",
     "acceptEditor": "Accept as editor",
     "acceptViewer": "Accept as viewer",
@@ -80,6 +86,11 @@
   "transferPlace": "Transferir este lugar",
   "transferAbout": "Dáselo a otro dueño. Cuando acepte, sale de tu lista.",
   "removePlace": "Quitar este lugar",
+  "commerceRow": "Cuenta de Commerce",
+  "commerceAbout": "Tu acuerdo, Stripe y tu capacidad. Terminarla está en Commerce › Account.",
+  "removeAboutCommerce": "Lo quita de Mesita. Primero debe terminar su cuenta de Commerce; mientras los comensales tengan crédito aquí, queda en Closing hasta que lo usen.",
+  "leavePlace": "Salir de este lugar",
+  "leaveAbout": "Dejas de operarlo. Su dueño puede invitarte de nuevo.",
   "removeAbout": "Lo quita de Mesita. Mientras los comensales tengan crédito aquí, queda en Closing hasta que lo usen.",
   "placeNotYours": "Solo el dueño de este lugar ve esta página."
 }

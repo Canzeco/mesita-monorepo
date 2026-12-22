@@ -8,6 +8,8 @@
 // Premier place tagged "Premier"; owners read Pro "shows up higher" and Max
 // "shows up highest". The ranking's multipliers stay internal.
 
+import { capabilityOn, type Capabilities } from "./capabilities";
+
 /** The plan behind each `boost_tier`. */
 export const PREMIER_LEVELS: Readonly<Record<1 | 2, string>> = {
   // MESITA-6696: Premier is one plan; 2 (Max) is only old days running out.
@@ -17,13 +19,15 @@ export const PREMIER_LEVELS: Readonly<Record<1 | 2, string>> = {
 
 /** The place's Premier tier, 0 when it is not Premier. An absent or odd
  *  `boost_tier` reads as 0: understating beats promising a mark that is not
- *  there. */
-export function premierTier(place: { boost_tier?: number | null }): 0 | 1 | 2 {
+ *  there. With the Premier capability off (MESITA-7700) every place reads 0:
+ *  no mark, no pill, no word. */
+export function premierTier(place: { boost_tier?: number | null; capabilities?: Partial<Capabilities> | null }): 0 | 1 | 2 {
+  if (!capabilityOn(place, "premier")) return 0;
   const t = place.boost_tier;
   return t === 1 || t === 2 ? t : 0;
 }
 
-export function isPremierPlace(place: { boost_tier?: number | null }): boolean {
+export function isPremierPlace(place: { boost_tier?: number | null; capabilities?: Partial<Capabilities> | null }): boolean {
   return premierTier(place) > 0;
 }
 

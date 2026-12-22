@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PaymentAccount, PaymentSettings } from "@/lib/api/payments";
 import { stripeState } from "@mesita/place-profile/lib/place-states";
-import { moneyPlaceStates, ownedChip, ownedState } from "./place-states";
+import { OWNER_VALUES } from "@mesita/place-profile/lib/place-boxes";
+import { moneyPlaceStates, ownedState } from "./place-states";
 
 // Money gating (MESITA-3588): which Place States say a guest can pay, earn
 // or prepay here. Wrong here means an operator reads "On" where money
@@ -33,9 +34,10 @@ const base = { reservations: false, contract: { signed: true, signed_at: "2026-1
 
 describe("place states", () => {
   it("reads Owned's three values: an owner wins over a pending claim", () => {
-    expect(ownedChip(ownedState(true, true))).toEqual({ on: true, chip: "Owned" });
-    expect(ownedChip(ownedState(false, true))).toEqual({ on: false, chip: "Claim pending" });
-    expect(ownedChip(ownedState(false, false))).toEqual({ on: false, chip: "Unclaimed" });
+    const word = (key: string) => OWNER_VALUES.find((v) => v.key === key)?.label;
+    expect(word(ownedState(true, true))).toBe("Owned");
+    expect(word(ownedState(false, true))).toBe("Claim pending");
+    expect(word(ownedState(false, false))).toBe("Unclaimed");
   });
 
   it("reads Stripe's seven values from the account", () => {

@@ -19,12 +19,13 @@ import { useState } from "react";
 import { ReceiptIcon, TicketIcon, EyeIcon, GiftIcon, CreditCardIcon, FlagIcon } from "@phosphor-icons/react/dist/ssr";
 import { listCustomers } from "@/lib/api/monitor";
 import { customerLabel, customerListHref, money, when, type CustomerRow, type CustomersPage } from "@/lib/monitor";
-import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
+import { customerColumns } from "@/lib/monitor-columns";
 import { MonitorTable } from "./MonitorTable";
 import { FilterBanner, GuestName, knownTotal, MonitorEmpty, monitorErrorText, TableFoot, TableHead } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
 import { placeTabHref } from "@/lib/routes";
+import { useCapabilities } from "@/lib/place-tab";
 import { useLivePage } from "@/lib/realtime/live-page";
 import { useLanguage, useT } from "@/i18n/useT";
 import { ReportGuest } from "./ReportGuest";
@@ -35,19 +36,29 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
   const t = useT();
   const { language } = useLanguage();
   const [reporting, setReporting] = useState(false);
+  // MESITA-7700: no money figure and no link to a money list while Payments is off.
+  const paymentsOn = useCapabilities().payments;
   const go = (page: "visits" | "vouchers" | "views" | "gifts" | "money") => customerListHref(placeId, page, c.customer);
   return (
     <RowModal
       face={<GuestAvatar face={c.face ?? null} size={40} />}
       title={c.guest}
       sub={`${customerLabel(c.customer)} · ${t("customers.lastSeen", { when: when(c.last_seen, timezone, language) })}`}
-      big={reporting ? null : money(c.spent_cents, c.currency)}
+      big={reporting || !paymentsOn ? null : money(c.spent_cents, c.currency)}
       actions={reporting ? [] : [
-        { key: "visits", href: go("visits"), label: t("common.label.visits"), icon: ReceiptIcon },
-        { key: "vouchers", href: go("vouchers"), label: t("common.label.vouchers"), icon: TicketIcon },
+        ...(paymentsOn
+          ? [
+              { key: "visits", href: go("visits"), label: t("common.label.visits"), icon: ReceiptIcon },
+              { key: "vouchers", href: go("vouchers"), label: t("common.label.vouchers"), icon: TicketIcon },
+            ]
+          : []),
         { key: "views", href: go("views"), label: t("common.label.clicks"), icon: EyeIcon },
-        { key: "gifts", href: go("gifts"), label: t("common.label.gifts"), icon: GiftIcon },
-        { key: "money", href: go("money"), label: t("common.label.cardPayments"), icon: CreditCardIcon },
+        ...(paymentsOn
+          ? [
+              { key: "gifts", href: go("gifts"), label: t("common.label.gifts"), icon: GiftIcon },
+              { key: "money", href: go("money"), label: t("common.label.cardPayments"), icon: CreditCardIcon },
+            ]
+          : []),
         { key: "report", onClick: () => setReporting(true), label: t("customers.report"), icon: FlagIcon },
       ]}
       onClose={onClose}
@@ -56,7 +67,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
         <ReportGuest placeId={placeId} customer={c.customer} onBack={() => setReporting(false)} />
       ) : (
         <dl className="flex flex-col">
-          {CUSTOMER_COLUMNS.filter((col) => col.id !== "lastSeen").map((col) => (
+          {customerColumns(paymentsOn).filter((col) => col.id !== "lastSeen").map((col) => (
             <Line key={col.label} label={col.id === "credit" ? t("customers.label.creditYouOwe") : col.label} value={col.text(c, timezone)} />
           ))}
         </dl>
@@ -82,6 +93,7 @@ export function CustomersList({
   period?: MonitorPeriod | null;
 }) {
   const t = useT();
+  const columns = customerColumns(useCapabilities().payments);
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, customerKey);
   const [busy, setBusy] = useState(false);
@@ -119,7 +131,7 @@ export function CustomersList({
               rowKey={(c) => c.customer}
               guestLabel="Guest"
               guest={(c, sub) => <GuestName face={c.face ?? null} name={c.guest} customer={c.customer} sub={sub} />}
-              columns={CUSTOMER_COLUMNS}
+              columns={columns}
               timezone={page.timezone}
               onOpen={(c) => modal.open(c.customer)}
               fresh={(c) => fresh.has(c.customer)}

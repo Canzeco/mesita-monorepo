@@ -102,4 +102,4 @@ When guests pay bills on Mesita every day at some places, and those places ask f
 
 ## Where the detail lives
 
-[Instagram on the account](../consumers/instagram.md) · [Credits](../credits/README.md) · [Pay bill](../pay-bill/README.md) · [Loyalty cards](loyalty-cards.md), where a Story is also one way to earn.
+[Instagram on the account](../consumers/instagram.md) · [Credits](../credits/README.md) · [Pay bill](../pay-bill/README.md) · [Loyalty cards](loyalty-cards.md), which since 2026-12-22 start with visits and no longer count a Story.
