@@ -10,7 +10,7 @@ One bid from Send to its end: the states, who moves them, the clock, the money, 
 4. The first place whose Accept (by its owner or an editor) goes through wins. The bonus is fixed at that second, in whole pesos (or whole dollars), rounded down.
 5. Only then is the guest's card charged, on the winning place's own Stripe account.
 6. The guest has the price as credit at once and the bonus 1 hour later: **Paid, bonus pending**, then **Completed**.
-7. Once fee collection is on (it is off today), the place receives 90% of the price at the charge and Mesita 10%, and Mesita pays the card fee ([Mesita's 10% fee on bids](mesitas-fee.md)).
+7. Once fee collection is on (it is off today), the place receives 95% of the price at the charge and Mesita 5%, and Mesita pays the card fee ([Mesita's fee on bids](mesitas-fee.md)).
 8. Every other place reads **Taken by another place**.
 9. The bank refuses the card at Accept: **Failed**. Nobody accepts in the hour: **Expired**. The guest takes it back: **Cancelled**. Nothing is charged in any of the three.
 10. A guest has one live bid at a time.
@@ -61,7 +61,7 @@ A `live` bid past its time reads Expired on every screen before the minute cron 
 | live → cancelled | Guest | `consumer-bid-cancel` → `wallet_bid_cancel` | bid live. Never behind the flag | None |
 | live → cancelled | Minute cron | `wallet_bids_expire()` | the guest closed their account | None |
 | live → expired | Minute cron | `wallet_bids_expire()`; also Send and Accept when they find it late | `expires_at` passed | None |
-| live → accepting | Owner or editor (or Mesita staff) | `business-bid-accept` → `wallet_bid_accept_open` | flag; `buying_paused` off; place Stripe charging; bid live, before its time, sent here; place not closed, vouchers on, card payments on; credit room holds price + bonus | Bonus and 10% fee fixed; purchase row opened (`voucher = 'bid'`); nothing charged |
+| live → accepting | Owner or editor (or Mesita staff) | `business-bid-accept` → `wallet_bid_accept_open` | flag; `buying_paused` off; place Stripe charging; bid live, before its time, sent here; place not closed, vouchers on, card payments on; credit room holds price + bonus | Bonus and 5% fee fixed; purchase row opened (`voucher = 'bid'`); nothing charged |
 | accepting → accepted | Server | `chargeBidPurchase` → `wallet_bid_accept_close`; or the webhook / settle cron credits, then `wallet_bids_expire()` | the PaymentIntent succeeded | Card charged; price spendable now, bonus in 1 hour |
 | accepting → failed | Server | `wallet_bid_accept_close`; or `wallet_bids_expire()` | Stripe answered `card_error` (declined, or a bank check nobody is there to pass), or the saved card is gone | PaymentIntent cancelled; nothing charged |
 | accepting → live / expired | Server | `wallet_bid_accept_release`; or `wallet_bids_expire()` | the purchase was released `bid_place:*` (the place's Stripe refused, Mesita aborted, or the settle cron's 2-minute limit), or was given up unpaid | PaymentIntent cancelled first; nothing charged |
@@ -73,7 +73,7 @@ The steps of an Accept and the 2-minute limit: [Accepting a bid and the charge](
 | Clock | What happens |
 | --- | --- |
 | 0:00 | Send. The bank checks the card for MX$0. Live at 50% (MX$1,500 credit). Each owner and editor: "New bid · MX$1,000 at 50% · 60 minutes" |
-| 18:00 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$900 now and Mesita MX$100 (with fee collection on; off, the place keeps MX$1,000), and the place owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
+| 18:00 | An owner presses Accept at 41%: bonus MX$410. The guest is charged MX$1,000 and has MX$1,000 in credit now. The place receives MX$950 now and Mesita MX$50 (with fee collection on; off, the place keeps MX$1,000), and the place owes the guest MX$1,410 in food. Guest: "{Place} · Accepted your bid. MX$1,000 in credits now, MX$410 bonus in 1 hour." |
 | 1:18:00 | The MX$410 bonus turns Available (the 5-minute settle cron tells the guest: "Your bonus of MX$410 in credits arrived."). Completed |
 | — | If nobody accepts instead: |
 | 30:00 | Each owner and editor: "Bid now at 35% · MX$1,350 credit" |
