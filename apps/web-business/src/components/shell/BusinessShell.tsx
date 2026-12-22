@@ -54,7 +54,7 @@
 // whole width. The button wears a row's dot, so its news still shows.
 //
 // Over the page column, on every page: the phone app's pink banner (AppBar,
-// MESITA-7642): Mesita Business's store buttons, or "coming soon", and a close.
+// MESITA-7642): Mesita Business's store buttons, or Get the app. No close.
 //
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.

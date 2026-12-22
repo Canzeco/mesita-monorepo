@@ -274,23 +274,23 @@
           "figure": "2 por 1",
           "name": "Mesita Resale",
           "badge": "Aún no construido",
-          "say": "Mesita le compra comidas a un lugar por adelantado, dos por una, y las revende a los comensales. El lugar tiene un límite que se repone conforme los comensales comen. Planeado como la principal línea de ingresos de Mesita."
+          "say": "Mesita le paga a un lugar por adelantado comidas a la mitad del precio de menú, y las vende a los comensales en la app por más de lo que pagó y por menos del precio de menú. Cada lugar tiene un límite de comidas que Mesita tiene sin vender; cada prepago de un comensal libera ese monto otra vez. Planeado como la principal línea de ingresos de Mesita."
         },
         "sale": {
           "name": "Cada venta",
-          "say": "Vouchers, cuentas pagadas con tarjeta y pujas aceptadas. {{fee}} de lo que paga el comensal, nunca del bono."
+          "say": "{{fee}} del monto que paga el comensal por un voucher, una puja aceptada o una cuenta pagada con tarjeta. Nada sobre el bono. Aún no se cobra."
         },
         "add": {
           "name": "Agregar un lugar",
-          "say": "Cualquiera puede agregar un lugar que aún no está en Mesita. Un solo pago, y queda en el mapa para todos."
+          "say": "Un solo pago de quien agrega un lugar que aún no está en Mesita. Desde entonces el lugar aparece para todos los comensales."
         },
         "premier": {
           "name": "Premier",
-          "say": "Un año entre los lugares destacados de Mesita. Un solo pago, nunca una suscripción."
+          "say": "Un solo pago por un año entre los lugares destacados de Mesita. No se renueva."
         },
         "raise": {
           "title": "Pronto levantaremos nuestra ronda seed.",
-          "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Escríbenos y te avisamos cuando abra la ronda.",
+          "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Deja tus datos y te escribimos cuando abra la ronda.",
           "name": "Nombre",
           "email": "Correo",
           "firm": "Fondo (opcional)",
@@ -418,9 +418,7 @@
       "creditsInApp": "{{words}} en {{place}} en la app de Mesita",
       "premierTag": "Premier",
       "buyBonus": "Buy Bonus",
-      "bidBonus": "Bid Bonus",
-      "reviews": "reseñas",
-      "followers": "seguidores"
+      "bidBonus": "Bid Bonus"
     },
     "banner": {
       "refTitle": "Gana 50%",

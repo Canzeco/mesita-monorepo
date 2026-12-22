@@ -9,15 +9,27 @@ import { cardFacts } from "./place-card";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useT } from "@/i18n/useT";
 
-/** $ to $$$$ from a price range's low end ("MX$200–300" → $$), on the
- *  place screen's level ranges (place-price.ts LEVEL_RANGES). */
-function priceSymbolsFromRange(
-  range: string | null | undefined,
-): string | null {
-  const low = Number(range?.match(/[\d.,]+/)?.[0]?.replace(/,/g, ""));
-  if (!Number.isFinite(low) || low <= 0) return null;
-  const level = low < 200 ? 1 : low < 300 ? 2 : low < 500 ? 3 : 4;
-  return "$".repeat(level);
+/** A CARD'S PRICE IS THE TIER, NEVER THE MONEY (Pato, 2026-12-22,
+ *  MESITA-7673: an exact range scares people): four dollar signs, the
+ *  place's own in ink and the rest greyed, as Business › Profile draws them.
+ *  From the place's price level alone; no level, nothing, never a guess from
+ *  a range. The place page keeps the range. */
+export function PriceSigns({ place, lead }: { place: Place; lead?: string }) {
+  const signs = cardFacts(place).price;
+  if (!signs) return null;
+  return (
+    <>
+      {lead}
+      <span className="font-semibold tracking-wide" aria-label={signs} data-price-signs>
+        <span aria-hidden className="text-ds-ink">
+          {signs}
+        </span>
+        <span aria-hidden className="text-muted-foreground/40">
+          {"$".repeat(Math.max(0, 4 - signs.length))}
+        </span>
+      </span>
+    </>
+  );
 }
 
 /** The third line after Open or Closed. A close that is tomorrow drops the
@@ -30,30 +42,12 @@ function hoursTail(open: boolean, when: string | null | undefined): OpenTail | n
   return open ? { key: "until", when: label } : { key: "opens", when: label };
 }
 
-/**
- * THE ROUND 4 FACT LINES (MESITA-6571, the R4Search board), one formatter
- * for every board row: Search's list rows (Home's wide card splits the same
- * parts in two lines, MESITA-6611, PlaceGridFacts). Line two is grey words joined by " · ", each only when the place
- * has it:
- *
- *   Taco restaurant · $ · 2.3 km
- *
- * No Google stars (MESITA-6801). Line three is Open (`text-fact-open`) or Closed (`text-fact-closed`) and
- * the hour from `hoursTail`; null when the hours are unknown. The words are
- * the catalog's `common.label`.
- */
 type OpenTail = { key: "openTomorrow" | "until" | "opens"; when?: string };
 type PlaceOpenFact = { open: boolean; tail: OpenTail | null };
 
-export function placeFactLine(place: Place): string | null {
-  const facts = cardFacts(place);
-  const price = facts.price ?? priceSymbolsFromRange(place.price_range);
-  const parts = [facts.kind, price, facts.distance].filter(
-    (part): part is string => Boolean(part),
-  );
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
+/** Line three of a card: Open (`text-fact-open`) or Closed
+ *  (`text-fact-closed`) and the hour from `hoursTail`; null when the hours
+ *  are unknown. No Google stars on a card (MESITA-6801). */
 export function placeOpenFact(place: Place): PlaceOpenFact | null {
   const facts = cardFacts(place);
   if (facts.open === null) return null;

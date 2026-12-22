@@ -15,14 +15,13 @@ Over the map's top float:
 - **The search field**, white, a hairline and thin shadow (MESITA-7446), 48px tall, reading "Search places in {city}", and at its right, while Memo chat is open, the black **Memo** button ([Memo on the web](memo.md); hidden today, MESITA-7217).
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, its two edges fading so a pill slides out of sight instead of being cut (MESITA-7380), opened with the current city in its middle; a pick, from the line or from Menu, slides that city to the middle (MESITA-7174); moving the map never scrolls it. **Menu** drops a 360px list (MESITA-7380): a find field on top, focused, that filters by city or country name, accents ignored ("No city by that name" when nothing matches); then every city by continent, Mexico first (MESITA-7403), each continent's heading pinned while its cities scroll under it, each row the round flag, the city and its country on a second line, the current one bold with a plum round check; the arrow keys move a highlight and Enter picks it, Escape, Menu (an X while open) or a click outside closes it. Then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, about 190px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), with the same rows:
+**The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, 184px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), bonus or not:
 
 - **the photo** at the left, 132px wide (192px from `lg`), the card's height, to its edge (MESITA-7450), bare (a place with no photo shows its family emoji or initials);
-- at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price ("Open until 3 AM · MX$100–200"). A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
-- three equal gray boxes, 13px (Pato, MESITA-7410): Google's reviews, Instagram's and Facebook's followers, each a centred logo and number. A number we don't have is a dash beside a grey logo;
-- Reserve, black, 40px tall.
+- at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price as four dollar signs, the place's own dark and the rest greyed ("Open until 3 AM · $"; `PriceSigns`, from its price level alone). Never the money range on a card (MESITA-7673); the place page keeps it. A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
+- Reserve, black, 40px tall, and under it the bonus buttons ([The buttons](#the-buttons)).
 
-A Premier place wears a pink pill beside its name. Under that row runs the bonus strip ([The buttons](#the-buttons)).
+No Google, Instagram or Facebook numbers on a card (MESITA-7673): they live on the place page. A Premier place wears a pink pill beside its name.
 
 After the last card one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
 
@@ -41,7 +40,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 `SearchRowButtons.tsx`, the same on every card at every width. No Like, Share or Pay Bill on a card.
 
 - **Reserve** is black, alone in the card's details. It is never locked: the Reserve modal naming the place says the rest.
-- **The bonus strip** sits under the photo-and-details row, the card's full width: up to two buttons, Reserve's height and corner, **Buy Bonus** green and **Bid Bonus** blue, dark words on both, each a big bold percent and a small label on one line ("+20% Buy Bonus").
+- **The bonus buttons** sit directly under Reserve in its column, with its width, height, corner and gap, never under the photo (Pato, MESITA-7673): **Buy Bonus** green with dark words at the left, **Bid Bonus** blue with white words at the right, two equal halves, one alone the full width. Each is a big bold percent and a smaller label on one baseline ("+20% Buy Bonus"); a half too narrow for the label says "Buy" or "Bid".
 - The percents and which buttons show follow the phone's rule ([the place card](../mobile-app/home-search-cards.md#the-place-card)). Both open the Discounts modal naming the place.
 
 The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).

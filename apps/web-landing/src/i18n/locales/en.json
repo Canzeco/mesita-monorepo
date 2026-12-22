@@ -274,23 +274,23 @@
           "figure": "2 for 1",
           "name": "Mesita Resale",
           "badge": "Not built yet",
-          "say": "Mesita buys meals from a place ahead of time, two for one, and resells them to guests. The place has a limit that refills as guests eat. Planned as Mesita's main line of revenue."
+          "say": "Mesita pays a place in advance for meals at half the menu price, and sells them to guests in the app for more than it paid and less than the menu price. Each place has a limit on the meals Mesita holds unsold; each guest prepayment frees that amount again. Planned as Mesita's main line of revenue."
         },
         "sale": {
           "name": "Every sale",
-          "say": "Vouchers, bills paid by card and accepted bids. {{fee}} of what the guest pays, never of the bonus."
+          "say": "{{fee}} of the amount a guest pays for a voucher, an accepted bid or a bill paid by card. Nothing on the bonus. Not charged yet."
         },
         "add": {
           "name": "Add a place",
-          "say": "Anyone can add a place that isn't on Mesita yet. One payment, and it's on the map for everyone."
+          "say": "One payment from whoever adds a place that is not on Mesita yet. From then on the place is listed for every guest."
         },
         "premier": {
           "name": "Premier",
-          "say": "A year among Mesita's featured places. One payment, never a subscription."
+          "say": "One payment for one year among Mesita's featured places. It does not renew."
         },
         "raise": {
           "title": "We will soon raise our seed round.",
-          "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Get in touch and we'll write to you when the round opens.",
+          "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details and we will write to you when the round opens.",
           "name": "Name",
           "email": "Email",
           "firm": "Fund (optional)",
@@ -418,9 +418,7 @@
       "creditsInApp": "{{words}} at {{place}} in the Mesita app",
       "premierTag": "Premier",
       "buyBonus": "Buy Bonus",
-      "bidBonus": "Bid Bonus",
-      "reviews": "reviews",
-      "followers": "followers"
+      "bidBonus": "Bid Bonus"
     },
     "banner": {
       "refTitle": "Earn 50%",
