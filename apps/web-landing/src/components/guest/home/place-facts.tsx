@@ -3,8 +3,10 @@
 // The card's three fact lines, imported from the old guest web (MESITA-6436);
 // the phone's place-card.tsx prints the same ones.
 
+import { FacebookGlyph, InstagramGlyph } from "@mesita/place-profile";
+
 import type { Place } from "@/lib/api/places";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 import { cardFacts } from "./place-card";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useT } from "@/i18n/useT";
@@ -29,6 +31,51 @@ export function PriceSigns({ place, lead }: { place: Place; lead?: string }) {
         </span>
       </span>
     </>
+  );
+}
+
+/** The networks a card counts, in order: Instagram, then Facebook. A
+ *  network with no followers on record is left out. Never Google's stars
+ *  (MESITA-6801): those are the place page's. */
+export function cardNetworks(place: Place): { name: string; count: string }[] {
+  const rows: [string, number | null | undefined][] = [
+    ["Instagram", place.instagram_followers_count],
+    ["Facebook", place.facebook_followers],
+  ];
+  return rows.flatMap(([name, n]) =>
+    typeof n === "number" && n > 0 ? [{ name, count: formatCompactCount(n) }] : [],
+  );
+}
+
+/** A CARD'S NETWORK COUNTERS, ONE SMALL GREY LINE (Pato, 2026-12-22,
+ *  MESITA-7687): each network's mark and its followers in short ("116K"),
+ *  dots between as on the fact lines, under the facts and over Reserve. It
+ *  takes the card's spare room, never more height. A place with no counter
+ *  draws nothing, no placeholder. PR 7426 had taken the three grey boxes
+ *  (MESITA-7410) off the card; this is what stays of them. */
+export function NetworkCounts({ place, className }: { place: Place; className?: string }) {
+  const networks = cardNetworks(place);
+  if (networks.length === 0) return null;
+  return (
+    <span
+      className={cn(
+        "text-muted-foreground flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] font-medium whitespace-nowrap tabular-nums",
+        className,
+      )}
+      data-row-networks
+    >
+      {networks.map((n, i) => (
+        <span key={n.name} className="flex shrink-0 items-center gap-1" aria-label={`${n.name} ${n.count}`}>
+          {i > 0 ? <span aria-hidden>·</span> : null}
+          {n.name === "Instagram" ? (
+            <InstagramGlyph className="size-3" strokeWidth={2} />
+          ) : (
+            <FacebookGlyph className="size-3" strokeWidth={2} />
+          )}
+          <span aria-hidden>{n.count}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 

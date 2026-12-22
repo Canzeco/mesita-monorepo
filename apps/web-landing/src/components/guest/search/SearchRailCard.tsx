@@ -11,7 +11,11 @@ import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { PremierPill } from "@/components/guest/home/offer-button";
 import { cardFacts } from "@/components/guest/home/place-card";
-import { PlaceOpenLine, PriceSigns } from "@/components/guest/home/place-facts";
+import {
+  NetworkCounts,
+  PlaceOpenLine,
+  PriceSigns,
+} from "@/components/guest/home/place-facts";
 import {
   ROW_INFO,
   ROW_PHOTO,
@@ -26,6 +30,7 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 //   │       ││ Name  [★ Premier]    │  ← the pink pill beside the name
 //   │       ││ Kind · $$            │  ← no distance (6609), no stars (6801)
 //   │ photo ││ Open · until 03:30   │
+//   │       ││ ◎ 116K · f 150K      │  ← small, grey; only what is known
 //   │       ││ [      Reserve     ] │  ← black
 //   │       ││ [+20% Buy][+50% Bid] │  ← green, blue; only what is live
 //   └───────┘└──────────────────────┘
@@ -35,8 +40,10 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 // the photo.
 //
 // EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
-// 1 + 8 + 22 + 2 + 20 + 2 + 20 + 8 + 32 + 8 + 32 + 8 + 1 = 164, held at
-// 164px whether or not the place has a bonus row. Buttons are 32 tall.
+// 1 + 6 + (22 + 18 + 18 + 14) + 4 + 32 + 8 + 32 + 6 + 1 = 162, held at
+// 164px whether or not the place has a bonus row or a counters line
+// (MESITA-7687: the counters took the card's spare room, not more height).
+// Buttons are 32 tall.
 //
 // Every button opens the app modal naming the place.
 
@@ -52,6 +59,9 @@ const RAIL_CARD = cn(
   MAP_CARD_MIN_H,
   "shadow-ds-card relative isolate w-full rounded-(--ds-radius-md)",
 );
+
+/** The info box, tightened so four lines and two button rows fit 164. */
+const RAIL_INFO = cn(ROW_INFO, "gap-1 py-1.5");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
  *  photo, three text bars and the two button rows, a card's height. */
@@ -143,13 +153,13 @@ export function RailCard({
         )}
       </button>
 
-      <div className={ROW_INFO}>
+      <div className={RAIL_INFO}>
         <button
           type="button"
           onPointerDown={tap}
           onClick={onOpen}
           className={cn(
-            "flex min-w-0 flex-col gap-0.5 rounded-(--ds-radius-sm) text-left after:absolute after:inset-0 after:rounded-r-(--ds-radius-md) after:content-['']",
+            "flex min-w-0 flex-col rounded-(--ds-radius-sm) text-left after:absolute after:inset-0 after:rounded-r-(--ds-radius-md) after:content-['']",
             focus,
           )}
         >
@@ -161,7 +171,7 @@ export function RailCard({
           </span>
           {kind || priced ? (
             <span
-              className="text-muted-foreground flex min-w-0 text-[15px] leading-5"
+              className="text-muted-foreground flex min-w-0 text-[15px] leading-[18px]"
               data-row-facts
             >
               <span className="min-w-0 truncate">{kind}</span>
@@ -173,8 +183,9 @@ export function RailCard({
           ) : null}
           <PlaceOpenLine
             place={place}
-            className="text-foreground text-[15px] leading-5"
+            className="text-foreground text-[15px] leading-[18px]"
           />
+          <NetworkCounts place={place} className="h-3.5" />
         </button>
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}

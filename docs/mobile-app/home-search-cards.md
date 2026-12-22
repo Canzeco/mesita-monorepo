@@ -28,13 +28,13 @@ The Location page (`screens/location-screen.tsx`, route `app/location/`) is its 
 
 ## The place card
 
-On Home the photo, full height, and the info box sit side by side (`features/discovery/components/place-card.tsx`). A Premier place wears a pink pill beside its name, never on the photo. The price is four dollar signs, the place's dark, the rest faint, never a range. In the info box, under the name and facts:
+On Home the photo, full height, and the info box sit side by side (`features/discovery/components/place-card.tsx`). A Premier place wears a pink pill beside its name, never on the photo. The price: four dollar signs, the place's dark, the rest faint, never a range. Under the facts, a small grey line counts its Instagram and Facebook followers (MESITA-7687); none, no line. Then:
 
-1. **The like bar**, when someone liked the place: up to three faces and one sentence (`likes-bar.tsx`). Never on the map card or a Google-only card.
-2. **Reserve**, black; it names a live table's status. No reservations, no row.
-3. **Like · Share** (a Google-only card shows **Add**). Share carries the guest's share code.
+1. **The like bar**, when someone liked the place: up to three faces and one sentence (`likes-bar.tsx`). Never on a map or Google-only card.
+2. **Reserve**, black, or a live table's status. No reservations, no row.
+3. **Like · Share** (a Google-only card: **Add**). Share carries the guest's share code.
 
-**The bonus buttons** sit under Reserve, with its width, height and corner (MESITA-7673): big percent, smaller label. **Buy Bonus**, green, dark words: the highest voucher bonus on sale; opens the buy page. **Bid Bonus**, blue, white words: the bonus a bid starts at ([Bids](../bids/mobile-app.md)); opens the bid page. Two are halves ("+20% Buy", "+50% Bid"); one alone says "+20% Buy Bonus". No vouchers, no Buy; no bids, no Bid; no Pay Bill.
+**The bonus buttons** sit under Reserve, with its width, height and corner (MESITA-7673): big percent, smaller label. **Buy Bonus**, green, dark words: the highest voucher bonus on sale; opens Buy. **Bid Bonus**, blue, white words: the bonus a bid starts at ([Bids](../bids/mobile-app.md)); opens Bid. Two are halves ("+20% Buy", "+50% Bid"); one alone says "+20% Buy Bonus". No vouchers, no Buy; no bids, no Bid; no Pay Bill.
 
 The web's wide grid card is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
 
