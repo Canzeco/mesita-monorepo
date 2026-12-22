@@ -1,0 +1,24 @@
+---
+title: "Money: what is proposed, not built"
+---
+flowchart LR
+  accTitle: Money: what is proposed, not built
+  accDescr: A proposal of 2026-12-22 that no code implements. Mesita buys meals in advance from a place, paid to the place's bank, and receives credit at that place. How Mesita turns that credit into money is open between two routes. A card for the owner waits for a licensed issuer.
+
+  mesita["Mesita's Stripe platform account (US)"]
+  mx["Mesita's Mexican company, its own Stripe Mexico account: does not exist"]
+  pbank["The place's bank"]
+  place["The place's own Stripe account"]
+  ledger["Mesita's credit at that place, in the ledger: +100%"]
+  guest["Guest"]
+  issuer["A licensed card issuer: no partner yet"]
+  card["The owner's card"]
+
+  mesita -.->|"8 Mesita buys meals in advance: Stripe global payout in pesos, the place invoices Mesita outside Stripe. Proposed"| pbank
+  pbank -.->|"the place owes the meals"| ledger
+  ledger -.->|"9 Test exit: Mesita gives the credit to guests, no money. Proposed"| guest
+  guest -.->|"10 Route A: Mesita resells, card charge on Mesita's own account, Mesita is the seller. Open"| mesita
+  guest -.->|"11 Route B: the place sells, Mesita's share is the platform fee on the charge. Open"| place
+  mx -.->|"only to resell at scale in Mexico. Later"| mesita
+  mesita -.->|"12 The owner's card: bank transfer to the issuer. Waits"| issuer
+  issuer -.-> card
