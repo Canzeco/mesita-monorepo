@@ -4,11 +4,11 @@
 
 ## The screens
 
-No screen shows Special. The server answers Special rows only to a client that sends `special: true`, and no shipped client sends it. Three pieces follow the server:
+Only the phone's Buy Credits screen shows Special. The server answers Special rows only to a client that sends `special: true`, and only the phone app sends it. Three pieces follow the server:
 
 - **Admin**: record an advance, pause or close it, read each place's Special capacity and what is owed either way. The four doors exist (`admin-special-*`); the page does not.
 - **Business**: the place's Menu Advance, what it has sold and Your share.
-- **Guests**: the phone's Buy Credits screen shows and sells Special, and sends `special: true` (MESITA-7727, [Special vouchers](../vouchers/special-for-guests.md)). Still to do: Special on Home, Search and map cards, on the Pay › Buy Credits list of places and on the place screen's Buy Bonus button, which read `consumer-place-get` and the list rows, and neither carries Special; the kind on a guest's ticket (the app does not send `special: true` on `consumer-wallet-get`, so a Special purchase reads "Voucher" and one still processing is not listed); and the web twin of the rows in `packages/place-profile`, which no app mounts.
+- **Guests**: the phone's Buy Credits screen shows and sells Special, and sends `special: true` (MESITA-7727, [Special vouchers](../vouchers/special-for-guests.md)). Still to do: Special on Home, Search and map cards, on the Pay › Buy Credits list of places and on the place screen's Buy Bonus button, which read `consumer-place-get` and the list rows, and neither carries Special; the kind on a guest's ticket (`consumer-wallet-get` sends it, and the ticket still reads "Voucher"); and the web twin of the rows in `packages/place-profile`, which no app mounts.
 
 Until those ship, Admin's lists and the Business Monitor show a Special purchase like any other voucher.
 
