@@ -1722,7 +1722,7 @@
       "visitsAction": "Pay",
       "giftsAction": "Enviar regalo",
       "refunds": "Si un lugar cierra",
-      "refundsLine": "A veces un restaurante quiebra y cierra. Es una pequeña minoría, pero puede pasar mientras tienes créditos ahí.\n\nSi pasa, le pedimos al restaurante que devuelva ese dinero y te lo enviamos a tu banco. Depende de que el restaurante pague, así que no está garantizado. Aquí puedes seguirlo.",
+      "refundsLine": "A veces un restaurante cierra cuando todavía tienes créditos ahí. Es poco común.\n\nNormalmente el restaurante devuelve ese dinero y te lo enviamos a tu banco. Si no lo hace, Mesita le da seguimiento y hace todo lo legalmente posible para recuperar tu dinero. Aquí puedes seguirlo.",
       "bids": "Aún no hay pujas",
       "bidsLine": "Puja por créditos y deja que los lugares compitan por aceptar.",
       "bidsAction": "Enviar una puja",
