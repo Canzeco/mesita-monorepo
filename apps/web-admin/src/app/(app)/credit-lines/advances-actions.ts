@@ -31,12 +31,13 @@ export async function readAdvances(placeId: string): Promise<Result<{ data: Adva
 /** Stores an advance Mesita already paid, through
  *  "admin-special-advance-record". The body is sent as built
  *  (advances-model.ts recordRequest). A face that does not fit answers
- *  special_limit_exceeded with the room there is, in `limit`. */
-export async function recordAdvance(body: RecordBody): Promise<{ ok: true } | (Refusal & { limit?: LimitDetail })> {
+ *  special_limit_exceeded with the room there is, in `limit`. `unknown`: no
+ *  answer or a server failure, so it may have been stored all the same. */
+export async function recordAdvance(body: RecordBody): Promise<{ ok: true } | (Refusal & { limit?: LimitDetail; unknown: boolean })> {
   const r = await efInvoke<unknown>("admin-special-advance-record", body);
   if (r.ok) return { ok: true };
   const limit = r.code === "special_limit_exceeded" && r.data && typeof r.data === "object" ? (r.data as LimitDetail) : undefined;
-  return { ok: false, error: r.error, code: r.code, limit };
+  return { ok: false, error: r.error, code: r.code, limit, unknown: r.status === 0 || r.status >= 500 };
 }
 
 /** Pauses, resumes or closes one advance, through

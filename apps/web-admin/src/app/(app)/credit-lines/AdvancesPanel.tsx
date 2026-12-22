@@ -152,8 +152,8 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread 
     setBusy(true);
     try {
       const r = await recordAdvance(built.body).catch(() => null);
-      // No answer, or a failure with no refusal code: it may have been stored.
-      if (!r || (!r.ok && !r.code)) {
+      // No answer, or the server failed: it may have been stored.
+      if (!r || (!r.ok && r.unknown)) {
         reread();
         return setError("It is not known whether this was recorded. Check the list before you try again.");
       }

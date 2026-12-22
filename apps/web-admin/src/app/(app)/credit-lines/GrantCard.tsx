@@ -16,13 +16,16 @@ import { grantCreditLine, type AdminCreditPlace, type CapacityKind } from "./act
 export function GrantCard({ places, changed, special = false, specialUnknown = false }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void>; special?: boolean; specialUnknown?: boolean }) {
   const [placeId, setPlaceId] = useState("");
   const [picked, setPicked] = useState<CapacityKind>("standard");
-  const kind: CapacityKind = special ? picked : "standard";
+  // A picked Special stays Special when the page stops reading it: Grant is off
+  // until the admin picks again, never turned into a balance limit.
+  const kind = picked;
+  const showKind = special || picked === "special";
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const place = places.find((p) => p.place_id === placeId) ?? null;
   const cents = Math.round(Number(amount.replace(/,/g, "")) * 100);
-  const valid = !specialUnknown && !!place && Number.isFinite(cents) && cents > 0 && note.trim().length > 0;
+  const valid = !specialUnknown && (special || kind === "standard") && !!place && Number.isFinite(cents) && cents > 0 && note.trim().length > 0;
 
   const grant = async () => {
     if (!place) return;
@@ -36,17 +39,17 @@ export function GrantCard({ places, changed, special = false, specialUnknown = f
 
   return (
     <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant balance limit">
-      <div className={special ? "grid gap-ds-lg sm:grid-cols-4" : "grid gap-ds-lg sm:grid-cols-3"}>
+      <div className={showKind ? "grid gap-ds-lg sm:grid-cols-4" : "grid gap-ds-lg sm:grid-cols-3"}>
         <SelectField label="Place" value={placeId} onChange={setPlaceId}>
           <option value="">Choose a place</option>
           {places.map((p) => (
             <option key={p.place_id} value={p.place_id}>{`${p.place_name || p.place_id} (${p.currency})`}</option>
           ))}
         </SelectField>
-        {special ? (
+        {showKind ? (
           <SelectField label="Kind" value={picked} onChange={(v) => setPicked(v === "special" ? "special" : "standard")}>
             <option value="standard">Standard capacity</option>
-            <option value="special">Special capacity</option>
+            <option value="special" disabled={!special}>{special ? "Special capacity" : "Special capacity (off now)"}</option>
           </SelectField>
         ) : null}
         <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
