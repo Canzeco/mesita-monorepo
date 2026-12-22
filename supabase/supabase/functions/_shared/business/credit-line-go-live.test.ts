@@ -65,7 +65,9 @@ Deno.test("live: the increase alone, at the day's rate, accepted by the owner wh
   const { client, writes, switches, filters } = fake({});
   assertEquals(await go(client), true);
   // MESITA-7661: Pay Bill is always on from the moment a limit is live.
+  // A raise (ROW builds on a live US$1,000) writes no voucher switch (MESITA-7697).
   assertEquals(switches.map((s) => [s.cash_payments, s.pay_cards, s.updated_by]), [[true, true, OWNER]]);
+  assertEquals(switches.some((s) => "voucher_200" in s || "voucher_5000" in s), false);
   const w = writes[0];
   assertEquals([w.p_line_id, w.p_place_id, w.p_livemode, w.p_fx_rate, w.p_fx_date, w.p_fx_source, w.p_local_cents], [
     LINE, PLACE, false, "18.50000000", "2026-12-18", "ecb", 16_650_000,
@@ -93,4 +95,23 @@ Deno.test("live: a second call, or the database's refusal, is not a new limit", 
   for (const answer of [{ ok: true, replay: true }, { ok: false, code: "needs_guarantor" }]) {
     assertEquals(await go(fake({ answer }).client), false);
   }
+});
+
+// MESITA-7697 (Pato, 2026-12-22): setup ends with Small on and Big off. A wrong
+// write here puts a MX$2,000 voucher on sale the owner never chose, or flips a
+// switch the owner already set.
+Deno.test("live: the first limit stores Small on and never writes Big", async () => {
+  const first = fake({ line: { raises_from_usd_cents: 0 } });
+  assertEquals(await go(first.client), true);
+  const vouchers = first.switches.filter((s) => "voucher_200" in s);
+  assertEquals(vouchers.map((s) => [s.voucher_200, s.prepayments, s.stripe_payments, s.updated_by]), [[true, true, true, OWNER]]);
+  assertEquals(first.switches.some((s) => "voucher_5000" in s), false, "Big stays at its column default, off");
+  // Pay Bill is still its own write, so a refused voucher never takes it down.
+  assertEquals(first.switches.filter((s) => "pay_cards" in s).length, 1);
+
+  // A second call for the same first limit is a replay: the owner may have
+  // turned Small off since, so nothing is written for the vouchers.
+  const replay = fake({ line: { raises_from_usd_cents: 0 }, answer: { ok: true, replay: true } });
+  assertEquals(await go(replay.client), false);
+  assertEquals(replay.switches.some((s) => "voucher_200" in s || "voucher_5000" in s), false);
 });
