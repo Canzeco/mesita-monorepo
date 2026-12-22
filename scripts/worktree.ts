@@ -2170,6 +2170,80 @@ export function checksVerdict(
   };
 }
 
+/** Paths whose change on main changes how a branch is checked or landed. */
+const PIPELINE_PATHS = [
+  ".github/",
+  "rules/",
+  "scripts/worktree.ts",
+  "scripts/preflight.sh",
+  "deno.json",
+];
+
+/**
+ * What main did since this branch left it, as advisory lines (MESITA-7666). Every required check
+ * runs on the PR alone, so two green PRs can be red together: three times in two weeks, parallel
+ * PRs each passed and main went red. A line here blocks nothing; it tells the agent to merge main
+ * and look again before the squash.
+ */
+export function mainMovedNotices(
+  mine: string[],
+  theirs: string[],
+  behind: number,
+): string[] {
+  const out: string[] = [];
+  const list = (fs: string[]) =>
+    fs.slice(0, 5).join(", ") +
+    (fs.length > 5 ? `, +${fs.length - 5} more` : "");
+  const set = new Set(mine);
+  const both = theirs.filter((f) => set.has(f));
+  if (both.length) {
+    out.push(
+      `notice: main changed ${both.length} file(s) this branch also changes (${
+        list(both)
+      }) — the checks ran without them — git merge origin/main, rerun deno task verify checks, then land (advisory, MESITA-7666)`,
+    );
+  }
+  const pipeline = theirs.filter((f) =>
+    PIPELINE_PATHS.some((p) => p.endsWith("/") ? f.startsWith(p) : f === p)
+  );
+  if (pipeline.length) {
+    out.push(
+      `notice: the pipeline changed on main since this branch left it, ${behind} commit(s) ago (${
+        list(pipeline)
+      }) — this checkout runs the old copy — git merge origin/main to run the current one (advisory, MESITA-7666)`,
+    );
+  }
+  return out;
+}
+
+/** mainMovedNotices for the checkout at cwd; any git failure means no notice, never a failed land. */
+export async function landNotices(env: Env, cwd: string): Promise<string[]> {
+  try {
+    if (
+      (await git(env, cwd, "fetch", "--quiet", "origin", "main")).code !== 0
+    ) return [];
+    const base = (await git(env, cwd, "merge-base", "HEAD", "origin/main"))
+      .stdout.trim();
+    if (!base) return [];
+    const names = async (to: string) => {
+      const r = await git(env, cwd, "diff", "--name-only", base, to);
+      return r.code === 0 ? r.stdout.split("\n").filter(Boolean) : [];
+    };
+    const behind = Number(
+      (await git(env, cwd, "rev-list", "--count", `${base}..origin/main`))
+        .stdout.trim(),
+    ) || 0;
+    if (!behind) return [];
+    return mainMovedNotices(
+      await names("HEAD"),
+      await names("origin/main"),
+      behind,
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The Actions run id behind a check run, from its details URL; null for another app's check. */
 export function runIdOf(r: CheckRun): string | null {
   return r.details_url?.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
@@ -2247,6 +2321,16 @@ export async function land(
       "I-2",
     );
   }
+  const noticed = new Set<string>();
+  const notice = async () => {
+    for (const l of await landNotices(env, cwd)) {
+      if (noticed.has(l)) continue;
+      noticed.add(l);
+      env.log(l);
+      out.push(l);
+    }
+  };
+  await notice();
   for (const l of await pr(env, opts)) {
     env.log(l);
     out.push(l);
@@ -2319,6 +2403,7 @@ export async function land(
     await env.sleep(LAND_POLL_MS);
   }
   out.push(`PR #${n}: every required check passed`);
+  await notice(); // main may have moved during the wait
   const merge = await env.runner("gh", [
     "api",
     "-X",
