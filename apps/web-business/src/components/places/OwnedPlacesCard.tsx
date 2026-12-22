@@ -9,10 +9,11 @@ import { LeavePlace } from "@/components/team/LeavePlace";
 import { useLanguage, useT } from "@/i18n/useT";
 import { type OwnedPlace, answerPlaceOpen } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
-import { day, money, when } from "@/lib/monitor-format";
+import { day, when } from "@/lib/monitor-format";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { placeHomeHref, settingsHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { closingLine } from "./closing-line";
 
 /** The browser's timezone; UTC on the server and for the first paint. */
 const noSubscription = () => () => {};
@@ -64,6 +65,7 @@ export function OwnedPlacesCard({
   right,
   open,
   after,
+  canEnd = false,
 }: {
   id?: string;
   title: string;
@@ -80,6 +82,8 @@ export function OwnedPlacesCard({
   open?: React.ReactNode;
   /** More rows of the same table: what waits for an answer. */
   after?: React.ReactNode;
+  /** The `commerce_terminate` switch: what a Closing place's line says (closing-line). */
+  canEnd?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -112,12 +116,7 @@ export function OwnedPlacesCard({
                   </Link>
                   {p.closing ? (
                     <p className="text-muted-foreground">
-                      {p.closing.owed_cents > 0 && p.closing.currency
-                        ? t("owner.closingOwes", { amount: money(p.closing.owed_cents, p.closing.currency) })
-                        : p.closing.commerce
-                          ? null
-                          : t("owner.closingReady")}
-                      {p.closing.commerce ? ` ${t(p.closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
+                      {closingLine(t, p.closing, canEnd)}
                     </p>
                   ) : null}
                   {p.reported ? (

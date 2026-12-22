@@ -12,7 +12,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
 import { commerceHref, PLACES, placeHref } from "../access/menu";
-import { businessKeys } from "../access/queries";
+import { businessKeys, useBusinessIdentity } from "../access/queries";
 import { forgetPlace } from "../access/side";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -20,7 +20,7 @@ import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { day, money, when } from "../monitor/model";
 import { leavePlace } from "../general/api";
 import { removePlace, transferPlace, type OwnedPlace } from "./api";
-import { myPlacesKey } from "./my-places";
+import { closingLine, myPlacesKey } from "./my-places";
 
 // SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
 // these sat on each row of Places before): every life-cycle action of the
@@ -58,6 +58,7 @@ export function commerceState(place: OwnedPlace, signed: boolean | null): Commer
 }
 
 export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace; commerce?: CommerceState; t: BusinessT }) {
+  const canEnd = useBusinessIdentity().data?.flags.commerce_terminate === true;
   const router = useRouter();
   const client = useQueryClient();
   const { guestId } = useSession();
@@ -225,9 +226,13 @@ export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace
                 <StatusBox status={{ label: t("owner.label.closing"), tone: "amber" }} />
               </View>
               <Text role="small" tone="muted">
-                {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
-                {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
+                {closingLine(t, closing, canEnd)}
               </Text>
+              {closing.commerce === "open" && canEnd ? (
+                <View style={styles.start}>
+                  <Pill label={t("owner.label.endCommerce")} disabled={busy} onPress={() => router.push(commerceHref(placeId, "terminate") as Href)} />
+                </View>
+              ) : null}
             </>
           ) : null}
         </SettingsRow>
@@ -272,7 +277,7 @@ export function LeaveRow({ placeId, name, t }: { placeId: string; name: string |
               (err: unknown) => {
                 const e = err instanceof EdgeError ? err : null;
                 if (e?.kind === "refusal" && e.code === "not_found") return true;
-                setError(e?.kind === "refusal" && e.code === "transfer_first" ? t("general.leaveTransferFirst") : err instanceof Error ? err.message : String(err));
+                setError(e?.kind === "refusal" && e.code === "take_out" ? t("general.leaveOwner") : err instanceof Error ? err.message : String(err));
                 return false;
               },
             )

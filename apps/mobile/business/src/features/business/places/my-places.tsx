@@ -11,7 +11,7 @@ import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
-import { businessKeys } from "../access/queries";
+import { businessKeys, useBusinessIdentity } from "../access/queries";
 import { commerceHref, settingsHref } from "../access/menu";
 import { forgetPlace } from "../access/side";
 import type { BusinessT } from "../access/words";
@@ -46,6 +46,16 @@ function useReread() {
     void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
     void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
   };
+}
+
+/** What a Closing place still waits on, in one line (the web's closingLine):
+ *  what its guests hold, then its Commerce account. An open account must end
+ *  first: where, once ending is open in the app (`canEnd`, the
+ *  `commerce_terminate` switch), and through support until then (MESITA-7699). */
+export function closingLine(t: BusinessT, closing: NonNullable<OwnedPlace["closing"]>, canEnd: boolean): string {
+  const holds = closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? "" : t("owner.closingReady");
+  const account = closing.commerce ? t(closing.commerce !== "open" ? "owner.closingDebt" : canEnd ? "owner.closingCommerce" : "owner.closingCommerceSupport") : "";
+  return [holds, account].filter(Boolean).join(" ");
 }
 
 /** A refusal in the web's words (owner.refused.<code>), else the server's sentence. */
@@ -214,6 +224,7 @@ export function RequestsCard({ requests, t }: { requests: JoinRequest[]; t: Busi
  *  but its owner. Transfer and Remove are the place's own: Settings › Place
  *  (PlaceSettings, MESITA-7660). Mesita staff use Admin. */
 export function RowActions({ place, placeId, name, owned, staff, t }: { place: OwnedPlace | null; placeId: string; name: string; owned: boolean; staff: boolean; t: BusinessT }) {
+  const canEnd = useBusinessIdentity().data?.flags.commerce_terminate === true;
   const router = useRouter();
   const reread = useReread();
   const lng = useLocale();
@@ -233,7 +244,7 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
             setBusy(false);
             if (!r.ok && r.code !== "not_found") {
               reread();
-              return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
+              return setError(r.code === "take_out" ? t("general.leaveOwner") : r.error);
             }
             // The side menu stops naming the place you just left (MESITA-6029).
             forgetPlace(placeId);
@@ -260,8 +271,7 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
     <>
       {closing ? (
         <Text role="small" tone="muted">
-          {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
-          {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
+          {closingLine(t, closing, canEnd)}
         </Text>
       ) : null}
       {reported ? <Text role="small" tone="muted">{t(reported.signal === "credits" ? "owner.reportedCredits" : "owner.reportedClosed")}</Text> : null}
