@@ -81,6 +81,7 @@ import {
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
+  tabOn,
   type Capabilities,
   type PlaceTab,
 } from "@/lib/routes";
@@ -130,6 +131,9 @@ function menu(
     ...tab(key),
     active: !!placeId && also.some((k) => under(placeTabHref(placeId, k))),
   });
+  // Every row of a place page goes through its capability (MESITA-7723): none
+  // reads a switch itself, so a row cannot forget it.
+  const row = (key: PlaceTab, extra: Partial<Row> = {}): Row[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   return {
     switcher,
     // One list, no titles (Pato, 2026-12-16, MESITA-7177: "don't separate
@@ -138,35 +142,28 @@ function menu(
     // shows even when its capability is off (MESITA-4732). Reviews lives inside
     // Profile (MESITA-3393).
     rows: [
-      ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
+      ...(bids.on ? row("bids", { live: bids.live }) : []),
       // Activity opens on its first tab, Customers, open from day one (Bids
       // sits after Vouchers since MESITA-7644). The row itself never wears a
       // padlock; only its money tabs do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
-      tab("profile"),
+      ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
-      // REWARDS goes here, before Payments, when its page exists: a row that
-      // reads `capabilities.rewards` (off today, and no route yet, so no row).
+      // REWARDS goes here, before Payments, when its page exists: row("rewards"),
+      // with its line in PAGE_CAPABILITY.
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
-      ...(capabilities.payments
-        ? [
-            {
-              ...tab("payments"),
-              ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
-            },
-          ]
-        : []),
-      // CARD goes here, after Payments, when its page exists: a row that
-      // reads `capabilities.card` (off today, and no route yet, so no row).
-      ...(capabilities.premier ? [tab("premier")] : []),
+      ...row("payments", creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
+      // CARD goes here, after Payments, when its page exists: row("card"),
+      // with its line in PAGE_CAPABILITY.
+      ...row("premier"),
       // Settings (MESITA-7660): the place's team and, for its owner, Place.
-      tab("settings"),
+      ...row("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
-      ...(isSuperAdmin ? [tab("admin")] : []),
+      ...(isSuperAdmin ? row("admin") : []),
     ],
   };
 }

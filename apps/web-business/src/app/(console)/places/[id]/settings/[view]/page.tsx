@@ -5,7 +5,7 @@ import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { getMyPlaces } from "@/lib/api/my-places";
-import { capabilityOn, flagOn } from "@/lib/identity";
+import { capabilityOn, flagOn, requireTab } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import type { OnboardingState } from "@/lib/onboarding";
 import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
@@ -33,6 +33,7 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 // Notifications and language are the person's: they are on Account.
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
   const { id, view } = await params;
+  await requireTab("settings");
   const known = SETTINGS_VIEWS.find((v) => v === view);
   if (!known) notFound();
   // The layout's request-cached read: your role here.

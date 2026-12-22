@@ -38,7 +38,7 @@
 -- re-run wallet_open_purchase from 20270207170000_welcome_voucher_drop.sql,
 -- internal.wallet_entry_link_lines from 20270211180100_capacity_line_kind.sql,
 -- wallet_credit_purchase from
--- 20270126102500_refund_credit_cron_reconcile_fixes.sql; reverse the five
+-- 20270126102500_refund_credit_cron_reconcile_fixes.sql; reverse the six
 -- in-place patches (each is one replace); re-add wallet_purchases_voucher_check
 -- from 20270207170000_welcome_voucher_drop.sql; drop app_config.special_config.
 
@@ -55,14 +55,15 @@ as $function$
        select 1
          from unnest(array['bonus_bps', 'place_share_bps']) k
         where p_config ? k
-          and not coalesce(case when (p_config ->> k) ~ '^[0-9]{1,5}$' then (p_config ->> k)::integer <= 10000 end, false));
+          and not coalesce(case when jsonb_typeof(p_config -> k) = 'number' and (p_config ->> k) ~ '^[0-9]{1,5}$'
+                                then (p_config ->> k)::integer <= 10000 end, false));
 $function$;
 revoke all on function internal.special_config_valid(jsonb) from public, anon, authenticated;
 -- A CHECK runs its function as the role that writes the row: Edge Functions
 -- write app_config as service_role, so it must be able to run this one.
 grant execute on function internal.special_config_valid(jsonb) to service_role;
 comment on function internal.special_config_valid(jsonb) is
-  'MESITA-7718: the shape app_config.special_config must keep: an object whose bonus_bps and place_share_bps, when present, are whole numbers from 0 to 10000.';
+  'MESITA-7718: the shape app_config.special_config must keep: an object whose bonus_bps and place_share_bps, when present, are whole numbers from 0 to 10000 (JSON numbers, never quoted: money.ts reads only those).';
 
 alter table public.app_config
   add column if not exists special_config jsonb not null default '{"bonus_bps": 3333, "place_share_bps": 1000}'::jsonb;
@@ -80,7 +81,8 @@ create or replace function internal.special_config_bps(p_key text)
  set search_path to 'pg_catalog', 'public', 'pg_temp'
 as $function$
   select coalesce(
-    (select case when (c.special_config ->> p_key) ~ '^[0-9]{1,5}$' then (c.special_config ->> p_key)::integer end
+    (select case when jsonb_typeof(c.special_config -> p_key) = 'number' and (c.special_config ->> p_key) ~ '^[0-9]{1,5}$'
+                 then (c.special_config ->> p_key)::integer end
        from public.app_config c
       where c.id = 1),
     case p_key when 'bonus_bps' then 3333 when 'place_share_bps' then 1000 end);
@@ -355,7 +357,9 @@ create or replace function public.place_standard_outstanding(p_place_id uuid, p_
  security definer
  set search_path to 'pg_catalog', 'public', 'pg_temp'
 as $function$
-  select public.wallet_place_outstanding(p_place_id, p_currency, p_livemode)::bigint
+  -- Never under zero: a spend may have repaid standard credit that is refunded
+  -- later, and room above the standard limit is never opened by that.
+  select greatest(public.wallet_place_outstanding(p_place_id, p_currency, p_livemode)::bigint
          - coalesce((select sum(k.amount_cents)
                        from public.place_credit_lines l
                        join public.wallet_entry_lines k on k.line_id = l.id
@@ -368,13 +372,13 @@ as $function$
                       where w.commerce_account_id = a.id and w.livemode = p_livemode and w.currency = p_currency
                         and w.special_advance_id is not null
                         and w.status in ('opening', 'open')
-                        and w.created_at > now() - make_interval(mins => coalesce(w.pay_window_minutes, 10) + 20)), 0)::bigint
+                        and w.created_at > now() - make_interval(mins => coalesce(w.pay_window_minutes, 10) + 20)), 0)::bigint, 0)::bigint
     from (select internal.commerce_account_open_id(p_place_id) as id) a;
 $function$;
 revoke all on function public.place_standard_outstanding(uuid, text, boolean) from public, anon, authenticated;
 grant execute on function public.place_standard_outstanding(uuid, text, boolean) to service_role;
 comment on function public.place_standard_outstanding(uuid, text, boolean) is
-  'MESITA-7718: the credit a place owes its guests that counts against its STANDARD limit: everything it owes (wallet_place_outstanding, left whole) less the credit linked to its special lines and less the Special purchases still being paid. With no special line and no Special purchase it equals wallet_place_outstanding. Read by the standard check of wallet_open_purchase, place_credit_room_batch and wallet_bid_place_room. A spend repays the oldest owed line of either kind, so the split can drift from what was really spent; the summed check bounds it. Raises 22023 on a currency that is not three lower-case letters, as wallet_place_outstanding does. Service role only.';
+  'MESITA-7718: the credit a place owes its guests that counts against its STANDARD limit: everything it owes (wallet_place_outstanding, left whole) less the credit linked to its special lines and less the Special purchases still being paid. With no special line and no Special purchase it equals wallet_place_outstanding. Read by the standard check of wallet_open_purchase, place_credit_room_batch and wallet_bid_place_room. A spend repays the oldest owed line of either kind, so the split can drift from what was really spent; it is floored at zero, and the summed check bounds the total. Raises 22023 on a currency that is not three lower-case letters, as wallet_place_outstanding does. Service role only.';
 
 -- The two readers of a place's standard room move to it. Patched in place:
 -- place_credit_room_batch carries two later patches (MESITA-7125 guarantor
@@ -775,7 +779,11 @@ begin
     loop
       exit when v_left = 0;
       v_take := least(v_left, r.owed_cents);
-      insert into public.wallet_entry_lines (entry_id, line_id, amount_cents) values (p_entry.id, r.id, -v_take);
+      -- A Special reversal may have linked this line above already: one link
+      -- per entry and line, so the two parts add up.
+      insert into public.wallet_entry_lines (entry_id, line_id, amount_cents) values (p_entry.id, r.id, -v_take)
+      on conflict on constraint wallet_entry_lines_once
+        do update set amount_cents = public.wallet_entry_lines.amount_cents + excluded.amount_cents;
       v_left := v_left - v_take;
     end loop;
     if v_left > 0 then
@@ -954,7 +962,8 @@ revoke all on function internal.special_reversal_apply(uuid, bigint) from public
 comment on function internal.special_reversal_apply(uuid, bigint) is
   'MESITA-7718: after credit of a Special purchase was reversed (p_reversed_cents, just now): gives that credit back to its advance, gives back all of it for a purchase refunded before it was ever credited, and restates what is owed for Mesita''s share (internal.special_share_restate). Does nothing for a purchase that is not Special. Called by wallet_refund_purchase (refund, lost dispute) and wallet_take_back_gift (the reversal a returning gift pays).';
 
--- The two writers of a purchase's reversal entries call it. Patched in place.
+-- The two writers of a purchase's reversal entries call it, and the writer
+-- of Stripe's returned fee restates the share. Patched in place.
 do $patch$
 declare
   r record;
@@ -973,7 +982,14 @@ begin
        E'    v_left := v_left - v_take;\n    v_recovered := v_recovered + v_take;\n',
        E'    -- MESITA-7718: the same for the reversal this gift just paid.\n'
        || E'    perform internal.special_reversal_apply(p.id, v_take::bigint);\n'
-       || E'    v_left := v_left - v_take;\n    v_recovered := v_recovered + v_take;\n')
+       || E'    v_left := v_left - v_take;\n    v_recovered := v_recovered + v_take;\n'),
+      -- The Connect receiver records Stripe's returned fee here, after the
+      -- refund: what is owed back is restated at once, event or no event.
+      ('public.wallet_fee_returned(uuid, integer)'::regprocedure,
+       E'  return jsonb_build_object(''ok'', true, ''outcome'', ''recorded'', ''fee_refunded_cents'', v_new);\n',
+       E'  -- MESITA-7718: on a Special purchase, what is owed back is restated.\n'
+       || E'  perform internal.special_share_restate(v.id);\n'
+       || E'  return jsonb_build_object(''ok'', true, ''outcome'', ''recorded'', ''fee_refunded_cents'', v_new);\n')
     ) as t (f, v_old, v_new)
   loop
     v_def := pg_get_functiondef(r.f);

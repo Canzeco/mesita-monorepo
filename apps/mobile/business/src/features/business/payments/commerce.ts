@@ -37,7 +37,7 @@ export const commerceSchema = z.object({
   /** The money in flight an end waits for, or null. */
   in_flight: z.string().nullish().catch(null),
   terminated_at: z.string().nullish().catch(null),
-  /** On the Commerce page's read: whether this person may end it. */
+  /** On the Payments page's read: whether this person may end it. */
   can_terminate: z.boolean().catch(false).default(false),
   /** The same read: whether this person may pay the debt now. */
   can_pay: z.boolean().catch(false).default(false),

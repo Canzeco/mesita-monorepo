@@ -27,6 +27,7 @@ on:
       - "apps/mobile/shared/src/generated/**"
       - "apps/mobile/business/src/generated/**"
       - "apps/web-business/src/i18n/locales/**"
+      - "apps/web-business/src/lib/page-capability.ts"
       - "apps/mobile/shared/src/lib/i18n/locales/**"
       - "apps/web-landing/src/i18n/locales/**"
       - "assets/i18n/glossary.json"
@@ -70,6 +71,7 @@ jobs:
               - 'apps/mobile/shared/src/generated/**'
               - 'apps/mobile/business/src/generated/**'
               - 'apps/web-business/src/i18n/locales/**'
+              - 'apps/web-business/src/lib/page-capability.ts'
               - 'apps/mobile/shared/src/lib/i18n/locales/**'
               - 'apps/web-landing/src/i18n/locales/**'
               - 'assets/i18n/glossary.json'

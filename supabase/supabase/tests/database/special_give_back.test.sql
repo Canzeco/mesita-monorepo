@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(54);
+select plan(62);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
@@ -250,9 +250,10 @@ select is(pg_temp.fee_event('c41', 'evt_7718_1', 4000),
 select is(pg_temp.row_of('c41'), 'partly_refunded:13333:-:5000:4000:0', 'the row says the same');
 -- The receiver records Stripe's number first (wallet_fee_returned), then calls here.
 select is(public.wallet_fee_returned(pg_temp.pid('c41'), 6000) ->> 'outcome', 'recorded', 'Stripe''s cumulative MX$60, written by the fee recorder first');
+select is(pg_temp.row_of('c41'), 'partly_refunded:13333:-:3000:6000:0', 'what is owed back is restated at once, before any event');
 select is(pg_temp.fee_event('c41', 'evt_7718_2', 6000) - 'ok' - 'outcome' - 'replay',
-  '{"applied_cents": 2000, "share_return_owed_cents": 3000, "fee_refunded_cents": 6000}'::jsonb,
-  'the event still clears what is owed back, whichever of the two wrote the number first');
+  '{"applied_cents": 0, "share_return_owed_cents": 3000, "fee_refunded_cents": 6000}'::jsonb,
+  'the event that follows finds it cleared already, and clears nothing twice');
 select is(public.special_share_return_settle(pg_temp.pid('c41'), '  SPEI-7718  ', pg_temp.admin()) - 'purchase_id' - 'place_id',
   '{"ok": true, "settled_cents": 3000, "share_return_owed_cents": 0}'::jsonb, 'an admin settles the MX$30 left by hand');
 select is(
@@ -267,7 +268,7 @@ select is(pg_temp.fee_event('c41', 'evt_7718_3', 99999999) - 'ok' - 'outcome' - 
   'an event that states more than the share is capped at the share, and clears no more than is owed');
 select is(
   (select count(*) || ':' || sum(applied_cents) from public.special_share_events where purchase_id = pg_temp.pid('c41')),
-  '3:15000', 'three events were applied, once each');
+  '3:13000', 'three events were applied, once each');
 select is(
   (select count(*) from public.admin_operator_events
     where source = 'admin-special-share-settle' and detail ->> 'purchase_id' = pg_temp.pid('c41')::text
@@ -279,6 +280,35 @@ select is(
         public.special_share_return_settle(pg_temp.pid('c41'), ' ', pg_temp.admin()) ->> 'code'],
   array['not_special', 'not_found', 'bad_request', 'not_special', 'reference_required'],
   'a purchase that is not Special, no purchase, no event id and no reference are each answered, never raised');
+
+-- ━━━ One link per entry and line ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- Two special lines: MX$100 (the older) and MX$1,000. Guest 7's Small lands on
+-- both; guest 8's lands on the second, and guest 8's spend repays the first.
+-- The refund of guest 7 then takes from the second line twice: its own part,
+-- then as the oldest line still owed.
+select pg_temp.special_place(4, 0, 10000);
+select pg_temp.line(pg_temp.place(4), 'special', 100000, interval '1 day');
+select is(pg_temp.advance(4, 30000, 60000, 'REF-7718-L') ->> 'status', 'selling', 'a place with two special lines records an advance');
+select is(array[pg_temp.small(7, 4, 'c50'), pg_temp.pay('c50'), pg_temp.small(8, 4, 'c51'), pg_temp.pay('c51')],
+  array['ok', 'credited', 'ok', 'credited'], 'two guests buy a Small each');
+select pg_temp.spend(8, 4, 10000);
+select is(pg_temp.refund('c50', 20000), 'applied:refunded:26666:0', 'a reversal that meets the same line twice is applied, not refused');
+select is(array[pg_temp.owed(4, 'special'), pg_temp.total_out(4)], array[16666, 16666]::bigint[], 'and the lines owe exactly what guest 8 still holds');
+
+-- ━━━ Standard room never passes the standard limit ━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- The standard line is the older one: the spend repays it, then the standard
+-- purchase it came from is refunded.
+select pg_temp.special_place(5, 60000, 60000, true);
+select pg_temp.advance(5, 30000, 60000, 'REF-7718-M');
+select is(
+  array[pg_temp.standard(7, 5, 'voucher_200', 20000, 'c60'), pg_temp.pay('c60'), pg_temp.small(7, 5, 'c61'), pg_temp.pay('c61')],
+  array['ok', 'credited', 'ok', 'credited'], 'guest 7 buys a standard voucher and a Small');
+select pg_temp.spend(7, 5, 20000);
+select pg_temp.refund('c60', 20000);
+select is(array[pg_temp.total_out(5), pg_temp.standard_out(5)], array[6666, 0]::bigint[], 'standard outstanding is floored at zero');
+select is(pg_temp.standard(8, 5, 'voucher_1000', 60001, 'c62'), 'place_cap', 'one cent over the standard limit is refused');
 
 select * from finish();
 rollback;

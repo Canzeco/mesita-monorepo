@@ -2,7 +2,7 @@ import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { notFound, redirect } from "next/navigation";
 import { adminHref, type AdminView, placeTabHref } from "@/lib/routes";
 import { getManagePlace } from "@/lib/place-view";
-import { flagOn } from "@/lib/identity";
+import { flagOn, requireTab } from "@/lib/identity";
 import { listVerifications } from "@/lib/api/verifications";
 import { SectionCard } from "@/components/ui/manage";
 import { HeaderActions } from "@/components/shell/HeaderActions";
@@ -23,6 +23,7 @@ import { AdminCards } from "./AdminCards";
 // FIVE SUB-PAGES (MESITA-7260), each with its address, drawn here by `view`;
 // which cards each holds is AdminSection's.
 export async function AdminPage({ id, view }: { id: string; view: AdminView }) {
+  await requireTab("admin");
   // Both at once (MESITA-5466). An owner's verifications call is refused by
   // the Edge Function and wasted; the page is staff-only either way.
   const [manage, queue, bidsLive] = await Promise.all([getManagePlace(id), listVerifications(id), flagOn("bids")]);

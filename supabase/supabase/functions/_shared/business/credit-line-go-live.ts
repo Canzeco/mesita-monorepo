@@ -7,7 +7,7 @@
 //
 //   admin-credit-line-decide   right after an approval
 //   webhook-stripe-event       account.updated, once the account charges
-//   business-payments-get      the Commerce page, the safety net
+//   business-payments-get      the Payments page, the safety net
 //
 // The day's ECB rate is fixed here, on the increase alone: local_cents =
 // (usd_cents − raises_from_usd_cents) at that rate. The part already live
@@ -38,7 +38,7 @@
 // TWO CAPACITIES (MESITA-7712). A standard and a special line may each wait
 // for Stripe at once, and each goes live by itself: its own row, its own
 // increase, its own terms. Asked with a kind, only that kind is tried (the
-// decision's own). Asked with none, as the webhook and the Commerce page do,
+// decision's own). Asked with none, as the webhook and the Payments page do,
 // both are tried, standard first. A special line going live stores Pay Bill On
 // like any live capacity (guests spend credit of either kind by paying the
 // bill) and NEVER a voucher switch: Small sells the place's own credit, under
