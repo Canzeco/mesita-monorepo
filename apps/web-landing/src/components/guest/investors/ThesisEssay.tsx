@@ -8,14 +8,14 @@ import { MESITA_FEE_BPS } from "@/lib/platform-prices";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 
-// /investors/thesis, THE MESITA THESIS (MESITA-7553, 7555, Pato 2026-12-20:
-// "more concise", "better hook", "Dynamic Pricing. market inefficiency. Bid
-// credits. discovery and prepayments is the infrastructure"). A hook, four
-// short paragraphs and three diagrams: the inefficiency, dynamic pricing as
-// the mechanism, Bid Credits as the way, the infrastructure underneath.
+// /investors/thesis, THE MESITA THESIS (MESITA-7553, 7555), rewritten in
+// MESITA-7648 (Pato 2026-12-21: "now rethink the thesis", "Write it"): Mesita
+// as the wholesaler of restaurant meals. A hook, five short paragraphs and
+// three diagrams: the inefficiency, selling ahead and bidding (live), Mesita
+// buying the meals itself (said as being built: it is not in the product),
+// discovery as what sells them, the fee and how advances are funded.
 // The bid bonus (start, floor, minutes) is the server's bid_config through its
-// twin in lib/credit-terms.ts, live for the MVP (MESITA-7600); the fee is the
-// twin's (lib/platform-prices.ts).
+// twin in lib/credit-terms.ts; the fee is the twin's (lib/platform-prices.ts).
 
 const E = "guest.apps.investors.essay";
 const P =
@@ -46,16 +46,17 @@ export function ThesisEssay() {
         <p className={P}>{t(`${E}.p1`)}</p>
         <HoursFigure />
         <LostFigure />
-        <p className={P}>{t(`${E}.p2`)}</p>
         <p className={P}>
-          {t(`${E}.p3`, {
+          {t(`${E}.p2`, {
             start: pct(BID_BONUS.start_bps),
             floor: pct(BID_BONUS.floor_bps),
             minutes: String(bidFallMinutes()),
           })}
         </p>
         <BidsFigure />
-        <p className={P}>{t(`${E}.p4`, { fee: pct(MESITA_FEE_BPS.bid) })}</p>
+        <p className={P}>{t(`${E}.p3`)}</p>
+        <p className={P}>{t(`${E}.p4`)}</p>
+        <p className={P}>{t(`${E}.p5`, { fee: pct(MESITA_FEE_BPS.voucher) })}</p>
       </article>
     </main>
   );
