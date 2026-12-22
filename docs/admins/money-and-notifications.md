@@ -36,6 +36,7 @@ The **Money** card on Settings › Pricing (`MoneyConfigCard.tsx`; callers `getM
 - **Pause buying**, **Apple Pay** and **Google Pay** switches.
 - **Voucher checkout**: the pay window.
 - **Pay Bill, when someone goes silent**: the guest and waiter grace, the numbers the checkout obeys.
+- **Reports that a place closed or refused credit**: how many guests (`closure_report_guests`, 3 until saved) within how many days (`closure_report_days`, 30) put a place first on Approvals › Signals ([Signals](../closure/signals.md)).
 
 The card explains nothing: what each control does, and today's exchange rates with their ECB dates, are in the page's FAQs (MESITA-7449). The ranges beside each number are the server's `limits`; without them the numbers are read-only. Save sends only the keys that changed. On a 409 the card reads the section again: if the keys being saved still hold what the page loaded (another section moved the stamp), it saves once more on the fresh stamp; otherwise it shows Reload. Refusals show in the server's words. The wallets compare as a set, so the same wallets in another order are not a change.
 

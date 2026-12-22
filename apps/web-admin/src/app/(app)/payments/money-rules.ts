@@ -1,5 +1,5 @@
 // The `money` section as Admin › Offers holds it (MESITA-5556, MESITA-5595):
-// the five keys, what a save sends, and what the server's answer is read
+// the seven keys, what a save sends, and what the server's answer is read
 // into. Pure, so the save's payload is pinned by a test: a save of live
 // config sends the keys that changed and nothing else.
 //
@@ -17,6 +17,10 @@ export type MoneyConfig = {
   guest_grace_seconds: number;
   /** How long a silent waiter is tolerated mid-ticket, in seconds. */
   waiter_grace_seconds: number;
+  /** MESITA-7658: distinct guests whose reports put a place over the threshold. */
+  closure_report_guests: number;
+  /** The days those reports are counted over. */
+  closure_report_days: number;
 };
 
 /** The section's keys. A save's payload is built from this list, so a
@@ -28,6 +32,8 @@ export const MONEY_KEYS = [
   "express_wallets",
   "guest_grace_seconds",
   "waiter_grace_seconds",
+  "closure_report_guests",
+  "closure_report_days",
 ] as const satisfies readonly (keyof MoneyConfig)[];
 type Missing = Exclude<keyof MoneyConfig, (typeof MONEY_KEYS)[number]>;
 const _everyKeyListed: Missing extends never ? true : never = true;
@@ -39,7 +45,13 @@ export const EXPRESS_WALLETS: readonly { key: ExpressWallet; name: string }[] = 
 ];
 
 /** The three numbers and the range the server refuses each by. */
-const MONEY_NUMBER_KEYS = ["guest_pay_window_minutes", "guest_grace_seconds", "waiter_grace_seconds"] as const;
+const MONEY_NUMBER_KEYS = [
+  "guest_pay_window_minutes",
+  "guest_grace_seconds",
+  "waiter_grace_seconds",
+  "closure_report_guests",
+  "closure_report_days",
+] as const;
 export type MoneyNumberKey = (typeof MONEY_NUMBER_KEYS)[number];
 type MoneyRange = { min: number; max: number };
 export type MoneyLimits = Record<MoneyNumberKey, MoneyRange>;

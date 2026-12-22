@@ -759,6 +759,8 @@
     "billPaidNoAmount": "Your bill is paid.",
     "creditLocked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
     "commerceEnded": "Your Commerce account ended. Nothing sells on it anymore.",
+    "reportedClosed": "Guests reported your place as closed.",
+    "reportedCredits": "Guests reported your place as not accepting credits.",
     "guarantorDebt": "Its Commerce account ended and it owes Mesita. You signed as its guarantor.",
     "bidAccepted": "Accepted your bid. {{amount}} in credits now, {{bonus}} bonus {{wait}}.",
     "bidFailed": "Your card was declined, so your bid is closed. Nothing was charged.",

@@ -21,7 +21,7 @@ export async function removePlace(
   const { place_id: placeId, action } = body;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a uuid" }, 400);
   if (action !== "close" && action !== "cancel") return json({ ok: false, code: "bad_action", error: "Unknown action" }, 400);
-  let d: { ok: boolean; code: string; owed_cents?: number; currency?: string };
+  let d: { ok: boolean; code: string; owed_cents?: number; currency?: string; commerce?: string };
   let wrote = false;
   let role: string;
   try {
@@ -48,7 +48,7 @@ export async function removePlace(
   // Written: answers ok whatever happens to the ledger row (best effort).
   await recordTeamChange(admin, {
     source: FN, action: action === "close" ? "place_close" : "place_close_cancel", placeId, actorId: user.id, actorRole: role,
-    target: { outcome: d.code, owed_cents: d.owed_cents ?? 0 },
+    target: { outcome: d.code, owed_cents: d.owed_cents ?? 0, commerce: d.commerce ?? null },
   }).catch((err) => console.error(`[${FN}] audit: ${err instanceof Error ? err.message : String(err)}`));
-  return json({ ok: true, outcome: d.code, owed_cents: d.owed_cents ?? 0, currency: d.currency ?? null });
+  return json({ ok: true, outcome: d.code, owed_cents: d.owed_cents ?? 0, currency: d.currency ?? null, commerce: d.commerce ?? null });
 }

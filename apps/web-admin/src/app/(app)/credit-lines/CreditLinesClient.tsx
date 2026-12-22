@@ -13,6 +13,7 @@ import { Button, Chip, ChoicePill, EmptyState, Notice } from "@/components/admin
 import { listCreditLines, type CreditLinesData } from "./actions";
 import { AllPlacesTab } from "./AllPlacesTab";
 import { ClosuresTab } from "./ClosuresTab";
+import { SignalsTab } from "./SignalsTab";
 import { GrantCard } from "./GrantCard";
 import { RequestsTab } from "./RequestsTab";
 
@@ -23,7 +24,7 @@ export function CreditLinesClient({
 }: {
   initial: CreditLinesData | null;
   loadError: string | null;
-  initialTab: "requests" | "all" | "closures";
+  initialTab: "requests" | "all" | "closures" | "signals";
 }) {
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState(initialTab);
@@ -57,6 +58,7 @@ export function CreditLinesClient({
         <ChoicePill active={tab === "requests"} onClick={() => setTab("requests")}>Requests</ChoicePill>
         <ChoicePill active={tab === "all"} onClick={() => setTab("all")}>All places</ChoicePill>
         <ChoicePill active={tab === "closures"} onClick={() => setTab("closures")}>Closures</ChoicePill>
+        <ChoicePill active={tab === "signals"} onClick={() => setTab("signals")}>Signals</ChoicePill>
         {data.test_mode ? <Chip tone="warning">Test mode</Chip> : null}
       </div>
       {tab === "requests" ? <RequestsTab lines={data.lines} changed={changed} /> : null}
@@ -67,6 +69,7 @@ export function CreditLinesClient({
         </>
       ) : null}
       {tab === "closures" ? <ClosuresTab /> : null}
+      {tab === "signals" ? <SignalsTab /> : null}
     </>
   );
 }

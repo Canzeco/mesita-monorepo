@@ -221,6 +221,8 @@ const CASES: Record<string, SectionCase> = {
         express_wallets: ["apple_pay", "google_pay"],
         guest_grace_seconds: 30,
         waiter_grace_seconds: 15,
+        closure_report_guests: 3,
+        closure_report_days: 30,
       });
       assertEquals(row.money_config, { guest_pay_window_minutes: 15 });
     },

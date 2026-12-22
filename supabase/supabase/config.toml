@@ -828,6 +828,14 @@ verify_jwt = true
 [functions.admin-closed-reports-dismiss]
 verify_jwt = true
 
+# MESITA-7658: the places with a Commerce account and a signal (reported
+# closed, refusing credit, or closed on Google), and the owner's "we are open".
+[functions.admin-place-signals-list]
+verify_jwt = true
+
+[functions.business-place-signal-answer]
+verify_jwt = true
+
 # MESITA-5906: Mesita reopens a closed place (the closure cleared; the two
 # switches stay off until Admin turns them on). super_admins only.
 [functions.admin-place-reopen]

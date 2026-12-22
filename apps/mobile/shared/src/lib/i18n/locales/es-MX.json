@@ -761,6 +761,8 @@
     "billPaidNoAmount": "Tu cuenta está pagada.",
     "creditLocked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerceEnded": "Tu cuenta de Commerce terminó. Ya no vende nada.",
+    "reportedClosed": "Algunos comensales reportaron que tu lugar cerró.",
+    "reportedCredits": "Algunos comensales reportaron que tu lugar no acepta créditos.",
     "guarantorDebt": "Su cuenta de Commerce terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",

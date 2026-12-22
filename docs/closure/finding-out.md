@@ -13,7 +13,7 @@ On the phone, a Mesita place's three dots hold **Report**: the guest picks what 
 - One waiting report per guest and place (a `place_closed` row in `reports`, [Reports](../admins/reports.md)); a second is the first. Once answered, the guest can report it again.
 - At most 20 reports an hour per guest, of every kind: `too_many_reports`.
 - The test guest's report is not stored.
-- A report hides nothing, closes nothing and tells the place nothing, however many there are.
+- A report hides nothing and closes nothing, however many there are. Enough of them put the place first on Signals, and can tell its owner once, behind a flag that is off ([Signals that a place stopped](signals.md)).
 
 The guest web has no sign-in on a place, so it has no report row.
 

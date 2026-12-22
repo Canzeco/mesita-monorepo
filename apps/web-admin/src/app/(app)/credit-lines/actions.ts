@@ -426,6 +426,45 @@ export async function dismissClosedReports(placeId: string): Promise<Result<Reco
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
+/** MESITA-7658: a place with a Commerce account that guests reported closed
+ *  or refusing their credit, or that Google calls closed. */
+export type PlaceSignal = {
+  place_id: string;
+  place_name: string;
+  google: string | null;
+  closed_guests: number;
+  closed_since: string | null;
+  credit_guests: number;
+  credit_since: string | null;
+  /** The reports of one kind reached the threshold. */
+  over: boolean;
+  currency: string | null;
+  owed_cents: number;
+  guests_holding: number;
+  /** The status of its last Commerce account. */
+  commerce: string | null;
+  commerce_number: number | null;
+  signed: boolean;
+  vouchers_off: boolean;
+  /** The last notice its owner got, and their answer. */
+  notice: { sent_at: string; answered_open_at: string | null } | null;
+};
+
+export type PlaceSignals = { threshold: { guests: number; days: number }; places: PlaceSignal[] };
+
+/** The Signals tab in one read (admin-place-signals-list). */
+export async function listPlaceSignals(): Promise<Result<PlaceSignals>> {
+  const r = await efInvoke<Partial<PlaceSignals>>("admin-place-signals-list", {});
+  if (!r.ok) return { ok: false, error: r.error, code: r.code };
+  return { ok: true, threshold: r.data.threshold ?? { guests: 3, days: 30 }, places: r.data.places ?? [] };
+}
+
+/** Staff checked a signal: the waiting reports of that kind are answered with the note. */
+export async function dismissSignal(placeId: string, signal: "closed" | "credits", note: string): Promise<Result<Record<never, never>>> {
+  const r = await efInvoke<unknown>("admin-closed-reports-dismiss", { place_id: placeId, signal, note });
+  return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
+}
+
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {
   const r = await efInvoke<LimitMove>("admin-credit-line-grant", { place_id: placeId, local_cents: localCents, note });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
