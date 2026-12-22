@@ -11,5 +11,5 @@ export { BUSINESS_ROUTE_GROUPS, ME_PAGES, ROUTE_GROUPS, type BusinessRootRoute, 
 export { listen, sendBusinessEmailCode, sendPhoneChange, signInAsBusiness, signOut, start, verifyBusinessEmailCode, verifyPhoneChange } from "./session";
 export { captureShareLink } from "./share";
 export { useAuthMetadata } from "./sign-headline";
-export { setSession, useSession } from "./store";
+export { getSession, onSession, setSession, useSession } from "./store";
 export { noteMember, rememberTarget, takeTarget } from "./target";

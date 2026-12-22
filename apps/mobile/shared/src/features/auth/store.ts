@@ -12,11 +12,12 @@ export function setSession(patch: Partial<Session>): void {
   listeners.forEach((listen) => listen());
 }
 
-function subscribe(listen: () => void) {
+/** Hears every change of the session, outside a component. */
+export function onSession(listen: () => void): () => void {
   listeners.add(listen);
   return () => void listeners.delete(listen);
 }
 
 export function useSession(): Session {
-  return useSyncExternalStore(subscribe, getSession, getSession);
+  return useSyncExternalStore(onSession, getSession, getSession);
 }

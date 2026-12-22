@@ -63,9 +63,10 @@ export function usePlaceMoney(placeId: string): MoneyRead {
  *  read lists on sale now (the generated specialRows), from the same read
  *  and the same cache entry as usePlaceMoney. Empty while the read is out,
  *  when it failed, and whenever the server sends no Special block: then
- *  nothing Special is drawn. `reread` lists again (after a refused buy, or
- *  when a screen regains focus). `on` false asks nothing. */
-export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOfferRow[]; pending: boolean; reread: () => void } {
+ *  nothing Special is drawn. `failed`: the read failed with nothing
+ *  kept, so "no row" says nothing about what is on sale. `reread` lists again
+ *  (after a refused buy, or when a screen regains focus). `on` false asks nothing. */
+export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOfferRow[]; pending: boolean; failed: boolean; reread: () => void } {
   const enabled = on && isMesitaPlaceId(placeId);
   const query = useQuery({
     queryKey: ["place-money", placeId],
@@ -80,7 +81,7 @@ export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOffe
     if (enabled && (event.resync || event.id === placeId.toLowerCase())) void refetch();
   });
   const rows = useMemo(() => (enabled ? specialRows(query.data) : []), [enabled, query.data]);
-  return { rows, pending: enabled && query.isPending, reread };
+  return { rows, pending: enabled && query.isPending, failed: enabled && query.isError && query.data === undefined, reread };
 }
 
 /** What adding a new place costs now (MESITA-5180), or null while it is

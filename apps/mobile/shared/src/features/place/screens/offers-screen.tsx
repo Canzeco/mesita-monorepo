@@ -25,6 +25,7 @@ import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, vo
 import { getPlaceDetail } from "../api";
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
 import { payPick, specialPick } from "../pay-pick";
+import { useHeldSpecials, withHeldRows } from "../held-special";
 import { usePlaceSpecial } from "../queries";
 import { HowItWorks } from "./offers-how";
 
@@ -131,6 +132,9 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // now. None while the server's gate is off: then this screen is the one it
   // was before Special existed.
   const special = usePlaceSpecial(id);
+  // An undecided purchase of the guest's keeps its card, so it leads back to
+  // the buy screen, where Pay checks that payment.
+  const specials = withHeldRows(special.rows, useHeldSpecials(id));
   const rereadSpecial = special.reread;
   // The offer is read again when the screen regains focus (MESITA-5785), so
   // a place that just changed what it sells shows it without an app reload. The first focus is the mount's own read.
@@ -163,6 +167,11 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const sell = moneyBox?.sell ?? [];
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency, locale, place?.name);
+  // A full balance limit is the Standard vouchers' own: with a Special one on
+  // sale the place has not sold all its credit, and what is left under that
+  // limit would read as all there is (MESITA-7727).
+  const standardFull = moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit";
+  const specialOnSale = special.rows.length > 0;
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   // Never a pack that went off sale (Medium: MESITA-6667).
@@ -173,15 +182,15 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const opener = (["voucher_5000", "voucher_200"] as const).find(buyable) ?? null;
   // A Special voucher can be asked for by its key too; one is never picked
   // on open ahead of a Standard voucher the guest can buy.
-  const specialOpener = special.rows.find(specialBuyable)?.voucher ?? null;
-  const askedSpecial = isSpecialVoucher(offerKey) && special.rows.some((r) => r.voucher === offerKey && specialBuyable(r)) ? offerKey : null;
+  const specialOpener = specials.find(specialBuyable)?.voucher ?? null;
+  const askedSpecial = isSpecialVoucher(offerKey) && specials.some((r) => r.voucher === offerKey && specialBuyable(r)) ? offerKey : null;
   const want: RowKey | null = picked !== undefined ? picked : askedSpecial ?? (asked && buyable(asked) ? asked : opener ?? specialOpener);
   // The button's words and the checkout's key are one pick (MESITA-6373). A
   // Special voucher is always one unit (specialPick).
   const pick = isSpecialVoucher(want)
-    ? specialPick(want, special.rows, currency)
+    ? specialPick(want, specials, currency)
     : payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
-  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || special.rows.some(specialBuyable);
+  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || specials.some(specialBuyable);
   const dim = moneyBox?.test_mode !== true;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
@@ -195,7 +204,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     const can = !failed && buyable(key);
     return { key, line: moneyBox?.catalog[key], out, can, lock: !failed && !can && !out ? (offerLockWord(moneyBox, key, locale) ?? "").replace(/\.$/, "") : "", left: null };
   });
-  const specialCards: Card[] = special.rows.map((row) => {
+  const specialCards: Card[] = specials.map((row) => {
     const can = specialBuyable(row);
     // On sale and not buyable is the guest's own limit here (max_qty 0).
     return { key: row.voucher, line: row, out: false, can, lock: can ? "" : pt("lockGuestFull"), left: specialLeftWords(row.left_count, locale) };
@@ -232,10 +241,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         </View>
       ) : null}
       {moneyBox?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
-      {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
+      {standardFull && !specialOnSale ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
           the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
-      {creditLine ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
+      {creditLine && !(standardFull && specialOnSale) ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
       {/* THE SYSTEM'S VOUCHERCARD (assets/design-system/build.py,
           MESITA-7520; first drawn MESITA-6429): each voucher a green card,
           the size in capitals, "Pay X" / "Get Y right now" / "Get Z in 3

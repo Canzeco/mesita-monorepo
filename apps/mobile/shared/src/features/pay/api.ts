@@ -533,7 +533,7 @@ export type ChargedCard = { brand: string; last4: string };
 
 export function buyVoucher(
   args: VoucherBuy & { origin?: "pay_bill" },
-): Promise<{ purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null }> {
+): Promise<VoucherBuyAnswer> {
   const body: Record<string, unknown> = {
     place_id: args.placeId,
     request_id: args.requestId,
@@ -541,6 +541,26 @@ export function buyVoucher(
     items: [{ voucher: args.voucher, qty: args.qty ?? 1, expected_cents: { price_cents: args.priceCents, credit_cents: args.creditCents } }],
   };
   if (args.origin) body.origin = args.origin;
+  return sendVoucherBuy(body);
+}
+
+/** Asks again about a card buy already sent (MESITA-7727): the same request
+ *  id and card, and NO price on the line. The server answers a request id
+ *  that has a purchase from that purchase, before every gate; one that has
+ *  none is refused (a line with no price is never sold: price_changed, or an
+ *  earlier gate) before any row or charge. So this never opens a purchase. */
+export function replayVoucherBuy(args: Pick<VoucherBuy, "placeId" | "requestId" | "cardId" | "voucher">): Promise<VoucherBuyAnswer> {
+  return sendVoucherBuy({
+    place_id: args.placeId,
+    request_id: args.requestId,
+    card_pm_id: args.cardId,
+    items: [{ voucher: args.voucher, qty: 1 }],
+  });
+}
+
+type VoucherBuyAnswer = { purchaseId: string; card: PrepayCardStep; earlier: boolean; chargedCard: ChargedCard | null };
+
+function sendVoucherBuy(body: Record<string, unknown>): Promise<VoucherBuyAnswer> {
   // `earlier` (MESITA-5848): the server resumed the guest's open purchase of
   // this voucher instead of opening a second one; `charged_card`
   // (MESITA-5906): the card that purchase charges, which may not be this one.
