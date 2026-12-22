@@ -48,9 +48,11 @@ export function searchFactLine(place: Place): string | null {
 // it; the buttons sit above it and never do. The selected place's card wears
 // an ink ring.
 
-/** The card, a row. SearchListPanel's loading card reads these too. */
+/** The card, a row, one height whether or not the place has a bonus row:
+ *  12 + 64 + 8 + 40 + 8 + 40 + 12 = 184 (216 from lg). SearchListPanel's
+ *  loading card reads these too. */
 export const CARD =
-  "bg-card relative flex overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] lg:min-h-[216px]";
+  "bg-card relative flex min-h-[184px] overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] lg:min-h-[216px]";
 /** The photo, at the left: 132px wide (192px from lg), the card's height,
  *  to the card's edge (the card clips it to its corners). */
 export const PHOTO =
