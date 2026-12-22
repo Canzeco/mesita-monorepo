@@ -3502,6 +3502,98 @@ export async function auditLine(env: Env, cwd: string): Promise<string> {
   }
 }
 
+export type AlertIssue = { number: number; title: string };
+export type MainRun = {
+  workflowName: string;
+  conclusion: string | null;
+  url: string;
+  createdAt: string;
+};
+
+/**
+ * What is wrong on main right now, in one line (MESITA-7677): the open deploy-watch issues, and
+ * each workflow whose newest finished push run failed. Nobody was told: three deploy-watch issues
+ * sat open 5 to 15 days, and PRs merged onto a red main. A cancelled run is a superseded one, not
+ * a failure.
+ */
+export function describeAlerts(issues: AlertIssue[], runs: MainRun[]): string {
+  const newest = new Map<string, MainRun>();
+  for (const r of runs) {
+    const prev = newest.get(r.workflowName);
+    if (!prev || r.createdAt > prev.createdAt) newest.set(r.workflowName, r);
+  }
+  const red = [...newest.values()].filter((r) =>
+    r.conclusion === "failure" || r.conclusion === "timed_out" ||
+    r.conclusion === "startup_failure"
+  ).sort((a, b) => a.workflowName.localeCompare(b.workflowName));
+  const parts: string[] = [];
+  if (red.length) {
+    parts.push(
+      `main is RED on ${
+        red.map((r) => `${r.workflowName} (${r.url})`).join(", ")
+      }`,
+    );
+  }
+  if (issues.length) {
+    parts.push(
+      `${issues.length} open deploy-watch issue(s): ${
+        issues.slice(0, 5).map((i) => `#${i.number} ${i.title.slice(0, 70)}`)
+          .join("; ")
+      }${issues.length > 5 ? `; +${issues.length - 5} more` : ""}`,
+    );
+  }
+  return parts.length
+    ? `alerts: ${
+      parts.join(" · ")
+    } — fix one, or say why not, before new work lands on it (I-9)`
+    : "alerts: none (main is green on every workflow, no open deploy-watch issue)";
+}
+
+/** describeAlerts from gh; when gh cannot answer the line says so and boot goes on. */
+export async function alertsLine(env: Env, cwd: string): Promise<string> {
+  try {
+    const ask = async (args: string[]) => {
+      const r = await env.runner("gh", args, {
+        cwd,
+        timeoutMs: AUDIT_TIMEOUT_MS,
+      });
+      if (r.code !== 0) throw new Error(r.stderr);
+      const rows = JSON.parse(r.stdout);
+      if (!Array.isArray(rows)) throw new Error("not a list");
+      return rows;
+    };
+    const issues = await ask([
+      "issue",
+      "list",
+      "--label",
+      "deploy-watch",
+      "--state",
+      "open",
+      "--limit",
+      "30",
+      "--json",
+      "number,title",
+    ]) as AlertIssue[];
+    const runs = await ask([
+      "run",
+      "list",
+      "--branch",
+      "main",
+      "--event",
+      "push",
+      "--status",
+      "completed",
+      "--limit",
+      "200",
+      "--json",
+      "workflowName,conclusion,url,createdAt",
+    ]) as MainRun[];
+    return describeAlerts(issues, runs);
+  } catch {
+    return "alerts: unknown (gh did not answer); gh run list --branch main --event push";
+  }
+}
+
 /** `reclaim`: free disk as the fleet allows (the CLI turns it on locally, off with --no-sweep or in CI); off, boot only reports. */
 export async function boot(
   env: Env,
@@ -3534,6 +3626,7 @@ export async function boot(
     lines.push(`gate: ${await installHook(env, main)}`);
     lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
     lines.push(await auditLine(env, main));
+    lines.push(await alertsLine(env, main));
     lines.push(
       "fleet: none here (a cloud clone is one workspace; sweep and repair-lobby run on the fleet's host)",
     );
@@ -3614,6 +3707,7 @@ export async function boot(
   lines.push(`gate: ${await installHook(env, main)}`);
   lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
   lines.push(await auditLine(env, main));
+  lines.push(await alertsLine(env, main));
   const busy = await busyPaths(env);
   const fleet = await inspect(env, main, await listFleet(env, main), {
     landed: true,
