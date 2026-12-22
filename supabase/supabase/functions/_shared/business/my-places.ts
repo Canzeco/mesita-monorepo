@@ -66,8 +66,11 @@ async function closingPlaces(admin: SupabaseClient, rows: Handover[], livemode: 
   const closing = rows.filter((r): r is Handover & { closing_at: string } => r.closing_at !== null);
   const states = await Promise.all(closing.map((r) => admin.rpc("commerce_account_state", { p_place_id: r.place_id, p_livemode: livemode })));
   return new Map(closing.map((r, i) => {
-    const s = must("commerce_account_state", states[i]) as { status?: string; owed_cents?: number; currency?: string } | null;
-    return [r.place_id, { since: r.closing_at, owed_cents: s?.status && s.status !== "settled" ? Number(s.owed_cents ?? 0) : 0, currency: s?.currency ?? null }];
+    const s = must("commerce_account_state", states[i]) as { status?: string; owed_cents?: number; currency?: string; signed?: boolean } | null;
+    // MESITA-7658: the account's status while it must end before the place
+    // leaves (place_close holds the rule); null once nothing of it is in the way.
+    const commerce = s?.status && s.status !== "settled" && (s.status !== "open" || s.signed === true) ? s.status : null;
+    return [r.place_id, { since: r.closing_at, owed_cents: s?.status && s.status !== "settled" ? Number(s.owed_cents ?? 0) : 0, currency: s?.currency ?? null, commerce }];
   }));
 }
 
