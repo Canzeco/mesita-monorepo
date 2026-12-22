@@ -46,7 +46,9 @@ A client with no `capabilities` in its answer (an older server, a failed read) d
 
 **Premier.** The Premier page in the Business app, the Upgrade entry for guests, every Premier seal and mention. Only that: Discovery still gives a Premier place its slot and its factor ([Signals](../discovery/signals.md#the-premier-factor)), it just wears no seal, and a paid year keeps counting down.
 
-**Card** and **Rewards.** Nothing exists. Card, the place's own Mesita card, and Rewards, a visits card for the phone's wallet, are designed and not built. Both switches are stored, default off.
+**Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. The switch is stored, default off.
+
+**Rewards.** Every Rewards door: the owner's settings and numbers, the guest's card, joining and leaving, the scan and Given ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
 
 > **When Card or Rewards is built:** its pages and menu rows read `capabilities.card` or `capabilities.rewards` from the read they already call and draw nothing while it is off; a function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`.
 

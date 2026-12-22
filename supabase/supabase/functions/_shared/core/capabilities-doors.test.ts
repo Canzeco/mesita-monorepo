@@ -32,7 +32,16 @@ const DOORS: Record<CapabilityName, readonly string[]> = {
   // Nothing is built: the first Card or Rewards door is listed here the day
   // it exists.
   card: [],
-  rewards: [],
+  rewards: [
+    "business-rewards-get",
+    "business-rewards-save",
+    "business-rewards-members-list",
+    "consumer-reward-card-get",
+    "consumer-reward-join",
+    "consumer-reward-leave",
+    "service-reward-scan",
+    "service-reward-redeem",
+  ],
 };
 
 for (const [name, doors] of Object.entries(DOORS)) {
