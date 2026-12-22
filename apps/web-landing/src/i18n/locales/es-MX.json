@@ -313,9 +313,9 @@
         },
         "resale": {
           "figure": "2 por 1",
-          "name": "Mesita Resale",
+          "name": "Forward Sales",
           "badge": "Aún no construido",
-          "say": "Mesita le paga a un lugar por adelantado comidas a la mitad del precio de menú, y las vende a los comensales en la app por más de lo que pagó y por menos del precio de menú. Cada lugar tiene un límite de comidas que Mesita tiene sin vender; cada prepago de un comensal libera ese monto otra vez. Planeado como la principal línea de ingresos de Mesita."
+          "say": "Mesita le paga hoy a un lugar comida y bebidas a la mitad del precio de menú, que sirve después. Los comensales las compran en la app por menos del precio de menú; el lugar es quien vende y Mesita recibe la mayor parte del precio. Cada lugar tiene un límite, y lo que se sirve lo vuelve a abrir. Planeado como la principal línea de ingresos de Mesita; todavía no se ha financiado ninguna."
         },
         "sale": {
           "name": "Cada venta",
@@ -379,7 +379,7 @@
               "p1": "La frase de arriba le promete dos cosas a un restaurante. No vienen de la misma venta, y la diferencia importa.",
               "p2": "La liquidez viene de los vouchers, que en la app se venden como Buy Credits. El lugar ofrece dos, con un bono fijo de {{vSmall}} o {{vBig}}, y el crédito se puede gastar a cualquier hora. Un voucher le conviene a un comensal que ya conoce el lugar: un cliente habitual, que habría ido de todos modos. Esa venta no llena ninguna mesa vacía. Lo que hace es adelantar semanas el dinero del cliente habitual. El bono es lo que el restaurante paga por tener ese dinero antes, y lo paga en comida.",
               "p3": "Los clientes vienen de las pujas, que en la app son Bid Credits. Aquí el comensal hace la oferta, a varios lugares a la vez, y solo acepta un lugar con espacio. Esta es la venta que llena la mesa vacía, y la siguiente sección explica por qué está hecha como una subasta.",
-              "p4": "Hay una tercera venta planeada: Mesita Resale, donde la oferta viene de Mesita. Tiene su propia sección más abajo, porque es donde Mesita planea ganar más."
+              "p4": "Hay una tercera venta planeada: Forward Sales, donde quien compra es Mesita. Tiene su propia sección más abajo, porque es donde Mesita planea ganar más."
             },
             "auction": {
               "title": "Por qué tiene que ser una subasta",
@@ -395,13 +395,14 @@
               "p2": "Si la mesa habría estado vacía, el lugar termina cerca de {{gain}} arriba, menos la comisión de Mesita y la de la tarjeta, en una hora que no habría ganado nada. Si la mesa habría sido para un comensal que paga {{food}} completos, aceptar la puja renuncia a un margen de {{margin}} para ganar {{gain}}. La misma venta es ganancia en una hora vacía y pérdida en una llena. Solo el restaurante sabe qué hora es, y por eso se le pregunta y nunca se le ordena."
             },
             "resale": {
-              "title": "Mesita Resale: donde Mesita planea ganar",
-              "p1": "Mesita Resale aún no está construido. En él, Mesita le compra comidas a un lugar por adelantado a dos por uno: por cada peso que paga Mesita, el lugar debe dos pesos de comida y bebida a precios de menú. Después Mesita vende esas comidas a los comensales en la app, por más de lo que pagó y por menos del precio de menú. El comensal come por menos, el lugar tuvo su dinero semanas antes, y la diferencia es de Mesita.",
-              "p2": "Para el restaurante esto es un anticipo, pequeño y semanal. No es capital para crecer, y nadie firma un cheque grande para una segunda sucursal. Un lugar tiene un límite, y el dinero le llega durante la semana, antes que las comidas que paga. Cada comida que come un comensal salda parte de lo que debe el lugar y vuelve a abrir el límite, así que el siguiente anticipo llega solo. Nadie hace una segunda solicitud. El lugar salda en comidas, no en dinero.",
-              "p3": "Tres reglas lo sostienen. La proporción nunca se mueve: siempre es dos por uno, así que un lugar siempre sabe cuánto le cuesta un anticipo en comida. El límite lo aprueba Mesita, empieza pequeño y solo crece con las ventas del propio lugar en Mesita. Y Mesita, no el lugar, elige cuándo vender esas comidas, y las apunta a las horas en que las mesas de ese lugar están vacías.",
-              "p4": "La cuenta es la de arriba. Si la comida le cuesta a un lugar la tercera parte de su precio de menú, dos pesos de comidas le cuestan cerca de 67 centavos servirlos, y recibió un peso. Así que el lugar sale ganando en dinero, siempre que esas comidas se sirvan en mesas que habrían estado vacías. Esa condición es todo el riesgo.",
-              "p5": "Algún día el anticipo podría llegarle al dueño en una tarjeta, emitida por un socio con licencia y no por Mesita. Es una idea, no un plan.",
-              "p6": "Por eso también la comisión en todas las demás ventas es un {{fee}} parejo. Una comisión baja hace barato entrar a la red. Resale es donde Mesita tomaría un margen de comerciante, con su propio dinero trabajando."
+              "title": "Forward Sales: donde Mesita planea ganar",
+              "p1": "Forward Sales aún no está disponible. En una, Mesita le paga hoy a un lugar comida y bebidas que servirá después, a dos por uno: por cada peso que paga Mesita, el lugar debe dos pesos a precios de menú. Los comensales las compran en la app por menos del precio de menú. El lugar es quien vende cada una, y Mesita recibe la mayor parte del precio hasta que se sirve lo que pagó.",
+              "p2": "Un lugar tiene un límite, aprobado por Mesita. Dentro de él, el dinero le llega de una de dos formas: Mesita le manda una cantidad de una vez, o el lugar la toma en partes cuando la necesita. Cada peso se paga antes de lo que compra, y cada peso servido vuelve a abrir el límite. Las cantidades son pequeñas. No es capital para crecer, y nadie firma un cheque grande para una segunda sucursal.",
+              "p3": "Tres reglas lo sostienen. La proporción nunca se mueve: siempre es dos por uno, así que un lugar siempre sabe cuánto le cuesta en comida y bebidas. El límite empieza pequeño y solo crece con las ventas del propio lugar en Mesita. Y Mesita, no el lugar, elige cuándo se ofrecen a los comensales, y las apunta a las horas en que las mesas de ese lugar están vacías.",
+              "p4": "La cuenta es la de arriba. Si la comida le cuesta a un lugar la tercera parte de su precio de menú, dos pesos de comida y bebidas le cuestan cerca de 67 centavos servirlos, y recibió un peso. Así que el lugar sale ganando en dinero, siempre que se sirvan en mesas que habrían estado vacías. Esa condición es todo el riesgo.",
+              "p5": "Lo que esto necesita es capital. Cada una se paga con dinero de Mesita, antes de que pague ningún comensal. Mesita todavía no ha financiado ninguna.",
+              "p6": "Algún día el dinero podría llegarle al dueño en una tarjeta, emitida por un socio con licencia y no por Mesita. Es una idea, no un plan.",
+              "p7": "Por eso también la comisión en todas las demás ventas es un {{fee}} parejo. Una comisión baja hace barato entrar a la red. En Forward Sales es donde Mesita ganaría más, con su propio dinero trabajando."
             },
             "others": {
               "title": "Quién ha hecho parte de esto",
@@ -410,7 +411,7 @@
             },
             "earns": {
               "title": "Cómo gana Mesita",
-              "p1": "Mesita Resale está planeado como la principal línea de ingresos. Mientras no esté construido, Mesita tiene una comisión y dos precios. La comisión es {{fee}} de lo que paga el comensal en cada venta: un voucher, una cuenta pagada con tarjeta o una puja aceptada. Se toma sobre el dinero y nunca sobre el bono, y aún no se cobra. Además, cualquiera puede pagar una vez para agregar un lugar que no está en Mesita, y un lugar puede pagar una vez por un año de Premier, entre los lugares destacados de Mesita."
+              "p1": "Forward Sales está planeado como la principal línea de ingresos. Mientras no esté disponible, Mesita tiene una comisión y dos precios. La comisión es {{fee}} de lo que paga el comensal en cada venta: un voucher, una cuenta pagada con tarjeta o una puja aceptada. Se toma sobre el dinero y nunca sobre el bono, y aún no se cobra. Además, cualquiera puede pagar una vez para agregar un lugar que no está en Mesita, y un lugar puede pagar una vez por un año de Premier, entre los lugares destacados de Mesita."
             },
             "future": {
               "title": "Hacia dónde va",
@@ -442,7 +443,7 @@
             },
             "closes": {
               "name": "Un lugar cierra",
-              "say": "En Resale, el dinero en riesgo es de Mesita: si un lugar cierra, las comidas que Mesita le compró no valen nada. La defensa son límites que empiezan bajos y solo crecen con el uso, y no están probados."
+              "say": "En Forward Sales, el dinero en riesgo es de Mesita: si un lugar cierra, lo que Mesita pagó nunca se sirve. La defensa son límites que empiezan bajos y solo crecen con el uso, y no están probados."
             },
             "fixed": {
               "name": "El bono fijo está mal puesto",
