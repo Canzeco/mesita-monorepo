@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(61);
+select plan(62);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
@@ -302,8 +302,9 @@ select is(array[pg_temp.owed(4, 'special'), pg_temp.total_out(4)], array[16666, 
 -- purchase it came from is refunded.
 select pg_temp.special_place(5, 60000, 60000, true);
 select pg_temp.advance(5, 30000, 60000, 'REF-7718-M');
-select pg_temp.standard(7, 5, 'voucher_200', 20000, 'c60'), pg_temp.pay('c60');
-select pg_temp.small(7, 5, 'c61'), pg_temp.pay('c61');
+select is(
+  array[pg_temp.standard(7, 5, 'voucher_200', 20000, 'c60'), pg_temp.pay('c60'), pg_temp.small(7, 5, 'c61'), pg_temp.pay('c61')],
+  array['ok', 'credited', 'ok', 'credited'], 'guest 7 buys a standard voucher and a Small');
 select pg_temp.spend(7, 5, 20000);
 select pg_temp.refund('c60', 20000);
 select is(array[pg_temp.total_out(5), pg_temp.standard_out(5)], array[6666, 0]::bigint[], 'standard outstanding is floored at zero');
