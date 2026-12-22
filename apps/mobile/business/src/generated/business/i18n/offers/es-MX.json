@@ -5,7 +5,7 @@
   "creditOver": "Excedido por {{amount}}",
   "creditWaiting": "Solicitud esperando a Mesita",
   "needStripe": "Primero conecta Stripe",
-  "needAgreement": "Primero firma la cuenta de Commerce",
+  "needAgreement": "Primero firma el acuerdo de Commerce",
   "pausedLimit": "La venta de vouchers se detuvo: los clientes tienen {{amount}}, todo tu límite de saldo. La venta sigue cuando lo gasten.",
   "pausedLimitLink": "Solicita un límite mayor",
   "pausedNoLine": "La venta de vouchers empieza cuando este lugar tenga un límite de saldo activo.",

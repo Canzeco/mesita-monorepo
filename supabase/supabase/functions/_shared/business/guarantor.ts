@@ -44,7 +44,7 @@ const REFUSALS: Record<string, [number, string]> = {
   bad_request: [400, "That link is not complete"],
   not_owner: [403, "Only the place's owner can do this"],
   not_required: [409, "This Commerce account does not ask for a guarantor"],
-  needs_contract: [409, "Sign the Commerce account first"],
+  needs_contract: [409, "Sign the Commerce agreement first"],
   already_signed: [409, "A guarantor already signed"],
   gone: [404, "This link no longer works. Ask the owner for a new one"],
   bad_name: [400, "Write your full legal name"],

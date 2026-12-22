@@ -24,6 +24,7 @@ const ROW = {
 
 function fake(w: { line?: Record<string, unknown> | null; charging?: boolean; signed?: boolean; currency?: string; answer?: Record<string, unknown> }) {
   const writes: Record<string, unknown>[] = [];
+  const switches: Record<string, unknown>[] = [];
   const filters: string[] = [];
   const client = {
     rpc: (fn: string, args: Record<string, unknown>) => {
@@ -40,11 +41,13 @@ function fake(w: { line?: Record<string, unknown> | null; charging?: boolean; si
           case "loyalty_cards_contracts": return w.signed === false ? null : { signed_at: "2026-12-18T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION };
           // No account at all: nothing to ask Stripe about.
           case "place_payment_accounts": return w.charging === false ? null : { place_id: PLACE, charges_enabled: true, livemode: false };
+          case "place_settings": return [{ place_id: PLACE }];
         }
         throw new Error(`unexpected table ${table}`);
       };
       const chain: Record<string, unknown> = {};
       for (const m of ["select", "in", "limit", "order"]) chain[m] = () => chain;
+      chain.update = (p: Record<string, unknown>) => (switches.push(p), chain);
       chain.eq = (c: string, v: unknown) => (table === "place_credit_lines" && filters.push(`${c}=${v}`), chain);
       chain.is = (c: string, v: unknown) => (table === "place_credit_lines" && filters.push(`${c}=${v}`), chain);
       chain.maybeSingle = () => Promise.resolve({ data: data(), error: null });
@@ -53,14 +56,16 @@ function fake(w: { line?: Record<string, unknown> | null; charging?: boolean; si
       return chain;
     },
   } as unknown as SupabaseClient;
-  return { client, writes, filters };
+  return { client, writes, switches, filters };
 }
 
 const go = (client: SupabaseClient, fx: FxRate | FxError = RATE) => putApprovedLimitLive(client, PLACE, { env: ENV, rate: () => Promise.resolve(fx) });
 
 Deno.test("live: the increase alone, at the day's rate, accepted by the owner who asked", async () => {
-  const { client, writes, filters } = fake({});
+  const { client, writes, switches, filters } = fake({});
   assertEquals(await go(client), true);
+  // MESITA-7661: Pay Bill is always on from the moment a limit is live.
+  assertEquals(switches.map((s) => [s.cash_payments, s.pay_cards, s.updated_by]), [[true, true, OWNER]]);
   const w = writes[0];
   assertEquals([w.p_line_id, w.p_place_id, w.p_livemode, w.p_fx_rate, w.p_fx_date, w.p_fx_source, w.p_local_cents], [
     LINE, PLACE, false, "18.50000000", "2026-12-18", "ecb", 16_650_000,
@@ -79,8 +84,8 @@ Deno.test("live: nothing is written while anything it waits for is missing", asy
     ["no rate today", {}, { ok: false, code: "fx_unavailable", status: 503, error: "x" }],
   ];
   for (const [why, world, fx] of none) {
-    const { client, writes } = fake(world);
-    assertEquals([await go(client, fx), writes.length], [false, 0], why);
+    const { client, writes, switches } = fake(world);
+    assertEquals([await go(client, fx), writes.length, switches.length], [false, 0, 0], why);
   }
 });
 

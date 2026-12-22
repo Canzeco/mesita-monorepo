@@ -5,7 +5,7 @@
   "creditOver": "Over by {{amount}}",
   "creditWaiting": "Request waiting for Mesita",
   "needStripe": "Connect Stripe first",
-  "needAgreement": "Sign the Commerce account first",
+  "needAgreement": "Sign the Commerce agreement first",
   "pausedLimit": "Voucher sales stopped: guests hold {{amount}}, your whole balance limit. Sales resume as they spend it.",
   "pausedLimitLink": "Request a higher limit",
   "pausedNoLine": "Voucher sales start once this place has a live balance limit.",

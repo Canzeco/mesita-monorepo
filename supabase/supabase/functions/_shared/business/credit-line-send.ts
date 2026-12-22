@@ -53,7 +53,7 @@ export async function sendCreditLineRequest(
   const onboarding = stored
     ? { credit_account_signed: false }
     : await readOnboardingState(admin, placeId, { ...deps, steps: ["credit_account_signed"] });
-  // Unknown is not "no": a 500, never a false "Accept the terms first".
+  // Unknown is not "no": a 500, never a false "Sign the Commerce agreement first".
   if (onboarding.credit_account_signed === null) {
     return json({ ok: false, error: "Couldn't read the place's onboarding state" }, 500);
   }

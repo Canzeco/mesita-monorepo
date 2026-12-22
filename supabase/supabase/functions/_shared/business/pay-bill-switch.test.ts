@@ -69,18 +69,18 @@ Deno.test("the Pay Bill switch is cash_payments, a key the owner's door takes", 
   assertEquals(isPaymentKey(PAY_BILL_KEY), true);
 });
 
-Deno.test("who switched Pay Bill off: Mesita first, then the owner's explicit Off; no row and an absent column read on", () => {
+Deno.test("who switched Pay Bill off: only Mesita; a stored owner Off, no row and an absent column read on (MESITA-7661)", () => {
   assertEquals(payBillOffBy(null), null);
   assertEquals(payBillOffBy({}), null);
   assertEquals(payBillOffBy({ cash_payments: true, admin_pay_off: false }), null);
-  assertEquals(payBillOffBy({ cash_payments: false }), "owner");
+  assertEquals(payBillOffBy({ cash_payments: false }), null);
   assertEquals(payBillOffBy({ cash_payments: true, admin_pay_off: true }), "mesita");
   assertEquals(payBillOffBy({ cash_payments: false, admin_pay_off: true }), "mesita");
   // Only the stored booleans count.
   assertEquals(payBillOffBy({ cash_payments: null, admin_pay_off: "yes" }), null);
 });
 
-Deno.test("Off: a bill is refused at that place alone, with pay_off; On: it opens as before; the vouchers are untouched", async () => {
+Deno.test("a stored Off closes no bill (MESITA-7661); the write names one key; the vouchers are untouched", async () => {
   const d = db({ [PLACE]: { ...ROW }, [OTHER]: { ...ROW } });
   const before = owner(d.rows[PLACE]);
   assertEquals(await payBillOff(d.client, PLACE), false);
@@ -89,7 +89,8 @@ Deno.test("Off: a bill is refused at that place alone, with pay_off; On: it open
   assertEquals(off.status, 200);
   const offBody = await off.json();
   assertEquals(offBody.settings.cash_payments, false);
-  assertEquals(await readPayBillOff(d.client, PLACE), "owner");
+  // MESITA-7661: the stored Off closes nothing; only Mesita's switch does.
+  assertEquals(await readPayBillOff(d.client, PLACE), null);
   assertEquals(await payBillOff(d.client, OTHER), false);
   assertEquals(billRefusal({ code: "pay_off" }), { status: 409, body: { ok: false, code: "pay_off", error: "Pay Bill is off at this place" } });
   // One key a call: the update names the switch and its stamp, nothing else.
@@ -111,7 +112,7 @@ Deno.test("a voucher switch never moves Pay Bill", async () => {
   const r = await set(d, "voucher_200", false);
   assertEquals(r.status, 200);
   assertEquals([d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_1000], [false, false, false]);
-  assertEquals(await payBillOff(d.client, PLACE), true);
+  assertEquals(await payBillOff(d.client, PLACE), false);
 });
 
 Deno.test("Mesita's switch is above the owner's: On is refused while it is set, Off is allowed, and clearing returns the owner's own", async () => {
@@ -131,9 +132,9 @@ Deno.test("Mesita's switch is above the owner's: On is refused while it is set, 
   assertEquals([refused.status, (await refused.json()).code], [409, "pay_off_by_mesita"]);
   assertEquals(d.rows[PLACE].cash_payments, false);
   assertEquals(await readPayBillOff(d.client, PLACE), "mesita");
-  // Mesita clears its switch: the owner's Off still holds.
+  // Mesita clears its switch: Pay Bill is on again, whatever the owner stored.
   await setAdminOffers(d.client, { id: PATO }, { place_id: PLACE, pay_off: false }, "admin-place-offers-set");
-  assertEquals(await readPayBillOff(d.client, PLACE), "owner");
+  assertEquals(await readPayBillOff(d.client, PLACE), null);
   assertEquals((await set(d, PAY_BILL_KEY, true)).status, 200);
   assertEquals(await payBillOff(d.client, PLACE), false);
 });
@@ -150,12 +151,13 @@ Deno.test("at once: the owner's Pay Bill Off, a voucher switch and Mesita's swit
     [d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_1000, d.rows[PLACE].admin_vouchers_off],
     [false, false, false, true],
   );
-  assertEquals(await payBillOff(d.client, PLACE), true);
+  // MESITA-7661: the stored Off closes nothing.
+  assertEquals(await payBillOff(d.client, PLACE), false);
   // Two owners' taps at once, Off and On: the row holds one of them, and
   // the gate answers from the row, never from either request.
   const e = db();
   await Promise.all([set(e, PAY_BILL_KEY, false), set(e, PAY_BILL_KEY, true)]);
-  assertEquals(await payBillOff(e.client, PLACE), e.rows[PLACE].cash_payments === false);
+  assertEquals(await payBillOff(e.client, PLACE), false);
 });
 
 Deno.test("a failed write changes nothing and answers 500; a failed gate read opens nothing", async () => {
