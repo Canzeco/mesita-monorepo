@@ -8,7 +8,7 @@ Until the place is onboarded (it has held a live balance limit), Commerce opens 
 
 One card of four rows, each its circle, its name and one line (Pato, 2026-12-18, MESITA-7407):
 
-1. **Accept the terms**, always first. It names no amount.
+1. **Accept the terms**, always first. It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its limits first, is asked for apart in step 3, so a limit changes without signing again.
 2. **Connect Stripe**.
 3. **Request your balance limit**. Steps 2 and 3 open together, in either order.
 4. **Mesita approves**. No button: "Mesita is reviewing your request. This page updates on its own."
