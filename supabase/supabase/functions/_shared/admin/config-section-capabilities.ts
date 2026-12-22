@@ -1,10 +1,10 @@
 // _shared/admin/config-section-capabilities.ts — the `capabilities` section
-// (MESITA-7700): Admin › Capabilities, four switches that hide a whole
+// (MESITA-7700): Admin › Capabilities, five switches that hide a whole
 // product everywhere. The reader every door obeys is
 // _shared/core/capabilities.ts; this is only the console's read and save.
 //
 // READ answers every capability's state (a stored boolean, else its
-// default), so the page draws four switches and holds no default of its own.
+// default), so the page draws five switches and holds no default of its own.
 //
 // WRITE is a per-key merge that REFUSES rather than coerces: only the keys
 // sent change, a key that is not a capability or a value that is not a

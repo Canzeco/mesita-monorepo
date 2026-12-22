@@ -21,6 +21,17 @@ const identitySchema = z.object({
     )
     .catch([]),
   flags: z.record(z.string(), z.boolean()).catch({}),
+  /** MESITA-7700: Mesita's global switches (the web's Capabilities). One the
+   *  server did not send (an older server) reads as its default, so nothing
+   *  changes until one is off. */
+  capabilities: z
+    .object({
+      reservations: z.boolean().catch(true),
+      payments: z.boolean().catch(true),
+      premier: z.boolean().catch(true),
+      rewards: z.boolean().catch(false),
+    })
+    .catch({ reservations: true, payments: true, premier: true, rewards: false }),
   /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
   invite_error: z.string().nullish().catch(null),
 });
@@ -29,8 +40,11 @@ export type BusinessIdentity = z.infer<typeof identitySchema>;
 
 /** business-identity-get: also makes the account on a first Google sign-in
  *  and takes the caller's open team invites. */
-export function getIdentity(signal?: AbortSignal): Promise<BusinessIdentity> {
-  return callBusiness("business-identity-get", {}, identitySchema, { signal });
+export async function getIdentity(signal?: AbortSignal): Promise<BusinessIdentity> {
+  const r = await callBusiness("business-identity-get", {}, identitySchema, { signal });
+  // MESITA-7700 (the web's getIdentity): bids are part of Payments. With
+  // Payments off the `bids` flag reads off here, so every reader hides them.
+  return r.capabilities.payments ? r : { ...r, flags: { ...r.flags, bids: false } };
 }
 
 const placeSchema = z.object({

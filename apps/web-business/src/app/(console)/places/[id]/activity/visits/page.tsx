@@ -10,6 +10,7 @@ import type { SearchParams } from "@/components/place-manage/MonitorPage";
 import { VisitRows } from "@/components/place-manage/VisitRows";
 import { LiveRefresh } from "@/lib/realtime/live-page";
 import { word } from "@/i18n/word";
+import { requireCapability } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.visits"); } };
@@ -21,6 +22,8 @@ export const metadata = { get title() { return word("common.label.visits"); } };
 // always accepted.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
+  // MESITA-7700: with the capability off this address is a 404, like any unknown one.
+  await requireCapability("payments");
   const sp = await searchParams;
   // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
   const period = await pagePeriod(sp);

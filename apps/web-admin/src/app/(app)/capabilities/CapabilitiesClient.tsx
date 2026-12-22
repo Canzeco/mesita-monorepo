@@ -1,6 +1,6 @@
 "use client";
 
-// Capabilities (MESITA-7700): one box, four switches, under the page's one
+// Capabilities (MESITA-7700): one box, five switches, under the page's one
 // Save. A switch that goes off hides a whole product for every guest and
 // every place at the next request, so each one is named in the confirm.
 

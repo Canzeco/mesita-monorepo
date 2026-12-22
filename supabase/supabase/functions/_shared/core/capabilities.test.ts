@@ -1,6 +1,6 @@
 // The capability reader's promise (MESITA-7700): a stored boolean is the
 // state, and everything else is the default (reservations, payments and
-// premier on, rewards off), so a failed read neither hides a product that
+// premier on, card and rewards off), so a failed read neither hides a product that
 // exists nor opens one that does not. And the lock: a door refuses with 404
 // not_available only while its capability is off.
 
@@ -16,12 +16,12 @@ function fakeAdmin(row: () => { data: unknown; error: { message: string } | null
 }
 
 Deno.test("with nothing stored, Mesita is as it is today: three on, Rewards off", () => {
-  assertEquals(CAPABILITY_DEFAULTS, { reservations: true, payments: true, premier: true, rewards: false });
+  assertEquals(CAPABILITY_DEFAULTS, { reservations: true, payments: true, card: false, premier: true, rewards: false });
   for (const raw of [null, undefined, {}, [], "x", 1]) assertEquals(capabilitiesFrom(raw), CAPABILITY_DEFAULTS);
 });
 
 Deno.test("a stored boolean is the state; anything else is the default", () => {
-  assertEquals(capabilitiesFrom({ payments: false, rewards: true }), { reservations: true, payments: false, premier: true, rewards: true });
+  assertEquals(capabilitiesFrom({ payments: false, rewards: true }), { reservations: true, payments: false, card: false, premier: true, rewards: true });
   for (const name of CAPABILITY_NAMES) {
     for (const bad of ["false", 0, null, "off", {}]) {
       assertEquals(capabilitiesFrom({ [name]: bad })[name], CAPABILITY_DEFAULTS[name], `${name}: ${JSON.stringify(bad)} switched it`);

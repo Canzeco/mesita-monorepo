@@ -2,6 +2,7 @@
 
 import type { AdminPlace } from "../actions";
 import { useProfileView } from "@/lib/profile-view";
+import { useCapabilities } from "@/lib/place-tab";
 import { usePlaceContext } from "../PlaceContext";
 import { ReservationsPanel } from "@/components/place-manage/sections/ReservationsPanel";
 import { ReviewsSummary } from "./ReviewsSummary";
@@ -23,6 +24,7 @@ import { usePlaceForm } from "./usePlaceForm";
 export function PlaceSection({ place, staff = false }: { place: AdminPlace; staff?: boolean }) {
   const { savePending } = usePlaceContext();
   const view = useProfileView();
+  const capabilities = useCapabilities();
   const { form, limits, set, setChannel, setDay } = usePlaceForm(place);
 
   const anyPending = savePending;
@@ -61,9 +63,12 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
 
       {/* General's until MESITA-7443. Each row saves on its own tap, apart
           from the form's one Save. */}
-      <div hidden={view !== "reservations"} className="flex flex-col gap-4 sm:gap-6">
-        <ReservationsPanel />
-      </div>
+      {/* MESITA-7700: not there at all while Reservations is off. */}
+      {capabilities.reservations ? (
+        <div hidden={view !== "reservations"} className="flex flex-col gap-4 sm:gap-6">
+          <ReservationsPanel />
+        </div>
+      ) : null}
     </div>
   );
 }

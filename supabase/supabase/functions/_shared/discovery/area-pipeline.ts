@@ -144,7 +144,7 @@ export type AreaPoolDeps<T extends PoolRow> = {
   families: readonly string[];
   /** The caller's Mesita read (gates pushed down, `mesitaPoolQuery`). */
   mesitaRows: readonly T[];
-  cfg: Pick<DiscoveryConfig, "general" | "map" | "params" | "premierHidden">;
+  cfg: Pick<DiscoveryConfig, "general" | "map" | "params">;
   /** Which pipeline runs (MESITA-2909). Required, so a new caller has to
    *  choose. */
   surface: AreaSurface;
@@ -292,7 +292,7 @@ export function selectAreaPool<T extends PoolRow>(
   const laneById = new Map(lanes.map((l) => [l.item.candidate.id, l.item] as const));
   const dots = catalog ? [] : mapDots(lanes.map((l) => l.item.candidate.id), shown, deps.cfg.map.dotsShown, (id) => {
     const item = laneById.get(id);
-    return item ? { lat: item.place.lat, lng: item.place.lng, premier: !deps.cfg.premierHidden && isPaid(item.candidate) } : null;
+    return item ? { lat: item.place.lat, lng: item.place.lng, premier: isPaid(item.candidate) } : null;
   });
   return Promise.resolve({ places, summary, dots });
 }
@@ -403,7 +403,7 @@ export async function selectMapPool<T extends PoolRow>(
     : {};
   const dots = mapDots(woven.order, shown, deps.cfg.map.dotsShown, (id) => {
     const at = points[id];
-    return Array.isArray(at) ? { lat: at[0], lng: at[1], premier: !deps.cfg.premierHidden && premier.has(id) } : null;
+    return Array.isArray(at) ? { lat: at[0], lng: at[1], premier: premier.has(id) } : null;
   });
   // The scorer reads Visiting hours, which the card does not carry: read it
   // with the card and drop it after, as a Catalog fill does.

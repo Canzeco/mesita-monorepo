@@ -18,7 +18,7 @@ export async function getCapabilities(): Promise<CapabilitiesResult> {
 
 /** Sends only the switches that moved, with the stamp the page loaded. The
  *  stamp is the whole app_config row's, so a save on any other settings page
- *  moves it: when the server refuses it but the four switches still read as
+ *  moves it: when the server refuses it but the five switches still read as
  *  `loaded`, nobody touched them and the save goes once more on the fresh
  *  stamp (the reservations pattern). Otherwise 409 says to reload. */
 export async function updateCapabilities(

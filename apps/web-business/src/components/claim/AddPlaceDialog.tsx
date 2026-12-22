@@ -28,6 +28,7 @@ import { AddCodeField, type AddCode } from "./AddCodeField";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
+import { useCapabilities } from "@/lib/place-tab";
 
 /** "US$20": dollars, never a bare "$" (it reads as pesos). */
 export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
@@ -129,6 +130,8 @@ function Body({
     };
   }, [place.google_place_id]);
 
+  // MESITA-7700: the pitch promises no reservations while they are off.
+  const reservationsOn = useCapabilities().reservations;
   const name = preview?.name || place.name || t("places.unnamed");
   const where = [preview?.category, preview?.address || place.address].filter(Boolean).join(" · ");
   const pricePending = tiers === undefined;
@@ -190,7 +193,7 @@ function Body({
             </div>
           ) : null}
           <ul className="flex flex-col gap-3 text-balance">
-            {GETS.map((k) => (
+            {GETS.filter((k) => k !== "reserve" || reservationsOn).map((k) => (
               <li key={k} className="text-ds-muted flex gap-3 text-[0.9375rem] leading-[1.35]">
                 <Check className="text-ds-tint mt-px size-[18px] shrink-0" strokeWidth={2.6} aria-hidden />
                 <span>{t(`add.box.gets.${k}`)}</span>

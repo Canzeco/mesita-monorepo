@@ -10,7 +10,7 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 - **To clients.** Clients get answers, not the column: `consumer-profile-get` answers `flags` to the phone (for example `flags.realtime`, `flags.guest_language`), and `business-identity-get` answers `flags` to the Business apps.
 - **Switching.** A migration on `app_config.feature_flags`, for example `set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"<flag>": true}'::jsonb`, touching no other key. No console page flips a flag. Turning a flag off is the same kind of migration, and is the first move of a rollback ([Rollback](rollback.md)).
 - **Adding and removing.** A new flag is one entry in `FLAGS`, with `reader: null` until a server path reads it. Once a feature is on for good, a follow-up issue deletes the entry and its `flagOn` calls.
-- **Not a capability.** A finished product that an operator hides from the console (Reservations, Payments, Premier, Rewards) is a [capability](../admins/capabilities.md), stored in `app_config.capabilities_config`, on unless switched off. A flag ships unfinished work dark.
+- **Not a capability.** A finished product that an operator hides from the console (Reservations, Payments, Card, Premier, Rewards) is a [capability](../admins/capabilities.md), stored in `app_config.capabilities_config`, on unless switched off. A flag ships unfinished work dark.
 - **Money switches.** Kill switches on money paths that are not flags live in `money_config` (for example Pause buying, `buying_paused`, on the admin console's money card at `/payments`); see [Credits](../credits/README.md).
 
 ## The flags

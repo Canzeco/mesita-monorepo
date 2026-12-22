@@ -4,7 +4,7 @@ import { CapabilitiesClient } from "./CapabilitiesClient";
 import { DEFAULT_CAPABILITIES } from "./catalog";
 import { CAPABILITIES_FAQS } from "./faqs";
 
-// Capabilities (Pato, 2026-12-22, MESITA-7700): four switches, each hiding a
+// Capabilities (Pato, 2026-12-22, MESITA-7700): five switches, each hiding a
 // whole product everywhere. "They are hidden, not deleted."
 export const dynamic = "force-dynamic";
 

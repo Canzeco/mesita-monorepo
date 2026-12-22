@@ -10,7 +10,7 @@ import { StatGrid } from "@/components/stat-grid";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
 
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { listCustomers, type CustomerRow } from "../monitor/api";
 import { ExportButton } from "../monitor/export-button";
@@ -28,6 +28,9 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
+  // MESITA-7700 (the web's customerColumns): no money figure and no link to a
+  // money list while Payments is off.
+  const paymentsOn = useCapabilities().payments;
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
   // MESITA-6754: the guests seen in the period; what each is owed stays now.
@@ -57,7 +60,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
     <MonitorPage
       tab="customers"
       t={t}
-      action={<ExportButton placeId={placeId} kind="customers" filter={{ id: customer, customer: null }} name="customers" />}
+      action={<ExportButton placeId={placeId} kind="customers" filter={{ id: customer, customer: null }} name="customers" paymentsOn={paymentsOn} />}
       pending={list.isPending}
       error={list.error}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
@@ -65,7 +68,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
     >
       {first ? (
         <>
-          {first.analytics ? (
+          {first.analytics && paymentsOn ? (
             <StatGrid
               stats={[
                 { label: "Customers", value: count(first.analytics.customers), note: t("monitor.note.customers") },
@@ -83,7 +86,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             {rows.length === 0 ? (
               <MonitorEmpty text={customer ? t("customers.guestEmpty") : t("customers.empty")} />
             ) : (
-              <PhoneRows rows={rows} describe={(c) => customerRow(c, tz, lng)} fresh={(c) => fresh.has(c.customer)} onOpen={(c) => setOpenKey(c.customer)} />
+              <PhoneRows rows={rows} describe={(c) => customerRow(c, tz, lng, paymentsOn)} fresh={(c) => fresh.has(c.customer)} onOpen={(c) => setOpenKey(c.customer)} />
             )}
             <TableFoot
               t={t}
@@ -108,21 +111,33 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
           face={<GuestAvatar photo={open.face?.avatar_url ?? null} instagram={open.face?.instagram ?? false} size={40} />}
           title={open.guest}
           sub={`${customerLabel(open.customer)} · ${t("customers.lastSeen", { when: when(open.last_seen, tz, lng) })}`}
-          figure={reporting ? undefined : money(open.spent_cents, open.currency)}
+          figure={reporting || !paymentsOn ? undefined : money(open.spent_cents, open.currency)}
           lines={reporting ? [] : [
             { label: "Liked", value: open.saved ? "Yes" : "No" },
-            { label: "Visits", value: count(open.visits) },
-            { label: "Spent", value: money(open.spent_cents, open.currency) },
-            { label: "Credit (you owe)", value: money(open.owed_cents, open.currency) },
-            { label: "Vouchers", value: count(open.vouchers) },
+            ...(paymentsOn
+              ? [
+                  { label: "Visits", value: count(open.visits) },
+                  { label: "Spent", value: money(open.spent_cents, open.currency) },
+                  { label: "Credit (you owe)", value: money(open.owed_cents, open.currency) },
+                  { label: "Vouchers", value: count(open.vouchers) },
+                ]
+              : []),
           ]}
           actions={reporting ? [] : [
-            { label: "Visits", icon: "receipt", onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
-            { label: "Vouchers", icon: "ticket", onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
-            { label: t("common.label.clicks"), icon: "eye", onPress: () => go(customerListHref(placeId, "views", open.customer)) },
-            { label: "Gifts", icon: "gift", onPress: () => go(customerListHref(placeId, "gifts", open.customer)) },
-            { label: "Card payments", icon: "card", onPress: () => go(customerListHref(placeId, "card-payments", open.customer)) },
-            { label: t("customers.report"), icon: "flag", onPress: () => setReporting(true) },
+            ...(paymentsOn
+              ? [
+                  { label: "Visits", icon: "receipt" as const, onPress: () => go(customerListHref(placeId, "visits", open.customer)) },
+                  { label: "Vouchers", icon: "ticket" as const, onPress: () => go(customerListHref(placeId, "vouchers", open.customer)) },
+                ]
+              : []),
+            { label: t("common.label.clicks"), icon: "eye" as const, onPress: () => go(customerListHref(placeId, "views", open.customer)) },
+            ...(paymentsOn
+              ? [
+                  { label: "Gifts", icon: "gift" as const, onPress: () => go(customerListHref(placeId, "gifts", open.customer)) },
+                  { label: "Card payments", icon: "card" as const, onPress: () => go(customerListHref(placeId, "card-payments", open.customer)) },
+                ]
+              : []),
+            { label: t("customers.report"), icon: "flag" as const, onPress: () => setReporting(true) },
           ]}
         >
           {reporting ? <ReportGuest placeId={placeId} customer={open.customer} t={t} onBack={() => setReporting(false)} /> : null}
@@ -135,18 +150,22 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
 /** One guest as the web's phone row (MESITA-6550/6551): "#code · last
  *  seen" under the name, the credit they hold on the right, then Liked,
  *  Visits, Spent and Vouchers. */
-function customerRow(c: CustomerRow, timezone: string, lng: string): PhoneRow {
+function customerRow(c: CustomerRow, timezone: string, lng: string, paymentsOn: boolean): PhoneRow {
   return {
     key: c.customer,
     face: <RowFace face={c.face} customer={c.customer} />,
     name: c.guest,
     sub: guestLine(c.customer, when(c.last_seen, timezone, lng)),
-    main: money(c.owed_cents, c.currency),
+    ...(paymentsOn ? { main: money(c.owed_cents, c.currency) } : {}),
     lines: [
       { label: "Liked", value: c.saved ? "Yes" : "—" },
-      { label: "Visits", value: String(c.visits), numeric: true },
-      { label: "Spent", value: money(c.spent_cents, c.currency), numeric: true },
-      { label: "Vouchers", value: String(c.vouchers), numeric: true },
+      ...(paymentsOn
+        ? [
+            { label: "Visits", value: String(c.visits), numeric: true },
+            { label: "Spent", value: money(c.spent_cents, c.currency), numeric: true },
+            { label: "Vouchers", value: String(c.vouchers), numeric: true },
+          ]
+        : []),
     ],
   };
 }

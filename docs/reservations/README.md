@@ -22,4 +22,4 @@
 
 ## Hidden by Capabilities
 
-Admin › Capabilities › Reservations off hides the whole product ([Capabilities](../admins/capabilities.md), MESITA-7700): no Reserve button on a card, a place or mesita.ai, no reserve page, no Me › Reservations, and in the Business app no Activity › Reservations and no reservations box on Profile. `consumer-reservation-create` and `consumer-reservation-update` answer 404 `not_available`. Nothing is deleted: a reservation already made keeps its row and can still be cancelled or confirmed, and the switch back on shows everything again.
+Admin › Capabilities › Reservations off hides the whole product ([Capabilities](../admins/capabilities.md), MESITA-7700): no Reserve button on a card, a place or mesita.ai, no reserve page, no Me › Reservations, and in the Business app no Activity › Reservations and no reservations box on Profile. `consumer-reservation-create` answers 404 `not_available`. Everything else keeps running: a reservation already made is still called, confirmed, changed and cancelled, and the switch back on shows everything again.

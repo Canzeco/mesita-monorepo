@@ -1,17 +1,19 @@
-// THE DOORS THAT REFUSE (MESITA-7700). A hidden menu row is never the lock:
-// each product's Edge Functions read the switch and refuse. This is the list
+// THE DOORS THAT REFUSE (MESITA-7700). A capability is hidden in the apps and
+// the back end keeps running (Pato: "you only hide it in the UI"). The one
+// exception: the doors that START something new (a purchase, a bid, a bill, a
+// reservation) refuse, because an older phone build still draws the button. This is the list
 // of those doors, and the check that each one asks before its product work.
 // What `capabilityRefusal` answers is capabilities.test.ts.
 //
 // NOT ON THE LIST, on purpose: money already in flight keeps settling (a bid
 // cancel or accept, a bill's send and close, cash received, webhooks, the
-// scheduled jobs), and a reservation already made can still be cancelled or
+// scheduled jobs), and a reservation already made can still be changed, cancelled or
 // confirmed.
 import { assert } from "jsr:@std/assert@1";
 import type { CapabilityName } from "./capabilities.ts";
 
 const DOORS: Record<CapabilityName, readonly string[]> = {
-  reservations: ["consumer-reservation-create", "consumer-reservation-update"],
+  reservations: ["consumer-reservation-create"],
   payments: [
     "consumer-voucher-buy",
     "consumer-bid-send",
@@ -27,7 +29,9 @@ const DOORS: Record<CapabilityName, readonly string[]> = {
     "consumer-premier-anonymous-start",
     "consumer-premier-upgrade-start",
   ],
-  // Nothing is built: the first Rewards door is listed here the day it exists.
+  // Nothing is built: the first Card or Rewards door is listed here the day
+  // it exists.
+  card: [],
   rewards: [],
 };
 

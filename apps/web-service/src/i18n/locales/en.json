@@ -129,7 +129,8 @@
     "too_many_open": "You have another bill open. Finish it first.",
     "already_final": "This bill is no longer open",
     "refused": "That did not go through. Try again.",
-    "not_accepted": "The guest hasn't tapped I paid yet"
+    "not_accepted": "The guest hasn't tapped I paid yet",
+    "not_available": "Payments are off right now."
   },
   "home": {
     "line": "Scan a guest's Mesita QR to send their bill. You type the bill and the tip."

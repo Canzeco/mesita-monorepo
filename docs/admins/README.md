@@ -11,7 +11,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 **At the top**
 
 - Account (`/account`): the signed-in email and Sign out. [Access and navigation](access-and-navigation.md)
-- Capabilities (`/capabilities`): four switches, Reservations, Payments, Premier and Rewards, each hiding a whole product everywhere. [Capabilities](capabilities.md)
+- Capabilities (`/capabilities`): five switches, Reservations, Payments, Card, Premier and Rewards, each hiding a whole product everywhere. [Capabilities](capabilities.md)
 
 **Objects**
 

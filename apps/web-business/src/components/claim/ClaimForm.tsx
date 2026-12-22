@@ -36,6 +36,7 @@ import { callPlaceCode, type ClaimOutcome, type ClaimablePlace } from "@/lib/api
 import type { JoinAsk } from "@/lib/api/identity";
 import { useT } from "@/i18n/useT";
 import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
+import { useCapabilities } from "@/lib/place-tab";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { CodeStep } from "./CodeStep";
@@ -63,6 +64,7 @@ const NO_FIELDS: ManualFields = { name: "", role: "", contact: "", note: "" };
 export function ClaimForm({ place, flowId = null, join = null }: { place: ClaimablePlace; flowId?: string | null; /** They asked its owner already (MESITA-7447). */ join?: JoinAsk | null }) {
   const t = useT();
   const router = useRouter();
+  const capabilities = useCapabilities();
   const canCall = place.phone_on_listing;
   const [outcome, setOutcome] = useState<ClaimOutcome | null>(
     place.mine === "owner" ? "already_owner" : join?.status === "waiting" ? "asked" : place.mine === "pending" ? "already_pending" : null,
@@ -104,9 +106,11 @@ export function ClaimForm({ place, flowId = null, join = null }: { place: Claima
           </Link>
           {/* Commerce shows the onboarding steps until the place is
               onboarded (MESITA-6353). */}
-          <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
-            {t("claim.label.startSelling")}
-          </Link>
+          {capabilities.payments ? (
+            <Link href={placeTabHref(place.id, "payments")} className={SECONDARY}>
+              {t("claim.label.startSelling")}
+            </Link>
+          ) : null}
         </div>
       </Panel>
     );

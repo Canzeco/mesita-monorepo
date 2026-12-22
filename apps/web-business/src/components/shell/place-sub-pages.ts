@@ -18,9 +18,9 @@
 // one's under the bar, so the line describes the sub-page, not the page.
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
-import { useProfileView, PROFILE_VIEWS } from "@/lib/profile-view";
-import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, type AdminView, type PlaceTab } from "@/lib/routes";
+import { useCapabilities, usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
+import { useProfileView, profileViews } from "@/lib/profile-view";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
@@ -41,6 +41,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   const t = useT();
   const tab = usePlaceTab();
   const flags = usePlaceTabFlags();
+  const capabilities = useCapabilities();
   const view = (usePathname() ?? "").split("/")[4];
   const fromStripe = useSearchParams()?.has("stripe") ?? false;
   const profileView = useProfileView();
@@ -49,7 +50,9 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
   if (!tab || hidden) return null;
 
   if (MONITOR_TABS.includes(tab)) {
-    const base: readonly PlaceTab[] = flags.bids ? ACTIVITY.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : ACTIVITY;
+    // MESITA-7700: a sub-page whose capability is off is not listed.
+    const on = ACTIVITY.filter((k) => tabOn(k, capabilities));
+    const base: readonly PlaceTab[] = flags.bids ? on.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : on;
     // Likes lights Engagement; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab;
@@ -58,7 +61,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
-    return { label: t("profile.label.profile"), current: profileView, items: PROFILE_VIEWS.map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
+    return { label: t("profile.label.profile"), current: profileView, items: profileViews(capabilities).map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
   if (tab === "payments") {
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);

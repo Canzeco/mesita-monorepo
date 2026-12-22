@@ -8,8 +8,9 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     a: (
       <p>
         It hides a whole product for all of Mesita, never for one place: the guest app, mesita.ai, the Business app and
-        the staff page stop showing it, and the server refuses its requests. Nothing is deleted. Turning the switch back
-        on brings everything back as it was. A change is live from the next request, with no deploy.
+        the staff page stop showing it. Only the screens change. Everything behind them keeps running as it does today,
+        and nothing is deleted. Turning the switch back on brings every screen back. A change is live from the next
+        request, with no deploy.
       </p>
     ),
   },
@@ -18,9 +19,8 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     a: (
       <p>
         The Reserve button on cards and on every place, the reserve page, and Me › Reservations for guests; Activity ›
-        Reservations and the reservations box on Profile for places. No new reservation is taken and none is changed. A
-        table already booked stays booked: the place still expects the guest, and the guest can still cancel it from its
-        ticket link or by calling the place.
+        Reservations and the reservations box on Profile for places. No new reservation is taken. A table already
+        booked stays booked and runs its course: the place still expects the guest.
       </p>
     ),
   },
@@ -28,19 +28,20 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     q: "What does Payments off hide?",
     a: (
       <p>
-        The phone&apos;s Pay tab, so the bar reads Home · Search · Me; Buy, Bid and Gift Credits and Pay Bill everywhere;
-        the percent and bonus buttons on cards and on places; Commerce, Bids and the money pages of Activity in the
-        Business app; and the bill on the staff page, which says payments are off. No purchase, bid, gift or bill can be
-        started.
+        The phone&apos;s Pay tab, and only that tab; Buy, Bid and Gift Credits and Pay Bill everywhere; the percent and
+        bonus buttons on cards and on places; Commerce, Bids and the money pages of Activity in the Business app; and
+        the bill on the staff page, which says payments are off. No new purchase, bid, gift or bill can be started.
       </p>
     ),
   },
   {
-    q: "What happens to money already in flight while Payments is off?",
+    q: "Does a switch that is off pause anything?",
     a: (
       <p>
-        It keeps settling. Balances, debts, payouts, Stripe&apos;s notices and the scheduled jobs are untouched: a
-        payment already taken lands, a bid already sent can still be cancelled or run out, and a place is still paid.
+        No. Balances, debts, payouts, Stripe&apos;s notices, the scheduled jobs, reservations already booked and a paid
+        Premier year all keep running exactly as when the switch is on. The one thing the server refuses is starting
+        something new: a purchase, a bid, a bill or a reservation, because an older copy of the app may still show the
+        button.
       </p>
     ),
   },
@@ -57,19 +58,17 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     q: "What does Premier off hide?",
     a: (
       <p>
-        The Premier page in the Business app, the Upgrade row and page for guests, every Premier seal and mention, and
-        the Premier option when a place is added. Discovery ranks every list as if no place were Premier: no Premier
-        slot, no multiplier. A year a place already paid for is untouched and keeps counting down; it works again when
-        the switch is back on.
+        The Premier page in the Business app, the Upgrade row and page for guests, and every Premier seal and mention.
+        Only that. A place that paid keeps its place in Discovery, and its year keeps counting down.
       </p>
     ),
   },
   {
-    q: "What does Rewards do?",
+    q: "What do Card and Rewards do?",
     a: (
       <p>
-        Nothing yet. Rewards, a visits card for the phone&apos;s wallet, is designed and not built. The switch is stored
-        so its pages read it from their first day.
+        Nothing yet. Card, a place&apos;s own Mesita card, and Rewards, a visits card for the phone&apos;s wallet, are
+        designed and not built. Their switches are stored so their pages read them from their first day.
       </p>
     ),
   },

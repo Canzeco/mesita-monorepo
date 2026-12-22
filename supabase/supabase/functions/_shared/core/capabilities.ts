@@ -1,4 +1,4 @@
-// Capabilities (MESITA-7700; Pato, 2026-12-22): four switches, for all of
+// Capabilities (MESITA-7700; Pato, 2026-12-22): five switches, for all of
 // Mesita and never per place, that hide a whole product everywhere. "They are
 // hidden, not deleted": off removes every door and screen of the product, on
 // brings it all back, and no row is ever deleted or changed by the switch.
@@ -15,8 +15,11 @@
 // switched by an operator on Admin › Capabilities (the `capabilities` section
 // of admin-config-update) and reads at the next request; nothing is cached.
 //
-// The server decides. A hidden row is never the lock: each product's doors
-// call `capabilityRefusal` and refuse. Clients get the answers, never the
+// HIDDEN IN THE APPS, RUNNING IN THE BACK END (Pato: "everything keeps
+// running, you only hide it in the UI"). No score, job, webhook, balance or
+// clock reads a capability. The one exception: the doors that START
+// something new (a purchase, a bid, a bill, a reservation) call
+// `capabilityRefusal`, because an older phone build still draws the button. Clients get the answers, never the
 // column: consumer-profile-get and business-identity-get answer
 // `capabilities`, and the reads that draw a product's doors (the place, the
 // feeds) answer without them.
@@ -39,6 +42,8 @@ type CapabilityInfo = {
 export const CAPABILITIES = {
   reservations: { label: "Reservations", unset: true, refusal: "Reservations are not available right now." },
   payments: { label: "Payments", unset: true, refusal: "Payments are not available right now." },
+  // Card, the place's own Mesita card, is designed and not built, as Rewards.
+  card: { label: "Card", unset: false, refusal: "The card is not available right now." },
   premier: { label: "Premier", unset: true, refusal: "Premier is not available right now." },
   // Rewards is designed and not built: the switch is stored so the pages read
   // it from their first day (docs/admins/capabilities.md).
