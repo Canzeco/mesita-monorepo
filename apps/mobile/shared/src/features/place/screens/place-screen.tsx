@@ -179,13 +179,13 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             </View>
           </View>
           <View style={styles.facts}>
-            {/* PREMIER (MESITA-5095): the cards' gold, a black edge and a
-                black seal with a white tick, the word "Premier" in ink
-                (MESITA-6389, was "Premier"). */}
+            {/* PREMIER (MESITA-7659, Pato 2026-12-22): the cards' pink pill,
+                dark words, a dark seal with a white tick; it was gold
+                (MESITA-5095). */}
             {isPremierPlace(place) ? (
               <View style={[styles.fact, styles.premierFact]}>
-                <PremierSeal size={16} color={colors.premierInk} check={colors.onInk} />
-                <Text role="chip" tone="premierInk">{pt("wordPremier")}</Text>
+                <PremierSeal size={16} color={colors.ink} check={colors.onInk} />
+                <Text role="chip" style={styles.premierWord} numberOfLines={1}>{pt("wordPremier")}</Text>
               </View>
             ) : null}
             {/* The web's facts (profile-summary.tsx): an outlined box, the
@@ -498,7 +498,8 @@ const styles = StyleSheet.create({
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   fact: { flexDirection: "row", alignItems: "center", gap: space.sm, height: buttonHeight.small, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, maxWidth: "100%" },
-  premierFact: { backgroundColor: colors.premierGold, borderColor: colors.premierInk },
+  premierFact: { backgroundColor: colors.reserve, borderColor: colors.reserve },
+  premierWord: { color: colors.ink },
   actions: { flexDirection: "row", gap: space.sm },
   // The loading bones, in the page's own sizes (skeleton.tsx).
   boneTitle: { width: 160, height: 16 },

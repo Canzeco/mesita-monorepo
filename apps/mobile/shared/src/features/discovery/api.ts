@@ -29,6 +29,8 @@ const offersSchema = z
     voucher_pct: z.record(z.string(), z.number()).nullish().catch(null),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
     preview_order: z.array(z.string()).nullish().catch(null),
+    // MESITA-7659: the bonus a bid starts at, where the place takes bids.
+    bid_pct: z.number().nullish().catch(null),
   })
   .nullish()
   .catch(null)

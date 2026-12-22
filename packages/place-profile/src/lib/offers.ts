@@ -55,7 +55,44 @@ export type OfferInput = {
   /** MESITA-5158: Admin › Offers' preview order (the server carries it in
    *  every offers object); absent or malformed reads PREVIEW_ORDER. */
   preview_order?: readonly string[] | null;
+  /** MESITA-7659: the bonus a bid starts at, in whole percent, where the
+   *  place takes bids (a list row's field). Absent: no Bid Bonus button. */
+  bid_pct?: number | null;
 };
+
+/** One of a card's two bonus buttons. */
+export type CardBonus = { key: "buy" | "bid"; pct: number };
+
+/** THE CARD'S BONUS BUTTONS (Pato, 2026-12-22, MESITA-7659: Home and Search
+ *  cards show only Buy and Bid, each "a big percent with a small label",
+ *  "always the best bonus the place really offers right now"): Buy first,
+ *  the highest bonus among the vouchers on sale here; then Bid, the bonus a
+ *  bid starts at where the place takes bids. A place that sells no voucher
+ *  with a bonus has no Buy; one that takes no bids no Bid; neither, an empty
+ *  list and no strip. Pay Bill is not an offer and never appears here. The
+ *  numbers are the server's (`voucher_pct`, `bid_pct`), never worked out. */
+export function cardBonuses(o: OfferInput | null | undefined): CardBonus[] {
+  if (!o) return [];
+  const out: CardBonus[] = [];
+  const buy = bestVoucherPct(o);
+  if (buy > 0) out.push({ key: "buy", pct: buy });
+  const bid = typeof o.bid_pct === "number" && Number.isFinite(o.bid_pct) ? Math.round(o.bid_pct) : 0;
+  if (bid > 0) out.push({ key: "bid", pct: bid });
+  return out;
+}
+
+/** The highest bonus among the vouchers on sale here, in whole percent; 0
+ *  when Prepay is not on sale or none carries a bonus. Medium, off sale
+ *  (RETIRED_VOUCHERS), never counts. */
+export function bestVoucherPct(o: OfferInput | null | undefined): number {
+  if (!o || !prepayOnSale(o)) return 0;
+  return o.sell.filter((k) => !RETIRED_VOUCHERS.includes(k)).reduce((best, k) => Math.max(best, voucherPct(o, k)), 0);
+}
+
+/** "+20%", the big half of a bonus button. */
+export function bonusPctWords(pct: number): string {
+  return `+${pct}%`;
+}
 
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
