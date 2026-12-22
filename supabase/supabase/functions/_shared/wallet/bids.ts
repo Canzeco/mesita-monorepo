@@ -35,7 +35,7 @@ import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
 import { isUuid } from "../places/place-id.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
-import { readPlaceCreditTerms, readPlaceOutstanding } from "./voucher-limit.ts";
+import { readPlaceCreditTerms, readPlaceStandardOutstanding } from "./voucher-limit.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
 import { feeAtCharge, type FeeRow, saleSplit } from "./fee.ts";
@@ -135,7 +135,7 @@ async function placeAvailableCents(admin: SupabaseClient, placeId: string, curre
   try {
     const [terms, outstanding] = await Promise.all([
       readPlaceCreditTerms(admin, placeId, livemode),
-      readPlaceOutstanding(admin, placeId, currency, livemode),
+      readPlaceStandardOutstanding(admin, placeId, currency, livemode),
     ]);
     const limit = terms.limitCents ?? 0;
     return { available_cents: Math.max(0, Math.min(limit, limit - outstanding)), limit_cents: limit };

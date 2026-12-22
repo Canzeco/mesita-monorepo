@@ -21,6 +21,7 @@ import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER } from 
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
+import { specialShown } from "../wallet/special.ts";
 import { readCameBack } from "./came-back.ts";
 import { type CreditLineView, lineState, lineViews, readLineUse, readPlaceLines } from "./credit-lines-views.ts";
 import { markCatalogOptions, readCatalog } from "./credit-lines-catalog.ts";
@@ -142,6 +143,8 @@ export async function readPaymentsPage(
     canEdit: boolean;
     /** The second read, after an approved limit went live here. */
     opened?: boolean;
+    /** MESITA-7718: the client sent `special: true`. */
+    special?: boolean;
   },
 ): Promise<Response> {
   const { admin, user, timer } = ctx;
@@ -225,6 +228,8 @@ export async function readPaymentsPage(
       zone: placeZone(profile.data as { timezone?: unknown; lng?: unknown } | null),
       livemode,
       stripe: key ? stripeClient(key) : null,
+      // MESITA-7718: Special sales only for a client that asks, gate on.
+      special: () => specialShown(admin, input.special === true),
     });
     timer.mark("ledger");
     return view;

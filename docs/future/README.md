@@ -35,6 +35,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Place modules](place-modules.md): Smart Menu, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 | [Organizations](organizations.md), one holder for an owner's places and one team | Built, then removed | Owners who run several places; credit stays per place even then |
+| [Special vouchers](special-vouchers.md): the screens, the automatic return of Mesita's share, a kind filter, a pricing editor, continuous amounts, route C | Built, switched off (the server); the rest designed or an idea | Stripe's answer on the application fee, then the Admin, Business and guest screens |
 
 ### For the company
 

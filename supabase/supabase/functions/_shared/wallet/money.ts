@@ -18,7 +18,7 @@
 // rounded down.
 
 import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
-import type { MoneyVoucherKey } from "./money-state.ts";
+import { type MoneyVoucherKey, SPECIAL_PRICE_OF, type SpecialVoucherKey, type StandardVoucherKey, voucherKindOf } from "./money-state.ts";
 
 /** Mesita's fee on a voucher purchase, in basis points: 5% of the price,
  *  never of the bonus (Pato, 2026-12-11, MESITA-6725). Taken at the charge
@@ -116,6 +116,33 @@ export const BONUS_WAIT_SEC = 3 * 60 * 60;
  *  reason to bid to cut it. */
 export const BID_BONUS_WAIT_SEC = BONUS_WAIT_SEC;
 
+// ── Special vouchers' configuration (MESITA-7718) ──────────────────────────
+
+/** app_config.special_config, one row for every place: the bonus a Special
+ *  voucher carries and the part of each Special sale the place keeps, both
+ *  in basis points of the price. Mesita's share is the rest (fee.ts
+ *  specialShareCents). A purchase stores its own bonus and share when it
+ *  opens, so a change here never reprices one already opened. */
+export type SpecialConfig = { bonus_bps: number; place_share_bps: number };
+
+/** The seed and the fallback: +33.33% bonus, the place keeps 10%. TWIN of
+ *  the column's default in SQL. */
+export const SPECIAL_CONFIG_DEFAULT: SpecialConfig = { bonus_bps: 3333, place_share_bps: 1000 };
+
+const wholeWithin = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** The stored blob as numbers. A missing or bad number reads the default,
+ *  one number at a time: the bonus is 0 to 100% and the place's share 0 to
+ *  100% of the price. wallet_open_purchase recomputes both from the same
+ *  row and refuses a purchase that disagrees. Pure. */
+export function specialConfigFrom(raw: unknown): SpecialConfig {
+  const o = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  return {
+    bonus_bps: wholeWithin(o.bonus_bps, 0, 10000) ? o.bonus_bps : SPECIAL_CONFIG_DEFAULT.bonus_bps,
+    place_share_bps: wholeWithin(o.place_share_bps, 0, 10000) ? o.place_share_bps : SPECIAL_CONFIG_DEFAULT.place_share_bps,
+  };
+}
+
 type VoucherEntry = {
   /** What the guest pays, in centavos. */
   price_cents: number;
@@ -151,11 +178,16 @@ export const OFFER_PACKAGE = {
  *  bonus lands BONUS_WAIT_SEC later, so it never pays that bill. The
  *  history of every number lives in git; purchases keep their stored price
  *  and bonus, so receipts never read this catalog. */
-export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
+export const VOUCHER_CATALOG = {
   voucher_200: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_5000: { price_cents: 2_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
-};
+  // MESITA-7718: a Special voucher sells at its Standard size's price
+  // (SPECIAL_PRICE_OF) with special_config's bonus; these are the seed and
+  // the fallback. The same timing: paid at once, the bonus 3 hours later.
+  special_small: { price_cents: 200_00, bonus_bps: SPECIAL_CONFIG_DEFAULT.bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  special_big: { price_cents: 2_000_00, bonus_bps: SPECIAL_CONFIG_DEFAULT.bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+} satisfies Record<MoneyVoucherKey, VoucherEntry>;
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
  *  guest sees and its price as a multiple of the currency's base. The keys
@@ -163,14 +195,27 @@ export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
  *  MX$200 and voucher_5000 MX$2,000. Every surface reads this, never the
  *  number in a key's name. */
 export type VoucherSize = "small" | "medium" | "big";
-export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multiplier: number }> = {
+export const VOUCHER_SIZES: Record<StandardVoucherKey, { size: VoucherSize; multiplier: number }> = {
   voucher_200: { size: "small", multiplier: 1 },
   voucher_1000: { size: "medium", multiplier: 5 },
   voucher_5000: { size: "big", multiplier: 10 },
 };
 
-/** A price per voucher, per currency (lower case), in centavos. */
-export type VoucherPriceTable = Record<string, Record<MoneyVoucherKey, number>>;
+/** The Standard voucher whose price and size a key has: itself, or a Special
+ *  voucher's size (MESITA-7718). Pure. */
+export function pricedAs(key: MoneyVoucherKey): StandardVoucherKey {
+  return voucherKindOf(key) === "special" ? SPECIAL_PRICE_OF[key as SpecialVoucherKey] : key as StandardVoucherKey;
+}
+
+/** The size the guest sees for any voucher key: Small, Medium or Big. Pure. */
+export function voucherSizeOf(key: MoneyVoucherKey): VoucherSize {
+  return VOUCHER_SIZES[pricedAs(key)].size;
+}
+
+/** A price per Standard voucher, per currency (lower case), in centavos. A
+ *  Special voucher has no price of its own: it reads its size's
+ *  (voucherPriceCents). */
+export type VoucherPriceTable = Record<string, Record<StandardVoucherKey, number>>;
 
 /** Voucher prices per currency (MESITA-3914). Each place sells in its own
  *  currency (places.currency, MESITA-3913); a currency missing here sells
@@ -199,8 +244,8 @@ export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; sm
 for (const r of VOUCHER_CURRENCY_LIST) {
   const s = r.small * 100;
   VOUCHER_PRICE_CENTS[r.code.toLowerCase()] = Object.fromEntries(
-    (Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[]).map((k) => [k, s * VOUCHER_SIZES[k].multiplier]),
-  ) as Record<MoneyVoucherKey, number>;
+    (Object.keys(VOUCHER_SIZES) as StandardVoucherKey[]).map((k) => [k, s * VOUCHER_SIZES[k].multiplier]),
+  ) as Record<StandardVoucherKey, number>;
 }
 
 /** The voucher's price in this currency, null where vouchers aren't sold
@@ -209,9 +254,11 @@ for (const r of VOUCHER_CURRENCY_LIST) {
  *  seed answers. */
 export function voucherPriceCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, prices?: VoucherPriceTable | null): number | null {
   const cur = currency.toLowerCase();
-  const seed = VOUCHER_PRICE_CENTS[cur]?.[key];
+  // MESITA-7718: special_small sells at Small's price, special_big at Big's.
+  const priced = pricedAs(key);
+  const seed = VOUCHER_PRICE_CENTS[cur]?.[priced];
   if (seed === undefined) return null;
-  const stored = prices?.[cur]?.[key];
+  const stored = prices?.[cur]?.[priced];
   return isWholePositive(stored) ? stored : seed;
 }
 
@@ -237,8 +284,8 @@ export const VOUCHER_PRICE_MULT_FIELDS = {
   voucher_200: "small_price_mult",
   voucher_1000: "medium_price_mult",
   voucher_5000: "big_price_mult",
-} as const satisfies Record<MoneyVoucherKey, string>;
-type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[MoneyVoucherKey];
+} as const satisfies Record<StandardVoucherKey, string>;
+type VoucherPriceMultField = (typeof VOUCHER_PRICE_MULT_FIELDS)[StandardVoucherKey];
 
 /** The package row's price columns as they are stored (MESITA-5551). */
 export type VoucherPriceRow = {
@@ -259,7 +306,7 @@ export type VoucherPriceRow = {
  *  column names. */
 export type VoucherPriceConfig = { voucher_base_cents: Record<string, number> } & Record<VoucherPriceMultField, number>;
 
-const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as MoneyVoucherKey[];
+const VOUCHER_KEYS = Object.keys(VOUCHER_SIZES) as StandardVoucherKey[];
 const SIZE_NAME: Record<VoucherSize, string> = { small: "Small", medium: "Medium", big: "Big" };
 
 /** The stored price configuration (MESITA-5586): for every currency that
@@ -307,7 +354,7 @@ export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): Vouc
     out[cur] = Object.fromEntries(VOUCHER_KEYS.map((k) => {
       const price = config.voucher_base_cents[cur] * config[VOUCHER_PRICE_MULT_FIELDS[k]];
       return [k, price <= VOUCHER_PRICE_MAX_CENTS ? price : VOUCHER_PRICE_CENTS[cur][k]];
-    })) as Record<MoneyVoucherKey, number>;
+    })) as Record<StandardVoucherKey, number>;
   }
   return out;
 }
@@ -372,11 +419,18 @@ export function voucherPricesRuleBroken(raw: unknown): string | null {
  *  catalog's fallback; and `prices`, the stored price table (MESITA-5551),
  *  absent reads the code's seed. One object, so every reader that already
  *  takes the bonuses prices from configuration too. */
-export type VoucherBonusBps = Partial<Record<MoneyVoucherKey, number>> & { prices?: VoucherPriceTable | null };
+export type VoucherBonusBps = Partial<Record<StandardVoucherKey, number>> & {
+  prices?: VoucherPriceTable | null;
+  /** MESITA-7718: special_config as read for this request; absent reads the
+   *  default. Only a Special key reads it. */
+  special?: SpecialConfig | null;
+};
 
-/** The bonus on this voucher, in basis points. */
+/** The bonus on this voucher, in basis points. A Special voucher's is
+ *  special_config's, the same for both sizes (MESITA-7718). */
 export function voucherBonusBps(key: MoneyVoucherKey, bonus?: VoucherBonusBps | null): number {
-  return bonus?.[key] ?? VOUCHER_CATALOG[key].bonus_bps;
+  if (voucherKindOf(key) === "special") return bonus?.special?.bonus_bps ?? SPECIAL_CONFIG_DEFAULT.bonus_bps;
+  return bonus?.[key as StandardVoucherKey] ?? VOUCHER_CATALOG[key].bonus_bps;
 }
 
 export function voucherBonusCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, bonus?: VoucherBonusBps | null): number {

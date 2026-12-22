@@ -2,7 +2,7 @@
 // carry, and the basket as units and lines. Pure. Split from vouchers.ts
 // (MESITA-7043).
 
-import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey } from "./money-state.ts";
+import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey, STANDARD_VOUCHER_KEYS, voucherKindOf } from "./money-state.ts";
 
 // ── The basket (MESITA-3841) ───────────────────────────────────────────────
 
@@ -49,7 +49,18 @@ export function parseOrigin(v: unknown): { ok: true; origin: PurchaseOrigin | nu
  *  keys, whole qty 1..5, no key twice. A
  *  malformed expected_cents reads as absent (priceChanged refuses it). Pure. */
 
-export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" } {
+/** MESITA-7718: what the guest reads when a Special voucher shares a basket
+ *  or asks for more than one. */
+export const SPECIAL_ALONE_ERROR = "A Special voucher is bought one at a time, on its own.";
+
+/** MESITA-7718: a Special voucher is bought alone, one unit, no other line:
+ *  one purchase, one advance, one switch for Mesita's share. Pure. */
+export function specialAlone(items: readonly BasketItem[]): boolean {
+  if (!items.some((i) => voucherKindOf(i.voucher) === "special")) return true;
+  return items.length === 1 && items[0].qty === 1;
+}
+
+export function parseBasket(body: { items?: unknown; voucher?: unknown; expected_cents?: unknown }): { ok: true; items: BasketItem[] } | { ok: false; error: string; code?: "voucher_retired" | "special_alone" } {
   const asked = body.items === undefined || body.items === null
     ? [body.voucher]
     : Array.isArray(body.items) ? body.items.map((i) => (i ?? {} as Record<string, unknown>).voucher) : [];
@@ -61,8 +72,10 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown; expected
     if (!isKey(body.voucher)) return { ok: false, error: "voucher must be one of the catalog's keys" };
     return { ok: true, items: [{ voucher: body.voucher, qty: 1, expected: expectedOf(body.expected_cents) }] };
   }
-  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MONEY_VOUCHER_KEYS.length) {
-    return { ok: false, error: `items must list one to ${MONEY_VOUCHER_KEYS.length} vouchers` };
+  // The cap is the Standard catalog's size, as it always was: a Special
+  // voucher never shares a basket (special_alone, below).
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > STANDARD_VOUCHER_KEYS.length) {
+    return { ok: false, error: `items must list one to ${STANDARD_VOUCHER_KEYS.length} vouchers` };
   }
   const seen = new Set<string>();
   const items: BasketItem[] = [];
@@ -76,11 +89,12 @@ export function parseBasket(body: { items?: unknown; voucher?: unknown; expected
     }
     items.push({ voucher: it.voucher, qty: it.qty, expected: expectedOf(it.expected_cents) });
   }
+  if (!specialAlone(items)) return { ok: false, code: "special_alone", error: SPECIAL_ALONE_ERROR };
   return { ok: true, items };
 }
 
 /** Catalog order: the lead is the first unit. */
-const BASKET_ORDER: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+const BASKET_ORDER: readonly MoneyVoucherKey[] = MONEY_VOUCHER_KEYS;
 
 /** The basket as voucher units, one per row to write: the lead first. Pure. */
 export function basketUnits(items: readonly BasketItem[]): MoneyVoucherKey[] {

@@ -24,6 +24,21 @@
 //   200 {ok:true, kind, outcome} ·
 //   500 settle_failed (the event row is deleted, so Stripe retries)
 //
+// MESITA-7718: application_fee.refunded on a SPECIAL voucher's charge. The fee
+// on that charge is Mesita's share; what Stripe says came back of it (the
+// ApplicationFee's cumulative amount_refunded, this row's part) also clears
+// what the place is owed back after a refund or a lost dispute
+// (special_fee_refunded_apply: once per event id, never more than is owed).
+// The answer then carries `special`, one entry per Special purchase. A
+// purchase that function does not know is still a 200, with a log line; a
+// write that fails is the 500 below, so Stripe delivers the event again.
+//   Example event (Stripe's body, signed):
+//     { "id": "evt_1Q…", "type": "application_fee.refunded", "livemode": false,
+//       "data": { "object": { "id": "fee_1Q…", "account": "acct_1Q…", "charge": "ch_3Q…", "amount": 18000, "amount_refunded": 18000 } } }
+//   Example response:
+//     { "ok": true, "kind": "voucher_fee", "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "outcome": "fee_returned",
+//       "fee_returned_cents": 18000, "special": [{ "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "outcome": "applied", "applied_cents": 18000 }] }
+//
 // Until Pato creates the endpoint on Mesita's account and sets the secret
 // (MESITA-5691), this door answers 503 and does nothing: the guest's return
 // and the two crons (cron-place-creates-sync, cron-premier-sync) settle

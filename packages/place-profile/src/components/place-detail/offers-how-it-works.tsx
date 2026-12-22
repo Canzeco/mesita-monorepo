@@ -7,7 +7,7 @@ import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { creditsHelp } from "../../lib/credits-help";
 import { bonusAfterSec, bonusWaitSec, bonusWaitSpan, prepayRowWords } from "../../lib/offers";
-import type { MoneyVoucherKey } from "../../money-state";
+import type { StandardVoucherKey } from "../../money-state";
 import type { Checkout } from "./use-offer-checkout";
 import { useModal } from "./use-modal";
 import type { Product } from "./voucher-basket";
@@ -188,7 +188,7 @@ export function PrepayHowItWorks({ products, co }: { products: Product[]; co: Ch
   const locale = usePlaceProfileLocale();
   const { catalog, currency } = co;
   const shown = products.filter((x) => catalog[x.key]);
-  const [picked, setPicked] = useState<MoneyVoucherKey | null>(null);
+  const [picked, setPicked] = useState<StandardVoucherKey | null>(null);
   const p = shown.find((x) => x.key === picked) ?? shown[Math.floor((shown.length - 1) / 2)];
   if (!p) return null;
   const line = catalog[p.key];

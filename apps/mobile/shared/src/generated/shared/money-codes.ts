@@ -25,6 +25,16 @@ export const MONEY_CODES = [
   // The guest would hold more than 10 Big vouchers of credit at this place,
   // by buying or by taking a gift (MESITA-7247; with held_cents, limit_cents)
   "guest_cap",
+  // Special vouchers (MESITA-7718). special_off: they are not sold right now
+  // (the flag or the share switch is off). special_alone: a Special voucher
+  // is bought one at a time, with nothing else in the basket. special_sold_out:
+  // no advance has room for the whole voucher (with voucher, left_count).
+  // special_unavailable: the place cannot sell Special now (no Special
+  // capacity, a missing signature, the account closing)
+  "special_off",
+  "special_alone",
+  "special_sold_out",
+  "special_unavailable",
   // The amount
   "below_minimum",
   "amount_required",

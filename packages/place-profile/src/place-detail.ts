@@ -4,7 +4,7 @@
 // against a missing column — an empty list simply hides its box.
 
 import type { Capabilities } from "./capabilities";
-import type { MoneyVoucherKey, VoucherReason } from "./money-state";
+import type { StandardVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
 export const VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
@@ -83,7 +83,7 @@ export type PlaceMoney = {
   cashback?: PlaceCashback | null;
   /** MESITA-5158: Admin › Offers' preview order (the four voucher keys);
    *  absent reads the fixed order (previewVoucherOf). */
-  preview_order?: MoneyVoucherKey[];
+  preview_order?: StandardVoucherKey[];
   /** MESITA-5655: the no-refund statement and the invoice line, each in
    *  English and Spanish, from money_config.checkout_copy (Admin › Offers);
    *  Buy Credits prints them in the guest's language (checkoutLines). A line

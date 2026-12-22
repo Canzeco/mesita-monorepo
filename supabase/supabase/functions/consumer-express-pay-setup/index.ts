@@ -27,6 +27,14 @@
 // Misuse: 400 bad_body (+field) · 401 sign_in · 404 place · 503 payments not
 //   configured.
 //
+// MESITA-7718: a Special voucher (special_small, special_big) runs the buy's
+// own Special gates here too, so `code` may also be special_off (the flag
+// special_vouchers or money_config.collect_special_share is off),
+// special_sold_out or special_unavailable. A Special voucher with another
+// line or qty above 1 is the buy's 400 bad_body (field items).
+//   Example request:  { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "items": [{ "voucher": "special_small", "qty": 1 }], "native": true }
+//   Example response: { "ok": true, "available": false, "code": "special_off" }
+//
 // MESITA-4708: vouchers only. The bill mode (MESITA-4386, `bill`) is gone
 // with the card part of a bill: `bill` answers { ok: true, available: false,
 // code: "cards_off" }.

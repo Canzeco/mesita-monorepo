@@ -6,7 +6,8 @@
 import { readOtherAccount } from "../business/payments-other-accounts.ts";
 import { StripeError, stripeObjectId } from "../integrations/stripe/stripe.ts";
 import type { EventAnswer } from "../wallet/connect-event-shape.ts";
-import { feeAtCharge, type FeeLedgerRow, recordFeeReturned } from "../wallet/fee.ts";
+import { applySpecialFeeRefunded, feeAtCharge, type FeeLedgerRow, recordFeeReturned, spreadFeeReturned } from "../wallet/fee.ts";
+import { voucherKindOf } from "../wallet/money-state.ts";
 import { purchasesByPaymentIntent } from "../wallet/purchase-pi.ts";
 import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
 import { failed, ignored, type PlatformDeps, type PlatformEvent } from "./platform-event-deps.ts";
@@ -71,24 +72,66 @@ function isAnswer(v: unknown): v is EventAnswer {
  *  cumulative amount_refunded read now (recordFeeReturned), so a replay, a
  *  late delivery or the Connect receiver landing first all end on one
  *  number. A fee of an account or a charge that is not one of ours, or of
- *  rows not marked, is acknowledged and ignored. */
+ *  rows not marked, is acknowledged and ignored.
+ *
+ *  MESITA-7718, a SPECIAL purchase: the fee on its charge is Mesita's share,
+ *  and what came back also clears what the place is owed back after a refund
+ *  or a lost dispute (share_return_owed_cents). After the ledger took
+ *  Stripe's number, each Special row hands its part of it to
+ *  special_fee_refunded_apply with this event's id: applied once per event
+ *  id, capped at what the row owes back. The number sent is Stripe's
+ *  CUMULATIVE amount returned for that row as of this read, the same number
+ *  fee_refunded_cents now holds. A purchase the function does not know is a
+ *  200 and a log line; a write that fails throws, so the event answers
+ *  non-2xx and Stripe delivers it again. */
 export async function applicationFeeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const found = await feeCharge(deps, event, tag);
   if (isAnswer(found)) return found;
-  const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number }>(
+  const rows = await purchasesByPaymentIntent<FeeLedgerRow & { amount_cents: number; voucher?: string | null }>(
     deps.admin,
     found.pi,
-    "id, amount_cents, application_fee_cents, fee_collected, currency",
+    "id, amount_cents, application_fee_cents, fee_collected, currency, voucher",
   );
   if (!rows.some(feeAtCharge)) {
     console.log("[platform-events] fee_no_marked_row", tag, found.pi);
     return ignored("no_marked_row");
   }
   const cents = await recordFeeReturned(deps.admin, deps.payments!.stripe, found.feeId, rows);
+  const special = cents === null ? [] : await specialFeeRefunded(deps, event, tag, rows, cents);
   return {
     status: 200,
-    body: { ok: true, kind: "voucher_fee", purchase_id: rows[0].id, outcome: cents === null ? "not_recorded" : "fee_returned", fee_returned_cents: cents },
+    body: {
+      ok: true, kind: "voucher_fee", purchase_id: rows[0].id, outcome: cents === null ? "not_recorded" : "fee_returned", fee_returned_cents: cents,
+      ...(special.length > 0 ? { special } : {}),
+    },
   };
+}
+
+/** The Special rows of a charge whose fee came back, each applied to what
+ *  the place is owed back (MESITA-7718). Rows of any other kind are left
+ *  alone, so a charge with none makes no call. */
+async function specialFeeRefunded(
+  deps: PlatformDeps,
+  event: PlatformEvent,
+  tag: string,
+  rows: ReadonlyArray<FeeLedgerRow & { voucher?: string | null }>,
+  returnedCents: number,
+): Promise<Array<{ purchase_id: string; outcome: string; applied_cents: number }>> {
+  const kindOf = new Map(rows.map((r) => [r.id, voucherKindOf(r.voucher)]));
+  const out: Array<{ purchase_id: string; outcome: string; applied_cents: number }> = [];
+  for (const share of spreadFeeReturned(rows, returnedCents)) {
+    if (kindOf.get(share.id) !== "special") continue;
+    const res = await applySpecialFeeRefunded(deps.admin, { purchaseId: share.id, eventId: event.id, feeRefundedCents: share.cents });
+    if (!res.ok) {
+      // The function does not know this purchase: acknowledged, logged.
+      console.error("[platform-events] special_fee_unknown_purchase", tag, JSON.stringify({ purchase_id: share.id }));
+      out.push({ purchase_id: share.id, outcome: "unknown_purchase", applied_cents: 0 });
+      continue;
+    }
+    console.log("[platform-events] special_fee_refunded", tag, JSON.stringify({ purchase_id: share.id, replay: res.replay === true, applied_cents: res.applied_cents ?? 0 }));
+    out.push({ purchase_id: share.id, outcome: res.replay ? "replay" : "applied", applied_cents: res.applied_cents ?? 0 });
+  }
+  return out;
 }
 
 /** MESITA-5888: Stripe created Mesita's fee on a voucher charge, so the

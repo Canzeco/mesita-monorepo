@@ -20,6 +20,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   OFFER_PACKAGE,
+  type SpecialConfig,
   type VoucherBonusBps,
   type VoucherPriceRow,
   voucherPricesFrom,
@@ -63,8 +64,14 @@ type VoucherBonusField = keyof typeof VOUCHER_BONUS_FIELDS;
 /** The package's bonuses as the voucher catalog reads them; `prices`
  *  (readVoucherPrices, MESITA-5551) rides with them, so the catalog prices
  *  from configuration wherever it already reads the bonuses. */
-export function voucherBonusFrom(r: Partial<Pick<CashbackRates, VoucherBonusField>> | null | undefined, prices?: VoucherPriceTable | null): VoucherBonusBps {
+export function voucherBonusFrom(
+  r: Partial<Pick<CashbackRates, VoucherBonusField>> | null | undefined,
+  prices?: VoucherPriceTable | null,
+  /** MESITA-7718: special_config, only where a Special voucher is priced. */
+  special?: SpecialConfig | null,
+): VoucherBonusBps {
   const out: VoucherBonusBps = prices ? { prices } : {};
+  if (special) out.special = special;
   if (!r) return out;
   for (const [field, key] of Object.entries(VOUCHER_BONUS_FIELDS) as Array<[VoucherBonusField, (typeof VOUCHER_BONUS_FIELDS)[VoucherBonusField]]>) {
     if (typeof r[field] === "number") out[key] = r[field];

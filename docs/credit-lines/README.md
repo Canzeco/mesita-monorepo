@@ -9,7 +9,7 @@ It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, M
 A line has a **kind**, set when it is stored and never changed (MESITA-7712):
 
 - **standard** is the balance limit this page describes: room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
-- **special** is **Special capacity**: room for credit Mesita pays the place for up front. Nothing sells under it yet; only the lines exist.
+- **special** is **Special capacity**: room for credit Mesita pays the place for up front, a Menu Advance, which the place then sells as [Special vouchers](../vouchers/special.md). The server is built and off (MESITA-7718): no advance exists and nothing sells under it.
 
 Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Special capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
 
