@@ -8,10 +8,10 @@
   "withdrawTitle": "Withdraw this request?",
   "withdrawConfirm": "Mesita stops reviewing it. To ask again, you send a new request.",
   "honored": "The prepaid balance your guests already hold is always honored.",
-  "ownerOnly": "Only the owner can accept the terms or request a limit.",
+  "ownerOnly": "Only the owner can sign the Commerce agreement or request a limit.",
   "agreementAbout": "Your agreement with Mesita to sell prepaid balance.",
-  "agreementNewVersion": "A new version is ready to accept.",
-  "agreementNewOwner": "This place has a new owner. Accept the terms to sell vouchers and bids again.",
+  "agreementNewVersion": "A new version is ready to sign.",
+  "agreementNewOwner": "This place has a new owner. Sign the Commerce agreement to sell vouchers and bids again.",
   "agreementOwes": "Guests hold {{amount}} of prepaid balance at this place. This place keeps honoring it.",
   "pickAmount": "Pick an amount.",
   "termsChangedOpen": "The terms changed while this was open. Read them below and send again.",
@@ -20,7 +20,7 @@
   "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
   "fxError": "Exchange rate unavailable, try again later",
   "block": {
-    "needs_contract": "Accept the terms first.",
+    "needs_contract": "Sign the Commerce agreement first.",
     "not_owner": "Only the owner can request a balance limit.",
     "currency_unsupported": "Balance limits aren't available in your currency yet.",
     "pending_exists": "A request is already waiting for Mesita.",
@@ -54,7 +54,7 @@
     "range": "{{min}}–{{max}} of each voucher's price"
   },
   "signed": {
-    "on": "Accepted {{date}}",
+    "on": "Signed {{date}}",
     "byMesita": "by Mesita",
     "by": "by {{email}}",
     "version": "Version {{version}}"
@@ -70,8 +70,8 @@
     "sub": "How much of your credit guests can hold at once. Vouchers stop selling when it is full.",
     "requestMore": "Request more"
   },
-  "agreementScroll": "Scroll to the end to accept.",
-  "agreementConfirm": "Do you accept these terms?",
+  "agreementScroll": "Scroll to the end to sign.",
+  "agreementConfirm": "Do you sign this agreement?",
   "decisionLive": "It is live as soon as your Stripe account takes payments.",
   "requestAbout": "The most prepaid balance your guests can hold here at once. It can grow later, never go down.",
   "raiseAbout": "Pick the new total. Today your limit is {{from}}, and it stays while Mesita reviews this.",
@@ -80,9 +80,9 @@
     "contactMesita": "Contact Mesita"
   },
   "currencyPick": "Your restaurant's currency",
-  "currencyLocks": "Your guests' balance runs in it. It can't be changed after you accept.",
-  "currencyPickFirst": "Pick your currency to accept.",
-  "agreementConfirmIn": "Do you accept these terms, in {{currency}}?",
+  "currencyLocks": "Your guests' balance runs in it. It can't be changed after you sign.",
+  "currencyPickFirst": "Pick your currency to sign.",
+  "agreementConfirmIn": "Do you sign this agreement, in {{currency}}?",
   "rateLabel": "Rate",
   "rateValue": "{{rate}} {{currency}} per USD · ECB, {{date}}",
   "rateFixed": "Fixed the day the limit goes live",

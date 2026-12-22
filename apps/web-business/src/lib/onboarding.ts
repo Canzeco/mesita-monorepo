@@ -43,14 +43,21 @@ export function readOnboarding(v: unknown): OnboardingState {
 export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
 export type OnboardSteps = {
-  /** Accept the terms. */
+  /** Sign the Commerce agreement. */
   account: StepStatus;
   /** Connect Stripe. */
   stripe: StepStatus;
-  /** Request your balance limit. */
+  /** The request half of Get your limits. */
   request: StepStatus;
-  /** Mesita approves. */
+  /** Mesita's half of Get your limits. */
   approval: StepStatus;
+  /** GET YOUR LIMITS (MESITA-7661, Pato 2026-12-22): the request and Mesita's
+   *  answer drawn as one step. `open` or `rejected` offers Request; `review`
+   *  waits with no button (Mesita is reading it, or approved it and the limit
+   *  waits for Stripe: `approved`); `done` once a limit is live. */
+  limits: StepStatus;
+  /** Mesita approved the request; the limit goes live when Stripe is ready. */
+  approved: boolean;
   /** Mesita's reason on the last request, when `request` is "rejected"; null
    *  when none was written. */
   rejection: string | null;
@@ -66,7 +73,8 @@ function gated(own: boolean | null, before: boolean | null): StepStatus {
   return before === true ? "open" : before === null ? "unknown" : "locked";
 }
 
-/** The four steps, from the server's onboarding state. `lines` (the place's
+/** The steps, from the server's onboarding state (the page draws three:
+ *  `account`, `stripe`, `limits`). `lines` (the place's
  *  requests, business-payments-get) says where an unfinished request stands. */
 export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[]): OnboardSteps {
   const account: StepStatus = o.credit_account_signed === true ? "done" : o.credit_account_signed === null ? "unknown" : "open";
@@ -87,7 +95,9 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
       rejection = reason || null;
     }
   }
-  return { account, stripe, request, approval, rejection, complete };
+  const approved = !complete && approval === "done";
+  const limits: StepStatus = complete ? "done" : approved || approval === "review" ? "review" : request;
+  return { account, stripe, request, approval, limits, approved, rejection, complete };
 }
 
 /** Whether the place is onboarded, so Payments shows its management view

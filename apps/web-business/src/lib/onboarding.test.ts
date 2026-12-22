@@ -28,12 +28,12 @@ describe("readOnboarding", () => {
 
 describe("onboardSteps", () => {
   it("a new place: only the terms are open", () => {
-    expect(onboardSteps(state(false, false, false), [])).toMatchObject({ account: "open", stripe: "locked", request: "locked", approval: "locked", complete: false });
+    expect(onboardSteps(state(false, false, false), [])).toMatchObject({ account: "open", stripe: "locked", request: "locked", approval: "locked", limits: "locked", complete: false });
   });
   it("the terms open Stripe and the request together, in either order", () => {
     expect(onboardSteps(state(false, true, false), [])).toMatchObject({ account: "done", stripe: "open", request: "open", approval: "locked" });
     expect(onboardSteps(state(true, true, false), [])).toMatchObject({ stripe: "done", request: "open" });
-    expect(onboardSteps(state(false, true, false), [line({})])).toMatchObject({ stripe: "open", request: "done", approval: "review" });
+    expect(onboardSteps(state(false, true, false), [line({})])).toMatchObject({ stripe: "open", request: "done", approval: "review", limits: "review", approved: false });
   });
   it("an unread step is unknown and opens nothing after it", () => {
     expect(onboardSteps(state(false, null, false), [])).toMatchObject({ account: "unknown", stripe: "unknown", request: "unknown" });
@@ -41,21 +41,21 @@ describe("onboardSteps", () => {
     expect(onboardSteps(state(true, true, null), [])).toMatchObject({ request: "unknown", complete: false });
   });
   it("approved before Stripe is ready: every step but Stripe is done, and the place is not live", () => {
-    expect(onboardSteps(state(false, true, false), [line({ state: "approved" })])).toMatchObject({ stripe: "open", request: "done", approval: "done", complete: false });
+    expect(onboardSteps(state(false, true, false), [line({ state: "approved" })])).toMatchObject({ stripe: "open", request: "done", approval: "done", limits: "review", approved: true, complete: false });
   });
   it("the last request rejected shows Mesita's reason and can be sent again", () => {
     const lines = [
       line({ id: "old", state: "withdrawn", signed_at: "2026-11-20T10:00:00Z" }),
       line({ id: "new", state: "rejected", decision_note: " Too new on Stripe. " }),
     ];
-    expect(onboardSteps(state(true, true, false), lines)).toMatchObject({ request: "rejected", rejection: "Too new on Stripe.", approval: "locked" });
+    expect(onboardSteps(state(true, true, false), lines)).toMatchObject({ request: "rejected", rejection: "Too new on Stripe.", approval: "locked", limits: "rejected" });
   });
   it("a request sent after a rejection is under review", () => {
     const lines = [line({ id: "old", state: "rejected", decision_note: "No", signed_at: "2026-11-20T10:00:00Z" }), line({ id: "new" })];
     expect(onboardSteps(state(true, true, false), lines)).toMatchObject({ request: "done", approval: "review", rejection: null });
   });
   it("a live limit finishes onboarding, whatever the requests say", () => {
-    expect(onboardSteps(state(true, true, true), [line({})])).toMatchObject({ request: "done", approval: "done", complete: true });
+    expect(onboardSteps(state(true, true, true), [line({})])).toMatchObject({ request: "done", approval: "done", limits: "done", approved: false, complete: true });
   });
 });
 

@@ -40,14 +40,21 @@ export function readOnboarding(v: unknown): OnboardingState {
 export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
 
 export type OnboardSteps = {
-  /** Accept the terms. */
+  /** Sign the Commerce agreement. */
   account: StepStatus;
   /** Connect Stripe. */
   stripe: StepStatus;
-  /** Request your balance limit. */
+  /** The request half of Get your limits. */
   request: StepStatus;
-  /** Mesita approves. */
+  /** Mesita's half of Get your limits. */
   approval: StepStatus;
+  /** GET YOUR LIMITS (MESITA-7661, Pato 2026-12-22): the request and Mesita's
+   *  answer drawn as one step. `open` or `rejected` offers Request; `review`
+   *  waits with no button (Mesita is reading it, or approved it and the limit
+   *  waits for Stripe: `approved`); `done` once a limit is live. */
+  limits: StepStatus;
+  /** Mesita approved the request; the limit goes live when Stripe is ready. */
+  approved: boolean;
   /** Mesita's reason on the last request, when `request` is "rejected"; null
    *  when none was written. */
   rejection: string | null;
@@ -63,7 +70,8 @@ function gated(own: boolean | null, before: boolean | null): StepStatus {
   return before === true ? "open" : before === null ? "unknown" : "locked";
 }
 
-/** The four steps, from the server's onboarding state. `lines` (the place's
+/** The steps, from the server's onboarding state (the page draws three:
+ *  `account`, `stripe`, `limits`). `lines` (the place's
  *  requests, business-payments-get) says where an unfinished request stands. */
 export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[]): OnboardSteps {
   const account: StepStatus = o.credit_account_signed === true ? "done" : o.credit_account_signed === null ? "unknown" : "open";
@@ -84,7 +92,9 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
       rejection = reason || null;
     }
   }
-  return { account, stripe, request, approval, rejection, complete };
+  const approved = !complete && approval === "done";
+  const limits: StepStatus = complete ? "done" : approved || approval === "review" ? "review" : request;
+  return { account, stripe, request, approval, limits, approved, rejection, complete };
 }
 
 /** Onboarding until the first balance limit is live; one-way after. */
@@ -93,12 +103,12 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
 }
 
 export const SETUP_STEPS = [
-  { key: "account", title: "Accept the terms" },
+  { key: "account", title: "Sign the Commerce agreement" },
   // MESITA-7125: shown only while the terms ask for one.
   { key: "guarantor", title: "Your guarantor signs" },
   { key: "stripe", title: "Connect Stripe" },
-  { key: "request", title: "Request your balance limit" },
-  { key: "approval", title: "Mesita approves" },
+  // MESITA-7661: the request and Mesita's answer are one step.
+  { key: "limits", title: "Get your limits" },
 ] as const;
 export type StepKey = (typeof SETUP_STEPS)[number]["key"];
 export type StepStates = Record<StepKey, StepStatus>;
@@ -106,5 +116,5 @@ export type StepStates = Record<StepKey, StepStatus>;
 const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
 
 export function stepStates(steps: OnboardSteps, guarantor: Guarantor | null): StepStates {
-  return { account: steps.account, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", stripe: steps.stripe, request: steps.request, approval: steps.approval };
+  return { account: steps.account, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", stripe: steps.stripe, limits: steps.limits };
 }
