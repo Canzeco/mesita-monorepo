@@ -139,7 +139,7 @@ export function CreditBox({
     <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
       <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
         <Text role="boxTitle" accessibilityRole="header">
-          {t("commerce.label.commerceTerms")}
+          {t("commerce.label.commerceAgreement")}
         </Text>
         {contract.text ? (
           <Text role="small" tone="muted">
@@ -179,7 +179,7 @@ export function CreditBox({
         {contract.new_owner && limit && limit.outstanding_cents > 0 ? <Text role="label">{t("credit.agreementOwes", { amount: money(limit.outstanding_cents, currency) })}</Text> : null}
         <View style={styles.foot2}>
           <Pill head label={t("common.label.cancel")} disabled={signing} onPress={() => setAgreeing(false)} />
-          <Pill head primary label={signing ? t("commerce.label.accepting") : t("commerce.label.accept")} disabled={signing || !contract.text || (choosing && !picked)} onPress={() => void agree()} />
+          <Pill head primary label={signing ? t("commerce.label.signing") : t("commerce.label.sign")} disabled={signing || !contract.text || (choosing && !picked)} onPress={() => void agree()} />
         </View>
       </ScrollView>
     </Sheet>
@@ -187,7 +187,7 @@ export function CreditBox({
   if (setup === "account") {
     return (
       <>
-        <Pill head primary label="Read and accept" disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />
+        <Pill head primary label="Read and sign" disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />
         {agreeSheet}
       </>
     );
@@ -197,7 +197,7 @@ export function CreditBox({
   return (
     <>
       <AccountRow
-        label={t("commerce.label.commerceAccount")}
+        label={t("commerce.label.commerceAgreement")}
         status={
           contract.signed
             ? { label: t("commerce.label.signed"), tone: "green" }
@@ -209,8 +209,8 @@ export function CreditBox({
         }
         actions={
           <>
-            {/* MESITA-7587: the owner reads "Commerce terms", never "agreement". */}
-            {hasSignature(contract) ? <Pill label={t("commerce.label.commerceTerms")} onPress={() => setViewing(true)} /> : null}
+            {/* MESITA-7661 (Pato 2026-12-22): "Commerce agreement · View agreement". */}
+            {hasSignature(contract) ? <Pill label={t("commerce.label.viewAgreement")} onPress={() => setViewing(true)} /> : null}
             {contract.signed ? null : <Pill label={t("commerce.label.sign")} primary disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>
         }
@@ -276,7 +276,7 @@ export function CreditBox({
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
           <Text role="boxTitle" accessibilityRole="header">
-            {t("commerce.label.commerceTerms")}
+            {t("commerce.label.commerceAgreement")}
           </Text>
           <Text role="caption" tone="muted">
             {`${contract.signed_at ? t("credit.signed.on", { date: fullDay(contract.signed_at, lng) }) : t("commerce.label.signed")}${

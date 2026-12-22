@@ -1713,7 +1713,7 @@
       "visitsAction": "Pay",
       "giftsAction": "Send Gift",
       "refunds": "If a place closes",
-      "refundsLine": "Sometimes a restaurant goes bankrupt and closes. It's a small minority, but it can happen while you have credits there.\n\nIf it does, we ask the restaurant to return that money and send it to your bank. It depends on the restaurant paying, so it isn't guaranteed. You can follow it here.",
+      "refundsLine": "Sometimes a restaurant closes while you still have credits there. It's rare.\n\nNormally the restaurant pays that money back and we send it to your bank. If it doesn't, Mesita follows up and does everything legally possible to recover your money. You can follow it here.",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
       "bidsAction": "Send a bid",

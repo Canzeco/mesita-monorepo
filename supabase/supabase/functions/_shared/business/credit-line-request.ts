@@ -118,7 +118,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     );
   }
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a balance limit");
-  if (!deps.contractSigned) return fail("needs_contract", "Accept the terms first");
+  if (!deps.contractSigned) return fail("needs_contract", "Sign the Commerce agreement first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", NOT_IN_CATALOG_SENTENCE);
   const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
   if (!size.open) {

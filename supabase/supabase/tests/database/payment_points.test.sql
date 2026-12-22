@@ -191,8 +191,8 @@ select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '3421',
 update public.place_settings set admin_pay_off = false where place_id = '00000000-0000-4000-8000-000000691104';
 
 update public.place_settings set cash_payments = false where place_id = '00000000-0000-4000-8000-000000691104';
-select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '3421',
-  'the owner switched place 4''s Pay Bill off: no point');
+select is(pg_temp.digits(pg_temp.lanes(10) -> 'ids'), '4321',
+  'MESITA-7661: the owner has no Pay Bill switch, so a stored Off costs no point');
 
 select * from finish();
 rollback;

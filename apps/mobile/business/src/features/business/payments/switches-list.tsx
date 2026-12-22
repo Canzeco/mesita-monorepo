@@ -10,7 +10,8 @@ import { FreeRow } from "../components/settings-card";
 
 // PAYMENTS › SWITCHES (MESITA-6726, the web's SwitchesTable from MESITA-6713,
 // board V5): one list, each row a payment, its one-paragraph explanation,
-// Mesita's fee and its switch. Rows, in this order: Bill (`pay_cards`),
+// Mesita's fee and its switch (Pay Bill: an Always on pill, never a switch,
+// MESITA-7661). Rows, in this order: Bill (`pay_cards`),
 // Voucher - Small, Voucher - Big, Bid (with its flag). Settings only, never
 // money totals. Presentational: the owner of the state passes each row's
 // switch.
@@ -25,6 +26,10 @@ export type SwitchRow = {
   /** A voucher's bonus, e.g. "+10%". */
   bonus?: string | null;
   explanation: string;
+  /** A second, quieter line under the explanation. */
+  note?: string | null;
+  /** A grey padlock pill drawn in place of the switch (Pay Bill's Always on). */
+  status?: string | null;
   /** Mesita's fee in basis points; null when the server sent none. */
   feeBps: number | null;
   on: boolean;
@@ -69,11 +74,25 @@ export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
                 {t("offers.saving")}
               </Text>
             ) : null}
-            <Switch on={r.on} pending={r.locked} onPress={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
+            {r.status ? (
+              <View style={styles.status}>
+                <Icon name="lock" size={12} color={colors.muted} />
+                <Text role="caption" tone="muted" style={styles.bold}>
+                  {r.status}
+                </Text>
+              </View>
+            ) : (
+              <Switch on={r.on} pending={r.locked} onPress={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
+            )}
           </View>
           <Text role="small" tone="muted">
             {r.explanation}
           </Text>
+          {r.note ? (
+            <Text role="caption" tone="muted">
+              {r.note}
+            </Text>
+          ) : null}
           <View style={styles.feeRow}>
             <Text role="small" tone="muted">
               {t("offers.colFee")}
@@ -105,6 +124,7 @@ const styles = StyleSheet.create({
   bonus: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.statusGreen },
   bold: { fontWeight: weight.bold },
   feeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.lg },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.fill },
   fee: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.fill },
   free: { backgroundColor: colors.statusGreen },
 });

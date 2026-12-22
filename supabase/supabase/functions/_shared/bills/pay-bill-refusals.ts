@@ -4,28 +4,27 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { commerceActivePlaces } from "../business/commerce-accounts.ts";
 
-/** THE BILL-OPEN GATE (MESITA-5557, MESITA-5605): Pay Bill is off at this
- *  place. Two switches of the same place_settings row, Mesita's above the
- *  owner's: `admin_pay_off` (written by admin-place-offers-set) and the
- *  owner's Pay Bill switch on Business › Offers, Visit Checkout, stored in
- *  `cash_payments` (written by business-payment-set; on at every place until
- *  an owner turns it off). service-bill-open asks before it opens a bill and
- *  refuses with `pay_off`. Only an explicit false of the owner's switch reads
- *  off: no row reads not set, as before. A failed read throws: the door
- *  answers 500 and opens nothing, never a bill on an unknown switch. */
-export type PayBillOffBy = "mesita" | "owner";
+/** THE BILL-OPEN GATE (MESITA-5557): Pay Bill is off at this place. One
+ *  switch, Mesita's: `place_settings.admin_pay_off` (written by
+ *  admin-place-offers-set). service-bill-open asks before it opens a bill and
+ *  refuses with `pay_off`. No row reads not set. A failed read throws: the
+ *  door answers 500 and opens nothing, never a bill on an unknown switch.
+ *  THE OWNER HAS NO SWITCH (MESITA-7661, Pato 2026-12-22: Pay Bill is always
+ *  on; guests spend their credits by paying the bill). The stored
+ *  `cash_payments` column, the owner's switch of MESITA-5605, is not read
+ *  here: business-payment-set refuses turning it Off (MESITA-7557) and the
+ *  MESITA-7661 migration turned every stored Off back on. */
+export type PayBillOffBy = "mesita";
 
-/** Pure: who switched Pay Bill off in this row, Mesita first, or null. */
-export function payBillOffBy(row: { admin_pay_off?: unknown; cash_payments?: unknown } | null | undefined): PayBillOffBy | null {
-  if (row?.admin_pay_off === true) return "mesita";
-  if (row?.cash_payments === false) return "owner";
-  return null;
+/** Pure: who switched Pay Bill off in this row, or null. */
+export function payBillOffBy(row: { admin_pay_off?: unknown; [other: string]: unknown } | null | undefined): PayBillOffBy | null {
+  return row?.admin_pay_off === true ? "mesita" : null;
 }
 
 export async function readPayBillOff(admin: SupabaseClient, placeId: string): Promise<PayBillOffBy | null> {
-  const { data, error } = await admin.from("place_settings").select("admin_pay_off, cash_payments").eq("place_id", placeId).maybeSingle();
+  const { data, error } = await admin.from("place_settings").select("admin_pay_off").eq("place_id", placeId).maybeSingle();
   if (error) throw new Error(`place_settings: ${error.message}`);
-  return payBillOffBy(data as { admin_pay_off?: unknown; cash_payments?: unknown } | null);
+  return payBillOffBy(data as { admin_pay_off?: unknown } | null);
 }
 
 /** Everything that stops a bill at an active place, the switches first, then

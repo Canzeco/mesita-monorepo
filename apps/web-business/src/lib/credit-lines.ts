@@ -305,7 +305,7 @@ export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T
 }
 
 const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
-const TERMS_LINK = { href: "#loyalty-cards-agreement", get label() { return word("commerce.label.acceptTheTermsFirst"); } };
+const TERMS_LINK = { href: "#loyalty-cards-agreement", get label() { return word("commerce.label.signTheAgreementFirst"); } };
 const LIVE = { get label() { return word("commerce.label.live"); }, color: "green" } as const;
 const PENDING = { get label() { return word("commerce.label.pending"); }, color: "amber" } as const;
 const APPROVED = { get label() { return word("commerce.label.approved"); }, color: "amber" } as const;

@@ -8,10 +8,10 @@
   "withdrawTitle": "¿Retirar esta solicitud?",
   "withdrawConfirm": "Mesita deja de revisarla. Para pedir de nuevo, envías una solicitud nueva.",
   "honored": "El saldo prepagado que tus clientes ya tienen siempre se respeta.",
-  "ownerOnly": "Solo el dueño puede aceptar los términos o solicitar un límite.",
+  "ownerOnly": "Solo el dueño puede firmar el acuerdo de Commerce o solicitar un límite.",
   "agreementAbout": "Tu acuerdo con Mesita para vender saldo prepagado.",
-  "agreementNewVersion": "Hay una nueva versión lista para aceptar.",
-  "agreementNewOwner": "Este lugar tiene un nuevo dueño. Acepta los términos para volver a vender vouchers y bids.",
+  "agreementNewVersion": "Hay una nueva versión lista para firmar.",
+  "agreementNewOwner": "Este lugar tiene un nuevo dueño. Firma el acuerdo de Commerce para volver a vender vouchers y bids.",
   "agreementOwes": "Los clientes tienen {{amount}} de saldo prepagado en este lugar. Este lugar lo sigue respetando.",
   "pickAmount": "Elige un monto.",
   "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y envía de nuevo.",
@@ -20,7 +20,7 @@
   "agreementTextMissing": "El texto de esta versión no está disponible aquí. Pídele una copia a Mesita.",
   "fxError": "Tipo de cambio no disponible, inténtalo más tarde",
   "block": {
-    "needs_contract": "Primero acepta los términos.",
+    "needs_contract": "Primero firma el acuerdo de Commerce.",
     "not_owner": "Solo el dueño puede solicitar un límite de saldo.",
     "currency_unsupported": "Los límites de saldo aún no están disponibles en tu moneda.",
     "pending_exists": "Ya hay una solicitud esperando a Mesita.",
@@ -54,7 +54,7 @@
     "range": "{{min}}–{{max}} del precio de cada voucher"
   },
   "signed": {
-    "on": "Aceptado el {{date}}",
+    "on": "Firmado el {{date}}",
     "byMesita": "por Mesita",
     "by": "por {{email}}",
     "version": "Versión {{version}}"
@@ -70,8 +70,8 @@
     "sub": "Cuánto de tu crédito pueden tener los comensales a la vez. Los vouchers dejan de venderse cuando se llena.",
     "requestMore": "Pedir más"
   },
-  "agreementScroll": "Baja hasta el final para aceptar.",
-  "agreementConfirm": "¿Aceptas estos términos?",
+  "agreementScroll": "Baja hasta el final para firmar.",
+  "agreementConfirm": "¿Firmas este acuerdo?",
   "decisionLive": "Está activo en cuanto tu cuenta de Stripe reciba pagos.",
   "requestAbout": "Lo máximo de saldo prepagado que tus clientes pueden tener aquí al mismo tiempo. Puede crecer después, nunca bajar.",
   "raiseAbout": "Elige el nuevo total. Hoy tu límite es de {{from}} y se queda así mientras Mesita revisa.",
@@ -80,9 +80,9 @@
     "contactMesita": "Contact Mesita"
   },
   "currencyPick": "La moneda de tu restaurante",
-  "currencyLocks": "El saldo de tus clientes corre en ella. No se puede cambiar después de aceptar.",
-  "currencyPickFirst": "Elige tu moneda para aceptar.",
-  "agreementConfirmIn": "¿Aceptas estos términos, en {{currency}}?",
+  "currencyLocks": "El saldo de tus clientes corre en ella. No se puede cambiar después de firmar.",
+  "currencyPickFirst": "Elige tu moneda para firmar.",
+  "agreementConfirmIn": "¿Firmas este acuerdo, en {{currency}}?",
   "rateLabel": "Tipo de cambio",
   "rateValue": "{{rate}} {{currency}} por USD · BCE, {{date}}",
   "rateFixed": "Se fija el día en que el límite se activa",

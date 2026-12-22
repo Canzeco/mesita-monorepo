@@ -92,10 +92,10 @@ Deno.test("payPlaces: an outside-only place is listed and obeys the radius", () 
 
 // ── Checkout (MESITA-5732) ─────────────────────────────────────────────────
 
-Deno.test("checkout_ok: the owner's Pay Bill switch off is false; Mesita's override is false whatever the owner's says", () => {
+Deno.test("checkout_ok: Mesita's switch off is false; a stored owner Off no longer counts (MESITA-7661)", () => {
   const ok = (row: Record<string, unknown> | null, active = true, commerce = true) => checkoutOk(active, payBillOffBy(row), commerce);
   assertEquals(ok({ cash_payments: true, admin_pay_off: false }), true);
-  assertEquals(ok({ cash_payments: false, admin_pay_off: false }), false);
+  assertEquals(ok({ cash_payments: false, admin_pay_off: false }), true);
   assertEquals(ok({ cash_payments: true, admin_pay_off: true }), false);
   assertEquals(ok({ cash_payments: false, admin_pay_off: true }), false);
   // No row, or a row that names no switch: nobody switched it off.

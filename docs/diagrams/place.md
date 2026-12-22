@@ -26,8 +26,9 @@ A place has one owner. A second person who proves they run it asks that owner, a
 | Commerce account's signature | Not signed · Signed · New owner |
 | Guarantor, in the Commerce account | Not required (every place today) · Not asked · Waiting · Signed |
 | Balance limit, in the Commerce account | Waiting (`pending`) · Approved · Live (`accepted_at`) · Ended |
-| Reservations, Vouchers, Pay Bill | On · Off, each the owner's switch |
-| Mesita's locks | Vouchers locked · Pay Bill locked, over the owner's switches |
+| Reservations, Vouchers | On · Off, each the owner's switch |
+| Pay Bill | Always on once the limit is live; the owner has no switch |
+| Mesita's locks | Vouchers locked · Pay Bill locked, over the owner's side |
 | Closed (`closed_at`) | Open · Closed |
 
 ## How it closes

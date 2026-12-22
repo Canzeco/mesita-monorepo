@@ -4,10 +4,9 @@ A place sells credit only after two steps, in a fixed order, and every sale then
 
 ## The order a place follows
 
-1. **Accept the terms.** The owner accepts, in the app, the agreement that says the credit guests buy is the place's debt to them and stays owed and honoured. It is tied to a terms version; new terms are accepted again. It names no amount. [Balance limit › Accept the terms](../credit-lines/sign-the-commerce-account.md).
+1. **Sign the Commerce agreement.** The owner signs, in the app, the agreement that says the credit guests buy is the place's debt to them and stays owed and honoured. It is tied to a terms version; a new version is signed again. It names no amount. [Balance limit › Sign the Commerce agreement](../credit-lines/sign-the-commerce-account.md).
 2. **Connect Stripe.** The place opens a Stripe Connect account (Express dashboard) and becomes the merchant of record: every guest charge is a direct charge on its account, the money lands there, and Stripe collects the place's details and bears card losses. [Stripe Connect](../stripe-connect/README.md).
-3. **Request a balance limit,** US$1,000 or US$10,000, before or after Stripe. [Request a balance limit](../credit-lines/request-a-credit-line.md).
-4. **Mesita approves it.** The limit is live once it is approved and Stripe takes payments. [Approvals](../credit-lines/staff-decision.md).
+3. **Get the limits.** The owner requests a balance limit, US$1,000 or US$10,000, before or after Stripe ([Request a balance limit](../credit-lines/request-a-credit-line.md)), and Mesita approves it inside the same step. The limit is live once it is approved and Stripe takes payments. [Approvals](../credit-lines/staff-decision.md).
 
 Then the owner switches the vouchers on ([Offers](../offers/README.md)).
 
