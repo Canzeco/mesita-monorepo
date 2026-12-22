@@ -49,6 +49,7 @@ The lifecycle of a place, a reservation, a visit, a voucher, a bid and a referra
 - [Offers](offers/README.md): what a place puts on sale.
 - [Bids](bids/README.md): Bid Credits.
 - [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
+- [Rewards](rewards/README.md): the free visits card a place gives its guests; being built, switched off.
 - [Gifts](gifts/README.md): sending credit to a friend.
 - [Balance limit](credit-lines/README.md): the Commerce account, the balance limit, capacity.
 - [Stripe Connect](stripe-connect/README.md): how a place connects to Stripe.

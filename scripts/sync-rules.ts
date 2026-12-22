@@ -230,6 +230,7 @@ export const DOCS_DOMAINS = [
   "realtime",
   "referrals",
   "reservations",
+  "rewards",
   "search",
   "sign-in",
   "social",

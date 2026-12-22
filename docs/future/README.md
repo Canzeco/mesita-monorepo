@@ -17,7 +17,7 @@ Four states. **Built, switched off:** the code is in the repo and works; a switc
 | [Memo chat](memo-chat.md) | Built, switched off | Life after the first launch, when guests have places to ask about |
 | [Mesita One](mesita-one.md) | Built, switched off | A limit of its own, and guests who reach the free one |
 | [Mesita Stories](mesita-stories.md) | Designed, not built (older versions were built and removed) | Bills paid on Mesita, and Meta's message access |
-| [Loyalty cards](loyalty-cards.md), a free visits card in the guest's wallet | Designed, not built | A test with three to five places, and the wallets' rules read |
+| [Loyalty cards](loyalty-cards.md): credits on the Rewards card, and a price to drop the Mesita line | Designed, not built | [Rewards](../rewards/README.md), the visits card, built and switched on first |
 | [Events](events.md) | Designed, not built | Someone to enter the events, then an engine |
 | [MCP connector](mcp-connector.md) | Idea | Demand, and a design |
 | [Portuguese](portuguese.md), a third language | Built, then removed | A city where people read Portuguese |
