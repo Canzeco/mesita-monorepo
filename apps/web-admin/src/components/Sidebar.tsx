@@ -12,6 +12,7 @@ import { MULTIPLE_PLACES_PARENT } from "@/app/(app)/manage-multiple/nav";
 import { SINGLE_PLACE_PARENT } from "@/app/(app)/manage-single/nav";
 import { PLACE_SETTINGS_PARENT } from "@/app/(app)/families/nav";
 import { SALES_PARENT } from "@/app/(app)/sales/nav";
+import { BIDS_PARENT } from "@/app/(app)/bids/nav";
 import { TRENDS_PARENT } from "@/app/(app)/trends/nav";
 import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { LIMITS_PARENT } from "@/app/(app)/limits/nav";
@@ -95,9 +96,9 @@ export const REVISIONS_NAV: NavItem[] = [VERIFICATIONS_PARENT, CREDIT_LINES_PARE
 
 // Activity: Tickets, every place's views, likes, visits, reservations,
 // vouchers, gifts and payouts (Pato, 2026-12-18, MESITA-7412), then Sales,
-// every Stripe entry (MESITA-7452). Logs left the rail
-// "for the moment"; its page stays at /logs.
-export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT];
+// every Stripe entry (MESITA-7452), then Bids, every bid and who took it
+// (MESITA-7662). Logs left the rail "for the moment"; its page stays at /logs.
+export const ACTIVITY_NAV: NavItem[] = [TICKETS_PARENT, SALES_PARENT, BIDS_PARENT];
 
 // Analysis: what sold each week, what a place and a call cost, and Ping, which probes the vendors.
 export const ANALYSIS_NAV: NavItem[] = [TRENDS_PARENT, COST_PARENT, BILLING_TEST_PARENT];

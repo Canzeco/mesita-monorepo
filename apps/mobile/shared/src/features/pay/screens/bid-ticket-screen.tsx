@@ -16,7 +16,7 @@ import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
 import { ticketProgress } from "@/lib/ticket-progress";
 
-import { BIDS_KEY, bidCredited, bidWon, bonusBpsAt, bonusCentsAt, cancelBid, cancelRefusal, wholePct, type Bid, type BidsRead, type BidStatus } from "../bids";
+import { BIDS_KEY, bidBonus, bidCredited, bidWon, cancelBid, cancelRefusal, clockLabel, secondsLeftAt, wholePct, type Bid, type BidsRead, type BidStatus } from "../bids";
 import { cardDots } from "../method";
 import { useBids, useNow, useSavedCards } from "../use-bids";
 
@@ -68,8 +68,9 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
   const aPlace = t("bids.ticket.aPlace");
   const winner = bidPlaceLabel(read, bid.accepted_place_id, aPlace);
   const winnerId = bid.accepted_place_id ?? null;
-  const bps = won ? bid.bonus_bps : bonusBpsAt(bid, read.readAt, Math.max(now, read.readAt));
-  const bonus = won ? bid.bonus_cents : bonusCentsAt(bid.amount_cents, bps);
+  // The bonus is the server's, fixed (MESITA-7662): only the time left ticks.
+  const bps = bid.bonus_bps;
+  const bonus = won ? bid.bonus_cents : bidBonus(bid);
   const landed = status === "completed";
   // Refunded took the credit back: no row says it is still the guest's.
   const holds = won && status !== "refunded";
@@ -91,8 +92,8 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
 
   const lines: Record<BidStatus, string[]> = {
     live: [
-      t(bps > bid.floor_bps ? "tickets.look.bonusFalling" : "tickets.look.bonusNow", { pct: wholePct(bps) }),
-      t(bid.accepting ? "bids.live.accepting" : "bids.pick.wins"),
+      t("tickets.look.bidLive", { pct: wholePct(bps), time: clockLabel(Math.floor(secondsLeftAt(bid, read.readAt, Math.max(now, read.readAt)))) }),
+      t(bid.accepting ? "bids.live.accepting" : "bids.firstGets"),
     ],
     paid_bonus_pending: [
       t("tickets.look.acceptedSpend", { place: winner }),

@@ -1,8 +1,8 @@
 // THE CREDIT NUMBERS MESITA BUSINESS STATES (MESITA-6627). TWINS of the
 // server's own: the two voucher sizes on sale (Small and Big, MESITA-6667;
 // Medium is off sale) of VOUCHER_CATALOG and OFFER_PACKAGE
-// (supabase/supabase/functions/_shared/wallet/money.ts), the bid amounts and
-// bonus fall of _shared/wallet/bids.ts, and the countries a place's Stripe
+// (supabase/supabase/functions/_shared/wallet/money.ts), the bid sizes and
+// their fixed bonus of _shared/wallet/bids.ts, and the countries a place's Stripe
 // account can live in (CONNECT_COUNTRIES, _shared/business/payments.ts). The
 // landing is anonymous and no `consumer-*` read answers them, so they live
 // here; `credit-terms.test.ts` fails when a twin and its source disagree.
@@ -21,29 +21,20 @@ export const VOUCHERS: Record<
   big: { price_cents: 2_000_00, bonus_bps: 2000 },
 };
 
-/** The amounts a guest can bid. */
-export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
+/** The two amounts a guest can bid: the Small Bid and the Big Bid. */
+export const BID_AMOUNTS_CENTS = [20000, 200000] as const;
 
-/** A bid's bonus: where it starts, its floor, its fall each minute (1 point
- *  every 2 minutes), and the minutes it then stays at the floor (none): one
- *  hour in all, 20% as it ends (MESITA-6777, MESITA-6953). */
+/** A bid's bonus is fixed by its size, and the places have these minutes to
+ *  accept it (MESITA-7662). */
 export const BID_BONUS = {
-  start_bps: 5000,
-  floor_bps: 2000,
-  decay_bps_per_min: 50,
-  hold_min: 0,
+  small_bonus_bps: 5000,
+  big_bonus_bps: 6000,
+  life_min: 10,
 } as const;
 
-/** The minutes the bonus falls: from its start to its floor. */
-export function bidFallMinutes(): number {
-  return (
-    (BID_BONUS.start_bps - BID_BONUS.floor_bps) / BID_BONUS.decay_bps_per_min
-  );
-}
-
-/** The minutes a bid lives: the fall, then the hold at the floor. */
+/** The minutes a bid lives. */
 export function bidMinutes(): number {
-  return bidFallMinutes() + BID_BONUS.hold_min;
+  return BID_BONUS.life_min;
 }
 
 /** Where a place's Stripe account can live. */

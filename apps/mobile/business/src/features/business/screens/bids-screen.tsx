@@ -16,17 +16,20 @@ import { placeHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { AcceptSheet, type AcceptState } from "../bids/accept-sheet";
-import { acceptPlaceBid, bidsKeys, BIDS_PAGE_POLL_MS, readPlaceBids, secondsLeftNow, useLiveBids, type PlaceBid } from "../bids/api";
+import { acceptPlaceBid, BID_BONUS_HOURS, bidsKeys, BIDS_PAGE_POLL_MS, declinePlaceBid, readPlaceBids, secondsLeftNow, useLiveBids, type PlaceBid } from "../bids/api";
 import { BidTicketSheet } from "../bids/bid-ticket-sheet";
 import { LiveBidBlock } from "../bids/live-bid-block";
 import { Bold } from "../components/bold";
+import { count } from "../monitor/model";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
 import { FreeRow, PlainCard } from "../components/settings-card";
 
-// BIDS ON A PHONE (MESITA-6782, the web's places/[id]/bids): the menu's first
-// row, the bids guests are sending now, each with its clock, its figures and
-// Accept (greyed for an editor, MESITA-6771), then How it works. Ended bids and the
+// BIDS ON A PHONE (MESITA-6782, the web's places/[id]/bids; the fixed bid,
+// MESITA-7662): the menu's first row, the bids guests are sending now, each
+// with its clock, its figures and Not now · Accept (greyed for a viewer),
+// then How it works. A bid is a Small Bid or a Big Bid with a fixed bonus,
+// sent to two or more places; the first to accept gets it. Ended bids and the
 // numbers are Activity › Bids (past-bids-screen). The live list is read
 // every 5 s while the screen is open and the app in front, never while an
 // Accept is out; a bid that leaves it reads the page again. Every figure is
@@ -62,6 +65,9 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   const said = useErrorCopy(full.error);
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
   const [openId, setOpenId] = useState<string | null>(openParam ?? null);
+  // Not now: the bid whose answer is out, and the last refusal to show.
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [declineError, setDeclineError] = useState<string | null>(null);
   const polled = useLiveBids(placeId, {
     enabled: full.data != null,
     intervalMs: BIDS_PAGE_POLL_MS,
@@ -74,6 +80,8 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   const fromPoll = polled.data && data && polled.data.readAt > data.readAt ? polled.data : null;
   const live = fromPoll?.live ?? data?.live ?? [];
   const credit = fromPoll?.place_credit ?? data?.place_credit ?? null;
+  const bidsLeft = fromPoll?.bids_left ?? data?.bids_left ?? null;
+  const lifeMin = fromPoll?.life_min ?? data?.life_min ?? null;
   const readAt = fromPoll?.readAt ?? data?.readAt ?? now;
   const left = (b: PlaceBid) => secondsLeftNow(b, readAt, now);
 
@@ -117,6 +125,18 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
     void refetchFull();
   }
 
+  /** Not now: final for this place on this bid. One press is one request;
+   *  the bid leaves the list on the next read, and a 404 only reads again. */
+  async function onDecline(bid: PlaceBid) {
+    setDeclining(bid.id);
+    setDeclineError(null);
+    const answer = await declinePlaceBid(placeId, bid.id);
+    if (answer.outcome === "refused") setDeclineError(answer.message);
+    else if (answer.outcome === "failed") setDeclineError(t("bids.declineFailed"));
+    await Promise.all([polled.refetch(), refetchFull()]);
+    setDeclining(null);
+  }
+
   // Off, or the server says so: Customers, the first page without bids.
   if (full.data === null || (flags && flags.bids !== true)) return <Redirect href={placeHref(placeId, "customers") as Href} />;
 
@@ -131,7 +151,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={full.isRefetching} onRefresh={refresh} />}>
-      <PageHead title={TAB_META.bids.label} sub={t(`tabs.${TAB_META.bids.line}`)} />
+      <PageHead title={TAB_META.bids.label} sub={lifeMin ? t("bids.intro", { count: lifeMin }) : t("bids.introNoTime")} />
       {full.isPending ? (
         <Skeleton style={styles.bone} />
       ) : !data ? (
@@ -141,6 +161,14 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
           {polled.isError ? (
             <Text role="small" tone="muted" accessibilityLiveRegion="polite">
               {t("bids.stale")}
+            </Text>
+          ) : null}
+
+          {/* A refused Not now (another place took it, time ran out…): the
+              server's sentence, shown as answered. */}
+          {declineError ? (
+            <Text role="small" tone="statusRedInk" accessibilityLiveRegion="assertive">
+              {declineError}
             </Text>
           ) : null}
 
@@ -158,17 +186,23 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
                   bid={b}
                   secondsLeft={left(b)}
                   canAccept={canAccept}
-                  busy={accepting !== null}
+                  busy={accepting !== null || declining !== null}
                   t={t}
                   onAccept={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
+                  onDecline={() => void onDecline(b)}
                   onOpen={() => setOpenId(b.id)}
                 />
               ))
             )}
             <FreeRow style={styles.foot}>
-              {credit ? (
+              {credit || bidsLeft ? (
                 <Text role="voucherNote" tone="muted" style={styles.credit}>
-                  {t("bids.creditAvailable", { available: money(credit.available_cents, cur), limit: money(credit.limit_cents, cur) })}
+                  {[
+                    credit ? t("bids.creditAvailable", { available: money(credit.available_cents, cur), limit: money(credit.limit_cents, cur) }) : null,
+                    bidsLeft ? t("bids.bidsLeft", { small: count(bidsLeft.small), big: count(bidsLeft.big) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Text>
               ) : null}
               <Pill head label="See past bids" onPress={() => router.push(placeHref(placeId, "past-bids") as Href)} />
@@ -189,7 +223,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
                       {t(`bids.how${n}Title`)}
                     </Text>
                     <Text role="small" tone="muted">
-                      {t(`bids.how${n}Body`)}
+                      {t(`bids.how${n}Body`, { count: BID_BONUS_HOURS })}
                     </Text>
                   </View>
                 </View>

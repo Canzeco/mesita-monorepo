@@ -1,17 +1,19 @@
 # Bid
 
-A guest offers the same cash to 2 to 20 places for an hour. The bonus falls from 50% to 20%, and the first place to accept wins. **Bids are off at launch**: guests see Coming soon on Pay ([why, and how to open them](../bids/launching-bids.md)).
+A guest offers a Small Bid (MX$200, +50%) or a Big Bid (MX$2,000, +60%) to 2 to 20 places for 10 minutes. The bonus is fixed. Each place answers Not now or Accept, and the first place to accept wins. Bids are live ([what is on, and how to close them](../bids/launching-bids.md)).
 
-**Diagram:** [bid.mmd](bid.mmd). Cash offered to 2 to 20 places for an hour: the first place to accept wins and the card is charged only then.
+**Diagram:** [bid.mmd](bid.mmd). Cash offered to 2 to 20 places for 10 minutes at a fixed bonus: the first place to accept wins and the card is charged only then.
 
 | Stored in `wallet_bids.status` | The guest reads | The other places read |
 | --- | --- | --- |
 | `live` | Live | Live |
 | `accepting` | Live, "A place is accepting your bid" | Taken by another place |
-| `accepted` | Paid, bonus pending, then Completed 1 hour later | Taken by another place |
+| `accepted` | Paid, bonus pending, then Completed 3 hours later | Taken by another place |
 | `failed`, `expired`, `cancelled` | Failed, Expired, Cancelled | The same |
 
 - Nothing is charged until a place accepts. Failed, Expired and Cancelled cost nothing.
+- A place that says Not now is out of that bid; when every place has answered, the bid is Expired at once.
+- A card the bank refuses at a place's Accept takes only that place out: the bid is Live again for the others, and Failed only when none is left or the time is up.
 - A guest has one live bid at a time.
 - A place whose Commerce account ends leaves every live bid at once; a bid sent only to that place is Expired then ([Commerce account](commerce-account.md)).
 - A place its owner is removing (Closing) leaves its live bids the same way ([Joining, transferring, removing a place](../managers/joining-and-handing-over.md#removing-a-place)).
