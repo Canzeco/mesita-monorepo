@@ -136,11 +136,11 @@ export function adminHref(placeId: string, view: AdminView): string {
 /** Capabilities (MESITA-7700): Mesita's four global switches, as
  *  business-identity-get answers them. Off hides the whole product: no row,
  *  no sub-page, and its address is a 404. */
-export type Capabilities = { reservations: boolean; payments: boolean; premier: boolean; rewards: boolean };
+export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
 export type CapabilityName = keyof Capabilities;
 
 /** Mesita with no switch touched: what an older server or a failed read means. */
-export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, premier: true, rewards: false };
+export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
 
 /** The answer as sent: a real boolean is that state, anything else the default. */
 export function readCapabilities(v: unknown): Capabilities {

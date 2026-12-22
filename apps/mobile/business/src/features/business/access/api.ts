@@ -29,9 +29,10 @@ const identitySchema = z.object({
       reservations: z.boolean().catch(true),
       payments: z.boolean().catch(true),
       premier: z.boolean().catch(true),
+      card: z.boolean().catch(false),
       rewards: z.boolean().catch(false),
     })
-    .catch({ reservations: true, payments: true, premier: true, rewards: false }),
+    .catch({ reservations: true, payments: true, card: false, premier: true, rewards: false }),
   /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
   invite_error: z.string().nullish().catch(null),
 });

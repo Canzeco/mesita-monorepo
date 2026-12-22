@@ -5,6 +5,7 @@
 // and nothing is typed in here: Reserve reads the place's own bit, Offers the
 // server's list-vouchers read (place.money) through the shared slides.
 
+import { capabilityOn } from "../capabilities";
 import type { PlaceDetail } from "../place-detail";
 import type { PlaceProfileCatalogKey } from "../i18n/catalog";
 import { rowOfferSlides, type OfferSlide } from "./offers";
@@ -25,8 +26,11 @@ export type MesitaRowState = {
  *  catalog's `prepayPaused`; the row hands both). */
 export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
 
-export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money">, loading = false, locale?: string | null): MesitaRowState {
-  const reserve: MesitaTileState = { works: isReserveActionEnabled(place) };
+export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money" | "capabilities">, loading = false, locale?: string | null): MesitaRowState {
+  // MESITA-7700: a product Mesita switched off draws nothing, whatever the
+  // place's own fields say.
+  const reserve: MesitaTileState = { works: capabilityOn(place, "reservations") && isReserveActionEnabled(place) };
+  if (!capabilityOn(place, "payments")) return { reserve, offers: { works: false, loading: false, slides: [] } };
   const money = place.money;
   // No read yet: a quiet "…" while it is out; none coming (admin's preview,
   // a Google-only card): Off, never a promised offer.

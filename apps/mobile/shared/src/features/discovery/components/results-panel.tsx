@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
+import { useCapabilities } from "@/features/auth";
 import { colors, pressedOpacity, radius, shadow, space } from "@/theme";
 
 import type { Suggestion } from "../api";
@@ -103,11 +104,13 @@ function locationTypeLabel(type: string | null): string {
 function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolean; onPick: () => void; onAction: () => void }) {
   const t = useT();
   const pt = usePlaceT();
+  // MESITA-7700: Premier off, a Premier place reads as any place on Mesita.
+  const premierOn = useCapabilities().premier;
   const spoken = `${row.mainText}${row.secondaryText ? `, ${row.secondaryText}` : ""}`;
   const location = row.kind === "location";
   const tone = location
     ? locationTypeLabel(row.locationType)
-    : row.premier
+    : row.premier && premierOn
       ? pt("wordPremier")
       : row.onMesita
         ? t("search.results.basicProfile")

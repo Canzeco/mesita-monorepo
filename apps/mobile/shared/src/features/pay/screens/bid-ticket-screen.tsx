@@ -11,6 +11,7 @@ import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { clock, moment } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
@@ -58,6 +59,7 @@ export function BidTicketScreen({ bidId, ...doors }: { bidId: string } & BidTick
 
 function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgain, onCards, onHelp }: { bid: Bid; status: BidStatus; read: BidsRead } & BidTicketDoors) {
   const t = useT();
+  const reservationsOn = useCapabilities().reservations;
   const client = useQueryClient();
   const state = catalogStatus("bid", status);
   const live = status === "live";
@@ -133,7 +135,8 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
       ]
     : bidCredited(status) && winnerId
       ? [
-          { label: t("bids.ticket.reserve"), onPress: () => onReserve(winnerId) },
+          // MESITA-7700: no Reserve while Reservations is off.
+          ...(reservationsOn ? [{ label: t("bids.ticket.reserve"), onPress: () => onReserve(winnerId) }] : []),
           { label: t("pay.payBill"), kind: "line", onPress: () => onPayBill(winnerId) },
         ]
       : status === "disputed"

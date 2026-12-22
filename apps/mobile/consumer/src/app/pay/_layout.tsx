@@ -1,6 +1,7 @@
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -10,6 +11,8 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
  *  page that opened it, Pay or any other. Pay itself is the tab. */
 export default function Layout() {
   const t = useT();
+  // MESITA-7700: Payments off, none of Pay's pages opens.
+  if (!useCapabilities().payments) return <Redirect href="/" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
       {/* Pay Bill's and Buy Credits' lists, and the bill, draw their own header. */}

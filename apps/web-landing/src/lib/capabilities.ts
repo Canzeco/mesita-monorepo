@@ -15,6 +15,7 @@ export type Capabilities = {
   payments: boolean;
   premier: boolean;
   /** Designed, not built: nothing on the web reads it yet. */
+  card: boolean;
   rewards: boolean;
 };
 
@@ -22,6 +23,7 @@ export const CAPABILITY_DEFAULTS: Readonly<Capabilities> = {
   reservations: true,
   payments: true,
   premier: true,
+  card: false,
   rewards: false,
 };
 

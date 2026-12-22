@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
 import { buttonHeight, colors, pressedOpacity, radius, space } from "@/theme";
@@ -35,7 +36,9 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
   const t = useT();
   const now = useNow();
   const [bookedAt] = useState(() => Date.now());
-  const nudge = prepayNudge(money, Date.parse(booked.reservedAt), bookedAt);
+  // MESITA-7700: no Buy Credits nudge while Payments is off.
+  const paymentsOn = useCapabilities().payments;
+  const nudge = paymentsOn ? prepayNudge(money, Date.parse(booked.reservedAt), bookedAt) : null;
   const row = useReservation(booked.id).data ?? null;
   const status = row ? reservationStatus(row, now) : null;
   const waits = !status || status.key === "pending" || status.key === "calling";

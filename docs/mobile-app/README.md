@@ -45,3 +45,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 - [The builder's loop](dev-loop.md)
 - [The store listings](store-listing.md)
 - [What the stores let the phone app sell](store-rules.md)
+
+## Hidden by Capabilities
+
+`consumer-profile-get` answers `capabilities` (`useCapabilities()`), and the place read answers `place.capabilities`; a product is drawn only when both say on ([Capabilities](../admins/capabilities.md), MESITA-7700). **Payments off:** the bar has no Pay tab; no Buy, Bid or Gift Credits, Pay Bill, bonus button or Me › Tickets; credit, bill and bid notices are not listed; `/pay`, `/wallet`, `/tickets` and `/add-card` open Home. **Reservations off:** no Reserve button anywhere, no Me › Reservations, no Calendar row; `/reserve` and `/reservations` open Home. **Premier off:** no Premier pill, no Claim tile, no Upgrade row or page. The phone learns a change at its next profile read.

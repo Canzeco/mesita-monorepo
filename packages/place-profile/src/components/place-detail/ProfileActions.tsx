@@ -17,6 +17,7 @@ import type React from "react";
 import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
+import { capabilityOn } from "../../capabilities";
 import { cn } from "../../lib/cn";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
@@ -258,7 +259,10 @@ export function ProfileActions({
           onClick={onShare}
           ariaLabel={t("wordShare")}
         />
-        <ActionTile Icon={Store} label={t("wordClaim")} live={Boolean(onClaim)} onClick={onClaim} ariaLabel={t("wordClaim")} dialog />
+        {/* MESITA-7700: no Claim tile while Premier is off; the row is four. */}
+        {capabilityOn(place, "premier") ? (
+          <ActionTile Icon={Store} label={t("wordClaim")} live={Boolean(onClaim)} onClick={onClaim} ariaLabel={t("wordClaim")} dialog />
+        ) : null}
       </div>
     </div>
   );
@@ -292,17 +296,21 @@ export function MesitaActions({
   const row = mesitaRowState(place, actions?.vouchersLoading === true, locale);
   const onReserve = actions?.onReserve;
   const onOpenRewards = actions?.onOpenRewards;
-  const reservation = actions?.reservation ?? null;
+  // MESITA-7700: with Reservations or Payments off nothing of it is drawn,
+  // a held table and the guest's credit included (they return with the switch).
+  const reservationsOn = capabilityOn(place, "reservations");
+  const paymentsOn = capabilityOn(place, "payments");
+  const reservation = reservationsOn ? (actions?.reservation ?? null) : null;
   const showReserve = Boolean(reservation) || row.reserve.works;
   const lead = row.offers.slides[0];
   const buyPct = row.offers.works ? Math.max(bestVoucherPct(place.money), lead?.bonus ?? 0) : 0;
   const onBuy = buyPct > 0 && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const onBid = actions?.onBidCredits;
-  const bidPct = place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
+  const bidPct = paymentsOn && place.bids === true && typeof place.bid_pct === "number" && place.bid_pct > 0 ? Math.round(place.bid_pct) : 0;
   const bonuses = (buyPct > 0 ? 1 : 0) + (bidPct > 0 ? 1 : 0);
   const count = (showReserve ? 1 : 0) + bonuses;
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
-  const credit = place.money?.balance?.spendable_cents ?? 0;
+  const credit = paymentsOn ? (place.money?.balance?.spendable_cents ?? 0) : 0;
   return (
     <div className="flex flex-col gap-2">
     {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}

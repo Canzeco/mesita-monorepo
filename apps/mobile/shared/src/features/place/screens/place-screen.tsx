@@ -20,7 +20,9 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatCompactCount, formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { profileChannelStats } from "@/generated/shared/components/place-detail/channel-stats";
+import { capabilityOn } from "@/generated/shared/capabilities";
 import { isPremierPlace } from "@/generated/shared/premier";
+import { useCapabilities } from "@/features/auth";
 import { toast } from "@/lib/toast";
 
 import { getPlaceDetail, isMesitaPlaceId } from "../api";
@@ -78,11 +80,21 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   const copy = useErrorCopy(query.error);
   const merged = mergeMoney(query.data?.money, moneyRead);
   const money = merged.money;
+  // MESITA-7700: a product is on here when both reads say so, the profile's
+  // and the place's; everything under this screen reads `place.capabilities`.
+  const mine = useCapabilities();
   const place = useMemo(() => {
     const row = query.data;
     if (!row) return row;
-    return money !== row.money ? { ...row, money } : row;
-  }, [query.data, money]);
+    const capabilities = {
+      reservations: mine.reservations && capabilityOn(row, "reservations"),
+      payments: mine.payments && capabilityOn(row, "payments"),
+      card: mine.card && capabilityOn(row, "card"),
+      premier: mine.premier && capabilityOn(row, "premier"),
+      rewards: mine.rewards && capabilityOn(row, "rewards"),
+    };
+    return { ...row, money, capabilities };
+  }, [query.data, money, mine]);
   if (query.isPending) return <PlaceSkeleton onBack={nav.onBack} />;
   if (query.isError) {
     return (
@@ -115,6 +127,8 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
   const [drop, setDrop] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const claimable = isMesitaPlaceId(place.id);
+  // MESITA-7700: Premier off, no Claim tile and no Upgrade row in the menu.
+  const premierOn = capabilityOn(place, "premier");
   // Open or closed on the phone's clock, read again every ten minutes (the
   // web's useLiveOpenState); Overview's Hours reads the same.
   const live = useLiveOpenState(place);
@@ -212,7 +226,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label={t("app.label.contact")} icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
             <Black label={pt("wordShare")} icon="share-2" onPress={share} />
-            <Black label={pt("wordClaim")} icon="store" onPress={() => setMoreOpen(claimable)} />
+            {premierOn ? <Black label={pt("wordClaim")} icon="store" onPress={() => setMoreOpen(claimable)} /> : null}
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -253,7 +267,7 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
         open={moreOpen}
         placeId={place.id}
         onClose={() => setMoreOpen(false)}
-        onUpgrade={onUpgrade}
+        onUpgrade={premierOn ? onUpgrade : null}
         onReport={onReport}
       />
     </View>
@@ -387,7 +401,7 @@ function PlaceSkeleton({ onBack }: { onBack: () => void }) {
 /** The dots' and the Claim tile's menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
  *  Upgrade opens Premier's Upgrade page (MESITA-6568), Claim this business opens Mesita Business's claim page,
  *  Report opens its own page (MESITA-7392), Cancel closes. */
-function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: () => void; onReport: () => void }) {
+function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: boolean; placeId: string; onClose: () => void; onUpgrade: (() => void) | null; onReport: () => void }) {
   const t = useT();
   const pt = usePlaceT();
   return (
@@ -414,6 +428,7 @@ function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: bool
             </View>
             <Icon name="chevron-right" size={18} color={colors.muted} />
           </Pressable>
+          {onUpgrade ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -432,6 +447,7 @@ function MoreSheet({ open, placeId, onClose, onUpgrade, onReport }: { open: bool
             </View>
             <Icon name="chevron-right" size={18} color={colors.muted} />
           </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => {

@@ -34,10 +34,10 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 /** Capabilities (MESITA-7700, the web's lib/routes): Mesita's four global
  *  switches, as business-identity-get answers them. Off hides the whole
  *  product: no row, no sub-page, and its address opens the place's first page. */
-export type Capabilities = { reservations: boolean; payments: boolean; premier: boolean; rewards: boolean };
+export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
 
 /** Mesita with no switch touched: what an unread identity means. */
-export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, premier: true, rewards: false };
+export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
 
 /** The capability each place page belongs to (the web's TAB_CAPABILITY); a
  *  page not here belongs to none. Customers and Engagement stay, without
