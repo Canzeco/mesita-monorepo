@@ -106,6 +106,11 @@ export const PERSONAL = [
   // MESITA-7554: a place they were taking out or offering; they own none by now.
   ["place_handovers", "owner_id"],
   ["place_transfer_counts", "owner_id"],
+  // MESITA-7702: their Rewards cards and the visits scanned on them. No money
+  // is in them, so they go with the person; the place's counts fall by theirs.
+  ["reward_memberships", "consumer_id"],
+  ["reward_events", "consumer_id"],
+  ["place_visits", "consumer_id"],
   ["consumer_stripe_customers", "consumer_id"],
 ] as const;
 
