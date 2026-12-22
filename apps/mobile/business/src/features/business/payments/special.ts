@@ -1,0 +1,137 @@
+import { moneyLabel } from "@/generated/shared/lib/money";
+
+import { readCreditLineCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
+import type { SwitchRow } from "./switches-list";
+
+// SPECIAL VOUCHERS AS BUSINESS READS THEM (MESITA-7726): a cited port of
+// web-business lib/special.ts and payments/special-rows.ts. The `special`
+// block of business-payments-get, sent only to a client that asks
+// (`special: true`) while the Special gate is on; absent, this reads null and
+// no screen draws anything Special. Display only: every amount, share and
+// count is the server's. Nothing here adds, divides or applies a rate.
+
+type T = (key: string, values?: Record<string, unknown>) => string;
+
+export type SpecialVoucherKey = "special_small" | "special_big";
+/** Whether a Menu Advance is open at the place, by the best one it has. */
+export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
+
+/** One Special voucher: how one sale divides, and how many more can sell
+ *  (null when the server could not count). */
+export type SpecialOffer = {
+  voucher: SpecialVoucherKey;
+  price_cents: number;
+  bonus_cents: number;
+  credit_cents: number;
+  your_share_cents: number;
+  mesita_share_cents: number;
+  left_count: number | null;
+};
+
+export type SpecialDecision = { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
+
+export type SpecialPayments = {
+  /** Special capacity and what is in use of it; null when unread. */
+  capacity: { limit_cents: number; used_cents: number; currency: string } | null;
+  lines: CreditLineView[];
+  catalog: CreditLineCatalog | null;
+  /** Mesita's newest unread decision on a Special capacity request. */
+  decision: SpecialDecision | null;
+  advance: SpecialAdvanceState;
+  offers: SpecialOffer[];
+};
+
+const KEYS: readonly SpecialVoucherKey[] = ["special_small", "special_big"];
+const ADVANCE: readonly SpecialAdvanceState[] = ["selling", "sold_out", "paused", "none"];
+const cents = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+function readOffer(v: unknown): SpecialOffer | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (!KEYS.includes(o.voucher as SpecialVoucherKey)) return null;
+  if (!cents(o.price_cents) || !cents(o.bonus_cents) || !cents(o.credit_cents) || !cents(o.your_share_cents) || !cents(o.mesita_share_cents)) return null;
+  // Two shares that do not add up to the price are no shares: never shown half right.
+  if (o.your_share_cents + o.mesita_share_cents !== o.price_cents) return null;
+  return {
+    voucher: o.voucher as SpecialVoucherKey,
+    price_cents: o.price_cents,
+    bonus_cents: o.bonus_cents,
+    credit_cents: o.credit_cents,
+    your_share_cents: o.your_share_cents,
+    mesita_share_cents: o.mesita_share_cents,
+    left_count: cents(o.left_count) ? o.left_count : null,
+  };
+}
+
+function readDecision(v: unknown): SpecialDecision | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.line_id !== "string" || (o.decision !== "approved" && o.decision !== "rejected") || typeof o.local_cents !== "number" || typeof o.currency !== "string") return null;
+  return {
+    lineId: o.line_id,
+    decision: o.decision,
+    usdCents: typeof o.usd_cents === "number" ? o.usd_cents : null,
+    localCents: o.local_cents,
+    currency: o.currency.toUpperCase(),
+    note: typeof o.note === "string" && o.note.trim() ? o.note : null,
+  };
+}
+
+/** The server's `special`, or null when it sent none. */
+export function readSpecialPayments(v: unknown): SpecialPayments | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const cap = (o.capacity ?? null) as Record<string, unknown> | null;
+  return {
+    capacity: cap && cents(cap.limit_cents) && cents(cap.used_cents)
+      ? { limit_cents: cap.limit_cents, used_cents: cap.used_cents, currency: typeof cap.currency === "string" ? cap.currency.toUpperCase() : "MXN" }
+      : null,
+    lines: readCreditLines(o.lines),
+    catalog: readCreditLineCatalog(o.catalog),
+    decision: readDecision(o.decision),
+    advance: ADVANCE.includes(o.advance as SpecialAdvanceState) ? (o.advance as SpecialAdvanceState) : "none",
+    offers: (Array.isArray(o.offers) ? o.offers : []).map(readOffer).filter((x): x is SpecialOffer => x !== null),
+  };
+}
+
+/** A Special row's pill on Sell, and the line under its explanation. */
+export function specialRowStatus(advance: SpecialAdvanceState, left: number | null): { pill: "left" | "sold_out" | "paused" | "none"; count: number | null; why: string } {
+  if (advance === "paused") return { pill: "paused", count: null, why: "offers.specialPausedWhy" };
+  if (advance === "none") return { pill: "none", count: null, why: "offers.specialNoneWhy" };
+  if (advance === "sold_out" || left === 0) return { pill: "sold_out", count: null, why: "offers.specialSoldOutWhy" };
+  if (left === null) return { pill: "left", count: null, why: "offers.specialSellingWhy" };
+  return { pill: "left", count: left, why: "offers.specialLeftWhy" };
+}
+
+/** The Special rows of Sell: one per Special voucher the server sent, while
+ *  the place has a Menu Advance or live Special capacity. No switch. [] with
+ *  the Special gate off. */
+export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: T): SwitchRow[] {
+  if (!special || (special.advance === "none" && !special.lines.some((l) => l.state === "live"))) return [];
+  return special.offers.map((o): SwitchRow => {
+    const status = specialRowStatus(special.advance, o.left_count);
+    const label =
+      status.pill === "left"
+        ? status.count === null ? t("offers.specialSelling") : t("offers.specialLeft", { count: status.count })
+        : t(status.pill === "sold_out" ? "offers.specialSoldOut" : status.pill === "paused" ? "offers.paused" : "offers.specialNone");
+    return {
+      key: o.voucher,
+      kind: "voucher",
+      name: t(o.voucher === "special_small" ? "commerce.label.voucherSpecialSmall" : "commerce.label.voucherSpecialBig"),
+      bonus: null,
+      explanation: t("offers.specialExplain", {
+        pays: moneyLabel(o.price_cents, currency),
+        gets: moneyLabel(o.credit_cents, currency),
+        yours: moneyLabel(o.your_share_cents, currency),
+        mesita: moneyLabel(o.mesita_share_cents, currency),
+      }),
+      note: t(status.why),
+      status: label,
+      statusTone: status.pill === "left" ? "stock" : status.pill === "paused" ? "paused" : "stopped",
+      noFee: true,
+      feeBps: null,
+      on: status.pill === "left",
+      locked: true,
+    };
+  });
+}

@@ -18,8 +18,28 @@ const VOUCHER: Record<string, string> = {
   special_big: "Voucher",
 };
 
-/** The product name of a voucher code; "Voucher" for one off the list. */
-export function voucherName(code: unknown): string {
+/** A voucher row's kind as the server names it (MESITA-7726): `voucher_kind`,
+ *  sent only while the Special gate is on; null for any other answer. */
+export type VoucherKind = "standard" | "special" | "bid";
+export function voucherKind(v: unknown): VoucherKind | null {
+  return v === "standard" || v === "special" || v === "bid" ? v : null;
+}
+
+// English in every language, as the web's monitor.label.voucher* words are.
+const BY_KIND: Record<string, string> = {
+  voucher_200: "Standard · Small",
+  voucher_1000: "Standard · Medium",
+  voucher_5000: "Standard · Big",
+  special_small: "Special · Small",
+  special_big: "Special · Big",
+};
+const KIND_WORD: Record<VoucherKind, string> = { standard: "Standard", special: "Special", bid: "Bid" };
+
+/** The product name of a voucher code; "Voucher" for one off the list. With
+ *  the row's kind (MESITA-7726, the web's voucherName) the name says it:
+ *  "Standard · Small", "Special · Big", "Bid". */
+export function voucherName(code: unknown, kind: VoucherKind | null = null): string {
+  if (kind) return kind === "bid" ? KIND_WORD.bid : ((typeof code === "string" && BY_KIND[code]) || KIND_WORD[kind]);
   return typeof code === "string" ? (VOUCHER[code] ?? "Voucher") : "Voucher";
 }
 
@@ -60,6 +80,9 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: BusinessT, l
   const refunded = sentCents(p.refunded_cents) ?? 0;
   const lands = typeof p.bonus_available_at === "string" ? p.bonus_available_at : null;
   const shares = place !== null && mesita !== null;
+  // MESITA-7726: a Special row reads the same two server figures as "Your
+  // share" and "Mesita's share", and its credit as Menu Advance credit sold.
+  const special = p.voucher_kind === "special";
   const m = (c: number) => money(c, row.currency);
 
   const paid: SplitBarData | null =
@@ -68,8 +91,8 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: BusinessT, l
           title: t("monitor.split.paid"),
           total: m(paidCents),
           parts: [
-            { tone: "place", label: "Place", cents: place, amount: m(place) },
-            { tone: "mesita", label: "Mesita", cents: mesita, amount: m(mesita) },
+            { tone: "place", label: special ? t("monitor.label.yourShare") : "Place", cents: place, amount: m(place) },
+            { tone: "mesita", label: special ? t("monitor.label.mesitasShare") : "Mesita", cents: mesita, amount: m(mesita) },
           ],
           caption: refunded > 0 ? t("monitor.splitCaptionRefunded") : t("monitor.splitCaption"),
         }
@@ -96,13 +119,13 @@ export function voucherTicket(row: MonitorRow, timezone: string, t: BusinessT, l
     { label: "Amount paid", value: m(paidCents) },
     ...(shares
       ? [
-          { label: "Place share (accrued)", value: m(place) },
-          { label: "Mesita share (accrued)", value: m(mesita) },
+          { label: special ? t("monitor.label.yourShare") : "Place share (accrued)", value: m(place) },
+          { label: special ? t("monitor.label.mesitasShare") : "Mesita share (accrued)", value: m(mesita) },
         ]
       : []),
     ...(now !== null ? [{ label: "Credits now", value: m(now) }] : []),
     ...(hasBonus ? [{ label: "Bonus", value: `${m(bonus)} · ${bonusNote}` }] : []),
-    ...(line !== null ? [{ label: "Credit line drawn", value: m(line) }] : []),
+    ...(line !== null ? [{ label: special ? t("monitor.label.menuAdvanceCredit") : "Credit line drawn", value: m(line) }] : []),
     ...(refunded > 0 ? [{ label: "Refunded", value: m(refunded) }] : []),
     ...(method ? [{ label: "Payment method", value: method }] : []),
     ...(ticket ? [{ label: "Status", value: ticket.label, status: ticket.color }] : []),

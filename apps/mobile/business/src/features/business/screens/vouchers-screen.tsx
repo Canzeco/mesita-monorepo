@@ -17,7 +17,7 @@ import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 import { accountLines, accountRowLine } from "../monitor/row-account";
-import { noteIn, VOUCHER_INVOICE_LINE, voucherName, voucherTicket } from "../monitor/voucher";
+import { noteIn, VOUCHER_INVOICE_LINE, voucherKind, voucherName, voucherTicket } from "../monitor/voucher";
 
 const dash = (c: number, currency: string) => (c > 0 ? money(c, currency) : "—");
 
@@ -93,14 +93,14 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
           onClose={m.close}
           face={<GuestAvatar photo={open.customer ? (open.face?.avatar_url ?? null) : null} instagram={open.customer ? (open.face?.instagram ?? false) : false} size={40} />}
           title={open.guest ?? "Deleted guest"}
-          badge={<VoucherBadge name={voucherName(open.payload.voucher)} />}
+          badge={<VoucherBadge name={voucherName(open.payload.voucher, voucherKind(open.payload.voucher_kind))} />}
           sub={when(open.at, timezone, lng)}
           figure={money(cents(open, "amount_cents"), open.currency)}
           lines={
             ticket
               ? []
               : [
-                  { label: "Voucher", value: voucherName(open.payload.voucher) },
+                  { label: "Voucher", value: voucherName(open.payload.voucher, voucherKind(open.payload.voucher_kind)) },
                   { label: "Paid", value: money(cents(open, "amount_cents"), open.currency) },
                   { label: "Bonus", value: dash(cents(open, "bonus_cents"), open.currency) },
                   { label: "Refunded", value: dash(cents(open, "refunded_cents"), open.currency) },
@@ -170,7 +170,7 @@ function voucherRow(r: MonitorRow, timezone: string, lng: string, accounts: numb
     main: money(cents(r, "amount_cents"), r.currency),
     status: { label: rowStatus("vouchers", r), tone: rowTicket("vouchers", r)?.color ?? "grey" },
     lines: [
-      { label: "Voucher", value: voucherName(r.payload.voucher) },
+      { label: "Voucher", value: voucherName(r.payload.voucher, voucherKind(r.payload.voucher_kind)) },
       { label: "Bonus", value: dash(cents(r, "bonus_cents"), r.currency), numeric: true },
       { label: "Refunded", value: dash(cents(r, "refunded_cents"), r.currency), numeric: true },
       ...accountRowLine(r, accounts),

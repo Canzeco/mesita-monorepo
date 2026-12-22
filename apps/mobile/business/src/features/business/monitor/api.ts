@@ -165,6 +165,9 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
         ...(filter.period ? { period: filter.period } : {}),
         ...(before ? { before } : {}),
         ...(noAnalytics ? { no_analytics: true } : {}),
+        // MESITA-7726: this app knows Special vouchers; the server names each
+        // voucher row's kind only while the Special gate is on.
+        special: true,
       },
       monitorPage,
     );
