@@ -11,19 +11,24 @@ import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
-import { PLACES, placeHref } from "../access/menu";
+import { commerceHref, PLACES, placeHref } from "../access/menu";
 import { businessKeys } from "../access/queries";
 import { forgetPlace } from "../access/side";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { day, money, when } from "../monitor/model";
+import { leavePlace } from "../general/api";
 import { removePlace, transferPlace, type OwnedPlace } from "./api";
 import { myPlacesKey } from "./my-places";
 
 // SETTINGS › PLACE (the web's PlaceSettings, MESITA-7660, Pato 2026-12-22;
-// these sat on each row of Places before): its owner's two rows, each with
-// one line saying what it does. Transfer offers the place to another person
+// these sat on each row of Places before): every life-cycle action of the
+// place, its owner's, one row each with one line saying what it does
+// (MESITA-7696): Transfer, its Commerce account, Remove. The Commerce row
+// says the account's state and opens Commerce › Account, where ending it
+// lives; a place with no account has no such row, and Remove says that
+// account must end first. Transfer offers the place to another person
 // by email, who can accept from 24 hours later, for 30 days, and nothing
 // changes until they do; a place whose guests hold credit cannot be offered,
 // and its alert says so and leads to Remove. Remove takes it off Mesita;
@@ -40,7 +45,19 @@ function said(t: BusinessT, r: { error: string; code?: string | null }): string 
   return w === key ? r.error : w;
 }
 
-export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT }) {
+export type CommerceState = "selling" | "notSelling" | "ended" | null;
+
+/** The Commerce account's state for its row: null with no account (no row).
+ *  A place being removed says its account's own status; else a signed
+ *  agreement is an account, selling once every step is done. */
+export function commerceState(place: OwnedPlace, signed: boolean | null): CommerceState {
+  const status = place.closing?.commerce ?? (signed === true ? "open" : null);
+  if (!status) return null;
+  if (status !== "open") return "ended";
+  return place.sells === true ? "selling" : "notSelling";
+}
+
+export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace; commerce?: CommerceState; t: BusinessT }) {
   const router = useRouter();
   const client = useQueryClient();
   const { guestId } = useSession();
@@ -179,6 +196,19 @@ export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT })
             </View>
           ) : null}
         </SettingsRow>
+        {commerce ? (
+          <SettingsRow label={t("owner.commerceRow")} action={<Pill label={t("owner.label.openCommerce")} onPress={() => router.push(commerceHref(placeId, "setup") as Href)} />}>
+            <Text role="small">{t("owner.commerceAbout")}</Text>
+            <View style={styles.start}>
+              <StatusBox
+                status={{
+                  label: t(commerce === "selling" ? "owner.label.commerceSelling" : commerce === "ended" ? "owner.label.commerceEnded" : "owner.label.commerceNotSelling"),
+                  tone: commerce === "selling" ? "green" : commerce === "ended" ? "amber" : "grey",
+                }}
+              />
+            </View>
+          </SettingsRow>
+        ) : null}
         <SettingsRow
           label={t("owner.removePlace")}
           action={
@@ -188,7 +218,7 @@ export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT })
             </View>
           }
         >
-          <Text role="small">{t("owner.removeAbout")}</Text>
+          <Text role="small">{t(commerce ? "owner.removeAboutCommerce" : "owner.removeAbout")}</Text>
           {closing ? (
             <>
               <View style={styles.start}>
@@ -209,6 +239,61 @@ export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT })
         </Text>
       ) : null}
     </>
+  );
+}
+
+/** Settings › Team, for an editor or a viewer (MESITA-7696, the web's
+ *  LeaveRow): Leave this place, one row with one line. The owner never
+ *  leaves: they transfer or remove the place on Settings › Place. Once you
+ *  left, Places opens. */
+export function LeaveRow({ placeId, name, t }: { placeId: string; name: string | null; t: BusinessT }) {
+  const router = useRouter();
+  const client = useQueryClient();
+  const { guestId } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const shown = name ?? t("places.unnamed");
+  const reread = () => {
+    void client.invalidateQueries({ queryKey: myPlacesKey(guestId) });
+    void client.invalidateQueries({ queryKey: businessKeys.identity(guestId) });
+  };
+  const leave = () =>
+    Alert.alert(t("account.leaveTitle", { name: shown }), t("account.leaveBody"), [
+      { text: t("common.label.cancel"), style: "cancel" },
+      {
+        text: t("general.label.leave"),
+        style: "destructive",
+        onPress: () => {
+          setBusy(true);
+          setError(null);
+          leavePlace(placeId)
+            .then(
+              () => true,
+              (err: unknown) => {
+                const e = err instanceof EdgeError ? err : null;
+                if (e?.kind === "refusal" && e.code === "not_found") return true;
+                setError(e?.kind === "refusal" && e.code === "transfer_first" ? t("general.leaveTransferFirst") : err instanceof Error ? err.message : String(err));
+                return false;
+              },
+            )
+            .then((left) => {
+              setBusy(false);
+              reread();
+              if (!left) return;
+              // The side menu stops naming the place you just left (MESITA-6029).
+              forgetPlace(placeId);
+              router.replace(PLACES as Href);
+            });
+        },
+      },
+    ]);
+  return (
+    <PlainCard title={t("common.label.place")}>
+      <SettingsRow label={t("owner.leavePlace")} action={<Pill label={t("general.label.leave")} hint={`${t("general.label.leave")}: ${shown}`} disabled={busy} onPress={leave} />}>
+        <Text role="small">{t("owner.leaveAbout")}</Text>
+      </SettingsRow>
+      <ErrorLine row text={error} />
+    </PlainCard>
   );
 }
 

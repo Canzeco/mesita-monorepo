@@ -51,6 +51,10 @@
   "refuseTitle": "Decline {{name}}?",
   "refuseBody": "It stays with its owner.",
   "label": {
+    "commerceSelling": "Selling",
+    "commerceNotSelling": "Not selling",
+    "commerceEnded": "Ended, still owes",
+    "openCommerce": "Open Commerce",
     "requests": "Requests",
     "acceptEditor": "Accept as editor",
     "acceptViewer": "Accept as viewer",
@@ -80,6 +84,11 @@
   "transferPlace": "Transfer this place",
   "transferAbout": "Give it to another owner. They accept, then it leaves your list.",
   "removePlace": "Remove this place",
+  "commerceRow": "Commerce account",
+  "commerceAbout": "Your agreement, Stripe and capacity. Ending it is in Commerce › Account.",
+  "removeAboutCommerce": "Takes it off Mesita. Its Commerce account must end first; while guests hold credit here, it is Closing until they spend it.",
+  "leavePlace": "Leave this place",
+  "leaveAbout": "You stop running it. Its owner can invite you again.",
   "removeAbout": "Takes it off Mesita. While guests hold credit here, it is Closing until they spend it.",
   "placeNotYours": "Only the owner of this place sees this page."
 }

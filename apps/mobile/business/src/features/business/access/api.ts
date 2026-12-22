@@ -41,6 +41,7 @@ const placeSchema = z.object({
     photos: z.array(z.string()).nullish().catch(null),
   }),
   role: z.string().nullish().catch(null),
+  seat: z.string().nullish().catch(undefined),
   can_sell: z.boolean().nullish().catch(null),
   onboarding: z
     .object({
@@ -70,6 +71,10 @@ export type FramePlace = {
   name: string | null;
   photo: string | null;
   role: "owner" | "editor" | "viewer" | "superadmin";
+  /** Your own seat on the place (MESITA-7696): Mesita staff answer
+   *  `superadmin` as `role` even when they own it, so what is the owner's
+   *  alone (Settings › Place) reads this. Null: staff with no seat. */
+  seat: "owner" | "editor" | "viewer" | null;
   connectStripe: boolean;
   onboarded: boolean;
   /** The three Payments steps; each null when its read failed. */
@@ -91,6 +96,8 @@ export async function getFramePlace(placeId: string, signal?: AbortSignal): Prom
     // Only the literal "owner" grants the owner's controls and "editor" an
     // editor's; anything else reads as the narrowest, viewer (MESITA-6030, 6944).
     role: r.role === "superadmin" || r.role === "owner" || r.role === "editor" ? r.role : "viewer",
+    // An older server sends no seat: then the role says it, as before.
+    seat: r.seat === "owner" || r.seat === "editor" || r.seat === "viewer" ? r.seat : r.seat === undefined && (r.role === "owner" || r.role === "editor" || r.role === "viewer") ? r.role : null,
     connectStripe: r.can_sell === false,
     onboarded: r.onboarding?.ever_approved_line !== false,
     onboarding: {
