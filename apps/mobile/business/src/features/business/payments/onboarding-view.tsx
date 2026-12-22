@@ -10,8 +10,8 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 import { SETUP_STEPS, type StepKey, type StepStates } from "./onboarding";
 
 /** PAYMENTS' SETUP (MESITA-7407, the web's OnboardingView): a place that never
- *  held a live balance limit sees one card of four steps (five while the terms
- *  ask for a guarantor, MESITA-7125) and nothing else. A step asking for
+ *  held a live balance limit sees one card of three steps (MESITA-7661; four
+ *  while the terms ask for a guarantor, MESITA-7125) and nothing else. A step asking for
  *  something now is tinted and carries the one button; a done step wears an ink
  *  tick and says Done. */
 export function SetupSteps({ title, status, say, action, guarantor }: { title: string; guarantor: boolean; status: StepStates; say: Record<StepKey, string>; action: Partial<Record<StepKey, ReactNode>> }) {

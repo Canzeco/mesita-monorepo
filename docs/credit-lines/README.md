@@ -4,14 +4,13 @@ A place's **balance limit** is the most prepaid balance its guests can hold ther
 
 It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, MESITA-7407). The code and the tables keep their older name, *credit line*: `place_credit_lines`, `business-credit-line-*`, this folder and the route `/credit-lines`. "Line" below is one stored row; the limit is the sum of the live ones.
 
-## Four steps
+## Three steps
 
 On Business › Commerce, the owner:
 
-1. **Accepts the terms** of the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Accept the terms](sign-the-commerce-account.md)).
+1. **Signs the Commerce agreement**, which opens the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Sign the Commerce agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
-3. **Requests a balance limit**, US$1,000 or US$10,000, in one click ([Request a balance limit](request-a-credit-line.md)). Steps 2 and 3 go in either order.
-4. Waits: **Mesita approves** it on Admin › Approvals ([Approvals](staff-decision.md)).
+3. **Gets the limits**: requests a balance limit, US$1,000 or US$10,000, in one click ([Request a balance limit](request-a-credit-line.md)), then waits inside the same step while Mesita approves it on Admin › Approvals ([Approvals](staff-decision.md)). Steps 2 and 3 go in either order. Until 2026-12-22 the wait was a fourth step (MESITA-7661).
 
 The limit is **live** once Mesita approved it and Stripe takes payments, whichever comes last, with no further click.
 
@@ -24,7 +23,7 @@ Everything lives in the open Commerce account: the acceptance, the limit and the
 ## Topics
 
 - [Commerce accounts](commerce-accounts.md)
-- [Accept the terms](sign-the-commerce-account.md)
+- [Sign the Commerce agreement](sign-the-commerce-account.md)
 - [Request a balance limit](request-a-credit-line.md)
 - [Approvals](staff-decision.md)
 - [Capacity](capacity.md)

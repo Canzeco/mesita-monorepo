@@ -16,6 +16,14 @@
 // The write is place_credit_line_accept, under the row lock, which checks the
 // state, the currency, Stripe and the guarantor again and answers a second
 // call with the one on record.
+//
+// PAY BILL IS ALWAYS ON (MESITA-7661, Pato 2026-12-22): a place with a live
+// limit owes food, and guests spend their credits by paying the bill. So the
+// moment a limit is live this also stores both of Pay Bill's switches On
+// (`cash_payments`, `pay_cards`): the owner has no switch for either and
+// business-payment-set refuses Off. Stripe charges by then, so the SQL Stripe
+// guard lets `pay_cards` through. A failed write is logged and never undoes
+// the limit.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
@@ -24,6 +32,7 @@ import { type FxError, type FxRate, fxStore, localCents, usdRate } from "./fx.ts
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
 import { acceptCreditLineRow, CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
+import { writePlaceSwitches } from "../places/place-doc.ts";
 
 type Deps = Pick<OnboardingRead, "env" | "stripe"> & {
   /** The day's rate; a parameter only so a test can answer it. */
@@ -90,5 +99,7 @@ export async function putApprovedLimitLive(admin: SupabaseClient, placeId: strin
   });
   if (!written.ok) return log(written.code), false;
   log(written.replay ? "already_live" : "live", { local_cents: local, fx_date: fx.rate_date });
+  const on = await writePlaceSwitches(admin, placeId, { cash_payments: true, pay_cards: true, updated_at: new Date().toISOString(), updated_by: line.signed_by });
+  if (on.error) log("pay_bill_on_failed", { error: on.error.message });
   return !written.replay;
 }
