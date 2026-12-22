@@ -38,7 +38,7 @@ Below `md`, top to bottom (MESITA-6847, Pato: "header location / searchbar / map
 
 `SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is 8px; on the carousel card, 8px from its edges. There is no Like or Share on a card.
 
-- **Reserve** is black with white words (MESITA-7649; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
+- **Reserve** is black (MESITA-7649; Search's row too) when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
 - **Discounts** is pink (`#ff5c97`, plum words) while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
 - Neither is ever locked: a place that takes no reservations or sells no credits still shows both in colour, and the modal says the rest.
 
