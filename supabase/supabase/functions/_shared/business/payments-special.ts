@@ -13,6 +13,8 @@
 //   catalog   the request box for Special capacity: sizes, its own terms
 //   decision  Mesita's newest unread decision on a Special capacity request
 //   advance   whether a Menu Advance is open: selling | sold_out | paused | none
+//   stopped   why nothing Special sells whatever the advances say, or null
+//             (specialStoppedFrom); only with null does 0 left mean sold out
 //   offers    Special Small and Special Big: price, credit, how one sale
 //             divides (your_share_cents + mesita_share_cents = price_cents)
 //             and how many are left
@@ -27,18 +29,27 @@ import { errorMessage } from "../core/errors.ts";
 import type { SpecialAdvanceStatus } from "../admin/special-advances.ts";
 import { specialSplit } from "../wallet/fee.ts";
 import { type SpecialConfig } from "../wallet/money.ts";
-import { SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey } from "../wallet/money-state.ts";
+import { moneyState, SPECIAL_VOUCHER_KEYS, type SpecialVoucherKey } from "../wallet/money-state.ts";
 import { readSpecialConfig, readSpecialLeftMany, type SpecialLeft } from "../wallet/special.ts";
-import { specialLines, type VoucherCatalogLine } from "../wallet/vouchers.ts";
+import { specialLines, specialOfferFrom, type VoucherCatalogLine } from "../wallet/vouchers.ts";
 import type { VoucherBonusBps } from "../wallet/money.ts";
 import { type CreditDecisionNotice, type CreditLineRow, readUnreadDecision, SPECIAL_TERMS_VERSION } from "./credit-lines.ts";
 import { type CreditLineCatalog, markCatalogOptions, readCreditTerms } from "./credit-lines-catalog.ts";
 import { type CreditLineView, lineViews } from "./credit-lines-views.ts";
+import type { PaymentSettings } from "./payments-settings.ts";
 
 /** Whether the place has a Menu Advance open, by the best one it has:
  *  `selling` (one sells now), `sold_out` (none has room for a voucher),
  *  `paused` (Mesita paused every open one) or `none` (none, or all closed). */
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
+
+/** Why nothing Special sells at the place, whatever its Menu Advances say:
+ *  `owner` (the new owner has not signed), `guarantor` (theirs has not),
+ *  `closing` (the place is leaving), `no_capacity` (no live Special
+ *  capacity), `stripe` (its account takes no charges), `mesita` (Mesita
+ *  paused voucher sales), `vouchers_off` (Small and Big are both off, which
+ *  turns Prepayments off) or `other`. */
+export type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 
 /** One Special voucher as the place reads it. `your_share_cents` and
  *  `mesita_share_cents` add up to `price_cents` (fee.ts specialSplit, the
@@ -65,6 +76,7 @@ export type SpecialPaymentsBlock = {
   catalog: (Omit<CreditLineCatalog, "options"> & { options: ReturnType<typeof markCatalogOptions>; can_request: boolean; blocked_by: string | null; signer: { name: string | null; email: string | null } }) | null;
   decision: CreditDecisionNotice | null;
   advance: SpecialAdvanceState;
+  stopped: SpecialStopped | null;
   offers: SpecialOfferView[];
 };
 
@@ -74,6 +86,45 @@ export function advanceState(statuses: readonly SpecialAdvanceStatus[]): Special
   if (statuses.includes("sold_out")) return "sold_out";
   if (statuses.includes("paused")) return "paused";
   return "none";
+}
+
+/** internal.special_place_stop's codes as the place reads them. */
+const PLACE_STOP: Record<string, SpecialStopped> = {
+  owner_not_current: "owner",
+  guarantor_missing: "guarantor",
+  place_closing: "closing",
+  no_special_capacity: "no_capacity",
+};
+
+/** Why nothing Special sells, or null. The place's own stop (SQL) first, as
+ *  the page puts a new owner before the rest; then the guest's own rule,
+ *  specialOfferFrom over moneyState, so the place never reads "N left" while
+ *  every purchase is refused. The count is left out: sold out is not a stop.
+ *  Pure. */
+export function specialStoppedFrom(i: {
+  stop: string | null;
+  settings: PaymentSettings;
+  charging: boolean;
+  /** Mesita's pause of every sale (money_config.buying_paused). */
+  paused: boolean;
+  currency: string;
+  config: SpecialConfig;
+}): SpecialStopped | null {
+  if (i.stop) return PLACE_STOP[i.stop] ?? "other";
+  const state = moneyState(i.settings, { charges_enabled: i.charging }, null, { special: true }).special;
+  if (!state) return null;
+  const { offers } = specialOfferFrom({ config: i.config, left: null }, state, { currency: i.currency, paused: i.paused });
+  if (offers.some((o) => o.on_sale)) return null;
+  switch (offers[0].reason) {
+    case "needs_account":
+      return "stripe";
+    case "paused":
+      return "mesita";
+    case "off":
+      return i.settings.admin_vouchers_off === true ? "mesita" : "vouchers_off";
+    default:
+      return "other";
+  }
 }
 
 /** The Special offers a place reads: each key's line, how one sale of it
@@ -103,8 +154,8 @@ const cents = (v: unknown): number => {
 };
 
 /** One place's row and its advances' statuses out of special_advances_list's
- *  answer. Only numbers and statuses are taken. Pure. */
-export function specialUseFrom(answer: unknown, placeId: string, currency: string): { capacity: SpecialCapacityView; advance: SpecialAdvanceState } | null {
+ *  answer. Only numbers, statuses and the stop's code are taken. Pure. */
+export function specialUseFrom(answer: unknown, placeId: string, currency: string): { capacity: SpecialCapacityView; advance: SpecialAdvanceState; stop: string | null } | null {
   if (!answer || typeof answer !== "object") return null;
   const a = answer as { places?: unknown; advances?: unknown };
   const place = (Array.isArray(a.places) ? a.places : []).find((p) => (p as { place_id?: unknown })?.place_id === placeId) as Record<string, unknown> | undefined;
@@ -119,6 +170,7 @@ export function specialUseFrom(answer: unknown, placeId: string, currency: strin
       currency: currency.toUpperCase(),
     },
     advance: advanceState(statuses),
+    stop: typeof place.stop === "string" && place.stop ? place.stop : null,
   };
 }
 
@@ -140,6 +192,10 @@ export async function readSpecialBlock(
     block: (pending: boolean, approvedWaiting: boolean) => string | null;
     signer: { name: string | null; email: string | null };
     bonus: VoucherBonusBps;
+    /** The page's own sale state: what stops a guest's purchase. */
+    settings: PaymentSettings;
+    charging: boolean;
+    paused: boolean;
   },
 ): Promise<SpecialPaymentsBlock> {
   const quiet = <T>(what: string, fallback: T) => (err: unknown): T => {
@@ -174,6 +230,10 @@ export async function readSpecialBlock(
       : null,
     decision,
     advance: use?.advance ?? "none",
+    // Without the config there are no offers, so no row to give a reason for.
+    stopped: config
+      ? specialStoppedFrom({ stop: use?.stop ?? null, settings: i.settings, charging: i.charging, paused: i.paused, currency: i.currency.toLowerCase(), config })
+      : null,
     offers: config ? specialOfferViews(specialLines(i.currency.toLowerCase(), { ...i.bonus, special: config }), config, left) : [],
   };
 }

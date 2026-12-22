@@ -151,15 +151,32 @@ describe("Special on Commerce › Sell", () => {
   it("an unread count never reads as a number", () => {
     const r = readSpecialPayments({ ...BLOCK, offers: [{ ...BLOCK.offers[0], left_count: null }] })!;
     expect(specialSwitchRows(r, "MXN", EN)[0].status).toEqual({ label: "Selling", tone: "stock" });
-    expect(specialRowStatus("selling", null).count).toBeNull();
+    expect(specialRowStatus("selling", null, null).count).toBeNull();
   });
 
   it("says why nothing sells: paused by Mesita, sold out, or no Menu Advance", () => {
-    expect(specialRowStatus("paused", 12)).toMatchObject({ pill: "paused", count: null });
-    expect(specialRowStatus("sold_out", 0)).toMatchObject({ pill: "sold_out" });
-    expect(specialRowStatus("none", 0)).toMatchObject({ pill: "none" });
+    expect(specialRowStatus("paused", null, 12)).toMatchObject({ pill: "paused", count: null });
+    expect(specialRowStatus("sold_out", null, 0)).toMatchObject({ pill: "sold_out" });
+    expect(specialRowStatus("none", null, 0)).toMatchObject({ pill: "none" });
     // No Menu Advance and no live Special capacity: Special is not listed at all.
     expect(specialSwitchRows({ ...special, advance: "none", lines: [] }, "MXN", EN)).toEqual([]);
+  });
+});
+
+describe("what a Special row says about money and sales", () => {
+  const rowsOf = (over: Record<string, unknown>) => specialSwitchRows(readSpecialPayments({ ...BLOCK, ...over }), "MXN", EN);
+
+  it("never says Mesita paid while no Menu Advance was", () => {
+    expect(rowsOf({})[0].explanation).toContain("Mesita already paid you");
+    expect(rowsOf({ advance: "none" })[0].explanation).not.toContain("already paid");
+  });
+
+  it("a stop outranks the count: never N left, never Sold out", () => {
+    // Small has 75 left and Big 0; both read the one reason.
+    for (const r of rowsOf({ stopped: "owner" })) expect([r.status, r.note]).toEqual([{ label: "Not selling", tone: "stopped" }, EN("offers.specialStoppedOwner")]);
+    for (const r of rowsOf({ stopped: "mesita" })) expect([r.status, r.note]).toEqual([{ label: "Paused", tone: "paused" }, EN("offers.specialStoppedMesita")]);
+    // A reason this build does not know.
+    for (const r of rowsOf({ stopped: "a_new_reason" })) expect([r.status, r.note]).toEqual([{ label: "Not selling", tone: "stopped" }, EN("offers.specialStoppedOther")]);
   });
 });
 

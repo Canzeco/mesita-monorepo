@@ -64,6 +64,7 @@
   "paused": "Pausado",
   "sellFootnote": "Apagar un voucher solo detiene las ventas nuevas. Los comensales conservan el crédito que tienen, y tú lo respetas.",
   "specialExplain": "El comensal paga {{pays}} ahora y recibe {{gets}} para gastar en tu lugar. Mesita ya te pagó este crédito en tu Menu Advance. De cada venta, tu parte es {{yours}} y la parte de Mesita es {{mesita}}. El costo de la tarjeta de Stripe sale de tu parte. El crédito nunca vence.",
+  "specialExplainNoAdvance": "El comensal paga {{pays}} y recibe {{gets}} para gastar en tu lugar. Mesita te paga este crédito por adelantado, en un Menu Advance, antes de vender alguno. De cada venta, tu parte es {{yours}} y la parte de Mesita es {{mesita}}. El costo de la tarjeta de Stripe sale de tu parte. El crédito nunca vence.",
   "specialLeft_one": "Queda {{count}}",
   "specialLeft_other": "Quedan {{count}}",
   "specialLeftWhy": "Cuántos más de este voucher puede vender todavía tu Menu Advance. Special se vende mientras haya un Menu Advance abierto. No tiene switch: solo Mesita lo detiene.",
@@ -73,5 +74,13 @@
   "specialPausedWhy": "Mesita pausó tu Menu Advance, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
   "specialNone": "No se vende",
   "specialNoneWhy": "No hay un Menu Advance abierto, así que no hay ninguno a la venta. Special no tiene switch: se vende mientras haya un Menu Advance abierto.",
+  "specialStoppedOwner": "Este lugar tiene un nuevo dueño. No hay ninguno a la venta hasta que el dueño firme la cuenta de Commerce.",
+  "specialStoppedGuarantor": "No hay ninguno a la venta hasta que tu obligado solidario firme la cuenta de Commerce.",
+  "specialStoppedClosing": "Este lugar está cerrando, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
+  "specialStoppedCapacity": "Este lugar no tiene Special capacity activa, así que no hay ninguno a la venta. Puedes solicitarla en Account.",
+  "specialStoppedStripe": "Stripe no está aceptando cobros de este lugar, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
+  "specialStoppedMesita": "Mesita pausó la venta de vouchers, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
+  "specialStoppedVouchersOff": "Small Voucher y Big Voucher están apagados, y eso también detiene Special. Enciende uno de los dos y Special se puede vender.",
+  "specialStoppedOther": "No hay ninguno a la venta en este lugar en este momento. El crédito que los comensales ya tienen sigue funcionando.",
   "specialSelling": "A la venta"
 }

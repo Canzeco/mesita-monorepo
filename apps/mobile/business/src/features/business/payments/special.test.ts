@@ -72,6 +72,15 @@ test("Sell lists Special with the server's shares and count, and no switch", () 
   }
 });
 
+test("never says Mesita paid while no Menu Advance was, and a stop outranks the count", () => {
+  const rowsOf = (over: Record<string, unknown>) => specialSwitchRows(readSpecialPayments({ ...BLOCK, ...over }), "MXN", t);
+  expect(rowsOf({ advance: "none" })[0].explanation).toContain("offers.specialExplainNoAdvance ");
+  // Small has 75 left and Big 0; both read the one reason.
+  for (const r of rowsOf({ stopped: "owner" })) expect([r.status, r.note]).toEqual(["offers.specialNone", "offers.specialStoppedOwner"]);
+  for (const r of rowsOf({ stopped: "mesita" })) expect([r.status, r.note]).toEqual(["offers.paused", "offers.specialStoppedMesita"]);
+  for (const r of rowsOf({ stopped: "a_new_reason" })) expect([r.status, r.note]).toEqual(["offers.specialNone", "offers.specialStoppedOther"]);
+});
+
 test("an offer whose two shares are not its price is dropped, never shown half right", () => {
   expect(readSpecialPayments({ ...BLOCK, offers: [{ ...BLOCK.offers[0], mesita_share_cents: 17_000 }] })!.offers).toEqual([]);
 });

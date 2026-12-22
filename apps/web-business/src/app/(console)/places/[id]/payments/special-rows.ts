@@ -12,7 +12,7 @@ import type { SwitchRow } from "./SwitchesTable";
 export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: TFunction): SwitchRow[] {
   if (!special || (special.advance === "none" && !special.lines.some((l) => l.state === "live"))) return [];
   return special.offers.map((o): SwitchRow => {
-    const status = specialRowStatus(special.advance, o.left_count);
+    const status = specialRowStatus(special.advance, special.stopped, o.left_count);
     const label =
       status.pill === "left"
         ? status.count === null ? t("offers.specialSelling") : t("offers.specialLeft", { count: status.count })
@@ -22,7 +22,8 @@ export function specialSwitchRows(special: SpecialPayments | null, currency: str
       kind: "voucher",
       name: t(o.voucher === "special_small" ? "commerce.label.voucherSpecialSmall" : "commerce.label.voucherSpecialBig"),
       bonus: null,
-      explanation: t("offers.specialExplain", {
+      // With no Menu Advance, Mesita has paid nothing yet: the row never says it has.
+      explanation: t(special.advance === "none" ? "offers.specialExplainNoAdvance" : "offers.specialExplain", {
         pays: moneyLabel(o.price_cents, currency),
         gets: moneyLabel(o.credit_cents, currency),
         yours: moneyLabel(o.your_share_cents, currency),

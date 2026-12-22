@@ -15,6 +15,9 @@ type T = (key: string, values?: Record<string, unknown>) => string;
 export type SpecialVoucherKey = "special_small" | "special_big";
 /** Whether a Menu Advance is open at the place, by the best one it has. */
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
+/** Why nothing Special sells whatever the advances say, the server's reason.
+ *  `other` is also any reason this build does not know. */
+export type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 
 /** One Special voucher: how one sale divides, and how many more can sell
  *  (null when the server could not count). */
@@ -38,12 +41,27 @@ export type SpecialPayments = {
   /** Mesita's newest unread decision on a Special capacity request. */
   decision: SpecialDecision | null;
   advance: SpecialAdvanceState;
+  stopped: SpecialStopped | null;
   offers: SpecialOffer[];
 };
 
 const KEYS: readonly SpecialVoucherKey[] = ["special_small", "special_big"];
 const ADVANCE: readonly SpecialAdvanceState[] = ["selling", "sold_out", "paused", "none"];
+const STOPPED_WHY: Record<SpecialStopped, string> = {
+  owner: "offers.specialStoppedOwner",
+  guarantor: "offers.specialStoppedGuarantor",
+  closing: "offers.specialStoppedClosing",
+  no_capacity: "offers.specialStoppedCapacity",
+  stripe: "offers.specialStoppedStripe",
+  mesita: "offers.specialStoppedMesita",
+  vouchers_off: "offers.specialStoppedVouchersOff",
+  other: "offers.specialStoppedOther",
+};
+
 const cents = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+
+/** An unknown reason is still a reason: it never reads as null. */
+const readStopped = (v: unknown): SpecialStopped | null => (typeof v !== "string" || !v ? null : Object.keys(STOPPED_WHY).includes(v) ? (v as SpecialStopped) : "other");
 
 function readOffer(v: unknown): SpecialOffer | null {
   if (!v || typeof v !== "object") return null;
@@ -90,14 +108,16 @@ export function readSpecialPayments(v: unknown): SpecialPayments | null {
     catalog: readCreditLineCatalog(o.catalog),
     decision: readDecision(o.decision),
     advance: ADVANCE.includes(o.advance as SpecialAdvanceState) ? (o.advance as SpecialAdvanceState) : "none",
+    stopped: readStopped(o.stopped),
     offers: (Array.isArray(o.offers) ? o.offers : []).map(readOffer).filter((x): x is SpecialOffer => x !== null),
   };
 }
 
 /** A Special row's pill on Sell, and the line under its explanation. */
-export function specialRowStatus(advance: SpecialAdvanceState, left: number | null): { pill: "left" | "sold_out" | "paused" | "none"; count: number | null; why: string } {
-  if (advance === "paused") return { pill: "paused", count: null, why: "offers.specialPausedWhy" };
+export function specialRowStatus(advance: SpecialAdvanceState, stopped: SpecialStopped | null, left: number | null): { pill: "left" | "sold_out" | "paused" | "none"; count: number | null; why: string } {
   if (advance === "none") return { pill: "none", count: null, why: "offers.specialNoneWhy" };
+  if (stopped) return { pill: stopped === "mesita" ? "paused" : "none", count: null, why: STOPPED_WHY[stopped] };
+  if (advance === "paused") return { pill: "paused", count: null, why: "offers.specialPausedWhy" };
   if (advance === "sold_out" || left === 0) return { pill: "sold_out", count: null, why: "offers.specialSoldOutWhy" };
   if (left === null) return { pill: "left", count: null, why: "offers.specialSellingWhy" };
   return { pill: "left", count: left, why: "offers.specialLeftWhy" };
@@ -109,7 +129,7 @@ export function specialRowStatus(advance: SpecialAdvanceState, left: number | nu
 export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: T): SwitchRow[] {
   if (!special || (special.advance === "none" && !special.lines.some((l) => l.state === "live"))) return [];
   return special.offers.map((o): SwitchRow => {
-    const status = specialRowStatus(special.advance, o.left_count);
+    const status = specialRowStatus(special.advance, special.stopped, o.left_count);
     const label =
       status.pill === "left"
         ? status.count === null ? t("offers.specialSelling") : t("offers.specialLeft", { count: status.count })
@@ -119,7 +139,8 @@ export function specialSwitchRows(special: SpecialPayments | null, currency: str
       kind: "voucher",
       name: t(o.voucher === "special_small" ? "commerce.label.voucherSpecialSmall" : "commerce.label.voucherSpecialBig"),
       bonus: null,
-      explanation: t("offers.specialExplain", {
+      // With no Menu Advance, Mesita has paid nothing yet: the row never says it has.
+      explanation: t(special.advance === "none" ? "offers.specialExplainNoAdvance" : "offers.specialExplain", {
         pays: moneyLabel(o.price_cents, currency),
         gets: moneyLabel(o.credit_cents, currency),
         yours: moneyLabel(o.your_share_cents, currency),

@@ -7,7 +7,8 @@
 // Menu Advance's bank reference leaving Admin.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { advanceState, specialOfferViews, specialUseFrom } from "./payments-special.ts";
+import { advanceState, specialOfferViews, specialStoppedFrom, specialUseFrom } from "./payments-special.ts";
+import type { PaymentSettings } from "./payments-settings.ts";
 import { specialShareCents } from "../wallet/fee.ts";
 import { SPECIAL_VOUCHER_KEYS } from "../wallet/money-state.ts";
 import { SPECIAL_CONFIG_DEFAULT } from "../wallet/money.ts";
@@ -48,10 +49,31 @@ Deno.test("special use: capacity in use is everything that takes it, and only nu
     ],
   };
   const use = specialUseFrom(answer, PLACE, "mxn");
-  assertEquals(use, { capacity: { limit_cents: 40_000_00, used_cents: 19_266_66, currency: "MXN" }, advance: "paused" });
+  assertEquals(use, { capacity: { limit_cents: 40_000_00, used_cents: 19_266_66, currency: "MXN" }, advance: "paused", stop: null });
   assertEquals(JSON.stringify(use).includes("SPEI"), false, "no bank reference");
   assertEquals(specialUseFrom({ places: [], advances: [] }, PLACE, "mxn"), null);
   assertEquals(specialUseFrom(null, PLACE, "mxn"), null);
+});
+
+Deno.test("special stopped: a selling advance never hides why guests are refused", () => {
+  const ON: PaymentSettings = {
+    stripe_payments: true, pay_cards: true, prepayments: true, loyalty_cards: true, cash_payments: true,
+    voucher_200: true, voucher_1000: false, voucher_5000: true, bids: true,
+  };
+  const base = { stop: null, settings: ON, charging: true, paused: false, currency: "mxn", config: SPECIAL_CONFIG_DEFAULT };
+  assertEquals(specialStoppedFrom(base), null);
+  // The place's own stop, read beside an advance that still says selling.
+  const use = specialUseFrom({ places: [{ place_id: PLACE, stop: "owner_not_current" }], advances: [{ place_id: PLACE, status: "selling" }] }, PLACE, "mxn")!;
+  assertEquals([use.advance, use.stop], ["selling", "owner_not_current"]);
+  for (const [stop, stopped] of [["owner_not_current", "owner"], ["guarantor_missing", "guarantor"], ["place_closing", "closing"], ["no_special_capacity", "no_capacity"], ["a_new_stop", "other"]] as const) {
+    assertEquals(specialStoppedFrom({ ...base, stop }), stopped, stop);
+  }
+  // The guest's own refusals.
+  assertEquals(specialStoppedFrom({ ...base, charging: false }), "stripe");
+  assertEquals(specialStoppedFrom({ ...base, paused: true }), "mesita");
+  assertEquals(specialStoppedFrom({ ...base, settings: { ...ON, admin_vouchers_off: true } }), "mesita");
+  // Both Standard vouchers off turns Prepayments off: never told as Mesita's pause.
+  assertEquals(specialStoppedFrom({ ...base, settings: { ...ON, prepayments: false, voucher_200: false, voucher_5000: false } }), "vouchers_off");
 });
 
 Deno.test("advance state: the best open advance names it", () => {

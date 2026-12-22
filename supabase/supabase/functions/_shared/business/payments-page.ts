@@ -442,6 +442,9 @@ export async function readPaymentsPage(
         }),
       signer: { name: signerName(user.raw?.user_metadata), email: user.email ?? null },
       bonus: voucherBonusFrom(cashback, prices),
+      settings,
+      charging,
+      paused: config.buying_paused,
     }).catch((err) => {
       console.error(`[business-payments-get] special: ${errorMessage(err)}`);
       return null;
