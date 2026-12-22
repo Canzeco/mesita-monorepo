@@ -135,6 +135,7 @@ export const TIMEOUT_CODE = 124;
 export const AUDIT_WORKFLOW = "pipeline-audit.yml";
 export const AUDIT_STALE_MS = 8 * 24 * 60 * 60 * 1000; // a weekly run, plus a day of slack
 export const AUDIT_TIMEOUT_MS = 3000;
+const ALERTS_TIMEOUT_MS = 8000;
 export const DRAFT_WAIT_MS = 60_000;
 export const DRAFT_POLL_MS = 10_000;
 
@@ -3502,6 +3503,116 @@ export async function auditLine(env: Env, cwd: string): Promise<string> {
   }
 }
 
+export type AlertIssue = { number: number; title: string };
+export type MainRun = {
+  workflowName: string;
+  conclusion: string | null;
+  url: string;
+  createdAt: string;
+};
+
+/**
+ * What is wrong on main right now, in one line (MESITA-7677): the open deploy-watch issues, and
+ * each workflow whose newest finished push run failed. Nobody was told: three deploy-watch issues
+ * sat open 5 to 15 days, and PRs merged onto a red main. A cancelled run is a superseded one, not
+ * a failure.
+ */
+export function describeAlerts(
+  issues: AlertIssue[] | null,
+  runs: MainRun[] | null,
+): string {
+  const newest = new Map<string, MainRun>();
+  for (const r of runs ?? []) {
+    const prev = newest.get(r.workflowName);
+    if (!prev || r.createdAt > prev.createdAt) newest.set(r.workflowName, r);
+  }
+  const red = [...newest.values()].filter((r) =>
+    r.conclusion === "failure" || r.conclusion === "timed_out" ||
+    r.conclusion === "startup_failure"
+  ).sort((a, b) => a.workflowName.localeCompare(b.workflowName));
+  const bad: string[] = [];
+  if (red.length) {
+    bad.push(
+      `main is RED on ${
+        red.map((r) => `${r.workflowName} (${r.url})`).join(", ")
+      }`,
+    );
+  }
+  if (issues?.length) {
+    bad.push(
+      `${issues.length} open deploy-watch issue(s): ${
+        issues.slice(0, 5).map((i) => `#${i.number} ${i.title.slice(0, 70)}`)
+          .join("; ")
+      }${issues.length > 5 ? `; +${issues.length - 5} more` : ""}`,
+    );
+  }
+  // What was looked at, and what was not: a quiet half is only as good as its sample.
+  const seen = [
+    runs
+      ? `${runs.length} newest push runs on main, ${newest.size} workflows`
+      : "push runs unknown (gh did not answer)",
+    issues
+      ? "deploy-watch issues"
+      : "deploy-watch issues unknown (gh did not answer)",
+  ].join("; ");
+  if (bad.length) {
+    return `alerts: ${
+      bad.join(" · ")
+    } — fix one, or say why not, before new work lands on it (I-9) [read: ${seen}]`;
+  }
+  return issues && runs
+    ? `alerts: none [read: ${seen}]`
+    : `alerts: unknown [read: ${seen}]; gh run list --branch main --event push`;
+}
+
+/** describeAlerts from gh. The two questions are asked together and fail apart: one that gh
+ *  does not answer leaves the other on the line, and boot goes on. */
+export async function alertsLine(env: Env, cwd: string): Promise<string> {
+  const ask = async <T>(args: string[]): Promise<T[] | null> => {
+    try {
+      const r = await env.runner("gh", args, {
+        cwd,
+        timeoutMs: ALERTS_TIMEOUT_MS,
+      });
+      if (r.code !== 0) return null;
+      const rows = JSON.parse(r.stdout);
+      return Array.isArray(rows) ? rows as T[] : null;
+    } catch {
+      return null;
+    }
+  };
+  // 100 runs is one API page (about 2 s); 200 is two and passed 3 s.
+  const [issues, runs] = await Promise.all([
+    ask<AlertIssue>([
+      "issue",
+      "list",
+      "--label",
+      "deploy-watch",
+      "--state",
+      "open",
+      "--limit",
+      "30",
+      "--json",
+      "number,title",
+    ]),
+    ask<MainRun>([
+      "run",
+      "list",
+      "--branch",
+      "main",
+      "--event",
+      "push",
+      "--status",
+      "completed",
+      "--limit",
+      "100",
+      "--json",
+      "workflowName,conclusion,url,createdAt",
+    ]),
+  ]);
+  return describeAlerts(issues, runs);
+}
+
 /** `reclaim`: free disk as the fleet allows (the CLI turns it on locally, off with --no-sweep or in CI); off, boot only reports. */
 export async function boot(
   env: Env,
@@ -3534,6 +3645,7 @@ export async function boot(
     lines.push(`gate: ${await installHook(env, main)}`);
     lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
     lines.push(await auditLine(env, main));
+    lines.push(await alertsLine(env, main));
     lines.push(
       "fleet: none here (a cloud clone is one workspace; sweep and repair-lobby run on the fleet's host)",
     );
@@ -3614,6 +3726,7 @@ export async function boot(
   lines.push(`gate: ${await installHook(env, main)}`);
   lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
   lines.push(await auditLine(env, main));
+  lines.push(await alertsLine(env, main));
   const busy = await busyPaths(env);
   const fleet = await inspect(env, main, await listFleet(env, main), {
     landed: true,
