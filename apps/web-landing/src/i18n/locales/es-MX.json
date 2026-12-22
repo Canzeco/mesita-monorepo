@@ -371,6 +371,26 @@
             },
             "note": "Esto es lo que el modelo está hecho para lograr, no resultados. Mesita aún no lo ha medido."
           },
+          "conduct": {
+            "title": "Cómo se comporta Mesita",
+            "lead": "Mesita está entre un restaurante y sus comensales. Una empresa en esa posición puede quedarse con más de lo que aporta. Cuatro reglas lo impiden, y cada una es cómo funciona el producto hoy.",
+            "money": {
+              "name": "El dinero va al restaurante",
+              "say": "Cada pago de un comensal se cobra en la cuenta de Stripe del propio restaurante. El dinero llega al restaurante, nunca a Mesita."
+            },
+            "fee": {
+              "name": "Una sola comisión, igual para todos",
+              "say": "La comisión de Mesita es {{fee}} de una venta, igual en cada restaurante y en cada tipo de venta, y nada sobre el bono. Aún no se cobra."
+            },
+            "decides": {
+              "name": "El restaurante decide",
+              "say": "El restaurante es quien vende. Acepta cada bid a mano o lo rechaza, y Mesita no fija sus precios de menú."
+            },
+            "expire": {
+              "name": "El crédito nunca caduca",
+              "say": "El crédito que compra un comensal nunca caduca. Mesita no gana nada con el crédito que un comensal olvida."
+            }
+          },
           "fig": {
             "hoursTitle": "Un precio, tres tipos de horas",
             "bidsTitle": "Bid Credits vende las mesas vacías",

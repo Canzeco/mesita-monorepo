@@ -371,6 +371,26 @@
             },
             "note": "These are what the model is built to do, not results. Mesita has not measured them yet."
           },
+          "conduct": {
+            "title": "How Mesita behaves",
+            "lead": "Mesita stands between a restaurant and its guests. A company in that position can take more than it adds. Four rules keep Mesita from doing that, and each is how the product works today.",
+            "money": {
+              "name": "The money goes to the restaurant",
+              "say": "Every guest payment is charged on the restaurant's own Stripe account. The money lands with the restaurant, never with Mesita."
+            },
+            "fee": {
+              "name": "One fee, the same for everyone",
+              "say": "Mesita's fee is {{fee}} of a sale, the same at every restaurant and on every kind of sale, and nothing on the bonus. It is not charged yet."
+            },
+            "decides": {
+              "name": "The restaurant decides",
+              "say": "The restaurant is the seller. It accepts each bid by hand or turns it down, and Mesita does not set its menu prices."
+            },
+            "expire": {
+              "name": "Credit never expires",
+              "say": "Credit a guest buys never expires. Mesita earns nothing from credit a guest forgets."
+            }
+          },
           "fig": {
             "hoursTitle": "One price, three kinds of hours",
             "bidsTitle": "Bid Credits sell the empty tables",

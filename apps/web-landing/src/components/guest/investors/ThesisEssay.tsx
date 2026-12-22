@@ -19,6 +19,7 @@ import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 
 const E = "guest.apps.investors.essay";
 const IMPACT = ["last", "waste", "reach"] as const;
+const CONDUCT = ["money", "fee", "decides", "expire"] as const;
 const P =
   "mt-6 text-[17px] leading-[1.65] text-pretty text-ds-muted md:text-[17px]";
 
@@ -89,6 +90,38 @@ export function ThesisEssay() {
           <p className="text-ds-muted border-ds-separator border-t pt-5 text-[15px] leading-[1.5]">
             {t(`${E}.impact.note`)}
           </p>
+        </section>
+
+        {/* HOW MESITA BEHAVES (Pato, 2026-12-22, MESITA-7688: "por qué vamos a
+            hacer las cosas bien", not only a middleman that takes its cut).
+            Four rules, each a fact of the product today: the direct charge,
+            the one fee (off: money_config.collect_fee), the place accepting
+            its bids by hand, credit that never expires. */}
+        <section
+          className="border-ds-separator mt-14 border-t pt-10"
+          data-thesis-conduct
+        >
+          <h2 className="text-ds-ink text-[26px] leading-[1.1] font-bold tracking-[-0.03em] md:text-[30px]">
+            {t(`${E}.conduct.title`)}
+          </h2>
+          <p className={P}>{t(`${E}.conduct.lead`)}</p>
+          <dl className="border-ds-separator mt-8 border-b">
+            {CONDUCT.map((k) => (
+              <div
+                key={k}
+                className="border-ds-separator grid gap-1 border-t py-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6"
+              >
+                <dt className="text-ds-ink text-[17px] leading-[1.35] font-bold">
+                  {t(`${E}.conduct.${k}.name`)}
+                </dt>
+                <dd className="text-ds-muted text-[17px] leading-[1.55] text-pretty">
+                  {t(`${E}.conduct.${k}.say`, {
+                    fee: pct(MESITA_FEE_BPS.voucher),
+                  })}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </article>
     </main>
