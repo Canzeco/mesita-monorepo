@@ -21,7 +21,8 @@
 --
 -- Functions redefined whole (each from its newest text, every later patch
 -- kept):
---   wallet_open_purchase           from 20270211180100 (A1). + the Special branch.
+--   wallet_open_purchase           from 20270207170000 (A1 left it untouched).
+--                                  + the Special branch and the summed check.
 --   internal.wallet_entry_link_lines   from 20270211180100 (A1). + kind by purchase.
 --   wallet_credit_purchase         from 20270126102500 (no later patch). + the
 --                                  late-paid re-draw and share_owed_cents.
@@ -34,8 +35,9 @@
 --   commerce_account_terminate     + its advances close first.
 --
 -- Rollback: drop the new functions, triggers, tables and columns below;
--- re-run wallet_open_purchase and internal.wallet_entry_link_lines from
--- 20270211180100_capacity_line_kind.sql, wallet_credit_purchase from
+-- re-run wallet_open_purchase from 20270207170000_welcome_voucher_drop.sql,
+-- internal.wallet_entry_link_lines from 20270211180100_capacity_line_kind.sql,
+-- wallet_credit_purchase from
 -- 20270126102500_refund_credit_cron_reconcile_fixes.sql; reverse the five
 -- in-place patches (each is one replace); re-add wallet_purchases_voucher_check
 -- from 20270207170000_welcome_voucher_drop.sql; drop app_config.special_config.
@@ -438,12 +440,16 @@ comment on function public.place_special_left_batch(uuid[], boolean) is
 
 -- ── 8. The sale ────────────────────────────────────────────────────────────
 
--- wallet_open_purchase as A1 left it (20270211180100), plus:
+-- wallet_open_purchase as it stands (20270207170000; A1 left it untouched), plus:
 --   · a Special voucher is bought alone (special_alone);
 --   · the Special branch, under the same per-place lock;
 --   · the standard check reads place_standard_outstanding for the standard
---     limit and everything owed for the summed check. With no special line
---     and no Special purchase the two are the same number, as before.
+--     limit;
+--   · the summed check (the rule A1 said arrives with the Special sale):
+--     everything owed plus this basket never passes the balance limit plus
+--     the Special capacity. With no live special line and no Special
+--     purchase both conditions are the one that stood, so nothing that passed
+--     is refused and nothing that was refused passes.
 create or replace function public.wallet_open_purchase(p_lead jsonb, p_followers jsonb, p_limit_cents bigint)
  returns jsonb
  language plpgsql
@@ -581,7 +587,7 @@ begin
     -- a limit before an End cannot pass after it. The caller's value is a
     -- hint that can only lower it.
     v_limit := public.place_credit_limit(v_place, v_livemode);
-    -- MESITA-7712: the summed check. Standard and Special capacity together
+    -- MESITA-7718: the summed check. Standard and Special capacity together
     -- cap everything the place owes its guests. With no live special line this
     -- is the standard limit, so it refuses nothing the line below does not.
     v_total := v_limit + public.place_special_limit(v_place, v_livemode);
