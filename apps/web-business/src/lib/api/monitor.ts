@@ -33,6 +33,9 @@ export async function listMonitor(
     ...(filter.period ? { period: filter.period } : {}),
     ...(before ? { before } : {}),
     ...(noAnalytics ? { no_analytics: true } : {}),
+    // MESITA-7726: this console knows Special vouchers. The server names each
+    // voucher row's kind only while the Special gate is on.
+    special: true,
   });
   if (!r.ok) return fail(r);
   // MESITA-5850: every amount reads in the currency the server names.

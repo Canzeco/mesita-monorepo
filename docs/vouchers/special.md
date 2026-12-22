@@ -99,9 +99,10 @@ A read returns Special rows only to a client that asks for them by sending `spec
 | `consumer-vouchers-list` | `money.special.offers`: each key's price, bonus, credit, `left_count`, `on_sale` and `reason` |
 | `consumer-voucher-purchase-get` | A Special purchase, with `voucher_kind: "special"`. Otherwise 404 |
 | `consumer-wallet-get` | A Special purchase's line carries its own key and `voucher_kind`. Otherwise the line carries the Standard key of the same price: credit a guest holds is never hidden |
-| `business-payments-get` | Special sales in the ledger's rows and sums, with `voucher_kind`. Otherwise in neither |
+| `business-payments-get` | Special sales in the ledger's rows and sums, with `voucher_kind`, and the `special` block Business draws ([Payments](../business-app/payments.md#special)). Otherwise neither |
+| `business-place-monitor-list` | Each Vouchers row's `voucher_kind`. Otherwise absent |
 
-Admin's lists and the Business Monitor do not filter by kind yet.
+Admin's lists do not filter by kind yet.
 
 ## Admin's doors
 
@@ -126,7 +127,7 @@ Everything below is a migration or an Admin door; nothing is a console page yet.
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. With the flag on, staff record the advance with `admin-special-advance-record`.
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
-5. A client sends `special: true`; no shipped client does yet.
+5. A client sends `special: true`: the Business console and the Business phone app do.
 
 To stop, turn `collect_special_share` off: nothing Special is listed or sold, and credit already bought stays the guests'.
 

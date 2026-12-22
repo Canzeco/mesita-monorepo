@@ -149,7 +149,12 @@
     "getYourLimits": "Request capacity",
     "signTheAgreementFirst": "Sign the Commerce agreement first",
     "balanceCurrency": "Your guests' balance runs in {{currency}}. Accepting fixes it.",
-    "google": "Google"
+    "google": "Google",
+    "specialCapacity": "Special capacity",
+    "requestSpecialCapacity": "Request Special capacity",
+    "requestMoreSpecialCapacity": "Request more Special capacity",
+    "voucherSpecialSmall": "Special Small",
+    "voucherSpecialBig": "Special Big"
   },
   "google": {
     "title": "Tus vouchers en Google",

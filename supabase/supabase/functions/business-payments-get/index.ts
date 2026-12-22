@@ -15,6 +15,18 @@
 //   mesita_fee_cents is Mesita's share of the sale), and they are in the
 //   sums. For every other client they are in neither the rows nor the sums.
 //   A place with no Special sale gets the same answer either way.
+//   MESITA-7726: under the same two conditions the answer also carries
+//   `special` (_shared/business/payments-special.ts), one block beside the
+//   page's own keys: { capacity: { limit_cents, used_cents, currency } | null,
+//   lines (the special lines, as credit_lines), catalog (the request box for
+//   Special capacity, its own terms) | null, decision (the newest unread
+//   decision on a Special capacity request) | null, advance: selling |
+//   sold_out | paused | none, stopped: owner | guarantor | closing |
+//   no_capacity | stripe | mesita | vouchers_off | other | null (why nothing
+//   Special sells whatever the advances and left_count say; a client reads a
+//   value it does not know as other), offers: [{ voucher: special_small |
+//   special_big, price_cents, bonus_cents, credit_cents, your_share_cents,
+//   mesita_share_cents, left_count }] }. Without them the key is absent.
 //   Example request:  { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "special": true }
 //   Example response: { "ok": true, "can_edit": true, "test_mode": true, "ledger": { "currency": "mxn", "rows": [
 //     { "id": "0f2f4f1e-…", "kind": "voucher", "at": "2027-02-11T18:04:11Z", "voucher": "special_small",

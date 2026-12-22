@@ -37,7 +37,7 @@ function lineLabel(l: CreditLineView, t: BusinessT): string {
   return from > 0 ? t("credit.table.raise", { from: money(from, "USD"), to }) : to;
 }
 
-export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: BusinessT; lng: string }) {
+export function LinesTable({ lines, t, lng, special = false }: { lines: CreditLineView[]; t: BusinessT; lng: string; /** MESITA-7726: Special capacity's requests: their own title, no fee range. */ special?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const live = lines.filter((l) => l.state === "live").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
   const history = lines.filter((l) => l.state === "rejected" || l.state === "withdrawn" || l.state === "ended").reverse();
@@ -61,7 +61,7 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
         ? [["Rate", l.fx_source === "identity" ? t("credit.table.noConversion") : t("credit.table.rateLive", { rate: l.fx_rate, currency: l.currency, date: shortDay(l.fx_date, lng) })] as [string, string]]
         : []),
       ["Terms", l.terms_version],
-      ["Fee range", t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })],
+      ...(special ? [] : [["Fee range", t("credit.table.range", { min: bpsPct(l.fee_min_bps), max: bpsPct(l.fee_max_bps) })] as [string, string]]),
       ...(l.signed_by_email ? [["Requested by", l.signed_by_email] as [string, string]] : []),
       ...(note ? [["Note", note] as [string, string]] : []),
     ];
@@ -103,7 +103,7 @@ export function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: Busi
   return (
     <FreeRow style={styles.table}>
       <View style={styles.between}>
-        <Text role="label">{t("credit.table.title")}</Text>
+        <Text role="label">{t(special ? "credit.special.table.title" : "credit.table.title")}</Text>
       </View>
       {live.map((l) => row(l, false))}
       {history.map((l) => row(l, true))}

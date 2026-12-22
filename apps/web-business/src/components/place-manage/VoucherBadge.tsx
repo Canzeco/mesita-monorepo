@@ -8,7 +8,7 @@
 import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, CreditCardIcon, MoneyIcon, ReceiptIcon, GiftIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { voucherName } from "@/lib/ticket-desk";
+import { voucherName, type VoucherKind } from "@/lib/ticket-desk";
 import { cn } from "@/lib/utils";
 import { word } from "@/i18n/word";
 
@@ -27,12 +27,12 @@ const MARK: Record<string, Icon> = {
   special_big: TicketIcon,
 };
 
-export function VoucherBadge({ code }: { code: string | null }) {
+export function VoucherBadge({ code, kind = null }: { code: string | null; kind?: VoucherKind | null }) {
   const Mark = MARK[code ?? ""] ?? TicketIcon;
   return (
     <span className={cn(PILL, VOUCHER_TONE)}>
       <Mark size={12} weight="fill" aria-hidden />
-      {voucherName(code)}
+      {voucherName(code, kind)}
     </span>
   );
 }

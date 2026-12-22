@@ -31,11 +31,15 @@ export function CreditLineRequestDialog({
   currency,
   lines,
   flow,
+  special = false,
 }: {
   catalog: CreditLineCatalog;
   currency: string;
   lines: readonly CreditLineView[];
   flow: UseCreditLines;
+  /** MESITA-7726: the request is for Special capacity: its own title, words
+   *  and terms, and no Mesita fee row (a Special sale has shares instead). */
+  special?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -91,10 +95,12 @@ export function CreditLineRequestDialog({
         data-credit-request-box
       >
         <h2 id="credit-request-title" className="text-ds-callout font-semibold">
-          {from === null ? t("commerce.label.requestYourBalanceLimit") : t("commerce.label.requestAHigherLimit")}
+          {special
+            ? t(from === null ? "commerce.label.requestSpecialCapacity" : "commerce.label.requestMoreSpecialCapacity")
+            : from === null ? t("commerce.label.requestYourBalanceLimit") : t("commerce.label.requestAHigherLimit")}
         </h2>
         <div className="-mx-5 -my-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-1 sm:-mx-6 sm:px-6" data-credit-request-body>
-          <p className="text-muted-foreground -mt-2">{from === null ? t("credit.requestAbout") : t("credit.raiseAbout", { from: money(from, "USD") })}</p>
+          <p className="text-muted-foreground -mt-2">{from === null ? t(special ? "credit.special.requestAbout" : "credit.requestAbout") : t(special ? "credit.special.raiseAbout" : "credit.raiseAbout", { from: money(from, "USD") })}</p>
           {/* MESITA-7561: one card a size, the dollars large and the place's
               money under them; a size that opens later is a line below. */}
           <div
@@ -136,7 +142,7 @@ export function CreditLineRequestDialog({
           {closed.length > 0 ? (
             <ul className="text-muted-foreground -mt-2 flex flex-col gap-0.5 text-ds-caption-1" data-credit-sizes-closed>
               {closed.map((o) => {
-                const why = closedReason(o);
+                const why = closedReason(o, special);
                 return (
                   <li key={o.usd_cents} id={`credit-size-${o.usd_cents}`} data-credit-size={o.usd_cents} data-credit-size-open={false}>
                     {t(why.key, why.values)}
@@ -148,7 +154,8 @@ export function CreditLineRequestDialog({
           {catalog.fx ? (
             option?.open ? (
               // The facts, one row each: the rate the cards were worked at, and Mesita's fee.
-              <dl className="border-border divide-border divide-y rounded-xl border" data-credit-preview>
+              // Special capacity in US dollars has neither fact, so no box.
+              special && catalog.fx.source === "identity" ? null : <dl className="border-border divide-border divide-y rounded-xl border" data-credit-preview>
                 {catalog.fx.source === "identity" ? null : (
                   <div className="flex items-baseline justify-between gap-4 px-4 py-3">
                     <dt className="text-muted-foreground shrink-0">{t("credit.rateLabel")}</dt>
@@ -158,10 +165,12 @@ export function CreditLineRequestDialog({
                     </dd>
                   </div>
                 )}
-                <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-                  <dt className="text-muted-foreground shrink-0">{t("credit.feeLabel")}</dt>
-                  <dd className="text-right">{t("credit.feeValue", { today: bpsPct(catalog.fee.fee_bps) })}</dd>
-                </div>
+                {special ? null : (
+                  <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+                    <dt className="text-muted-foreground shrink-0">{t("credit.feeLabel")}</dt>
+                    <dd className="text-right">{t("credit.feeValue", { today: bpsPct(catalog.fee.fee_bps) })}</dd>
+                  </div>
+                )}
               </dl>
             ) : (
               <p className="text-muted-foreground">{t("credit.pickAmount")}</p>
@@ -172,7 +181,7 @@ export function CreditLineRequestDialog({
           <p className="text-muted-foreground break-words">
             {t("credit.sendAccepts", { name: catalog.signer.name ?? catalog.signer.email ?? t("commerce.label.theOwner") })}{" "}
             <button type="button" className={cn("text-foreground underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showTerms} onClick={() => setShowTerms((v) => !v)}>
-              {t("credit.balanceLimitTerms")}
+              {t(special ? "credit.special.terms" : "credit.balanceLimitTerms")}
             </button>
             .
           </p>

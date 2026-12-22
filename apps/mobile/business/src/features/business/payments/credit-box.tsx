@@ -300,16 +300,20 @@ export function CreditDecisionNotice({
   placeId,
   decision,
   t,
+  special = false,
 }: {
   placeId: string;
   decision: { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
   t: BusinessT;
+  /** MESITA-7726: the decision is on a Special capacity request: it says so,
+   *  and it is marked read with its own kind. */
+  special?: boolean;
 }) {
   const lineId = decision.lineId;
   useEffect(() => {
     // Idempotent on the server; a failed stamp leaves it unread for the next load.
-    void attempt(markDecisionSeen(placeId, lineId));
-  }, [placeId, lineId]);
+    void attempt(markDecisionSeen(placeId, lineId, special ? "special" : undefined));
+  }, [placeId, lineId, special]);
   const approved = decision.decision === "approved";
   const amount = decision.usdCents !== null ? money(decision.usdCents, "USD") : money(decision.localCents, decision.currency);
   return (
@@ -318,7 +322,7 @@ export function CreditDecisionNotice({
         <Icon name={approved ? "circle-check" : "x-circle"} size={20} color={approved ? colors.statusGreenInk : colors.statusRedInk} />
       </View>
       <View style={styles.flex}>
-        <Text role="strong">{approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}</Text>
+        <Text role="strong">{t(`${special ? "credit.special" : "credit"}.${approved ? "decisionApproved" : "decisionRejected"}`, { amount })}</Text>
         {approved ? (
           <Text role="small" tone="muted">
             {t("credit.decisionLive")}

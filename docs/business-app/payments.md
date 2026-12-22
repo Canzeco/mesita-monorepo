@@ -23,6 +23,16 @@ On every sub-page a notice shows Mesita's latest decision on a capacity request 
 
 The first thing on Account and on Sell (not on Google) once the place has live capacity (`CreditBar.tsx`): a card titled **Capacity**, one line on what it means ("How much prepaid balance your guests can hold at once. Vouchers stop selling when it is full."), **Request more** at its right while more capacity can be asked for (it opens Account's Capacity row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
 
+## Special
+
+Shown only while the Special gate is on ([Special vouchers](../vouchers/special.md)): the pages send `special: true`, and `business-payments-get` answers a `special` block (`_shared/business/payments-special.ts`).
+
+- **Two capacities.** **Special capacity** is credit Mesita pays for up front, a Menu Advance. A second card under the Capacity bar (`SpecialBar.tsx`) reads "MX$20,733.34 free for a new Menu Advance". Account has a second row, `#special-capacity`, with its own request dialog (`kind: "special"`, no Mesita fee row), Withdraw and table of requests.
+- **Sell.** **Special Small** and **Special Big** sit after Big Voucher while the place has a Menu Advance or live Special capacity. No switch: a pill ("75 left", **Sold out**, **Paused** or **Not selling**) and a line saying why. The explanation names **Your share** and **Mesita's share** of one sale. With no Menu Advance it says Mesita pays for the credit up front, never that it already paid.
+- **Why none sells.** The server decides it once, in `stopped`, from the place's own stop and the guest offer's rule (`specialOfferFrom`), before any count. **Not selling**: a new owner (`owner`) or the guarantor (`guarantor`) has not signed, the place is closing (`closing`), no live Special capacity (`no_capacity`), Stripe takes no charges (`stripe`), or Small and Big are both off (`vouchers_off`). **Paused**: Mesita paused voucher sales (`mesita`). An unknown reason reads **Not selling**.
+
+Not built: with Special capacity but no Standard capacity, a place still sees the setup steps.
+
 ## Terminate
 
 One card, "Terminate your Commerce account", with three rows: **Everything stops**, **You pay what guests hold** (the amount they hold today, from `credit_limit.outstanding_cents`, when there is any) and **Mesita refunds your guests**. The restaurant refunds nobody itself. Under them, one of (`terminateState` in `lib/commerce-account.ts`):
@@ -56,7 +66,7 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 
 | Function | Does |
 |---|---|
-| `business-payments-get` | The page's read: account (refreshed from Stripe), contract, lines, switches, `fee_rates`, `fee_charged`, ledger (with the voucher sums by size) |
+| `business-payments-get` | The page's read: account (refreshed from Stripe), contract, lines, switches, `fee_rates`, `fee_charged`, ledger (with the voucher sums by size), and `special` while its gate is on |
 | `business-payment-onboarding-start` | Creates the Stripe account, or with `replace` another one, and answers the setup link |
 | `business-payment-account-confirm` | The new owner keeps the connected Stripe account |
 | `business-payment-dashboard-open` | Opens the Stripe dashboard |

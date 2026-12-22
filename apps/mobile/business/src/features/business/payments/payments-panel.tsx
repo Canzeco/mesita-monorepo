@@ -22,6 +22,8 @@ import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { AccountRow } from "./account-row";
 import { CreditBox } from "./credit-box";
+import { SpecialBox } from "./special-box";
+import { specialSwitchRows } from "./special";
 import { guarantorSays } from "./guarantor";
 import { GuarantorBox } from "./guarantor-box";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "./switches-list";
@@ -370,6 +372,8 @@ export function Panel({
       locked: true,
     },
     ...voucherRows,
+    // MESITA-7726: Special beside Small and Big; none with the gate off.
+    ...specialSwitchRows(data.special, currency, t),
     ...(bidsOn
       ? [
           {
@@ -555,6 +559,10 @@ export function Panel({
           <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
             <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} t={t} lng={lng} guarantor={data.guarantor ? <GuarantorBox setup={false} placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null} />
           </View>
+          {/* MESITA-7726: the second capacity box, only when the server sent `special`. */}
+          {data.special ? (
+            <SpecialBox placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={async () => (await refetch()) !== null} onError={setError} onSign={() => scrollTo(spots.current.stripe + spots.current.credit)} t={t} lng={lng} />
+          ) : null}
           <FreeRow>
             <Text role="voucherNote" tone="muted">
               {t("credit.honored")}

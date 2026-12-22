@@ -89,5 +89,31 @@
   "feeLabel": "Comisión de Mesita",
   "feeValue": "{{today}} del precio de cada voucher, nunca del bono",
   "sendAccepts": "Al enviar como {{name}} aceptas los",
-  "balanceLimitTerms": "términos de capacidad"
+  "balanceLimitTerms": "términos de capacidad",
+  "special": {
+    "bar": {
+      "title": "Capacidad Special",
+      "sub": "Lo máximo de crédito de Menu Advances que puedes tener abierto a la vez. Mesita te lo paga por adelantado y tú lo vendes a tus comensales.",
+      "left": "{{amount}} libres para un nuevo Menu Advance",
+      "over": "{{amount}} por encima de tu capacidad Special",
+      "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito."
+    },
+    "requestAbout": "Lo máximo de crédito que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
+    "raiseAbout": "Elige el nuevo total. Hoy tu capacidad Special es de {{from}}, y se mantiene mientras Mesita revisa esto.",
+    "notHigher": "Tu capacidad Special ya es así de alta. Elige una mayor.",
+    "sizeClosed": "{{amount}} todavía no está abierto para tu lugar",
+    "sizeOpensOnce": "{{amount}} se abre cuando tu capacidad Special sea de {{needs}}",
+    "decisionApproved": "Mesita aprobó {{amount}} de capacidad Special.",
+    "decisionRejected": "Mesita no aprobó {{amount}} de capacidad Special.",
+    "row": {
+      "limitUnread": "No se pudo leer tu capacidad Special.",
+      "currencyUnsupported": "La capacidad Special todavía no está disponible en {{currency}}.",
+      "noLineOwner": "Aún no hay capacidad Special. Solicítala para que Mesita te pague por adelantado el crédito que vendes.",
+      "noLineEditor": "Aún no hay capacidad Special. El dueño puede solicitarla."
+    },
+    "table": {
+      "title": "Tus solicitudes de capacidad Special"
+    },
+    "terms": "términos de capacidad Special"
+  }
 }
