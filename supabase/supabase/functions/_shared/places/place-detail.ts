@@ -1,7 +1,8 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
 // service role, only if a guest may see it (guestVisible, MESITA-6247), its tags, stats, request state,
 // vouchers, cashback and Reserve switch, whether Upgrade is open (always,
-// MESITA-6931), whether the place takes bids (`bids`, MESITA-6568), and the reply.
+// MESITA-6931), whether the place takes bids (`bids`, MESITA-6568) and its top bid bonus
+// (`bid_pct`, MESITA-7659), and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -22,6 +23,7 @@ import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
 import { flagOn } from "../core/flags.ts";
+import { bidTopPct } from "./bid-bonus.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -93,7 +95,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Categories / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable, bids] = await Promise.all([
+  const [tags, profileStats, requested, money, reservable, bids, bidPct] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -126,6 +128,8 @@ export async function getPlaceDetail(
     readReservable(admin, placeId).then((r) => (r.error ? null : r.reservable)),
     // Bid Credits (MESITA-6568): the `bids` flag and the place's own switch.
     placeTakesBids(admin, placeId),
+    // The Bid Bonus button's percent (MESITA-7659): the bonus a bid starts at.
+    bidTopPct(admin),
   ]);
   // MESITA-4702: the place screen's Offers tile shows the green "Pay · N%
   // Cashback" slide beside the blue Prepay one (placeCashbackFor).
@@ -156,6 +160,8 @@ export async function getPlaceDetail(
     reservable,
     can_upgrade: PLACE_CAN_UPGRADE,
     bids,
+    // Only where the place takes bids; absent draws no Bid Bonus button.
+    ...(bids && bidPct !== null ? { bid_pct: bidPct } : {}),
   };
 
   return json({ ok: true, place, tags });
