@@ -170,7 +170,7 @@ export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
 }
 
-/** The sub-pages Activity's select offers (the web's ActivityTabs, MESITA-7586):
+/** The sub-pages Activity's bar offers (the web's place-sub-pages, MESITA-7586):
  *  every one from day one, locked or not; past Bids with its flag; Likes is
  *  Engagement's own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */

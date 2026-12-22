@@ -4,7 +4,7 @@ Commerce (`/places/<id>/payments`, the menu's Commerce row) is where a place set
 
 ## Account and Sell
 
-A row of pills under the header, as Profile and Activity have (MESITA-7230), drawn by `components/shell/CommerceTabs.tsx`; below `md` it is their black select. Two pills, Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
+Two sub-pages in the one bar inside the header ([The page header](overview.md#the-page-header)), as Profile and Activity have (MESITA-7230, MESITA-7676). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
 
 | Pill | Address | Shows |
 |---|---|---|

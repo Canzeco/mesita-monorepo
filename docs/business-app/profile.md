@@ -4,7 +4,7 @@ Profile (`/places/<id>/profile`) is the place editor: what guests see about the 
 
 ## What it shows
 
-One box at a time, picked by a row of pills under the header (MESITA-6781; one black select on a phone): **Basics**, **Photos** (the gallery and the **Profile picture**), **Location**, **Hours**, **Links** and **Reviews**. Every box stays mounted, so moving between them keeps the draft, and an address ending in a box's id (`#basics`, `#photos`, `#location`, `#hours`, `#links`, `#reviews`) opens it. Profile has no read of its own: the place layout's `business-place-get` gates and fills it.
+One box at a time, picked on the one bar inside the header ([The page header](overview.md#the-page-header)) (MESITA-6781, MESITA-7676): **Basics**, **Photos** (the gallery and the **Profile picture**), **Location**, **Hours**, **Links** and **Reviews**. Every box stays mounted, so moving between them keeps the draft, and an address ending in a box's id (`#basics`, `#photos`, `#location`, `#hours`, `#links`, `#reviews`) opens it. Profile has no read of its own: the place layout's `business-place-get` gates and fills it.
 
 In the code, `PlaceSection.tsx` holds the pills and mounts one `Profile*Card.tsx` per box; the draft and its save are `usePlaceForm.ts`, and the form's model (days, link fields, the patch each box sends) is `profile-form.ts`, all under `components/place-manage/sections/`.
 

@@ -754,8 +754,33 @@ The web's top bar: a 60px dark band with capsule links and one pink button on th
 - The band is `ink`. Links are 15px semibold in `on-dark-muted`; the current one is a `pink-950` capsule with `pink-200` words.
 - One `primary` button at most, on the right, 40px tall.
 - On a phone-width page it gives way to the `NavBar` and `TabBar`.
-- This is the only dark chrome in the system. Pages under it are white and grey.
+- With Mesita Business's `PageHeader` it is the only dark chrome in the system. Pages under it are white and grey.
 - The consumer provides: the links, the current one, and the button.
+""")
+
+comp("PageHeader", "Chrome", 250, BTN + """
+body{padding:0}
+.ph{background:var(--ink);color:var(--on-dark);padding:var(--space-2xl) var(--space-3xl);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-xl) var(--space-2xl)}
+.ph h1{margin:0;font-size:28px;line-height:34px;font-weight:700}
+.ph p{margin:var(--space-xs) 0 0;font-size:15px;line-height:20px;color:var(--on-dark-muted)}
+.ph .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm)}
+.ph .pill{height:44px;display:inline-flex;align-items:center;gap:var(--space-sm);padding:0 var(--space-xl);border:0;border-radius:var(--radius-full);font:inherit;font-size:15px;line-height:20px;font-weight:600;cursor:pointer}
+.ph .period{background:var(--tint);color:var(--on-tint)}
+.ph .quiet{background:var(--fill);color:var(--ink)}
+.bar{flex-basis:100%;max-width:77rem;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:var(--space-xs);padding:var(--space-xs);border-radius:var(--radius-lg);background:rgba(255,255,255,.12);overflow-x:auto;scrollbar-width:none}
+.bar a{height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-sm);padding:0 var(--space-lg);border-radius:var(--radius-md);color:var(--on-dark);text-decoration:none;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
+.bar a[aria-current]{background:var(--paper);color:var(--ink);box-shadow:var(--shadow-segment)}
+.ph :focus-visible{outline-color:var(--on-dark)}
+""", f"""<header class="ph"><div><h1>Activity</h1><p>Guests who liked, visited or bought here.</p></div><div class="ctl"><button class="pill period">Last 30 days {icon('chevron-down', 16, 2.5)}</button><button class="pill quiet">{icon('download', 18, 2)} Export</button></div><nav class="bar" aria-label="Activity"><a href="#" aria-current="page">Customers</a><a href="#">Engagement</a><a href="#">Reservations</a><a href="#">Visits</a><a href="#">Vouchers</a><a href="#">Gifts</a><a href="#">Payouts</a></nav></header>""", """
+Every Mesita Business page's header, web and phone: a dark band with the page's name, one line, its controls, and its sub-pages in one bar inside it.
+
+- The band is `ink` on the web (the wine on the phone). The name is 28px bold; the line 15px in `on-dark-muted`.
+- Controls sit on the right, 44px capsules; under the name on a narrow screen. A control that changes what the page shows (Activity's period) is `tint` with `on-tint` words; the rest are `fill` with `ink` words.
+- Sub-pages are one bar under the name: a `radius-lg` track of white at 12%, 4px inside, each sub-page a link 44px tall, 15px semibold, white. The open one is a `paper` chip, `radius-md`, `ink` words, `shadow-segment`, marked `aria-current`.
+- The sub-pages share the bar in equal parts, each at most 176px wide. When they do not fit the bar scrolls sideways with the open one in view and the hidden edge fading: never a second row, never smaller words.
+- A sub-page that is locked wears a 14px padlock after its word.
+- A page with no sub-pages has the same band without the bar. No underline tabs and no grey segmented row under the band.
+- The consumer provides: the name, the line, the controls, and the sub-pages with the open one.
 """)
 
 # ---- Places and money

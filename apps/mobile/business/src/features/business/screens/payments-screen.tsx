@@ -29,7 +29,7 @@ import { getPayments } from "../payments/api";
 // saves at once, one key a call; the decisions are ../payments/rules
 // (saveSwitch, afterReceive) and ../payments/credit. No numbers here: those
 // live under Activity.
-// TWO VIEWS (web CommercePage and CommerceTabs, MESITA-7587): ACCOUNT
+// TWO VIEWS (web CommercePage and its sub-page bar, MESITA-7587): ACCOUNT
 // (`/payments/setup`) holds the setup steps until the place is onboarded,
 // then the Accounts card and the end of the account; SELL (`/payments/manage`)
 // holds the switches, padlocked until then. `/payments` alone opens the one

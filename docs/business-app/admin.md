@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills like Activity's and Commerce's, a select on narrow screens (`AdminTabs.tsx`, MESITA-7260). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Ranking.
+Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](overview.md#the-page-header)), like Activity's and Commerce's (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Ranking.
 
 | Pill | Address | Cards |
 |---|---|---|
@@ -20,7 +20,7 @@ Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), a row of pills 
 | **Team** | `/admin/team` | Verification, Team. The pill carries the count of waiting requests |
 | **Data** | `/admin/data` | Vectors, Metadata |
 
-Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone the pills are one ink select under the header, as Activity's, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
+Cards sit in one full-width column at every width (`AdminSection.tsx`, MESITA-6954; the page is `app/(console)/places/[id]/admin/AdminPage.tsx`). On the phone they are the same bar inside the header, and States' List and Lifecycle two pills under it. The page loads the place and the verification queue together. A state row's chip reads **true** or **false** (or a word such as On, Off, Owned); **?** means the read failed and **…** means it is still reading, never a false no.
 
 ## Scores
 
