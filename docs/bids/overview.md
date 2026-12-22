@@ -87,4 +87,4 @@ Outside the cron, ending a place's Commerce account takes the place out of every
 
 The place screen's Bid Credits button follows `consumer-place-get`'s `bids` field: true only with the flag on and the place's `place_settings.bids` on (`placeTakesBids` in `_shared/places/place-detail.ts`; a failed read is false). It does not check every Send rule; Send and Accept still do.
 
-The tables `bid_config` (kept by a database reset), `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes` are service role only. The SQL lives in the `*bid*` migrations, from `20270129150000_bids.sql` on; the fixed bid is `20270211121400_fixed_bids.sql`. The tests: `_shared/wallet/bids.test.ts`, `bid-charge.test.ts`, and `bid-team-push.test.ts`.
+The tables `bid_config` (kept by a database reset), `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes` are service role only. The SQL lives in the `*bid*` migrations, from `20270129150000_bids.sql` on; the fixed bid is `20270211130100_fixed_bids.sql`. The tests: `_shared/wallet/bids.test.ts`, `bid-charge.test.ts`, and `bid-team-push.test.ts`.
