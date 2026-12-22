@@ -354,6 +354,23 @@
           "p3": "The next step, which Mesita is building, is to buy the meals itself. Mesita pays the restaurant now and takes meals in return, at twice what it paid: every peso buys two pesos of food. Then it sells those meals to guests at a smaller bonus and keeps the difference. Each advance is small and refills as guests eat, so a restaurant's credit renews itself without anyone asking. A lender is repaid in cash. Mesita is repaid in customers it brings.",
           "p4": "Buying meals is easy; selling them is the hard part. Mesita already has the guests: every restaurant on one map, an agent that books the table, and a wallet that holds the prepaid food. Discovery is what turns bought meals into sold ones.",
           "p5": "Mesita takes {{fee}} of every sale a restaurant makes through it. Because each advance is small and is repaid as meals are eaten, the advances can be funded with debt rather than equity.",
+          "impact": {
+            "title": "Why it matters",
+            "lead": "A restaurant closes when it runs out of cash, and that can happen while its guests still like it: rent and wages come due in the weeks its tables are empty.",
+            "last": {
+              "name": "Restaurants that last",
+              "say": "Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant repays it by serving meals, so a slow month adds no interest and no fixed payment."
+            },
+            "waste": {
+              "name": "Less waste",
+              "say": "A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use."
+            },
+            "reach": {
+              "name": "Eating out for more people",
+              "say": "A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go."
+            },
+            "note": "These are what the model is built to do, not results. Mesita has not measured them yet."
+          },
           "fig": {
             "hoursTitle": "One price, three kinds of hours",
             "bidsTitle": "Bid Credits sell the empty tables",

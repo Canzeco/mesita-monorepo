@@ -18,6 +18,7 @@ import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 // twin in lib/credit-terms.ts; the fee is the twin's (lib/platform-prices.ts).
 
 const E = "guest.apps.investors.essay";
+const IMPACT = ["last", "waste", "reach"] as const;
 const P =
   "mt-6 text-[17px] leading-[1.65] text-pretty text-ds-muted md:text-[17px]";
 
@@ -57,6 +58,38 @@ export function ThesisEssay() {
         <p className={P}>{t(`${E}.p3`)}</p>
         <p className={P}>{t(`${E}.p4`)}</p>
         <p className={P}>{t(`${E}.p5`, { fee: pct(MESITA_FEE_BPS.voucher) })}</p>
+
+        {/* WHY IT MATTERS (Pato, 2026-12-22, MESITA-7686: "este toque de
+            sustainability, por qué somos importantes"). Three effects, each
+            said as a mechanism, and a line that says they are not measured:
+            Mesita has no impact numbers, so the page prints none. */}
+        <section
+          className="border-ds-separator mt-14 border-t pt-10"
+          data-thesis-impact
+        >
+          <h2 className="text-ds-ink text-[26px] leading-[1.1] font-bold tracking-[-0.03em] md:text-[30px]">
+            {t(`${E}.impact.title`)}
+          </h2>
+          <p className={P}>{t(`${E}.impact.lead`)}</p>
+          <dl className="mt-8">
+            {IMPACT.map((k) => (
+              <div
+                key={k}
+                className="border-ds-separator grid gap-1 border-t py-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6"
+              >
+                <dt className="text-ds-ink text-[17px] leading-[1.35] font-bold">
+                  {t(`${E}.impact.${k}.name`)}
+                </dt>
+                <dd className="text-ds-muted text-[17px] leading-[1.55] text-pretty">
+                  {t(`${E}.impact.${k}.say`)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-ds-muted border-ds-separator border-t pt-5 text-[15px] leading-[1.5]">
+            {t(`${E}.impact.note`)}
+          </p>
+        </section>
       </article>
     </main>
   );
