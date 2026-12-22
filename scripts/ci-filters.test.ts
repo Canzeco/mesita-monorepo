@@ -8,6 +8,10 @@
 // target that exists in the repo is not covered by the package's `changes`
 // filter and by its workflow's push paths.
 //
+// It reads the files rules.yml watches (each package's src tree), so the scan and
+// the trigger cannot drift. A root held in a variable, join(root, "supabase/x"),
+// is not followed.
+//
 // Run: deno task test:rules   (CI: .github/workflows/rules.yml)
 
 import { assertEquals } from "@std/assert";
@@ -53,7 +57,7 @@ export function outsidePaths(root: string, file: string, source: string): string
   for (const m of source.matchAll(CLIMBING_LITERAL)) add(m[1]);
   for (const call of source.matchAll(JOIN_CALL)) {
     const segments = [...call[1].matchAll(QUOTED)].map((q) => q[1]);
-    if (segments.length > 1 && segments[0] === "..") add(segments.join("/"));
+    if (segments.length > 1 && /^\.\.(\/\.\.)*$/.test(segments[0])) add(segments.join("/"));
   }
   return [...found].sort();
 }
@@ -105,9 +109,11 @@ Deno.test("outsidePaths reads a climbing import, a climbing string and a join ch
     'const c = join(__dirname, "..", "..", "..", "..", "supabase", "supabase", "functions", "_shared", "places", "place-state.ts");',
     'const d = join(__dirname, "..", "app", "page.tsx");',
     'const e = resolve(here, "../../../../assets/i18n/glossary.json");',
+    'const f = join(__dirname, "../../../..", "supabase", "supabase", "functions", "_shared", "core", "flags.ts");',
   ].join("\n");
   assertEquals(outsidePaths("apps/web-business", "apps/web-business/src/lib/x.test.ts", source), [
     "assets/i18n/glossary.json",
+    "supabase/supabase/functions/_shared/core/flags.ts",
     "supabase/supabase/functions/_shared/places/place-state.ts",
     "supabase/supabase/functions/_shared/wallet/checkout-copy",
   ]);
@@ -123,11 +129,15 @@ Deno.test("covered matches a file, a module named without its extension and a fo
 
 Deno.test("every file a package reads from outside its folder is in its CI filter and its push paths", () => {
   const missing: string[] = [];
+  const watched = workflowGlobs("rules.yml").filters.rules;
   for (const lane of LANES) {
     const { push, filters } = workflowGlobs(lane.workflow);
     const globs = filters[lane.filter];
     if (!globs) throw new Error(`${lane.workflow}: no "${lane.filter}" filter; update LANES in scripts/ci-filters.test.ts`);
     for (const file of sources(lane.root)) {
+      // Only files whose change runs this test: a gap in a file rules.yml does not watch would
+      // merge unseen and turn the check red for the next PR.
+      if (!covered(file, watched, false)) continue;
       for (const named of outsidePaths(lane.root, file, Deno.readTextFileSync(join(repoRoot, file)))) {
         const target = resolveTarget(named);
         if (!target) continue; // not a repo path: a URL fragment, a route, a path inside a fixture
