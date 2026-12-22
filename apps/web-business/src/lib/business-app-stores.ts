@@ -3,7 +3,7 @@
 // NEXT_PUBLIC_BUSINESS_APP_STORE_URL and NEXT_PUBLIC_BUSINESS_PLAY_STORE_URL),
 // set by Pato once the stores accept the app (MESITA-6833, MESITA-7592).
 // A value counts only as https on that store's own host; unset or anything
-// else, that store is not live and the banner says "coming soon".
+// else, that store is not live and the banner shows Get the app (AppBar.tsx).
 //
 // `process.env.NEXT_PUBLIC_*` must be read literally so Next inlines it into
 // the client bundle.

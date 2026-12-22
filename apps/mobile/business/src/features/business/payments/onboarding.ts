@@ -103,12 +103,12 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
 }
 
 export const SETUP_STEPS = [
-  { key: "account", title: "Sign the Commerce agreement" },
+  { key: "account", title: "Sign agreement" },
   // MESITA-7125: shown only while the terms ask for one.
   { key: "guarantor", title: "Your guarantor signs" },
   { key: "stripe", title: "Connect Stripe" },
   // MESITA-7661: the request and Mesita's answer are one step.
-  { key: "limits", title: "Get your limits" },
+  { key: "limits", title: "Request capacity" },
 ] as const;
 export type StepKey = (typeof SETUP_STEPS)[number]["key"];
 export type StepStates = Record<StepKey, StepStatus>;

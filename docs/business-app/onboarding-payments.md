@@ -1,18 +1,18 @@
 # Onboarding: Commerce
 
-Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, get the limits (request one, and Mesita approves it), then turn on what guests can buy. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then turn on what guests can buy. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
 
 ## The steps view
 
-Until the place is onboarded (it has held a live balance limit), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live capacity), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 
-1. **Sign the Commerce agreement**, always first: "Your place's contract with Mesita. You pick your currency in it." It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its limits first, is asked for apart in step 3, so a limit changes without signing again.
+1. **Sign agreement**, always first: "Your place's contract with Mesita. You pick your currency in it." It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its capacity first, is asked for apart in step 3, so a capacity changes without signing again.
 2. **Connect Stripe**.
-3. **Get your limits**. Steps 2 and 3 open together, in either order. Before a request it holds **Request**. Once one is sent it has no button and reads "Mesita is reviewing your request. This page updates on its own."; approved and waiting for Stripe, "Mesita approved your limit." If Mesita does not approve, it opens again with the reason. It is Done once the limit is live. Mesita's approval is part of this step, not a row of its own.
+3. **Request capacity**. Steps 2 and 3 open together, in either order. Before a request it holds **Request**. Once one is sent it has no button and reads "Mesita is reviewing your request. This page updates on its own."; approved and waiting for Stripe, "Mesita approved your capacity." If Mesita does not approve, it opens again with the reason. It is Done once the capacity is live. Mesita's approval is part of this step, not a row of its own.
 
-A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the limit goes live, Commerce draws the Switches in place of this view.
+A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the capacity goes live, Commerce draws the Switches in place of this view.
 
 **A fourth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
@@ -35,13 +35,13 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 - **Back from Stripe** with `?stripe=return`: if the account is not ready, "Stripe is still checking your details. Reload this page in a moment." Nothing polls. With `?stripe=refresh` the link expired: "The Stripe setup link expired. Open it again."
 - **Refused:** a country Stripe Connect does not take here.
 
-## 9. Get the limits
+## 9. Request capacity
 
-**Request** opens one dialog (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the limit goes live) and Mesita's fee, and one sentence, "Sending as … accepts the balance limit terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
+**Request** opens one dialog, titled **Request capacity** (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the capacity goes live) and Mesita's fee, and one sentence, "Sending as … accepts the capacity terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
 
 - **Function:** `business-credit-line-request`.
-- **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The limit is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.
-- **Later**, the Balance limit row on Account offers **Request a higher limit**. The [balance bar](payments.md#the-balance-bar) heads both pages from then on.
+- **Then Mesita decides**, on Admin › Approvals; the owner gets one email. The capacity is live once it is approved and Stripe takes payments, whichever comes last, with nothing more to press.
+- **Later**, the Capacity row on Account offers **Request more capacity**. The [balance bar](payments.md#the-balance-bar) heads both pages from then on.
 
 ## 10. Turn the vouchers on
 

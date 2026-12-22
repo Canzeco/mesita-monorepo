@@ -32,8 +32,8 @@ export const STRIPE_DETAIL: Record<StripeState, string> = {
 export const VOUCHERS_PAUSED: Record<string, string> = {
   stripe: "Switched on, but the Stripe Account does not take cards yet.",
   paused: "Mesita paused voucher sales for every place.",
-  no_line: "Switched on, but the place has no balance limit yet.",
-  limit: "Switched on, but the balance limit is full.",
+  no_line: "Switched on, but the place has no capacity yet.",
+  limit: "Switched on, but the capacity is full.",
   new_owner: "Switched on, but the new owner has not accepted the Commerce terms.",
   guarantor: "Switched on, but Mesita is waiting for the guarantor.",
 };

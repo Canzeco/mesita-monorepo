@@ -37,7 +37,7 @@
     "mediumVoucher": "Medium Voucher",
     "bigVoucher": "Big Voucher",
     "voucher": "Voucher",
-    "balanceLimitApproved": "Balance limit approved",
-    "balanceLimitNotApproved": "Balance limit not approved"
+    "balanceLimitApproved": "Capacity approved",
+    "balanceLimitNotApproved": "Capacity not approved"
   }
 }
