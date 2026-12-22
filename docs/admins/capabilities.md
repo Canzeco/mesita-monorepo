@@ -58,7 +58,7 @@ Clients never read the column. The reads they already call carry the answer:
 - A payment already taken lands, and a place is still paid.
 - Referrals earn from Payments, so they follow it when they reopen ([Referrals](../referrals/README.md)).
 
-**Premier.** Hidden: the Premier page in the Business app, the Upgrade pages, every seal and mention, and on mesita.ai's Pricing the Premier price, how it works and who pays. **Stays:** claiming a place, a paid year's Discovery slot and factor ([Signals](../discovery/signals.md#the-premier-factor)), its days counting down, and the page a payment comes back to from Stripe.
+**Premier.** Hidden: the Premier page in the Business app, the Upgrade pages, every seal and mention, the Claim tile on a place, and on mesita.ai's Pricing the Premier price, how it works and who pays. **Stays:** claiming a place, in its ⋯ menu, a paid year's Discovery slot and factor ([Signals](../discovery/signals.md#the-premier-factor)), its days counting down, and the page a payment comes back to from Stripe.
 
 **Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. Default off.
 
@@ -83,6 +83,11 @@ Pause buying ([Pricing](money-and-notifications.md)) and Stop all calls (Reserva
 3. Check, after two minutes: **Reservations**, a place on mesita.ai has no Reserve and `/reserve/x` is not found; **Payments**, no bonus button on a place and `/wallet` is not found; **Premier**, Pricing has no Premier row. On a phone, close and open the app.
 4. To undo, save it on again and repeat the check. Nothing has to be repaired: nothing was deleted.
 
-## How the off states are looked at
+## How to look at an off state
 
-No switch is turned off in production to look at one. The guest web's off states are drawn by its own production build against a stand-in server that answers `public-capabilities-get` and the place reads with the switch off, photographed with a headless browser at 1440 and 390 points wide. The phone's are checked as rendered trees in its test runner, not on a device: the layout of an off state on a real phone is unseen until a switch is really off. What Memo writes in its own words while Reservations is off is steered, not guaranteed; that it books nothing is.
+No switch is turned off in production to look at one. In a scratch folder, never committed:
+
+- **Guest web.** Build `apps/web-landing` once for its styles. In a Vitest file with its own config, mock `@/lib/use-capabilities` and `@/lib/supabase/server` to answer the state wanted, turn the page or component into HTML with `renderToStaticMarkup`, link the built CSS, and photograph it with `chrome-headless-shell` at 1440 and phone width. Real places come from `consumer-places-list` and `consumer-place-get`, which need no account.
+- **Phone.** In a temporary Jest file, mock `useCapabilities` and `expo-router`'s `Redirect` and `Stack`, then read each layout's and screen's text per state.
+
+A tree says what is on a screen, not how it looks: the layout of an off state on a real phone is unseen until a switch is really off. What Memo writes in its own words while Reservations is off is steered and has not been checked against the live model; that it books nothing is enforced.
