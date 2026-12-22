@@ -74,12 +74,14 @@ import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
   ADD_PLACE,
+  CAPABILITY_DEFAULTS,
   MONITOR_TABS,
   PAYMENTS_LOCKED_TABS,
   PLACES,
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
+  type Capabilities,
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
@@ -103,6 +105,9 @@ function menu(
   /** Payments were never turned on here: Payments wears a white "Activate" pill
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
+  /** MESITA-7700: Premier and Commerce have no row while their capability is
+   *  off (Bids goes with its flag, which reads off without Payments). */
+  capabilities: Capabilities = CAPABILITY_DEFAULTS,
 ): { switcher: Switcher; rows: Row[] } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const role = roleLabel(place?.role) ?? (isSuperAdmin ? word("tabs.label.mesitaStaff") : null);
@@ -139,15 +144,19 @@ function menu(
       // padlock; only its money tabs do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
-      tab("premier"),
+      ...(capabilities.premier ? [tab("premier")] : []),
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
       // else Connect Stripe's dot (MESITA-3384).
-      {
-        ...tab("payments"),
-        ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
-      },
+      ...(capabilities.payments
+        ? [
+            {
+              ...tab("payments"),
+              ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
+            },
+          ]
+        : []),
       // Settings (MESITA-7660): the place's team and, for its owner, Place.
       tab("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
@@ -160,6 +169,7 @@ export function BusinessShell({
   isSuperAdmin,
   offered = false,
   bids = false,
+  capabilities = CAPABILITY_DEFAULTS,
   person = { name: null, email: null },
   children,
 }: {
@@ -171,11 +181,13 @@ export function BusinessShell({
   person?: ShellPerson;
   /** The `bids` flag, as the server answered (MESITA-6544). */
   bids?: boolean;
+  /** Mesita's capabilities, as the server answered (MESITA-7700). */
+  capabilities?: Capabilities;
   children: React.ReactNode;
 }) {
   const t = useT();
   const pathname = usePathname();
-  const flags = useMemo(() => ({ bids }), [bids]);
+  const flags = useMemo(() => ({ bids, capabilities }), [bids, capabilities]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
@@ -201,6 +213,7 @@ export function BusinessShell({
     creditDecisionDot(placeId),
     { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
     locked,
+    capabilities,
   );
 
   // A place someone offered you waits on Places.

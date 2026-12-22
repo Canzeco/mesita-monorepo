@@ -11,8 +11,8 @@ import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
-import { businessKeys, useBusinessIdentity } from "../access/queries";
-import { commerceHref, settingsHref } from "../access/menu";
+import { businessKeys, useBusinessIdentity, useCapabilities } from "../access/queries";
+import { commerceHref, placeHref, settingsHref } from "../access/menu";
 import { forgetPlace } from "../access/side";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -75,6 +75,7 @@ function steps(t: BusinessT, prefix: string): string {
  *  and opens its Commerce steps. */
 export function OffersCard({ offers, t }: { offers: PlaceOffer[]; t: BusinessT }) {
   const router = useRouter();
+  const paymentsOn = useCapabilities().payments;
   const reread = useReread();
   const lng = useLocale();
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,8 @@ export function OffersCard({ offers, t }: { offers: PlaceOffer[]; t: BusinessT }
     try {
       await transferPlace(o.place_id, change);
       reread();
-      if (action === "accept") router.push(commerceHref(o.place_id, "setup") as Href);
+      // MESITA-7700: with Payments off there is no Commerce page; its Profile opens.
+      if (action === "accept") router.push((paymentsOn ? commerceHref(o.place_id, "setup") : placeHref(o.place_id, "profile")) as Href);
     } catch (err) {
       const e = err instanceof EdgeError ? err : null;
       // The credit rose since the page read it: ask again with the new amount.
@@ -224,7 +226,9 @@ export function RequestsCard({ requests, t }: { requests: JoinRequest[]; t: Busi
  *  but its owner. Transfer and Remove are the place's own: Settings › Place
  *  (PlaceSettings, MESITA-7660). Mesita staff use Admin. */
 export function RowActions({ place, placeId, name, owned, staff, t }: { place: OwnedPlace | null; placeId: string; name: string; owned: boolean; staff: boolean; t: BusinessT }) {
-  const canEnd = useBusinessIdentity().data?.flags.commerce_terminate === true;
+  // MESITA-7700: no link to Commerce's ending page while Payments is off.
+  const identity = useBusinessIdentity().data;
+  const canEnd = identity?.flags.commerce_terminate === true && identity.capabilities.payments;
   const router = useRouter();
   const reread = useReread();
   const lng = useLocale();

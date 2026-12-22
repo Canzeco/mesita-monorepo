@@ -15,7 +15,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type PlaceViews, type ViewEvent, type ViewsList } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
@@ -275,6 +275,7 @@ function EventSheet({
   onGo: (href: string) => void;
 }) {
   const { guestId } = useSession();
+  const paymentsOn = useCapabilities().payments;
   const { customer } = event;
   const guest = useQuery({
     queryKey: ["business", "customers", guestId, placeId, customer, "sheet"],
@@ -294,10 +295,15 @@ function EventSheet({
         g
           ? [
               { label: "Liked", value: g.saved ? "Yes" : "—" },
-              { label: "Visits", value: String(g.visits) },
-              { label: "Spent", value: money(g.spent_cents, g.currency) },
-              { label: "Credit (you owe)", value: money(g.owed_cents, g.currency) },
-              { label: "Vouchers", value: String(g.vouchers) },
+              // MESITA-7700: the guest's totals without the money ones while Payments is off.
+              ...(paymentsOn
+                ? [
+                    { label: "Visits", value: String(g.visits) },
+                    { label: "Spent", value: money(g.spent_cents, g.currency) },
+                    { label: "Credit (you owe)", value: money(g.owed_cents, g.currency) },
+                    { label: "Vouchers", value: String(g.vouchers) },
+                  ]
+                : []),
               { label: "Last seen", value: when(g.last_seen, timezone, lng) },
             ]
           : []

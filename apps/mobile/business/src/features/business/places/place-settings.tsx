@@ -58,7 +58,9 @@ export function commerceState(place: OwnedPlace, signed: boolean | null): Commer
 }
 
 export function PlaceSettings({ place, commerce = null, t }: { place: OwnedPlace; commerce?: CommerceState; t: BusinessT }) {
-  const canEnd = useBusinessIdentity().data?.flags.commerce_terminate === true;
+  // MESITA-7700: no link to Commerce's ending page while Payments is off.
+  const identity = useBusinessIdentity().data;
+  const canEnd = identity?.flags.commerce_terminate === true && identity.capabilities.payments;
   const router = useRouter();
   const client = useQueryClient();
   const { guestId } = useSession();

@@ -8,6 +8,8 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { askForPush, pushPermission, usePhoneLanguages, type PushPermission } from "@/features/notifications";
 
+import type { Capabilities } from "../access/menu";
+import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
@@ -35,6 +37,14 @@ const LABEL: Record<NotificationEvent, string> = {
   voucher_sold: "Voucher sold",
   table_request: "Table request",
   payout: "Payout",
+};
+
+/** The capability an event belongs to (MESITA-7700): off, its switch is not drawn. */
+const NEEDS: Record<NotificationEvent, keyof Capabilities> = {
+  new_bid: "payments",
+  voucher_sold: "payments",
+  table_request: "reservations",
+  payout: "payments",
 };
 
 /** Your switches at each place where you hold a seat. */
@@ -73,6 +83,8 @@ function SwitchesCard({ queryKey, t, seats }: { queryKey: unknown[]; t: Business
   const [error, setError] = useState<string | null>(null);
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const switches = merged(seats);
+  const capabilities = useCapabilities();
+  const events = NOTIFICATION_EVENTS.filter((e) => capabilities[NEEDS[e]]);
 
   useEffect(() => {
     let live = true;
@@ -109,7 +121,7 @@ function SwitchesCard({ queryKey, t, seats }: { queryKey: unknown[]; t: Business
   const open = () => (neverAsked ? void askForPush(languages).then(setPermission) : void Linking.openSettings());
   return (
     <PlainCard title={t("account.notifications")} sub={t("account.notificationsAbout")}>
-      {NOTIFICATION_EVENTS.map((event) => (
+      {events.map((event) => (
         <SettingsRow
           key={event}
           label={LABEL[event]}

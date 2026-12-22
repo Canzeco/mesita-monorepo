@@ -42,4 +42,5 @@ The Google numbers come from `place_google` (`google_stars_overall`, `google_rev
 - At × 1 a feed has no slots.
 - It never saves a place from a gate, and Name and Deep do not read it. Nothing reorders after the score.
 - On the wire the readout is called `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map), and it holds the Premier factor.
+- **Capabilities never touch it.** Admin › Capabilities › Premier off hides the seal and the Premier pages; the slot and the factor stay (Pato, 2026-12-22, MESITA-7700: "do not turn the benefit off"; [Capabilities](../admins/capabilities.md)).
 - Every Premier place reads **Premier** wherever it shows. What owners buy, renewals and the mark itself are [Premier](../premier/README.md).

@@ -9,7 +9,8 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { type PlaceOffer, transferPlace } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
-import { commerceHref } from "@/lib/routes";
+import { useCapabilities } from "@/lib/place-tab";
+import { commerceHref, placeTabHref } from "@/lib/routes";
 
 type Held = { owed_cents: number; currency: string | null };
 
@@ -22,6 +23,7 @@ type Held = { owed_cents: number; currency: string | null };
 export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
   const t = useT();
   const router = useRouter();
+  const paymentsOn = useCapabilities().payments;
   const { language } = useLanguage();
   const timezone = useBrowserTimezone();
   const [asking, setAsking] = useState<{ offer: PlaceOffer; action: "accept" | "decline" } | null>(null);
@@ -58,7 +60,8 @@ export function PlaceOffersCard({ offers }: { offers: PlaceOffer[] }) {
       return setError(r.code ? t(`owner.refused.${r.code}`, { defaultValue: r.error }) : r.error);
     }
     setAsking(null);
-    if (action === "accept") return router.push(commerceHref(offer.place_id, "setup"));
+    // MESITA-7700: with Payments off there is no Commerce page; its Profile opens.
+    if (action === "accept") return router.push(paymentsOn ? commerceHref(offer.place_id, "setup") : placeTabHref(offer.place_id, "profile"));
     router.refresh();
   }
 

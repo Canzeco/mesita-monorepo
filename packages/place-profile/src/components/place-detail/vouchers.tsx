@@ -7,6 +7,7 @@ import { limitReopenLine } from "../../lib/limit-reopen";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "../../lib/credits-help";
 import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey } from "../../money-state";
 import type { PlaceDetail } from "../../place-detail";
+import { capabilityOn } from "../../capabilities";
 import { BasketReceipt } from "./basket-receipt";
 import { ConfirmPay, PlaceFull } from "./offer-dialogs";
 import { PrepaySection } from "./prepay-section";
@@ -56,7 +57,13 @@ export { payGetAmounts, pesos, readyClock } from "./voucher-money";
  *  line of one; the server's basket still takes many lines and keeps its
  *  caps (basketItems, BASKET_MAX). The page is the vouchers alone, with no
  *  tabs (MESITA-5169): Pay Bill lives on the Pay tab. */
-export function VouchersPane({
+export function VouchersPane(props: { place: PlaceDetail; actions?: PlaceActions; pick?: string | null }) {
+  // MESITA-7700: with Payments off the page draws nothing and reads nothing.
+  if (!capabilityOn(props.place, "payments")) return null;
+  return <VouchersShop {...props} />;
+}
+
+function VouchersShop({
   place,
   actions,
   pick,

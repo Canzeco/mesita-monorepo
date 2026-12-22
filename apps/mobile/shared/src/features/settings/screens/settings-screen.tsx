@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Text } from "@/components/text";
-import { useMyProfile, signOut } from "@/features/auth";
+import { useCapabilities, useMyProfile, signOut } from "@/features/auth";
 import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
@@ -36,6 +36,9 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const phone = (profile?.phoneVerified && profile.phone?.trim()) || null;
   const account = useSignInAccount(!!profile && !phone);
   const [faqsOpen, setFaqsOpen] = useState(false);
+  // MESITA-7700: the calendars hold reservations and the FAQs are about
+  // credits; each row goes with its product.
+  const caps = useCapabilities();
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
       { text: t("app.label.cancel"), style: "cancel" },
@@ -55,15 +58,15 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           {/* Language (MESITA-5827): only while guest_language is on. */}
           <LanguageRow />
           {/* The Integrations page, named by what it holds (MESITA-6959). */}
-          <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub={t("settings.label.integrations")} onPress={nav.onIntegrations} />
+          {caps.reservations ? <SettingsRow icon="calendar" label={t("me.settings.integrationsSub")} sub={t("settings.label.integrations")} onPress={nav.onIntegrations} /> : null}
         </SettingsGroup>
       </Section>
       <Section label={t("settings.label.help")}>
         <SettingsGroup>
           {/* FAQs (MESITA-5302): the web's questions, opened in place; a tap
               on a question opens its answer. */}
-          <SettingsRow icon="help-circle" label={t("settings.label.faqs")} onPress={() => setFaqsOpen((o) => !o)} />
-          {faqsOpen ? (
+          {caps.payments ? <SettingsRow icon="help-circle" label={t("settings.label.faqs")} onPress={() => setFaqsOpen((o) => !o)} /> : null}
+          {caps.payments && faqsOpen ? (
             <View style={styles.faqs}>
               {CREDITS_FAQS.map((f) => (
                 <Faq key={f.q} q={f.q} a={f.a} />

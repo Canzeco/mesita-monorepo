@@ -8,7 +8,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, space } from "@/theme";
 
 import { SETTINGS_VIEWS, settingsHref, TAB_META, type SettingsView } from "../access/menu";
-import { useBusinessIdentity, useFramePlace } from "../access/queries";
+import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { getTeam } from "../general/api";
@@ -38,6 +38,8 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
   const router = useRouter();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
+  // MESITA-7700: with Payments off the Commerce row is not there.
+  const paymentsOn = useCapabilities().payments;
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
   // TeamCard reads the same key: one read, and pull-to-refresh reads it again.
@@ -69,7 +71,7 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
           {seat === "editor" || seat === "viewer" ? <LeaveRow placeId={placeId} name={frame.data?.name ?? null} t={t} /> : null}
         </>
       ) : owner && place ? (
-        <PlaceSettings place={place} commerce={commerceState(place, frame.data?.onboarding.credit_account_signed ?? null)} t={t} />
+        <PlaceSettings place={place} commerce={paymentsOn ? commerceState(place, frame.data?.onboarding.credit_account_signed ?? null) : null} t={t} />
       ) : null}
     </FormScroll>
   );

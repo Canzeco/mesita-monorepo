@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { useGate } from "@/features/auth";
+import { useCapabilities, useGate } from "@/features/auth";
 import { useLiveConnected } from "@/lib/realtime";
 
 import { getPlan, getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
@@ -37,9 +37,10 @@ export function useGuestPlan(session: string | null = null) {
 }
 
 /** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
-export function useReservationHalf(scope: "upcoming" | "past") {
+export function useReservationHalf(scope: "upcoming" | "past", enabled = true) {
   return useQuery({
     queryKey: reservationKeys.half(scope),
+    enabled,
     queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
   });
 }
@@ -72,9 +73,11 @@ export type LiveTable = { id: string; when: string; timezone: string | null; con
  *  out, nothing. */
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
+  // MESITA-7700: Reservations off, no card and no place wears a table.
+  const on = useCapabilities().reservations;
   const query = useQuery({
     queryKey: reservationKeys.half("upcoming"),
-    enabled: member,
+    enabled: member && on,
     staleTime: 60_000,
     queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
   });
@@ -82,6 +85,7 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const { data, dataUpdatedAt } = query;
   return useMemo(() => {
     const byPlace = new Map<string, LiveTable>();
+    if (!on) return byPlace;
     for (const row of data ?? []) {
       if (!row.placeId) continue;
       const first = byPlace.get(row.placeId);
@@ -91,7 +95,7 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
       byPlace.set(row.placeId, { id: row.id, when: row.when, timezone: row.timezone, confirmed: status.key === "confirmed", label: status.label });
     }
     return byPlace;
-  }, [data, dataUpdatedAt]);
+  }, [data, dataUpdatedAt, on]);
 }
 
 /** WHERE A RESERVE BUTTON GOES (Pato, MESITA-7157): with a live table at the

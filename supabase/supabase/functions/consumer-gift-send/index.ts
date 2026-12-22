@@ -24,6 +24,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readSendBody } from "../_shared/wallet/gift.ts";
 import { sendCredit } from "../_shared/wallet/gift-send.ts";
@@ -31,6 +32,9 @@ import { sendCredit } from "../_shared/wallet/gift-send.ts";
 serveJson("consumer-gift-send", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to send credit" });
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
+  const off = await capabilityRefusal(ctx.admin, "payments");
+  if (off) return off;
   const { admin, user, env } = ctx;
   const userId = user.id;
 

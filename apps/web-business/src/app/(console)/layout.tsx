@@ -41,6 +41,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         offered={identity.ok && identity.data.offered}
         // MESITA-6544: the Bids row and its live badge only with `bids` on.
         bids={identity.ok && identity.data.flags.bids === true}
+        // MESITA-7700: a capability that is off has no row and no page.
+        capabilities={identity.ok ? identity.data.capabilities : undefined}
         person={person}
       >
         {children}

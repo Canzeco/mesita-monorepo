@@ -6,6 +6,7 @@ import {
   type OfferInput,
 } from "@mesita/place-profile/lib/offers";
 import { useT } from "@/i18n/useT";
+import { useCapabilities } from "@/lib/use-capabilities";
 import { cn } from "@/lib/utils";
 
 // WHAT A CARD OFFERS (MESITA-7659, Pato 2026-12-22): Buy and Bid only, each
@@ -47,9 +48,12 @@ export function listCardReservable(place: {
 
 /** A Premier place on a card (Pato, 2026-12-22, MESITA-7659): a pink pill
  *  with dark words beside the place's name, never on the photo, never on
- *  two lines. It keeps its width; the name beside it is what gets cut. */
+ *  two lines. It keeps its width; the name beside it is what gets cut.
+ *  Premier hidden (MESITA-7700): no pill, whatever the row says. */
 export function PremierPill({ className }: { className?: string }) {
   const t = useT();
+  const caps = useCapabilities();
+  if (!caps.premier) return null;
   return (
     <span
       className={cn(

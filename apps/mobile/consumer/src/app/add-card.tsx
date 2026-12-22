@@ -1,7 +1,9 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { addedCards } from "@/features/pay";
 import { AddCardScreen } from "@/features/settings/screens/add-card-screen";
+
+import { useCapabilities } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -11,6 +13,8 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   const { billId } = useLocalSearchParams<{ billId?: string }>();
+  // MESITA-7700: a saved card pays only Payments' products.
+  if (!useCapabilities().payments) return <Redirect href="/" />;
   return (
     <AddCardScreen
       onClose={() => router.back()}

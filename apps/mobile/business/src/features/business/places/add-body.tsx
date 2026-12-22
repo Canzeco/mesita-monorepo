@@ -11,6 +11,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, cardVeil, disabledOpacity, pressedStyle, radius, space, tileHeight } from "@/theme";
 
+import { useCapabilities } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { GenerateSteps } from "../components/generate-steps";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "./api";
@@ -62,6 +63,8 @@ export function AddBody({
   payNote: string | null;
 }) {
   const locale = useLocale();
+  // MESITA-7700: the pitch promises no reservations while they are off.
+  const reservationsOn = useCapabilities().reservations;
   const pending = tiers === undefined;
   const blocked = pending || (!!tiers && partner.blocking);
   // undefined while the read runs, null when it failed.
@@ -143,7 +146,7 @@ export function AddBody({
         ) : null}
 
         <View style={styles.gets}>
-          {GETS.map((k) => (
+          {GETS.filter((k) => k !== "reserve" || reservationsOn).map((k) => (
             <View key={k} style={styles.get}>
               <Icon name="check" size={18} strokeWidth={2.6} color={colors.mesitaOne} />
               <Text role="small" tone="muted" style={styles.flex}>

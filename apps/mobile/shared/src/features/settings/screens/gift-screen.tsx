@@ -12,6 +12,7 @@ import { getGiftLink, giftLink, toWallet, WALLET_KEY, walletQuery } from "@/feat
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { copy } from "@/lib/copied";
 import { EdgeError } from "@/lib/edge";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { ticketProgress } from "@/lib/ticket-progress";
@@ -25,6 +26,8 @@ import { GIFT_REFUSAL, giftFrom, giftView, takeBackGift, type Gift } from "../gi
  *  sees its link: one tap copies it. */
 function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
   const t = useT();
+  // MESITA-7700: no Reserve line while Reservations is off.
+  const reservationsOn = useCapabilities().reservations;
   const router = useRouter();
   const client = useQueryClient();
   const [now] = useState(() => Date.now());
@@ -85,7 +88,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
     ],
     spend: [
       ...(here && here.spendableCents > 0 ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code" as const, params }) }] : []),
-      ...(here?.gone ? [] : [{ label: t("bids.ticket.reserve"), kind: "line" as const, onPress: () => router.push({ pathname: "/reserve/[placeId]" as const, params }) }]),
+      ...(here?.gone || !reservationsOn ? [] : [{ label: t("bids.ticket.reserve"), kind: "line" as const, onPress: () => router.push({ pathname: "/reserve/[placeId]" as const, params }) }]),
     ],
     none: [],
   }[view.next];
