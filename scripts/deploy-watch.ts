@@ -1,5 +1,6 @@
-// Deploy watch (MESITA-5433): every 15 minutes, read the last 90 minutes of
-// Postgres and Edge Function logs for a missing column (42703), table
+// Deploy watch (MESITA-5433): on a 15 minute cron, read the Postgres and Edge
+// Function logs since the last successful run (never under 90 minutes, never
+// over 24 hours; MESITA-7667) for a missing column (42703), table
 // (42P01) or function (42883). Each new one opens a GitHub issue (label
 // deploy-watch) naming the code, the fingerprint, the functions that logged
 // it and the last merge before it, and fails the run, so GitHub emails it.
@@ -19,12 +20,52 @@
 //   deno task deploy-watch --dry-run  # prints, files nothing
 //   deno task deploy-watch --dry-run --until=2026-12-02T20:20:00Z  # replay
 
+/** Where a run starts reading: the last successful run's start less the overlap,
+ *  at least WINDOW_MIN and at most MAX_HOURS before `end`. Pure. */
+export function windowStart(end: Date, lastSuccess: string | null): Date {
+  const floor = end.getTime() - MAX_HOURS * 3_600_000;
+  const least = end.getTime() - WINDOW_MIN * 60_000;
+  const last = lastSuccess ? Date.parse(lastSuccess) : NaN;
+  if (Number.isNaN(last)) return new Date(least);
+  return new Date(Math.max(floor, Math.min(least, last - OVERLAP_MIN * 60_000)));
+}
+
+/** [start, end) cut into consecutive spans of at most `hours`. Pure. */
+export function slices(start: Date, end: Date, hours = SLICE_HOURS): Array<[Date, Date]> {
+  const out: Array<[Date, Date]> = [];
+  for (let t = start.getTime(); t < end.getTime(); t += hours * 3_600_000) {
+    out.push([new Date(t), new Date(Math.min(end.getTime(), t + hours * 3_600_000))]);
+  }
+  return out;
+}
+
+export type Known = { body: string; state: string; closedAt?: string | null };
+
+/** A finding needs no new issue when an open one carries its fingerprint, or a closed
+ *  one was closed after the error last occurred: the wider window re-reads errors a
+ *  human already closed, and those are not new. An error seen after the close is. Pure. */
+export function alreadyKnown(f: { fingerprint: string; last: string }, issues: Known[]): boolean {
+  const last = Date.parse(`${f.last.replace(" ", "T")}Z`);
+  return issues.some((i) =>
+    i.body.replace(/\r/g, "").split("\n").includes(`fingerprint: ${f.fingerprint}`) &&
+    (i.state.toUpperCase() === "OPEN" || (!!i.closedAt && !Number.isNaN(last) && Date.parse(i.closedAt) >= last))
+  );
+}
+
 /** The one cloud project (I-5); scripts/pipeline-audit.ts reads it from here. */
 export const SUPABASE_PROJECT = "yjalywfzdelacdzccpgb";
 const API = `https://api.supabase.com/v1/projects/${SUPABASE_PROJECT}`;
-// Wider than the 15 minute cron gap, so a skipped or delayed run loses nothing;
-// the open issue's fingerprint keeps the overlap from filing twice.
+// The least a run reads. GitHub runs a "*/15" cron when it can: the runs of
+// 2026-12-19..22 were 3 to 9.5 hours apart, so a fixed 90 minutes left most of
+// the day unread (MESITA-7667). A run reads from the start of the last
+// successful run, less OVERLAP_MIN, to now; the issue's fingerprint keeps the
+// overlap from filing twice. MAX_HOURS bounds a first run or a long silence.
 const WINDOW_MIN = 90;
+const OVERLAP_MIN = 15;
+const MAX_HOURS = 24;
+// One log query spans at most this much, so a long window is several queries.
+const SLICE_HOURS = 6;
+const WORKFLOW = "deploy-watch.yml";
 const LABEL = "deploy-watch";
 const CODES = ["42703", "42P01", "42883"] as const;
 
@@ -93,6 +134,19 @@ async function run(cmd: string, args: string[], input?: string): Promise<string>
   return new TextDecoder().decode(out.stdout).trim();
 }
 
+/** When the last successful run of this workflow started; null when gh cannot say,
+ *  which reads the least window. */
+async function lastSuccess(): Promise<string | null> {
+  try {
+    const rows = JSON.parse(
+      await run("gh", ["run", "list", "--workflow", WORKFLOW, "--branch", "main", "--status", "success", "--limit", "1", "--json", "createdAt"]),
+    ) as Array<{ createdAt: string }>;
+    return rows[0]?.createdAt ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The last commit on main before the error was first seen. */
 async function mergeBefore(iso: string): Promise<string> {
   try {
@@ -158,15 +212,20 @@ async function main() {
   const dry = Deno.args.includes("--dry-run");
   const token = Deno.env.get("SUPABASE_ACCESS_TOKEN");
   if (!token) throw new Error("SUPABASE_ACCESS_TOKEN is not set");
-  // --until=<ISO> replays an older 90 minutes (with --dry-run, to test).
+  // --until=<ISO> replays the 90 minutes before it (with --dry-run, to test).
   const until = Deno.args.find((a) => a.startsWith("--until="))?.slice("--until=".length);
   const end = until ? new Date(until) : new Date();
-  const start = new Date(end.getTime() - WINDOW_MIN * 60_000);
+  const start = windowStart(end, until ? null : await lastSuccess());
   const codes = CODES.map((c) => `'${c}'`).join(",");
+  // Slice by slice, in order: findingsOf merges the same fingerprint across slices.
+  const sliced = async <T>(sql: string): Promise<T[]> => {
+    const rows: T[] = [];
+    for (const [from, to] of slices(start, end)) rows.push(...await logs<T>(token, sql, from, to));
+    return rows;
+  };
 
   const [pg, fnRows, names] = await Promise.all([
-    logs<PgRow>(
-      token,
+    sliced<PgRow>(
       `select log_attributes['parsed.sql_state_code'] as code, event_message as message,
               any(log_attributes['parsed.query']) as query, any(log_attributes['parsed.user_name']) as usr,
               log_attributes['parsed.application_name'] as app, count() as n,
@@ -174,17 +233,12 @@ async function main() {
        from logs where source = 'postgres_logs' and log_attributes['parsed.error_severity'] = 'ERROR'
          and log_attributes['parsed.sql_state_code'] in (${codes})
        group by code, message, app`,
-      start,
-      end,
     ),
-    logs<FnRow>(
-      token,
+    sliced<FnRow>(
       `select log_attributes['function_id'] as function_id, event_message as message, count() as n
        from logs where source = 'function_logs' and log_attributes['level'] = 'error'
          and event_message like '%does not exist%'
        group by function_id, event_message`,
-      start,
-      end,
     ),
     functionNames(token),
   ]);
@@ -193,12 +247,12 @@ async function main() {
   console.log(`deploy-watch: ${start.toISOString()} → ${end.toISOString()}: ${findings.length} missing-object error(s)`);
   if (findings.length === 0) return;
 
-  const open = dry ? [] : JSON.parse(await run("gh", ["issue", "list", "--label", LABEL, "--state", "open", "--limit", "100", "--json", "body"])) as Array<{ body: string }>;
+  const known = dry ? [] : JSON.parse(await run("gh", ["issue", "list", "--label", LABEL, "--state", "all", "--limit", "200", "--json", "body,state,closedAt"])) as Known[];
   let filed = 0;
   for (const f of findings) {
     const title = `Outage? ${f.fingerprint}`.slice(0, 200);
-    if (open.some((i) => i.body.includes(`fingerprint: ${f.fingerprint}`))) {
-      console.log(`already open: ${f.fingerprint}`);
+    if (alreadyKnown(f, known)) {
+      console.log(`already filed: ${f.fingerprint}`);
       continue;
     }
     const merge = await mergeBefore(f.first);
