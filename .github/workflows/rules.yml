@@ -19,6 +19,9 @@ name: rules
 # hooks live there, and `deno task test:worktree` runs each configured hook, so
 # a config change must run the test that pins it.
 #
+# And render/src: ci-filters.test.ts scans every package, render included, for
+# files it reads from outside its folder (MESITA-7664).
+#
 # And the glossary of words that stay in English (assets/i18n/glossary.json,
 # MESITA-5704): the catalogs it is held against are under apps/*/src,
 # apps/*/*/src and packages/*/src, already listed.
@@ -47,6 +50,7 @@ on:
       - "apps/*/src/**"
       - "apps/*/*/src/**"
       - "packages/*/src/**"
+      - "render/src/**"
       - "supabase/supabase/functions/**"
       - "deno.json"
       - ".github/workflows/**"
@@ -88,6 +92,7 @@ jobs:
               - 'apps/*/src/**'
               - 'apps/*/*/src/**'
               - 'packages/*/src/**'
+              - 'render/src/**'
               - 'supabase/supabase/functions/**'
               - 'deno.json'
               - '.github/workflows/**'

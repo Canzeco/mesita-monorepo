@@ -15,26 +15,35 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // bar links it after For Businesses; the phone's bottom bar leaves it out
 // (nav-items.ts `wideOnly`), though the address opens on any screen.
 //
-// Design A (MESITA-7566, Pato: "far cleaner", "Build A"), in the Mesita design
-// system's sizes (34 / 17 / 15 / 13) and colours. Left, the dark card (Pato:
-// "i love the left black box"): How Mesita earns, four streams, each figure
-// in a fixed column with its name and one line beside it. Right: the title,
-// one line of who we are (MESITA-7569: Canzeco Inc, a pre-seed Delaware
-// C-Corp), a link to the thesis (Pato: "don't even explain this here"), and
-// the form, labels over the fields, sent to
+// Thesis first, Resale first (MESITA-7670, Pato 2026-12-22). The page explains
+// nothing ("la idea es que no expliques ahí"): on top the thesis in one line
+// and a link to the whole of it. Under it, two halves. Left, the dark card
+// (Pato: "i love the left black box"): How Mesita earns, four rows, each
+// figure in a fixed column with its name and one line beside it. Mesita Resale
+// leads ("lo más importante es el resale") and wears "Not built yet", because
+// it is not in the product; then the one fee on every sale, Add a place and
+// Premier. Right, the raise, said as coming ("we will soon raise", never "we
+// are raising"), one line of who we are (MESITA-7569: Canzeco Inc, a pre-seed
+// Delaware C-Corp), and the form, labels over the fields, sent to
 // consumer-contact-send with `topic: "investor"` (one `investor` report on
-// Admin › Reports). Send is the page's one pink thing. The white runs to the window's edges; the
-// two halves stay within 1312px, centred (MESITA-7568). A phone stacks them.
+// Admin › Reports). Get in touch is the page's one pink thing. The white runs
+// to the window's edges; the content stays within 1312px, centred
+// (MESITA-7568). A phone stacks it: thesis, card, form.
 
-// The figures come from the price and fee twins (lib/platform-prices.ts,
-// pinned to the server by platform-prices.test.ts), never typed into words.
+// The fee and the prices come from the price and fee twins
+// (lib/platform-prices.ts, pinned to the server by platform-prices.test.ts),
+// never typed into words. Resale has no twin: nothing on the server sets it
+// yet, so its "2 for 1" is a word in the catalog, beside the badge.
+const FEE = pct(MESITA_FEE_BPS.voucher);
 const EARNS = [
-  { key: "fee", figure: pct(MESITA_FEE_BPS.voucher) },
-  { key: "bids", figure: pct(MESITA_FEE_BPS.bid) },
-  { key: "add", figure: usd("place_create_cents") },
-  { key: "premier", figure: usd("premier_pro_cents") },
+  { key: "resale", figure: null, unbuilt: true },
+  { key: "sale", figure: FEE, unbuilt: false },
+  { key: "add", figure: usd("place_create_cents"), unbuilt: false },
+  { key: "premier", figure: usd("premier_pro_cents"), unbuilt: false },
 ] as const;
 
+const EYEBROW =
+  "text-[13px] leading-[18px] font-semibold tracking-[0.05em] uppercase";
 const LABEL =
   "flex flex-col gap-2 text-[13px] leading-[18px] font-semibold text-ds-muted";
 const FIELD =
@@ -47,55 +56,76 @@ export function InvestorsPage() {
   const t = useT();
   return (
     <main
-      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col pb-24 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:px-[max(2rem,calc((100%-1312px)/2))] md:py-8 lg:min-h-[calc(100dvh-4rem)]"
+      className="guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col pb-24 md:px-[max(2rem,calc((100%-1312px)/2))] md:pb-16"
       data-guest-investors
     >
       <PhoneMesitaHeader className="md:hidden" />
 
-      {/* HOW MESITA EARNS: the dark card. */}
-      <section className="rounded-ds-xl bg-ds-ink text-ds-on-dark mx-4 mt-4 flex flex-col justify-center p-6 md:m-0 md:p-10">
-        <h2 className="text-ds-pink-200 mb-2 text-[13px] leading-[18px] font-semibold tracking-[0.05em] uppercase">
-          {t(`${I}.earns`)}
-        </h2>
-        <ul className="flex flex-col">
-          {EARNS.map(({ key, figure }, i) => (
-            <li
-              key={key}
-              className={`grid gap-x-5 gap-y-1 py-5 sm:grid-cols-[140px_minmax(0,1fr)] md:py-6 ${i ? "border-ds-paper/12 border-t" : ""}`}
-            >
-              <span className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums">
-                {figure}
-              </span>
-              <span className="flex flex-col gap-1">
-                <span className="text-[17px] leading-[22px] font-semibold">
-                  {t(`${I}.${key}.name`)}
-                </span>
-                <span className="text-ds-on-dark/72 text-[15px] leading-5">
-                  {t(`${I}.${key}.say`)}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* THE THESIS: one line, and the way to the whole of it. */}
+      <header className="flex flex-col items-start gap-4 px-4 pt-8 md:px-0 md:pt-16">
+        <p className={`${EYEBROW} text-ds-muted`}>{t(`${I}.thesis.eyebrow`)}</p>
+        <h1 className="max-w-[900px] text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[56px] md:leading-[60px] md:tracking-[-1.5px]">
+          {t(`${I}.thesis.line`)}
+        </h1>
+        <Link
+          href="/investors/thesis"
+          className="text-ds-tint-text hover:text-ds-pink-700 flex min-h-11 items-center text-[17px] leading-[22px] font-semibold"
+          data-investors-thesis
+        >
+          {t(`${I}.essay.read`)} →
+        </Link>
+      </header>
 
-      <div className="flex flex-col gap-8 px-4 pt-8 md:justify-center md:p-0 md:py-2">
-        <div>
-          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance">
-            {t(`${R}.title`)}
-          </h1>
-          <p className="text-ds-muted mt-2 text-[17px] leading-[22px]">
-            {t(`${R}.line`)}
-          </p>
-          <Link
-            href="/investors/thesis"
-            className="text-ds-tint-text hover:text-ds-pink-700 mt-4 inline-block text-[17px] leading-[22px] font-semibold"
-            data-investors-thesis
-          >
-            {t(`${I}.essay.read`)} →
-          </Link>
+      <div className="mt-6 flex flex-col gap-8 md:mt-10 md:grid md:grid-cols-2 md:items-start">
+        {/* HOW MESITA EARNS: the dark card. */}
+        <section className="rounded-ds-xl bg-ds-ink text-ds-on-dark mx-4 flex flex-col p-6 md:m-0 md:p-8">
+          <h2 className={`${EYEBROW} text-ds-pink-200 mb-2`}>
+            {t(`${I}.earns`)}
+          </h2>
+          <ul className="flex flex-col">
+            {EARNS.map(({ key, figure, unbuilt }, i) => (
+              <li
+                key={key}
+                className={`grid gap-x-5 gap-y-1 py-5 sm:grid-cols-[140px_minmax(0,1fr)] md:py-6 ${i ? "border-ds-paper/12 border-t" : ""}`}
+              >
+                <span className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] tabular-nums">
+                  {figure ?? t(`${I}.${key}.figure`)}
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-[17px] leading-[22px] font-semibold">
+                      {t(`${I}.${key}.name`)}
+                    </span>
+                    {unbuilt ? (
+                      <span
+                        className="bg-ds-paper/12 text-ds-on-dark/72 flex h-6 items-center rounded-full px-2 text-[13px] leading-[18px] font-semibold"
+                        data-investors-unbuilt
+                      >
+                        {t(`${I}.${key}.badge`)}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="text-ds-on-dark/72 text-[15px] leading-5">
+                    {t(`${I}.${key}.say`, { fee: FEE })}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* THE RAISE: coming, and how to reach us. */}
+        <div className="flex flex-col gap-6 px-4 md:px-0">
+          <div>
+            <h2 className="text-[28px] leading-[34px] font-bold tracking-[-0.3px] text-balance">
+              {t(`${R}.title`)}
+            </h2>
+            <p className="text-ds-muted mt-2 text-[17px] leading-[22px]">
+              {t(`${R}.line`)}
+            </p>
+          </div>
+          <InvestorForm />
         </div>
-        <InvestorForm />
       </div>
     </main>
   );
@@ -176,7 +206,7 @@ function InvestorForm() {
       className="flex flex-col gap-4"
       data-investors-form
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className={LABEL}>
           {t(`${R}.name`)}
           <input
@@ -201,7 +231,7 @@ function InvestorForm() {
             required
           />
         </label>
-        <label className={LABEL}>
+        <label className={`${LABEL} sm:col-span-2`}>
           {t(`${R}.firm`)}
           <input
             className={`${FIELD} h-12`}

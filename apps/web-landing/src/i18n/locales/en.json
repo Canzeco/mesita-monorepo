@@ -266,13 +266,19 @@
         "header": "Mesita for Investors",
         "headerLine": "How Mesita works and earns.",
         "earns": "How Mesita earns",
-        "fee": {
-          "name": "Prepaid Discounts",
-          "say": "Guests buy credit at a place ahead of time and pay their bills in the app. Mesita keeps 5% of each payment."
+        "thesis": {
+          "eyebrow": "Our thesis",
+          "line": "Empty tables become liquidity and customers."
         },
-        "bids": {
-          "name": "Bid Credits",
-          "say": "A guest names an amount and places compete to accept it. Mesita keeps 5% of the winning bid."
+        "resale": {
+          "figure": "2 for 1",
+          "name": "Mesita Resale",
+          "badge": "Not built yet",
+          "say": "Mesita buys meals from a place ahead of time, two for one, and resells them to guests. The place has a limit that refills as guests eat. Planned as Mesita's main line of revenue."
+        },
+        "sale": {
+          "name": "Every sale",
+          "say": "Vouchers, bills paid by card and accepted bids. {{fee}} of what the guest pays, never of the bonus."
         },
         "add": {
           "name": "Add a place",
@@ -283,13 +289,13 @@
           "say": "A year among Mesita's featured places. One payment, never a subscription."
         },
         "raise": {
-          "title": "We're raising our seed round.",
-          "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. If you're interested, write to us.",
+          "title": "We will soon raise our seed round.",
+          "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Get in touch and we'll write to you when the round opens.",
           "name": "Name",
           "email": "Email",
           "firm": "Fund (optional)",
           "notes": "Notes",
-          "send": "Send",
+          "send": "Get in touch",
           "sending": "Sending…",
           "needName": "Write your name.",
           "sent": "Thanks, we got it.",

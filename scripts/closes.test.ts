@@ -13,15 +13,16 @@ const wf = parse(
     new URL("../.github/workflows/closes.yml", import.meta.url),
   ),
 ) as Workflow;
-const script = wf.jobs.closes.steps.find((s) => s.run)!.run!;
+const script = wf.jobs.closes.steps.find((s) => s.name?.startsWith("Body carries Closes"))!.run!;
 
 async function check(
   body: string,
   head = "claude/MESITA-1-x",
+  live?: string,
 ): Promise<{ ok: boolean; out: string }> {
   const { code, stdout, stderr } = await new Deno.Command("bash", {
     args: ["--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-    env: { BODY: body, HEAD: head },
+    env: { BODY: body, HEAD: head, ...(live ? { LIVE: live } : {}) },
     stdout: "piped",
     stderr: "piped",
   }).output();
@@ -40,6 +41,25 @@ const pass = [
   "Docs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525",
   "Docs: handoff notion:3bfa9bf37a52816eaa9dc2d7b8b74525",
 ];
+
+Deno.test("closes.yml: the live body wins over the one the event carried, in every step (MESITA-7665)", async () => {
+  // A re-run replays its event's payload; #7300 failed twice on a body already corrected.
+  const steps = wf.jobs.closes.steps;
+  const fetchAt = steps.findIndex((s) => s.name === "Read the PR body as it is now");
+  assertEquals(fetchAt, 0, "the live body is read before any step judges it");
+  assertStringIncludes(steps[0].run!, '> "$RUNNER_TEMP/body.txt"');
+  const judges = steps.filter((s) => s.run?.includes("$BODY"));
+  assertEquals(judges.length, 3);
+  for (const s of judges) assertStringIncludes(s.run!, 'if [ -n "${LIVE:-}" ] && [ -f "$LIVE" ]; then BODY=$(cat "$LIVE"); fi', s.name);
+  // The stale body is valid and the live file (any tracked file with no Closes line) is not: the live one is judged.
+  const stale = "Closes MESITA-1\nDocs: none — tooling only, no product knowledge changed";
+  assert((await check(stale)).ok);
+  const r = await check(stale, "claude/MESITA-1-x", new URL("../deno.json", import.meta.url).pathname);
+  assert(!r.ok);
+  assertStringIncludes(r.out, "CLOSES MISSING");
+  // No live file: the payload is the fallback.
+  assert((await check(stale, "claude/MESITA-1-x", "/nonexistent/body.txt")).ok);
+});
 
 Deno.test("closes.yml: every legitimate Docs form passes", async () => {
   for (const docs of pass) {

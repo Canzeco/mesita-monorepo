@@ -266,13 +266,19 @@
         "header": "Mesita para Inversionistas",
         "headerLine": "Cómo funciona Mesita y cómo gana.",
         "earns": "Cómo gana Mesita",
-        "fee": {
-          "name": "Prepaid Discounts",
-          "say": "Los comensales compran crédito en un lugar por adelantado y pagan sus cuentas en la app. Mesita se queda con 5% de cada pago."
+        "thesis": {
+          "eyebrow": "Nuestra tesis",
+          "line": "Las mesas vacías se vuelven liquidez y clientes."
         },
-        "bids": {
-          "name": "Bid Credits",
-          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 5% de la oferta ganadora."
+        "resale": {
+          "figure": "2 por 1",
+          "name": "Mesita Resale",
+          "badge": "Aún no construido",
+          "say": "Mesita le compra comidas a un lugar por adelantado, dos por una, y las revende a los comensales. El lugar tiene un límite que se repone conforme los comensales comen. Planeado como la principal línea de ingresos de Mesita."
+        },
+        "sale": {
+          "name": "Cada venta",
+          "say": "Vouchers, cuentas pagadas con tarjeta y pujas aceptadas. {{fee}} de lo que paga el comensal, nunca del bono."
         },
         "add": {
           "name": "Agregar un lugar",
@@ -283,13 +289,13 @@
           "say": "Un año entre los lugares destacados de Mesita. Un solo pago, nunca una suscripción."
         },
         "raise": {
-          "title": "Estamos levantando nuestra ronda seed.",
-          "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Si te interesa, escríbenos.",
+          "title": "Pronto levantaremos nuestra ronda seed.",
+          "line": "Mesita es un producto de Canzeco Inc, una C-Corp de Delaware en etapa pre-seed. Escríbenos y te avisamos cuando abra la ronda.",
           "name": "Nombre",
           "email": "Correo",
           "firm": "Fondo (opcional)",
           "notes": "Notas",
-          "send": "Enviar",
+          "send": "Contáctanos",
           "sending": "Enviando…",
           "needName": "Escribe tu nombre.",
           "sent": "Gracias, lo recibimos.",
