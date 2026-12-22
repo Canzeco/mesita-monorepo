@@ -26,6 +26,8 @@ A place is the big box: its profile, its reviews, its reservations. Its **Commer
 - Setting up, Active and Paused are read from Stripe, the signature and the balance limit, and never stored.
 - While it is Setting up the place has no Pay Bill: it is not on the guest's list and no bill opens there ([Visit](visit.md)). Paused keeps it.
 - An account that owes nothing when it ends is Settled at once.
+- **It ends apart from the place.** Terminate ends the account and leaves the place on Mesita. An owner removes the place only once this account is Settled; while it is open and signed, or owes, the place is Closing ([Place](place.md)).
+- **No signal ends it.** Guests' reports and Google's word are shown to staff on Admin › Approvals › Signals; staff may stop its voucher sales, which is Paused, never Terminated ([Signals](../closure/signals.md)).
 - A terminated account never opens again. The database refuses it.
 - Another account opens only when the last one is Settled, Google says the place is operating, the place is not closed, and a person at Mesita opens it with a note.
 - A new owner is not a new account: they confirm Stripe and sign the same one ([Place](place.md)).

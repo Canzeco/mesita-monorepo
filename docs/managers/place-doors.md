@@ -4,7 +4,7 @@ The calls behind a place's team and [Joining, transferring, removing](joining-an
 
 Every answer is `{ ok: true, … }` or `{ ok: false, code, error }`, where `error` is the sentence a person can read. A malformed id is a 400 with no code, except where the table says so. A 500 carries a `request_id` that finds its line in the function's log, never the database's words.
 
-One word each: an owner **transfers** a place (to another person, who accepts) or **removes** it (it leaves Mesita Business with nobody); a removed place whose guests still hold credit is **Closing**. Mesita staff **hand over** a place to a member of its team at once.
+One word each: an owner **transfers** a place (to another person, who accepts) or **removes** it (it leaves Mesita Business with nobody); a place whose Commerce account is still open or owes is **Closing** until that account is settled. Mesita staff **hand over** a place to a member of its team at once.
 
 ## Transfer
 
@@ -35,7 +35,7 @@ One word each: an owner **transfers** a place (to another person, who accepts) o
 
 ## Remove
 
-**`business-place-remove`** with `{ place_id, action }`, where `action` is `close` or `cancel`, the owner or Mesita staff. The SQL is `place_close`; the body `_shared/business/place-remove.ts`. It answers `outcome`: `removed`, `closing` (with `owed_cents`, `currency`) or `open` (a `cancel` put it back).
+**`business-place-remove`** with `{ place_id, action }`, where `action` is `close` or `cancel`, the owner or Mesita staff. The SQL is `place_close`; the body `_shared/business/place-remove.ts`. It answers `outcome`: `removed`, `closing` (with `owed_cents`, `currency` and `commerce`, the Commerce account's status that holds it: Commerce ends first, MESITA-7658) or `open` (a `cancel` put it back).
 
 | Code | Status | When | What the page does next |
 |---|---|---|---|
@@ -62,12 +62,13 @@ All take `place_id`, and all but the read and the leave are the owner's or Mesit
 - **`business-editor-invite`** `{ place_id, email, role, resend? }`: `bad_email`, `bad_role`, `self` 400; `already_invited` 409 ([Invites](invites.md)).
 - **`business-member-role-set`** `{ place_id, manager_id, role }`: `bad_role` 400; `not_found` 404; `cannot_change_owner`, `member_changed` 409.
 - **`business-member-remove`** `{ place_id, manager_id }` or `{ place_id, invite_id }`: `not_found` 404; `cannot_remove_owner`, `member_changed` 409.
+- **`business-place-signal-answer`** `{ place_id }`, the owner or an editor: answers a "guests reported your place" notice with "we're open" ([Signals](../closure/signals.md#telling-the-owner)); `viewer_only` 403, `not_found` 404.
 - **`business-place-leave`** `{ place_id }`, the caller's own seat: `not_found` 404; `take_out` 409 for the owner, who removes or transfers the place instead.
 - **`business-owner-transfer`** (staff) is in [Handing the place over](changing-the-team.md#handing-the-place-over).
 
 ## The reads
 
-- **`business-my-places-get`** `{}`, the Places page: `places`, the places the caller owns, each with `closing` (`since`, `owed_cents`, `currency`), `move` (the offer out: `email`, `offered_at`, `opens_at`, `ends_at`) and `credit` (what guests hold, and `blocked` when it cannot be offered); `requests`, who asks to join them; `offers`, places other people offered the caller. A place's team is `business-team-get`. The body is `_shared/business/my-places.ts`.
+- **`business-my-places-get`** `{}`, the Places page: `places`, the places the caller owns, each with `closing` (`since`, `owed_cents`, `currency`, and `commerce`, the status of the account that must end first, or null), `reported` (`signal`, `since`: guests reported it and nobody answered yet), `move` (the offer out: `email`, `offered_at`, `opens_at`, `ends_at`) and `credit` (what guests hold, and `blocked` when it cannot be offered); `requests`, who asks to join them; `offers`, places other people offered the caller. A place's team is `business-team-get`. The body is `_shared/business/my-places.ts`.
 - **`business-identity-get`** adds `offered`, true while someone offers the caller a place, and each place's `join` (`status`, `asked_at`) when the caller asked its owner to join.
 
 ## The numbers

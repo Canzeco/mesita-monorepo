@@ -170,6 +170,8 @@ Deno.test("money: the grace keys read the Pay Bill defaults until saved, 30 for 
     express_wallets: ["apple_pay", "google_pay"],
     guest_grace_seconds: 30,
     waiter_grace_seconds: 15,
+    closure_report_guests: 3,
+    closure_report_days: 30,
   });
   assertEquals(body.updatedAt, stamp(0));
 });
@@ -181,7 +183,7 @@ Deno.test("money: the ranges an answer carries are the ranges a save is refused 
   const read = await readMoneySection(fakeAdmin(row), CONFIG_SECTIONS.money, () => Promise.resolve([]));
   const { limits } = await read.json();
   assertEquals(limits, MONEY_LIMITS);
-  assertEquals(Object.keys(limits).sort(), ["guest_grace_seconds", "guest_pay_window_minutes", "waiter_grace_seconds"]);
+  assertEquals(Object.keys(limits).sort(), ["closure_report_days", "closure_report_guests", "guest_grace_seconds", "guest_pay_window_minutes", "waiter_grace_seconds"]);
   // Each end of each range saves; one step outside is refused. Read from the
   // answer, so a range that moves moves the screen with it.
   for (const [key, { min, max }] of Object.entries(limits as Record<string, { min: number; max: number }>)) {
@@ -364,6 +366,8 @@ Deno.test("money: a save leaves the blob's other keys as they were", async () =>
     express_wallets: ["apple_pay"],
     guest_grace_seconds: 30,
     waiter_grace_seconds: 20,
+    closure_report_guests: 3,
+    closure_report_days: 30,
   });
   assertEquals(payload.updatedAt, stamp(1));
 });

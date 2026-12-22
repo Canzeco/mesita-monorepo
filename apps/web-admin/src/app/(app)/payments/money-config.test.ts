@@ -30,11 +30,15 @@ const STORED: MoneyConfig = {
   express_wallets: ["apple_pay", "google_pay"],
   guest_grace_seconds: 180,
   waiter_grace_seconds: 60,
+  closure_report_guests: 3,
+  closure_report_days: 30,
 };
 const LIMITS = {
   guest_pay_window_minutes: { min: 5, max: 120 },
   guest_grace_seconds: { min: 5, max: 600 },
   waiter_grace_seconds: { min: 5, max: 600 },
+  closure_report_guests: { min: 1, max: 50 },
+  closure_report_days: { min: 1, max: 365 },
 };
 
 type Call = { fn: string; body: Record<string, unknown> };

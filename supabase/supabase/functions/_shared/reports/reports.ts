@@ -72,7 +72,27 @@ export async function sendReport(admin: SupabaseClient, report: NewReport, nowMs
 async function insertReport(admin: SupabaseClient, report: NewReport): Promise<SendResult> {
   const { error } = await admin.from("reports").insert(report as Record<string, unknown>);
   if (error && error.code !== "23505") return { ok: false, code: "failed", detail: `insert: ${error.message}` };
+  if (!error) await tellOwner(admin, report);
   return { ok: true };
+}
+
+/** The two reports that are a signal about a place (MESITA-7658). */
+const SIGNAL_OF: Partial<Record<ReportCategory, PlaceSignal>> = { place_closed: "closed", credits_not_accepted: "credits" };
+export type PlaceSignal = "closed" | "credits";
+
+/** After a guest's report that a place closed or refused their credit: the
+ *  database tells the place's owner once when the reports reach the threshold
+ *  (place_signal_notice), and only while the flag place_signal_notice is on.
+ *  The report is stored either way; this never fails it. */
+async function tellOwner(admin: SupabaseClient, report: NewReport): Promise<void> {
+  const signal = SIGNAL_OF[report.category];
+  if (!signal || report.sender !== "guest" || !report.place_id) return;
+  try {
+    const { error } = await admin.rpc("place_signal_notice", { p_place_id: report.place_id, p_signal: signal });
+    if (error) console.error(`[reports] place_signal_notice: ${error.message}`);
+  } catch (err) {
+    console.error(`[reports] place_signal_notice: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** The 429 every sender answers past the cap. */
@@ -91,6 +111,25 @@ export async function resolveStillOpen(
     .update({ resolved_at: new Date().toISOString(), resolved_by: adminId, resolution: "still_open", resolution_note: note })
     .eq("place_id", placeId)
     .eq("category", "place_closed")
+    .is("resolved_at", null)
+    .select("id");
+  return error ? { ok: false, detail: error.message } : { ok: true, dismissed: (data ?? []).length };
+}
+
+/** Staff checked: the place takes its guests' credit. Every waiting report
+ *  that it refused credit is answered with the note; answers how many. The
+ *  place does not change. */
+export async function resolveCreditsReports(
+  admin: SupabaseClient,
+  adminId: string,
+  placeId: string,
+  note: string,
+): Promise<{ ok: true; dismissed: number } | { ok: false; detail: string }> {
+  const { data, error } = await admin
+    .from("reports")
+    .update({ resolved_at: new Date().toISOString(), resolved_by: adminId, resolution_note: note })
+    .eq("place_id", placeId)
+    .eq("category", "credits_not_accepted")
     .is("resolved_at", null)
     .select("id");
   return error ? { ok: false, detail: error.message } : { ok: true, dismissed: (data ?? []).length };
