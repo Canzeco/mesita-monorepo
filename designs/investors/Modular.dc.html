@@ -45,8 +45,8 @@ input,textarea,button{font-family:inherit}
 <img src="img/place.webp" alt="A restaurant at dinner, its owner standing in the dining room" style="flex: 5 1 420px; min-width: 0; width: 100%; aspect-ratio: 5 / 3; object-fit: cover; object-position: 60% 30%; border-radius: 22px; display: block">
 <div style="flex: 6 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <p style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #5d5d5d">Why empty tables</p>
-<h2 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.6px; text-wrap: balance">An empty table costs a restaurant the same as a full one.</h2>
-<p style="margin: 0; font-size: 17px; line-height: 26px; color: #1a0708">Rent, staff and the kitchen are paid whether a table is full or empty. One more meal at an empty table costs the restaurant little more than its ingredients.</p>
+<h2 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.6px; text-wrap: balance">An empty table still costs a restaurant its rent and its staff.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: #1a0708">Rent and wages are fixed: they are paid whether a table is full or empty. Serving one more meal at an empty table adds only its ingredients, a fraction of the menu price.</p>
 <p style="margin: 0; font-size: 17px; line-height: 26px; color: #1a0708">So a restaurant can give a guest more food for paying ahead and still earn on a table that would have earned nothing. The guest pays less per meal. The restaurant is paid today and gets a customer.</p>
 </div>
 </div>
@@ -116,7 +116,7 @@ input,textarea,button{font-family:inherit}
 <span style="flex: 0 0 200px; font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums">2 for 1</span>
 <span style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 20px; line-height: 25px; font-weight: 600">Mesita Resale</span><span style="height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 9999px; background: rgba(255, 255, 255, 0.12); font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.72)">Not built yet</span></span>
-<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">Mesita pays a place half the menu price for meals it has not served yet, and sells them to guests as prepaid credit. Each place has a limit on what Mesita holds unsold; Mesita buys more only as guests eat what it bought. Planned as Mesita’s main line of revenue.</span>
+<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">Mesita pays a place in advance for meals at half the menu price, and sells them to guests in the app for more than it paid and less than the menu price. Each place has a limit on the meals Mesita holds unsold; each guest prepayment frees that amount again. Planned as Mesita's main line of revenue.</span>
 </span>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 24px 0; border-top: 1px solid rgba(255, 255, 255, 0.12);">
@@ -130,14 +130,14 @@ input,textarea,button{font-family:inherit}
 <span style="flex: 0 0 200px; font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums">US$20</span>
 <span style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 20px; line-height: 25px; font-weight: 600">Add a place</span></span>
-<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">One payment from whoever adds a place Mesita does not list. The place is then listed for everyone.</span>
+<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">One payment from whoever adds a place that is not on Mesita yet. From then on the place is listed for every guest.</span>
 </span>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 24px 0 8px; border-top: 1px solid rgba(255, 255, 255, 0.12);">
 <span style="flex: 0 0 200px; font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums">US$200</span>
 <span style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 20px; line-height: 25px; font-weight: 600">Premier</span></span>
-<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">One payment for 365 days among Mesita’s featured places. It does not renew.</span>
+<span style="font-size: 17px; line-height: 24px; color: rgba(255, 255, 255, 0.72); max-width: 760px">One payment for one year among Mesita's featured places. It does not renew.</span>
 </span>
 </div>
 </div>
@@ -171,7 +171,7 @@ input,textarea,button{font-family:inherit}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3220}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3245}}'>
 class Component extends DCLogic {
 renderVals() {
 return {};
