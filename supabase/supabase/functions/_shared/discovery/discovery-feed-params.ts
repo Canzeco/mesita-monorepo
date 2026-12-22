@@ -73,6 +73,17 @@ export function feedRow(feed: FeedKey, cfg: HasFeeds): FeedParams {
   return cfg.params?.feeds?.[feed] ?? DEFAULT_FEEDS[feed];
 }
 
+/** PREMIER HIDDEN (Admin console › Capabilities, MESITA-7700): every feed's
+ *  row with Premier at ×1 and no slot, so a place's Premier tier moves no
+ *  score and takes no slot (feed-order.ts gives a slot only above ×1). The
+ *  stored rows are untouched: the switch back on serves them again. */
+export function withoutPremier<C extends HasFeeds>(cfg: C): C {
+  const feeds = Object.fromEntries(
+    FEED_KEYS.map((k) => [k, { ...feedRow(k, cfg), premier: 1, premierEvery: 0 }]),
+  ) as Feeds;
+  return { ...cfg, params: { ...cfg.params, feeds } };
+}
+
 /** Which pick a place came from. Both score with the same numbers; a Premier
  *  slot also multiplies by Premier. */
 export type FeedSlot = "regular" | "premier";

@@ -36,6 +36,7 @@ import { callerIdentity } from "../_shared/core/identity.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { listBusinessPlaces } from "../_shared/business/identity.ts";
 import { placeOffers } from "../_shared/business/my-places.ts";
+import { readCapabilities } from "../_shared/core/capabilities.ts";
 import { readFlags } from "../_shared/core/flags.ts";
 
 serveJson("business-identity-get", async (req) => {
@@ -43,10 +44,11 @@ serveJson("business-identity-get", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
-  const [{ isSuperAdmin }, consumer, flags] = await Promise.all([
+  const [{ isSuperAdmin }, consumer, flags, capabilities] = await Promise.all([
     callerIdentity(admin, user),
     ensureConsumer(admin, user),
     readFlags(admin),
+    readCapabilities(admin),
   ]);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
@@ -67,5 +69,7 @@ serveJson("business-identity-get", async (req) => {
     offered,
     ...(inviteError ? { invite_error: inviteError } : {}),
     flags,
+    // Admin console › Capabilities (MESITA-7700): what Business draws.
+    capabilities,
   });
 });

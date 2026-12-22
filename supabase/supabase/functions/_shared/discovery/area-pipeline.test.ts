@@ -10,9 +10,9 @@ import {
 import { availabilityOf, type PoolRow } from "./area-pool-shape.ts";
 import { mesitaPoolQuery } from "./area-read.ts";
 import { rankMesitaPlaces } from "./area-chat.ts";
-import { DISCOVERY_DEFAULTS, type DiscoveryConfig } from "./discovery-config.ts";
+import { DISCOVERY_DEFAULTS, type DiscoveryConfig, servedDiscoveryConfig } from "./discovery-config.ts";
 import type { FeedParams } from "./discovery-feed-params.ts";
-import type { FeedKey } from "./discovery-feeds.ts";
+import { FEED_KEYS, type FeedKey } from "./discovery-feeds.ts";
 import { nearbyBbox } from "../core/geo.ts";
 
 const CENTER = { lat: 25.67, lng: -100.3 };
@@ -327,6 +327,43 @@ Deno.test("the Map keeps every place with no Premier place to show; only Premier
     deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, mrow("pro", { lat: 25.6702, google_stars_overall: 4.5, google_review_count: 400, boost_tier: 1 })] }).d,
   );
   assertEquals(withPaid.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
+});
+
+Deno.test("Capabilities › Premier off: Discovery ranks as if no place were Premier, the stored rows untouched (MESITA-7700)", async () => {
+  const rows = ["a", "b", "c", "d"].map((id, i) =>
+    mrow(id, { lat: 25.6702 + i * 0.001, google_stars_overall: 4.5, google_review_count: 100 * (4 - i) })
+  );
+  const paid = mrow("pro", { lat: 25.6702, google_stars_overall: 4.5, google_review_count: 400, boost_tier: 2 });
+  const stored = DISCOVERY_DEFAULTS;
+  const hidden = servedDiscoveryConfig(stored, false);
+  for (const feed of FEED_KEYS) {
+    assertEquals(hidden.params.feeds[feed].premier, 1);
+    assertEquals(hidden.params.feeds[feed].premierEvery, 0);
+  }
+  // On is the stored config itself, and off never writes into it.
+  assertEquals(servedDiscoveryConfig(stored, true), stored);
+  assertEquals(stored.params.feeds.map.premier, 2);
+
+  const on = await selectAreaPool(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, paid] }).d);
+  assertEquals(on.places.filter((p) => p.ad === true).map((p) => p.id), ["pro"]);
+  assertEquals(on.dots.concat().some((d) => d.premier), on.dots.some((d) => d.id === "pro"));
+
+  const off = await selectAreaPool(deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, paid], cfg: hidden }).d);
+  assertEquals(off.places.length, 5);
+  assertEquals(off.places.some((p) => p.ad === true), false);
+  assertEquals(off.places.every((p) => p.area.premierBoost === 1), true);
+  assertEquals(off.dots.some((d) => d.premier), false);
+  // The same order a pool with no Premier place gets.
+  const plain = await selectAreaPool(
+    deps({ surface: "map", radiusKm: 50, mesitaRows: [...rows, { ...paid, boost_tier: 0 }], cfg: stored }).d,
+  );
+  assertEquals(ids(off.places), ids(plain.places));
+
+  // The Catalog: a slot's place scores as a regular one.
+  const cat = await selectAreaPool(
+    deps({ surface: "catalog", mesitaRows: [paid], adIds: ["pro"], cfg: hidden }).d,
+  );
+  assertEquals(cat.places[0].area.premierBoost, 1);
 });
 
 // Territory is retired (MESITA-2500, MESITA-2603): a point or nothing.

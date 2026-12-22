@@ -134,7 +134,7 @@ export async function cardsForIds(
 
 export type RankedPoolDeps<T extends PoolRow> = {
   read: CatalogRead;
-  cfg: Pick<DiscoveryConfig, "general" | "map" | "params">;
+  cfg: Pick<DiscoveryConfig, "general" | "map" | "params" | "premierHidden">;
   families: readonly string[];
   cardColumns: string;
   /** Shapes pass 2's raw rows (the EF's `wirePlaces`). */

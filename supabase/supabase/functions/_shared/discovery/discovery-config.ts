@@ -84,7 +84,8 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord, bool, num } from "../core/config-coerce.ts";
 import { errorMessage } from "../core/errors.ts";
-import { DEFAULT_SIGNAL_PARAMS, normalizeSignalParams, type OnClamp, type SignalParams } from "./discovery-feed-params.ts";
+import { CAPABILITY_DEFAULTS, type CapabilityStates, capabilitiesFrom } from "../core/capabilities.ts";
+import { DEFAULT_SIGNAL_PARAMS, normalizeSignalParams, type OnClamp, type SignalParams, withoutPremier } from "./discovery-feed-params.ts";
 import { DEFAULT_MAP, type MapConfig, normalizeMapConfig } from "./discovery-map-config.ts";
 import { DEFAULT_NAME, type NameConfig, normalizeNameConfig } from "./discovery-name-config.ts";
 import { DEFAULT_SOCIAL, normalizeSocialConfig, type SocialConfig } from "./discovery-social-config.ts";
@@ -135,6 +136,10 @@ export type DiscoveryConfig = {
    *  guest the all-places feed shows before it ends. Since MESITA-5588 it
    *  also holds the three parameters that rank a place's likers. */
   social: SocialConfig;
+  /** Set only by the serving loader when Capabilities hides Premier
+   *  (MESITA-7700): the feed rows already read ×1 with no slot, and a map
+   *  dot wears no Premier colour. Never stored. */
+  premierHidden?: true;
 };
 
 /** Ceiling for discovery_config.chat.prompt. The console textarea matches it. */
@@ -240,6 +245,8 @@ type LoadedDiscoveryConfig = {
   cfg: DiscoveryConfig;
   updatedAt: string | null;
   clamped: Array<{ key: string; raw: unknown }>;
+  /** Admin console › Capabilities, from the same row (MESITA-7700). */
+  capabilities: CapabilityStates;
 };
 
 /**
@@ -257,23 +264,33 @@ export async function loadDiscoveryConfigWithMeta(
   try {
     const { data, error } = await admin
       .from("app_config")
-      .select("discovery_config, updated_at")
+      .select("discovery_config, capabilities_config, updated_at")
       .eq("id", 1)
       .maybeSingle();
     if (error) {
       console.error("[discovery-config] read:", error.message);
-      return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped };
+      return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped, capabilities: CAPABILITY_DEFAULTS };
     }
-    const row = (data ?? null) as { discovery_config?: unknown; updated_at?: unknown } | null;
+    const row = (data ?? null) as { discovery_config?: unknown; capabilities_config?: unknown; updated_at?: unknown } | null;
+    const stored = normalizeDiscoveryConfig(row?.discovery_config, (key, raw) => clamped.push({ key, raw }));
+    const capabilities = capabilitiesFrom(row?.capabilities_config);
     return {
-      cfg: normalizeDiscoveryConfig(row?.discovery_config, (key, raw) => clamped.push({ key, raw })),
+      capabilities,
+      // Capabilities › Premier off (MESITA-7700): Discovery ranks as if no
+      // place were Premier. One read, the row it already takes.
+      cfg: servedDiscoveryConfig(stored, capabilities.premier),
       updatedAt: typeof row?.updated_at === "string" ? row.updated_at : null,
       clamped,
     };
   } catch (e) {
     console.error("[discovery-config] read threw:", errorMessage(e));
-    return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped };
+    return { cfg: DISCOVERY_READ_FAILED, updatedAt: null, clamped, capabilities: CAPABILITY_DEFAULTS };
   }
+}
+
+/** The config Discovery serves: the stored one, or with Premier hidden. */
+export function servedDiscoveryConfig(stored: DiscoveryConfig, premierOn: boolean): DiscoveryConfig {
+  return premierOn ? stored : { ...withoutPremier(stored), premierHidden: true };
 }
 
 /** `loadDiscoveryConfigWithMeta` for a caller that needs the config only. */

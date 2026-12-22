@@ -10,6 +10,7 @@ import type { NearbyDecision } from "../core/geo.ts";
 import { PLACE_CARD_COLUMNS } from "../places/place-columns.ts";
 import type { FamilyKey } from "../places/place-taxonomy.ts";
 import { withVouchersUpTo } from "../business/payments-list-row.ts";
+import { CAPABILITY_DEFAULTS, readCapabilities } from "../core/capabilities.ts";
 import { loadDiscoveryConfig, DISCOVERY_READ_FAILED } from "./discovery-config.ts";
 import { NO_SCREEN_RADIUS_KM } from "./discovery-map-config.ts";
 import { CatalogReadError, type PoolBuilder } from "./area-read.ts";
@@ -191,6 +192,7 @@ export async function listMapPlaces(
   // `wireMapPlace` (stripInternal) already adds `family_keys` and `enriched`.
   return json({
     ok: true,
+    capabilities: admin ? await readCapabilities(admin) : CAPABILITY_DEFAULTS,
     places: await withVouchersUpTo(
       admin,
       places.map(({ area: a, ad, ...p }) => {
