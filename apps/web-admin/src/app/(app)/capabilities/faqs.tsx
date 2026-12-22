@@ -29,7 +29,7 @@ export const CAPABILITIES_FAQS: readonly Faq[] = [
     a: (
       <p>
         The phone&apos;s Pay tab, and only that tab; Buy, Bid and Gift Credits and Pay Bill everywhere; the percent and
-        bonus buttons on cards and on places; Commerce, Bids and the money pages of Activity in the Business app; and
+        bonus buttons on cards and on places; Payments, Bids and the money pages of Activity in the Business app; and
         the bill on the staff page, which says payments are off. No new purchase, bid, gift or bill can be started.
       </p>
     ),

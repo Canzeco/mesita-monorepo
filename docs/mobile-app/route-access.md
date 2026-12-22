@@ -70,17 +70,17 @@ Under `business/src/app/business/`, behind the door (`business/_layout.tsx`, [Th
 | `claim/[placeId]` | Any account past the door | `/claim/<id>` |
 | `join/[id]` | Any account; the invite's email decides | `/join/<id>` |
 | `place/[placeId]` (index) | The team: opens Bids, or Customers with the `bids` flag off | `/places/<id>` |
-| `place/[placeId]/bids` | The team, with the `bids` flag (else the place's first page); Set up Commerce until onboarded; a viewer cannot Accept | `/bids` |
+| `place/[placeId]/bids` | The team, with the `bids` flag (else the place's first page); Set up Payments until onboarded; a viewer cannot Accept | `/bids` |
 | `customers` · `views` · `likes` · `bookings` | The team | `/activity/<tab>` |
-| `visits` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Commerce until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
+| `visits` · `vouchers` · `past-bids` · `gifts` · `card-payments` · `payouts` | The team; Set up Payments until the place is onboarded | `/activity/<tab>` (`card-payments` is `money`) |
 | `profile` | The team; a viewer reads, nothing edits | `/profile` |
 | `premier` | The team; nothing is sold on the phone | `/premier` |
 | `payments` · `payments/[view]` (`setup`, `manage`, `terminate`) | The team; steps and Terminate are the owner's | `/payments`, `/payments/<view>` |
 | `team` | The team; inviting and roles are the owner's and staff's | `/team` |
 | `admin` · `admin/[view]` | Mesita staff; anyone else lands on Profile | `/admin`, `/admin/<view>` |
-| `general` · `onboard` | Old links: open Team, Commerce | redirects |
+| `general` · `onboard` | Old links: open Team, Payments | redirects |
 
-A place the account does not run answers 404 and the frame says "Not your place"; a page the server keeps for the owner answers `owner_only` and shows the owner-only card. An unknown Commerce or Admin view opens the page itself.
+A place the account does not run answers 404 and the frame says "Not your place"; a page the server keeps for the owner answers `owner_only` and shows the owner-only card. An unknown Payments or Admin view opens the page itself.
 
 ## Coming back after sign-in
 

@@ -74,12 +74,12 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/activity/money` | Activity › Card payments (no pill; from Customers) | `(console)/places/[id]/activity/money` | page | Card payments through Stripe |
 | `/places/[id]/profile` | Profile | `(console)/places/[id]/profile` | page | What guests read about the place: the editor, its preview, Google reviews |
 | `/places/[id]/premier` | Premier | `(console)/places/[id]/premier` | page | Ad spots on Home and the Map, with a Premier tag: the plan and its price |
-| `/places/[id]/payments` | Commerce | `(console)/places/[id]/payments` | page | Stripe, the Commerce account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
-| `/places/[id]/payments/[view]` | Commerce › Account · Payments, and Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
+| `/places/[id]/payments` | Payments | `(console)/places/[id]/payments` | page | Stripe, the Commerce account and its balance limit, Buy Credits, Pay Bill and Bids; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
+| `/places/[id]/payments/[view]` | Payments › Account · Sell · Google, and Terminate | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can pay; ending the account |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#reservations`; the page is gone (MESITA-7443) |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | — | `next.config.ts` | redirect | to `profile`; the page is gone (MESITA-7236) |
-| `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
+| `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Payments |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#reservations` |
 | `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Commerce account and Remove this place (MESITA-7660, MESITA-7696) |

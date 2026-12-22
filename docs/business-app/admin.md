@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-Six sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](page-header.md)), like Activity's and Commerce's (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens States.
+Six sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](page-header.md)), like Activity's and Payments' (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens States.
 
 They are sorted by the question staff asks (Pato, 2026-12-22, MESITA-7689; the order is `ADMIN_VIEWS` in `lib/routes.ts`): what the place is, what Mesita does to it, who runs it, then why it shows where it does and where its facts come from.
 

@@ -57,9 +57,9 @@
   "reservationsNote": "Aquí solo salen las reservaciones hechas por Mesita. Las de tu teléfono o de otro sistema no aparecen.",
   "reservationsEmpty": "Todavía no hay reservaciones por Mesita.",
   "giftTo": "{{from}} a {{to}}",
-  "lockedTitle": "Primero activa Commerce",
-  "lockedBody": "Visits, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Commerce para usar esta página.",
-  "lockedCta": "Activar Commerce",
+  "lockedTitle": "Primero activa Payments",
+  "lockedBody": "Visits, Vouchers, Gifts y Payouts empiezan cuando tu lugar vende con Mesita. Termina los pasos en Payments para usar esta página.",
+  "lockedCta": "Activar Payments",
   "viewerOnlyTitle": "Los lectores no ven esto.",
   "viewerOnlyBody": "Pide al dueño que te haga editor.",
   "note": {

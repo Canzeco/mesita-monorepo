@@ -14,10 +14,10 @@
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar)
-//   Profile · Premier · Commerce · Settings · Admin — the same list, no title over them
+//   Profile · Payments · Premier · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
-//     Commerce shows the onboarding steps until the place is onboarded
+//     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a white "Activate" pill until then;
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
@@ -105,7 +105,7 @@ function menu(
   /** Payments were never turned on here: Payments wears a white "Activate" pill
    *  (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked = false,
-  /** MESITA-7700: Premier and Commerce have no row while their capability is
+  /** MESITA-7700: Premier and Payments have no row while their capability is
    *  off (Bids goes with its flag, which reads off without Payments). */
   capabilities: Capabilities = CAPABILITY_DEFAULTS,
 ): { switcher: Switcher; rows: Row[] } {
@@ -144,7 +144,10 @@ function menu(
       // padlock; only its money tabs do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
-      ...(capabilities.premier ? [tab("premier")] : []),
+      // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
+      // Rewards · Payments · Card · Premier · Settings.
+      // REWARDS goes here, before Payments, when its page exists: a row that
+      // reads `capabilities.rewards` (off today, and no route yet, so no row).
       // Payments, one row whether or not the place is onboarded
       // (MESITA-6353). A credit decision's dot (MESITA-5737), else the
       // white "Activate" pill while onboarding is unfinished (MESITA-6729),
@@ -157,6 +160,9 @@ function menu(
             },
           ]
         : []),
+      // CARD goes here, after Payments, when its page exists: a row that
+      // reads `capabilities.card` (off today, and no route yet, so no row).
+      ...(capabilities.premier ? [tab("premier")] : []),
       // Settings (MESITA-7660): the place's team and, for its owner, Place.
       tab("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.

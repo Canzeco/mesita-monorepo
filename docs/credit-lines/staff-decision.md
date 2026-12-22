@@ -36,6 +36,6 @@ Not used: financial statements, credit-bureau checks, deposits.
 
 ## What the owner is told
 
-A decided request is unread until someone who runs the place opens Commerce: the menu shows a dot and the page says "Mesita approved a balance limit of US$10,000." or "Mesita didn't approve…" with the reason. The stamp is `decision_seen_at`, set by `business-credit-line-seen`. Granted, withdrawn and ended rows raise no notice.
+A decided request is unread until someone who runs the place opens Payments: the menu shows a dot and the page says "Mesita approved a balance limit of US$10,000." or "Mesita didn't approve…" with the reason. The stamp is `decision_seen_at`, set by `business-credit-line-seen`. Granted, withdrawn and ended rows raise no notice.
 
 One email goes to the address on the request (`_shared/admin/credit-line-notify.ts`), in Spanish for a place in pesos, else English: the limit is live, or it is approved and waits for Stripe, or it was not approved, with the reason and whether the current limit stays. A failed send is logged and never changes the decision.

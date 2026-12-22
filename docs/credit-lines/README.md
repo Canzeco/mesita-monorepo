@@ -6,7 +6,7 @@ It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, M
 
 ## Three steps
 
-On Business › Commerce, the owner:
+On Business › Payments, the owner:
 
 1. **Signs the Commerce agreement**, which opens the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Sign the Commerce agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).
