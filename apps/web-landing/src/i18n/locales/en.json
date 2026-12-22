@@ -258,6 +258,12 @@
           "line": "Regulars pay you today for meals they eat later. No bank, no loan.",
           "say": "Guests buy credit today and spend it at your tables later."
         },
+        "advance": {
+          "title": "Menu Advance",
+          "badge": "Not available yet",
+          "line": "Mesita pays you today for meals at half menu price. You serve them later.",
+          "say": "Mesita pays you today for meals at half your menu price, and you serve them later."
+        },
         "scanShort": "Scan with your phone"
       },
       "businessIphone": "Mesita Business for iPhone",

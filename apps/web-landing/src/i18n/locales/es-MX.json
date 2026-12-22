@@ -258,6 +258,12 @@
           "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
           "say": "Los comensales compran crédito hoy y lo gastan en tus mesas después."
         },
+        "advance": {
+          "title": "Menu Advance",
+          "badge": "Aún no disponible",
+          "line": "Mesita te paga hoy comidas a mitad de precio de menú. Las sirves después.",
+          "say": "Mesita te paga hoy comidas a la mitad de tu precio de menú, y las sirves después."
+        },
         "scanShort": "Escanea con tu teléfono"
       },
       "businessIphone": "Mesita Business para iPhone",

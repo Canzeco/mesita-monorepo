@@ -5,6 +5,7 @@ import {
   Banknote,
   Compass,
   Globe,
+  HandCoins,
   type LucideIcon,
   MapPin,
   Phone,
@@ -178,7 +179,19 @@ function Store({
 
 type Kind = "consumer" | "business";
 
-const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
+const UNBUILT =
+  "bg-ds-fill text-ds-muted flex h-6 shrink-0 items-center rounded-full px-2 text-[13px] leading-[18px] font-semibold tracking-normal";
+
+// `unbuilt` marks a product a place cannot get yet: it wears a grey capsule
+// (`<key>.badge`), because a public page never shows an unbuilt product as
+// live. Menu Advance is the place's name for what For Investors calls Mesita
+// Resale (Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
+// pays for meals in advance. It is a purchase of meals, never a loan, so its
+// words never say credit, lend or loan.
+const FEATURES: Record<
+  Kind,
+  { key: string; Icon: LucideIcon; unbuilt?: boolean }[]
+> = {
   consumer: [
     { key: "find", Icon: Compass },
     { key: "save", Icon: Tag },
@@ -187,6 +200,7 @@ const FEATURES: Record<Kind, { key: string; Icon: LucideIcon }[]> = {
   business: [
     { key: "discovery", Icon: MapPin },
     { key: "prepaid", Icon: Banknote },
+    { key: "advance", Icon: HandCoins, unbuilt: true },
   ],
 };
 
@@ -264,7 +278,7 @@ export function AppListing({ kind }: { kind: Kind }) {
             icons"), one big word and one sentence, the words in one column
             (a subgrid); under lg the sentence sits under its word. */}
         <ul className="md:border-ds-separator flex flex-col md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:border-y lg:grid-cols-[auto_auto_minmax(0,1fr)]">
-          {FEATURES[kind].map(({ key, Icon }, i) => (
+          {FEATURES[kind].map(({ key, Icon, unbuilt }, i) => (
             <li
               key={key}
               className={`flex gap-3 py-3 md:col-span-2 md:grid md:grid-cols-subgrid md:items-center md:gap-x-5 md:gap-y-1 md:py-5 lg:col-span-3 md:[@media(max-height:800px)]:py-4 ${i ? "border-ds-separator md:border-ds-separator border-t" : ""}`}
@@ -277,8 +291,13 @@ export function AppListing({ kind }: { kind: Kind }) {
                 />
               </span>
               <span className="flex min-w-0 flex-col md:hidden">
-                <span className="text-[15px] leading-5 font-bold">
+                <span className="flex flex-wrap items-center gap-x-2 text-[15px] leading-5 font-bold">
                   {t(`guest.apps.listing.${key}.title`)}
+                  {unbuilt ? (
+                    <span className={UNBUILT}>
+                      {t(`guest.apps.listing.${key}.badge`)}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-ds-muted text-[13px] leading-[19px]">
                   {t(`guest.apps.listing.${key}.line`)}
@@ -287,8 +306,13 @@ export function AppListing({ kind }: { kind: Kind }) {
               {/* The product's name, as a phone prints it (MESITA-7459, Pato:
                   "use words"; Global Discovery, Prepaid Discounts, Reservations
                   Agent, in that order since MESITA-7540); one word a point before (Find, Book, Save). */}
-              <span className="text-ds-ink hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] md:block lg:text-[22px] xl:text-[28px]">
+              <span className="text-ds-ink hidden text-[22px] leading-[1.1] font-bold tracking-[-0.03em] md:flex md:flex-col md:items-start md:gap-1.5 lg:text-[22px] xl:text-[28px]">
                 {t(`guest.apps.listing.${key}.title`)}
+                {unbuilt ? (
+                  <span className={UNBUILT} data-guest-unbuilt>
+                    {t(`guest.apps.listing.${key}.badge`)}
+                  </span>
+                ) : null}
               </span>
               <span className="text-ds-muted hidden text-[17px] leading-[1.4] md:col-start-2 md:block md:text-pretty lg:col-start-auto lg:pl-2 lg:text-[20px]">
                 {t(`guest.apps.listing.${key}.say`)}
