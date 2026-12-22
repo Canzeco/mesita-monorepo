@@ -73,7 +73,11 @@ Deno.test("special stopped: a selling advance never hides why guests are refused
   assertEquals(specialStoppedFrom({ ...base, paused: true }), "mesita");
   assertEquals(specialStoppedFrom({ ...base, settings: { ...ON, admin_vouchers_off: true } }), "mesita");
   // Both Standard vouchers off turns Prepayments off: never told as Mesita's pause.
-  assertEquals(specialStoppedFrom({ ...base, settings: { ...ON, prepayments: false, voucher_200: false, voucher_5000: false } }), "vouchers_off");
+  const bothOff = { ...ON, prepayments: false, voucher_200: false, voucher_5000: false };
+  assertEquals(specialStoppedFrom({ ...base, settings: bothOff }), "vouchers_off");
+  // With another stop beside it, turning one on would not sell.
+  assertEquals(specialStoppedFrom({ ...base, settings: bothOff, paused: true }), "mesita");
+  assertEquals(specialStoppedFrom({ ...base, settings: bothOff, charging: false }), "stripe");
 });
 
 Deno.test("advance state: the best open advance names it", () => {

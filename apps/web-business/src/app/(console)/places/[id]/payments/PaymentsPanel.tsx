@@ -140,6 +140,8 @@ export function PaymentsPanel({
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
   // The same rule the server sells by (money-state, one source).
   const state = offersSaleState(settings, account);
+  // Held like the rest: a switch turned here can stop or start Special.
+  const [special, setSpecial] = useState(initial.special);
   const [sale, setSale] = useState({ on: initial.vouchers_on_sale, why: initial.vouchers_paused });
   // No live balance limit (`no_line`, MESITA-5880): only an invitation.
   const noLine = sale.why === "no_line";
@@ -154,6 +156,7 @@ export function PaymentsPanel({
     setCashDue(r.data.cash_due ?? []);
     setCreditLimit(r.data.credit_limit ?? null);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
+    setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
     return r.data;
   }
@@ -218,7 +221,7 @@ export function PaymentsPanel({
       };
     }),
     // MESITA-7726: Special beside Small and Big; none with the gate off.
-    ...specialSwitchRows(initial.special, initial.currency ?? "MXN", t),
+    ...specialSwitchRows(special, initial.currency ?? "MXN", t),
     // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
     ...(!bids
       ? [

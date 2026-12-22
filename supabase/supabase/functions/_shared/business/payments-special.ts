@@ -121,7 +121,10 @@ export function specialStoppedFrom(i: {
     case "paused":
       return "mesita";
     case "off":
-      return i.settings.admin_vouchers_off === true ? "mesita" : "vouchers_off";
+      // The place's switches are the reason only when nothing else is in the
+      // way: turning one on must be enough to sell.
+      if (i.settings.admin_vouchers_off === true || i.paused) return "mesita";
+      return i.charging ? "vouchers_off" : "stripe";
     default:
       return "other";
   }
