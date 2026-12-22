@@ -45,7 +45,7 @@ A door closed to viewers answers 403 `viewer_only` (`viewerRefused`). They are `
 Every `business-*` door that touches one place calls `requirePlaceAccess` (`_shared/business/place-access.ts`) before anything else:
 
 1. The caller must already be signed in to Business with Google or an email code; any other session gets 403 `google_only` from `requireBusinessRequest` (`_shared/core/request.ts`). How Business signs in is [Sign-in](../sign-in/README.md).
-2. A caller in `super_admins` gets the role `superadmin` and no seat.
+2. A caller in `super_admins` gets the role `superadmin` and no `manager` row. Their own live seat, when they hold one, is told apart as `seat` (MESITA-7696; null with none): it opens no door, and only decides what is the owner's own page, Settings › Place, which staff who own a place see like any owner.
 3. Otherwise the caller's live row for the place decides: `owner`, `editor` or `viewer`.
 4. Anyone else gets **404** `not_found`, "Place not found", never 403. A stranger cannot learn from this door whether a place exists or who runs it.
 
