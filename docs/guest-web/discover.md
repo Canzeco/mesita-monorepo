@@ -18,10 +18,10 @@ Over the map's top float:
 **The places column** (`SearchListPanel.tsx`) opens with the count in a white box of its own, a pin and "**48 places** on the map" (Pato, MESITA-7403): what the view loaded, never a total. Then one white card per place, 12px apart (`SearchListRow.tsx`). Every card is a wide row, 184px tall, 216px from `lg` (Pato, MESITA-7438, MESITA-7439), bonus or not:
 
 - **the photo** at the left, 132px wide (192px from `lg`), the card's height, to its edge (MESITA-7450), bare (a place with no photo shows its family emoji or initials);
-- at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price as four dollar signs, the place's own dark and the rest greyed ("Open until 3 AM · $"; `PriceSigns`, from its price level alone). Never the money range on a card (MESITA-7673); the place page keeps it. A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
+- at its right, top to bottom, three lines, each cut short rather than wrapped: the name in bold, `kind · area` ("Taco restaurant · Tecnológico"), then **Open** in green or **Closed** in red with its hour, and the price as four dollar signs, the place's own dark, the rest greyed (`PriceSigns`, from its price level alone). Never the money range (MESITA-7673); the place page keeps it. A line with nothing to say keeps its height. No distance (the map already says where) and no Google stars;
 - Reserve, black, 40px tall, and under it the bonus buttons ([The buttons](#the-buttons)).
 
-No Google, Instagram or Facebook numbers on a card (MESITA-7673): they live on the place page. A Premier place wears a pink pill beside its name.
+Under the facts, one small grey line counts its Instagram and Facebook followers ("116K"; `NetworkCounts`, MESITA-7687); none, no line. The card gets no taller. A Premier place wears a pink pill beside its name.
 
 After the last card one white row asks "Your place isn't on Mesita? **Add it**" and opens `/add` (MESITA-7174); an area with no places shows one big pink-tinted card instead (MESITA-7444); never on the first load or an error.
 
