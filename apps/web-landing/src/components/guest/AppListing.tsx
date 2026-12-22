@@ -184,10 +184,10 @@ const UNBUILT =
 
 // `unbuilt` marks a product a place cannot get yet: it wears a grey capsule
 // (`<key>.badge`), because a public page never shows an unbuilt product as
-// live. Menu Advances is the place's name for what For Investors calls Mesita
-// Resale (Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
-// pays for meals in advance. It is a purchase of meals, never a loan, so its
-// words never say credit, lend or loan.
+// live. Forward Sales is the same name For Investors uses, Mesita Resale
+// until MESITA-7719 (Pato, 2026-12-22, MESITA-7683: "as a third perk add credit"): Mesita
+// pays today for food and drinks the place serves later. It is a purchase,
+// never a loan, so its words never say credit, lend or loan.
 const FEATURES: Record<
   Kind,
   { key: string; Icon: LucideIcon; unbuilt?: boolean }[]
