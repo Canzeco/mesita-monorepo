@@ -11,7 +11,7 @@ import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 
 import { cardFacts } from "../home/place-card";
-import { placeOpenFact, PriceSigns } from "../home/place-facts";
+import { NetworkCounts, placeOpenFact, PriceSigns } from "../home/place-facts";
 import { SeenBeacon } from "../home/SeenBeacon";
 import { PremierPill } from "../home/offer-button";
 import { SearchRowButtons } from "./SearchRowButtons";
@@ -29,11 +29,12 @@ import { SearchRowButtons } from "./SearchRowButtons";
 //   tier in dollar signs, never the money range (PriceSigns, MESITA-7673),
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
+// - the network counters, one small grey line: each mark and its followers
+//   in short (NetworkCounts, MESITA-7687). No counter, no line;
 // - Reserve, black, 40px, the details' full width, and directly under it the
 //   bonus buttons with its width, height and corner: "+20% Buy Bonus" green,
 //   "+50% Bid Bonus" blue, halves when both, only what the place really
-//   offers (SearchRowButtons `big`; MESITA-7673, Pato 2026-12-22). No Google,
-//   Instagram or Facebook numbers on a card: those are the place profile's;
+//   offers (SearchRowButtons `big`; MESITA-7673, Pato 2026-12-22);
 // - a Premier place wears a pink pill beside its name, never on the photo.
 // About 190px tall, and from lg, where the column is 520px, 216px (Pato,
 // MESITA-7439: "catalog wider and taller"). The whole card is
@@ -41,9 +42,10 @@ import { SearchRowButtons } from "./SearchRowButtons";
 // it; the buttons sit above it and never do. The selected place's card wears
 // an ink ring.
 
-/** The card, a row, one height whether or not the place has a bonus row:
- *  12 + 64 + 8 + 40 + 8 + 40 + 12 = 184 (216 from lg). SearchListPanel's
- *  loading card reads these too. */
+/** The card, a row, one height whether or not the place has a bonus row or
+ *  a counters line: 8 + (22 + 18 + 18 + 16) + 4 + 40 + 8 + 40 + 8 = 182,
+ *  held at 184 (216 from lg, where the lines keep 20 and the padding 16).
+ *  SearchListPanel's loading card reads these too. */
 export const CARD =
   "bg-card relative flex min-h-[184px] overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] lg:min-h-[216px]";
 /** The photo, at the left: 132px wide (192px from lg), the card's height,
@@ -53,11 +55,13 @@ export const PHOTO =
 /** At the photo's right: the lines and the buttons, in the
  *  card's padding (the photo has none). */
 export const CARD_BODY =
-  "flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 lg:p-4";
+  "flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2 lg:gap-2 lg:p-4";
 /** The buttons, above the card's link. */
 export const CARD_FOOT = "relative z-10";
-/** The name and its two lines. */
-export const CARD_LINES = "flex min-w-0 flex-col gap-px";
+/** The name and its lines. */
+export const CARD_LINES = "flex min-w-0 flex-col lg:gap-px";
+/** A fact line: 18 tall, 20 from lg. */
+const FACT_LINE = "h-[18px] leading-[18px] lg:h-5 lg:leading-5";
 
 export function SearchListRow({
   place,
@@ -131,10 +135,10 @@ export function SearchListRow({
             </Link>
             {isPremierPlace(place) ? <PremierPill /> : null}
           </span>
-          <span className="h-5 truncate" data-row-facts>
+          <span className={cn(FACT_LINE, "truncate")} data-row-facts>
             {what}
           </span>
-          <span className="flex h-5 min-w-0" data-row-open>
+          <span className={cn(FACT_LINE, "flex min-w-0")} data-row-open>
             {open ? (
               <span className="min-w-0 truncate">
                 <span
@@ -155,6 +159,7 @@ export function SearchListRow({
               <PriceSigns place={place} lead={open ? " · " : undefined} />
             </span>
           </span>
+          <NetworkCounts place={place} className="h-4" />
         </span>
         <SearchRowButtons place={place} big className={CARD_FOOT} />
       </span>

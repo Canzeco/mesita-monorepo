@@ -36,6 +36,7 @@ export {
 export { googleTypeEmoji } from "./lib/google-type-emoji";
 export { AboutBox } from "./components/AboutBox";
 export { FacebookLogo, GoogleMapsMark, InstagramLogo } from "./components/BrandLogos";
+export { Facebook as FacebookGlyph, Instagram as InstagramGlyph } from "./components/brand-icons";
 export { SizedImage, SizedImg } from "./components/SizedPhoto";
 export { photoUrl } from "./photo-url";
 export { PlaceProfileI18nProvider, usePlaceProfileLocale, usePlaceProfileT, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./i18n";

@@ -801,17 +801,20 @@ comp("PlaceCard", "Places", 250, BTN + f"""
 .info p b{{color:var(--positive);font-weight:600}}
 .ps{{color:var(--ink);font-weight:600;letter-spacing:.02em}}
 .ps i{{font-style:normal;opacity:.3}}
+.info p.net{{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500}}
+.info p.net svg{{flex:none}}
 .acts{{display:flex;gap:var(--space-sm);margin-top:auto}}
 .acts .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);font-size:15px;gap:6px}}
 .quiet{{display:flex;gap:var(--space-sm)}}
 .quiet .btn{{flex:1;min-height:36px;border-radius:var(--radius-md);font-size:15px;font-weight:400;gap:6px}}
-""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · <span class="ps">$<i>$$$</i></span></p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy</span></button><button class="btn bid"><b>+50%</b><span>Bid</span></button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div></article>""", """
+""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · <span class="ps">$<i>$$$</i></span></p><p class="net">{icon('instagram', 12, 2)}116K · {icon('facebook', 12, 2)}150K</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy</span></button><button class="btn bid"><b>+50%</b><span>Bid</span></button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div></article>""", """
 One place: the photo on the left, the card's full height, and its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
 
 - The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price tier: four dollar signs, the place's own in `ink` and the rest greyed. A card never prints a money range; the place screen does.
+- Under the facts, one small grey line counts the place's followers: each network's mark at 12px and a short number ("116K"), a dot between, `caption` size in `muted`. It fills the card's spare room and never adds height; a place with no counter has no line. Never Google's stars.
 - Reserve is `dark`, alone on its row, with its icon. Like and Share sit under it as grey buttons. A liked place's Like is `ink`.
 - The bonus buttons sit directly under Reserve, in its column, with its width, height, corner and gap, never under the photo: Buy Bonus on `buy-credits` green with `on-buy-credits` words at the left, Bid Bonus on `bid-credits` blue with white `on-bid-credits` words at the right, two equal halves. Each is a big bold percent and a smaller label on one baseline, centred, never wrapped: "+20% Buy" and "+50% Bid" as halves, "+20% Buy Bonus" when one alone takes the full width.
-- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither, no row. A card never mentions Pay Bill and never shows Google, Instagram or Facebook numbers.
+- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither, no row. A card never mentions Pay Bill.
 - Buttons inside a card use a 12px corner, not a capsule, so they read as part of the card.
 - Premier is a pink pill with dark words beside the name, on one line; nothing sits on the photo.
 - With no photo, the place's initial on `ink`.
