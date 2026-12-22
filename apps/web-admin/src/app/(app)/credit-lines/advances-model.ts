@@ -79,7 +79,7 @@ export type LimitDetail = {
 
 export type RecordBody = { place_id: string; paid_cents: number; face_cents: number; paid_reference: string };
 export type StatusBody = { advance_id: string; action: "pause" | "resume" | "close"; reason: string | null };
-export type SettleBody = { purchase_id: string; reference: string };
+export type SettleBody = { purchase_id: string; reference: string; expected_cents: number };
 
 type Built<T> = { ok: true; body: T } | { ok: false; error: string };
 
@@ -122,13 +122,14 @@ export function statusRequest(advanceId: string, action: StatusBody["action"], r
   return { ok: true, body: { advance_id: advanceId, action, reason: text || null } };
 }
 
-/** What settling a share to return sends: the purchase and the bank's
- *  reference of the payment Mesita made. */
-export function settleRequest(purchaseId: string, reference: string): Built<SettleBody> {
+/** What settling a share to return sends: the purchase, the bank's reference
+ *  of the payment Mesita made, and the amount the confirm showed. The server
+ *  refuses amount_changed when that is no longer what is owed. */
+export function settleRequest(purchaseId: string, reference: string, expectedCents: number): Built<SettleBody> {
   const ref = reference.trim();
   if (!ref) return { ok: false, error: "Write the bank reference of the payment." };
   if (ref.length > REFERENCE_MAX) return { ok: false, error: `The reference can have at most ${REFERENCE_MAX} characters.` };
-  return { ok: true, body: { purchase_id: purchaseId, reference: ref } };
+  return { ok: true, body: { purchase_id: purchaseId, reference: ref, expected_cents: expectedCents } };
 }
 
 const STOP_WORDS: Record<string, string> = {

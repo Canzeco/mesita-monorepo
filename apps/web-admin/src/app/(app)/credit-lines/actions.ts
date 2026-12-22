@@ -215,6 +215,9 @@ export type CreditLinesData = {
   /** MESITA-7725: null while the `special_vouchers` flag is off (the Special
    *  doors answer special_off): the page then draws nothing Special. */
   special: SpecialRequests | null;
+  /** Why the Special half could not be read, or null. Set, `special` is null
+   *  and nobody knows whether the flag is on: never read it as off. */
+  special_error: string | null;
 };
 
 /** MESITA-7124: what ending a place's account would do now. */
@@ -235,13 +238,16 @@ type SalesWeeks = { capped?: boolean; window_weeks?: number; weeks?: SoldWeek[] 
 
 /** The Special half of the page, or null while the flag is off. The flag is
  *  asked of the Special door itself ("admin-special-advances-list" answers
- *  special_off), so the page and the doors never disagree. */
+ *  special_off), so the page and the doors never disagree. Any other failure
+ *  is thrown: it does not say the flag is off. */
 async function readSpecialRequests(): Promise<SpecialRequests | null> {
   const [door, list] = await Promise.all([
     efInvoke<unknown>("admin-special-advances-list", { place_id: NO_PLACE }),
     efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", { kind: "special" }),
   ]);
-  if (!door.ok || !list.ok) return null;
+  if (!door.ok && door.code === "special_off") return null;
+  if (!door.ok) throw new Error(door.error);
+  if (!list.ok) throw new Error(list.error);
   const lines = (list.data.lines ?? []).filter((l) => l.kind === "special");
   const sales = lines.length > 0 ? await efInvoke<SalesWeeks>("admin-voucher-sales-get", {}) : null;
   return {
@@ -256,7 +262,10 @@ async function readSpecialRequests(): Promise<SpecialRequests | null> {
 export async function listCreditLines(): Promise<Result<CreditLinesData>> {
   const [r, special] = await Promise.all([
     efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", {}),
-    readSpecialRequests().catch(() => null),
+    readSpecialRequests().then(
+      (data) => ({ data, error: null }),
+      (e) => ({ data: null, error: e instanceof Error ? e.message : String(e) }),
+    ),
   ]);
   if (!r.ok) return { ok: false, error: r.error };
   return {
@@ -266,7 +275,8 @@ export async function listCreditLines(): Promise<Result<CreditLinesData>> {
     lines: r.data.lines ?? [],
     places: r.data.places ?? [],
     can_terminate: r.data.can_terminate === true,
-    special,
+    special: special.data,
+    special_error: special.error,
   };
 }
 

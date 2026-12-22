@@ -528,7 +528,7 @@ Deno.test("Admin's four doors answer 409 special_off while the flag is off, and 
     () => listSpecialAdvances(admin.client, { place_id: PLACE }, ADMIN),
     () => recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: "SPEI 0001" }, ADMIN),
     () => setSpecialAdvanceStatus(admin.client, { advance_id: ADVANCE, action: "pause", reason: "asked" }, ADMIN),
-    () => settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI 0002" }, ADMIN),
+    () => settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI 0002", expected_cents: 90_00 }, ADMIN),
   ];
   for (const door of doors) {
     const res = await door();
@@ -555,7 +555,7 @@ Deno.test("Admin's doors with the flag on: the contract's function and arguments
         await recordSpecialAdvance(admin.client, { place_id: PLACE, paid_cents: 10_000_00, face_cents: 20_000_00, paid_reference: " SPEI-SECRET-0001 " }, ADMIN),
         await listSpecialAdvances(admin.client, { place_id: PLACE }, ADMIN),
         await setSpecialAdvanceStatus(admin.client, { advance_id: ADVANCE, action: "pause", reason: "asked" }, ADMIN),
-        await settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI-SECRET-0002" }, ADMIN),
+        await settleSpecialShareReturn(admin.client, { purchase_id: ROW, reference: "SPEI-SECRET-0002", expected_cents: 90_00 }, ADMIN),
       ]
     ) answers.push([res.status, await res.json()]);
   });
@@ -564,7 +564,7 @@ Deno.test("Admin's doors with the flag on: the contract's function and arguments
   assertEquals(admin.rpcs[1].args, { p_place_id: PLACE, p_livemode: false });
   assertEquals(answers[3][0], 409);
   assertEquals(admin.rpcs[2].args, { p_advance_id: ADVANCE, p_action: "pause", p_reason: "asked", p_admin: ADMIN });
-  assertEquals(admin.rpcs[3].args, { p_purchase_id: ROW, p_reference: "SPEI-SECRET-0002", p_admin: ADMIN });
+  assertEquals(admin.rpcs[3].args, { p_purchase_id: ROW, p_reference: "SPEI-SECRET-0002", p_admin: ADMIN, p_expected_cents: 90_00 });
   assertEquals(answers.map(([status]) => status), [200, 200, 200, 409]);
   assertEquals(answers[3][1].code, "nothing_owed");
   // Four doors, four log lines, and no reference in any of them.
@@ -603,7 +603,10 @@ Deno.test("Admin's bodies: a bad field is named and nothing is called; the face 
   assertEquals(field({ advance_id: ADVANCE, action: "close", reason: "  " }), "reason");
   assertEquals(field({ advance_id: ADVANCE, action: "resume", reason: 5 }), "reason");
 
-  assertEquals(parseSettle({ purchase_id: ROW, reference: "SPEI 0002" }), { ok: true, input: { purchase_id: ROW, reference: "SPEI 0002" } });
+  const settle = { purchase_id: ROW, reference: "SPEI 0002", expected_cents: 90_00 };
+  assertEquals(parseSettle(settle), { ok: true, input: settle });
+  // The amount the admin confirmed is required: without it SQL would settle whatever is owed.
+  for (const v of [undefined, null, 0, -1, 1.5, "9000"]) assertEquals(parseSettle({ ...settle, expected_cents: v }), { ok: false, field: "expected_cents" }, String(v));
   assertEquals(parseSettle({ purchase_id: "x", reference: "r" }), { ok: false, field: "purchase_id" });
   assertEquals(parseSettle({ purchase_id: ROW, reference: "" }), { ok: false, field: "reference" });
 });

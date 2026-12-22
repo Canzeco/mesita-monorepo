@@ -33,26 +33,36 @@ import {
 type Changed = (message: string) => Promise<void>;
 
 export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { placeId: string; placeName: string; currency: string; onChanged: Changed }) {
-  const [state, setState] = useState<{ data: AdvancesData } | { error: string; off: boolean } | null>(null);
+  const [data, setData] = useState<AdvancesData | null>(null);
+  const [failed, setFailed] = useState<{ error: string; off: boolean } | null>(null);
   const [turn, setTurn] = useState(0);
 
   useEffect(() => {
     let live = true;
-    readAdvances(placeId).then((r) => {
-      if (live) setState(r.ok ? { data: r.data } : { error: r.error, off: r.code === "special_off" });
-    });
+    // The call itself rejects on a lost connection or a page older than the
+    // deployment. A failed re-read keeps the rows on screen, and an open
+    // dialog with what was typed in it, under a notice.
+    readAdvances(placeId)
+      .catch((e) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e), code: null }))
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) setData(r.data);
+        setFailed(r.ok ? null : { error: r.error, off: r.code === "special_off" });
+      });
     return () => { live = false; };
   }, [placeId, turn]);
 
+  const reread = () => setTurn((n) => n + 1);
   // A write re-reads this place's advances, then the page.
   const changed: Changed = async (message) => {
-    setTurn((n) => n + 1);
+    reread();
     await onChanged(message);
   };
 
-  if (!state) return <Spinner label="Reading the advances" />;
-  if ("error" in state) return state.off ? null : <Notice>{`Couldn't read the advances: ${state.error}`}</Notice>;
-  const d = state.data;
+  if (failed?.off) return null;
+  const notice = failed ? <Notice>{`Couldn't read the advances: ${failed.error}${data ? ". What you see may be out of date." : ""}`}</Notice> : null;
+  if (!data) return notice ?? <Spinner label="Reading the advances" />;
+  const d = data;
   const cur = currency.toUpperCase();
   const place = d.places.find((p) => p.place_id === placeId) ?? null;
   const advances = d.advances.filter((a) => a.place_id === placeId);
@@ -61,6 +71,7 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
 
   return (
     <div className="flex flex-col gap-ds-md text-ds-subhead">
+      {notice}
       <div className="flex flex-wrap items-start justify-between gap-ds-md">
         <div>
           <div className="font-semibold">{now.selling ? "Selling: yes" : `Selling: no. ${now.reason}.`}</div>
@@ -70,7 +81,7 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
             </div>
           ) : null}
         </div>
-        <RecordAdvance placeId={placeId} placeName={placeName} currency={cur} place={place} onChanged={changed} />
+        <RecordAdvance placeId={placeId} placeName={placeName} currency={cur} place={place} onChanged={changed} reread={reread} />
       </div>
       {advances.length === 0 ? (
         <EmptyState>No advance is recorded for this place.</EmptyState>
@@ -113,13 +124,15 @@ export function AdvancesPanel({ placeId, placeName, currency, onChanged }: { pla
           </TBody>
         </Table>
       )}
-      {owed.length > 0 ? <OwedTable rows={owed} placeName={placeName} onChanged={changed} /> : null}
+      {owed.length > 0 ? <OwedTable rows={owed} placeName={placeName} onChanged={changed} reread={reread} /> : null}
     </div>
   );
 }
 
-/** Mesita paid the place by bank; this stores it and opens the face. */
-function RecordAdvance({ placeId, placeName, currency, place, onChanged }: { placeId: string; placeName: string; currency: string; place: AdvancePlace | null; onChanged: Changed }) {
+/** Mesita paid the place by bank; this stores it and opens the face. What was
+ *  typed stays until it is recorded, so a retry sends the same reference and
+ *  the server can refuse it as a duplicate. */
+function RecordAdvance({ placeId, placeName, currency, place, onChanged, reread }: { placeId: string; placeName: string; currency: string; place: AdvancePlace | null; onChanged: Changed; reread: () => void }) {
   const [asking, setAsking] = useState(false);
   const [paid, setPaid] = useState("");
   const [face, setFace] = useState("");
@@ -129,9 +142,6 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged }: { pla
   const paidCents = toCents(paid);
 
   const open = () => {
-    setPaid("");
-    setFace("");
-    setReference("");
     setError(null);
     setAsking(true);
   };
@@ -141,9 +151,17 @@ function RecordAdvance({ placeId, placeName, currency, place, onChanged }: { pla
     setError(null);
     setBusy(true);
     try {
-      const r = await recordAdvance(built.body);
+      const r = await recordAdvance(built.body).catch(() => null);
+      // No answer, or a failure with no refusal code: it may have been stored.
+      if (!r || (!r.ok && !r.code)) {
+        reread();
+        return setError("It is not known whether this was recorded. Check the list before you try again.");
+      }
       if (!r.ok) return setError(r.limit ? limitRefusalText(r.limit, currency) : r.error);
       setAsking(false);
+      setPaid("");
+      setFace("");
+      setReference("");
       await onChanged(`Recorded. ${placeName} has ${money(built.body.face_cents, currency)} of Special credit to sell for the ${money(built.body.paid_cents, currency)} Mesita paid.`);
     } finally {
       setBusy(false);
@@ -255,7 +273,7 @@ function AdvanceActions({ a, placeName, currency, onChanged }: { a: Advance; pla
 
 /** Purchases where a share is owed either way. Settle stores that Mesita
  *  returned what it owed the place; what a place owes Mesita is read only. */
-function OwedTable({ rows, placeName, onChanged }: { rows: OwedRow[]; placeName: string; onChanged: Changed }) {
+function OwedTable({ rows, placeName, onChanged, reread }: { rows: OwedRow[]; placeName: string; onChanged: Changed; reread: () => void }) {
   const [asking, setAsking] = useState<OwedRow | null>(null);
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
@@ -263,13 +281,16 @@ function OwedTable({ rows, placeName, onChanged }: { rows: OwedRow[]; placeName:
 
   const confirm = async () => {
     if (!asking) return;
-    const built = settleRequest(asking.id, reference);
+    const built = settleRequest(asking.id, reference, asking.share_return_owed);
     if (!built.ok) return setError(built.error);
     setError(null);
     setBusy(true);
     try {
       const r = await settleShareReturn(built.body);
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) {
+        if (r.code === "amount_changed") reread();
+        return setError(r.error);
+      }
       const cur = asking.currency.toUpperCase();
       setAsking(null);
       await onChanged(`Settled. Mesita returned ${money(r.settled_cents ?? asking.share_return_owed, cur)} of its share to ${placeName}.`);

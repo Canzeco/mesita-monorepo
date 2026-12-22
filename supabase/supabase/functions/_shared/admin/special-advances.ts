@@ -146,6 +146,7 @@ const MESSAGE: Record<string, string> = {
   not_paused: "Only a paused advance can resume",
   not_special: "That purchase is not a Special voucher",
   nothing_owed: "Nothing is owed back on that purchase",
+  amount_changed: "The amount owed changed. Close this and read it again",
 };
 
 /** A refusal's answer: the code, a sentence, and whatever detail came with
@@ -167,7 +168,7 @@ const cents = (v: unknown): number | null => typeof v === "number" && Number.isS
 
 export type RecordInput = { place_id: string; paid_cents: number; face_cents: number | null; paid_reference: string };
 export type StatusInput = { advance_id: string; action: AdvanceAction; reason: string | null };
-export type SettleInput = { purchase_id: string; reference: string };
+export type SettleInput = { purchase_id: string; reference: string; expected_cents: number };
 
 /** admin-special-advance-record's body, or the field that is wrong. The face
  *  is never below what was paid; left out, SQL makes it twice what was paid.
@@ -196,12 +197,15 @@ export function parseStatus(body: Record<string, unknown>): { ok: true; input: S
   return { ok: true, input: { advance_id: body.advance_id as string, action, reason } };
 }
 
-/** admin-special-share-settle's body. Pure. */
+/** admin-special-share-settle's body. `expected_cents` is the amount the admin
+ *  confirmed: SQL refuses amount_changed when it is not what is owed. Pure. */
 export function parseSettle(body: Record<string, unknown>): { ok: true; input: SettleInput } | { ok: false; field: string } {
   if (!isUuid(body.purchase_id)) return { ok: false, field: "purchase_id" };
   const ref = text(body.reference, REFERENCE_MAX);
   if (ref === null) return { ok: false, field: "reference" };
-  return { ok: true, input: { purchase_id: body.purchase_id as string, reference: ref } };
+  const expected = cents(body.expected_cents);
+  if (expected === null) return { ok: false, field: "expected_cents" };
+  return { ok: true, input: { purchase_id: body.purchase_id as string, reference: ref, expected_cents: expected } };
 }
 
 type Rpc = { ok?: boolean; code?: string; [k: string]: unknown };
@@ -271,6 +275,6 @@ export async function settleSpecialShareReturn(admin: SupabaseClient, body: Reco
   if (!parsed.ok) return badField(parsed.field);
   const i = parsed.input;
   return await call(admin, "admin-special-share-settle", "special_share_return_settle", {
-    p_purchase_id: i.purchase_id, p_reference: i.reference, p_admin: by,
-  }, { action: "settle", purchase_id: i.purchase_id, by });
+    p_purchase_id: i.purchase_id, p_reference: i.reference, p_admin: by, p_expected_cents: i.expected_cents,
+  }, { action: "settle", purchase_id: i.purchase_id, expected_cents: i.expected_cents, by });
 }

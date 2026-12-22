@@ -112,7 +112,7 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 | `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Special capacity, what uses it, and what is owed either way |
 | `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Special capacity left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
 | `admin-special-advance-status` | Pauses, resumes or closes one advance. Closing needs a reason |
-| `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase |
+| `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase: `purchase_id`, `reference` and `expected_cents`, the amount the admin confirmed. Refused, with nothing written, when that is no longer what is owed (`amount_changed`) |
 
 ## The nightly report
 

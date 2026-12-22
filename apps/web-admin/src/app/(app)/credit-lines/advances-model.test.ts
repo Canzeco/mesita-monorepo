@@ -4,7 +4,7 @@ const efInvoke = vi.fn();
 vi.mock("@/lib/supabase-ef", () => ({ efInvoke: (...a: unknown[]) => efInvoke(...a) }));
 
 import { recordAdvance, setAdvanceStatus } from "./advances-actions";
-import { decideCreditLine, grantCreditLine } from "./actions";
+import { decideCreditLine, grantCreditLine, listCreditLines } from "./actions";
 import { recordRequest, sellingNow, settleRequest, statusRequest, type AdvancesData } from "./advances-model";
 
 const PLACE = "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11";
@@ -70,9 +70,9 @@ describe("closing an advance", () => {
 });
 
 describe("settling a share to return", () => {
-  it("needs the bank reference", () => {
-    expect(settleRequest("p1", " ").ok).toBe(false);
-    expect(settleRequest("p1", " SPEI 44 ")).toEqual({ ok: true, body: { purchase_id: "p1", reference: "SPEI 44" } });
+  it("needs the bank reference and sends the amount the confirm showed", () => {
+    expect(settleRequest("p1", " ", 10_000).ok).toBe(false);
+    expect(settleRequest("p1", " SPEI 44 ", 10_000)).toEqual({ ok: true, body: { purchase_id: "p1", reference: "SPEI 44", expected_cents: 10_000 } });
   });
 });
 
@@ -107,5 +107,19 @@ describe("a decision's kind", () => {
     expect(efInvoke).toHaveBeenLastCalledWith("admin-credit-line-decide", { line_id: "l2", action: "reject", note: "Too soon", kind: "standard" });
     await grantCreditLine(PLACE, 5_000_000, "Pilot", "special");
     expect(efInvoke).toHaveBeenLastCalledWith("admin-credit-line-grant", { place_id: PLACE, local_cents: 5_000_000, note: "Pilot", kind: "special" });
+  });
+});
+
+// A failed read is not the flag being off: read as off, Grant would raise the
+// balance limit, which never goes down, when Special capacity was meant.
+describe("reading the Special half", () => {
+  const door = (answer: object) =>
+    efInvoke.mockImplementation(async (fn: string) => (fn === "admin-special-advances-list" ? answer : { ok: true, status: 200, data: { ok: true } }));
+
+  it("is off only when the door says special_off", async () => {
+    door({ ok: false, status: 409, code: "special_off", error: "off" });
+    expect(await listCreditLines()).toMatchObject({ ok: true, special: null, special_error: null });
+    door({ ok: false, status: 500, code: null, error: "timed out" });
+    expect(await listCreditLines()).toMatchObject({ ok: true, special: null, special_error: "timed out" });
   });
 });

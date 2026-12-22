@@ -5,6 +5,7 @@
 // catalog does not cover (admin-credit-line-grant). While the Special door is
 // on (MESITA-7725) it also grants Special capacity, which is how a pilot
 // place gets its first: the Kind box says which, and the other never moves.
+// While nobody knows whether that door is on, nothing is granted.
 
 import { useState } from "react";
 import { PlusCircleIcon } from "@phosphor-icons/react";
@@ -12,7 +13,7 @@ import { Button, ConfirmDialog, SectionCard, SelectField, TextField } from "@/co
 import { money } from "@/lib/format";
 import { grantCreditLine, type AdminCreditPlace, type CapacityKind } from "./actions";
 
-export function GrantCard({ places, changed, special = false }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void>; special?: boolean }) {
+export function GrantCard({ places, changed, special = false, specialUnknown = false }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void>; special?: boolean; specialUnknown?: boolean }) {
   const [placeId, setPlaceId] = useState("");
   const [picked, setPicked] = useState<CapacityKind>("standard");
   const kind: CapacityKind = special ? picked : "standard";
@@ -21,7 +22,7 @@ export function GrantCard({ places, changed, special = false }: { places: AdminC
   const [asking, setAsking] = useState(false);
   const place = places.find((p) => p.place_id === placeId) ?? null;
   const cents = Math.round(Number(amount.replace(/,/g, "")) * 100);
-  const valid = !!place && Number.isFinite(cents) && cents > 0 && note.trim().length > 0;
+  const valid = !specialUnknown && !!place && Number.isFinite(cents) && cents > 0 && note.trim().length > 0;
 
   const grant = async () => {
     if (!place) return;

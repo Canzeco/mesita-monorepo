@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(62);
+select plan(68);
 
 -- ── The Special fixture ────────────────────────────────────────────────────
 -- The same block opens every special_*.test.sql (pgTAP files share nothing,
@@ -280,6 +280,24 @@ select is(
         public.special_share_return_settle(pg_temp.pid('c41'), ' ', pg_temp.admin()) ->> 'code'],
   array['not_special', 'not_found', 'bad_request', 'not_special', 'reference_required'],
   'a purchase that is not Special, no purchase, no event id and no reference are each answered, never raised');
+
+-- The admin's door sends the amount the admin confirmed; the calls above, with
+-- three arguments, settle what is owed.
+select is(pg_temp.small(8, 1, 'c42'), 'ok', 'guest 8 opens a Small');
+update public.wallet_purchases set fee_collected = 'application_fee' where id = pg_temp.pid('c42');
+select is(array[pg_temp.pay('c42'), pg_temp.refund('c42', 10000), pg_temp.row_of('c42')],
+  array['credited', 'applied:partly_refunded:13333:0', 'partly_refunded:13333:-:9000:0:0'], 'paid with the mark, then half refunded: Mesita owes the place MX$90');
+select is(public.special_share_return_settle(pg_temp.pid('c42'), 'SPEI-7725', pg_temp.admin(), 5000),
+  '{"ok": false, "code": "amount_changed", "share_return_owed_cents": 9000}'::jsonb, 'an admin who confirmed MX$50 is refused, with what is owed now');
+select is(
+  (select array[pg_temp.row_of('c42'), coalesce(share_return_reference, '-'), coalesce(share_return_settled_at::text, '-'),
+                (select count(*) from public.admin_operator_events
+                  where source = 'admin-special-share-settle' and detail ->> 'purchase_id' = pg_temp.pid('c42')::text)::text]
+     from public.wallet_purchases where id = pg_temp.pid('c42')),
+  array['partly_refunded:13333:-:9000:0:0', '-', '-', '0'], 'and nothing was written: the row is as it was, with no audit row');
+select is(public.special_share_return_settle(pg_temp.pid('c42'), 'SPEI-7725', pg_temp.admin(), 9000) - 'purchase_id' - 'place_id',
+  '{"ok": true, "settled_cents": 9000, "share_return_owed_cents": 0}'::jsonb, 'the right amount is settled');
+select is(pg_temp.row_of('c42'), 'partly_refunded:13333:-:0:0:9000', 'and the row holds it as settled');
 
 -- ━━━ One link per entry and line ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

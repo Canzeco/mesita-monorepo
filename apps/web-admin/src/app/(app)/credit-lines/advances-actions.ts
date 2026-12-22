@@ -47,7 +47,8 @@ export async function setAdvanceStatus(body: StatusBody): Promise<Result<Record<
 }
 
 /** Stores that Mesita returned to the place the share it owed back on one
- *  purchase, through "admin-special-share-settle". */
+ *  purchase, through "admin-special-share-settle". Refused with
+ *  amount_changed when what is owed is no longer `expected_cents`. */
 export async function settleShareReturn(body: SettleBody): Promise<Result<{ settled_cents: number | null }>> {
   const r = await efInvoke<{ settled_cents?: number }>("admin-special-share-settle", body);
   return r.ok ? { ok: true, settled_cents: typeof r.data.settled_cents === "number" ? r.data.settled_cents : null } : { ok: false, error: r.error, code: r.code };
