@@ -70,5 +70,10 @@
     "youAre": "You are"
   },
   "teamNews": "Someone asks to join",
-  "acceptBody": "They get access to {{place}} only."
+  "acceptBody": "They get access to {{place}} only.",
+  "transferPlace": "Transfer this place",
+  "transferAbout": "Give it to another owner. They accept, then it leaves your list.",
+  "removePlace": "Remove this place",
+  "removeAbout": "Takes it off Mesita. While guests hold credit here, it is Closing until they spend it.",
+  "placeNotYours": "Only the owner of this place sees this page."
 }

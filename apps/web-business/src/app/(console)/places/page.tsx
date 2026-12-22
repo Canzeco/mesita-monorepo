@@ -19,8 +19,9 @@ export const metadata = { get title() { return word("common.label.places"); } };
 //   Requests        who asks to join one of your places, only when someone does
 //   Find a place    one search, always open, for everyone (MESITA-7559)
 //   Your places     every place you are on, and what waits for an answer
-//                   The ones you own carry Transfer and Remove; the others, Leave.
-// Each place's team is its own page, Team, in the place's menu.
+//                   You leave the ones that are not yours here.
+// Each place's team, and its owner's Transfer and Remove, are the place's
+// own: Settings in its menu (MESITA-7660).
 export default async function PlacesPage() {
   const [r, identity, t] = await Promise.all([getMyPlaces(), getIdentityCached(), getServerT()]);
   if (!r.ok) {
@@ -56,8 +57,6 @@ export default async function PlacesPage() {
           you={you}
           asked={asked}
           isSuperAdmin={isSuperAdmin}
-          canRemove
-          canMove
         />
       </div>
     </>

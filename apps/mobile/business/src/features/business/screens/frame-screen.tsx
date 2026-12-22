@@ -165,7 +165,7 @@ function Frame({ children }: { children: ReactNode }) {
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(menu.switcher.href as Href) }}
         rows={menu.rows.map(item)}
-        account={item(menu.account)}
+        account={{ ...item(menu.account), sub: t("tabs.label.accountLine") }}
       />
     </View>
   );

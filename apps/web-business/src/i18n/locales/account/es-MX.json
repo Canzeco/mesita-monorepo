@@ -4,7 +4,7 @@
   "guestAbout": "Usa Mesita como comensal con esta misma cuenta.",
   "placesTitle": "Tus lugares",
   "placesNone": "Aún no tienes un lugar. Usa Explore places para encontrar el tuyo.",
-  "sub": "Tú, como te ven los comensales y tu equipo, y tus ajustes.",
+  "sub": "Tú, como te ven los comensales y tu equipo, y tus ajustes: idioma y notificaciones.",
   "joinTitle": "Únete a {{place}}",
   "joinOtherTitle": "Esta invitación es para otra cuenta",
   "joinOtherBody": "Se envió a {{email}}, como {{role}}. Cierra sesión y entra como {{email}}, con Google o con un código por correo.",
@@ -27,5 +27,9 @@
   "lastName": "Apellido",
   "edit": "Edit",
   "save": "Save",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "notifications": "Notificaciones",
+  "notificationsWeb": "Llegan a tu teléfono. Activa o desactiva cada una en la app Mesita Business, en Account.",
+  "notificationsAbout": "En este teléfono, para todos los lugares donde estás. Solo tú las recibes.",
+  "notificationsSomeFailed": "Algunos lugares no se guardaron. Intenta de nuevo."
 }

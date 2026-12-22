@@ -3,7 +3,6 @@ import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
-import { Field } from "@/components/field";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
@@ -13,7 +12,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { space } from "@/theme";
 
 import { businessKeys } from "../access/queries";
-import { commerceHref, placeHref } from "../access/menu";
+import { commerceHref, settingsHref } from "../access/menu";
 import { forgetPlace } from "../access/side";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
@@ -21,17 +20,18 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 import { leavePlace } from "../general/api";
 import { day, money, when } from "../monitor/model";
 import { attempt } from "../payments/rules";
-import { decideJoinRequest, getMyPlaces, removePlace, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
+import { decideJoinRequest, getMyPlaces, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
 
 // PLACES' OWN CARDS (web-business places/page.tsx, MESITA-7554; phone
 // MESITA-7584): Offered to you and Requests, each only when it has rows, and
-// the Transfer, Remove and Leave of each row of Your places. A window on the
-// web is the phone's alert here; the server decides every rule.
+// the lines and Leave of each row of Your places (Transfer and Remove are
+// Settings › Place, MESITA-7660). A window on the web is the phone's alert
+// here; the server decides every rule.
 
 const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The query key of business-my-places-get. */
-const myPlacesKey = (guestId: string | null) => ["business", "my-places", guestId] as const;
+export const myPlacesKey = (guestId: string | null) => ["business", "my-places", guestId] as const;
 
 export function useMyPlaces() {
   const { guestId } = useSession();
@@ -208,81 +208,17 @@ export function RequestsCard({ requests, t }: { requests: JoinRequest[]; t: Busi
   );
 }
 
-/** One row's own lines and buttons on Your places (the web's
- *  OwnedPlacesCard): Closing, the open offer, then Transfer and Remove for
- *  its owner, Leave for anyone else on its team; Mesita staff use Admin. */
+/** One row's own lines and button on Your places (the web's
+ *  OwnedPlacesCard): Closing and the open transfer offer, a way to the
+ *  place's Settings while one of them waits, and Leave for anyone on its team
+ *  but its owner. Transfer and Remove are the place's own: Settings › Place
+ *  (PlaceSettings, MESITA-7660). Mesita staff use Admin. */
 export function RowActions({ place, placeId, name, owned, staff, t }: { place: OwnedPlace | null; placeId: string; name: string; owned: boolean; staff: boolean; t: BusinessT }) {
   const router = useRouter();
   const reread = useReread();
   const lng = useLocale();
-  const [moving, setMoving] = useState(false);
-  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  async function run<T>(p: () => Promise<T>, then?: (v: T) => void) {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const v = await p();
-      then?.(v);
-      reread();
-    } catch (err) {
-      const e = err instanceof EdgeError ? err : null;
-      if (!e || (e.status ?? 500) >= 500) reread();
-      setError(e ? said(t, { error: e.message, code: e.kind === "refusal" ? e.code : null }) : err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const remove = () =>
-    Alert.alert(t("owner.removeTitle", { name }), t("owner.removeBody"), [
-      { text: t("common.label.cancel"), style: "cancel" },
-      {
-        text: t("general.label.remove2"),
-        style: "destructive",
-        onPress: () => void run(() => removePlace(placeId, "close"), (outcome) => outcome === "removed" && forgetPlace(placeId)),
-      },
-    ]);
-
-  const transfer = () => {
-    if (place?.credit?.blocked) {
-      const owes = place.credit.owed_cents > 0 && place.credit.currency ? `${t("owner.moveCredit", { amount: money(place.credit.owed_cents, place.credit.currency) })}\n\n` : "";
-      return Alert.alert(t("owner.moveTitle", { name }), `${owes}${t("owner.moveBlocked")}`, [
-        { text: t("common.label.close"), style: "cancel" },
-        { text: t("general.label.remove2"), style: "destructive", onPress: remove },
-      ]);
-    }
-    setError(null);
-    setNotice(null);
-    setEmail("");
-    setMoving(true);
-  };
-
-  const sendOffer = () => {
-    const to = email.trim();
-    if (!to) return;
-    const body = [place?.credit ? t("owner.moveNoCredit") : null, steps(t, "owner.moveStep"), t("owner.moveExport"), t("owner.cannotUndo")].filter(Boolean).join("\n\n");
-    Alert.alert(t("owner.moveTitle", { name }), body, [
-      { text: t("common.label.cancel"), style: "cancel" },
-      {
-        text: t("owner.label.sendOffer"),
-        style: "destructive",
-        onPress: () =>
-          void run(
-            () => transferPlace(placeId, { action: "offer", email: to }),
-            (r) => {
-              if (r.emailSent === false) setNotice(t("owner.emailNotSent"));
-              setMoving(false);
-              setEmail("");
-            },
-          ),
-      },
-    ]);
-  };
 
   const leave = () =>
     Alert.alert(t("account.leaveTitle", { name }), t("account.leaveBody"), [
@@ -324,34 +260,9 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
         </Text>
       ) : null}
       {closing ? <StatusBox status={{ label: t("owner.label.closing"), tone: "amber" }} /> : null}
-      {moving ? (
-        <View style={styles.edit}>
-          <Field
-            label={t("owner.label.theirEmail")}
-            value={email}
-            onChangeText={setEmail}
-            autoFocus
-            inputMode="email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="name@example.com"
-            returnKeyType="send"
-            onSubmitEditing={sendOffer}
-          />
-          <View style={styles.actions}>
-            <Pill label={t("common.label.cancel")} disabled={busy} onPress={() => setMoving(false)} />
-            <Pill primary label={t("owner.label.sendOffer")} disabled={busy || !email.trim()} onPress={sendOffer} />
-          </View>
-          <Pill label={t("owner.label.openActivity")} onPress={() => router.push(placeHref(placeId, "customers") as Href)} />
-        </View>
-      ) : null}
-      {owned && !staff ? (
+      {owned && !staff && (closing || move) ? (
         <View style={styles.actions}>
-          {move ? <Pill label={t("owner.label.cancelOffer")} disabled={busy} onPress={() => void run(() => transferPlace(placeId, { action: "cancel" }))} /> : null}
-          {!move && !closing && !moving ? <Pill label={t("owner.label.move")} hint={t("owner.label.moveName", { name })} disabled={busy} onPress={transfer} /> : null}
-          {closing ? <Pill label={t("owner.label.keepPlace")} disabled={busy} onPress={() => void run(() => removePlace(placeId, "cancel"))} /> : null}
-          {!closing || closing.owed_cents === 0 ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
+          <Pill label={t("profile.label.settings")} onPress={() => router.push(settingsHref(placeId, "place") as Href)} />
         </View>
       ) : null}
       {!owned && !staff ? (
@@ -364,11 +275,6 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
           {error}
         </Text>
       ) : null}
-      {notice ? (
-        <Text role="small" tone="muted" accessibilityRole="alert">
-          {notice}
-        </Text>
-      ) : null}
     </>
   );
 }
@@ -377,5 +283,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", gap: space.lg },
   words: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingTop: space.sm },
-  edit: { gap: space.md, paddingTop: space.sm },
 });

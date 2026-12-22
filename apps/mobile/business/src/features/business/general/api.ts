@@ -2,9 +2,10 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
-// TEAM's reads and writes (web-business places/[id]/team, components/team
+// TEAM's reads and writes (web-business places/[id]/settings, components/team
 // and lib/api/team): one place's team, your own push switches on its seat
-// (MESITA-6552), and leaving it. General, which also held the booking switch,
+// (MESITA-6552; Account draws them, one set for all your seats, MESITA-7660),
+// and leaving it. General, which also held the booking switch,
 // the phone and visibility, is gone (MESITA-7589): those live in Profile's
 // Reservations pill and on Admin. The server enforces every rule; these only
 // carry the answers.

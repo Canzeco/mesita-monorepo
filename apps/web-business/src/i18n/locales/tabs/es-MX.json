@@ -50,7 +50,9 @@
     "yours": "Yours",
     "addFirstPlace": "Add your first place",
     "pagesAfterAdd": "Sus páginas aparecen aquí cuando lo agregues.",
-    "team": "Team"
+    "team": "Team",
+    "settingsPage": "Página de Settings",
+    "accountLine": "Idioma, notificaciones, cerrar sesión"
   },
-  "team": "Quién maneja este lugar: su dueño, editores y lectores."
+  "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo."
 }
