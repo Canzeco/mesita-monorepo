@@ -75,7 +75,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
   // or the guarantor's (MESITA-7125). The purchase's own lock refuses it too,
   // as place_cap.
   if ((await placesAwaitingSignature(admin, [placeId])).has(placeId)) {
-    return json({ ok: false, code: "needs_agreement", error: "A signature on the Commerce account is missing. The owner finishes it in Commerce first." }, 409);
+    return json({ ok: false, code: "needs_agreement", error: "A signature on the Commerce account is missing. The owner finishes it in Payments first." }, 409);
   }
 
   const { data, error } = await admin.rpc("wallet_bid_accept_open", {

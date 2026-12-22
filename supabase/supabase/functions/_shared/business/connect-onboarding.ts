@@ -35,7 +35,7 @@ export async function connectCountryFor(admin: SupabaseClient, placeId: string, 
 export const CONFIRM_STRIPE = {
   ok: false,
   code: "confirm_stripe",
-  error: "This place has a new owner. Keep the connected Stripe account or connect yours in Commerce.",
+  error: "This place has a new owner. Keep the connected Stripe account or connect yours in Payments.",
 } as const;
 
 /** "Keep this account" (business-payment-account-confirm): the current owner

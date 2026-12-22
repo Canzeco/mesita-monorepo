@@ -24,7 +24,7 @@ Stripe's real fee is stored afterwards from its balance transaction, in the curr
 
 ## Paying by card
 
-The owner sees, on Business › Commerce (web and the Mesita Business app), what is owed, the fee, the total and one **Pay** button. Only the place's owner can press it; an editor is refused (`owner_only`).
+The owner sees, on Business › Payments (web and the Mesita Business app), what is owed, the fee, the total and one **Pay** button. Only the place's owner can press it; an editor is refused (`owner_only`).
 
 `business-commerce-debt-start` takes `{ place_id, commerce_account_id, return_url, lang? }` and answers `{ url, resumed, payment_id, debt_cents, fee_cents, late_cents, total_cents, currency }`. It opens one Stripe Checkout on Mesita's **own** Stripe account, cards only, in the account's currency, in the Stripe mode of the rest of the guests' money (`PAYMENTS_STRIPE_MODE`). A Checkout lives 31 minutes.
 
