@@ -11,7 +11,8 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { type OwnedPlace, removePlace, transferPlace } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
-import { PLACES, placeTabHref } from "@/lib/routes";
+import { LeavePlace } from "@/components/team/LeavePlace";
+import { PLACES, commerceHref, placeTabHref } from "@/lib/routes";
 import { forgetShellPlace } from "@/lib/shell-place";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -20,14 +21,17 @@ import { useBrowserTimezone } from "./OwnedPlacesCard";
 const ROW = cn("flex flex-wrap items-center gap-x-6 gap-y-3", ROW_PAD);
 
 /** Settings › Place (MESITA-7660, Pato 2026-12-22; these sat on each row of
- *  Places before): its owner's two rows, each with one line saying what it
- *  does. Transfer (MESITA-7469, MESITA-7477) offers the place to another
+ *  Places before): every life-cycle action of the place, its owner's, one row
+ *  each with one line saying what it does (MESITA-7696): Transfer, its
+ *  Commerce account, Remove. The Commerce row says the account's state and
+ *  leads to Commerce › Account, where ending it lives; a place with no
+ *  account has no such row. Remove says that account must end first. Transfer (MESITA-7469, MESITA-7477) offers the place to another
  *  person by email, who can accept from 24 hours later, for 30 days, and
  *  nothing changes until they do; a place whose guests hold credit cannot be
  *  offered, and its dialog says so and leads to Remove. Remove (MESITA-7447)
  *  takes it off Mesita; while its guests hold credit it is Closing until they
  *  spend it. The server decides every rule; this only draws and asks. */
-export function PlaceSettings({ place }: { place: OwnedPlace }) {
+export function PlaceSettings({ place, commerce = null }: { place: OwnedPlace; commerce?: "selling" | "notSelling" | "ended" | null }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -110,13 +114,30 @@ export function PlaceSettings({ place }: { place: OwnedPlace }) {
               </button>
             )}
           </li>
+          {commerce ? (
+            <li className={ROW}>
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <p className="flex flex-wrap items-center gap-2 text-ds-headline font-semibold">
+                  {t("owner.commerceRow")}
+                  <StatusBox
+                    label={t(commerce === "selling" ? "owner.label.commerceSelling" : commerce === "ended" ? "owner.label.commerceEnded" : "owner.label.commerceNotSelling")}
+                    color={commerce === "selling" ? "green" : commerce === "ended" ? "amber" : "grey"}
+                  />
+                </p>
+                <p className="text-ds-muted">{t("owner.commerceAbout")}</p>
+              </div>
+              <Link href={commerceHref(place.place_id, "setup")} className={ROW_PILL}>
+                {t("owner.label.openCommerce")}
+              </Link>
+            </li>
+          ) : null}
           <li className={ROW}>
             <div className="min-w-0 flex-[1_1_16rem]">
               <p className="flex flex-wrap items-center gap-2 text-ds-headline font-semibold">
                 {t("owner.removePlace")}
                 {closing ? <StatusBox label={t("owner.label.closing")} color="amber" /> : null}
               </p>
-              <p className="text-ds-muted">{t("owner.removeAbout")}</p>
+              <p className="text-ds-muted">{t(commerce ? "owner.removeAboutCommerce" : "owner.removeAbout")}</p>
               {closing ? (
                 <p className="mt-1">
                   {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
@@ -220,5 +241,23 @@ export function PlaceSettings({ place }: { place: OwnedPlace }) {
         />
       )}
     </>
+  );
+}
+
+/** Settings › Team, for an editor or a viewer (MESITA-7696): Leave this
+ *  place, one row with one line. The owner never leaves: they transfer or
+ *  remove the place on Settings › Place. Once you left, Places opens. */
+export function LeaveRow({ placeId, name }: { placeId: string; name: string | null }) {
+  const t = useT();
+  return (
+    <Card className="overflow-hidden p-0 sm:p-0">
+      <div className={ROW}>
+        <div className="min-w-0 flex-[1_1_16rem]">
+          <p className="text-ds-headline font-semibold">{t("owner.leavePlace")}</p>
+          <p className="text-ds-muted">{t("owner.leaveAbout")}</p>
+        </div>
+        <LeavePlace placeIds={[placeId]} name={name ?? t("places.unnamed")} after={PLACES} className={cn(ROW_PILL, "text-destructive")} />
+      </div>
+    </Card>
   );
 }

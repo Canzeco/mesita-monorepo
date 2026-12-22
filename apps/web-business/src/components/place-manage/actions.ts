@@ -192,6 +192,10 @@ export async function getPlaceAndRole(
   place: AdminPlace;
   isSuperAdmin: boolean;
   role: PlaceRole;
+  /** The caller's own seat on the place (MESITA-7696): Mesita staff answer
+   *  `superadmin` as `role` even when they own it, so what is the owner's
+   *  alone (Settings › Place) reads this. */
+  seat: "owner" | "editor" | "viewer" | null;
   profile: ProfileRead;
   manager: { method: string; expires_at: string; role: "owner" | "editor" | "viewer" } | null;
   /** MESITA-3384: the Stripe account charges in the server's mode; null when
@@ -207,6 +211,7 @@ export async function getPlaceAndRole(
   const r = await efInvoke<{
     place: AdminPlace | null;
     role?: PlaceRole;
+    seat?: string | null;
     profile?: unknown;
     manager?: { method: string; expires_at: string; role: "owner" | "editor" | "viewer" } | null;
     can_sell?: boolean | null;
@@ -231,6 +236,8 @@ export async function getPlaceAndRole(
       // editor's; an unknown or missing role reads as the narrowest, "viewer"
       // (MESITA-6030, MESITA-6944).
       role: r.data.role === "superadmin" || r.data.role === "owner" || r.data.role === "editor" ? r.data.role : "viewer",
+      // An older server sends no seat: then the role says it, as before.
+      seat: r.data.seat === "owner" || r.data.seat === "editor" || r.data.seat === "viewer" ? r.data.seat : r.data.seat === undefined && (r.data.role === "owner" || r.data.role === "editor" || r.data.role === "viewer") ? r.data.role : null,
       profile,
       manager: r.data.manager ?? null,
       canSell: typeof r.data.can_sell === "boolean" ? r.data.can_sell : null,

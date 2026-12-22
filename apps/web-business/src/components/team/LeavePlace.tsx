@@ -16,7 +16,7 @@ import { forgetShellPlace } from "@/lib/shell-place";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
-export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; name: string }) {
+export function LeavePlace({ placeIds, name, after, className }: { placeIds: readonly string[]; name: string; /** Where to go once you left (Settings: the place is no longer yours to see). */ after?: string; className?: string }) {
   const t = useT();
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -40,6 +40,7 @@ export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; na
     }
     setAsking(false);
     setBusy(false);
+    if (after) return router.replace(after);
     router.refresh();
   }
 
@@ -52,7 +53,7 @@ export function LeavePlace({ placeIds, name }: { placeIds: readonly string[]; na
           setError(null);
           setAsking(true);
         }}
-        className={cn(ROW_ACTION_CLASS, "border-destructive/40 text-destructive hover:bg-destructive/10")}
+        className={className ?? cn(ROW_ACTION_CLASS, "border-destructive/40 text-destructive hover:bg-destructive/10")}
       >
         {t("general.label.leave")}
       </button>

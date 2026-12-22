@@ -68,7 +68,12 @@ export async function managerRow(
   return (data as ManagerRow | null) ?? null;
 }
 
-type PlaceAccess = { role: PlaceRole; manager: ManagerRow | null };
+/** `seat` (MESITA-7696): the caller's own live seat on the place, whatever
+ *  `role` says. Mesita staff answer `superadmin` with no `manager` even when
+ *  they hold a seat, so a page that is its owner's alone (Settings › Place)
+ *  reads `seat`. It opens no door: every guard still reads `role`. Null for
+ *  staff with no seat, or whose seat read failed. */
+type PlaceAccess = { role: PlaceRole; manager: ManagerRow | null; seat: SeatRole | null };
 
 /** The role this caller has on this place, or null. Throws on a failed read. */
 export async function placeAccess(
@@ -84,11 +89,12 @@ export async function placeAccess(
     (row) => ({ ok: true as const, row }),
     (err: unknown) => ({ ok: false as const, err }),
   );
-  if (await checkSuperAdmin(admin, user)) return { role: "superadmin", manager: null };
+  const staff = await checkSuperAdmin(admin, user);
   const m = await managerP;
+  if (staff) return { role: "superadmin", manager: null, seat: m.ok && isLiveManager(m.row) && m.row ? seatRole(m.row.role) : null };
   if (!m.ok) throw m.err;
   const row = m.row;
-  return isLiveManager(row) && row ? { role: seatRole(row.role), manager: row } : null;
+  return isLiveManager(row) && row ? { role: seatRole(row.role), manager: row, seat: seatRole(row.role) } : null;
 }
 
 /** Whether this person holds the place's live owner seat. Mesita staff

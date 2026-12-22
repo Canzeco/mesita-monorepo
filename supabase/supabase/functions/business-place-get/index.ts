@@ -8,6 +8,8 @@
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, role: "owner" | "editor" | "viewer" | "superadmin",
+//             seat: "owner" | "editor" | "viewer" | null (the caller's own
+//             seat, which staff may hold too; MESITA-7696),
 //             place, profile,
 //             manager: { method, expires_at, role } | null,
 //             can_sell: boolean | null,
@@ -99,6 +101,7 @@ serveJson("business-place-get", async (req) => {
   return json({
     ok: true,
     role: access.role,
+    seat: access.seat,
     // Reviews are anonymous here too (MESITA-3145, as for guests, MESITA-2916):
     // stars, comment and date; no reviewer name or photo reaches Business.
     place: {
