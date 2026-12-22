@@ -268,7 +268,44 @@
         "earns": "How Mesita earns",
         "thesis": {
           "eyebrow": "Our thesis",
-          "line": "Empty tables become liquidity and customers."
+          "line": "Empty tables become liquidity and customers.",
+          "say": "A guest pays a restaurant before the visit and gets credit worth more than the payment, to spend at that restaurant. The restaurant is paid before it serves the meal.",
+          "read": "Read the thesis"
+        },
+        "why": {
+          "eyebrow": "Why empty tables",
+          "title": "An empty table still costs a restaurant its rent and its staff.",
+          "p1": "Rent and wages are fixed: they are paid whether a table is full or empty. Serving one more meal at an empty table adds only its ingredients, a fraction of the menu price.",
+          "p2": "So a restaurant can give a guest more food for paying ahead and still earn on a table that would have earned nothing. The guest pays less per meal. The restaurant is paid today and gets a customer.",
+          "photo": "A restaurant at dinner, its owner standing in the dining room"
+        },
+        "does": {
+          "eyebrow": "What Mesita does",
+          "title": "Three products in one guest app.",
+          "discovery": "Restaurants, cafés and bars on one map, on the phone app and on mesita.ai. Launching in Monterrey.",
+          "prepaid": "A guest pays a place ahead and gets {{small}} or {{big}} more to spend there. The credit works at that place only and never expires.",
+          "agent": "An AI agent phones the place and books the table. The guest does not call."
+        },
+        "steps": {
+          "eyebrow": "How a prepayment works",
+          "title": "Four steps, live today.",
+          "step": "Step {{n}}",
+          "s1": {
+            "name": "The place sells vouchers",
+            "say": "It accepts the terms, connects its own Stripe account and gets a limit on what it may owe guests. Two vouchers: {{smallPrice}} with {{smallBonus}} more, {{bigPrice}} with {{bigBonus}} more."
+          },
+          "s2": {
+            "name": "A guest pays ahead",
+            "say": "By card, in the app. The amount paid is credit at once. The bonus is added three hours later."
+          },
+          "s3": {
+            "name": "The place is paid",
+            "say": "The payment goes to the place's own Stripe account. The place owes the guest the credit, in food."
+          },
+          "s4": {
+            "name": "The guest eats",
+            "say": "At the table, staff scan the guest's QR and the credit pays the bill. What is spent frees the same amount of the place's limit."
+          }
         },
         "resale": {
           "figure": "2 for 1",
