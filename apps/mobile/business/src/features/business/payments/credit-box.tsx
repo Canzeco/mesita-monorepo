@@ -53,7 +53,7 @@ const CURRENCY_NAME: Record<string, string> = {
  *  AgreementRow.tsx. */
 const PICKABLE = ["MXN", "USD", "CAD"] as const;
 const SYMBOL: Record<string, string> = { MXN: "MX$", USD: "US$", CAD: "CA$" };
-const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
+const SUPPORT = "mailto:support@mesita.ai?subject=Capacity";
 
 /** Signed at an older terms version: a new one to sign. */
 const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
@@ -226,13 +226,13 @@ export function CreditBox({
       {guarantor}
 
       <AccountRow
-        label="Balance limit"
+        label="Capacity"
         status={rowCase.state}
         actions={
           rowCase.action === "request" ? (
             <Pill primary label="Request" disabled={busy} onPress={request} />
           ) : rowCase.action === "request_more" ? (
-            <Pill label="Request a higher limit" disabled={busy} onPress={request} />
+            <Pill label="Request more capacity" disabled={busy} onPress={request} />
           ) : rowCase.action === "withdraw" ? (
             <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
           ) : null

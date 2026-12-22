@@ -1,14 +1,14 @@
 {
-  "requestLimit": "Your place has reached its number of balance limit requests. You can ask again on {{date}}.",
-  "requestLimitSoon": "Your place has reached its number of balance limit requests. You can ask again in a few days.",
-  "decisionApproved": "Mesita approved a balance limit of {{amount}}.",
-  "decisionRejected": "Mesita didn't approve a balance limit of {{amount}}.",
+  "requestLimit": "Your place has reached its number of capacity requests. You can ask again on {{date}}.",
+  "requestLimitSoon": "Your place has reached its number of capacity requests. You can ask again in a few days.",
+  "decisionApproved": "Mesita approved {{amount}} of capacity.",
+  "decisionRejected": "Mesita didn't approve {{amount}} of capacity.",
   "decisionReason": "Mesita's reason: {{reason}}",
   "decisionNoReason": "No reason was given.",
   "withdrawTitle": "Withdraw this request?",
   "withdrawConfirm": "Mesita stops reviewing it. To ask again, you send a new request.",
   "honored": "The prepaid balance your guests already hold is always honored.",
-  "ownerOnly": "Only the owner can sign the Commerce agreement or request a limit.",
+  "ownerOnly": "Only the owner can sign the Commerce agreement or request capacity.",
   "agreementAbout": "Your agreement with Mesita to sell prepaid balance.",
   "agreementNewVersion": "A new version is ready to sign.",
   "agreementNewOwner": "This place has a new owner. Sign the Commerce agreement to sell vouchers and bids again.",
@@ -21,22 +21,22 @@
   "fxError": "Exchange rate unavailable, try again later",
   "block": {
     "needs_contract": "Sign the Commerce agreement first.",
-    "not_owner": "Only the owner can request a balance limit.",
-    "currency_unsupported": "Balance limits aren't available in your currency yet.",
+    "not_owner": "Only the owner can request capacity.",
+    "currency_unsupported": "Capacity isn't available in your currency yet.",
     "pending_exists": "A request is already waiting for Mesita.",
-    "approved_waiting": "Mesita approved your limit. It goes live once Stripe takes payments; then you can ask for more.",
+    "approved_waiting": "Mesita approved your capacity. It goes live once Stripe takes payments; then you can ask for more.",
     "fx": "Exchange rate unavailable, try again later.",
     "closed": "Requests are closed right now. Reload the page."
   },
   "row": {
-    "limitUnread": "Couldn't read your limit.",
-    "currencyUnsupported": "Balance limits aren't available in {{currency}} yet.",
+    "limitUnread": "Couldn't read your capacity.",
+    "currencyUnsupported": "Capacity isn't available in {{currency}} yet.",
     "fee": "Mesita fee {{pct}}",
     "optionsFailed": "Couldn't load the sizes. Reload the page.",
     "pendingSent": "{{amount}} requested {{date}}, waiting for Mesita",
     "approved": "{{amount}} approved. It goes live once Stripe takes payments.",
-    "noLineOwner": "No balance limit yet. Request one to start selling vouchers.",
-    "noLineEditor": "No balance limit yet. The owner can request one.",
+    "noLineOwner": "No capacity yet. Request it to start selling vouchers.",
+    "noLineEditor": "No capacity yet. The owner can request it.",
     "lastRejected": "Last request not approved"
   },
   "table": {
@@ -60,22 +60,22 @@
     "version": "Version {{version}}"
   },
   "sizeClosed": "{{amount}} isn't open to your place yet",
-  "sizeOpensOnce": "{{amount}} opens once your limit is {{needs}}",
-  "linesUnread": "Couldn't read your balance limit. Reload the page.",
+  "sizeOpensOnce": "{{amount}} opens once your capacity is {{needs}}",
+  "linesUnread": "Couldn't read your capacity. Reload the page.",
   "bar": {
     "left": "{{amount}} left to sell",
-    "over": "{{amount}} over your balance limit",
+    "over": "{{amount}} over your capacity",
     "held": "Prepaid balance: {{held}} of {{limit}}. It frees up as guests spend it.",
-    "title": "Balance limit",
-    "sub": "How much of your credit guests can hold at once. Vouchers stop selling when it is full.",
+    "title": "Capacity",
+    "sub": "How much prepaid balance your guests can hold at once. Vouchers stop selling when it is full.",
     "requestMore": "Request more"
   },
   "agreementScroll": "Scroll to the end to sign.",
   "agreementConfirm": "Do you sign this agreement?",
   "decisionLive": "It is live as soon as your Stripe account takes payments.",
   "requestAbout": "The most prepaid balance your guests can hold here at once. It can grow later, never go down.",
-  "raiseAbout": "Pick the new total. Today your limit is {{from}}, and it stays while Mesita reviews this.",
-  "notHigher": "Your limit is already that high. Pick a higher one.",
+  "raiseAbout": "Pick the new total. Today your capacity is {{from}}, and it stays while Mesita reviews this.",
+  "notHigher": "Your capacity is already that high. Pick a higher one.",
   "label": {
     "contactMesita": "Contact Mesita"
   },
@@ -85,9 +85,9 @@
   "agreementConfirmIn": "Do you sign this agreement, in {{currency}}?",
   "rateLabel": "Rate",
   "rateValue": "{{rate}} {{currency}} per USD · ECB, {{date}}",
-  "rateFixed": "Fixed the day the limit goes live",
+  "rateFixed": "Fixed the day the capacity goes live",
   "feeLabel": "Mesita fee",
   "feeValue": "{{today}} of each voucher's price, never the bonus",
   "sendAccepts": "Sending as {{name}} accepts the",
-  "balanceLimitTerms": "balance limit terms"
+  "balanceLimitTerms": "capacity terms"
 }

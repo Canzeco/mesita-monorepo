@@ -46,7 +46,7 @@ export const LIMITS = {
   sign_in_codes_per_phone_hour: { counts: "Sign-in code requests", per: "phone number" },
   sign_in_codes_per_day: { counts: "Sign-in code texts", per: "everyone together" },
   partner_code_checks_per_session: { counts: "Partner-code checks", per: "session" },
-  credit_requests_per_place_month: { counts: "Balance limit requests", per: "place" },
+  credit_requests_per_place_month: { counts: "Capacity requests", per: "place" },
   google_suggests_per_caller_hour: { counts: "Google search suggestions", per: "caller" },
   reverse_geocodes_per_caller_hour: { counts: "Google place-name lookups", per: "caller" },
   ask_turns_per_member_day: { counts: "Ask turns", per: "member" },

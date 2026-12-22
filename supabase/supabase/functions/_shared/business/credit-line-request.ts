@@ -100,8 +100,8 @@ export function requestLimitSentence(retryAt: string | null): string {
     ? t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     : null;
   return day
-    ? `Your place has reached its limit of balance limit requests. You can ask again on ${day}.`
-    : "Your place has reached its limit of balance limit requests. You can ask again in a few days.";
+    ? `Your place has reached its number of capacity requests. You can ask again on ${day}.`
+    : "Your place has reached its number of capacity requests. You can ask again in a few days.";
 }
 
 const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, unknown>): RequestOutcome =>
@@ -117,7 +117,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
       { line_id: stored.id, usd_cents: stored.usd_cents },
     );
   }
-  if (!deps.isOwner) return fail("not_owner", "Only the owner can request a balance limit");
+  if (!deps.isOwner) return fail("not_owner", "Only the owner can request capacity");
   if (!deps.contractSigned) return fail("needs_contract", "Sign the Commerce agreement first");
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", NOT_IN_CATALOG_SENTENCE);
   const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
@@ -127,14 +127,14 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
       ? fail("limit_not_higher", why, { current_usd_cents: size.from_usd_cents })
       : fail("size_locked", why, { needs_usd_cents: size.needs_usd_cents });
   }
-  if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Balance limits aren't available in ${deps.currency} yet`);
+  if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Capacity isn't available in ${deps.currency} yet`);
   const pending = await deps.pending();
   if (pending?.status === "approved") {
-    return fail("approved_waiting", "Mesita approved your balance limit. It goes live once Stripe takes payments; then you can ask for more", { line_id: pending.id });
+    return fail("approved_waiting", "Mesita approved your capacity. It goes live once Stripe takes payments; then you can ask for more", { line_id: pending.id });
   }
   if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
   if (req.terms_version !== deps.terms.version) {
-    return fail("terms_changed", "The balance limit terms changed. Reload the page to read them and send again", {
+    return fail("terms_changed", "The capacity terms changed. Reload the page to read them and send again", {
       terms_version: deps.terms.version,
     });
   }

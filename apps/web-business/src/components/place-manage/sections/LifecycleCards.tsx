@@ -65,7 +65,7 @@ const STRIPE_SIDE: Step[] = (["Action needed", "Payouts paused", "Restricted", "
 
 const COMMERCE: Step[] = [
   { key: "unsigned", label: "Not signed", line: "No Commerce account yet." },
-  { key: "signed", label: "Signed", line: "Setting up: Stripe, a balance limit and a voucher switched on." },
+  { key: "signed", label: "Signed", line: "Setting up: Stripe, capacity and a voucher switched on." },
   { key: "selling", label: "Active", line: "It sells vouchers." },
 ];
 const COMMERCE_SIDE: Step[] = [
