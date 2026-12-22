@@ -23,7 +23,7 @@ Every link Mesita shares, and what it does on a phone with the app and on one wi
 | --- | --- | --- | --- |
 | Gift, `mesita.ai/g/<key>` | Mesita, when a guest sends credit | The gift card, read-only, and Get the app | The gift, and **Take** |
 | Referral, `mesita.ai/r/<CODE>` (closed today: it goes on to Add) | The referrer picks the code; Share adds the link | The code, Copy code, Add a place with this code, Get the app | Add a place with the code typed, from the page's `mesita://` line only |
-| Guarantor, `mesita.ai/guarantor/<key>` | A place's owner, in Commerce | Who asks, the text to sign, and Get the app | Me › Guarantor, where they sign, and where they read and pay the debt if the account ends ([The guarantor](../credit-lines/the-guarantor.md)) |
+| Guarantor, `mesita.ai/guarantor/<key>` | A place's owner, in Payments | Who asks, the text to sign, and Get the app | Me › Guarantor, where they sign, and where they read and pay the debt if the account ends ([The guarantor](../credit-lines/the-guarantor.md)) |
 | Place, `mesita.ai/place/<slug>` | Share on any place card or place screen | The place's page, read-only | The place screen |
 | Reservation, `/me/reservations`, `/reservation/<id>` | The calendar feed; old web links | "This link opens in the Mesita app." | Me › Reservations, or that reservation |
 | Table QR, `/pay/place/<id>`, `/pay/bill/<id>` | Old printed codes | "This link opens in the Mesita app." | Pay Bill, on that place or bill |

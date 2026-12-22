@@ -4,9 +4,20 @@ A place's **balance limit** is the most prepaid balance its guests can hold ther
 
 It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, MESITA-7407). The code and the tables keep their older name, *credit line*: `place_credit_lines`, `business-credit-line-*`, this folder and the route `/credit-lines`. "Line" below is one stored row; the limit is the sum of the live ones.
 
+## Two capacities
+
+A line has a **kind**, set when it is stored and never changed (MESITA-7712):
+
+- **standard** is the balance limit this page describes: room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
+- **special** is **Special capacity**: room for credit Mesita pays the place for up front. Nothing sells under it yet; only the lines exist.
+
+Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Special capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
+
+A place cannot ask for Special capacity yet: the flag `special_vouchers` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. No screen offers it.
+
 ## Three steps
 
-On Business › Commerce, the owner:
+On Business › Payments, the owner:
 
 1. **Signs the Commerce agreement**, which opens the [Commerce account](commerce-accounts.md), always first. The text names no amount ([Sign the Commerce agreement](sign-the-commerce-account.md)).
 2. **Connects Stripe** ([Stripe Connect](../stripe-connect/README.md)).

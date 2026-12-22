@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-Six sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](page-header.md)), like Activity's and Commerce's (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens States.
+Six sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](page-header.md)), like Activity's and Payments' (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens States.
 
 They are sorted by the question staff asks (Pato, 2026-12-22, MESITA-7689; the order is `ADMIN_VIEWS` in `lib/routes.ts`): what the place is, what Mesita does to it, who runs it, then why it shows where it does and where its facts come from.
 
@@ -74,7 +74,7 @@ Fast and Deep Update also run by themselves every N opens, Deep far less often, 
 
 ## Google ID
 
-The Google listing the place is tied to (`GoogleIdCard.tsx`; `google-id-card.tsx` on the phone): the current Google Place ID with a link to Google Maps, when Google last confirmed it, and the IDs it had before. When Google changed the ID and Mesita could not tell by itself, a red line says why: Google no longer knows it, the business moved to another listing, or the new ID already belongs to another Mesita place. **New ID** (filled in with Google's when it names one) and **Use this ID** set it (`business-place-google-id-set`): Google must know the ID and not call it permanently closed, no other place may have it unless that place is a disabled duplicate, which then loses it, and no Rebuild may be running. A Fast Update then runs under the new ID. **Forget**, beside a past ID and confirmed first, takes out one that was never this place's, so the business it belongs to can be added. Each try is recorded in `admin_operator_events`. How Mesita changes an ID by itself is [Fast Update](../updation/fast-update.md#when-google-changes-the-id).
+The Google listing the place is tied to (`GoogleIdCard.tsx`; `google-id-card.tsx` on the phone): the current Google Place ID with a link to Google Maps, when Google last confirmed it, and the IDs it had before. When Google changed the ID and Mesita could not tell by itself, a red line says why: Google no longer knows it, the business moved to another listing, or the new ID already belongs to another Mesita place. The card asks for nothing while the ID is healthy (Pato, 2026-12-22, MESITA-7715): **New ID** (filled in with Google's when it names one) and **Use this ID** show only with a red line, a named ID or no ID, or after **Change ID**. They set it (`business-place-google-id-set`): Google must know the ID and not call it permanently closed, no other place may have it unless that place is a disabled duplicate, which then loses it, and no Rebuild may be running. A Fast Update then runs under the new ID. **Forget**, beside a past ID and confirmed first, takes out one that was never this place's, so the business it belongs to can be added. Each try is recorded in `admin_operator_events`. How Mesita changes an ID by itself is [Fast Update](../updation/fast-update.md#when-google-changes-the-id).
 
 ## Foursquare
 

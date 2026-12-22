@@ -1,12 +1,24 @@
 # Request a balance limit
 
-The owner asks Mesita for a [balance limit](README.md) from Business › Commerce: they pick a size and press **Request**. There is no questionnaire and no second acceptance later; sending accepts the balance limit terms shown with it. The request waits for Mesita ([Approvals](staff-decision.md)) and goes live by itself.
+The owner asks Mesita for a [balance limit](README.md) from Business › Payments: they pick a size and press **Request**. There is no questionnaire and no second acceptance later; sending accepts the balance limit terms shown with it. The request waits for Mesita ([Approvals](staff-decision.md)) and goes live by itself.
 
 ## Who and when
 
 - The owner, or Mesita staff. An editor reads that the owner can ask.
 - The Commerce account must be accepted at the current version (`needs_contract`). Stripe is not needed: the request can come before or after it.
-- One at a time per Commerce account and Stripe mode: a request waiting for Mesita (`pending_exists`), or an approved limit waiting for Stripe (`approved_waiting`). **Withdraw** (`business-credit-line-withdraw`, behind a confirm) takes back a request Mesita has not decided.
+- One at a time per Commerce account, Stripe mode and kind: a request waiting for Mesita (`pending_exists`), or an approved limit waiting for Stripe (`approved_waiting`). **Withdraw** (`business-credit-line-withdraw`, behind a confirm) takes back a request Mesita has not decided.
+
+## The kind
+
+The body may name a `kind`: `standard`, a balance limit, or `special`, Special capacity ([Two capacities](README.md#two-capacities)). With none it is standard, so the page's request is what it always was. Each kind is its own pipeline:
+
+- Its own waiting request. A standard and a special request may wait side by side.
+- Its own sizes, counted above that kind's live total.
+- Its own terms: `balance-2026-12` for standard, `special-2026-12` for special. The special text is a placeholder until a lawyer writes it.
+
+A `request_id` already stored under the other kind is `kind_mismatch`. Withdraw and the read stamp take the same `kind` and refuse a row of the other one the same way. The month's requests are one count for both kinds.
+
+A special request needs the flag `special_vouchers`. Off, the door answers 404 `not_available` right after the body parses, before anything is read or written; a standard request never reads the flag. No screen sends a special request yet.
 
 ## The sizes
 
@@ -28,7 +40,9 @@ The body names the place, a `request_id`, the size and the `terms_version` shown
 
 ## Going live
 
-`putApprovedLimitLive` (`_shared/business/credit-line-go-live.ts`) runs at the three moments something may have just become true: right after an approval, when Stripe's webhook says the account takes payments, and when the Commerce page is read. With the limit approved, Stripe ready, the terms accepted by the current owner and the currency unchanged, it fixes the day's rate and `local_cents`, stamps `accepted_at`, and the limit is live. The acceptance on record is the request's, never whoever opened the page. When something is missing or the day has no rate, it waits and tries again at the next of those moments. Going live also stores Pay Bill on, and a place's first limit stores the Small voucher on and leaves Big off ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
+`putApprovedLimitLive` (`_shared/business/credit-line-go-live.ts`) runs at the three moments something may have just become true: right after an approval, when Stripe's webhook says the account takes payments, and when the Payments page is read. With the limit approved, Stripe ready, the terms accepted by the current owner and the currency unchanged, it fixes the day's rate and `local_cents`, stamps `accepted_at`, and the limit is live. The acceptance on record is the request's, never whoever opened the page. When something is missing or the day has no rate, it waits and tries again at the next of those moments. Going live also stores Pay Bill on, and a place's first limit stores the Small voucher on and leaves Big off ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
+
+Each kind goes live by itself. After a decision only the decided kind is tried; Stripe's webhook and the page read try both. A special line going live stores Pay Bill on and never a voucher switch.
 
 **Only the increase is converted.** A place that went from US$1,000 to US$10,000 gets the US$9,000 at the rate of the day the higher limit goes live; the first US$1,000 keeps the rate it got. The amount never changes after.
 
@@ -59,4 +73,6 @@ In the table a row is `pending`, `approved`, `rejected` or `withdrawn`. Screens 
 | `terms_changed` | 409 | The terms changed while the page was open |
 | `fx_unavailable`, `fx_stale` | 503 | The rate cannot be read |
 | `request_id_conflict` | 409 | Same id, another amount |
+| `kind_mismatch` | 409 | The row is of the other kind; answers its `kind` |
+| `not_available` | 404 | A special request while `special_vouchers` is off |
 | `request_limit` | 429 | The month's requests are used |

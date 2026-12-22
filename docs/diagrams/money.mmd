@@ -1,0 +1,24 @@
+---
+title: "Money: what moves today"
+---
+flowchart LR
+  accTitle: Money: what moves today
+  accDescr: Who holds which Stripe account and every way money moves in Mesita today. A solid arrow is live; a dotted arrow is built and switched off. A guest's card is charged on the place's own Stripe account, Stripe pays the place's bank, and Mesita's own account sells only Add a place and Premier.
+
+  guest["Guest: no Stripe account, cards saved on Mesita's platform"]
+  friend["Another guest"]
+  buyer["Owner or guest"]
+  place["The place's own Stripe account: the seller"]
+  pbank["The place's bank"]
+  mesita["Mesita's Stripe platform account (US): the seller of its own things"]
+  fa["Mesita's Stripe financial accounts: not set up"]
+  person["A referrer's or a guest's bank: no Stripe account"]
+
+  guest -->|"1 Pay Bill · 2 Buy Credits · 3 Bid Credits: card charge on the place's account"| place
+  place -.->|"Mesita's 5% fee, at the charge: built and off"| mesita
+  guest -->|"4 Gift Credits: no money, credit moves in Mesita's ledger, same place"| friend
+  place -->|"5 Payout: Stripe's own"| pbank
+  buyer -->|"6 Add a place US$20 · Premier US$200 a year: card charge on Mesita's account"| mesita
+  place -.->|"14 The debt of an ended Commerce account, by card: built and off"| mesita
+  mesita -.-> fa
+  fa -.->|"7 Referral commission · 13 Refund: Stripe Global Payouts, built and off"| person

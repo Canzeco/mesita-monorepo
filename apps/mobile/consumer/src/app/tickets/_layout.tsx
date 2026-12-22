@@ -1,6 +1,7 @@
-import { Stack } from "expo-router";
+import { Redirect, Stack, useSegments } from "expo-router";
 
 import { taskHeaderOptions } from "@/components/header";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -14,6 +15,10 @@ export const unstable_settings = { anchor: "index" };
  *  themselves (MESITA-6794). */
 export default function Layout() {
   const t = useT();
+  // MESITA-7700: every ticket is a payment's but the referral one, which
+  // Me › Referrals opens; Payments off, only that one opens.
+  const page = (useSegments() as string[]).at(-1);
+  if (!useCapabilities().payments && page !== "referral") return <Redirect href="/" />;
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />

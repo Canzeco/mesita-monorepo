@@ -24,8 +24,13 @@
 //
 // MESITA-5895: a slot is spent only by a stored row. When the insert after
 // the take stores nothing, the slot is given back before the answer.
+//
+// MESITA-7712: a request is of one kind, standard unless it says special. The
+// deps are already that kind's (its waiting request, its live rows, its
+// terms), so the two pipelines never meet here. A request_id stored under the
+// other kind is kind_mismatch, before anything else and with nothing written.
 
-import { type CreditLineErrorCode, type CreditLineRow, NOT_IN_CATALOG_SENTENCE } from "./credit-lines.ts";
+import { capacityKindOf, type CreditLineErrorCode, type CreditLineRow, KIND_MISMATCH, NOT_IN_CATALOG_SENTENCE } from "./credit-lines.ts";
 import type { CreditLineRequest } from "./credit-lines-parse.ts";
 import { inCatalog, type LimitLine, sizeClosedSentence, sizeOpening } from "./credit-lines-catalog.ts";
 import { moneyLabel } from "../core/money-label.ts";
@@ -85,6 +90,9 @@ export type NewLine = {
   signed_by_email: string | null;
   request_ip: string | null;
   request_user_agent: string | null;
+  /** MESITA-7712: only on a special request. A standard row names no kind and
+   *  takes the column's default, so what it writes is what it always wrote. */
+  kind?: "special";
 };
 
 type RequestOutcome =
@@ -110,6 +118,9 @@ const fail = (code: CreditLineErrorCode, error: string, extra?: Record<string, u
 export async function requestCreditLine(deps: RequestDeps, req: CreditLineRequest): Promise<RequestOutcome> {
   const stored = await deps.byRequestId(req.request_id);
   if (stored) {
+    if (capacityKindOf(stored) !== capacityKindOf(req)) {
+      return fail("kind_mismatch", KIND_MISMATCH, { line_id: stored.id, kind: capacityKindOf(stored) });
+    }
     if (stored.usd_cents === req.usd_cents && stored.livemode === deps.livemode) return { ok: true, replay: true, line: stored };
     return fail(
       "request_id_conflict",
@@ -170,6 +181,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     signed_by_email: deps.signer.email,
     request_ip: deps.from.ip,
     request_user_agent: deps.from.user_agent,
+    ...(req.kind === "special" ? { kind: req.kind } : {}),
   };
   // MESITA-5895: only a stored line keeps the slot just taken.
   let inserted: Awaited<ReturnType<RequestDeps["insert"]>>;
@@ -186,6 +198,9 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   }
   if (inserted === "replay") {
     const again = await deps.byRequestId(req.request_id);
+    if (again && capacityKindOf(again) !== capacityKindOf(req)) {
+      return fail("kind_mismatch", KIND_MISMATCH, { line_id: again.id, kind: capacityKindOf(again) });
+    }
     if (again && again.usd_cents === req.usd_cents) return { ok: true, replay: true, line: again };
     return fail("request_id_conflict", "This request was already sent for another amount", again ? { line_id: again.id } : undefined);
   }

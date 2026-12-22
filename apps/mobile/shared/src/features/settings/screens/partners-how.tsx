@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
@@ -20,8 +21,11 @@ const STEPS = [
   { title: "mePartners.howEarn", line: "mePartners.howEarnLine" },
 ] as const;
 
-export function HowTab({ earns, action }: { earns: PartnerEarn[]; action: { label: string; onPress: () => void } | null }) {
+export function HowTab({ earns: every, action }: { earns: PartnerEarn[]; action: { label: string; onPress: () => void } | null }) {
   const t = useT();
+  // MESITA-7700: Premier off, no row says what a Premier sale earns.
+  const premierOn = useCapabilities().premier;
+  const earns = premierOn ? every : every.filter((e) => e.bought !== "pro");
   return (
     <>
       <View style={styles.steps}>

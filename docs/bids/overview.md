@@ -18,7 +18,7 @@ A guest sends one bid with `consumer-bid-send`:
 
 Every picked place must be able to take a bid now. The door first checks that each place's Stripe account is charging; then `wallet_bid_open` checks, per place:
 
-- active, in pesos or dollars, and its Commerce › Bids switch on (`place_settings.bids`);
+- active, in pesos or dollars, and its Payments › Bids switch on (`place_settings.bids`);
 - not closed (`places.closed_at` null; see [Closure](../closure/README.md));
 - Mesita has not switched its vouchers off (`place_settings.admin_vouchers_off`) and the owner's card payments are on (`place_settings.stripe_payments`): a bid is a card charge for credit.
 

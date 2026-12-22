@@ -2,6 +2,7 @@
 
 import type { AppLanguage } from "@/lib/i18n/language";
 import i18n from "@/lib/i18n/config";
+import type { Capabilities } from "@/generated/shared/capabilities";
 import { otpLine, parsePhone, type PhoneCountry } from "@/generated/shared/lib/phone-sign-in";
 
 export type Gate = "starting" | "update" | "onboarding" | "open";
@@ -37,6 +38,11 @@ export type Profile = {
   /** MESITA-5814: the `realtime` flag, read the same way: on, the app opens
    *  the guest's one Realtime channel (lib/realtime). */
   realtime?: boolean;
+  /** MESITA-7700: the products Mesita has switched on (Admin › Capabilities),
+   *  answered beside the row like the flags. A write's answer has none:
+   *  undefined, and setMyProfile keeps the ones last read. Read them through
+   *  useCapabilities, which holds the defaults. */
+  capabilities?: Capabilities;
 };
 
 export type Session = {

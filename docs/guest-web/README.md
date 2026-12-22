@@ -21,3 +21,7 @@ Key words: **Discover** (the map screen), **the frame** (top bar, bottom bar, wi
 - [Search engines](seo.md)
 
 **One verb.** Making a place Mesita does not list yet is **Add** everywhere a guest looks, on mesita.ai and the phone app (Agregar, Adicionar): the menu, titles, buttons, rows, Search, the dialog, Referrals and `/pricing`; Claim stays Claim. Admin keeps **Create** · Enrich · Update, the operator's pipeline words ([Creation](../creation/README.md)); the code keeps its `create` names (`CreatePage`, `place_create_cents`); the route table's ids match the addresses (`discover`, `add`, `referrals`, `consumerApp`, `businessPortal` in `routes.ts`).
+
+## Hidden by Capabilities
+
+The guest web has no sign-in, so it reads `capabilities` off `consumer-places-list` and `place.capabilities` off `consumer-place-get` (`src/lib/capabilities.ts`; [Capabilities](../admins/capabilities.md), MESITA-7700). **Reservations off:** no Reserve button on a row, a map card, Memo's card or a place. **Payments off:** no Buy Bonus or Bid Bonus button and no credits row. **Premier off:** no Premier pill or pin, no Upgrade row, and `/place/<id>/upgrade` answers not found. The pages that describe Mesita (About, For Businesses, Investors, Pricing, Referrals, the terms) are not product screens and keep their words.

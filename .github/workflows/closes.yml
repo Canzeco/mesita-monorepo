@@ -145,6 +145,7 @@ jobs:
           MAP='
           place _shared/places/(place-state|place-archive|closed-reports|place-create-)|_shared/business/(place-closure|place-verification|verification-decide|credit-line|connect-onboarding|onboarding-state|payment-switch|payments-stripe-state)|(admin|business|consumer)-place-(create|close|reopen|delete|archive)|business-verification-|(admin|business)-credit-line-|business-payment-(set|onboarding|account)|business-loyalty-cards-contract- place_credit_lines|place_verification_requests|place_payment_accounts|place_archive|loyalty_cards_contracts
           commerce-account _shared/(business|admin)/commerce-account|admin-commerce-account- public\.commerce_account
+          money _shared/wallet/fee\.|_shared/business/payments-connect|_shared/payouts/ payout_config|collect_fee
           memo _shared/discovery/(chat-(tools|wiring|agent)|memo-(ask|prompt|openai-turn))|consumer-memo-ask memo_config
           reservation _shared/reservations/(reservation-|call-outcome|retry-sweep|guest-answer)|(consumer|agent-[a-z]+)-reservation-(create|confirm|cancel|update|change)|cron-reservations- public\.reservations|reservation_changes
           visit _shared/bills/(pay-bill|guest-bill|close-bill|tab|settle-payment)|(service|consumer)-bill-|service-sign-in pay_bills|pay_bill_

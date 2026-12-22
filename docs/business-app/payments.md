@@ -1,6 +1,6 @@
-# Commerce
+# Payments
 
-Commerce (`/places/<id>/payments`, the menu's Commerce row) is where a place sets up and switches its money products: Stripe, the Commerce account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Commerce account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
 ## Account, Sell and Google
 
@@ -8,9 +8,9 @@ Three sub-pages in the one bar inside the header ([The page header](page-header.
 
 | Pill | Address | Shows |
 |---|---|---|
-| **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Commerce](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
-| **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the pill wears a padlock and the page is one "Activate Commerce first" panel with a button to Account |
-| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Commerce › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
+| **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Payments](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
+| **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the pill wears a padlock and the page is one "Activate Payments first" panel with a button to Account |
+| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Payments › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
 | none | `/payments/terminate` | **Terminate account**, a quiet link at the end of Account once the place signed or guests hold credit; Account stays lit. How ending the account works, what guests hold today, and the button (`TerminateView.tsx`) |
 
 `/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
@@ -32,7 +32,7 @@ One card, "Terminate your Commerce account", with three rows: **Everything stops
 - "You have no Commerce account yet", when nothing was signed and no guest holds credit.
 - "Only the owner can terminate the account", for anyone else while the flag is on.
 
-**An ended account** has no pills: every Commerce address is `CommerceEnded.tsx`, one card with "This Commerce account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while it is [in collection](../credit-lines/collection.md), then the payment on its way with the day it arrives, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). All of it reads `commerce` from `business-payments-get`. The whole system is [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md).
+**An ended account** has no pills: every Payments address is `CommerceEnded.tsx`, one card with "This Commerce account ended", the date and what the place owes, with the card fee, the total and **Pay** (`PayDebt.tsx`), one line more while it is [in collection](../credit-lines/collection.md), then the payment on its way with the day it arrives, then Nothing is owed ([Pay the debt](../credit-lines/pay-the-debt.md)). All of it reads `commerce` from `business-payments-get`. The whole system is [Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md).
 
 ## Sell and the accounts
 

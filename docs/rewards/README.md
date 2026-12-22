@@ -36,7 +36,9 @@ Four numbers on Business › Rewards, all time: **Members** (guests holding the 
 
 ## The card
 
-The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code; it is made so the Pay Bill scan can later read the same code ([Pay bill](../pay-bill/README.md)).
+The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code.
+
+**Two QR codes, two scans** (Pato, 2026-12-22). The card's QR and the Pay Bill QR ([Pay bill](../pay-bill/README.md)) are independent. A paid bill never counts a visit on the card, and a reward scan never starts a payment. A guest who wants both does both.
 
 ## Words
 
