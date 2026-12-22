@@ -66,6 +66,7 @@ const MAX_HOURS = 24;
 // One log query spans at most this much, so a long window is several queries.
 const SLICE_HOURS = 6;
 const WORKFLOW = "deploy-watch.yml";
+const ROW_CAP = 1000;
 const LABEL = "deploy-watch";
 const CODES = ["42703", "42P01", "42883"] as const;
 
@@ -112,7 +113,11 @@ async function logs<T>(token: string, sql: string, start: Date, end: Date): Prom
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   const body = await res.json().catch(() => null);
   if (!res.ok || !body || body.error) throw new Error(`logs ${res.status}: ${JSON.stringify(body?.error ?? body).slice(0, 300)}`);
-  return (body.result ?? []) as T[];
+  const rows = (body.result ?? []) as T[];
+  // The endpoint returns about 1,000 rows and says nothing when it cut more (measured 2026-12-22).
+  // These queries group, so a slice is a handful of rows; a full page means findings may be missing.
+  if (rows.length >= ROW_CAP) console.log(`::warning::deploy-watch: ${rows.length} rows from one log query (${start.toISOString()} → ${end.toISOString()}): the result may be cut`);
+  return rows;
 }
 
 async function functionNames(token: string): Promise<Map<string, string>> {
