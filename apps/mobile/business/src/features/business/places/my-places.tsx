@@ -91,7 +91,7 @@ export function OffersCard({ offers, t }: { offers: PlaceOffer[]; t: BusinessT }
     try {
       await transferPlace(o.place_id, change);
       reread();
-      // MESITA-7700: with Payments off there is no Commerce page; its Profile opens.
+      // MESITA-7700: with Payments off there is no Payments page; its Profile opens.
       if (action === "accept") router.push((paymentsOn ? commerceHref(o.place_id, "setup") : placeHref(o.place_id, "profile")) as Href);
     } catch (err) {
       const e = err instanceof EdgeError ? err : null;

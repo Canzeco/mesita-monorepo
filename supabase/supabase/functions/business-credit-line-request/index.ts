@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-credit-line-request
 //
-// MESITA-7407 (first MESITA-5409): Business › Commerce "Request your balance
+// MESITA-7407 (first MESITA-5409): Business › Payments "Request your balance
 // limit". One click: the owner picks the new total and sending it accepts the
 // terms shown. Mesita approves or rejects it in Admin › Revisions › Approvals;
 // an approved limit goes live once the place's Stripe account takes payments

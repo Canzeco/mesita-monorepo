@@ -49,7 +49,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   "past-bids": { get label() { return word("tabs.label.bids"); }, icon: FireIcon },
   gifts: { get label() { return word("common.label.gifts"); }, icon: GiftIcon },
   // Card payments and Payouts are two pages (MESITA-4679). Its URL stays
-  // /money: the Commerce page owns /payments, and two pages never share a
+  // /money: the Payments page owns /payments, and two pages never share a
   // name (MESITA-6275). Stripe card charges only (MESITA-4682, Pato: "just
   // mention the Stripe Payments events"); cash and credit are on Visits.
   money: { get label() { return word("common.label.cardPayments"); }, icon: CreditCardIcon },
