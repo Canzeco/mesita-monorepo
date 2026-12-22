@@ -12,7 +12,7 @@ export default async function CreditLinesPage({ searchParams }: { searchParams: 
   const [res, { tab }] = await Promise.all([listCreditLines(), searchParams]);
   return (
     <ConfigPageLayout
-      faqs={PAGE_FAQS.commerce}
+      faqs={res.ok && res.special ? [...PAGE_FAQS.commerce, ...PAGE_FAQS.commerceSpecial] : PAGE_FAQS.commerce}
       title="Approvals"
       description="Places that ask for a balance limit."
     >

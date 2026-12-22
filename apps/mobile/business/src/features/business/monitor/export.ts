@@ -14,7 +14,7 @@ import { getPayouts, listBookings, listCustomers, listMonitor, listViewsLog, typ
 import { bookingStatus } from "./booking";
 import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { ACCOUNT_CSV } from "./row-account";
-import { voucherName } from "./voucher";
+import { voucherKind, voucherName } from "./voucher";
 
 /** The most rows a file holds (the web's MAX). */
 export const EXPORT_MAX = 5000;
@@ -50,7 +50,7 @@ const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
     ...ACCOUNT_CSV,
   ],
   vouchers: [
-    { label: "Voucher", cell: (r) => voucherName(r.payload.voucher) },
+    { label: "Voucher", cell: (r) => voucherName(r.payload.voucher, voucherKind(r.payload.voucher_kind)) },
     at("When"),
     { label: "Paid", cell: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Bonus", cell: (r) => dash(n(r, "bonus_cents"), r.currency) },

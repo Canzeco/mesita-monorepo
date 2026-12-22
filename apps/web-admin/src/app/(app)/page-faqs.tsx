@@ -71,6 +71,13 @@ export const PAGE_FAQS = {
     qa("What is Signals for?", "Places with a Commerce account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
     qa("Does ending the Commerce account close the place?", "No. They end apart: a place whose Commerce account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Commerce account open."),
   ],
+  // Added to `commerce` only while the Special door is on (MESITA-7725).
+  commerceSpecial: [
+    qa("Why are there two lists under Requests?", "While Special vouchers are on, a place asks for Standard capacity (its balance limit) and Special capacity apart. Each list decides only its own: approving one never moves the other. The Special list shows the voucher credit the place sold lately, to size the limit against."),
+    qa("What is an advance?", "A payment Mesita made to a place by bank, for credit the place then sells as Special vouchers. Paid is what Mesita paid; face is the credit the place may sell for it. Record an advance stores a payment already made: it moves no money, and it needs live Special capacity with room for the face."),
+    qa("What do Pause and Close do to an advance?", "Pause stops its sales until you resume it. Close is final: Mesita gives up the face that was not sold, and the place owes nothing for it. Credit already sold stays the guests' either way."),
+    qa("What does Settle do?", "It stores that Mesita returned by bank the part of its share it owed a place after a refund or a lost dispute. It moves no money and cannot be undone."),
+  ],
   reports: [
     qa("What arrives here?", "What consumers and places tell Mesita is wrong, and the messages visitors send from Contact on mesita.ai, newest first. A report alone changes nothing."),
     qa("Who can report a consumer?", "A place, from its Customers, or another consumer, from Social. Each row says who."),

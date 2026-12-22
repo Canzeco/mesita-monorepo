@@ -20,7 +20,7 @@ import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["pending_exists", "approved_waiting", "request_id_conflict", "amount_not_in_catalog", "limit_not_higher", "size_locked", "fx_unavailable", "fx_stale", "not_owner", "needs_contract", "currency_unsupported", "terms_changed", "request_limit"]);
+const KNOWN = new Set(["pending_exists", "approved_waiting", "request_id_conflict", "amount_not_in_catalog", "limit_not_higher", "size_locked", "fx_unavailable", "fx_stale", "not_owner", "needs_contract", "currency_unsupported", "terms_changed", "request_limit", "kind_mismatch"]);
 
 export type UseCreditLines = {
   busy: "send" | "withdraw" | null;
@@ -45,6 +45,7 @@ export function useCreditLines({
   catalog,
   refetch,
   onPageError,
+  special = false,
 }: {
   placeId: string;
   lines: CreditLineView[];
@@ -52,7 +53,11 @@ export function useCreditLines({
   /** Refetch the page's payments; null when the read failed. */
   refetch: () => Promise<unknown | null>;
   onPageError: (message: string) => void;
+  /** MESITA-7726: this flow is Special capacity's. `lines` and `catalog` are
+   *  then the special ones, and every door is told the kind. */
+  special?: boolean;
 }): UseCreditLines {
+  const kind = special ? ("special" as const) : undefined;
   const t = useT();
   const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
   const [usd, setUsd] = useState<number | null>(null);
@@ -88,11 +93,11 @@ export function useCreditLines({
     setBusy("send");
     setDialogError(null);
     // MESITA-5849: the version of the text this dialog shows is the one accepted.
-    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.terms.version));
+    const r = await attempt(requestCreditLine(placeId, requestId, option.usd_cents, catalog.terms.version, kind));
     setBusy(null);
     const next = afterSend(
       r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code, extra: "extra" in r ? r.extra : null },
-      { usdCents: option.usd_cents, t },
+      { usdCents: option.usd_cents, t, special },
     );
     if (next.openTerms) setTermsRefusedTick((n) => n + 1);
     const traced = (msg: string) => (!r.ok && (r.code === null || !KNOWN.has(r.code)) ? `${msg} (request ${requestId.slice(0, 8)})` : msg);
@@ -113,7 +118,7 @@ export function useCreditLines({
   async function withdraw() {
     if (!pendingLine) return;
     setBusy("withdraw");
-    const r = await attempt(withdrawCreditLine(placeId, pendingLine.id));
+    const r = await attempt(withdrawCreditLine(placeId, pendingLine.id, kind));
     setBusy(null);
     // The outcome of a failed withdraw is unknown: show what the server holds first.
     const now = await refetch();
@@ -124,7 +129,16 @@ export function useCreditLines({
   return { busy, usd, pick, open, openDialog, cancel, dialogError, limitRetryAt, termsRefusedTick, send, withdraw };
 }
 
-export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; flow: UseCreditLines }) {
+export function CreditLineRow({
+  rowCase,
+  flow,
+  special = false,
+}: {
+  rowCase: CreditLineRowCase;
+  flow: UseCreditLines;
+  /** MESITA-7726: the Special capacity row, with its own anchor and words. */
+  special?: boolean;
+}) {
   const t = useT();
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
   const [askingWithdraw, setAskingWithdraw] = useState(false);
@@ -136,7 +150,7 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
       </button>
     ) : rowCase.action === "request_more" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
-        {t("commerce.label.requestAHigherLimit")}
+        {t(special ? "commerce.label.requestMoreSpecialCapacity" : "commerce.label.requestAHigherLimit")}
       </button>
     ) : rowCase.action === "withdraw" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
@@ -144,8 +158,8 @@ export function CreditLineRow({ rowCase, flow }: { rowCase: CreditLineRowCase; f
       </button>
     ) : null;
   return (
-    <li id="credit-lines" className={ACCOUNT_ROW} data-place-state="credit_lines">
-      <span className={LABEL}>{t("commerce.label.balanceLimit")}</span>
+    <li id={special ? "special-capacity" : "credit-lines"} className={ACCOUNT_ROW} data-place-state={special ? "special_capacity" : "credit_lines"}>
+      <span className={LABEL}>{t(special ? "commerce.label.specialCapacity" : "commerce.label.balanceLimit")}</span>
       <div className="flex min-w-0 flex-col gap-2">
         <div>
           <p className="text-muted-foreground break-words">

@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { useSession } from "@/features/auth";
-import { EdgeError } from "@/lib/edge";
+import { EdgeError, onRefusal } from "@/lib/edge";
 
 import { getFramePlace, getIdentity } from "./api";
 import { CAPABILITY_DEFAULTS, type Capabilities } from "./menu";
@@ -25,6 +26,29 @@ export function useBusinessIdentity(enabled = true) {
  *  until the identity is read, so nothing is hidden by a read that waits or fails. */
 export function useCapabilities(): Capabilities {
   return useBusinessIdentity().data?.capabilities ?? CAPABILITY_DEFAULTS;
+}
+
+/** A door said its product is off while this phone still draws it
+ *  (MESITA-7724): the identity is read again, once for each capability, and
+ *  the product goes. The website reads it on every page. */
+export function useHearCapabilityOff(): void {
+  const { guestId } = useSession();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (guestId === null) return;
+    const asked = new Set<string>();
+    return onRefusal((refusal) => {
+      if (refusal.code !== "not_available" || asked.has(refusal.capability)) return;
+      const key = businessKeys.identity(guestId);
+      const on = () => client.getQueryData<Awaited<ReturnType<typeof getIdentity>>>(key)?.capabilities?.[refusal.capability] !== false;
+      if (!on()) return;
+      asked.add(refusal.capability);
+      // Known off now: once it is on again, the next refusal is heard again.
+      void client.invalidateQueries({ queryKey: key }).then(() => {
+        if (!on()) asked.delete(refusal.capability);
+      });
+    });
+  }, [client, guestId]);
 }
 
 /** One place, as the frame reads it; null: no place chosen. */

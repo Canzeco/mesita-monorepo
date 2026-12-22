@@ -99,9 +99,10 @@ A read returns Special rows only to a client that asks for them by sending `spec
 | `consumer-vouchers-list` | `money.special.offers`: each key's price, bonus, credit, `left_count`, `on_sale` and `reason` |
 | `consumer-voucher-purchase-get` | A Special purchase, with `voucher_kind: "special"`. Otherwise 404 |
 | `consumer-wallet-get` | A Special purchase's line carries its own key and `voucher_kind`. Otherwise the line carries the Standard key of the same price: credit a guest holds is never hidden |
-| `business-payments-get` | Special sales in the ledger's rows and sums, with `voucher_kind`. Otherwise in neither |
+| `business-payments-get` | Special sales in the ledger's rows and sums, with `voucher_kind`, and the `special` block Business draws ([Payments](../business-app/payments.md#special)). Otherwise neither |
+| `business-place-monitor-list` | Each Vouchers row's `voucher_kind`. Otherwise absent |
 
-Admin's lists and the Business Monitor do not filter by kind yet.
+Admin's lists do not filter by kind yet.
 
 ## Admin's doors
 
@@ -112,7 +113,7 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 | `admin-special-advances-list` | One place's advances, or every place's: each advance with its purchases, and each place's Special capacity, what uses it, and what is owed either way |
 | `admin-special-advance-record` | Stores an advance Mesita paid: `paid_cents`, `face_cents` (left out: twice what was paid), `paid_reference`. Refused without a live `special` line, when the face does not fit in the Special capacity left (`special_limit_exceeded`), and when the same reference was already recorded for the place (`duplicate_reference`) |
 | `admin-special-advance-status` | Pauses, resumes or closes one advance. Closing needs a reason |
-| `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase |
+| `admin-special-share-settle` | Stores that Mesita paid a place back the share it was owed on one purchase: `purchase_id`, `reference` and `expected_cents`, the amount the admin confirmed. Refused, with nothing written, when that is no longer what is owed (`amount_changed`) |
 
 ## The nightly report
 
@@ -120,13 +121,13 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 ## Switching it on, in test mode
 
-Everything below is a migration or an Admin door; nothing is a console page yet.
+The two switches are migrations; the capacity and the advance are done in Admin › Approvals.
 
 1. The place has a live `special` line: its Special capacity ([Approvals](../credit-lines/staff-decision.md)).
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
-3. With the flag on, staff record the advance with `admin-special-advance-record`.
+3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`).
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
-5. A client sends `special: true`; the phone app does.
+5. A client sends `special: true`: the guest's phone app, the Business console and the Business phone app do.
 
 To stop, turn `collect_special_share` off: nothing Special is listed or sold, and credit already bought stays the guests'.
 

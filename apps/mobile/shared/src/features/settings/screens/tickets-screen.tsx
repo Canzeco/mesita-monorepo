@@ -9,6 +9,7 @@ import type { IconName } from "@/components/icon";
 import { PageTabs } from "@/components/page-tabs";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
+import { useCapabilities } from "@/features/auth";
 import { useMarkAreaSeen } from "@/features/notifications";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
 import { walletQuery } from "@/features/wallet";
@@ -71,6 +72,8 @@ export function TicketsScreen({
 }) {
   const t = useT();
   const router = useRouter();
+  // MESITA-7724: Payments off, an empty tab has no way to fill it.
+  const paymentsOn = useCapabilities().payments;
   useMarkAreaSeen("tickets");
   const [chosen, setTab] = useState<Tab>(initialTab);
   // A new ?tab link reaching a Tickets screen already open moves it to that
@@ -154,7 +157,7 @@ export function TicketsScreen({
           icon={emptyTab.icon}
           title={t(emptyTab.empty)}
           message={t(emptyTab.line)}
-          action={emptyTab.action ? { label: t(emptyTab.action), onPress: () => onEmpty(tab) } : undefined}
+          action={emptyTab.action && paymentsOn ? { label: t(emptyTab.action), onPress: () => onEmpty(tab) } : undefined}
         />
         </ScrollView>
       ) : (

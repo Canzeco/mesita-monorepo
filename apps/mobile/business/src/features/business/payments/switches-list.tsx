@@ -13,7 +13,9 @@ import { FreeRow } from "../components/settings-card";
 // Mesita's fee and its switch (Pay Bill: an Always on pill, never a switch,
 // MESITA-7661). Rows, in this order: Bill (`pay_cards`),
 // Voucher - Small, Voucher - Big, Bid (with its flag). Settings only, never
-// money totals. Presentational: the owner of the state passes each row's
+// money totals. Special Small and Special Big (MESITA-7726, the web's rows)
+// sit after Big when the server sent them: never a switch, a pill with how
+// many are left, and no Mesita fee line. Presentational: the owner of the state passes each row's
 // switch.
 
 export type PaymentKind = "bill" | "voucher" | "bid";
@@ -30,6 +32,12 @@ export type SwitchRow = {
   note?: string | null;
   /** A grey padlock pill drawn in place of the switch (Pay Bill's Always on). */
   status?: string | null;
+  /** The pill's look: `always` (default: grey, a padlock), and a Special
+   *  row's (MESITA-7726): `stock` (green), `paused` (amber), `stopped` (grey). */
+  statusTone?: "always" | "stock" | "paused" | "stopped";
+  /** MESITA-7726: a Special row has no Mesita fee line (its explanation
+   *  names the two shares). */
+  noFee?: boolean;
   /** Mesita's fee in basis points; null when the server sent none. */
   feeBps: number | null;
   on: boolean;
@@ -75,9 +83,9 @@ export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
               </Text>
             ) : null}
             {r.status ? (
-              <View style={styles.status}>
-                <Icon name="lock" size={12} color={colors.muted} />
-                <Text role="caption" tone="muted" style={styles.bold}>
+              <View style={[styles.status, r.statusTone === "stock" && styles.stock, r.statusTone === "paused" && styles.paused]}>
+                {(r.statusTone ?? "always") === "always" ? <Icon name="lock" size={12} color={colors.muted} /> : null}
+                <Text role="caption" tone={r.statusTone === "stock" ? "statusGreenInk" : r.statusTone === "paused" ? "statusAmberInk" : "muted"} style={[styles.bold, styles.num]}>
                   {r.status}
                 </Text>
               </View>
@@ -93,6 +101,7 @@ export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
               {r.note}
             </Text>
           ) : null}
+          {r.noFee ? null : (
           <View style={styles.feeRow}>
             <Text role="small" tone="muted">
               {t("offers.colFee")}
@@ -109,6 +118,7 @@ export function SwitchesList({ rows, t }: { rows: SwitchRow[]; t: BusinessT }) {
               </View>
             )}
           </View>
+          )}
         </FreeRow>
       ))}
     </View>
@@ -125,6 +135,9 @@ const styles = StyleSheet.create({
   bold: { fontWeight: weight.bold },
   feeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.lg },
   status: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.fill },
+  stock: { backgroundColor: colors.statusGreen },
+  paused: { backgroundColor: colors.statusAmber },
+  num: { fontVariant: ["tabular-nums"] },
   fee: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.fill },
   free: { backgroundColor: colors.statusGreen },
 });

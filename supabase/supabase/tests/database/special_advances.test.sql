@@ -153,7 +153,7 @@ select ok(
        'public.special_advance_record(uuid, boolean, bigint, bigint, text, uuid)',
        'public.special_advance_set_status(uuid, text, text, uuid)',
        'public.special_advances_list(uuid, boolean)',
-       'public.special_share_return_settle(uuid, text, uuid)',
+       'public.special_share_return_settle(uuid, text, uuid, bigint)',
        'public.special_fee_refunded_apply(uuid, text, bigint)',
        'public.place_special_left_batch(uuid[], boolean)',
        'public.place_standard_outstanding(uuid, text, boolean)',

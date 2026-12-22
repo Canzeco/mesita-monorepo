@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { CAPABILITY_DEFAULTS, type Capabilities } from "@/lib/capabilities";
+import { CAPABILITY_DEFAULTS, CAPABILITY_NAMES, type Capabilities } from "@/lib/capabilities";
 
 // WHAT IS ON, AS THE LAST READ SAID IT (MESITA-7700): Discover's rows, the
 // map card and Memo's cards carry no `capabilities` of their own, so the
@@ -15,13 +15,7 @@ const listeners = new Set<() => void>();
 
 /** Keep a read's answer. The same states keep the same object, so nothing redraws. */
 export function noteCapabilities(next: Capabilities): void {
-  if (
-    next.reservations === current.reservations &&
-    next.payments === current.payments &&
-    next.premier === current.premier &&
-    next.rewards === current.rewards
-  )
-    return;
+  if (CAPABILITY_NAMES.every((name) => next[name] === current[name])) return;
   current = { ...next };
   for (const tell of listeners) tell();
 }

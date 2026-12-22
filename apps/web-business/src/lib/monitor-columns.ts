@@ -3,7 +3,7 @@
 // One definition per table drives both the screen and the CSV export, so the
 // two never drift. Every value is the server's; this only says it.
 
-import { voucherName } from "@/lib/ticket-desk";
+import { voucherKind, voucherName } from "@/lib/ticket-desk";
 import {
   collectedCents,
   isoLocal,
@@ -116,7 +116,7 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     STRIPE_ACCOUNT,
   ],
   vouchers: [
-    { get label() { return word("monitor.label.voucher"); }, text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
+    { get label() { return word("monitor.label.voucher"); }, text: (r) => voucherName((r.payload.voucher as string | null) ?? null, voucherKind(r.payload.voucher_kind)) },
     whenColumn<MonitorRow>("when", "common.label.when", (r) => r.at),
     { get label() { return word("monitor.label.paid"); }, numeric: true, phone: "main", text: (r) => money(payloadNumber(r, "amount_cents"), r.currency) },
     { get label() { return word("monitor.label.bonus"); }, numeric: true, text: (r) => dash(payloadNumber(r, "bonus_cents"), r.currency) },

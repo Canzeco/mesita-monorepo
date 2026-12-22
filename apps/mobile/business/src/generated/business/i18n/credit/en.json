@@ -89,5 +89,31 @@
   "feeLabel": "Mesita fee",
   "feeValue": "{{today}} of each voucher's price, never the bonus",
   "sendAccepts": "Sending as {{name}} accepts the",
-  "balanceLimitTerms": "capacity terms"
+  "balanceLimitTerms": "capacity terms",
+  "special": {
+    "bar": {
+      "title": "Special capacity",
+      "sub": "The most credit from Menu Advances you can have open at once. Mesita pays you for it up front, and you sell it to your guests.",
+      "left": "{{amount}} free for a new Menu Advance",
+      "over": "{{amount}} over your Special capacity",
+      "held": "In use: {{held}} of {{limit}}. It frees up as guests spend the credit."
+    },
+    "requestAbout": "The most credit Mesita can pay you for up front and have open here at once. It can grow later, never go down.",
+    "raiseAbout": "Pick the new total. Today your Special capacity is {{from}}, and it stays while Mesita reviews this.",
+    "notHigher": "Your Special capacity is already that high. Pick a higher one.",
+    "sizeClosed": "{{amount}} isn't open to your place yet",
+    "sizeOpensOnce": "{{amount}} opens once your Special capacity is {{needs}}",
+    "decisionApproved": "Mesita approved {{amount}} of Special capacity.",
+    "decisionRejected": "Mesita didn't approve {{amount}} of Special capacity.",
+    "row": {
+      "limitUnread": "Couldn't read your Special capacity.",
+      "currencyUnsupported": "Special capacity isn't available in {{currency}} yet.",
+      "noLineOwner": "No Special capacity yet. Request it so Mesita can pay you up front for credit you sell.",
+      "noLineEditor": "No Special capacity yet. The owner can request it."
+    },
+    "table": {
+      "title": "Your Special capacity requests"
+    },
+    "terms": "Special capacity terms"
+  }
 }

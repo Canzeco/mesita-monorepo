@@ -192,6 +192,17 @@
     "likeRate": "Like rate",
     "perDay": "{{what}} por día",
     "lastDays": "Últimos {{days}} días",
-    "mostInADay": "Máximo en un día: {{n}}"
+    "mostInADay": "Máximo en un día: {{n}}",
+    "yourShare": "Your share",
+    "mesitasShare": "Mesita's share",
+    "menuAdvanceCredit": "Menu Advance credit sold",
+    "voucherStandard": "Standard",
+    "voucherStandardSmall": "Standard · Small",
+    "voucherStandardMedium": "Standard · Medium",
+    "voucherStandardBig": "Standard · Big",
+    "voucherSpecial": "Special",
+    "voucherSpecialSmall": "Special · Small",
+    "voucherSpecialBig": "Special · Big",
+    "voucherBid": "Bid"
   }
 }

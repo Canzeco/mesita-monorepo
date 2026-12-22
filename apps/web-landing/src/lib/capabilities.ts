@@ -1,8 +1,10 @@
 // CAPABILITIES ON THE GUEST WEB (MESITA-7700): Admin console › Capabilities
-// hides a whole product everywhere. The server says what is on in two reads,
-// `place.capabilities` (consumer-place-get) and the top-level `capabilities`
-// of consumer-places-list; this file reads both. A hidden product is not
-// drawn (no disabled button, no "Off") and its own page answers not-found.
+// hides a whole product everywhere. The server says what is on in three reads:
+// `place.capabilities` (consumer-place-get), the top-level `capabilities` of
+// consumer-places-list, and public-capabilities-get for a page that reads no
+// place (lib/site-capabilities.ts). A hidden product is not drawn (no
+// disabled button, no "Off") and a page that starts something of it answers
+// not-found. The names and defaults are the place package's.
 //
 // A missing or broken answer (an older server, a failed read) is Mesita with
 // no switch touched: Reservations, Payments and Premier on, Rewards off.
@@ -10,34 +12,15 @@
 // No React here: the server reads this too. The browser's copy of the last
 // answer is lib/use-capabilities.ts.
 
-export type Capabilities = {
-  reservations: boolean;
-  payments: boolean;
-  premier: boolean;
-  /** Designed, not built: nothing on the web reads it yet. */
-  card: boolean;
-  rewards: boolean;
-};
+import {
+  capabilitiesFrom,
+  CAPABILITY_DEFAULTS,
+  CAPABILITY_NAMES,
+  type Capabilities,
+} from "@mesita/place-profile/capabilities";
 
-export const CAPABILITY_DEFAULTS: Readonly<Capabilities> = {
-  reservations: true,
-  payments: true,
-  premier: true,
-  card: false,
-  rewards: false,
-};
-
-const NAMES = Object.keys(CAPABILITY_DEFAULTS) as (keyof Capabilities)[];
-
-/** A read's `capabilities` as every state: a boolean it sent, else the default. */
-export function capabilitiesFrom(raw: unknown): Capabilities {
-  const sent = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
-  const out = { ...CAPABILITY_DEFAULTS };
-  for (const name of NAMES) {
-    if (typeof sent[name] === "boolean") out[name] = sent[name];
-  }
-  return out;
-}
+export { capabilitiesFrom, CAPABILITY_DEFAULTS, CAPABILITY_NAMES };
+export type { Capabilities };
 
 /** What is on, as a place read said it: the consumer-place-get row or the
  *  screen shape made from it (lib/load-place.ts carries it over). */

@@ -6,6 +6,7 @@
 
 import { maskGuest } from "../wallet/mask-guest.ts";
 import { fromStripeAmount } from "../wallet/money.ts";
+import { voucherKindOf } from "../wallet/money-state.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { StripeError } from "../integrations/stripe/stripe.ts";
 import { type CurrencyTotal, currenciesOf, currencyCode, totalsByCurrency } from "./monitor-analytics.ts";
@@ -137,6 +138,17 @@ export function withVoucherBreakdown<R extends { id?: unknown; payload?: unknown
     if (!p) return row;
     const payload = (row.payload ?? {}) as Record<string, unknown>;
     return { ...row, payload: { ...payload, ...voucherBreakdown(p, landsAt.get(p.id) ?? null) } };
+  });
+}
+
+/** Pure (MESITA-7726): the Vouchers rows with each one's kind beside its key,
+ *  `voucher_kind`: standard | special | bid (voucherKindOf, the one test).
+ *  Added only for a client that asked for Special while the gate is on, so
+ *  every other caller reads the rows as they were. */
+export function withVoucherKind<R extends { payload?: unknown }>(rows: R[]): R[] {
+  return rows.map((row) => {
+    const payload = (row.payload ?? {}) as Record<string, unknown>;
+    return { ...row, payload: { ...payload, voucher_kind: voucherKindOf(typeof payload.voucher === "string" ? payload.voucher : null) } };
   });
 }
 

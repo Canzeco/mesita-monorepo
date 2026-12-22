@@ -3,7 +3,47 @@
 // credit-lines-model.test.ts.
 
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
-import type { AdminCreditLine } from "./actions";
+import type { AdminCreditLine, CapacityKind, CreditSold } from "./actions";
+
+/** The capacity a line is of (MESITA-7712). A row from a server older than
+ *  kinds has none: standard. */
+export const kindOf = (l: Pick<AdminCreditLine, "kind">): CapacityKind => (l.kind === "special" ? "special" : "standard");
+
+/** What each kind is called on the page. */
+export const KIND_NAME: Record<CapacityKind, { title: string; noun: string }> = {
+  standard: { title: "Standard capacity", noun: "balance limit" },
+  special: { title: "Special capacity", noun: "Special capacity" },
+};
+
+/** What a decision sends: the line, the action, the note, and the kind of the
+ *  list it was made on, never the row's own (the server refuses a line of the
+ *  other kind and writes nothing). Pinned by credit-lines-model.test.ts. */
+export function decideBody(lineId: string, action: "approve" | "reject", note: string | null, kind: CapacityKind) {
+  return { line_id: lineId, action, note, kind };
+}
+
+type SoldTotal = { amount_cents?: number; bonus_cents?: number };
+export type SoldWeek = { places?: ({ place_id?: string; currency?: string } & Record<string, unknown>)[] };
+
+/** Each place's voucher credit sold (price plus bonus) over the weeks the
+ *  sales read answers, by place id. A place sells in one currency; a second
+ *  one in the window is left out rather than added to the first. */
+export function creditSoldByPlace(weeks: readonly SoldWeek[]): Record<string, CreditSold> {
+  const out: Record<string, CreditSold> = {};
+  for (const w of weeks) {
+    for (const p of w.places ?? []) {
+      if (!p.place_id) continue;
+      const currency = String(p.currency ?? "").toUpperCase();
+      const row = (out[p.place_id] ??= { cents: 0, currency });
+      if (row.currency !== currency) continue;
+      for (const size of ["small", "medium", "big"]) {
+        const t = p[size] as SoldTotal | undefined;
+        row.cents += (t?.amount_cents ?? 0) + (t?.bonus_cents ?? 0);
+      }
+    }
+  }
+  return out;
+}
 
 export const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`;
 
@@ -66,12 +106,22 @@ export function logText(e: LogEntry): string {
 /**
  * Every limit the place got before, oldest first (MESITA-5690): each approved
  * one, live or ended, other than the request itself. A rejected or withdrawn
- * request never was one. Empty = this is the place's first request.
+ * request never was one, and neither is a limit of the other kind. Empty =
+ * this is the place's first request of its kind.
  */
-export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" | "status" | "signed_at">>(lines: T[], request: Pick<AdminCreditLine, "id" | "place_id">): T[] {
+export function earlierLines<T extends Pick<AdminCreditLine, "id" | "place_id" | "status" | "signed_at" | "kind">>(lines: T[], request: Pick<AdminCreditLine, "id" | "place_id" | "kind">): T[] {
   return lines
-    .filter((x) => x.place_id === request.place_id && x.id !== request.id && x.status === "approved")
+    .filter((x) => x.place_id === request.place_id && x.id !== request.id && x.status === "approved" && kindOf(x) === kindOf(request))
     .sort((a, b) => a.signed_at.localeCompare(b.signed_at) || a.id.localeCompare(b.id));
+}
+
+/** A place's credit sold, as the Special list prints it: a floor when the
+ *  sales read was cut short, and "Not read" when it failed. */
+export function soldText(sold: { sold: Record<string, CreditSold> | null; sold_capped: boolean }, placeId: string): string {
+  if (!sold.sold) return "Not read";
+  const row = sold.sold[placeId];
+  if (!row) return sold.sold_capped ? "Not read" : "None";
+  return `${sold.sold_capped ? "At least " : ""}${money(row.cents, row.currency)}`;
 }
 
 /** Why Approve is off, or null. Stripe never is the reason: an approved limit

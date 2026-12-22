@@ -52,6 +52,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const said = useErrorCopy(read.error);
   const frame = useFramePlace(placeId).data;
   const decision = frame?.creditDecision ?? null;
+  const specialDecision = read.data?.special?.decision ?? null;
   const onboarding = frame?.onboarding ?? null;
   const meta = TAB_META.payments;
   const inSteps = onboarding !== null && !placeOnboarded(onboarding);
@@ -74,6 +75,8 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={ended ? null : { label: t("commerce.label.commercePage"), value: view, items: panes, onPick: (v) => openView(v) }} />
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
+      {/* MESITA-7726: Mesita's decision on a Special capacity request, read with its own kind. */}
+      {specialDecision ? <CreditDecisionNotice key={specialDecision.lineId} placeId={placeId} decision={specialDecision} t={t} special /> : null}
       {read.isPending ? (
         <>
           <Skeleton style={styles.boneTop} />

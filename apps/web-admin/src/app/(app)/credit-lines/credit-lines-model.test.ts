@@ -6,7 +6,7 @@ vi.mock("./actions", () => ({
   listCreditLines: vi.fn(),
 }));
 
-import { approveBlock, asks, decisionLog, earlierLines, logText, noteRefusal } from "./credit-lines-model";
+import { approveBlock, asks, decideBody, decisionLog, earlierLines, kindOf, logText, noteRefusal } from "./credit-lines-model";
 import type { AdminCreditLine } from "./actions";
 
 // Money (MESITA-7407): a request names the new total, and Stripe never blocks an
@@ -89,5 +89,25 @@ describe("earlierLines", () => {
 
   it("is empty for a first request", () => {
     expect(earlierLines(lines, line("x", "p3", "pending", "2026-12-04T00:00:00Z"))).toEqual([]);
+  });
+});
+
+// Money (MESITA-7725): Standard and Special capacity are decided apart. A
+// decision carries the kind of the list it was made on, so the server refuses
+// a line of the other kind instead of approving it.
+describe("the two lists", () => {
+  it("sends each list's own kind with a decision", () => {
+    expect(decideBody("l1", "approve", null, "standard")).toEqual({ line_id: "l1", action: "approve", note: null, kind: "standard" });
+    expect(decideBody("l1", "reject", "Too soon", "special")).toEqual({ line_id: "l1", action: "reject", note: "Too soon", kind: "special" });
+  });
+  it("reads a line with no kind as standard", () => {
+    expect(kindOf({})).toBe("standard");
+    expect(kindOf({ kind: "special" })).toBe("special");
+  });
+  it("never lists a limit of the other kind before a request", () => {
+    const line = (id: string, kind?: "standard" | "special") => ({ id, place_id: "p", status: "approved" as const, signed_at: "2026-12-01T00:00:00Z", kind });
+    const lines = [line("std"), line("old"), line("spc", "special")];
+    expect(earlierLines(lines, { id: "new", place_id: "p", kind: "special" }).map((x) => x.id)).toEqual(["spc"]);
+    expect(earlierLines(lines, { id: "new", place_id: "p" }).map((x) => x.id)).toEqual(["old", "std"]);
   });
 });

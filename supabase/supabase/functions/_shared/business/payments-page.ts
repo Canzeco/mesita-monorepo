@@ -22,6 +22,7 @@ import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { specialShown } from "../wallet/special.ts";
+import { readSpecialBlock } from "./payments-special.ts";
 import { readCameBack } from "./came-back.ts";
 import { type CreditLineView, lineState, lineViews, readLineUse, readPlaceLines } from "./credit-lines-views.ts";
 import { markCatalogOptions, readCatalog } from "./credit-lines-catalog.ts";
@@ -420,6 +421,35 @@ export async function readPaymentsPage(
     big: offerOf("voucher_5000"),
     opens: await readGoogleOpens(admin, placeId),
   });
+  // MESITA-7726: Special capacity and the Special vouchers, one block beside
+  // the page's own keys, only for a client that asks while the gate is on.
+  // A failure leaves the block out: the page reads as it did before Special.
+  const special = await specialShown(admin, input.special === true, config)
+    ? await readSpecialBlock(admin, {
+      placeId,
+      livemode,
+      currency,
+      lines: lineRows ? lineRows[2] : null,
+      catalogBase,
+      block: (pending, approvedWaiting) =>
+        creditLineBlock({
+          canEdit,
+          contractSigned: onboarding.credit_account_signed === true,
+          supported: catalogBase ? catalogBase.supported : null,
+          pending,
+          approvedWaiting,
+          fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
+        }),
+      signer: { name: signerName(user.raw?.user_metadata), email: user.email ?? null },
+      bonus: voucherBonusFrom(cashback, prices),
+      settings,
+      charging,
+      paused: config.buying_paused,
+    }).catch((err) => {
+      console.error(`[business-payments-get] special: ${errorMessage(err)}`);
+      return null;
+    })
+    : null;
   timer.log(placeId);
   return json({
     ok: true,
@@ -456,6 +486,7 @@ export async function readPaymentsPage(
     came_back,
     ledger,
     commerce,
+    ...(special ? { special } : {}),
     cash_due: (dueRows ?? []).map((row) => ({
       attempt_id: row.id,
       cash_cents: row.cash_cents,
