@@ -119,7 +119,8 @@ export function PlaceSettings({ place }: { place: OwnedPlace }) {
               <p className="text-ds-muted">{t("owner.removeAbout")}</p>
               {closing ? (
                 <p className="mt-1">
-                  {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : t("owner.closingReady")}
+                  {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
+                  {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
                 </p>
               ) : null}
             </div>
@@ -129,7 +130,7 @@ export function PlaceSettings({ place }: { place: OwnedPlace }) {
                   {t("owner.label.keepPlace")}
                 </button>
               ) : null}
-              {!closing || closing.owed_cents === 0 ? (
+              {!closing || (closing.owed_cents === 0 && !closing.commerce) ? (
                 <button
                   type="button"
                   disabled={busy}

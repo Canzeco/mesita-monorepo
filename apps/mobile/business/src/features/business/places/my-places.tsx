@@ -20,7 +20,7 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 import { leavePlace } from "../general/api";
 import { day, money, when } from "../monitor/model";
 import { attempt } from "../payments/rules";
-import { decideJoinRequest, getMyPlaces, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
+import { answerPlaceOpen, decideJoinRequest, getMyPlaces, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
 
 // PLACES' OWN CARDS (web-business places/page.tsx, MESITA-7554; phone
 // MESITA-7584): Offered to you and Requests, each only when it has rows, and
@@ -245,12 +245,30 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
 
   const closing = place?.closing ?? null;
   const move = place?.move ?? null;
+  const reported = place?.reported ?? null;
+  // MESITA-7658: guests reported the place; its team answers that it is open.
+  const weAreOpen = () => {
+    setBusy(true);
+    setError(null);
+    void attempt(answerPlaceOpen(placeId)).then((r) => {
+      setBusy(false);
+      if (!r.ok) setError(r.error);
+      reread();
+    });
+  };
   return (
     <>
       {closing ? (
         <Text role="small" tone="muted">
-          {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : t("owner.closingReady")}
+          {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
+          {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
         </Text>
+      ) : null}
+      {reported ? <Text role="small" tone="muted">{t(reported.signal === "credits" ? "owner.reportedCredits" : "owner.reportedClosed")}</Text> : null}
+      {reported && !staff ? (
+        <View style={styles.actions}>
+          <Pill label={t("owner.label.weAreOpen")} disabled={busy} onPress={weAreOpen} />
+        </View>
       ) : null}
       {move ? (
         <Text role="small" tone="muted">

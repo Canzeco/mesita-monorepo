@@ -1,12 +1,14 @@
 -- MESITA-7447, MESITA-7469, MESITA-7554 — a second proof asks and never takes
 -- a seat, a place moves to another person only when they accept, and a place
 -- leaves only once its guests hold no credit there. A team is one place's.
+-- MESITA-7658: Commerce first. A place whose signed Commerce account is open
+-- does not leave, even owing nothing; it leaves once that account is settled.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(46);
+select plan(49);
 
 -- Ana (a) owns places 1 and 2; Beto (b) edits both; Caro (c) proves place 1
 -- too; Dani (d) is a stranger.
@@ -110,7 +112,7 @@ update public.wallet_purchases set paid_at = now() - interval '2 days' where id 
 select is(pg_temp.close(1, 'b') ->> 'code', 'not_found', 'only the owner takes a place out');
 select is(
   pg_temp.close(1, 'a') - 'ok',
-  '{"code": "closing", "owed_cents": 22000, "currency": "mxn"}'::jsonb,
+  '{"code": "closing", "owed_cents": 22000, "currency": "mxn", "commerce": "open"}'::jsonb,
   'a place whose guests hold credit starts closing and keeps its team'
 );
 select ok((select move_to_email is null from public.place_handovers where place_id = pg_temp.place(1)), 'its offer to another person ends');
@@ -125,7 +127,26 @@ select ok(internal.place_closing(pg_temp.place(1)) and pg_temp.seats('a') = '1:o
 select is(public.place_member_leave(pg_temp.place(1), pg_temp.who('a')), 'take_out', 'the owner cannot walk away from it instead');
 select pg_temp.close(1, 'a', 'cancel');
 select ok(not internal.place_closing(pg_temp.place(1)), 'the owner can cancel');
-select is(pg_temp.close(2, 'd') ->> 'code', 'removed', 'the new owner can take the moved place out');
+
+-- Commerce first (MESITA-7658): place 2 signs a Commerce account and sells nothing.
+insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
+values (pg_temp.place(2), 'acct_test_7447_two', false, true);
+select public.loyalty_cards_contract_resign(pg_temp.place(2), 'mxn', pg_temp.who('d'), 'd@7447.test', 'owner',
+  (select version from public.credit_account_terms order by seq desc limit 1),
+  (select sha256 from public.credit_account_terms order by seq desc limit 1), null, null);
+select is(
+  pg_temp.close(2, 'd') - 'ok',
+  '{"code": "closing", "owed_cents": 0, "currency": "mxn", "commerce": "open"}'::jsonb,
+  'a place whose signed Commerce account is open does not leave, even owing nothing'
+);
+select is(pg_temp.seats('d'), '2:owner', 'its owner keeps it until the account ends');
+update public.app_config set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"commerce_terminate": true}'::jsonb where id = 1;
+do $$ begin
+  perform public.commerce_account_terminate(pg_temp.place(2),
+    (select id from public.commerce_accounts where place_id = pg_temp.place(2)), 0, false, pg_temp.who('d'), 'owner', null);
+end $$;
+select is((select status from public.commerce_accounts where place_id = pg_temp.place(2)), 'settled', 'its Commerce account ends owing nothing: settled');
+select is(pg_temp.close(2, 'd') ->> 'code', 'removed', 'and once it is settled the owner takes the place out');
 select is(pg_temp.seats('a') || pg_temp.seats('b') || pg_temp.seats('c') || pg_temp.seats('d'), '1:owner1:editor1:viewer', 'and every seat there goes');
 select ok(not exists (select 1 from public.place_handovers), 'and nothing waits on any place');
 

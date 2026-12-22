@@ -1,12 +1,18 @@
 // _shared/admin/config-section-money.ts — the `money` section (MESITA-5556).
 //
-// Five keys of app_config.money_config, edited from the admin console:
+// Seven keys of app_config.money_config, edited from the admin console:
 //
 //   buying_paused             the kill switch on every voucher sale
 //   guest_pay_window_minutes  the minutes a guest has to pay for a voucher (5-120)
 //   express_wallets           the wallets express pay may offer
 //   guest_grace_seconds       how long a silent GUEST is tolerated mid-ticket
 //   waiter_grace_seconds      how long a silent WAITER is tolerated
+//   closure_report_guests     MESITA-7658: distinct guests whose reports put a
+//                             place over the threshold on Approvals › Signals (1-50)
+//   closure_report_days       the days those reports are counted over (1-365)
+//
+// The two closure keys are read in the database, by
+// internal.place_signal_threshold, with the same defaults (3 and 30).
 //
 // Two different things, one section: the pay window is the voucher
 // purchase's clock (MESITA-5659: read when a purchase opens, kept on its
@@ -77,7 +83,16 @@ type MoneySection = {
   express_wallets: ExpressWallet[];
   guest_grace_seconds: number;
   waiter_grace_seconds: number;
+  closure_report_guests: number;
+  closure_report_days: number;
 };
+
+/** MESITA-7658: how many distinct guests' reports, over how many days, put a
+ *  place over the threshold. internal.place_signal_threshold reads the same
+ *  keys with the same defaults and bounds. */
+export const CLOSURE_REPORT_GUESTS = { min: 1, max: 50, unset: 3 } as const;
+export const CLOSURE_REPORT_DAYS = { min: 1, max: 365, unset: 30 } as const;
+const closureFrom = (raw: unknown, r: { min: number; max: number; unset: number }) => (isIntIn(raw, r) ? raw as number : r.unset);
 
 /** The pay window's range, the one guestPayWindowFrom reads by. */
 export const PAY_WINDOW_MINUTES = { min: 5, max: 120 } as const;
@@ -97,6 +112,8 @@ export const MONEY_LIMITS = {
   guest_pay_window_minutes: PAY_WINDOW_MINUTES,
   guest_grace_seconds: GRACE_SECONDS,
   waiter_grace_seconds: GRACE_SECONDS,
+  closure_report_guests: { min: CLOSURE_REPORT_GUESTS.min, max: CLOSURE_REPORT_GUESTS.max },
+  closure_report_days: { min: CLOSURE_REPORT_DAYS.min, max: CLOSURE_REPORT_DAYS.max },
 } as const;
 
 /** The newest stored USD → `quote` rate as the card shows it: 4 decimals and
@@ -144,6 +161,8 @@ export function moneySectionFrom(raw: unknown): MoneySection {
     express_wallets: expressWalletsFrom(o.express_wallets),
     guest_grace_seconds: grace.guest_seconds,
     waiter_grace_seconds: grace.waiter_seconds,
+    closure_report_guests: closureFrom(o.closure_report_guests, CLOSURE_REPORT_GUESTS),
+    closure_report_days: closureFrom(o.closure_report_days, CLOSURE_REPORT_DAYS),
   };
 }
 
@@ -196,6 +215,12 @@ export function validateMoneyChanges(sent: unknown): MoneyChanges {
         error: `${key} must be an integer ${GRACE_SECONDS.min}-${GRACE_SECONDS.max}: ${GRACE_FLOOR_SENTENCE}`,
       };
     }
+    changes[key] = v;
+  }
+  for (const [key, range] of [["closure_report_guests", CLOSURE_REPORT_GUESTS], ["closure_report_days", CLOSURE_REPORT_DAYS]] as const) {
+    if (!has(key)) continue;
+    const v = o[key];
+    if (!isIntIn(v, range)) return { ok: false, error: `${key} must be an integer ${range.min}-${range.max}` };
     changes[key] = v;
   }
   return { ok: true, changes };

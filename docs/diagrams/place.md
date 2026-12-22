@@ -6,11 +6,11 @@ The place is the big box. Inside it sits a second box, its **Commerce account**:
 
 ## The whole life
 
-**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, signed, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good.
+**Diagram:** [place.mmd](place.mmd). How a place goes from a listing on Google to live, owned, signed, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good and ends apart from the place.
 
 Selling needs each step before it; being seen needs only the build. Anyone can buy Premier for a live place, owned or not.
 
-A place has one owner. A second person who proves they run it asks that owner, and has no access until they accept. An owner may transfer a place to another person, who must accept, and removes a place only once guests hold no credit there; until then it is Closing ([Joining, transferring, removing a place](../managers/joining-and-handing-over.md)).
+A place has one owner. A second person who proves they run it asks that owner, and has no access until they accept. An owner may transfer a place to another person, who must accept, and removes a place only once its Commerce account has ended and is settled, or if it never had one; until then it is Closing ([Joining, transferring, removing a place](../managers/joining-and-handing-over.md)).
 
 ## Every state, part by part
 
@@ -33,10 +33,12 @@ A place has one owner. A second person who proves they run it asks that owner, a
 
 ## How it closes
 
-**Diagram:** [place-closing.mmd](place-closing.mmd). Google, a guest or the owner says the place closed, then Mesita staff check it and close it. It can be deleted only if it never signed a Commerce account.
+**Diagram:** [place-closing.mmd](place-closing.mmd). Google, guests or the owner say the place stopped; the signals are counted and shown to Mesita staff, who decide. It can be deleted only if it never signed a Commerce account.
 
 - Neither Google nor a guest closes a place. Only a person at Mesita does.
 - A place that ever signed a Commerce account is never deleted, even after its debt is paid: it stays closed and hidden. Closing refunds nobody.
+- **Two endings, and an order.** Ending the Commerce account leaves the place on Mesita: profile, Premier, reservations and team stay. The owner removes the place only after that account ended and is settled (Commerce first, then Remove), or if it never had one. Ending an account is off today, so an owner with an open, signed account sees Closing and writes to support@mesita.ai.
+- **Signals, never automatic.** Guests' reports (closed, or credits refused) and Google's word are counted per place; at the threshold (3 guests in 30 days, set in Admin) the place is first on Admin › Approvals › Signals, where staff dismiss the reports or stop its voucher sales. Nothing there ends an account. The owner can be asked once, behind a switch that is off ([Signals](../closure/signals.md)).
 - Closing the place and ending its Commerce account are two things: a close can be undone and leaves the account open; an end cannot be undone and locks its guests' credit ([Commerce account](commerce-account.md)).
 
 Docs: [Place states](../places/place-states.md) · [Creation](../creation/README.md) · [Verifications](../verifications/README.md) · [Stripe Connect](../stripe-connect/README.md) · [Balance limit](../credit-lines/README.md) · [Closure](../closure/README.md)

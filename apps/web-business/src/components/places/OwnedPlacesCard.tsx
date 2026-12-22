@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { COL_ACTS, COL_MID, COL_STATE, Module, PlaceFace, ROW_LINE, ROW_PILL, UseState } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { LeavePlace } from "@/components/team/LeavePlace";
 import { useLanguage, useT } from "@/i18n/useT";
-import type { OwnedPlace } from "@/lib/api/my-places";
+import { type OwnedPlace, answerPlaceOpen } from "@/lib/api/my-places";
+import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { placeHomeHref, settingsHref } from "@/lib/routes";
@@ -16,6 +18,33 @@ import { cn } from "@/lib/utils";
 const noSubscription = () => () => {};
 export function useBrowserTimezone(): string {
   return useSyncExternalStore(noSubscription, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "UTC");
+}
+
+/** MESITA-7658: guests reported the place; someone who runs it answers that it
+ *  is open. Mesita reads the answer; nothing else changes. */
+function WeAreOpen({ placeId }: { placeId: string }) {
+  const t = useT();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  if (said) return <span className="text-muted-foreground">{said}</span>;
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={ROW_PILL}
+      onClick={() => {
+        setBusy(true);
+        void attempt(answerPlaceOpen(placeId)).then((r) => {
+          setBusy(false);
+          setSaid(r.ok ? t("owner.reportedThanks") : r.error);
+          if (r.ok) router.refresh();
+        });
+      }}
+    >
+      {t("owner.label.weAreOpen")}
+    </button>
+  );
 }
 
 /** The Places module of the Places page (MESITA-7548's table; MESITA-7554:
@@ -85,8 +114,14 @@ export function OwnedPlacesCard({
                     <p className="text-muted-foreground">
                       {p.closing.owed_cents > 0 && p.closing.currency
                         ? t("owner.closingOwes", { amount: money(p.closing.owed_cents, p.closing.currency) })
-                        : t("owner.closingReady")}
+                        : p.closing.commerce
+                          ? null
+                          : t("owner.closingReady")}
+                      {p.closing.commerce ? ` ${t(p.closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
                     </p>
+                  ) : null}
+                  {p.reported ? (
+                    <p className="text-muted-foreground">{t(p.reported.signal === "credits" ? "owner.reportedCredits" : "owner.reportedClosed")}</p>
                   ) : null}
                   {p.move ? (
                     <p className="text-muted-foreground break-words">
@@ -99,6 +134,7 @@ export function OwnedPlacesCard({
                 <span className={COL_MID}>{lineOf?.(p.place_id)}</span>
                 <span className={COL_STATE}>{p.closing ? <StatusBox label={t("owner.label.closing")} color="amber" /> : <UseState on={on} />}</span>
                 <span className={COL_ACTS}>
+                  {p.reported ? <WeAreOpen placeId={p.place_id} /> : null}
                   {mine && (p.closing || p.move) ? (
                     <Link href={settingsHref(p.place_id, "place")} className={ROW_PILL}>
                       {t("profile.label.settings")}

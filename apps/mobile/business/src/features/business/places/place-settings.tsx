@@ -184,7 +184,7 @@ export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT })
           action={
             <View style={styles.actions}>
               {closing ? <Pill label={t("owner.label.keepPlace")} disabled={busy} onPress={() => void run(() => removePlace(placeId, "cancel"))} /> : null}
-              {!closing || closing.owed_cents === 0 ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
+              {!closing || (closing.owed_cents === 0 && !closing.commerce) ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
             </View>
           }
         >
@@ -195,7 +195,8 @@ export function PlaceSettings({ place, t }: { place: OwnedPlace; t: BusinessT })
                 <StatusBox status={{ label: t("owner.label.closing"), tone: "amber" }} />
               </View>
               <Text role="small" tone="muted">
-                {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : t("owner.closingReady")}
+                {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
+                {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
               </Text>
             </>
           ) : null}

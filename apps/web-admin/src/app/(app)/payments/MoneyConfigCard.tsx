@@ -41,6 +41,8 @@ const NUMBER_LABEL: Record<MoneyNumberKey, string> = {
   guest_pay_window_minutes: "Pay window (minutes)",
   guest_grace_seconds: "Guest grace (seconds)",
   waiter_grace_seconds: "Waiter grace (seconds)",
+  closure_report_guests: "Guests who reported",
+  closure_report_days: "Within (days)",
 };
 
 export function MoneyConfigCard({
@@ -146,6 +148,13 @@ export function MoneyConfigCard({
             <div className="grid gap-ds-md sm:grid-cols-2">
               <MoneyNumber name="guest_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
               <MoneyNumber name="waiter_grace_seconds" cfg={cfg} limits={limits} pending={pending} onChange={set} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-ds-md" data-admin-money-signals>
+            <p className="text-ds-subhead font-semibold">Reports that a place closed or refused credit</p>
+            <div className="grid gap-ds-md sm:grid-cols-2">
+              <MoneyNumber name="closure_report_guests" cfg={cfg} limits={limits} pending={pending} onChange={set} />
+              <MoneyNumber name="closure_report_days" cfg={cfg} limits={limits} pending={pending} onChange={set} />
             </div>
           </div>
           {!limits ? <Notice tone="warning">The server sent no ranges, so the numbers are read-only. Reload in a few minutes.</Notice> : null}

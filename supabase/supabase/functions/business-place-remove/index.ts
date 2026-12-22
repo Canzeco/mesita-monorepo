@@ -2,13 +2,16 @@
 //
 // MESITA-7447, MESITA-7554. The owner (or Mesita staff for them) takes a place
 // out of Mesita Business. Every seat and open invite there ends and the place
-// can be claimed again. While guests hold credit there, or money is moving, it
-// does not leave: it is Closing. It sells no new credit and takes no bids,
-// guests spend what they hold, and the same "close" finishes it once they did.
+// can be claimed again. Commerce first (MESITA-7658): it leaves only with no
+// Commerce account, a settled one, or an open one never signed that owes
+// nothing. Otherwise it is Closing: it sells no new credit and takes no bids,
+// guests spend what they hold, and the same "close" finishes it once its
+// Commerce account ended and is settled.
 //
 // Body: { place_id: uuid, action: "close" | "cancel" }
 // Response: { ok: true, outcome: "removed" | "closing" | "open", owed_cents,
-//   currency }
+//   currency, commerce } (commerce: the account's status while it keeps the
+//   place, else null)
 //   400 bad_action (or a bad id, no code) · 403 owner_only · 404 not_found ·
 //   500 with a request_id
 

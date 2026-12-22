@@ -24,6 +24,8 @@ A **report** is something a person tells Mesita: a place closed or is wrong on M
 - **The test guest's** reports answer ok and are not stored.
 - **A closed account** takes the reports it sent with it; reports about it, and a place's reports, stay ([Closing an account](../consumers/closing-an-account.md)).
 
+A guest's `place_closed` or `credits_not_accepted` report also asks the database whether the place just reached the threshold, and tells its owner once when the flag `place_signal_notice` is on ([Signals](../closure/signals.md#telling-the-owner)); a failure there never fails the report.
+
 `_shared/reports/reports.ts` is the one writer, except for the SQL `admin_close_place`, which answers a place's open closed reports when staff close it.
 
 ## Sending from a guest
@@ -50,4 +52,4 @@ Reports is one list of every report, newest first, 50 a page with **Older** (`ad
 
 One table, the standard one: Type (Place closed, Place problem, Credits not accepted, Consumer reported, Feedback or Contact), Reported by, Contact (their WhatsApp, or a visitor's email), About (the consumer or the place, linked), Note (the reason, then the note) and Date. A consumer reported by a place and one reported by another consumer are the same type. A message from `deploy-test@mesita.ai`, the address an agent checks a deploy with, never shows.
 
-`resolved_at` still exists for one thing: [Closures](credit-lines-and-people.md#the-closures-tab) answers a place's closed reports with **Still open** or by closing it, and then they leave its Places to check. They stay in this list.
+`resolved_at` still exists for two things: [Closures](credit-lines-and-people.md#the-closures-tab) answers a place's closed reports with **Still open** or by closing it, and [Signals](credit-lines-and-people.md#the-signals-tab) answers its closed or credits-not-accepted reports with **Dismiss reports** and a note. Answered reports leave those lists. They stay in this list.

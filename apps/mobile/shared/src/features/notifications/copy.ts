@@ -44,7 +44,8 @@ export type NoticeView =
   | { bidId: string }
   | { refundId: string }
   | { contact: true }
-  | { sendBid: true };
+  | { sendBid: true }
+  | { reportedPlaceId: string };
 
 /** MESITA-7131: a Refund's notices, the pushes' own sentences. */
 const REFUND_LINE: Record<string, string> = {
@@ -78,6 +79,11 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   if (kind === "commerce_ended") {
     const commercePlaceId = routeId(payload, "place_id");
     return commercePlaceId ? { commercePlaceId } : null;
+  }
+  // MESITA-7658: guests reported the place; its team answers "we're open".
+  if (kind === "place_reported") {
+    const reportedPlaceId = routeId(payload, "place_id");
+    return reportedPlaceId ? { reportedPlaceId } : null;
   }
   if (kind === "guarantor_debt") {
     // MESITA-7130: what the place they signed for owes, and paying it.
@@ -157,6 +163,7 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind in REFUND_LINE) return `${place} · ${i18n.t(REFUND_LINE[kind])}`;
   if (kind === "bank_changed") return i18n.t("notifications.bankChanged");
   if (kind === "bids_open") return i18n.t("notifications.bidsOpen");
+  if (kind === "place_reported") return `${place} · ${i18n.t(text(payload, "signal") === "credits" ? "notifications.reportedCredits" : "notifications.reportedClosed")}`;
   if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "ticket_ended") {
     // MESITA-5236, the deleted web guest app's ticketEndedReason: "Your ticket at {place} ended:
