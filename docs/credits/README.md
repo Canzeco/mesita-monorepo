@@ -20,3 +20,7 @@ The key words: **face value** (price plus bonus), **outstanding** (what counts a
 - [Draft guest terms: Spanish](draft-guest-terms-spanish.md)
 - [Draft guest terms: English](draft-guest-terms-english.md)
 - [Not built, and gone](not-built-and-gone.md)
+
+## Hidden by Capabilities
+
+Admin › Capabilities › Payments off hides credits everywhere ([Capabilities](../admins/capabilities.md), MESITA-7700): no Pay tab on the phone, no Buy, Bid or Gift Credits, no percent pill or bonus button on a card or a place. `consumer-voucher-buy`, `consumer-bid-send` and `consumer-gift-send` answer 404 `not_available`. A guest who holds credits sees nothing about them while it is off; the balance stays stored, untouched, and is there again when the switch is back on. Money already in flight keeps settling: no balance, debt, payout, webhook or scheduled job reads the switch.

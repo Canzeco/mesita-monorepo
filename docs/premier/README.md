@@ -14,3 +14,7 @@ One feature flag decides what is sold: `genesis_premier_plans`, on in production
 - [Premier at add](at-add.md)
 - [Premier subscriptions](subscriptions.md)
 - [Upgrade through the claim](upgrade-via-claim.md)
+
+## Hidden by Capabilities
+
+Admin › Capabilities › Premier off makes Premier stop existing on screen ([Capabilities](../admins/capabilities.md), MESITA-7700): no Premier page in the Business app, no Upgrade entry for guests, no seal or mention anywhere, and the four doors that sell it (`business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start`) answer 404 `not_available`. Discovery ranks as if no place were Premier. A paid year is untouched: `place_manual_premier` and `places.premier_tier` keep their rows and the days keep counting down.
