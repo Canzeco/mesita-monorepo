@@ -57,9 +57,9 @@
   "reservationsNote": "Only reservations made through Mesita show here. Bookings from your phone or another system do not.",
   "reservationsEmpty": "No reservations through Mesita yet.",
   "giftTo": "{{from}} to {{to}}",
-  "lockedTitle": "Activate Commerce first",
-  "lockedBody": "Visits, Vouchers, Gifts and Payouts start when your place sells with Mesita. Finish the steps in Commerce to use this page.",
-  "lockedCta": "Activate Commerce",
+  "lockedTitle": "Activate Payments first",
+  "lockedBody": "Visits, Vouchers, Gifts and Payouts start when your place sells with Mesita. Finish the steps in Payments to use this page.",
+  "lockedCta": "Activate Payments",
   "viewerOnlyTitle": "Viewers don't see these.",
   "viewerOnlyBody": "Ask the owner to make you an editor.",
   "note": {

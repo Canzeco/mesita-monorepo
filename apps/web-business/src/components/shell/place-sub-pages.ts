@@ -7,7 +7,7 @@
 //             (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Commerce  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
+//   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
 //             Google wear a padlock until the place is activated. Ending the account is no sub-page
 //             (MESITA-7260): Account stays lit on it.
 //   Settings  Team · Place (MESITA-7660), its owner's alone: anyone else has

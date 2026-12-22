@@ -1,6 +1,6 @@
 // A Monitor page whose capability is off (MESITA-4732, Pato's design review
 // 2026-11-23): the list's empty frame, ONE centred line and ONE button,
-// "Turn on in Commerce", to that box on Offers. No pitch, no fake rows. When the
+// "Turn on in Payments", to that box on Offers. No pitch, no fake rows. When the
 // page still has past rows, they show with one quiet line above instead.
 //
 // What counts as off is read from business-payments-get, the same answer

@@ -66,7 +66,7 @@ export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes",
 
 /** The pages that wait for the place to turn payments on for the first time
  *  (MESITA-7102): the live bids and Activity's money lists. Until then each
- *  wears a padlock and shows one "Activate Commerce first" panel (MESITA-7228). Customers, Views, Likes
+ *  wears a padlock and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes
  *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 

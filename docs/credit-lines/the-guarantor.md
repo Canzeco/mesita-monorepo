@@ -16,7 +16,7 @@ While the guarantor has not signed, the database refuses, whoever asks:
 
 ## The owner's side
 
-Commerce, on the web and in Mesita Business on the phone, shows one more step while the live text requires it: **Your guarantor signs**, after Connect Stripe. Once the place is onboarded, the same thing is a row of the Accounts box.
+Payments, on the web and in Mesita Business on the phone, shows one more step while the live text requires it: **Your guarantor signs**, after Connect Stripe. Once the place is onboarded, the same thing is a row of the Accounts box.
 
 | State | What it shows |
 | --- | --- |

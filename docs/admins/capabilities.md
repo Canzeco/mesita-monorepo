@@ -39,7 +39,7 @@ A client with no `capabilities` in its answer (an older server, a failed read) d
 
 **Reservations.** For guests: the Reserve button on cards and on every place, the reserve page, and Me › Reservations, on the phone and on mesita.ai. For places: Activity › Reservations and the reservations box on Profile. No new reservation is created. A table already booked stays booked and runs its course.
 
-**Payments.** For guests: the phone's Pay tab (only that tab leaves the bar); Buy, Bid and Gift Credits and Pay Bill everywhere; the percent pills and bonus buttons on cards and places. For places: the Commerce page, the Bids page and the money pages of Activity. For staff: the Service page starts no bill and says payments are off. The Business page is still called Commerce; only this switch reads Payments.
+**Payments.** For guests: the phone's Pay tab (only that tab leaves the bar); Buy, Bid and Gift Credits and Pay Bill everywhere; the percent pills and bonus buttons on cards and places. For places: the Payments page, the Bids page and the money pages of Activity. For staff: the Service page starts no bill and says payments are off. The Business page carries the same name, Payments (MESITA-7711).
 
 - **Money keeps moving.** A payment already taken lands, a bid already sent can be cancelled or runs out, a bill already open is sent and closed, and a place is still paid.
 - **A guest who holds credits** sees nothing about them while Payments is off: no Pay tab, no balance, no way to spend, gift or add. The balance stays stored and is there again, unchanged, when the switch is back on; credits never expire.

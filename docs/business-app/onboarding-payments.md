@@ -1,10 +1,10 @@
-# Onboarding: Commerce
+# Onboarding: Payments
 
-Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then choose what guests can buy (Small is on from the start, Big is the owner's to turn on). This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Commerce agreement, connect Stripe, request capacity (Mesita approves it), then choose what guests can buy (Small is on from the start, Big is the owner's to turn on). This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Payments](payments.md).
 
 ## The steps view
 
-Until the place is onboarded (it has held live capacity), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Payments](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 
@@ -12,7 +12,7 @@ One card of three rows, each its circle, its name and one line (Pato, 2026-12-22
 2. **Connect Stripe**.
 3. **Request capacity**. Steps 2 and 3 open together, in either order. Before a request it holds **Request**. Once one is sent it has no button and reads "Mesita is reviewing your request. This page updates on its own."; approved and waiting for Stripe, "Mesita approved your capacity." If Mesita does not approve, it opens again with the reason. It is Done once the capacity is live. Mesita's approval is part of this step, not a row of its own.
 
-A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the capacity goes live, Commerce draws the Switches in place of this view.
+A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the capacity goes live, Payments draws the Switches in place of this view.
 
 **A fourth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
@@ -20,7 +20,7 @@ Every lock is the server's: a step's state comes from `onboarding` in `business-
 
 ## 7. Sign the Commerce agreement
 
-The Commerce agreement is the place's contract with Mesita to sell prepaid balance; it opens the Commerce account. **Read and sign** opens it (`payments/AgreementRow.tsx`), a dialog titled **Commerce agreement**: the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once signed: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Sign** under a rule. Sign stays off until the text was scrolled to its end and a currency is picked; then one question with **No** and **Yes, I sign**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account, **Commerce agreement** with **View agreement**.
+The Commerce agreement is the place's contract with Mesita to sell prepaid balance; it opens the Commerce account. **Read and sign** opens it (`payments/AgreementRow.tsx`), a dialog titled **Commerce agreement**: the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once signed: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Sign** under a rule. Sign stays off until the text was scrolled to its end and a currency is picked; then one question with **No** and **Yes, I sign**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Payments › Account, **Commerce agreement** with **View agreement**.
 
 - **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
 - **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.
@@ -45,10 +45,10 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 
 ## 10. Choose the vouchers
 
-Now Commerce › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
+Now Payments › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small Voucher and Big Voucher are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place. **Small is already on and Big is off** (Pato, 2026-12-22, MESITA-7697): the server turns Small on the moment the first capacity goes live, so setup ends with something on sale and no large debt the owner did not choose ([Turning offers on](../offers/turning-offers-on.md#the-switches)).
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** nothing to start selling Small; turns Big on when they want it, or Small off. A switch saves at once; Off asks first.
 - **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link above the table; On but not selling, with the same strip saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold balance up to the limit).
 
-**Done:** guests see the vouchers that are on at the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Commerce](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.
+**Done:** guests see the vouchers that are on at the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Payments](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.

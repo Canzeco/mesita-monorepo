@@ -6,11 +6,12 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { checkPartnerCode, type PlacePremier, type PremierShop, removeSavedPartnerCode, type SavedPartnerCode, startPremier } from "@/lib/api/premier";
 import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
+import { useCapabilities } from "@/lib/place-tab";
 import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { asCode, PartnerCodeField, SavedCodeStrip, type CodeState } from "./PartnerCode";
 import { levelName, packLabel, REFUSED } from "./premier-plans";
-import { CurrentMark, Tier } from "./Tier";
+import { CurrentMark, REWARDS_PERK, Tier } from "./Tier";
 
 /** The pause after the last keystroke before a typed code is checked. */
 const CODE_PAUSE_MS = 450;
@@ -58,6 +59,8 @@ export function PlanTiers({
 }) {
   const t = useT();
   const { language } = useLanguage();
+  // The Rewards perk is drawn only while Rewards is on (MESITA-7711).
+  const { rewards } = useCapabilities();
   const [busy, setBusy] = useState<1 | 2 | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -264,7 +267,7 @@ export function PlanTiers({
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
               note={p?.until && level === tier ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={FEATURES[tier === 1 ? "pro" : "max"]}
+              features={tier === 1 ? [...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])] : FEATURES.max}
               codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               dark
               cta={action(tier, level === tier, true)}

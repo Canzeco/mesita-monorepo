@@ -19,6 +19,14 @@ export function CurrentMark({ dark = false }: { dark?: boolean }) {
   );
 }
 
+/** Premier's Rewards perk (Pato, 2026-12-22, MESITA-7711): the place's Rewards
+ *  card loses its "Powered by Mesita" line. Drawn only while
+ *  `capabilities.rewards` is on. */
+export const REWARDS_PERK = "premier.feat.pro.3";
+
+/** The perks that are one line, with no sentence under them. */
+const LEAD_ONLY: ReadonlySet<string> = new Set([REWARDS_PERK]);
+
 /** One plan's card: the name, the price large, its button, what it gives.
  *  Free is the white card; Premier is `dark` (#141414) with a gold button. It
  *  takes four rows of the plans' grid, so two cards side by side line up. */
@@ -84,7 +92,7 @@ export function Tier({
             />
             <span className="flex flex-col gap-0.5">
               <span className="text-ds-callout font-semibold">{t(key)}</span>
-              <span className={cn("text-ds-subhead", muted)}>{t(key.replace("premier.feat.", "premier.featSay."))}</span>
+              {LEAD_ONLY.has(key) ? null : <span className={cn("text-ds-subhead", muted)}>{t(key.replace("premier.feat.", "premier.featSay."))}</span>}
             </span>
           </li>
         ))}

@@ -81,7 +81,8 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
-  payments: { label: "Commerce", icon: "dollar-sign", line: "payments" },
+  // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
+  payments: { label: "Payments", icon: "dollar-sign", line: "payments" },
   // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
   settings: { label: "Settings", icon: "settings", line: "settings" },
   team: { label: "Settings", icon: "settings", line: "settings" },
@@ -232,7 +233,7 @@ export function menuOf(input: {
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bidsOn?: boolean;
   liveBids?: number;
-  /** Payments were never turned on here: Commerce wears the pink "Activate"
+  /** Payments were never turned on here: Payments wears the pink "Activate"
    *  pill (MESITA-6729) and Bids a padlock (MESITA-7102). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
@@ -242,7 +243,7 @@ export function menuOf(input: {
   /** The person runs at least one place: with none chosen, the switcher
    *  says Choose a place, else Add your first place (MESITA-7465). */
   hasPlaces?: boolean;
-  /** MESITA-7700: Premier and Commerce have no row while their capability is
+  /** MESITA-7700: Premier and Payments have no row while their capability is
    *  off (Bids goes with its flag, which reads off without Payments). */
   capabilities?: Capabilities;
 }): Menu {
@@ -279,7 +280,7 @@ export function menuOf(input: {
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
     // live Bids, with its flag; Activity, one row lit on all of its sub-pages
-    // (MESITA-7147); then Profile · Premier · Commerce · Settings · Admin.
+    // (MESITA-7147); then Profile · Payments · Premier · Settings · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
       // Activity opens on its first sub-page, Customers, open from day one
@@ -287,8 +288,11 @@ export function menuOf(input: {
       // wears a padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
       tab("profile"),
-      ...(capabilities.premier ? [tab("premier")] : []),
-      // One Commerce row, onboarded or not (MESITA-6371). A credit decision's
+      // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
+      // Rewards · Payments · Card · Premier · Settings.
+      // REWARDS goes here, before Payments, when its page exists: a row that
+      // reads `capabilities.rewards` (off today, and no route yet, so no row).
+      // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
       ...(capabilities.payments
@@ -299,6 +303,9 @@ export function menuOf(input: {
             },
           ]
         : []),
+      // CARD goes here, after Payments, when its page exists: a row that
+      // reads `capabilities.card` (off today, and no route yet, so no row).
+      ...(capabilities.premier ? [tab("premier")] : []),
       // Settings (MESITA-7660): the team and, for its owner, Place; its old
       // Team and General addresses light it too.
       lit("settings", ["settings", "team", "general"]),

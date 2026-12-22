@@ -55,7 +55,7 @@ One board, `MoneyMap.dc.html`, 1400 wide: who holds which Stripe account and eve
 - **Middle, What moves where.** Twelve rows: what, who pays whom, how it moves, the seller, what Mesita keeps and a state. Rows 1 to 7 are today; rows 8 to 12 are a proposal nothing in the code implements: Mesita buys meals in advance from a place, two open routes to turn that credit into money, and a card for the owner.
 - **Bottom.** When something goes wrong, three questions for Stripe and three for a Mexican tax advisor.
 
-The saved board differs from the one Pato saw in what the code said otherwise (MESITA-7710): the referral row reads Built, off, not Live; Pro and Max left row 6; a place can be in Mexico, the US or Canada; Mesita keeps no funded balance for payouts yet. The issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Commerce account.
+The saved board is the canvas's own, as corrected there against the code (MESITA-7710, MESITA-7714): the referral row reads Built, off, and its payout waits on Stripe approving global payouts; row 6 has no Pro or Max; a place can be in Mexico, the US or Canada; Mesita has no balance set up for payouts. Two things differ from the canvas: the subtitle says rows 8 to 12 are the proposal, and the issuer's company name is left out ([What is public](#what-is-public)). The diagram adds two rows the board lacks, both built and off: a guest's Refund and the debt of an ended Commerce account.
 
 ### `prepaid-credit`, a whiteboard
 

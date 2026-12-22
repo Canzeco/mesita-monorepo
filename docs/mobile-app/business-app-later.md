@@ -34,7 +34,7 @@ The phone side is `apps/mobile/business/src` (its routes and features) and `apps
 | Page | Website | App |
 | --- | --- | --- |
 | Sign in · Places · Add · Claim · Join · Account | Yes | The same |
-| Activity · Profile · Team · Commerce · Admin | Yes | The same |
+| Activity · Profile · Team · Payments · Admin | Yes | The same |
 | Bids | Yes | The same, and a push when one arrives |
 | Premier | Shows and sells it | Shows it, sells nothing ([store rules](store-rules.md)) |
 
@@ -42,7 +42,7 @@ How each page is built on the phone is [The Business side](business-side.md) and
 
 ## The catch-up
 
-MESITA-7577 splits it into pieces, each catching one area up to the website as it is that day: the rule and this check (A1), the frame (menu, routes, links, look), sign-in, Places and Account, Profile, Team, Activity, Commerce, Premier and Admin, then the phone Docs. Since the freeze the website gained Team, Reservations, the Commerce words, Admin's Lifecycle and the new Photos, and lost organizations.
+MESITA-7577 splits it into pieces, each catching one area up to the website as it is that day: the rule and this check (A1), the frame (menu, routes, links, look), sign-in, Places and Account, Profile, Team, Activity, Payments, Premier and Admin, then the phone Docs. Since the freeze the website gained Team, Reservations, the Commerce words, Admin's Lifecycle and the new Photos, and lost organizations.
 
 ## What opening it takes
 

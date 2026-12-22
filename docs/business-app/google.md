@@ -1,6 +1,6 @@
-# Commerce › Google
+# Payments › Google
 
-Commerce's third sub-page (`/places/<id>/payments/google`, MESITA-7684, Pato 2026-12-22) puts a place's vouchers on its Google profile. Google has no voucher or ticket listing for a restaurant, so the one allowed route is an **Offer** the place posts on its own Google Business Profile, with a link to its page on mesita.ai, where the voucher is bought. Today the owner posts it by hand and this page hands over every word. Mesita posting it for the owner is a later issue (below).
+Payments' third sub-page (`/places/<id>/payments/google`, MESITA-7684, Pato 2026-12-22) puts a place's vouchers on its Google profile. Google has no voucher or ticket listing for a restaurant, so the one allowed route is an **Offer** the place posts on its own Google Business Profile, with a link to its page on mesita.ai, where the voucher is bought. Today the owner posts it by hand and this page hands over every word. Mesita posting it for the owner is a later issue (below).
 
 ## What the page shows
 
@@ -8,8 +8,8 @@ One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Accoun
 
 | State | The page |
 |---|---|
-| The place is not onboarded | The pill wears Sell's padlock and the page is the "Activate Commerce first" panel with a button to Account |
-| The account ended | The ended-account card, as at every Commerce address |
+| The place is not onboarded | The pill wears Sell's padlock and the page is the "Activate Payments first" panel with a button to Account |
+| The account ended | The ended-account card, as at every Payments address |
 | No voucher is On | "Turn a voucher on in Sell to show it on Google." and **Go to Sell**. Nothing to post |
 | A voucher is On | The preview, the kit and the count, below |
 
@@ -37,7 +37,7 @@ It is a count Mesita cannot verify: the address is public and anyone can open it
 
 ## The phone
 
-The phone's list of Commerce views carries `google` so a link to the page is known there; it opens Commerce. The page itself is a later issue.
+The phone's list of Payments views carries `google` so a link to the page is known there; it opens Payments. The page itself is a later issue.
 
 ## Later: Mesita posts it
 

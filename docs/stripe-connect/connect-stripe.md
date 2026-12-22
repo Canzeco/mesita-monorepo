@@ -1,6 +1,6 @@
 # Connect Stripe
 
-The owner presses Connect Stripe on Business › Commerce; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
+The owner presses Connect Stripe on Business › Payments; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
 
 ## Starting onboarding
 
@@ -39,7 +39,7 @@ A place has one current Stripe account. Its owner can change it from the Stripe 
 
 1. `business-payment-onboarding-start` with `replace: true` creates another account and stores it in `place_payment_accounts_other` as `pending`. A place has at most one pending account; the button then continues its setup.
 2. The current account keeps taking every payment while the new one is being set up.
-3. When Stripe says the new one can charge (its `account.updated` event, or Commerce opening), `place_payment_account_promote` swaps them in one transaction. The old account becomes `archived`, with who replaced it, when and why (`replaced`, `other_mode`, or `not_finished` for a setup nobody will finish).
+3. When Stripe says the new one can charge (its `account.updated` event, or Payments opening), `place_payment_account_promote` swaps them in one transaction. The old account becomes `archived`, with who replaced it, when and why (`replaced`, `other_mode`, or `not_finished` for a setup nobody will finish).
 
 An archived account takes no new payment. A voucher purchase a guest left open on it is cancelled when they tap again, and one already paid still credits (`sellsOn` in `_shared/wallet/voucher-card.ts`). It is never forgotten: a refund, a dispute or a late payment on it settles as on the current account, because every sale stores the account it was charged on and the Connect webhook reads both tables. The money in it stays its holder's, in Stripe, and its payouts stay on the owner's [Payouts page](../business-app/monitor.md) beside the current account's.
 
@@ -62,7 +62,7 @@ In the database, `stripe_charges_enabled` is what Stripe last said and `charges_
 
 `stripe_ready` is true when the place's account charges cards in the payments mode. It is read from the stored snapshot in `place_payment_accounts` (`charges_enabled`, `details_submitted`, `payouts_enabled`, `requirements_due`, `disabled_reason`), through one reader, `_shared/business/onboarding-state.ts`.
 
-The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Commerce opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
+The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Payments opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
 
 ## The dashboard
 

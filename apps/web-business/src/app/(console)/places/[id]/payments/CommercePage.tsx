@@ -28,7 +28,7 @@ import { CreditDecisionNotice } from "./CreditDecisionNotice";
 //   setup      Account: the four steps (./OnboardingView) until the place is
 //              onboarded, then the accounts they opened (./SetupPanel)
 //   manage     Sell: what guests can buy (./PaymentsPanel); until the place is
-//              onboarded, a padlock and "Activate Commerce first"
+//              onboarded, a padlock and "Activate Payments first"
 //   google     Google (MESITA-7684): the Offer the place posts on its Google
 //              profile and the opens it brought (./GooglePanel); the same
 //              padlock as Sell until the place is onboarded; no balance bar
