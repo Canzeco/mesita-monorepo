@@ -34,19 +34,30 @@
 // owner turns it on in Commerce › Sell. A raise (raises_from_usd_cents > 0)
 // or a second call writes no voucher switch: an owner's later choice is never
 // undone. The terms and Stripe were checked above, so both SQL guards pass.
+//
+// TWO CAPACITIES (MESITA-7712). A standard and a special line may each wait
+// for Stripe at once, and each goes live by itself: its own row, its own
+// increase, its own terms. Asked with a kind, only that kind is tried (the
+// decision's own). Asked with none, as the webhook and the Commerce page do,
+// both are tried, standard first. A special line going live stores Pay Bill On
+// like any live capacity (guests spend credit of either kind by paying the
+// bill) and NEVER a voucher switch: Small sells the place's own credit, under
+// the balance limit.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { type FxError, type FxRate, fxStore, localCents, usdRate } from "./fx.ts";
 import { type OnboardingRead, readOnboardingState } from "./onboarding-state.ts";
-import { acceptCreditLineRow, CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
+import { acceptCreditLineRow, CAPACITY_KINDS, type CapacityKind, capacityKindOf, CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 import { writePlaceSwitches } from "../places/place-doc.ts";
 
 type Deps = Pick<OnboardingRead, "env" | "stripe"> & {
   /** The day's rate; a parameter only so a test can answer it. */
   rate?: (currency: string) => Promise<FxRate | FxError>;
+  /** MESITA-7712: try this kind alone; with none, both. */
+  kind?: CapacityKind;
 };
 
 type WaitingRow = CreditLineRow & {
@@ -71,20 +82,31 @@ function firstLimit(row: { raises_from_usd_cents?: number | null }): boolean {
 }
 
 /** Puts the place's approved limit live when everything it waits for is true.
- *  Answers whether it went live in this call; throws when a read fails. */
+ *  Answers whether one went live in this call; throws when a read fails. */
 export async function putApprovedLimitLive(admin: SupabaseClient, placeId: string, deps: Deps = {}): Promise<boolean> {
   const livemode = paymentsLivemode(deps.env);
+  // One read for both kinds: at most one line of each waits (a higher one is
+  // asked for only once the one before is live).
   const { data, error } = await admin.from("place_credit_lines")
     .select(`${CREDIT_LINE_COLUMNS}, signed_by, request_ip, request_user_agent, ${OPEN_ACCOUNT}`)
     .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
     .eq("status", "approved").is("accepted_at", null).is("ended_at", null)
-    .order("signed_at", { ascending: true }).limit(1);
+    .order("signed_at", { ascending: true }).limit(10);
   if (error) throw new Error(`place_credit_lines: ${error.message}`);
-  const line = ((data ?? []) as WaitingRow[])[0];
-  if (!line) return false;
+  const waiting = (data ?? []) as WaitingRow[];
+  let live = false;
+  for (const kind of deps.kind ? [deps.kind] : CAPACITY_KINDS) {
+    // A row is only ever put live in its own pipeline.
+    const line = waiting.find((r) => capacityKindOf(r) === kind);
+    if (line && await putLineLive(admin, placeId, livemode, kind, line, deps)) live = true;
+  }
+  return live;
+}
 
+/** One waiting line, put live. */
+async function putLineLive(admin: SupabaseClient, placeId: string, livemode: boolean, kind: CapacityKind, line: WaitingRow, deps: Deps): Promise<boolean> {
   const log = (outcome: string, extra: Record<string, unknown> = {}) =>
-    console.log("[balance-limit-live]", JSON.stringify({ place_id: placeId, line_id: line.id, usd_cents: line.usd_cents, outcome, ...extra }));
+    console.log("[balance-limit-live]", JSON.stringify({ place_id: placeId, line_id: line.id, usd_cents: line.usd_cents, outcome, ...(kind === "special" ? { kind } : {}), ...extra }));
 
   const steps = await readOnboardingState(admin, placeId, {
     env: deps.env, stripe: deps.stripe, steps: ["stripe_ready", "credit_account_signed"], fresh: true,
@@ -121,7 +143,7 @@ export async function putApprovedLimitLive(admin: SupabaseClient, placeId: strin
   log(written.replay ? "already_live" : "live", { local_cents: local, fx_date: fx.rate_date });
   const on = await writePlaceSwitches(admin, placeId, { cash_payments: true, pay_cards: true, updated_at: new Date().toISOString(), updated_by: line.signed_by });
   if (on.error) log("pay_bill_on_failed", { error: on.error.message });
-  if (!written.replay && firstLimit(line)) {
+  if (!written.replay && kind === "standard" && firstLimit(line)) {
     const small = await writePlaceSwitches(admin, placeId, { ...SETUP_VOUCHERS, updated_at: new Date().toISOString(), updated_by: line.signed_by });
     if (small.error) log("small_on_failed", { error: small.error.message });
   }

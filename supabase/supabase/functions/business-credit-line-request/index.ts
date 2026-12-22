@@ -11,8 +11,15 @@
 // US$1,000 · 10,000 · 100,000 only, above the limit live today, and
 // US$100,000 only from US$10,000. One request at a time per place and mode.
 //
+// MESITA-7712: `kind` names the capacity asked for: "standard" (the balance
+// limit; also what a body with no kind means) or "special" (Special
+// capacity). Each kind is its own pipeline: its own waiting request, its own
+// sizes (above that kind's live total) and its own terms (special-2026-12 for
+// special). A request_id already stored under the other kind is kind_mismatch.
+//
 // Body: { place_id, request_id: uuid, usd_cents (the new total),
-//         terms_version (the version of the text the box showed) }
+//         terms_version (the version of the text the box showed),
+//         kind?: "standard" | "special" }
 //   A request_id this place already stored answers its stored row.
 //   MESITA-5766: a new request takes one of the place's monthly request slots
 //   (app_limits credit_requests_per_place_month) after every other guard; a
@@ -25,7 +32,15 @@
 //   terms_changed 409 (terms_version, the current one; retryable) ·
 //   fx_unavailable 503 (retry_after_s) · fx_stale 503 ·
 //   request_id_conflict 409 (line_id, usd_cents) · request_limit 429
-//   (retry_at, when a slot frees)
+//   (retry_at, when a slot frees) · kind_mismatch 409 (line_id, kind)
+//
+// Example request:
+//   { "place_id": "5d1c1f0e-8a4b-4a0e-9d55-2f6f3b1a7c90", "request_id": "c1b0a7e2-6d3f-4a59-b1c8-2e7d9f0a4b63",
+//     "usd_cents": 100000, "terms_version": "special-2026-12", "kind": "special" }
+// Example response:
+//   { "ok": true, "replay": false, "line": { "id": "7a2e9d3c-1b4f-4e6a-8c0d-9f5b2a1e3d47", "state": "pending",
+//     "kind": "signed", "capacity_kind": "special", "usd_cents": 100000, "raises_from_usd_cents": 0,
+//     "currency": "MXN", "local_cents": 1800000, "terms_version": "special-2026-12", ... } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
