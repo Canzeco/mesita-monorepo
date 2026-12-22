@@ -72,6 +72,23 @@ Every restaurant has a phone number and a website. Soon each will have an agent 
 
 That layer is worth most where supply is fragmented. Chains set prices centrally and may stay out. Independent restaurants set their own prices, feel empty tables most, and cannot build this alone. The aim is 100,000 independent restaurants in the United States by 2030.
 
+## Why it matters
+
+A restaurant closes when it runs out of cash, and that can happen while its guests still like it: rent and wages come due in the weeks its tables are empty. The model is built to do three things about that. None is measured yet.
+
+- **Restaurants that last.** Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant repays it by serving meals, so a slow month adds no interest and no fixed payment.
+- **Less waste.** A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use.
+- **Eating out for more people.** A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go.
+
+## How Mesita behaves
+
+Mesita stands between a restaurant and its guests. A company in that position can take more than it adds. Four rules keep Mesita from doing that, and each is how the product works today.
+
+- **The money goes to the restaurant.** Every guest payment is charged on the restaurant's own Stripe account. The money lands with the restaurant, never with Mesita.
+- **One fee, the same for everyone.** 5% of a sale, at every restaurant and on every kind of sale, and nothing on the bonus. It is not charged yet.
+- **The restaurant decides.** The restaurant is the seller. It accepts each bid by hand or turns it down, and Mesita does not set its menu prices.
+- **Credit never expires.** Mesita earns nothing from credit a guest forgets.
+
 ## How it could be wrong
 
 - **Discounts reach guests who would have come anyway.** Then restaurants lose margin and leave. The two-place minimum and the falling bonus are the defences.

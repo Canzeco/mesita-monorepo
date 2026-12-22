@@ -179,7 +179,8 @@ export function missingBootMessage(): string {
 // move out of Notion (MESITA-6285). The two cards in rules/ keep their own
 // constants above.
 export const RULES_BUDGETS: Record<string, number> = {
-  "rules/README.md": 1982,
+  // Raised from 1982 (MESITA-7685): the Lego principle is a new §2 constraint Pato asked for.
+  "rules/README.md": 2053,
   "rules/lifecycle.md": 2371,
   // Raised from 886 (MESITA-7227): the Future family, docs/future/, is a new row and a new law line.
   "rules/markdowns.md": 1027,

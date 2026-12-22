@@ -36,7 +36,7 @@ export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
 const PRIMARY_INK =
   "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md bg-ds-ink px-4 text-base font-bold text-ds-on-dark transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-60";
 
-const GETS = ["built", "facts", "map", "claim"] as const;
+const GETS = ["built", "facts", "map", "reserve", "claim"] as const;
 
 export function AddPlaceDialog({
   place,

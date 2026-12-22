@@ -227,8 +227,8 @@
       "soonLine": "For iPhone and Android.",
       "listing": {
         "consumerHeader": "Download the app for iPhone and Android.",
-        "businessHeader": "Download the app, or use it on the web.",
-        "businessWeb": "From any computer or phone.",
+        "businessHeader": "Web, iPhone and Android.",
+        "businessWeb": "Web, iPhone and Android.",
         "find": {
           "title": "Global Discovery",
           "line": "Restaurants, cafés and bars near you, with photos and reviews.",
@@ -257,6 +257,12 @@
           "title": "Prepaid Sales",
           "line": "Regulars pay you today for meals they eat later. No bank, no loan.",
           "say": "Guests buy credit today and spend it at your tables later."
+        },
+        "advance": {
+          "title": "Menu Advance",
+          "badge": "Not available yet",
+          "line": "Mesita pays you today for meals at half menu price. You serve them later.",
+          "say": "Mesita pays you today for meals at half your menu price, and you serve them later."
         },
         "scanShort": "Scan with your phone"
       },
@@ -348,6 +354,43 @@
           "p3": "The next step, which Mesita is building, is to buy the meals itself. Mesita pays the restaurant now and takes meals in return, at twice what it paid: every peso buys two pesos of food. Then it sells those meals to guests at a smaller bonus and keeps the difference. Each advance is small and refills as guests eat, so a restaurant's credit renews itself without anyone asking. A lender is repaid in cash. Mesita is repaid in customers it brings.",
           "p4": "Buying meals is easy; selling them is the hard part. Mesita already has the guests: every restaurant on one map, an agent that books the table, and a wallet that holds the prepaid food. Discovery is what turns bought meals into sold ones.",
           "p5": "Mesita takes {{fee}} of every sale a restaurant makes through it. Because each advance is small and is repaid as meals are eaten, the advances can be funded with debt rather than equity.",
+          "impact": {
+            "title": "Why it matters",
+            "lead": "A restaurant closes when it runs out of cash, and that can happen while its guests still like it: rent and wages come due in the weeks its tables are empty.",
+            "last": {
+              "name": "Restaurants that last",
+              "say": "Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant repays it by serving meals, so a slow month adds no interest and no fixed payment."
+            },
+            "waste": {
+              "name": "Less waste",
+              "say": "A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use."
+            },
+            "reach": {
+              "name": "Eating out for more people",
+              "say": "A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go."
+            },
+            "note": "These are what the model is built to do, not results. Mesita has not measured them yet."
+          },
+          "conduct": {
+            "title": "How Mesita behaves",
+            "lead": "Mesita stands between a restaurant and its guests. A company in that position can take more than it adds. Four rules keep Mesita from doing that, and each is how the product works today.",
+            "money": {
+              "name": "The money goes to the restaurant",
+              "say": "Every guest payment is charged on the restaurant's own Stripe account. The money lands with the restaurant, never with Mesita."
+            },
+            "fee": {
+              "name": "One fee, the same for everyone",
+              "say": "Mesita's fee is {{fee}} of a sale, the same at every restaurant and on every kind of sale, and nothing on the bonus. It is not charged yet."
+            },
+            "decides": {
+              "name": "The restaurant decides",
+              "say": "The restaurant is the seller. It accepts each bid by hand or turns it down, and Mesita does not set its menu prices."
+            },
+            "expire": {
+              "name": "Credit never expires",
+              "say": "Credit a guest buys never expires. Mesita earns nothing from credit a guest forgets."
+            }
+          },
           "fig": {
             "hoursTitle": "One price, three kinds of hours",
             "bidsTitle": "Bid Credits sell the empty tables",
@@ -410,9 +453,9 @@
     "create": {
       "title": "Add a place to Mesita.",
       "steps": {
-        "name": "Pick any restaurant, café or bar.",
-        "build": "Our AI builds its full page in minutes.",
-        "find": "Mesita users find it and walk in."
+        "name": "Type any restaurant, café or bar you know.",
+        "build": "Our AI finds its details and builds its page.",
+        "find": "Everyone on Mesita can see it."
       },
       "placeholder": "Type the name of a restaurant, café or bar",
       "go": "Add",
@@ -425,10 +468,11 @@
       "choice": {
         "once": "once, no subscription",
         "createGets": {
-          "built": "On Mesita in about 2 minutes, built by AI from the web",
-          "facts": "A full page: photos, hours, reviews and prices",
-          "map": "Mesita users find it when they choose where to go",
-          "claim": "The owner can claim it and manage its profile, Premier and prepaid sales in Mesita Business"
+          "built": "On Mesita in about 2 minutes",
+          "facts": "A full page built by AI: photos, hours, prices and reviews",
+          "map": "Everyone on Mesita can find it",
+          "reserve": "Guests can reserve a table there",
+          "claim": "The owner can claim it and manage it in Mesita Business"
         }
       },
       "currency": {

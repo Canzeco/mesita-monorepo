@@ -227,8 +227,8 @@
       "soonLine": "Para iPhone y Android.",
       "listing": {
         "consumerHeader": "Descarga la app para iPhone y Android.",
-        "businessHeader": "Descarga la app, o úsala en la web.",
-        "businessWeb": "Desde cualquier computadora o teléfono.",
+        "businessHeader": "Web, iPhone y Android.",
+        "businessWeb": "Web, iPhone y Android.",
         "find": {
           "title": "Global Discovery",
           "line": "Restaurantes, cafés y bares cerca de ti, con fotos y reseñas.",
@@ -257,6 +257,12 @@
           "title": "Prepaid Sales",
           "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
           "say": "Los comensales compran crédito hoy y lo gastan en tus mesas después."
+        },
+        "advance": {
+          "title": "Menu Advance",
+          "badge": "Aún no disponible",
+          "line": "Mesita te paga hoy comidas a mitad de precio de menú. Las sirves después.",
+          "say": "Mesita te paga hoy comidas a la mitad de tu precio de menú, y las sirves después."
         },
         "scanShort": "Escanea con tu teléfono"
       },
@@ -348,6 +354,43 @@
           "p3": "El siguiente paso, que Mesita está construyendo, es comprar las comidas ella misma. Mesita le paga hoy al restaurante y recibe comidas a cambio, por el doble de lo que pagó: cada peso compra dos pesos de comida. Después vende esas comidas a los comensales con un bono menor y se queda con la diferencia. Cada anticipo es pequeño y se repone conforme los comensales comen, así que el crédito del restaurante se renueva solo, sin que nadie lo pida. A un prestamista se le paga con dinero. A Mesita se le paga con los clientes que ella misma trae.",
           "p4": "Comprar comidas es fácil; venderlas es lo difícil. Mesita ya tiene a los comensales: todos los restaurantes en un mapa, un agente que reserva la mesa y una cartera que guarda la comida prepagada. Discovery es lo que convierte las comidas compradas en comidas vendidas.",
           "p5": "Mesita se queda con {{fee}} de cada venta que un restaurante hace a través de ella. Como cada anticipo es pequeño y se paga conforme se comen las comidas, los anticipos pueden financiarse con deuda y no con capital.",
+          "impact": {
+            "title": "Por qué importa",
+            "lead": "Un restaurante cierra cuando se queda sin efectivo, y eso puede pasar aunque a sus comensales les siga gustando: la renta y la nómina se pagan también en las semanas de mesas vacías.",
+            "last": {
+              "name": "Restaurantes que duran",
+              "say": "El dinero que llega antes de la comida paga la renta y la nómina de una semana lenta. El restaurante lo devuelve sirviendo comidas, así que un mes lento no suma intereses ni pagos fijos."
+            },
+            "waste": {
+              "name": "Menos desperdicio",
+              "say": "Una cocina abierta para un salón vacío ya pagó su personal, su energía y sus ingredientes frescos. Una mesa vendida en una hora tranquila los aprovecha."
+            },
+            "reach": {
+              "name": "Salir a comer, para más personas",
+              "say": "Una comida comprada por adelantado o con un bid le cuesta al comensal menos que el precio del menú, así que quien no pagaría el precio completo puede ir."
+            },
+            "note": "Esto es lo que el modelo está hecho para lograr, no resultados. Mesita aún no lo ha medido."
+          },
+          "conduct": {
+            "title": "Cómo se comporta Mesita",
+            "lead": "Mesita está entre un restaurante y sus comensales. Una empresa en esa posición puede quedarse con más de lo que aporta. Cuatro reglas lo impiden, y cada una es cómo funciona el producto hoy.",
+            "money": {
+              "name": "El dinero va al restaurante",
+              "say": "Cada pago de un comensal se cobra en la cuenta de Stripe del propio restaurante. El dinero llega al restaurante, nunca a Mesita."
+            },
+            "fee": {
+              "name": "Una sola comisión, igual para todos",
+              "say": "La comisión de Mesita es {{fee}} de una venta, igual en cada restaurante y en cada tipo de venta, y nada sobre el bono. Aún no se cobra."
+            },
+            "decides": {
+              "name": "El restaurante decide",
+              "say": "El restaurante es quien vende. Acepta cada bid a mano o lo rechaza, y Mesita no fija sus precios de menú."
+            },
+            "expire": {
+              "name": "El crédito nunca caduca",
+              "say": "El crédito que compra un comensal nunca caduca. Mesita no gana nada con el crédito que un comensal olvida."
+            }
+          },
           "fig": {
             "hoursTitle": "Un precio, tres tipos de horas",
             "bidsTitle": "Bid Credits vende las mesas vacías",
@@ -410,9 +453,9 @@
     "create": {
       "title": "Agrega un lugar a Mesita.",
       "steps": {
-        "name": "Elige cualquier restaurante, café o bar.",
-        "build": "Nuestra IA arma su página en minutos.",
-        "find": "Los usuarios de Mesita lo encuentran y van."
+        "name": "Escribe cualquier restaurante, café o bar que conozcas.",
+        "build": "Nuestra IA busca sus datos y arma su página.",
+        "find": "Todos en Mesita lo pueden ver."
       },
       "placeholder": "Escribe el nombre de un restaurante, café o bar",
       "go": "Agregar",
@@ -425,10 +468,11 @@
       "choice": {
         "once": "un solo pago, sin suscripción",
         "createGets": {
-          "built": "En Mesita en unos 2 minutos, armado por IA con información de la web",
-          "facts": "Una página completa: fotos, horario, reseñas y precios",
-          "map": "Los usuarios de Mesita lo encuentran cuando eligen a dónde ir",
-          "claim": "El dueño puede hacer Claim y manejar su perfil, Premier y Prepaid Sales en Mesita Business"
+          "built": "En Mesita en unos 2 minutos",
+          "facts": "Una página completa armada por IA: fotos, horario, precios y reseñas",
+          "map": "Todos en Mesita lo pueden encontrar",
+          "reserve": "Los comensales pueden reservar mesa ahí",
+          "claim": "El dueño puede hacer Claim y manejarlo en Mesita Business"
         }
       },
       "currency": {
