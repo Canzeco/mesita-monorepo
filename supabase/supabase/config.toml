@@ -1290,3 +1290,31 @@ verify_jwt = true
 # the money.
 [functions.admin-bids-list]
 verify_jwt = true
+
+# MESITA-7703 (Rewards, the visits card): the owner's settings and numbers,
+# the guest's card, and the scan on Mesita Service (no sign-in: the card's
+# signed code is the gate). Every door refuses while the Rewards capability
+# is off.
+[functions.business-rewards-get]
+verify_jwt = true
+
+[functions.business-rewards-save]
+verify_jwt = true
+
+[functions.business-rewards-members-list]
+verify_jwt = true
+
+[functions.service-reward-scan]
+verify_jwt = false
+
+[functions.service-reward-redeem]
+verify_jwt = false
+
+[functions.consumer-reward-card-get]
+verify_jwt = true
+
+[functions.consumer-reward-join]
+verify_jwt = true
+
+[functions.consumer-reward-leave]
+verify_jwt = true

@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(36);
+select plan(38);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000a7712', 'owner-7712@mesita.test');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7712');
@@ -140,6 +140,17 @@ select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000017712',
     '00000000-0000-4000-8000-0000000a7712', null, 'special') - 'line_id',
   jsonb_build_object('ok', true, 'limit_before_cents', 1800000, 'limit_after_cents', 1805000), 'a special grant raises Special capacity alone');
 select is(array[pg_temp.standard(), pg_temp.special()], array[1000, 1805000]::bigint[], 'neither limit counts the other''s lines');
+select is(
+  (select array_agg(l.kind || ' ' || l.terms_version || ' ' || (l.text_sha256 = t.sha256)::text order by l.kind)
+     from public.place_credit_lines l
+     join public.credit_terms t on t.version = l.terms_version
+    where l.place_id = '00000000-0000-4000-8000-000000017712' and l.fx_source = 'manual'),
+  array['special special-2026-12 true', 'standard legacy-2026-12 true'],
+  'a granted line records the terms of its own kind, with their sha256');
+select ok((select t.sha256 = encode(sha256(convert_to(t.text, 'UTF8')), 'hex') and l.text_sha256 = t.sha256
+             from public.place_credit_lines l join public.credit_terms t on t.version = 'special-2026-12'
+            where l.place_id = '00000000-0000-4000-8000-000000017712' and l.fx_source = 'manual' and l.kind = 'special'),
+  'the special grant holds the hash of the Special capacity terms');
 create temp table x2 as select pg_temp.request('special', 1000000, 100000, now() - interval '1 day') as id;
 select pg_temp.decide_kind((select id from x2), 'approve', 'special');
 select is(pg_temp.special(), 1805000::bigint, 'an approved special line that is not live yet counts for nothing');
@@ -156,11 +167,10 @@ select throws_ok($$update public.place_credit_lines set kind = 'special' where i
 select throws_ok($$update public.place_credit_lines set kind = 'standard' where id = (select id from x2)$$, '23514', null,
   'not even while it waits to go live');
 
--- ━━━ The summed check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-- ━━━ A live special line does not raise the standard cap ━━━━━━━━━━━━━━━━━━━
 
 -- The balance limit is 10.00 and Special capacity 18,050.00. A standard sale
--- is held by the balance limit, and by the two together: one cent over the
--- balance limit is refused whatever Special capacity is live.
+-- is held by the balance limit alone, whatever Special capacity is live.
 select is(pg_temp.buy('00000000-0000-4000-8000-0000000c7712', 1001), 'place_cap', 'one cent over the balance limit is refused');
 select is(pg_temp.buy('00000000-0000-4000-8000-0000000d7712', 1000), 'ok', 'exactly the balance limit passes');
 

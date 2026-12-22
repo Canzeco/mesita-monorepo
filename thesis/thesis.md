@@ -22,7 +22,7 @@ The money arrives before the guest does. One sale brings the restaurant the cust
 
 - **Liquidity comes from vouchers** (Buy Credits). The place offers two at a modest fixed bonus, spendable at any hour. A voucher suits a regular, who would have come anyway. It fills no empty table; it brings the regular's money forward by weeks, and the bonus is what the restaurant pays for that, in food.
 - **Customers come from bids** (Bid Credits). The guest makes the offer, to several places at once, and only a place with room accepts. This is the sale that fills the empty table.
-- **A third sale is planned:** Mesita Resale, where the offer comes from Mesita.
+- **A third sale is planned:** Forward Sales, where the buyer is Mesita.
 
 ## Why a bid is an auction
 
@@ -36,13 +36,13 @@ Only the restaurant knows how empty it is right now. Only the guest knows what t
 
 The same bid is a gain on an empty table and a loss on a full one, because on a full one it pushes out a guest paying in full. Only the restaurant knows which hour it is, so it is asked and never told.
 
-## Mesita Resale
+## Forward Sales
 
-Not built. Mesita buys meals from a place ahead of time at two for one and sells them to guests in the app for more than it paid and less than the menu price. For the restaurant it is an advance, small and weekly: a limit Mesita approves, that starts small, reopens as guests eat and grows only with the place's own sales. The place settles in meals, not in money. The ratio never moves, and Mesita chooses when to sell the meals, aiming at that place's empty hours. Resale is planned as the main line of revenue; the page says a card is an idea, not a plan.
+Not available yet (it was "Mesita Resale" until MESITA-7719: the place is the seller, Mesita does not resell). Mesita pays a place today for food and drinks it serves later, at two for one. Guests buy them in the app below menu price; the place is the seller of every one, and Mesita receives most of the price until what it paid for has been served. A place has a limit Mesita approves, that starts small, reopens as guests are served and grows only with the place's own sales. Inside it the money arrives one of two ways: Mesita sends an amount at once, or the place takes it in parts when it needs it. The ratio never moves, and Mesita chooses when they are offered, aiming at that place's empty hours. It needs capital: every forward sale is Mesita's own money, and Mesita has funded none yet. Planned as the main line of revenue; the page says a card is an idea, not a plan, and prints no split.
 
 ## How Mesita earns
 
-Until Resale is built: one fee, 5% of what the guest pays on a voucher, a bill paid by card or an accepted bid, never on the bonus and not charged yet; one payment to add a place; one payment for a year of Premier.
+Until Forward Sales are available: one fee, 5% of what the guest pays on a voucher, a bill paid by card or an accepted bid, never on the bonus and not charged yet; one payment to add a place; one payment for a year of Premier.
 
 ## Where it goes
 
@@ -72,7 +72,7 @@ Mesita stands between a restaurant and its guests. A company in that position ca
 - **Restaurants answer too slowly.** A bid lives minutes. Rules set in advance, and later agents, are the answer; neither is built.
 - **A bonus won in a quiet hour is spent in a busy one.** The product does not prevent it today.
 - **A place sells more than it can serve.** The limit on what each place may owe its guests is the guard.
-- **A place closes.** In Resale the money at risk is Mesita's. Limits that start low and grow only with use are the defence, and they are untested.
+- **A place closes.** In Forward Sales the money at risk is Mesita's. Limits that start low and grow only with use are the defence, and they are untested.
 - **The fixed bonus is wrong.** Mesita sets the price instead of finding it.
 - **Discovery does not work.** Everything above needs guests on Mesita first.
 

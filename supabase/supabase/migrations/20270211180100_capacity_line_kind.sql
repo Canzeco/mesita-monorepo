@@ -37,8 +37,10 @@
 --              limits it answers are that kind's.
 --   internal.wallet_entry_link_lines             standard lines only: every
 --              entry written today is credit a place sold.
---   wallet_open_purchase                         the standard check as it
---              was, plus the summed check (below).
+--   wallet_open_purchase                         untouched: it reads
+--              place_credit_limit, the standard limit, so Special capacity
+--              gives a standard sale no room. The rule that bounds the total
+--              arrives with the Special sale.
 --   internal.commerce_account_outstanding, wallet_place_outstanding,
 --   place_money_summary, admin_place_closure_statement
 --                                                not filtered: they sum what
@@ -117,9 +119,9 @@ This is a placeholder text. A full text will replace it, under a new version, be
 
 1. What it is. Special capacity is the most prepaid balance that Mesita may pay your place for up front, and that guests may then hold at your place at once. It is apart from your balance limit: neither adds to the other.
 
-2. Requesting. Sending a request accepts these terms for your place. Mesita may approve or reject it. Until then you may withdraw it.
+2. How it starts. Your place may request Special capacity; sending a request accepts these terms for your place, Mesita may approve or reject it, and until then you may withdraw it. Mesita may also set Special capacity for your place directly, and these terms apply to it the same way.
 
-3. Going live. Approved Special capacity goes live as soon as your Stripe account takes payments, or at once when it already does. It is stated in US dollars and converted to your place's currency at the European Central Bank (ECB) rate of the day it goes live. That local amount is then fixed: later exchange rates never change it.
+3. Going live. Requested Special capacity goes live once Mesita approved it and your Stripe account takes payments. It is stated in US dollars and converted to your place's currency at the European Central Bank (ECB) rate of the day it goes live. Special capacity that Mesita sets directly is stated in your place's currency and is live at once. Either amount is then fixed: later exchange rates never change it.
 
 4. The balance is your obligation. Every balance a guest holds at your place is owed by your place in food. You honour it for in-person visits at your place, at its full value and at your normal menu prices, and it never expires.
 
@@ -280,6 +282,8 @@ declare
   v_fee record;
   v_id uuid;
   v_before bigint;
+  -- MESITA-7712: a granted line records the terms of its own kind.
+  v_terms text := case p_kind when 'special' then 'special-2026-12' else 'legacy-2026-12' end;
 begin
   if p_kind is null or p_kind not in ('standard', 'special') then
     return jsonb_build_object('ok', false, 'code', 'bad_request');
@@ -320,7 +324,7 @@ begin
   values (p_place_id, p_livemode, p_kind, gen_random_uuid(), null, v_currency, null, null,
           'manual', p_local_cents, coalesce(v_fee.fee_min_bps, 500), coalesce(v_fee.fee_max_bps, 500),
           coalesce(v_fee.fee_bps, 500),
-          'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'),
+          v_terms, (select sha256 from public.credit_terms where version = v_terms),
           'approved', p_admin, p_admin_email, now(), p_admin, now(), v_note)
   returning id into v_id;
   return jsonb_build_object('ok', true, 'line_id', v_id,
@@ -331,7 +335,7 @@ $function$;
 revoke all on function public.admin_grant_credit_line(uuid, boolean, bigint, text, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.admin_grant_credit_line(uuid, boolean, bigint, text, uuid, text, text) to service_role;
 comment on function public.admin_grant_credit_line(uuid, boolean, bigint, text, uuid, text, text) is
-  'MESITA-5409, MESITA-7712 (operator): grants capacity of the kind named (standard or special): an approved manual line of any amount in the place''s currency, live at once (fx_source manual, no US$, note required). It copies the fee terms of the newest signed line of that kind (500/500/500 with none) and never sets the place''s fee. The limits answered are that kind''s; the other kind''s never moves. Called by admin-credit-line-grant. Service role only.';
+  'MESITA-5409, MESITA-7712 (operator): grants capacity of the kind named (standard or special): an approved manual line of any amount in the place''s currency, live at once (fx_source manual, no US$, note required). It copies the fee terms of the newest signed line of that kind (500/500/500 with none) and never sets the place''s fee; it records terms legacy-2026-12 for standard and special-2026-12 for special. The limits answered are that kind''s; the other kind''s never moves. Called by admin-credit-line-grant. Service role only.';
 
 -- The form deployed callers use: it grants standard capacity.
 create or replace function public.admin_grant_credit_line(p_place_id uuid, p_livemode boolean, p_local_cents bigint, p_note text, p_admin uuid, p_admin_email text)
@@ -593,135 +597,4 @@ create or replace function public.admin_credit_lines(p_livemode boolean)
  set search_path to 'pg_catalog', 'public', 'pg_temp'
 as $function$
   select public.admin_credit_lines(p_livemode, 'standard');
-$function$;
-
--- ── 9. The summed check ────────────────────────────────────────────────────
-
--- wallet_open_purchase as it stands (20270207170000), three lines moved: a
--- variable, its read, and one more condition on the place_cap refusal. A
--- standard sale is refused, as today, when what the place owes plus this
--- basket passes its balance limit; and now also when it passes the balance
--- limit plus the Special capacity. With no live special line the second
--- condition is the first one's, so nothing that passed is refused and nothing
--- that was refused passes. The code is place_cap either way.
-create or replace function public.wallet_open_purchase(p_lead jsonb, p_followers jsonb, p_limit_cents bigint)
- returns jsonb
- language plpgsql
- security definer
- set search_path to 'pg_catalog', 'public', 'pg_temp'
-as $function$
-declare
-  v_place uuid := (p_lead ->> 'place_id')::uuid;
-  v_consumer uuid := (p_lead ->> 'consumer_id')::uuid;
-  v_livemode boolean := (p_lead ->> 'livemode')::boolean;
-  v_rows jsonb := jsonb_build_array(p_lead) || coalesce(p_followers, '[]'::jsonb);
-  v_units text[];
-  v_twin uuid;
-  v_credit bigint;
-  v_outstanding bigint;
-  v_account uuid;
-  v_limit bigint;
-  v_total bigint;
-  v_lead uuid;
-  -- Nested so the cast only ever runs on digits (AND promises no order).
-  v_window smallint := case
-    when (p_lead ->> 'pay_window_minutes') ~ '^[0-9]{1,3}$' then
-      case when (p_lead ->> 'pay_window_minutes')::integer between 5 and 120
-           then (p_lead ->> 'pay_window_minutes')::smallint end
-  end;
-  r jsonb;
-begin
-  -- One buy at a time per place: the checks and the rows below cannot
-  -- interleave with another buy's.
-  perform pg_advisory_xact_lock(hashtextextended('wallet_purchase_cap:' || v_place::text, 0));
-  -- MESITA-7123: the twin, the limit and the signature below are the open
-  -- Commerce account's.
-  v_account := internal.commerce_account_open_id(v_place);
-  -- The same request again: the caller resumes its own row.
-  if exists (select 1 from public.wallet_purchases
-              where consumer_id = v_consumer and request_id = (p_lead ->> 'request_id')::uuid) then
-    return jsonb_build_object('ok', false, 'code', 'duplicate');
-  end if;
-  -- MESITA-5848: one open purchase per guest, place and units. The newest
-  -- open twin answers; the caller resumes it.
-  select array_agg(x ->> 'voucher' order by x ->> 'voucher' collate "C") into v_units
-    from jsonb_array_elements(v_rows) x;
-  select l.id into v_twin
-    from public.wallet_purchases l
-   where l.consumer_id = v_consumer
-     and l.commerce_account_id = v_account
-     and l.livemode = v_livemode
-     and l.basket_lead_id is null
-     and exists (select 1 from public.wallet_purchases o
-                  where (o.id = l.id or o.basket_lead_id = l.id)
-                    and (o.status in ('opening', 'open')
-                         -- MESITA-5906: under review and never paid blocks
-                         -- for 24 hours from the purchase, then no more.
-                         or (o.status = 'needs_review' and o.paid_at is null
-                             and o.created_at > now() - interval '24 hours')))
-     and (select array_agg(u.voucher order by u.voucher collate "C") from public.wallet_purchases u
-           where u.id = l.id or u.basket_lead_id = l.id) = v_units
-   order by l.created_at desc, l.id desc
-   limit 1;
-  if v_twin is not null then
-    return jsonb_build_object('ok', false, 'code', 'duplicate', 'purchase_id', v_twin, 'twin', true);
-  end if;
-  -- MESITA-5409: the limit is read here, inside the lock, so a buy that read
-  -- a limit before an End cannot pass after it. The caller's value is a
-  -- hint that can only lower it.
-  v_limit := public.place_credit_limit(v_place, v_livemode);
-  -- MESITA-7712: the summed check. Standard and Special capacity together
-  -- cap everything the place owes its guests. With no live special line this
-  -- is the standard limit, so it refuses nothing the line below does not.
-  v_total := v_limit + public.place_special_limit(v_place, v_livemode);
-  if p_limit_cents is not null then v_limit := least(v_limit, p_limit_cents); end if;
-  select coalesce(sum((x ->> 'amount_cents')::bigint + coalesce((x ->> 'bonus_cents')::bigint, 0)), 0)
-    into v_credit
-    from jsonb_array_elements(v_rows) x;
-  v_outstanding := public.wallet_place_outstanding(v_place, p_lead ->> 'currency', v_livemode);
-  -- MESITA-7108: a new owner has not signed the Commerce account yet, so the
-  -- place sells no credit (vouchers and bids both open here). Its lines, its
-  -- switches and the credit guests hold stay as they are.
-  if internal.place_closing(v_place) or exists (select 1 from public.loyalty_cards_contracts c
-              where c.commerce_account_id = v_account and c.ended_at is null and (not c.owner_current or internal.commerce_guarantor_missing(c.id))) then
-    v_limit := 0;
-  end if;
-  if v_limit is null or v_outstanding + v_credit > v_limit or v_outstanding + v_credit > v_total then
-    return jsonb_build_object('ok', false, 'code', 'place_cap');
-  end if;
-  -- MESITA-7247: and the guest's own limit here, under the same lock.
-  declare
-    g record;
-  begin
-    select * into g from public.guest_credit_room(v_consumer, v_place, p_lead ->> 'currency', v_livemode);
-    if g.limit_cents is null or g.held_cents + v_credit > g.limit_cents then
-      return jsonb_build_object('ok', false, 'code', 'guest_cap', 'held_cents', g.held_cents, 'limit_cents', g.limit_cents);
-    end if;
-  end;
-  begin
-    insert into public.wallet_purchases (consumer_id, place_id, amount_cents, currency, status, livemode,
-                                         stripe_account_id, voucher, bonus_cents, application_fee_cents,
-                                         request_id, pay_source, pay_with, origin, pay_window_minutes)
-    values ((p_lead ->> 'consumer_id')::uuid, v_place, (p_lead ->> 'amount_cents')::integer, p_lead ->> 'currency',
-            'opening', v_livemode, p_lead ->> 'stripe_account_id', p_lead ->> 'voucher',
-            (p_lead ->> 'bonus_cents')::integer, (p_lead ->> 'application_fee_cents')::integer,
-            (p_lead ->> 'request_id')::uuid, coalesce(p_lead ->> 'pay_source', 'card'), p_lead ->> 'pay_with',
-            p_lead ->> 'origin', v_window)
-    returning id into v_lead;
-    for r in select x from jsonb_array_elements(coalesce(p_followers, '[]'::jsonb)) x loop
-      insert into public.wallet_purchases (consumer_id, place_id, amount_cents, currency, status, livemode,
-                                           stripe_account_id, voucher, bonus_cents, application_fee_cents,
-                                           basket_lead_id, pay_source, pay_with, origin, pay_window_minutes)
-      values ((r ->> 'consumer_id')::uuid, v_place, (r ->> 'amount_cents')::integer, r ->> 'currency',
-              'opening', (r ->> 'livemode')::boolean, r ->> 'stripe_account_id', r ->> 'voucher',
-              (r ->> 'bonus_cents')::integer, (r ->> 'application_fee_cents')::integer,
-              v_lead, coalesce(r ->> 'pay_source', 'card'), r ->> 'pay_with', p_lead ->> 'origin', v_window);
-    end loop;
-  exception when unique_violation then
-    -- All or nothing: the block's rows are rolled back. It is the request_id
-    -- of a buy already open: the caller resumes its own row.
-    return jsonb_build_object('ok', false, 'code', 'duplicate');
-  end;
-  return jsonb_build_object('ok', true, 'purchase_id', v_lead);
-end;
 $function$;

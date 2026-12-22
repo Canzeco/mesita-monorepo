@@ -132,13 +132,11 @@ const DROPPED_TABLES = [
   "place_profiles_5450_backup", // MESITA-5450: a place is places + four 1:1 tables; the views are gone
   "place_refund_guests", // MESITA-7114: Mesita makes no refunds
   "place_refunds", // MESITA-7114: Mesita makes no refunds
-  "place_rewards",
   "place_strikes",
   "place_subscriptions",
   "place_super_categories",
   "place_verifications",
   "place_visit_codes",
-  "place_visits",
   "place_waiter_codes", // MESITA-6306: waiter codes are gone
   "place_waiter_phones", // MESITA-7119: any phone that scans the QR takes the payment
   "place_waiters",
@@ -214,8 +212,9 @@ const MUST_COVER = [
 
 /** Recycled: vacated once, then recreated. Must never re-enter the list.
  *  `place_payment_accounts` is back a second time (MESITA-3296: Business ›
- *  Payments connects the place's Stripe account). */
-const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations"] as const;
+ *  Payments connects the place's Stripe account). `place_rewards` and
+ *  `place_visits` are Rewards' (MESITA-7702): new tables under old names. */
+const LIVE_AGAIN = ["places", "place_payment_accounts", "place_members", "reservations", "place_rewards", "place_visits"] as const;
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url).pathname;
 

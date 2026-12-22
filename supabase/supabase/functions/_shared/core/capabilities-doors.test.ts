@@ -29,10 +29,19 @@ const DOORS: Record<CapabilityName, readonly string[]> = {
     "consumer-premier-anonymous-start",
     "consumer-premier-upgrade-start",
   ],
-  // Nothing is built: the first Card or Rewards door is listed here the day
-  // it exists.
+  // Nothing is built: the first Card door is listed here the day it exists.
   card: [],
-  rewards: [],
+  // Rewards is born behind its switch, so every door refuses, reads included.
+  rewards: [
+    "business-rewards-get",
+    "business-rewards-save",
+    "business-rewards-members-list",
+    "consumer-reward-card-get",
+    "consumer-reward-join",
+    "consumer-reward-leave",
+    "service-reward-scan",
+    "service-reward-redeem",
+  ],
 };
 
 for (const [name, doors] of Object.entries(DOORS)) {

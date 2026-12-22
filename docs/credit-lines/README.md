@@ -11,7 +11,9 @@ A line has a **kind**, set when it is stored and never changed (MESITA-7712):
 - **standard** is the balance limit this page describes: room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
 - **special** is **Special capacity**: room for credit Mesita pays the place for up front, a Menu Advance, which the place then sells as [Special vouchers](../vouchers/special.md). The server is built and off (MESITA-7718): no advance exists and nothing sells under it.
 
-Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Special capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)). No screen offers Special capacity yet.
+Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Special capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)).
+
+A place cannot ask for Special capacity yet: the flag `special_vouchers` is off, and a special request answers 404 `not_available` ([Feature flags](../operations/feature-flags.md)). Staff can still grant it on Admin's door, which is how a pilot starts. No screen offers it.
 
 ## Three steps
 
