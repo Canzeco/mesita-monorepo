@@ -130,6 +130,14 @@ export const FLAGS = {
     reader:
       "consumer-store-purchase-verify, webhook-apple-store-event and webhook-google-play-event (_shared/store/store-purchase.ts): off, each answers 404 not_available before any read, receipt check or write, so a store notification is delivered again later; on, a receipt is checked with the store's keys (503 not_configured until Pato sets them) and recorded once in store_transactions",
   },
+  // MESITA-7718: Special vouchers, the credit a place sells out of a Menu
+  // Advance. Listing and selling need this flag AND
+  // money_config.collect_special_share; both move only by a migration.
+  special_vouchers: {
+    about: "Special vouchers: a place with a Menu Advance sells Special credit, and Mesita's share is taken at each sale. Off, nothing Special is listed or sold.",
+    reader:
+      "specialGate (_shared/wallet/special.ts), with money_config.collect_special_share: consumer-voucher-buy and consumer-express-pay-setup refuse a Special voucher with special_off unless both are on; consumer-vouchers-list, consumer-voucher-purchase-get, consumer-wallet-get and business-payments-get answer Special rows only to a client that sends special: true while both are on. Alone: admin-special-advances-list, admin-special-advance-record, admin-special-advance-status and admin-special-share-settle (_shared/admin/special-advances.ts) answer 409 special_off while the flag is off",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

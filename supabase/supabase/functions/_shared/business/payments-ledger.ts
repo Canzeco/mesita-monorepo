@@ -41,6 +41,8 @@ import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "../wallet/s
 import { runInBackground } from "../core/background.ts";
 import { zoneDay, zonedInstant, zoneMonthStart } from "../core/local-time.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
+import { isSpecialVoucher } from "../wallet/money-state.ts";
+import { withoutSpecial } from "../wallet/special.ts";
 
 export type LedgerKind = "bill" | "voucher" | "bid";
 export type LedgerPeriod = "day" | "week" | "month";
@@ -68,6 +70,10 @@ export type LedgerRow = {
   /** Null while the Stripe fee is unknown. */
   net_cents: number | null;
   refunded: boolean;
+  /** MESITA-7718: "special" on a Special voucher's row, absent on every
+   *  other. `kind` stays "voucher" (a client validates its three values);
+   *  on such a row `mesita_fee_cents` is Mesita's share of the sale. */
+  voucher_kind?: "special";
 };
 
 export type LedgerSum = {
@@ -179,7 +185,8 @@ function rowOf(kind: LedgerKind, id: string, at: string, voucher: string | null,
 /** A voucher or bid purchase as one ledger row. Pure. */
 export function purchaseRow(r: PurchaseLedgerRaw): LedgerRow {
   const kind: LedgerKind = r.voucher === "bid" ? "bid" : "voucher";
-  return rowOf(kind, r.id, r.paid_at, kind === "voucher" ? r.voucher : null, nonNeg(r.amount_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee(kind, r));
+  const row = rowOf(kind, r.id, r.paid_at, kind === "voucher" ? r.voucher : null, nonNeg(r.amount_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee(kind, r));
+  return isSpecialVoucher(r.voucher) ? { ...row, voucher_kind: "special" } : row;
 }
 
 /** A bill's card charge as one ledger row: the card part plus the tip
@@ -269,7 +276,13 @@ export function feesToBackfill(rows: readonly ChargeRef[]): Array<{ paymentInten
  *  answer (the one writer, recordStripeFee), so the next read shows it. */
 export async function readLedger(
   admin: SupabaseClient,
-  args: { placeId: string; currency: string; zone: string; livemode: boolean; now?: Date; stripe: StripeCall | null },
+  args: {
+    placeId: string; currency: string; zone: string; livemode: boolean; now?: Date; stripe: StripeCall | null;
+    /** MESITA-7718: whether this caller is shown Special sales (the client
+     *  asked AND the gate is on). Asked only when the place has one; absent,
+     *  they are left out, rows and sums both. */
+    special?: () => Promise<boolean>;
+  },
 ): Promise<LedgerView> {
   const starts = ledgerStarts(args.now ?? new Date(), args.zone);
   const from = new Date(Math.min(...LEDGER_PERIODS.map((p) => starts[p].getTime()))).toISOString();
@@ -283,7 +296,8 @@ export async function readLedger(
   ]);
   if (purchases.error) throw new Error(`ledger_purchases: ${purchases.error.message}`);
   if (bills.error) throw new Error(`ledger_bills: ${bills.error.message}`);
-  const p = (purchases.data ?? []) as PurchaseRead[];
+  const read = (purchases.data ?? []) as PurchaseRead[];
+  const p = read.some((r) => isSpecialVoucher(r.voucher)) ? withoutSpecial(read, args.special ? await args.special() : false) : read;
   const b = (bills.data ?? []) as BillRead[];
   const stripe = args.stripe;
   const missing = stripe ? feesToBackfill(p) : [];
@@ -296,5 +310,5 @@ export async function readLedger(
     })());
   }
   const rows = [...p.map(purchaseRow), ...b.map(billRow)];
-  return ledgerView(rows, starts, args.currency, p.length >= LEDGER_READ_MAX || b.length >= LEDGER_READ_MAX);
+  return ledgerView(rows, starts, args.currency, read.length >= LEDGER_READ_MAX || b.length >= LEDGER_READ_MAX);
 }

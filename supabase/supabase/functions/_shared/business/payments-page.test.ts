@@ -11,7 +11,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { creditLineBlock, voucherSplits } from "./payments-page.ts";
 import { catalogLines } from "../wallet/vouchers.ts";
 import { placeFeeBps, voucherFeeCents } from "../wallet/fee.ts";
-import { MONEY_VOUCHER_KEYS } from "../wallet/money-state.ts";
+import { STANDARD_VOUCHER_KEYS } from "../wallet/money-state.ts";
 
 Deno.test("blocked_by: the first missing step, in the request's own order", () => {
   const ready = { canEdit: true, contractSigned: true, supported: true, pending: false, approvedWaiting: false, fxError: null };
@@ -32,7 +32,7 @@ Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee
   assertEquals(at5.voucher_1000.fee_cents, 50_00);
   assertEquals(at5.voucher_1000.place_cents, 950_00);
   assertEquals(at5.voucher_1000.credit_cents, lines.voucher_1000.credit_cents, "the catalog line is kept whole");
-  for (const k of MONEY_VOUCHER_KEYS) {
+  for (const k of STANDARD_VOUCHER_KEYS) {
     assertEquals(at5[k].fee_cents! + at5[k].place_cents!, lines[k].price_cents, k);
     assertEquals(at5[k].fee_cents, voucherFeeCents(k, "mxn", 500), `${k}: the buy's own fee`);
   }

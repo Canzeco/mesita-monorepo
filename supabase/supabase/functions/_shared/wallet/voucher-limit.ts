@@ -6,6 +6,7 @@
 import { readAccount } from "../business/payments.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { placeFeeBps } from "./fee.ts";
+import { voucherKindOf } from "./money-state.ts";
 
 /** MESITA-5409: the place's limit (Σ its live credit lines) and Mesita's fee
  *  for it, in one livemode, from place_credit_limit_info. limitCents null =
@@ -50,6 +51,19 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
   return typeof data === "number" ? data : Number(data ?? 0);
 }
 
+/** MESITA-7718: the credit that counts against the BALANCE LIMIT: the
+ *  outstanding less Special credit (sold out of an advance, it draws on
+ *  Special capacity and takes none of the balance limit's room). With no
+ *  Special credit it is readPlaceOutstanding's number. Every read that
+ *  measures a place against its balance limit uses this one, as
+ *  wallet_open_purchase, place_credit_room_batch and wallet_bid_place_room
+ *  do in SQL. */
+export async function readPlaceStandardOutstanding(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<number> {
+  const { data, error } = await admin.rpc("place_standard_outstanding", { p_place_id: placeId, p_currency: currency, p_livemode: livemode });
+  if (error) throw new Error(`place_standard_outstanding: ${error.message}`);
+  return typeof data === "number" ? data : Number(data ?? 0);
+}
+
 /** MESITA-5134: the Credits Limit again when a voucher settles. A payment
  *  that lands over the limit is KEPT (the guest paid; refusing it after the
  *  charge would be worse) and logged; the next sale is refused with
@@ -63,11 +77,15 @@ export function settledOverLimit(outstandingCents: number, limitCents: number | 
  *  settlement; never throws (the credit already stands). */
 export async function recheckLimitAtSettle(admin: SupabaseClient, purchaseId: string): Promise<boolean> {
   try {
-    const { data, error } = await admin.from("wallet_purchases").select("place_id, currency, livemode").eq("id", purchaseId).maybeSingle();
+    const { data, error } = await admin.from("wallet_purchases").select("place_id, currency, livemode, voucher").eq("id", purchaseId).maybeSingle();
     if (error || !data) return false;
-    const row = data as { place_id: string; currency: string; livemode: boolean };
+    const row = data as { place_id: string; currency: string; livemode: boolean; voucher?: string | null };
+    // MESITA-7718: a Special purchase draws on its advance, never on the
+    // balance limit, so it is not measured against it. One paid late, after
+    // its credit was sold again, is cron-wallet-reconcile's report (over face).
+    if (voucherKindOf(row.voucher) === "special") return false;
     const [outstanding, terms] = await Promise.all([
-      readPlaceOutstanding(admin, row.place_id, row.currency, row.livemode),
+      readPlaceStandardOutstanding(admin, row.place_id, row.currency, row.livemode),
       readPlaceCreditTerms(admin, row.place_id, row.livemode),
     ]);
     const limit = terms.limitCents;

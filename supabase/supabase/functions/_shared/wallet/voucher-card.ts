@@ -331,7 +331,7 @@ export async function openVoucherCard(
     payWindowMinutes?: number;
     /** MESITA-5551: the offer's catalog the guest's lines were checked
      *  against; openPurchaseRow refuses a price that moved since. */
-    seen?: Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>;
+    seen?: Partial<Record<MoneyVoucherKey, Pick<VoucherCatalogLine, "price_cents" | "credit_cents">>>;
     /** The purchase rows' reader and writer; absent, purchaseStore(admin). */
     store?: PurchaseStore;
   },

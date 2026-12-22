@@ -186,7 +186,8 @@ function fakeAdmin(opts: {
         if (opts.openError) return Promise.resolve({ data: null, error: opts.openError });
         return Promise.resolve({ data: opts.open ?? { ok: true, purchase_id: ROW }, error: null });
       }
-      assertEquals(name, "wallet_place_outstanding");
+      // MESITA-7718: the balance limit's room is measured on the standard outstanding.
+      assertEquals(name, "place_standard_outstanding");
       return Promise.resolve({ data: opts.outstanding ?? 0, error: null });
     },
     from: (table: string) => {
