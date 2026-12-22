@@ -148,6 +148,37 @@
     "requestedBy": "Requested by",
     "getYourLimits": "Request capacity",
     "signTheAgreementFirst": "Sign the Commerce agreement first",
-    "balanceCurrency": "Your guests' balance runs in {{currency}}. Signing fixes it."
+    "balanceCurrency": "Your guests' balance runs in {{currency}}. Signing fixes it.",
+    "google": "Google"
+  },
+  "google": {
+    "title": "Your vouchers on Google",
+    "sub": "Post an offer on your Google profile. It sends people to your Mesita page, where they buy your vouchers.",
+    "noVoucher": "Turn a voucher on in Sell to show it on Google.",
+    "goToSell": "Go to Sell",
+    "lockedBody": "Finish the steps in Account, then post your vouchers on Google from here.",
+    "previewTitle": "How it looks on Google",
+    "previewButton": "Redeem online",
+    "language": "Language of the offer",
+    "kitTitle": "Post it yourself",
+    "kitSub": "Google has no way for Mesita to post it for you yet. It takes two minutes.",
+    "step1": "Open your place on Google, signed in with the account that manages it.",
+    "openGoogle": "Open on Google",
+    "step2": "Choose Add update, then Offer.",
+    "step3": "Copy each line below into Google's form, then publish.",
+    "fieldTitle": "Offer title",
+    "fieldStart": "Start date",
+    "fieldEnd": "End date",
+    "fieldDetails": "Offer details",
+    "fieldLink": "Link to redeem offer",
+    "today": "Today",
+    "endHint": "{{days}} days from today. Post it again when it ends.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "opensTitle": "Opens from Google, last 30 days",
+    "opensSub": "Times your Mesita page was opened from this offer's link.",
+    "opensNone": "No opens from Google yet.",
+    "opensUnknown": "The count could not be read. Reload to try again.",
+    "sellLink": "Show these on Google"
   }
 }

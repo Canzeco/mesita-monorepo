@@ -148,6 +148,37 @@
     "requestedBy": "Requested by",
     "getYourLimits": "Request capacity",
     "signTheAgreementFirst": "Sign the Commerce agreement first",
-    "balanceCurrency": "Your guests' balance runs in {{currency}}. Accepting fixes it."
+    "balanceCurrency": "Your guests' balance runs in {{currency}}. Accepting fixes it.",
+    "google": "Google"
+  },
+  "google": {
+    "title": "Tus vouchers en Google",
+    "sub": "Publica una oferta en tu perfil de Google. Lleva a la gente a tu página de Mesita, donde compran tus vouchers.",
+    "noVoucher": "Enciende un voucher en Sell para mostrarlo en Google.",
+    "goToSell": "Ir a Sell",
+    "lockedBody": "Termina los pasos en Account y después publica tus vouchers en Google desde aquí.",
+    "previewTitle": "Así se ve en Google",
+    "previewButton": "Canjear en línea",
+    "language": "Idioma de la oferta",
+    "kitTitle": "Publícala tú",
+    "kitSub": "Google todavía no deja que Mesita la publique por ti. Toma dos minutos.",
+    "step1": "Abre tu lugar en Google con la cuenta que lo administra.",
+    "openGoogle": "Abrir en Google",
+    "step2": "Elige Agregar novedad y después Oferta.",
+    "step3": "Copia cada línea de abajo en el formulario de Google y publica.",
+    "fieldTitle": "Título de la oferta",
+    "fieldStart": "Fecha de inicio",
+    "fieldEnd": "Fecha de finalización",
+    "fieldDetails": "Detalles de la oferta",
+    "fieldLink": "Vínculo para canjear la oferta",
+    "today": "Hoy",
+    "endHint": "{{days}} días a partir de hoy. Publícala de nuevo cuando termine.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "opensTitle": "Opens desde Google, últimos 30 días",
+    "opensSub": "Veces que se abrió tu página de Mesita desde el vínculo de esta oferta.",
+    "opensNone": "Todavía no hay opens desde Google.",
+    "opensUnknown": "No se pudo leer el conteo. Recarga para intentar de nuevo.",
+    "sellLink": "Mostrar estos en Google"
   }
 }

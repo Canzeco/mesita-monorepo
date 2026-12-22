@@ -93,8 +93,9 @@ export function joinHref(inviteId: string): string {
 }
 
 /** Commerce's sub-pages (the web's COMMERCE_VIEWS, MESITA-7230): Account,
- *  Payments, and the page that ends the account. */
-export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+ *  Payments, Google (MESITA-7684: the web's page; the phone opens Commerce
+ *  for it until its own page is built), and the page that ends the account. */
+export const COMMERCE_VIEWS = ["setup", "manage", "google", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView): string {
