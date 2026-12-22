@@ -79,6 +79,21 @@ test("a refusal carries the server's code, sentence, fields and request id", asy
   expect(heard).toEqual([]);
 });
 
+test("a product switched off is heard, in the app's words; a bare not_available is not", async () => {
+  send.mockResolvedValue(answer(404, { ok: false, code: "not_available", capability: "payments", error: "raw" }));
+  const off = await failure({ mutation: true });
+  expect(off).toMatchObject({ kind: "refusal", retry: "after-fix", code: "not_available" });
+  expect(off.message).not.toBe("raw");
+  expect(heard).toEqual([{ code: "not_available", capability: "payments" }]);
+
+  // Another feature's own refusal, and a name this build does not know.
+  for (const capability of [undefined, "later"]) {
+    send.mockResolvedValue(answer(404, { ok: false, code: "not_available", capability, error: "Not here." }));
+    expect((await failure()).message).toBe("Not here.");
+  }
+  expect(heard).toHaveLength(1);
+});
+
 test("a lost answer is safe for a read and reconcile-first for a mutation", async () => {
   send.mockRejectedValue(new TypeError("Network request failed"));
   expect(await failure()).toMatchObject({ kind: "network", code: "network", retry: "safe" });

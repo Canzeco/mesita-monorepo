@@ -1,11 +1,14 @@
 # Capabilities
 
-A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place. Off, the product is on no screen, and that is all: the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
+A capability is a whole product of Mesita that the admin console can hide everywhere with one switch (Pato, 2026-12-22, MESITA-7700: "they are hidden, not deleted"). There are five, **Reservations**, **Payments**, **Card**, **Premier** and **Rewards**, on the admin console's **Capabilities** page (`/capabilities`), the row under Account at the top of the rail. A switch is for all of Mesita, never for one place. Off, the back end keeps doing everything it does today (Pato: "everything keeps running, you only hide it in the UI"). On brings every screen back as it was.
+
+**The rule:** a switch that is off hides what **starts something new** and keeps what a person **already holds** (Pato, 2026-12-22, MESITA-7724). A booked table, an open bill, a bid in flight, a receipt and a friend's gift all stay reachable; their buttons that would start another do not.
 
 ## Where the switches live
 
-- **The store.** `app_config.capabilities_config`, a JSON column on the one `app_config` row, with five boolean keys: `reservations`, `payments`, `card`, `premier`, `rewards`. A key that was never saved reads its default: Reservations, Payments and Premier **on**, Card and Rewards **off**. A failed read answers the defaults too, so a database hiccup never hides a product. The column is born empty, which is today's behaviour.
-- **The reader.** `supabase/supabase/functions/_shared/core/capabilities.ts` is the one reader: `readCapabilities(admin)` answers the five states, `capabilityRefusal(admin, name)` answers a door's refusal. Nothing is cached, so a save is live at the next request, with no deploy.
+- **The store.** `app_config.capabilities_config`, a JSON column on the one `app_config` row, with five boolean keys: `reservations`, `payments`, `card`, `premier`, `rewards`. A key that was never saved reads its default: Reservations, Payments and Premier **on**, Card and Rewards **off**. A failed read answers the defaults too, so a database hiccup never hides a product. Production's column is empty: no switch has ever been off there (last seen 2026-12-22).
+- **The names and defaults.** `packages/place-profile/src/capabilities.ts` is the one source. `deno task sync-shared` writes its two copies, `_shared/core/capability-names.ts` for the functions and `generated/shared/capabilities.ts` for the phone; the guest web imports the package. Three lists are kept by hand beside it: `PAGE_CAPABILITY` (below), the admin page's `apps/web-admin/src/app/(app)/capabilities/catalog.ts`, and the Business phone's identity schema in `access/api.ts`.
+- **The reader.** `_shared/core/capabilities.ts`: `readCapabilities(admin)` answers the five states, `capabilityRefusal(admin, name)` a door's refusal. The server caches nothing.
 - **The page.** One box, five switches in that order, one Save, FAQs last. It is the `capabilities` section of `admin-config-get` and `admin-config-update` ([Settings](configurations.md)): a save sends only the switches that moved, with the stamp the page loaded, and a 409 `config_conflict` writes nothing. Save asks once, naming each product that goes off or comes back.
 - **Not a feature flag.** A [feature flag](../operations/feature-flags.md) is off when missing and changes only by a migration; it ships unfinished work dark. A capability is a finished product an operator switches from the console. The `bids` flag still exists: Bid Credits needs both it and Payments.
 
@@ -25,31 +28,43 @@ No score, scheduled job, webhook, balance, debt, payout or clock reads a capabil
 
 Every other function answers as always: a bid's cancel and a place's answer to it, a bill's send and close, cash received, a reservation's change, cancel and confirm, every Stripe webhook and every scheduled job.
 
-## How the apps learn it
+**Memo.** While Reservations is off Memo is told no new table can be booked, and its booking tool refuses if it tries anyway. It still speaks of a table the guest already has.
+
+## How the apps learn it, and how late
 
 Clients never read the column. The reads they already call carry the answer:
 
-- `consumer-profile-get` answers `capabilities` beside `flags`, for the guest phone app.
-- `business-identity-get` answers `capabilities` beside `flags`, for the Business apps.
-- `consumer-place-get` answers `place.capabilities`, and the place itself already reads as a place without the product: Reservations off, `reservations_enabled` and `reservable` are false; Payments off, `money` is null and `bids` false; Premier off, `boost_tier` is 0 and `can_upgrade` false.
-- `consumer-places-list` answers `capabilities` at the top, and every card row is already a row without the product: no offers, no percent, no Premier tier (`withVouchersUpTo`, `_shared/business/payments-list-row.ts`). These blanks change what a screen is told, never the ranking or anything stored.
+| Read | Who | Seen after a save |
+| --- | --- | --- |
+| `consumer-profile-get`, `capabilities` | The guest phone app | At the next profile read: opening the app, coming back to it after 30 seconds, or at once when a door refuses |
+| `business-identity-get`, `capabilities` | The Business apps | The web, at the next page; the phone, as above |
+| `consumer-place-get`, `place.capabilities` | A place's page | At the next read of the place |
+| `consumer-places-list`, `capabilities` at the top | Home, Map, Search | At the next read of the list |
+| `public-capabilities-get` | mesita.ai pages that read no place: Pricing, and links into the app | Up to a minute and a half |
 
-A client with no `capabilities` in its answer (an older server, a failed read) draws the defaults.
+- The place reads also answer the place as one without the product: Reservations off, `reservations_enabled` and `reservable` are false; Payments off, `money` is null and `bids` false; Premier off, `boost_tier` is 0 and `can_upgrade` false; list rows carry no offers, percent or tier (`withVouchersUpTo`, `_shared/business/payments-list-row.ts`). These blanks change what a screen is told, never the ranking or anything stored.
+- **A refusal is heard.** When a door answers `not_available` with a known `capability`, the phone says so in the guest's language and reads its switches again, once, so the button goes. A `not_available` with no `capability` is another feature's own refusal.
+- **A phone opened cold** draws the profile it saved, up to a day old, until the new read lands. The doors refuse meanwhile.
+- **No answer draws the defaults:** an older server, a failed read, or, on mesita.ai, no answer within 1.5 seconds (logged as `[site-capabilities]`).
 
-## What each switch hides
+## What each switch hides, and what stays
 
-**Reservations.** For guests: the Reserve button on cards and on every place, the reserve page, and Me › Reservations, on the phone and on mesita.ai. For places: Activity › Reservations and the reservations box on Profile. No new reservation is created. A table already booked stays booked and runs its course.
+**Reservations.** Hidden: every Reserve and Book again button, the reserve pages (phone: Home; mesita.ai: not found), Activity › Reservations and the reservations box on Profile. **Stays:** a table already booked, on its card, its place, Me › Reservations, its ticket with change and cancel, its notices, and the guest's calendars.
 
-**Payments.** For guests: the phone's Pay tab (only that tab leaves the bar); Buy, Bid and Gift Credits and Pay Bill everywhere; the percent pills and bonus buttons on cards and places. For places: the Payments page, the Bids page and the money pages of Activity. For staff: the Service page starts no bill and says payments are off. The Business page carries the same name, Payments (MESITA-7711).
+**Payments.** Hidden for guests: the Pay tab; Buy, Bid and Gift Credits; a new Pay Bill code; saved cards; the percent pills and bonus buttons; the "bids are open" notice. For places: the Payments and Bids pages and the money pages of Activity. The Service page opens no bill and says payments are off. **Stays:**
 
-- **Money keeps moving.** A payment already taken lands, a bid already sent can be cancelled or runs out, a bill already open is sent and closed, and a place is still paid.
-- **A guest who holds credits** sees nothing about them while Payments is off: no Pay tab, no balance, no way to spend, gift or add. The balance stays stored and is there again, unchanged, when the switch is back on; credits never expire.
+- An open bill, to its end, with a card added for it if need be; a bid in flight, with Cancel; every ticket, receipt and refund a link or a notice opens; a friend's gift, which can still be taken, and a sent one, which can be shared or taken back.
+- Me shows Tickets only while a bill or a bid is in flight, and one line that opens nothing with the credits the guest holds. Nowhere else shows credits: a held table can be used while Reservations is off, held credits cannot be spent while Payments is. They never expire.
+- A payment already taken lands, and a place is still paid.
+- Referrals earn from Payments, so they follow it when they reopen ([Referrals](../referrals/README.md)).
 
-**Premier.** The Premier page in the Business app, the Upgrade entry for guests, every Premier seal and mention. Only that: Discovery still gives a Premier place its slot and its factor ([Signals](../discovery/signals.md#the-premier-factor)), it just wears no seal, and a paid year keeps counting down.
+**Premier.** Hidden: the Premier page in the Business app, the Upgrade pages, every seal and mention, the Claim tile on a place, and on mesita.ai's Pricing the Premier price, how it works and who pays. **Stays:** claiming a place, in its ⋯ menu, a paid year's Discovery slot and factor ([Signals](../discovery/signals.md#the-premier-factor)), its days counting down, and the page a payment comes back to from Stripe.
 
-**Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. The switch is stored, default off.
+**Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. Default off.
 
-**Rewards.** Every Rewards door: the owner's settings and numbers, the guest's card, joining and leaving, the scan and Given ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
+**Rewards.** Every Rewards door ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
+
+**Pages that describe Mesita** (About, For Businesses, Investors, the terms) keep their words under every switch: they say what Mesita is, not what is on sale today. Pricing is the exception, because it is a price list.
 
 ## How a Business page gets its switch
 
@@ -60,3 +75,19 @@ One list, `PAGE_CAPABILITY` in `apps/web-business/src/lib/page-capability.ts`, n
 ## Not the same as a pause
 
 Pause buying ([Pricing](money-and-notifications.md)) and Stop all calls (Reservations) hold one action back and keep the product on screen. A capability removes the product from every screen.
+
+## Turning one off, and back on
+
+1. Read what stays, above, and tell support: guests with a table, a bill or credits will ask.
+2. Save on `/capabilities`. The dialog names what goes.
+3. Check, after two minutes: **Reservations**, a place on mesita.ai has no Reserve and `/reserve/x` is not found; **Payments**, no bonus button on a place and `/wallet` is not found; **Premier**, Pricing has no Premier row. On a phone, close and open the app.
+4. To undo, save it on again and repeat the check. Nothing has to be repaired: nothing was deleted.
+
+## How to look at an off state
+
+No switch is turned off in production to look at one. In a scratch folder, never committed:
+
+- **Guest web.** Build `apps/web-landing` once for its styles. In a Vitest file with its own config, mock `@/lib/use-capabilities` and `@/lib/supabase/server` to answer the state wanted, turn the page or component into HTML with `renderToStaticMarkup`, link the built CSS, and photograph it with `chrome-headless-shell` at 1440 and phone width. Real places come from `consumer-places-list` and `consumer-place-get`, which need no account.
+- **Phone.** In a temporary Jest file, mock `useCapabilities` and `expo-router`'s `Redirect` and `Stack`, then read each layout's and screen's text per state.
+
+A tree says what is on a screen, not how it looks: the layout of an off state on a real phone is unseen until a switch is really off. What Memo writes in its own words while Reservations is off is steered and has not been checked against the live model; that it books nothing is enforced.

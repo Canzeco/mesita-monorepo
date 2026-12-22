@@ -23,6 +23,7 @@ on:
       - "supabase/supabase/functions/_shared/bills/bill-offer.ts"
       - "supabase/supabase/functions/_shared/tickets/catalog.ts"
       - "supabase/supabase/functions/_shared/core/money-label.ts"
+      - "supabase/supabase/functions/_shared/core/capability-names.ts"
       - "packages/place-profile/src/**"
       - "apps/mobile/shared/src/generated/**"
       - "apps/mobile/business/src/generated/**"
@@ -67,6 +68,7 @@ jobs:
               - 'supabase/supabase/functions/_shared/bills/bill-offer.ts'
               - 'supabase/supabase/functions/_shared/tickets/catalog.ts'
               - 'supabase/supabase/functions/_shared/core/money-label.ts'
+              - 'supabase/supabase/functions/_shared/core/capability-names.ts'
               - 'packages/place-profile/src/**'
               - 'apps/mobile/shared/src/generated/**'
               - 'apps/mobile/business/src/generated/**'

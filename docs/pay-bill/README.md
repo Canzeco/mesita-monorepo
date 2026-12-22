@@ -19,4 +19,4 @@ Key words: **Pay** (the guest's accept; at the table its button is I paid), **Re
 
 ## Hidden by Capabilities
 
-Admin › Capabilities › Payments off hides Pay Bill ([Capabilities](../admins/capabilities.md), MESITA-7700): the phone has no Pay tab, `consumer-pay-code-get` gives no new code, and the Service page says payments are off, because `service-sign-in` by a scanned code and `service-bill-open` answer 404 `not_available`. A bill already open still reads, sends and closes, and cash already received is still recorded.
+Admin › Capabilities › Payments off hides Pay Bill ([Capabilities](../admins/capabilities.md), MESITA-7700): the phone has no Pay tab, `consumer-pay-code-get` gives no new code, and the Service page says payments are off, because `service-sign-in` by a scanned code and `service-bill-open` answer 404 `not_available`. A bill already open stays on the guest's phone to its end: it still reads, sends, takes a card and closes, and cash already received is still recorded.

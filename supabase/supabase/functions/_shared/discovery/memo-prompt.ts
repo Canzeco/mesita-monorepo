@@ -48,10 +48,16 @@ const VISITOR_RULES = `This visitor is on mesita.ai, the website, with no accoun
 - When they want a table and named no place, ask which place or what kind, and for when; do not say what you cannot do. Once they have a place and a time, check the time, then tell them to press Reserve on the place's card under your message: it opens the Mesita app, where the table is asked for.
 - "Here" or "near me" means around the map on their screen: search with null coordinates. You do not know where they are; if they want their own area, ask which one.`;
 
+/** Added while Reservations is off (MESITA-7724). It wins over every rule
+ *  above it, the visitor's included. */
+const BOOKING_OFF_RULES = `booking_available is false: nobody can ask for a new table here, on the website or in the app.
+- When a guest wants one, say you cannot do that here, and offer to help them choose a place. Never say why, never say it is switched off, and never say when it returns. Do not ask for a day, a time, a party size or a name, and do not point them to a Reserve button.
+- A table they already have is as always: you can list it, and propose to change or cancel it.`;
+
 // The saved persona when there is one, else the in-code default, then the
 // rules. `saved` is whatever internal-memo-config-get returned — null when
 // blank OR when the read failed, and both mean "use the default".
-export function resolveMemoSystemPrompt(saved: string | null, visitor = false): string {
+export function resolveMemoSystemPrompt(saved: string | null, visitor = false, bookingOff = false): string {
   const custom = (saved ?? "").trim();
-  return `${custom.length > 0 ? custom : SYSTEM_PROMPT}\n\n${CHAT_RULES}${visitor ? `\n\n${VISITOR_RULES}` : ""}`;
+  return `${custom.length > 0 ? custom : SYSTEM_PROMPT}\n\n${CHAT_RULES}${visitor ? `\n\n${VISITOR_RULES}` : ""}${bookingOff ? `\n\n${BOOKING_OFF_RULES}` : ""}`;
 }

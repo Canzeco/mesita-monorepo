@@ -52,6 +52,7 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-account-delete": "account",
   "consumer-express-pay-setup": "buy",
   "public-calendar-feed-get": "open",
+  "public-capabilities-get": "open",
   "consumer-calendar-link-get": "open",
   "consumer-gift-link-get": "open",
   "consumer-gift-preview-get": "open",

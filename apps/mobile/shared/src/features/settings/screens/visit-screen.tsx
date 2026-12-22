@@ -10,6 +10,7 @@ import { Text } from "@/components/text";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { useCapabilities } from "@/features/auth";
 import { useT } from "@/lib/i18n/useT";
 import { ticketProgress } from "@/lib/ticket-progress";
 import { space } from "@/theme";
@@ -43,6 +44,8 @@ export function VisitScreen({ id }: { id: string }) {
     },
   });
   const visit = query.data ?? null;
+  // MESITA-7724: Payments off, an open bill still opens; nothing new starts.
+  const paymentsOn = useCapabilities().payments;
   const phase = visit ? visitPhase({ statusKey: visit.state.key, signing: visit.signing }) : null;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -140,11 +143,11 @@ export function VisitScreen({ id }: { id: string }) {
     ? [{ label: t("tickets.visit.openBill"), onPress: () => router.push({ pathname: "/pay/code", params: { billId: visit.id } }) }]
     : paid
       ? [
-          ...(placeId ? [{ label: t("tickets.look.buyMore"), onPress: () => router.push({ pathname: "/place/[id]/offers" as const, params: { id: placeId } }) }] : []),
+          ...(placeId && paymentsOn ? [{ label: t("tickets.look.buyMore"), onPress: () => router.push({ pathname: "/place/[id]/offers" as const, params: { id: placeId } }) }] : []),
           { label: t("tickets.look.getHelp"), kind: "line" as const, onPress: () => router.push("/me/contact") },
         ]
       : // A ticket that did not pay is done: a new one, the QR again (MESITA-4524).
-        placeId
+        placeId && paymentsOn
         ? [{ label: t("pay.bill.newQr"), onPress: () => router.replace({ pathname: "/pay/code", params: { placeId } }) }]
         : [];
   return (

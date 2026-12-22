@@ -78,7 +78,8 @@ const STEP = space.sm;
 export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, onBid, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
   const t = useT();
   // MESITA-7700: a product Mesita switched off draws nothing on a card: no
-  // Reserve (a held table included), no bonus buttons, no Premier pill.
+  // Reserve, no bonus buttons, no Premier pill. A table already booked stays
+  // (MESITA-7724).
   const caps = useCapabilities();
   const facts = factsOf(place);
   const bonuses = caps.payments ? cardBonusesOf(place) : [];
@@ -86,8 +87,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   const google = place.googleOnly === true;
   // A LIVE TABLE SAYS ITS STATUS (MESITA-4453): the red half names it, and
   // shows even if the place stopped taking reservations since.
-  const holding = google || !caps.reservations ? null : table;
-  const reservable = !google && caps.reservations && (place.reservable === true || holding !== null);
+  const holding = google ? null : table;
+  const reservable = holding !== null || (!google && caps.reservations && place.reservable === true);
   const placeholder = placeholderOf(place);
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;

@@ -4,7 +4,7 @@ A function goes live when its folder and its block in `supabase/supabase/config.
 
 ## config.toml is the manifest
 
-Each function has a `[functions.<name>]` block in `config.toml`, which sets its gateway policy, `verify_jwt`. Most run with `verify_jwt = true`: the gateway refuses a call without a valid Supabase token before the code runs. The ones that must take calls with no Supabase token run with `false` and prove the caller in code: the vendor webhooks, the waiter page's `service-*` functions, `public-calendar-feed-get`, the enricher's write functions, and the `consumer-*` reads an anonymous visitor makes. `_shared/guards/ef-config-manifest.test.ts` requires the folders and the blocks to name the same functions, each once, so no function ships on the CLI's silent default.
+Each function has a `[functions.<name>]` block in `config.toml`, which sets its gateway policy, `verify_jwt`. Most run with `verify_jwt = true`: the gateway refuses a call without a valid Supabase token before the code runs. The ones that must take calls with no Supabase token run with `false` and prove the caller in code: the vendor webhooks, the waiter page's `service-*` functions, `public-calendar-feed-get`, `public-capabilities-get` (nothing to prove), the enricher's write functions, and the `consumer-*` reads an anonymous visitor makes. `_shared/guards/ef-config-manifest.test.ts` requires the folders and the blocks to name the same functions, each once, so no function ships on the CLI's silent default.
 
 ## Reaching the cloud
 

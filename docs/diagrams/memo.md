@@ -12,6 +12,7 @@ Memo is Mesita's AI agent in the guest app. On mesita.ai a visitor with no accou
 
 - Memo never books, changes or cancels by itself: without the tap nothing is sent.
 - Only the newest card can be tapped.
+- While Reservations is off ([Capabilities](../admins/capabilities.md)) there is no New reservation card; changing or cancelling a table already booked works as always.
 - A sent card becomes a normal [reservation](reservation.md), with the same limits as the Reserve page.
 - The chat lives on its screen: leaving it ends the conversation, the reservation stays.
 

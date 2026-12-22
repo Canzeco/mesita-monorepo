@@ -26,8 +26,9 @@ import { GIFT_REFUSAL, giftFrom, giftView, takeBackGift, type Gift } from "../gi
  *  sees its link: one tap copies it. */
 function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
   const t = useT();
-  // MESITA-7700: no Reserve line while Reservations is off.
-  const reservationsOn = useCapabilities().reservations;
+  // MESITA-7700: no Reserve line while Reservations is off; Payments off, no
+  // new gift and no Pay Bill, but the link and Take back stay (MESITA-7724).
+  const { reservations: reservationsOn, payments: paymentsOn } = useCapabilities();
   const router = useRouter();
   const client = useQueryClient();
   const [now] = useState(() => Date.now());
@@ -81,18 +82,18 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
       { label: t("tickets.look.shareLink"), busy: busy === "share", disabled: busy === "back", onPress: () => void share() },
       { label: t("tickets.label.takeBack2"), kind: "line" as const, busy: busy === "back", disabled: busy === "share", onPress: takeBack },
     ],
-    again: [
+    again: !paymentsOn ? [] : [
       gift.state.key === "received"
         ? { label: t("tickets.look.sendAnother"), kind: "line" as const, onPress: () => router.push("/wallet/send") }
         : { label: t("tickets.look.sendNewGift"), onPress: () => router.push("/wallet/send") },
     ],
     spend: [
-      ...(here && here.spendableCents > 0 ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code" as const, params }) }] : []),
+      ...(paymentsOn && here && here.spendableCents > 0 ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code" as const, params }) }] : []),
       ...(here?.gone || !reservationsOn ? [] : [{ label: t("bids.ticket.reserve"), kind: "line" as const, onPress: () => router.push({ pathname: "/reserve/[placeId]" as const, params }) }]),
     ],
     none: [],
   }[view.next];
-  const card = gift.placeId ? () => router.push({ pathname: "/wallet/place/[id]", params: { id: gift.placeId } }) : null;
+  const card = paymentsOn && gift.placeId ? () => router.push({ pathname: "/wallet/place/[id]", params: { id: gift.placeId } }) : null;
   const facts: TicketFact[] = [
     ...view.facts,
     ...(link ? [{ label: t("tickets.look.link"), value: link, oneLine: true, spoken: t("tickets.look.copyLink"), onPress: () => copy(`https://${link}`) }] : []),

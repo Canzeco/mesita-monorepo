@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { useCapabilities, useGate } from "@/features/auth";
+import { useGate } from "@/features/auth";
 import { useLiveConnected } from "@/lib/realtime";
 
 import { getPlan, getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
@@ -70,14 +70,13 @@ export type LiveTable = { id: string; when: string; timezone: string | null; con
 
 /** The guest's live table at each place (one per place, MESITA-3640; the
  *  soonest, were there ever two), never one that is over, by place id: Home's cards wear it, the place screen draws its row. Signed
- *  out, nothing. */
+ *  out, nothing. Reservations off, a table already booked is still shown
+ *  (MESITA-7724). */
 export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const member = useGate().member;
-  // MESITA-7700: Reservations off, no card and no place wears a table.
-  const on = useCapabilities().reservations;
   const query = useQuery({
     queryKey: reservationKeys.half("upcoming"),
-    enabled: member && on,
+    enabled: member,
     staleTime: 60_000,
     queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
   });
@@ -85,7 +84,6 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
   const { data, dataUpdatedAt } = query;
   return useMemo(() => {
     const byPlace = new Map<string, LiveTable>();
-    if (!on) return byPlace;
     for (const row of data ?? []) {
       if (!row.placeId) continue;
       const first = byPlace.get(row.placeId);
@@ -95,7 +93,7 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
       byPlace.set(row.placeId, { id: row.id, when: row.when, timezone: row.timezone, confirmed: status.key === "confirmed", label: status.label });
     }
     return byPlace;
-  }, [data, dataUpdatedAt, on]);
+  }, [data, dataUpdatedAt]);
 }
 
 /** WHERE A RESERVE BUTTON GOES (Pato, MESITA-7157): with a live table at the
