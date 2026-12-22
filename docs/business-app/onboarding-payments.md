@@ -1,31 +1,30 @@
 # Onboarding: Commerce
 
-Stops 7 to 10 of the owner's path, all on the place's Commerce page: accept the terms, connect Stripe, request a balance limit, wait for Mesita to approve it, then turn on what guests can pay. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
+Stops 7 to 10 of the owner's path, all on the place's Commerce page: sign the Commerce agreement, connect Stripe, get the limits (request one, and Mesita approves it), then turn on what guests can buy. This file is what the owner sees and does at each step. Each system has its own folder: [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md) (the Commerce account, the limit and its capacity), [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md). The page as a whole is [Commerce](payments.md).
 
 ## The steps view
 
 Until the place is onboarded (it has held a live balance limit), Commerce opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Commerce](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Commerce with Stripe's `?stripe=` mark kept.
 
-One card of four rows, each its circle, its name and one line (Pato, 2026-12-18, MESITA-7407):
+One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 
-1. **Accept the terms**, always first. It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its limits first, is asked for apart in step 3, so a limit changes without signing again.
+1. **Sign the Commerce agreement**, always first: "Your place's contract with Mesita. You pick your currency in it." It names no amount: the agreement is the legal frame, without numbers (Pato, 2026-12-22, MESITA-7656). It may give a number as an example, never as the place's own figure. Every figure of the place, its limits first, is asked for apart in step 3, so a limit changes without signing again.
 2. **Connect Stripe**.
-3. **Request your balance limit**. Steps 2 and 3 open together, in either order.
-4. **Mesita approves**. No button: "Mesita is reviewing your request. This page updates on its own."
+3. **Get your limits**. Steps 2 and 3 open together, in either order. Before a request it holds **Request**. Once one is sent it has no button and reads "Mesita is reviewing your request. This page updates on its own."; approved and waiting for Stripe, "Mesita approved your limit." If Mesita does not approve, it opens again with the reason. It is Done once the limit is live. Mesita's approval is part of this step, not a row of its own.
 
-A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. If Mesita does not approve, step 3 opens again with the reason. When the limit goes live, Commerce draws the Switches in place of this view.
+A step the owner can do now is tinted wine with its button; a done step wears a dark tick and says Done. When the limit goes live, Commerce draws the Switches in place of this view.
 
-**A fifth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
+**A fourth row, off today:** when the Commerce account terms in force ask for a guarantor, **Your guarantor signs** joins the card, with **Share link** ([The guarantor](../credit-lines/the-guarantor.md)).
 
-Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can accept the terms, connect Stripe or request a limit. You can see where your place stands."
+Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor or a viewer sees the steps under "Only the owner can sign the agreement, connect Stripe or request a limit. You can see where your place stands."
 
-## 7. Accept the terms
+## 7. Sign the Commerce agreement
 
-The terms are the Commerce account's, the place's agreement with Mesita to sell prepaid balance. **Read and accept** opens them (`payments/AgreementRow.tsx`): the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once accepted: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Accept** under a rule. Accept stays off until the text was scrolled to its end and a currency is picked; then "Do you accept these terms?" with **No** and **Yes, I accept**, which signs. No identity check for now: the full contract and Docusign come later ([Accept the terms](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account.
+The Commerce agreement is the place's contract with Mesita to sell prepaid balance; it opens the Commerce account. **Read and sign** opens it (`payments/AgreementRow.tsx`), a dialog titled **Commerce agreement**: the text in a box that scrolls, then the restaurant's currency to pick (MXN, USD or CAD, fixed once signed: [The currency](../credit-lines/sign-the-commerce-account.md#the-currency)), then Cancel and **Sign** under a rule. Sign stays off until the text was scrolled to its end and a currency is picked; then one question with **No** and **Yes, I sign**, which signs. No identity check for now: the full contract and Docusign come later ([Sign the Commerce agreement](../credit-lines/sign-the-commerce-account.md)). The record keeps who, when, the version, the text's hash, the IP and the browser. Once the place is onboarded the same agreement is a row of Commerce › Account, **Commerce agreement** with **View agreement**.
 
 - **Function:** `business-loyalty-cards-contract-sign`. It never asks for Stripe.
 - **The row's states:** Signed with its date and **View agreement** (the text as signed, chosen by the signature's stored hash; a hash Mesita no longer holds reads "not available here", never a newer text); a new version ready to sign, which counts as unsigned; New owner.
-- If the text fails to load, the dialog says "The agreement didn't load." and Accept stays off.
+- If the text fails to load, the dialog says "The agreement didn't load." and Sign stays off.
 
 ## 8. Connect Stripe
 
@@ -36,7 +35,7 @@ The Stripe row (`payments/StripeRow.tsx`, `#stripe-account`) shows the Stripe ma
 - **Back from Stripe** with `?stripe=return`: if the account is not ready, "Stripe is still checking your details. Reload this page in a moment." Nothing polls. With `?stripe=refresh` the link expired: "The Stripe setup link expired. Open it again."
 - **Refused:** a country Stripe Connect does not take here.
 
-## 9. Request the balance limit
+## 9. Get the limits
 
 **Request** opens one dialog (`payments/CreditLineRequestDialog.tsx`, MESITA-7561): one card a size, US$1,000 or US$10,000 large with about how much that is in the place's currency under it, a size that opens later as a line below, then two rows, the rate (fixed the day the limit goes live) and Mesita's fee, and one sentence, "Sending as … accepts the balance limit terms", whose last words open the terms. One button sends and accepts them. The rules are in [Request a balance limit](../credit-lines/request-a-credit-line.md).
 
@@ -52,4 +51,4 @@ Now Commerce › Sell shows **What guests can buy** (`#prepaid-vouchers`): Small
 - **The owner does:** turns on the vouchers to sell. A switch saves at once; Off asks first.
 - **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link above the table; On but not selling, with the same strip saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold balance up to the limit).
 
-**Done:** guests see the vouchers on the place and buy. The same table also holds Bill and, with the `bids` flag, Bid; neither is part of onboarding.
+**Done:** guests see the vouchers on the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Commerce](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.

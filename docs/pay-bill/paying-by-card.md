@@ -7,11 +7,11 @@ Where a place turns on Mesita Payments, a guest can pay the part of the bill the
 `billCardGate` in `_shared/bills/bill-card.ts` and the SQL `pay_bill_accept_card` test the same switches:
 
 - `place_settings.pay_cards` (Mesita Payments) is on;
-- the owner's Pay Bill switch (`cash_payments`) is on and Mesita has not held Pay Bill off (`admin_pay_off`);
+- `cash_payments` is on and Mesita has not held Pay Bill off (`admin_pay_off`);
 - Accept Stripe Payments (`stripe_payments`) is on;
 - the place's Stripe account is charging in this mode.
 
-Otherwise the guest's card Pay answers 409 `card_off` ("This place takes the bill at the table. Pay there.") or `no_account` ("This place can't take cards yet. Pay at the table."), and the phone hides the card on that bill. Once on, the owner cannot turn either switch off (409 `pay_bill_always_on`, MESITA-7557): guests who hold the place's credit spend it on the bill. Only Mesita's `admin_pay_off` stops Pay Bill at a place; a bill already open can still be paid with credit and at the table, never by card.
+Otherwise the guest's card Pay answers 409 `card_off` ("This place takes the bill at the table. Pay there.") or `no_account` ("This place can't take cards yet. Pay at the table."), and the phone hides the card on that bill. Neither `pay_cards` nor `cash_payments` is the owner's to switch (Pato, 2026-12-22, MESITA-7661): the server turns both on when the place's balance limit goes live, the Commerce page shows Pay Bill as Always on with no switch, and Off is refused (409 `pay_bill_always_on`, MESITA-7557), because guests who hold the place's credit spend it on the bill. Only Mesita's `admin_pay_off` stops Pay Bill at a place; a bill already open can still be paid with credit and at the table, never by card.
 
 ## The flow
 

@@ -1,6 +1,6 @@
-# Accept the terms
+# Sign the Commerce agreement
 
-The owner accepts the terms of the place's [Commerce account](commerce-accounts.md) to open it, once per account, before anything else on Commerce. They are the agreement between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **They name no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
+The owner signs the **Commerce agreement** to open the place's [Commerce account](commerce-accounts.md), once per account, before anything else on Commerce. The step, its dialog and the signed row all carry that name (Pato, 2026-12-22, MESITA-7661; "Accept the terms" until then); "Commerce account" names the account itself. The agreement is the contract between the place and Mesita: what guests prepay is the place's debt, and refunds and card disputes are carried by the place. **It names no amount:** the [balance limit](README.md) is requested apart, whenever the owner wants (Pato, 2026-12-18, MESITA-7407). In code and tables it keeps its older name, the Loyalty Cards contract.
 
 ## Who signs, and when
 
@@ -11,7 +11,7 @@ The owner accepts the terms of the place's [Commerce account](commerce-accounts.
 
 ### The full contract comes later (not built)
 
-Today the owner accepts short terms in the app, with no identity check (Pato, 2026-12-17: "for the moment don't use docusign"). The full contract replaces them later (MESITA-7243; its human steps are MESITA-7261). The four steps stay the same. Two things change:
+Today the owner signs a short agreement in the app, with no identity check (Pato, 2026-12-17: "for the moment don't use docusign"). The full contract replaces them later (MESITA-7243; its human steps are MESITA-7261). The three steps stay the same. Two things change:
 
 - The country comes first, because it picks the contract: [Mexico](../credits/draft-contract-mexico.md), [United States](../credits/draft-contract-united-states.md) or [Canada](../credits/draft-contract-canada.md).
 - One person proves who they are, signs through Docusign and owes the debt. In today's terms the place owes it.
@@ -30,7 +30,7 @@ The three drafts still write a US$10,000 limit into the text; the lawyer is told
 
 ## Signing
 
-The owner accepts **twice** (`AgreementDialog` in `AgreementRow.tsx`). The terms open in a box that scrolls; **Accept** stays off until the text was scrolled to its end. Then the box asks "Do you accept these terms?" with **No** and **Yes, I accept**. Only the second one signs.
+The owner confirms **twice** (`AgreementDialog` in `AgreementRow.tsx`, opened by **Read and sign**). The agreement opens in a box that scrolls; **Sign** stays off until the text was scrolled to its end. Then the box asks "Do you sign this agreement?" with **No** and **Yes, I sign**. Only the second one signs. The phone's sheet has one confirm.
 
 `business-loyalty-cards-contract-sign` (`_shared/business/loyalty-cards-contract.ts`) reads the current row, checks its hash, and stores the signature in `loyalty_cards_contracts`: the signer's id, email and role (`owner` or `superadmin`), the version, the hash of the exact text shown, the time, the IP and the user agent. The table is append-only, so a signature is never edited. The row names the Commerce account it was signed for, and each account has at most one live signature: when a new account opens, the place reads as unsigned and the owner signs again.
 
@@ -38,7 +38,7 @@ The in-app signature is the signature. There is no Docusign in the app yet.
 
 ## The currency
 
-The owner picks the restaurant's currency in the same box, under the text: **MX$ MXN**, **US$ USD** or **CA$ CAD**, one per Stripe Connect country (Pato, 2026-12-20, MESITA-7561). The place's current currency, which follows its Google address until then, is the first pick, and "It can't be changed after you accept." sits under the three. The confirm question names it: "Do you accept these terms, in Mexican pesos?"
+The owner picks the restaurant's currency in the same box, under the text: **MX$ MXN**, **US$ USD** or **CA$ CAD**, one per Stripe Connect country (Pato, 2026-12-20, MESITA-7561). The place's current currency, which follows its Google address until then, is the first pick, and "It can't be changed after you sign." sits under the three. The confirm question names it: "Do you sign this agreement, in Mexican pesos?"
 
 Accept sends `currency` with the signature. The door sets `places.currency` first, while `place_currency_open` says nothing locks it, then signs with it, and the signature locks it for good. A currency already locked and different is refused, `409 currency_locked`, and nothing is signed; the same currency is no change. The picker shows only while `business-payments-get` answers `currency_open`; otherwise the box says the currency in one line. Once the place is onboarded it is always fixed.
 

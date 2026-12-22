@@ -12,9 +12,9 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 4 | Add it, if Mesita lacks it | dialog over `/places` | the owner |
 | 5 | Prove it's yours | claim dialog or `/claim/<id>` | the owner, or Mesita by hand |
 | 6 | Look over the profile | `/places/<id>/profile` | the owner |
-| 7 | Accept the terms | Commerce, step 1 | the owner |
+| 7 | Sign the Commerce agreement | Commerce, step 1 | the owner |
 | 8 | Connect Stripe | Commerce, step 2 | Stripe |
-| 9 | Request a balance limit, and Mesita approves it | Commerce, steps 3 and 4 | the owner, then Mesita |
+| 9 | Get the limits: request one, and Mesita approves it | Commerce, step 3 | the owner, then Mesita |
 | 10 | Turn the vouchers on | Commerce › Sell | the owner |
 
 **Two strips.** The claim (stop 5, its dialog and its page) shows one strip of three steps, Sign in · Find your place · Prove it's yours, at the third (`components/claim/OnboardingSteps.tsx`): the done ones grey with a green tick, the current pill ink. Stops 7 to 9 are Commerce's own card of four steps: Accept the terms, Connect Stripe, Request your balance limit, Mesita approves ([Onboarding: Commerce](onboarding-payments.md)). Between them, the claim's success panel offers **Set up payments**.

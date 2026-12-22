@@ -32,7 +32,7 @@ What the business decides, shown read-only beside Profile States, in this order 
 - **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused, Restricted or New owner, from what Stripe last reported ([Stripe Connect](../stripe-connect/README.md)).
 - **Reservations**: the place's switch, `place_settings.reservations_enabled`. The switch itself is on Business › Reservations.
 - **Commerce**: Signed or Not signed: whether the agreement in the place's open Commerce account is signed. The row read Credit Account until MESITA-7372 ([Commerce accounts](../credit-lines/commerce-accounts.md)).
-- **Pay Bill**: the owner's switch for paying the bill at the table ([Pay bill](../pay-bill/README.md)).
+- **Pay Bill**: paying the bill at the table; always on for the owner, Mesita's switch aside ([Pay bill](../pay-bill/README.md)).
 - **Vouchers**: on when the place sells vouchers ([Vouchers](../vouchers/README.md)).
 
 These six are the admin console's columns. Mesita Business splits the money ones further: Pay Bill, Pay Bill by card, Small voucher, Big voucher and Bids, each On only when a guest can use it now.
