@@ -134,9 +134,9 @@ export function SearchListRow({
           <span className="h-5 truncate" data-row-facts>
             {what}
           </span>
-          <span className="h-5 truncate" data-row-open>
+          <span className="flex h-5 min-w-0" data-row-open>
             {open ? (
-              <>
+              <span className="min-w-0 truncate">
                 <span
                   className={cn(
                     "font-semibold",
@@ -148,9 +148,12 @@ export function SearchListRow({
                 {open.tail
                   ? `${open.open ? " " : " · "}${toAmPm(t(`common.label.${open.tail.key}`, { when: open.tail.when }))}`
                   : null}
-              </>
+              </span>
             ) : null}
-            <PriceSigns place={place} lead={open ? " · " : undefined} />
+            {/* The price keeps its width; the hour beside it is what gets cut. */}
+            <span className="shrink-0 whitespace-pre">
+              <PriceSigns place={place} lead={open ? " · " : undefined} />
+            </span>
           </span>
         </span>
         <SearchRowButtons place={place} big className={CARD_FOOT} />

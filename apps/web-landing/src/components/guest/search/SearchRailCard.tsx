@@ -161,11 +161,14 @@ export function RailCard({
           </span>
           {kind || priced ? (
             <span
-              className="text-muted-foreground block truncate text-[15px] leading-5"
+              className="text-muted-foreground flex min-w-0 text-[15px] leading-5"
               data-row-facts
             >
-              {kind}
-              <PriceSigns place={place} lead={kind ? " · " : undefined} />
+              <span className="min-w-0 truncate">{kind}</span>
+              {/* The price keeps its width; the kind is what gets cut. */}
+              <span className="shrink-0 whitespace-pre">
+                <PriceSigns place={place} lead={kind ? " · " : undefined} />
+              </span>
             </span>
           ) : null}
           <PlaceOpenLine
