@@ -16,7 +16,7 @@ export default async function CreditLinesPage({ searchParams }: { searchParams: 
       title="Approvals"
       description="Places that ask for a balance limit."
     >
-      <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" ? tab : "requests"} />
+      <CreditLinesClient initial={res.ok ? res : null} loadError={res.ok ? null : res.error} initialTab={tab === "all" || tab === "closures" || tab === "signals" ? tab : "requests"} />
     </ConfigPageLayout>
   );
 }

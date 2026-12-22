@@ -134,7 +134,10 @@ export function OwnedPlacesCard({
                     <p className="text-muted-foreground">
                       {p.closing.owed_cents > 0 && p.closing.currency
                         ? t("owner.closingOwes", { amount: money(p.closing.owed_cents, p.closing.currency) })
-                        : t("owner.closingReady")}
+                        : p.closing.commerce
+                          ? null
+                          : t("owner.closingReady")}
+                      {p.closing.commerce ? ` ${t(p.closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
                     </p>
                   ) : null}
                   {p.move ? (
@@ -174,7 +177,7 @@ export function OwnedPlacesCard({
                       {t("owner.label.keepPlace")}
                     </button>
                   ) : null}
-                  {mayRemove && (!p.closing || p.closing.owed_cents === 0) ? (
+                  {mayRemove && (!p.closing || (p.closing.owed_cents === 0 && !p.closing.commerce)) ? (
                     <button
                       type="button"
                       disabled={busy}

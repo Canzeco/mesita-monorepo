@@ -313,7 +313,8 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
     <>
       {closing ? (
         <Text role="small" tone="muted">
-          {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : t("owner.closingReady")}
+          {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
+          {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
         </Text>
       ) : null}
       {move ? (
@@ -351,7 +352,7 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
           {move ? <Pill label={t("owner.label.cancelOffer")} disabled={busy} onPress={() => void run(() => transferPlace(placeId, { action: "cancel" }))} /> : null}
           {!move && !closing && !moving ? <Pill label={t("owner.label.move")} hint={t("owner.label.moveName", { name })} disabled={busy} onPress={transfer} /> : null}
           {closing ? <Pill label={t("owner.label.keepPlace")} disabled={busy} onPress={() => void run(() => removePlace(placeId, "cancel"))} /> : null}
-          {!closing || closing.owed_cents === 0 ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
+          {!closing || (closing.owed_cents === 0 && !closing.commerce) ? <Pill label={t("general.label.remove2")} hint={t("general.label.remove", { name })} disabled={busy} onPress={remove} /> : null}
         </View>
       ) : null}
       {!owned && !staff ? (

@@ -16,8 +16,10 @@ export type OwnedPlace = {
   photo: string | null;
   /** It sells credit today, which a new owner must sign for again. */
   sells?: boolean;
-  /** The owner is taking it out, and its guests still hold credit. */
-  closing?: { since: string; owed_cents: number; currency: string | null } | null;
+  /** The owner is taking it out. `commerce` (MESITA-7658): the status of the
+   *  Commerce account that must end, or be paid, before the place leaves;
+   *  null or absent when nothing of it is in the way. */
+  closing?: { since: string; owed_cents: number; currency: string | null; commerce?: string | null } | null;
   /** Its owner offered it to this email, who has not answered. `opens_at`:
    *  from when they can accept (24 hours after the offer); `ends_at`: when the
    *  offer ends. Both absent from an older server. */

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { callBusiness, callEdge } from "@/lib/edge";
 
 import { noticeView, type NoticeView } from "./copy";
 
-const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid", "bid_ended", "credit_locked", "commerce_ended", "guarantor_debt", "refund_funded", "refund_not_recovered", "refund_paid", "refund_returned", "bank_changed", "bids_open"]);
+const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid", "bid_ended", "credit_locked", "commerce_ended", "guarantor_debt", "refund_funded", "refund_not_recovered", "refund_paid", "refund_returned", "bank_changed", "bids_open", "place_reported"]);
 
 /** A notice as read: its words are not here but drawn from kind + payload
  *  (noticeSentence), so they follow the app's language (MESITA-5941). */
@@ -35,4 +35,11 @@ export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
       return [{ id: row.id, kind: row.kind, when: row.created_at, payload, photo: typeof photo === "string" && photo.length > 0 ? photo : null, view: noticeView(row.kind, payload) }];
     }),
   );
+}
+
+/** MESITA-7658: the place's owner or an editor answers a "guests reported your
+ *  place" notice: we are open. Mesita staff read the answer; nothing else
+ *  changes. */
+export function answerPlaceOpen(placeId: string): Promise<unknown> {
+  return callBusiness("business-place-signal-answer", { place_id: placeId }, z.object({ ok: z.literal(true) }).passthrough());
 }

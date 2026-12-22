@@ -74,6 +74,15 @@ export function pricingFaqs(read: { status: MoneyStatus | null; fx: MoneyFxRow[]
       ),
     },
     {
+      q: "What do the two numbers about reports do?",
+      a: (
+        <p>
+          When that many different guests report a place closed, or report that it refused their credit, within that
+          many days, the place is marked on Approvals › Signals. Nothing else happens by itself.
+        </p>
+      ),
+    },
+    {
       q: "What are the guest and waiter graces?",
       a: (
         <p>

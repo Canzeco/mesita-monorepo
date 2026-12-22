@@ -181,7 +181,9 @@ const ownedPlace = z.object({
   name: z.string().nullish().catch(null),
   photo: z.string().nullish().catch(null),
   sells: z.boolean().nullish().catch(null),
-  closing: z.object({ since: z.string(), owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null) }).nullish().catch(null),
+  // `commerce` (MESITA-7658): the status of the Commerce account that must end,
+  // or be paid, before the place leaves; null when nothing of it is in the way.
+  closing: z.object({ since: z.string(), owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null), commerce: z.string().nullish().catch(null) }).nullish().catch(null),
   move: z.object({ email: z.string(), offered_at: z.string(), opens_at: z.string().nullish().catch(null), ends_at: z.string().nullish().catch(null) }).nullish().catch(null),
   credit: credit.nullish().catch(null),
 });

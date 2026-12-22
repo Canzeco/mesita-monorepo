@@ -3,7 +3,7 @@ import { useT } from "@/lib/i18n/useT";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
@@ -14,7 +14,8 @@ import { ago } from "@/lib/when";
 import { buttonHeight, colors, radius, space } from "@/theme";
 
 import { businessWebUrl, openOtherApp } from "@/lib/other-app";
-import { listNotices, type Notice } from "../api";
+import { answerPlaceOpen, listNotices, type Notice } from "../api";
+import i18n from "@/lib/i18n/config";
 import { AllowPush, usePushPermission } from "../components/allow-push";
 import { noticeSentence } from "../copy";
 import { useMarkSeen } from "../seen";
@@ -54,6 +55,23 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else if ("contact" in view) router.push("/me/contact");
   // Bids opened (MESITA-7607): Send a bid.
   else if ("sendBid" in view) router.push("/pay/bid");
+  // Guests reported the place (MESITA-7658): its team answers that it is
+  // open. Mesita reads the answer; it changes nothing by itself.
+  else if ("reportedPlaceId" in view) {
+    const placeId = view.reportedPlaceId;
+    Alert.alert(i18n.t("notifications.reportedAsk"), i18n.t("notifications.reportedAskLine"), [
+      { text: i18n.t("notifications.reportedNotNow"), style: "cancel" },
+      {
+        text: i18n.t("notifications.reportedOpen"),
+        onPress: () => {
+          answerPlaceOpen(placeId).then(
+            () => Alert.alert(i18n.t("notifications.reportedThanks")),
+            () => Alert.alert(i18n.t("notifications.reportedFailed")),
+          );
+        },
+      },
+    ]);
+  }
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 

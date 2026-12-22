@@ -68,6 +68,8 @@ export const PAGE_FAQS = {
     qa("What does Manage do under All places?", "Mesita's own switches over a place's vouchers and Pay Bill: off stops new sales whatever the owner set, and credit already sold stays good. Close place and the statement of what it owes are there too."),
     qa("What is Grant balance limit?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
+    qa("What is Signals for?", "Places with a Commerce account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
+    qa("Does ending the Commerce account close the place?", "No. They end apart: a place whose Commerce account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Commerce account open."),
   ],
   reports: [
     qa("What arrives here?", "What consumers and places tell Mesita is wrong, and the messages visitors send from Contact on mesita.ai, newest first. A report alone changes nothing."),
