@@ -23,3 +23,7 @@ The whole lifecycle on one page, from Send to its end, is [The bid lifecycle](li
 - [Bid Credits on the phone](mobile-app.md)
 - [Bids on the Business side](business-app.md)
 - [The bid ticket](ticket.md)
+
+## Hidden by Capabilities
+
+Bid Credits needs the `bids` flag and Admin › Capabilities › Payments ([Capabilities](../admins/capabilities.md), MESITA-7700). Payments off: no Bid Credits button or Bid Bonus percent anywhere, no Bids page in the Business app, and `consumer-bid-send` answers 404 `not_available`. A bid already sent can still be cancelled, accepted or run out.

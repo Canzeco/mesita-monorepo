@@ -1,4 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { GiftLinkView } from "@/components/gift/GiftLinkView";
 import { guestAppLink } from "@/lib/app-return";
@@ -60,6 +61,8 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
 export default async function GiftLinkPage({ params }: Props) {
   const token = safeDecode((await params).token);
   const gift = await preview(token);
+  // Payments hidden (MESITA-7700): a gift's page does not exist.
+  if (gift.kind === "hidden") notFound();
   const shown = gift.kind === "open" || gift.kind === "claimed";
   return (
     <GiftLinkView

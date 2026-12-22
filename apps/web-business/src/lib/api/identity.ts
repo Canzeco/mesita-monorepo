@@ -9,6 +9,7 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
 import type { SeatRole } from "@/lib/roles";
+import { readCapabilities, type Capabilities } from "@/lib/routes";
 
 // ── Identity ────────────────────────────────────────────────────────────
 
@@ -46,6 +47,9 @@ type Identity = {
    *  read. A flag the server did not send (an older server, a failed read)
    *  is absent, and absent reads as off: the client never decides. */
   flags: Record<string, boolean>;
+  /** MESITA-7700: Mesita's global switches. One the server did not send (an
+   *  older server) reads as its default, so nothing changes until one is off. */
+  capabilities: Capabilities;
   /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
   inviteError: string | null;
 };
@@ -57,7 +61,7 @@ function readFlags(v: unknown): Record<string, boolean> {
 }
 
 export async function getIdentity(): Promise<Result<Identity>> {
-  const r = await efInvoke<Omit<Identity, "places" | "offered" | "inviteError"> & { ok: true; invite_error?: unknown; offered?: boolean; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
+  const r = await efInvoke<Omit<Identity, "places" | "offered" | "inviteError" | "capabilities"> & { ok: true; capabilities?: unknown; invite_error?: unknown; offered?: boolean; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
     "business-identity-get",
     {},
   );
@@ -65,5 +69,10 @@ export async function getIdentity(): Promise<Result<Identity>> {
   const { email, phone, isSuperAdmin } = r.data;
   const inviteError = typeof r.data.invite_error === "string" ? r.data.invite_error : null;
   const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
-  return { ok: true, data: { email, phone, isSuperAdmin, places, offered: r.data.offered === true, flags: readFlags(r.data.flags), inviteError } };
+  const capabilities = readCapabilities(r.data.capabilities);
+  // MESITA-7700: bids are part of Payments. With Payments off the `bids` flag
+  // reads off here, so every reader of the flag hides them too.
+  const flags = readFlags(r.data.flags);
+  if (!capabilities.payments) flags.bids = false;
+  return { ok: true, data: { email, phone, isSuperAdmin, places, offered: r.data.offered === true, flags, capabilities, inviteError } };
 }

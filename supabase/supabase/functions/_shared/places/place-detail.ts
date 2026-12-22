@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
+import { readCapabilities } from "../core/capabilities.ts";
 import { type EFEnv, getOptionalAuthedUser } from "../core/auth.ts";
 import { PLACE_PUBLIC_COLUMNS as PLACE_PROFILE_COLUMNS } from "./place-columns.ts";
 import { withFamilyKeys } from "./place-family-keys.ts";
@@ -95,7 +96,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Categories / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable, bids, bidPct] = await Promise.all([
+  const [tags, profileStats, requested, moneyRead, reservableRead, bidsRead, bidPct, caps] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -130,7 +131,16 @@ export async function getPlaceDetail(
     placeTakesBids(admin, placeId),
     // The Bid Bonus button's percent (MESITA-7659): the bonus a bid starts at.
     bidTopPct(admin),
+    // Admin console › Capabilities (MESITA-7700). A failed read is the defaults.
+    readCapabilities(admin),
   ]);
+  // A HIDDEN PRODUCT IS NOT ON THE PLACE (MESITA-7700): Reservations off, no
+  // Reserve; Payments off, nothing for sale and no bid; Premier off, no tier
+  // and no Claim offer. Nothing stored changes, and `place.capabilities` says
+  // so, for a client to hide the tile rather than draw it Off.
+  const money = caps.payments ? moneyRead : null;
+  const reservable = caps.reservations ? reservableRead : false;
+  const bids = caps.payments && bidsRead;
   // MESITA-4702: the place screen's Offers tile shows the green "Pay · N%
   // Cashback" slide beside the blue Prepay one (placeCashbackFor).
   const cashback = money && typeof money === "object"
@@ -158,7 +168,10 @@ export async function getPlaceDetail(
     families: familyChips(row.family_keys),
     money: money && typeof money === "object" ? { ...money, cashback } : money,
     reservable,
-    can_upgrade: PLACE_CAN_UPGRADE,
+    ...(caps.reservations ? {} : { reservations_enabled: false }),
+    ...(caps.premier ? {} : { boost_tier: 0 }),
+    can_upgrade: caps.premier && PLACE_CAN_UPGRADE,
+    capabilities: caps,
     bids,
     // Only where the place takes bids; absent draws no Bid Bonus button.
     ...(bids && bidPct !== null ? { bid_pct: bidPct } : {}),

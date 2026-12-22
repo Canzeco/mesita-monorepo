@@ -1,4 +1,4 @@
-import { useNavigation, usePathname, useRouter, type Href } from "expo-router";
+import { Redirect, useNavigation, usePathname, useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
 
@@ -11,8 +11,8 @@ import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
-import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
+import { ACTIVITY_META, GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, initialsOf, isPerformance, menuOf, newsOf, placeHref, placeIdOf, tabOf, tabOn, titleOf, type MenuRow } from "../access/menu";
+import { isGoogleOnly, isNotYours, useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
@@ -85,6 +85,7 @@ function Frame({ children }: { children: ReactNode }) {
   // The live count on Bids (MESITA-6544): the light read every 30 s; a 404
   // (off) no count. The Bids page polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
+  const capabilities = useCapabilities();
   const onBids = tabOf(pathname) === "bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
@@ -109,6 +110,7 @@ function Frame({ children }: { children: ReactNode }) {
     bidsOn,
     liveBids,
     locked,
+    capabilities,
   });
 
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -138,6 +140,10 @@ function Frame({ children }: { children: ReactNode }) {
     );
   }
   if (onGoogle) return <View style={styles.page}>{children}</View>;
+  // MESITA-7700: a page whose capability is off does not exist. Its address
+  // (a link, an old bookmark) opens the place's first page, as an off flag's
+  // does (bids-screen); Customers is there for every place.
+  if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (
     <View style={styles.page}>

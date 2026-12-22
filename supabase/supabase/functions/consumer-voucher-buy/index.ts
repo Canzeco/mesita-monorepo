@@ -106,6 +106,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { expressBodyGate, voucherBuyGate } from "../_shared/wallet/voucher-card-gates.ts";
@@ -115,6 +116,9 @@ import { buyVoucher } from "../_shared/wallet/voucher-buy.ts";
 serveJson("consumer-voucher-buy", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
+  const off = await capabilityRefusal(ctx.admin, "payments");
+  if (off) return off;
   const { admin, user } = ctx;
   const userId = user.id;
 

@@ -133,6 +133,46 @@ export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
+/** Capabilities (MESITA-7700): Mesita's four global switches, as
+ *  business-identity-get answers them. Off hides the whole product: no row,
+ *  no sub-page, and its address is a 404. */
+export type Capabilities = { reservations: boolean; payments: boolean; premier: boolean; rewards: boolean };
+export type CapabilityName = keyof Capabilities;
+
+/** Mesita with no switch touched: what an older server or a failed read means. */
+export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, premier: true, rewards: false };
+
+/** The answer as sent: a real boolean is that state, anything else the default. */
+export function readCapabilities(v: unknown): Capabilities {
+  const sent = (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  const out = { ...CAPABILITY_DEFAULTS };
+  for (const name of Object.keys(out) as CapabilityName[]) if (typeof sent[name] === "boolean") out[name] = sent[name];
+  return out;
+}
+
+/** The capability each place page belongs to (MESITA-7700); a page not here
+ *  belongs to none. Payments holds Commerce, the bids and Activity's money
+ *  lists; Customers and Engagement stay, without their money figures. The
+ *  phone keeps a copy (apps/mobile/business …/access/menu.ts). */
+const TAB_CAPABILITY: Partial<Record<PlaceTab, CapabilityName>> = {
+  bids: "payments",
+  visits: "payments",
+  vouchers: "payments",
+  "past-bids": "payments",
+  gifts: "payments",
+  money: "payments",
+  payouts: "payments",
+  payments: "payments",
+  bookings: "reservations",
+  premier: "premier",
+};
+
+/** Whether a place page exists with these capabilities. */
+export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
+  const needs = TAB_CAPABILITY[tab];
+  return !needs || capabilities[needs];
+}
+
 /** The page a place opens on: the menu's first row, so Bids while the `bids`
  *  flag is on, else Activity (MESITA-6781; Inbox before). */
 export function placeHomeHref(placeId: string, bidsOn: boolean): string {
@@ -157,14 +197,16 @@ export function returnUrl(path: string): string {
   return `${window.location.origin}${path}`;
 }
 
-/** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { bids: boolean };
+/** The server's flags a place address depends on (business-identity-get),
+ *  and its capabilities (MESITA-7700); none sent reads as the defaults. */
+export type PlaceTabFlags = { bids: boolean; capabilities?: Capabilities };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
  *  THE ONE GUARD (MESITA-5661): `/bids` and `/past-bids` are no tab with
  *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
- *  flag again. Components
+ *  flag again. A page whose capability is off is no tab either (MESITA-7700).
+ *  Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
@@ -173,7 +215,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   const seg = inActivity ? parts[4] : parts[3];
   if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
   const tab = PLACE_TABS.find((t) => t === seg);
-  return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;
+  return tab && MONITOR_TABS.includes(tab) === inActivity && tabOn(tab, flags.capabilities ?? CAPABILITY_DEFAULTS) ? tab : null;
 }
 
 /** The place id in a pathname, or null. */

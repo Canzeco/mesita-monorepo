@@ -5,7 +5,7 @@ import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { getMyPlaces } from "@/lib/api/my-places";
-import { flagOn } from "@/lib/identity";
+import { capabilityOn, flagOn } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import type { OnboardingState } from "@/lib/onboarding";
 import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
@@ -47,12 +47,14 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
       </div>
     );
   }
-  const [mine, t, canEnd] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate")]);
+  // MESITA-7700: with Payments off the Commerce row and the link that ends the account are not there.
+  const [mine, t, canEndFlag, paymentsOn] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate"), capabilityOn("payments")]);
+  const canEnd = canEndFlag && paymentsOn;
   const place = mine.ok ? (mine.data.places.find((p) => p.place_id === id) ?? null) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {place ? (
-        <PlaceSettings place={place} commerce={commerceState(place, manage?.onboarding ?? null)} canEnd={canEnd} />
+        <PlaceSettings place={place} commerce={paymentsOn ? commerceState(place, manage?.onboarding ?? null) : null} canEnd={canEnd} />
       ) : (
         <LoadFailed title={t("owner.loadError")} message={mine.ok ? t("owner.placeNotYours") : mine.error} retryHref={settingsHref(id, "place")} />
       )}

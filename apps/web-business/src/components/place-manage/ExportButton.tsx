@@ -28,7 +28,8 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT } from "@/lib/row-account";
-import { CUSTOMER_COLUMNS, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
+import { useCapabilities } from "@/lib/place-tab";
+import { customerColumns, MONITOR_COLUMNS, csvText, guestText, safeCell } from "@/lib/monitor-columns";
 import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 
@@ -68,13 +69,15 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
   return out;
 }
 
-async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null): Promise<string[][]> {
-  const out: string[][] = [[...who(), ...CUSTOMER_COLUMNS.map((c) => c.label)]];
+async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null, paymentsOn: boolean): Promise<string[][]> {
+  // MESITA-7700: the file holds the columns the page shows.
+  const columns = customerColumns(paymentsOn);
+  const out: string[][] = [[...who(), ...columns.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
     const r = await listCustomers(placeId, customer, before, true, period);
     if (!r.ok) throw new Error(r.error);
-    for (const c of r.data.rows) out.push([c.guest, customerLabel(c.customer), ...CUSTOMER_COLUMNS.map((col) => csvText(col, c, r.data.timezone))]);
+    for (const c of r.data.rows) out.push([c.guest, customerLabel(c.customer), ...columns.map((col) => csvText(col, c, r.data.timezone))]);
     before = r.data.next;
   } while (before && out.length <= MAX);
   return out;
@@ -155,6 +158,7 @@ export function ExportButton({
   timezone?: string;
 }) {
   const t = useT();
+  const paymentsOn = useCapabilities().payments;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -180,7 +184,7 @@ export function ExportButton({
           try {
             const rows =
               kind === "customers"
-                ? await customerRows(placeId, filter.id ?? null, filter.period ?? null)
+                ? await customerRows(placeId, filter.id ?? null, filter.period ?? null, paymentsOn)
                 : kind === "views" || kind === "likes"
                   ? await viewRows(placeId, kind, filter.customer ?? null, timezone, filter.period ?? null)
                   : kind === "bookings"

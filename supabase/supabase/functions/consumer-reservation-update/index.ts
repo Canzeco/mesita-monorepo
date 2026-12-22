@@ -38,6 +38,7 @@ import {
 serveJson("consumer-reservation-update", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
   const { admin, user } = ctx;
 
   const bodyRes = await readJson<RescheduleBody>(req);

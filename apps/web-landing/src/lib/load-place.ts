@@ -4,6 +4,7 @@ import type { PlaceDetail } from "@mesita/place-profile";
 import { placeRowToDetail } from "@mesita/place-profile/map";
 
 import { EFError, invokeEF } from "@/lib/api/_invoke";
+import { placeCapabilities } from "@/lib/capabilities";
 import { placeHref } from "@/lib/place-route";
 import { safeDecode } from "@/lib/safe-decode";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -70,7 +71,13 @@ async function fetchPlace(
       { id: idOrSlug },
       "Place not found",
     );
-    return { detail: placeRowToDetail(place, tags), row: place };
+    // What is on (MESITA-7700) rides the screen shape, read from the row with
+    // its defaults, so every place route asks lib/capabilities.ts the same way.
+    const detail = {
+      ...placeRowToDetail(place, tags),
+      capabilities: placeCapabilities(place),
+    } as PlaceDetail;
+    return { detail, row: place };
   } catch (err) {
     if (err instanceof EFError && err.status === 404) return null;
     throw err;

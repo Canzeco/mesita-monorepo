@@ -18,7 +18,7 @@ import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity, useFramePlace } from "../access/queries";
+import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
@@ -207,6 +207,9 @@ function Editor({
     }
   };
   const [view, setView] = useState<ViewKey>("basics");
+  // MESITA-7700 (the web's profileViews): no Reservations box while that capability is off.
+  const reservationsOn = useCapabilities().reservations;
+  const views = reservationsOn ? VIEWS : VIEWS.filter(([key]) => key !== "reservations");
   const pending = save.isPending;
   const owned = new Set(place.operator_fields ?? []);
   const resetControl = (field: OperatorField) =>
@@ -273,7 +276,7 @@ function Editor({
           title={TAB_META.profile.label}
           sub={sub}
           right={<Pill head label="Preview" onPress={preview} />}
-          subPages={{ label: "Profile section", value: view, items: VIEWS.map(([key, label, line]) => ({ key, label, line: t(line) })), onPick: setView }}
+          subPages={{ label: "Profile section", value: view, items: views.map(([key, label, line]) => ({ key, label, line: t(line) })), onPick: setView }}
         />
         {readOnly ? (
           <View style={styles.viewerNote}>
@@ -458,7 +461,7 @@ function Editor({
         {view === "reviews" ? <ReviewsBox place={place} staff={staff} lng={lng} /> : null}
 
         {/* Its rows save on their own tap, not with the page's Save. */}
-        {view === "reservations" ? <ReservationsBox place={place} onPlace={onPlace} t={t} /> : null}
+        {view === "reservations" && reservationsOn ? <ReservationsBox place={place} onPlace={onPlace} t={t} /> : null}
         </View>
       </ScrollView>
       {names.length || pending || savedOk || error ? (
