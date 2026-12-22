@@ -10,38 +10,45 @@ import { openAppDialog } from "../app/open-app-dialogs";
 import { cardOfferBoxes } from "../home/offer-button";
 import { Skeleton } from "../home/Skeleton";
 
-// A DISCOVER CARD'S BUTTONS (MESITA-7659, Pato 2026-12-22; before it Reserve
-// · Discounts side by side, MESITA-6690, MESITA-7649):
-// - RESERVE, black, alone in the card's details, their full width. Never
-//   locked (MESITA-6738): a place that takes no reservations still shows it;
-//   the app says the rest.
-// - THE BONUS STRIP, under the card's photo-and-details row, the card's
-//   full width: up to two buttons side by side, Buy Bonus green and Bid
-//   Bonus blue, dark words on both. Each is a big heavy percent and a small
-//   label on one line: "+20% Buy Bonus". Buy shows the highest bonus among
-//   the vouchers the place sells, Bid the bonus a bid starts at. A place
-//   with no vouchers has no Buy, one with no bids no Bid, one alone takes
-//   the full width, and a place with neither has no strip. No Pay Bill here.
-// - Every button is the same height and corner, and opens the app modal
-//   naming the place (AppDialogs): the web sells nothing.
+// A DISCOVER CARD'S BUTTONS (MESITA-7673, Pato 2026-12-22: the bonus strip
+// under the photo of MESITA-7659 was "very ugly"), one column in the card's
+// details:
+// - RESERVE, black, the column's full width. Never locked (MESITA-6738): a
+//   place that takes no reservations still shows it; the app says the rest.
+// - THE BONUS BUTTONS, directly under Reserve, with its width, height,
+//   corner and gap: Buy Bonus green at the left, Bid Bonus blue at the
+//   right, two equal halves; one alone takes the column's full width. Each
+//   is a big percent and a smaller label on one baseline, centred, in
+//   Reserve's font: "+20% Buy Bonus". White words on blue, dark on green.
+//   Where a half is too narrow for the label it says "Buy" or "Bid" alone.
+//   Buy shows the highest bonus among the vouchers the place sells, Bid the
+//   bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither,
+//   no row. No Pay Bill here.
+// - Every button opens the app modal naming the place (AppDialogs): the web
+//   sells nothing.
 
-/** One button's box: 36px, centred, never wrapped. */
+/** One button's box: 32px on the map card (Home's card button), centred,
+ *  never wrapped. */
 const CELL =
-  "flex h-9 min-w-0 items-center justify-center rounded-(--ds-radius-sm) px-2 whitespace-nowrap outline-none";
+  "flex h-8 min-w-0 items-center justify-center rounded-(--ds-radius-sm) px-2 whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
 /** The places column's size, 40px (MESITA-6711, MESITA-7403). */
 const BIG = "h-10";
 /** Reserve is black (Pato, 2026-12-21, MESITA-7649), on every card. */
 const DARK = "bg-(--ds-ink) text-(--ds-on-dark)";
-/** The bonus colours, the design system's: voucher green, bid blue, dark
- *  words on both (Pato, 2026-12-22). */
+/** The bonus colours, the design system's: voucher green under dark words,
+ *  bid blue under white (MESITA-7673). */
 const BONUS_TONE = {
   buy: "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)",
-  bid: "bg-(--ds-bid-credits) text-(--ds-on-buy-credits)",
+  bid: "bg-(--ds-bid-credits) text-(--ds-on-bid-credits)",
 } as const;
+/** Reserve's words, and a bonus label's. */
+const WORD = "text-[12px] font-semibold";
+const BIG_WORD = "lg:text-[13px]";
 
-/** Reserve: always in colour, never locked (MESITA-6738). */
+/** Reserve, then the bonus buttons under it; Reserve is always in colour,
+ *  never locked (MESITA-6738). */
 export function SearchRowButtons({
   place,
   className,
@@ -53,20 +60,14 @@ export function SearchRowButtons({
   big?: boolean;
 }) {
   const t = useT();
+  const bonuses = isGoogleOnlyPlace(place) ? [] : cardOfferBoxes(place);
   return (
-    <div className={cn("grid grid-cols-1", className)} data-row-buttons>
+    <div className={cn("flex flex-col gap-2", className)} data-row-buttons>
       <button
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
         aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(
-          CELL,
-          LIVE,
-          DARK,
-          "gap-1 text-[12px] font-semibold",
-          big && BIG,
-          big && "lg:text-[13px]",
-        )}
+        className={cn(CELL, LIVE, DARK, WORD, "gap-1", big && BIG, big && BIG_WORD)}
         data-tile-reserve
       >
         <CalendarCheck
@@ -76,88 +77,86 @@ export function SearchRowButtons({
         />
         <span className="truncate">{t("common.label.reserve")}</span>
       </button>
+      {bonuses.length > 0 ? (
+        <div
+          className={cn(
+            "grid gap-2",
+            bonuses.length === 2 ? "grid-cols-2" : "grid-cols-1",
+          )}
+          data-bonus-row
+        >
+          {bonuses.map((bonus) => {
+            const pct = bonusPctWords(bonus.pct);
+            const label = t(
+              bonus.key === "buy" ? "home.card.buyBonus" : "home.card.bidBonus",
+            );
+            // "Buy Bonus": the first word always, the rest where it fits.
+            const [first, ...rest] = label.split(" ");
+            return (
+              <button
+                key={bonus.key}
+                type="button"
+                onClick={() => openAppDialog("discounts", place.name)}
+                aria-label={t("home.card.creditsInApp", {
+                  words: `${pct} ${label}`,
+                  place: place.name,
+                })}
+                className={cn(
+                  CELL,
+                  LIVE,
+                  BONUS_TONE[bonus.key],
+                  "@container items-baseline gap-1 px-1",
+                  big && BIG,
+                )}
+                data-bonus-button={bonus.key}
+              >
+                <span
+                  className={cn(
+                    "text-[16px] font-bold tabular-nums",
+                    big ? "leading-10 lg:text-[18px]" : "leading-8",
+                  )}
+                >
+                  {pct}
+                </span>
+                <span
+                  className={cn(
+                    WORD,
+                    big ? cn("leading-10", BIG_WORD) : "leading-8",
+                  )}
+                >
+                  {first}
+                  {rest.length > 0 ? (
+                    <span className="hidden @min-[7.25rem]:inline">
+                      {" "}
+                      {rest.join(" ")}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** The bonus strip; nothing when the place sells no voucher and takes no
- *  bids (and on a Google-only row, which sells nothing). */
-export function CardBonusStrip({
-  place,
+/** Reserve and the bonus row while the catalog loads. */
+export function SearchRowButtonsSkeleton({
   className,
   big = false,
 }: {
-  place: Place;
   className?: string;
   big?: boolean;
 }) {
-  const t = useT();
-  const bonuses = isGoogleOnlyPlace(place) ? [] : cardOfferBoxes(place);
-  if (bonuses.length === 0) return null;
   return (
-    <div
-      className={cn(
-        "grid gap-2",
-        bonuses.length === 2 ? "grid-cols-2" : "grid-cols-1",
-        className,
-      )}
-      data-bonus-strip
-    >
-      {bonuses.map((bonus) => {
-        const pct = bonusPctWords(bonus.pct);
-        const label = t(
-          bonus.key === "buy" ? "home.card.buyBonus" : "home.card.bidBonus",
-        );
-        return (
-          <button
-            key={bonus.key}
-            type="button"
-            onClick={() => openAppDialog("discounts", place.name)}
-            aria-label={t("home.card.creditsInApp", {
-              words: `${pct} ${label}`,
-              place: place.name,
-            })}
-            className={cn(
-              CELL,
-              LIVE,
-              BONUS_TONE[bonus.key],
-              "items-baseline gap-1.5",
-              big && BIG,
-            )}
-            data-bonus-button={bonus.key}
-          >
-            <span
-              className={cn(
-                "text-[20px] font-bold tabular-nums",
-                big ? "leading-10 lg:text-[22px]" : "leading-9",
-              )}
-            >
-              {pct}
-            </span>
-            <span
-              className={cn(
-                "truncate text-[12px] font-semibold",
-                big ? "leading-10 lg:text-[13px]" : "leading-9",
-              )}
-            >
-              {label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Reserve while the catalog loads. */
-export function SearchRowButtonsSkeleton({
-  className,
-}: {
-  className?: string;
-}) {
-  return (
-    <div className={cn("grid grid-cols-1", className)} aria-hidden>
-      <Skeleton className="h-10 rounded-(--ds-radius-sm)" />
+    <div className={cn("flex flex-col gap-2", className)} aria-hidden>
+      {[0, 1].map((i) => (
+        <Skeleton
+          key={i}
+          className={cn("rounded-(--ds-radius-sm)", big ? "h-10" : "h-8")}
+        />
+      ))}
     </div>
   );
 }

@@ -59,12 +59,15 @@ const STEP = space.sm;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  *
- * UNDER THAT ROW, THE BONUS STRIP (Pato, 2026-12-22, MESITA-7659), the
- * card's full width: up to two buttons side by side, "+20% Buy Bonus" green
- * and "+50% Bid Bonus" blue, dark words on both, each the best bonus the
- * place really offers now. No vouchers, no Buy; no bids, no Bid; one alone
- * takes the full width; neither, no strip. No Pay Bill on a card. Reserve is
- * black. A Premier place wears a pink pill beside its name, never on the
+ * THE BONUS BUTTONS SIT UNDER RESERVE, IN ITS COLUMN (Pato, 2026-12-22,
+ * MESITA-7673; never a strip under the photo, as MESITA-7659 drew them),
+ * with Reserve's width, height, corner and gap: "+20% Buy Bonus" green with
+ * dark words at the left, "+50% Bid Bonus" blue with white words at the
+ * right, each the best bonus the place really offers now. Two are equal
+ * halves, and a half says "Buy" or "Bid" alone: the full label does not
+ * fit there. One alone takes the column and says "Buy Bonus". No vouchers,
+ * no Buy; no bids, no Bid; neither, no row. No Pay Bill on a card. Reserve
+ * is black. A Premier place wears a pink pill beside its name, never on the
  * photo.
  */
 export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, onBid, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
@@ -86,7 +89,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   };
   return (
     <View style={[styles.card, map && styles.flex, map && styles.cardMap]}>
-     <View style={[styles.row, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={google ? t("home.label.createOnMesita", { name: place.name }) : i18n.t("place.spoken.open", { place: place.name })}
@@ -181,12 +183,18 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 
         {/* What you can do, pinned to the box's bottom: the like bar, then
             RESERVE ALONE, THE FULL ROW, BLACK (MESITA-5153, MESITA-7659),
-            then Like · Share on one 8 pt grid. No Reserve, no row. */}
+            the bonus buttons under it (MESITA-7673), then Like · Share on
+            one 8 pt grid. No Reserve, no row. */}
         <View style={styles.buttons}>
           {likes && !map ? <LikesBar likes={likes} /> : null}
           {reservable ? (
             <View style={styles.actions} testID={map ? "map-offer-row" : "offer-row"}>
               {reserveButton(place.name, onReserve ?? onOpen, holding, true)}
+            </View>
+          ) : null}
+          {bonuses.length > 0 ? (
+            <View style={styles.actions} testID="bonus-row">
+              {bonuses.map((bonus) => bonusButton(place.name, bonus, (bonus.key === "buy" ? onPrepay : onBid) ?? onOpen, bonuses.length > 1))}
             </View>
           ) : null}
           {map && !(onGenerate && google) ? null : onGenerate && google ? (
@@ -207,12 +215,6 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           )}
         </View>
       </Pressable>
-     </View>
-      {bonuses.length > 0 ? (
-        <View style={[styles.strip, map && styles.stripMap]} testID="bonus-strip">
-          {bonuses.map((bonus) => bonusButton(place.name, bonus, (bonus.key === "buy" ? onPrepay : onBid) ?? onOpen))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -232,11 +234,14 @@ function reserveButton(name: string, onPress: () => void, table: CardTable | nul
   );
 }
 
-/** A BONUS BUTTON (MESITA-7659): the card's capsule, the percent big and
- *  bold, the label small beside it on one baseline, one line. Green for Buy,
- *  blue for Bid, dark words on both. The label is one weight: "Buy Bonus". */
-function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
+/** A BONUS BUTTON (MESITA-7673): Reserve's capsule, the percent the big
+ *  part, the label smaller on the same baseline, centred. Green with dark
+ *  words for Buy, blue with white words for Bid. `half`: it shares the row,
+ *  so the label is its first word alone ("Buy", "Bid"). */
+function bonusButton(name: string, bonus: CardBonus, onPress: () => void, half: boolean) {
   const buy = bonus.key === "buy";
+  const label = placeWord(buy ? "wordBuyBonus" : "wordBidBonus");
+  const ink = buy ? styles.onBuy : styles.onBid;
   return (
     <Pressable
       key={bonus.key}
@@ -246,9 +251,9 @@ function bonusButton(name: string, bonus: CardBonus, onPress: () => void) {
       style={({ pressed }) => [styles.bonus, buy ? styles.bonusBuy : styles.bonusBid, pressed && styles.pressed]}
       testID={`bonus-${bonus.key}`}
     >
-      <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(bonus.pct)}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bonusWord, styles.shrink]}>
-        {placeWord(buy ? "wordBuyBonus" : "wordBidBonus")}
+      <Text numberOfLines={1} style={[styles.bonusPct, ink]}>{bonusPctWords(bonus.pct)}</Text>
+      <Text numberOfLines={1} style={[styles.bonusWord, ink, styles.shrink]}>
+        {half ? label.split(" ")[0] : label}
       </Text>
     </Pressable>
   );
@@ -279,24 +284,23 @@ const styles = StyleSheet.create({
   // THE SYSTEM'S CARD (MESITA-7519): paper, a hairline, the 22 corner
   // (radius-xl). On the grey page it wears no shadow.
   card: {
+    flexDirection: "row",
     overflow: "hidden",
     backgroundColor: colors.paper,
     borderWidth: 1,
     borderColor: colors.hairline,
     borderRadius: radius["2xl"],
   },
-  // The photo and the info box, side by side; the bonus strip goes under.
-  row: { flexDirection: "row" },
-  // The strip: the info box's step in on every side but the top, where the
-  // info box's own padding already stands.
-  strip: { flexDirection: "row", gap: space.sm, padding: space.sm },
-  stripMap: { gap: STEP, padding: STEP },
-  bonus: { flex: 1, height: BUTTON, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 6, paddingHorizontal: space.sm, borderRadius: radius.full },
+  // A bonus button: Reserve's capsule, the words on one baseline.
+  bonus: { flex: 1, minWidth: 0, height: BUTTON, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 4, paddingHorizontal: 3, borderRadius: radius.full },
   bonusBuy: { backgroundColor: colors.prepay },
   bonusBid: { backgroundColor: colors.bid },
-  // The percent: the capsule's height as its line, so the baseline centres.
-  bonusPct: { ...text.lg, lineHeight: BUTTON, fontWeight: weight.bold, color: colors.onPrepay, fontVariant: ["tabular-nums"] },
-  bonusWord: { ...text.sm, lineHeight: BUTTON, fontWeight: weight.semibold, color: colors.onPrepay },
+  onBuy: { color: colors.onPrepay },
+  onBid: { color: colors.onBid },
+  // The percent is the big part; the label is Reserve's word. Each takes
+  // the capsule's height as its line, so the baseline centres.
+  bonusPct: { ...text.base, lineHeight: BUTTON, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  bonusWord: { ...text.sm, lineHeight: BUTTON, fontWeight: weight.bold },
   // No hairline on the map (Pato, MESITA-7387).
   cardMap: { borderWidth: 0 },
   flex: { flex: 1 },

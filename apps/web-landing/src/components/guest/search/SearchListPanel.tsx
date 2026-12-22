@@ -12,12 +12,9 @@ import {
   CARD,
   CARD_BODY,
   CARD_FOOT,
-  CARD_ROW,
   CARD_LINES,
   PHOTO,
   SearchListRow,
-  SOCIAL_BOX,
-  SOCIAL_ROW,
 } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
@@ -95,7 +92,6 @@ export function SearchListPanel({
           <ul role="list" aria-hidden className="flex flex-col gap-3 pb-4">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className={cn(CARD, "shrink-0")}>
-               <span className={CARD_ROW}>
                 <Skeleton className={PHOTO} />
                 <span className={CARD_BODY}>
                   <span className={CARD_LINES}>
@@ -109,14 +105,8 @@ export function SearchListPanel({
                       <Skeleton className="h-3 w-2/5 rounded-(--ds-radius-xs)" />
                     </span>
                   </span>
-                  <span className={SOCIAL_ROW}>
-                    {[0, 1, 2].map((n) => (
-                      <Skeleton key={n} className={SOCIAL_BOX} />
-                    ))}
-                  </span>
-                  <SearchRowButtonsSkeleton className={CARD_FOOT} />
+                  <SearchRowButtonsSkeleton big className={CARD_FOOT} />
                 </span>
-               </span>
               </li>
             ))}
           </ul>

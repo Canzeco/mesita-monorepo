@@ -70,7 +70,7 @@ export const PROFILE_TILES_ROW_CLASS = "grid auto-cols-fr grid-flow-col gap-2";
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-ds-lg px-1";
-/** Row 2's bones, pinned: the bonus strip over Reserve (MESITA-7659; was halves, MESITA-7101: Bid
+/** Row 2's bones, pinned: Reserve over the bonus buttons (MESITA-7673; was halves, MESITA-7101: Bid
  *  Credits is off every profile while bids are off). */
 export const PROFILE_MESITA_ROW_CLASS = "flex flex-col gap-2";
 
@@ -268,17 +268,18 @@ export function ProfileActions({
  *  scrollable, those stuck at the top"): it rides in PlaceDetailBody's
  *  sticky block with the tab strip; the black tiles above scroll away.
  *
- *  BUY BONUS · BID BONUS, THEN RESERVE (Pato, 2026-12-22, MESITA-7659: the
- *  two bonus buttons above Reserve, in place of the Buy Credits and Bid
- *  Credits buttons they repeat). A bonus button is a big percent and a small
- *  label on one line: "+20% Buy Bonus" green, "+50% Bid Bonus" blue, dark
- *  words on both. Buy shows the highest bonus among the vouchers on sale
- *  here and opens the buy page; Bid shows the bonus a bid starts at
- *  (`bid_pct`, only where the place read's `bids` is true) and opens the
- *  bid page. One alone takes the full width; neither, no strip. Reserve is
- *  black under them, shown where the place takes bookings (or the guest
- *  holds a table here: then it says Booking or Booked and the time). With
- *  none of the three nothing is drawn: no empty row. */
+ *  RESERVE, THEN BUY BONUS · BID BONUS UNDER IT (Pato, 2026-12-22,
+ *  MESITA-7673; MESITA-7659 put them in place of the Buy Credits and Bid
+ *  Credits buttons). Reserve is black, the row's full width, shown where the
+ *  place takes bookings (or the guest holds a table here: then it says
+ *  Booking or Booked and the time). Directly under it, with its width,
+ *  height, corner and gap, the bonus buttons: a big percent and a smaller
+ *  label on one baseline, "+20% Buy Bonus" green with dark words at the
+ *  left, "+50% Bid Bonus" blue with white words at the right, two equal
+ *  halves; one alone takes the full width. Buy shows the highest bonus among
+ *  the vouchers on sale here and opens the buy page; Bid shows the bonus a
+ *  bid starts at (`bid_pct`, only where the place read's `bids` is true) and
+ *  opens the bid page. With none of the three nothing is drawn. */
 export function MesitaActions({
   place,
   actions,
@@ -307,6 +308,21 @@ export function MesitaActions({
     {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}
     {count > 0 ? (
     <div className="flex flex-col gap-2" data-profile-actions="mesita">
+      {showReserve ? (
+        <MoneyButton
+          Icon={reservation ? (reservation.confirmed ? Check : CalendarCheck) : CalendarCheck}
+          word={reservation ? `${reservation.confirmed ? t("wordBooked") : t("wordBooking")} ${reservation.time}`.trim() : t("wordReserve")}
+          tone={RESERVE_BUTTON}
+          onClick={onReserve ?? reservation?.onOpen}
+          ariaLabel={
+            reservation
+              ? t("wordYourTable", { state: reservation.confirmed ? t("wordBooked") : t("wordBooking"), when: `${reservation.weekday} ${reservation.date}${reservation.time ? `, ${reservation.time}` : ""}` })
+              : t("wordReserveATable")
+          }
+          mark={!reservation && needsApp(actions, "reserve")}
+          data="reserve"
+        />
+      ) : null}
       {bonuses > 0 ? (
         <div className={cn("grid gap-2", bonuses === 2 ? "grid-cols-2" : "grid-cols-1")} data-bonus-strip>
           {buyPct > 0 ? (
@@ -333,21 +349,6 @@ export function MesitaActions({
           ) : null}
         </div>
       ) : null}
-      {showReserve ? (
-        <MoneyButton
-          Icon={reservation ? (reservation.confirmed ? Check : CalendarCheck) : CalendarCheck}
-          word={reservation ? `${reservation.confirmed ? t("wordBooked") : t("wordBooking")} ${reservation.time}`.trim() : t("wordReserve")}
-          tone={RESERVE_BUTTON}
-          onClick={onReserve ?? reservation?.onOpen}
-          ariaLabel={
-            reservation
-              ? t("wordYourTable", { state: reservation.confirmed ? t("wordBooked") : t("wordBooking"), when: `${reservation.weekday} ${reservation.date}${reservation.time ? `, ${reservation.time}` : ""}` })
-              : t("wordReserveATable")
-          }
-          mark={!reservation && needsApp(actions, "reserve")}
-          data="reserve"
-        />
-      ) : null}
     </div>
     ) : null}
     {/* ONCE, UNDER THE ROW (MESITA-6437): the web says where the marked
@@ -365,12 +366,12 @@ export function MesitaActions({
 
 /** The three colours (MESITA-7659, the design system's): Reserve black with
  *  white words, on the web as on the phone (Pato, 2026-12-22: "Reserve is
- *  black on these cards and on the profile"); Buy Bonus voucher green, Bid
- *  Bonus bid blue, dark words on both. No app repaints them: the guest web's
+ *  black on these cards and on the profile"); Buy Bonus voucher green with
+ *  dark words, Bid Bonus bid blue with white words (MESITA-7673). No app repaints them: the guest web's
  *  pink Reserve and Discounts (MESITA-7455) went with this row's redesign. */
 const RESERVE_BUTTON = "bg-ds-ink text-ds-on-dark";
 const BUY_BUTTON = "bg-ds-buy-credits text-ds-on-buy-credits";
-const BID_BUTTON = "bg-ds-bid-credits text-ds-on-buy-credits";
+const BID_BUTTON = "bg-ds-bid-credits text-ds-on-bid-credits";
 
 /** A BONUS BUTTON (MESITA-7659): the row's 52px and corner, the percent big
  *  and heavy, the label small beside it on one baseline, never wrapping. The
@@ -404,8 +405,8 @@ function BonusButton({
       )}
     >
       {mark ? <NeedsAppMark /> : null}
-      <span className="text-ds-title-2 leading-[3.25rem] font-bold tabular-nums">{bonusPctWords(pct)}</span>
-      <span className="truncate text-ds-subhead leading-[3.25rem] font-semibold">{word}</span>
+      <span className="text-ds-title-3 leading-[3.25rem] font-bold tabular-nums">{bonusPctWords(pct)}</span>
+      <span className="truncate text-ds-subhead leading-[3.25rem] font-bold">{word}</span>
     </button>
   );
 }

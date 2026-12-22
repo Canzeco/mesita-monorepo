@@ -418,9 +418,7 @@
       "creditsInApp": "{{words}} en {{place}} en la app de Mesita",
       "premierTag": "Premier",
       "buyBonus": "Buy Bonus",
-      "bidBonus": "Bid Bonus",
-      "reviews": "reseñas",
-      "followers": "seguidores"
+      "bidBonus": "Bid Bonus"
     },
     "banner": {
       "refTitle": "Gana 50%",

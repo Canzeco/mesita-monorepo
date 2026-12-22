@@ -15,11 +15,11 @@ import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
-// Credits as its own long row with credit here (lib/credits-row.ts words), then the two
-// bonus buttons, "+20% Buy Bonus" green and "+50% Bid Bonus" blue, dark words
-// on both, and under them Reserve, black, with Pay Bill beside it where the
-// place takes bills (MESITA-7659, Pato 2026-12-22; Reserve · Buy Credits · Bid
-// Credits until then, MESITA-6566). Nothing
+// Credits as its own long row with credit here (lib/credits-row.ts words), then
+// Reserve, black, with Pay Bill beside it where the place takes bills, and
+// directly under them the two bonus buttons, "+20% Buy Bonus" green with dark
+// words and "+50% Bid Bonus" blue with white words (MESITA-7673, Pato
+// 2026-12-22; Reserve · Buy Credits · Bid Credits until MESITA-7659). Nothing
 // moves (MESITA-6568); the row reads the ten-minute clock for the next
 // Reserve times and the Credits bonus time, so the screen around it never
 // redraws on the tick.
@@ -101,34 +101,6 @@ export function OfferRow({
           </View>
         </Pressable>
       ) : null}
-      {/* THE BONUS STRIP (MESITA-7659, the web's MesitaActions): a big
-          percent and a small label on one line, one alone the full width. */}
-      {buyPct > 0 || bidPct > 0 ? (
-        <View style={styles.split} testID="bonus-strip">
-          {buyPct > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={pt("wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
-              onPress={onOffers}
-              style={({ pressed }) => [styles.button, styles.bonus, styles.buyButton, pressed && pressedSoft]}
-            >
-              <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(buyPct)}</Text>
-              <Text numberOfLines={1} style={styles.bonusWord}>{pt("wordBuyBonus")}</Text>
-            </Pressable>
-          ) : null}
-          {bidPct > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={pt("wordBidBonusSpoken", { place: place.name, pct: bidPct })}
-              onPress={onBid}
-              style={({ pressed }) => [styles.button, styles.bonus, styles.bidButton, pressed && pressedSoft]}
-            >
-              <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(bidPct)}</Text>
-              <Text numberOfLines={1} style={styles.bonusWord}>{pt("wordBidBonus")}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
       {/* RESERVE, BLACK, only where the place takes bookings; with a live
           table here it says the table's state in one word and opens its
           ticket (Pato, MESITA-7157). Pay Bill beside it only where the place
@@ -162,6 +134,35 @@ export function OfferRow({
         ) : null}
       </View>
       ) : null}
+      {/* THE BONUS BUTTONS, UNDER RESERVE (MESITA-7673, the web's
+          MesitaActions): its height, corner and gap, a big percent and a
+          smaller label on one baseline; halves, or one alone the full width. */}
+      {buyPct > 0 || bidPct > 0 ? (
+        <View style={styles.split} testID="bonus-row">
+          {buyPct > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={pt("wordBuyBonusSpoken", { place: place.name, pct: buyPct })}
+              onPress={onOffers}
+              style={({ pressed }) => [styles.button, styles.bonus, styles.buyButton, pressed && pressedSoft]}
+            >
+              <Text numberOfLines={1} style={styles.bonusPct}>{bonusPctWords(buyPct)}</Text>
+              <Text numberOfLines={1} style={styles.bonusWord}>{pt("wordBuyBonus")}</Text>
+            </Pressable>
+          ) : null}
+          {bidPct > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={pt("wordBidBonusSpoken", { place: place.name, pct: bidPct })}
+              onPress={onBid}
+              style={({ pressed }) => [styles.button, styles.bonus, styles.bidButton, pressed && pressedSoft]}
+            >
+              <Text numberOfLines={1} style={[styles.bonusPct, styles.onBid]}>{bonusPctWords(bidPct)}</Text>
+              <Text numberOfLines={1} style={[styles.bonusWord, styles.onBid]}>{pt("wordBidBonus")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -179,7 +180,8 @@ const styles = StyleSheet.create({
   // as its line.
   bonus: { alignItems: "baseline", gap: 6 },
   bonusPct: { ...text.xl, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, fontVariant: ["tabular-nums"] },
-  bonusWord: { ...text.sm, lineHeight: tileHeight, fontWeight: weight.semibold, color: colors.onPrepay, flexShrink: 1 },
+  bonusWord: { ...text.sm, lineHeight: tileHeight, fontWeight: weight.bold, color: colors.onPrepay, flexShrink: 1 },
+  onBid: { color: colors.onBid },
   buyButton: { backgroundColor: colors.prepay },
   payButton: { backgroundColor: colors.payBill },
   bidButton: { backgroundColor: colors.bid },
