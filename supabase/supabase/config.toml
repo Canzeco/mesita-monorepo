@@ -803,6 +803,20 @@ verify_jwt = true
 [functions.admin-credit-line-decide]
 verify_jwt = true
 
+# MESITA-7718: Special vouchers, Admin's four doors. Super-admin only; each
+# answers 409 special_off while the flag special_vouchers is off.
+[functions.admin-special-advances-list]
+verify_jwt = true
+
+[functions.admin-special-advance-record]
+verify_jwt = true
+
+[functions.admin-special-advance-status]
+verify_jwt = true
+
+[functions.admin-special-share-settle]
+verify_jwt = true
+
 # MESITA-5557: Mesita's offers override. Switches a place's vouchers and Pay
 # Bill off above the owner's switches, or clears that. super_admins only.
 [functions.admin-place-offers-set]
@@ -1275,4 +1289,32 @@ verify_jwt = true
 # MESITA-7662: Admin › Activity › Bids, every bid, each place's answer and
 # the money.
 [functions.admin-bids-list]
+verify_jwt = true
+
+# MESITA-7703 (Rewards, the visits card): the owner's settings and numbers,
+# the guest's card, and the scan on Mesita Service (no sign-in: the card's
+# signed code is the gate). Every door refuses while the Rewards capability
+# is off.
+[functions.business-rewards-get]
+verify_jwt = true
+
+[functions.business-rewards-save]
+verify_jwt = true
+
+[functions.business-rewards-members-list]
+verify_jwt = true
+
+[functions.service-reward-scan]
+verify_jwt = false
+
+[functions.service-reward-redeem]
+verify_jwt = false
+
+[functions.consumer-reward-card-get]
+verify_jwt = true
+
+[functions.consumer-reward-join]
+verify_jwt = true
+
+[functions.consumer-reward-leave]
 verify_jwt = true

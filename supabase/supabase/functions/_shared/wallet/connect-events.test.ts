@@ -1097,7 +1097,7 @@ Deno.test("voucher pi: a settlement over the Credits Limit is kept and logged, n
     const fake = fakeAdmin({
       table: purchaseRow(null),
       rpc: (name) => {
-        if (name === "wallet_place_outstanding") return { data: 5_100_000 };
+        if (name === "place_standard_outstanding") return { data: 5_100_000 };
         if (name === "place_credit_limit_info") return { data: { limit_cents: 5_000_000, fee_bps: 500 } };
         return { data: { ok: true, outcome: "credited" } };
       },
@@ -1105,7 +1105,7 @@ Deno.test("voucher pi: a settlement over the Credits Limit is kept and logged, n
     const e = event("payment_intent.succeeded", { id: "pi_v", metadata: { mesita_kind: "wallet_voucher", purchase_id: PURCHASE, voucher: "voucher_5000" } });
     const r = await handleConnectEvent({ admin: fake.client, stripe: noStripe, livemode: false }, e);
     assertEquals(r.body, { ok: true, purchase_id: PURCHASE, outcome: "credited" });
-    assertEquals(fake.rpcs.map((x) => x.name).sort(), ["place_credit_limit_info", "wallet_credit_purchase", "wallet_place_outstanding"]);
+    assertEquals(fake.rpcs.map((x) => x.name).sort(), ["place_credit_limit_info", "place_standard_outstanding", "wallet_credit_purchase"]);
     assertEquals(errors.some((l) => l.includes("settled_over_limit")), true);
     assertEquals(fake.ops.filter((o) => o.table === "wallet_purchases" && o.kind === "update").length, 0);
   } finally {

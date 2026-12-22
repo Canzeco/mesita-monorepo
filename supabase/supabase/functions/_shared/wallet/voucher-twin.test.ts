@@ -40,7 +40,7 @@ function fakeAdmin(open: Record<string, unknown>) {
   const admin = {
     rpc: (name: string, args: Record<string, unknown>) => {
       if (name === "place_credit_limit_info") return Promise.resolve({ data: { limit_cents: 100_000_00, fee_bps: 500 }, error: null });
-      if (name === "wallet_place_outstanding") return Promise.resolve({ data: 0, error: null });
+      if (name === "place_standard_outstanding") return Promise.resolve({ data: 0, error: null });
       assertEquals(name, "wallet_open_purchase");
       opens.push(args);
       return Promise.resolve({ data: open, error: null });

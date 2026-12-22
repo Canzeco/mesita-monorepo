@@ -7,7 +7,7 @@
 // Held). The place screen's Vouchers tab reads it; a signed-out caller gets
 // the offer with no balance.
 //
-// Body: { place_id: uuid }
+// Body: { place_id: uuid, special?: true }
 // Response: { ok: true, money: { test_mode, currency, charges_enabled, vouchers,
 //                               sell, unavailable, catalog, balance, paused },
 //            in_wallet?: boolean (MESITA-3582, signed in only),
@@ -24,6 +24,27 @@
 //   MESITA-4698: the place's two cashback lines (MESITA-4709), null where Loyalty Cards
 //   is Off (no cashback is earned there); `line` is the one this caller's
 //   next bill falls in (null when signed out).
+//   MESITA-7718: `special: true` in the body asks for the place's Special
+//   vouchers. Only then, and only while the flag `special_vouchers` AND
+//   money_config.collect_special_share are on, the answer gains
+//   money.special = { offers: [{ voucher: special_small | special_big,
+//   price_cents, bonus_cents, credit_cents, available_after_sec,
+//   bonus_after_sec, left_count (whole vouchers the place can still sell;
+//   null when unknown), on_sale, reason (null | off | needs_account | paused |
+//   sold_out), max_qty (0 or 1) }] }. Without the marker, or with the gate
+//   off, there is no `special` key and every other field is what it was
+//   before Special existed, byte for byte.
+//
+// Example request:
+//   { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11", "special": true }
+// Example response (the gate on; the fields above `special` unchanged):
+//   { "ok": true, "money": { "test_mode": true, "currency": "mxn", "sell": ["voucher_200", "voucher_5000"],
+//       "special": { "offers": [
+//         { "voucher": "special_small", "price_cents": 20000, "bonus_cents": 6666, "credit_cents": 26666,
+//           "available_after_sec": 0, "bonus_after_sec": 10800, "left_count": 75, "on_sale": true, "reason": null, "max_qty": 1 },
+//         { "voucher": "special_big", "price_cents": 200000, "bonus_cents": 66660, "credit_cents": 266660,
+//           "available_after_sec": 0, "bonus_after_sec": 10800, "left_count": 7, "on_sale": true, "reason": null, "max_qty": 1 }] },
+//       "cashback": null } }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -51,7 +72,8 @@ serveJson("consumer-vouchers-list", async (req) => {
 
   const livemode = paymentsLivemode();
   const [money, card] = await Promise.all([
-    voucherOffer(admin, placeRes.place, user?.id ?? null, livemode),
+    // MESITA-7718: the marker asks; voucherOffer reads the gate only then.
+    voucherOffer(admin, placeRes.place, user?.id ?? null, livemode, bodyRes.body.special === true ? { special: true } : undefined),
     user ? inWallet(admin, user.id, placeId, livemode) : Promise.resolve(null),
   ]);
   // in_wallet (MESITA-3582): this place's Loyalty Card is in the caller's

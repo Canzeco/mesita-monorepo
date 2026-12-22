@@ -13,7 +13,11 @@ import { purchaseStore } from "./purchase-pi.ts";
 import { voucherOffer } from "./vouchers.ts";
 import { sellingAccount } from "./voucher-limit.ts";
 import { basketUnits, type BasketItem, type PurchaseOrigin, sameUnits } from "./voucher-basket.ts";
-import { buyRefusal, priceChanged } from "./voucher-open.ts";
+import { buyRefusal, priceChanged, SPECIAL_OFF, specialBuyRefusal } from "./voucher-open.ts";
+import { collectSwitchFor } from "./fee.ts";
+import { isSpecialVoucher } from "./money-state.ts";
+import { specialGate } from "./special.ts";
+import { offerLines } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
@@ -133,7 +137,9 @@ export async function buyVoucher(
         voucher,
         publishableKey: paymentsPublishableKey(livemode),
         nowMs: Date.now(),
-        collectFee: money.collect_fee,
+        // MESITA-7718: the switch of the STORED row's kind (a Special
+        // purchase follows collect_special_share, never collect_fee).
+        collectFee: collectSwitchFor(replay.voucher, money),
         // The gates above do not run again, but the owner may have changed.
         sellsOn: await sellingAccount(admin, placeId),
       });
@@ -150,15 +156,24 @@ export async function buyVoucher(
   if (express && money.express_wallets.length === 0) {
     return json({ ok: false, code: "disabled", error: "Apple Pay and Google Pay are off right now. Pay with a card." }, 409);
   }
-  const [offer, account] = await Promise.all([voucherOffer(admin, place, userId, livemode), readAccount(admin, placeId)]);
+  // MESITA-7718: a Special voucher is sold only with the flag AND the share
+  // switch on. Refused here, before the offer is read and long before the
+  // row: nothing is written and no limit slot is taken.
+  const special = kinds.some(isSpecialVoucher);
+  if (special && !(await specialGate(admin, money))) {
+    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: "special_off", place_id: placeId, voucher }));
+    return json({ ok: false, code: SPECIAL_OFF.code, error: SPECIAL_OFF.error }, SPECIAL_OFF.status);
+  }
+  const [offer, account] = await Promise.all([voucherOffer(admin, place, userId, livemode, special ? { special: true } : undefined), readAccount(admin, placeId)]);
   // Every voucher in the basket passes its own gates (MESITA-3841).
   for (const k of kinds) {
-    const refusal = buyRefusal(offer, k, account);
+    const refusal = isSpecialVoucher(k) ? specialBuyRefusal(offer, k, account) : buyRefusal(offer, k, account);
     if (refusal) return json({ ok: false, code: refusal.code, error: refusal.error, ...(refusal.detail ?? {}) }, refusal.status);
   }
   // MESITA-5134: never charge an amount the guest did not see. Every line's
   // expected_cents must be today's price and credit for one unit.
-  const changed = priceChanged(input.items, offer.catalog);
+  const lines = offerLines(offer);
+  const changed = priceChanged(input.items, lines);
   if (changed) {
     return json({ ok: false, code: "price_changed", error: "Prices here changed. Check the new amounts.", lines: changed }, 409);
   }
@@ -202,12 +217,14 @@ export async function buyVoucher(
       publishableKey: paymentsPublishableKey(livemode),
       nowMs: Date.now(),
       origin: input.origin,
-      collectFee: money.collect_fee,
+      // MESITA-7718: collect_special_share for a Special voucher, collect_fee
+      // for every other one; never both (a Special voucher is bought alone).
+      collectFee: collectSwitchFor(voucher, money),
       // MESITA-5659: the pay window as saved now, kept on the purchase.
       payWindowMinutes: money.guest_pay_window_minutes,
       // MESITA-5551: the lines priceChanged just passed; the row's own price
       // read must still agree.
-      seen: offer.catalog,
+      seen: lines,
     });
     if (!card.ok) {
       const detail = "detail" in card && card.detail ? card.detail : {};

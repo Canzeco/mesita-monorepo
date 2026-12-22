@@ -31,6 +31,12 @@ export type MoneyConfig = {
    *  Switching it on waits for the Stripe Mexico platform (MESITA-5077) and
    *  is Pato's. */
   collect_fee: boolean;
+  /** MESITA-7718: Mesita's share is taken at the charge of a Special
+   *  voucher, and Special vouchers are listed and sold at all (with the flag
+   *  `special_vouchers`: _shared/wallet/special.ts specialGate). Off unless
+   *  exactly `true`; one value for test and live. It moves only by a
+   *  migration. collect_fee keeps governing every other charge. */
+  collect_special_share: boolean;
 };
 
 /** What an absent or bad key reads. Five came from the pay ticket this key
@@ -156,6 +162,7 @@ export function moneyConfigFrom(raw: unknown): MoneyConfig {
     express_wallets: expressWalletsFrom(o.express_wallets),
     guest_pay_window_minutes: guestPayWindowFrom(o.guest_pay_window_minutes),
     collect_fee: o.collect_fee === true,
+    collect_special_share: o.collect_special_share === true,
   };
 }
 
@@ -168,7 +175,7 @@ export async function readMoneyConfig(admin: SupabaseClient): Promise<MoneyConfi
   if (!res.ok) {
     console.error("[money-config] read failed; reading as not paused, not sending live, express off");
     // Express is new money surface: off when in doubt (the card path stays).
-    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT, collect_fee: false };
+    return { buying_paused: false, sending_live: false, express_wallets: [], guest_pay_window_minutes: GUEST_PAY_WINDOW_DEFAULT, collect_fee: false, collect_special_share: false };
   }
   return moneyConfigFrom(res.row?.money_config);
 }

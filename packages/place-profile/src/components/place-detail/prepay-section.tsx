@@ -6,7 +6,7 @@ import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { GREEN_FADED, prepayRowWords, VOUCHER_TONE } from "../../lib/offers";
-import type { MoneyVoucherKey } from "../../money-state";
+import type { StandardVoucherKey } from "../../money-state";
 import { PrepayHowItWorks } from "./offers-how-it-works";
 import type { Checkout } from "./use-offer-checkout";
 import type { basketTotals, Product } from "./voucher-basket";
@@ -33,7 +33,7 @@ export function PrepaySection({
   products: Product[];
   co: Checkout;
   /** The one row the guest picked, or null. */
-  selected: MoneyVoucherKey | null;
+  selected: StandardVoucherKey | null;
   locked: boolean;
   count: number;
   totals: ReturnType<typeof basketTotals>;
@@ -41,7 +41,7 @@ export function PrepaySection({
    *  rows stay and a notice offers Retry. */
   failed: boolean;
   actions: PlaceActions | undefined;
-  onSelect: (k: MoneyVoucherKey) => void;
+  onSelect: (k: StandardVoucherKey) => void;
   onPay: () => void;
 }) {
   const { loading, dim, buyable, catalog, currency, stockOf } = co;

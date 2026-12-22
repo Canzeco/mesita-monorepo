@@ -262,7 +262,7 @@
           "title": "Forward Sales",
           "badge": "Aún no disponible",
           "line": "Mesita te paga hoy comida y bebidas a mitad de precio de menú. Las sirves después.",
-          "say": "Mesita te paga hoy comida y bebidas a la mitad de tu precio de menú, y las sirves después."
+          "say": "Mesita te paga hoy comida y bebidas que servirás después, a comensales que las compran en la app."
         },
         "scanShort": "Escanea con tu teléfono"
       },
@@ -373,6 +373,14 @@
               "p3": "La segunda es el prepago. Un comensal le paga a un lugar por adelantado y recibe más para gastar ahí de lo que pagó. Lo extra es un bono en comida, no una rebaja en el menú. Solo ese comensal y ese lugar lo ven. El menú no cambia, y el comensal de la mesa de al lado no se entera.",
               "p4": "La tercera es la visita. El comensal llega y paga la cuenta con el crédito.",
               "p5": "El prepago tiene un segundo efecto: el dinero llega antes que el comensal. Una sola venta le trae al restaurante las dos cosas que antes compraba por separado, el cliente y el efectivo. El restaurante salda ese dinero después en comida, y la comida le cuesta mucho menos que su precio de menú. Es una venta y no un préstamo. El restaurante debe comidas, no dinero."
+            },
+            "guests": {
+              "title": "Por qué vienen los comensales",
+              "p1": "Un descuento solo sirve si hay alguien que lo tome. Por eso Mesita no empieza por el descuento. Empieza por las dos cosas que un comensal necesita cualquier noche que sale: a dónde ir, y una mesa.",
+              "p2": "Cada restaurante, café y bar que Mesita puede encontrar está en la app desde el primer día, en un solo mapa, con fotos y reseñas. El lugar no hace nada para eso. Mesita arma cada perfil con fuentes públicas, y el dueño puede hacer Claim después. Un comensal puede abrir Mesita en una ciudad donde ningún lugar vende crédito todavía, y usarla.",
+              "p3": "Luego la mesa. El comensal da una fecha, una hora y cuántas personas, y el agente de Mesita llama al lugar y pregunta, como cualquier persona. Funciona con cualquier lugar que conteste su teléfono, así que el lugar no necesita software ni cuenta.",
+              "p4": "Pagar menos viene en tercer lugar. A un comensal que ya encontró y reservó un lugar en la app se le muestra lo que gana ahí por pagar por adelantado: {{vSmall}} o {{vBig}} más con un voucher, {{small}} o {{big}} con un bid. Cada capa trae al comensal de vuelta para la siguiente, y ninguna de las dos primeras espera a que un restaurante firme nada.",
+              "p5": "Esta es la parte de la tesis con menos pruebas. Todavía no se sabe si los comensales abren Mesita una noche en que no buscan un descuento."
             },
             "two": {
               "title": "La liquidez y los clientes vienen de dos ventas distintas",

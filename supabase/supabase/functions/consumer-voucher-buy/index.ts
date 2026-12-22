@@ -103,6 +103,46 @@
 //   Refusals beyond the card path's: 409 disabled (the kill switch
 //   app_config.money_config.express_wallets is []), 409 closed (cancelled or
 //   timed out: start over), 503 payments_unavailable.
+//
+// MESITA-7718: SPECIAL VOUCHERS (`special_small` at Small's price,
+// `special_big` at Big's; docs/vouchers/special.md). Credit a place sells out
+// of a Menu Advance; the bonus is app_config.special_config's. Sold only
+// while the flag `special_vouchers` AND money_config.collect_special_share
+// are on; both are off. One Special voucher per purchase, qty 1, nothing
+// else in the basket. Its room is the advance's, never the place's balance
+// limit; place_cap answers only when everything the place owes would pass
+// the balance limit and Special capacity together. The guest's own limit
+// (guest_cap) applies unchanged. The charge carries Mesita's share as Stripe's
+// application fee under collect_special_share alone; every other voucher's
+// charge follows collect_fee alone (fee.ts collectSwitchFor). A charge Stripe
+// refuses is the existing 502 card_failed, with Stripe's code in the log.
+//   Refusals beyond the ones above:
+//   400 special_alone (field=items: a Special voucher with another line, or
+//     qty above 1) · 409 special_off (the flag or the switch is off; answered
+//     before any row opens) · 409 special_sold_out (+voucher, left_count: no
+//     advance has room for the whole voucher; nothing written) ·
+//     409 special_unavailable (the place has no Special capacity, a signature
+//     is missing or its account is closing) · 409 price_changed (+lines: also
+//     when special_config moved between the read and the row)
+//   Gate order for a Special voucher: body shape (special_alone) → the card
+//   or express choice → the place is active → the replay → express kill
+//   switch → special_off → the offer's gates (paused, not_available,
+//   no_account, currency_mismatch, special_sold_out, below_minimum) →
+//   price_changed → the daily limit → the card → the row under the place's
+//   lock (special_unavailable, special_sold_out, place_cap, guest_cap) → the
+//   PaymentIntent.
+//
+// Example request (a Special voucher on a saved card):
+//   { "place_id": "5b0b7d0e-7a52-4a55-9a53-0c1f6d1c2a11",
+//     "items": [{ "voucher": "special_small", "qty": 1,
+//                 "expected_cents": { "price_cents": 20000, "credit_cents": 26666 } }],
+//     "request_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33", "card_pm_id": "pm_1Q…" }
+// Example response:
+//   { "ok": true, "purchase_id": "0f2f4f1e-6a0e-4d0b-8c53-2b1d5a7e9c33",
+//     "card": { "status": "succeeded", "payment_intent_id": "pi_3Q…" } }
+// Example refusal (409):
+//   { "ok": false, "code": "special_sold_out", "error": "That one just sold out here.",
+//     "voucher": "special_small", "left_count": 0 }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -129,6 +169,8 @@ serveJson("consumer-voucher-buy", async (req) => {
   const basket = parseBasket(bodyRes.body);
   if (!basket.ok) {
     if (basket.code === "voucher_retired") return json({ ok: false, code: basket.code, error: basket.error }, 409);
+    // MESITA-7718: a Special voucher is bought alone, one unit.
+    if (basket.code === "special_alone") return json({ ok: false, code: basket.code, field: "items", error: basket.error }, 400);
     return json({ ok: false, code: "bad_body", field: "items", error: basket.error }, 400);
   }
   if (!isUuid(requestId)) return json({ ok: false, code: "bad_body", field: "request_id", error: "request_id must be a uuid" }, 400);

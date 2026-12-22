@@ -5,7 +5,7 @@ import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale, usePlaceProfileT } from "../../i18n";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "../../lib/credits-help";
-import { MONEY_VOUCHER_KEYS, type MoneyVoucherKey } from "../../money-state";
+import { STANDARD_VOUCHER_KEYS, type StandardVoucherKey } from "../../money-state";
 import type { PlaceDetail } from "../../place-detail";
 import { capabilityOn } from "../../capabilities";
 import { BasketReceipt } from "./basket-receipt";
@@ -89,14 +89,14 @@ function VouchersShop({
   const [notice, setNotice] = useState<string | null>(null);
   // ONE ROW AT A TIME (MESITA-5584): the guest's own pick; until the first
   // tap (undefined), an asked voucher is the pick. Null after a purchase.
-  const [picked, setPicked] = useState<MoneyVoucherKey | null | undefined>(undefined);
+  const [picked, setPicked] = useState<StandardVoucherKey | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [full, setFull] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const paying = useRef(false);
   const [payingNow, setPayingNow] = useState(false);
-  const opened = useRef(new Set<MoneyVoucherKey>());
-  const asked = !loading && pick && (MONEY_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as MoneyVoucherKey) ? (pick as MoneyVoucherKey) : null;
+  const opened = useRef(new Set<StandardVoucherKey>());
+  const asked = !loading && pick && (STANDARD_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as StandardVoucherKey) ? (pick as StandardVoucherKey) : null;
   // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Big, the
   // pack the cards preview (MESITA-6667), when it can be bought, else Small;
   // the button always reads a real price. The confirmation still stands
@@ -113,7 +113,7 @@ function VouchersShop({
   // is the basket on screen.
   const locked = co.buying || payingNow;
 
-  const select = (k: MoneyVoucherKey) => {
+  const select = (k: StandardVoucherKey) => {
     // Locked while a charge is out; nothing of it fits (MESITA-5300).
     if (locked || !buyable(k) || co.maxQty(k) < 1) return;
     // OFFER EVENTS BASELINE (MESITA-4375): offer_sheet_opened is the first

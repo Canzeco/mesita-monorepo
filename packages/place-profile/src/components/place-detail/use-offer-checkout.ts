@@ -3,7 +3,7 @@
 import type { PlaceActions } from "../../actions";
 import { usePlaceProfileLocale } from "../../i18n";
 import { offerLockWord, offerReasonWord, placeCreditWords, RETIRED_VOUCHERS } from "../../lib/offers";
-import { moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
+import { moneyState, type StandardVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import { isCardExpired, pickPayCard, type PayCards } from "../../pay-cards";
 import type { PlaceDetail } from "../../place-detail";
 import { BASKET_MAX } from "./voucher-basket";
@@ -27,7 +27,7 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   );
   // What sells is the server's word (`sell`, with the kill switch and
   // the guest's own limits applied); a read without it sells nothing.
-  const unavailable: Partial<Record<MoneyVoucherKey, VoucherReason>> = { ...state.unavailable };
+  const unavailable: Partial<Record<StandardVoucherKey, VoucherReason>> = { ...state.unavailable };
   for (const k of state.sell) {
     if (!money?.sell.includes(k)) unavailable[k] = money?.unavailable[k] ?? "needs_account";
   }
@@ -37,7 +37,7 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // Buyable: the server sells it, in every mode (MESITA-4399): a voucher the
   // place switched off is never buyable, test mode or not, since the server
   // refuses every buy of it. Test mode still greys nothing (`dim`).
-  const buyable = (k: MoneyVoucherKey) => {
+  const buyable = (k: StandardVoucherKey) => {
     // Off sale (Medium): never buyable, even by a `?voucher=` link.
     if (RETIRED_VOUCHERS.includes(k)) return false;
     if (money?.vouchers_on_sale === false) return false;
@@ -54,14 +54,14 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   const soldOutAll = money?.vouchers_on_sale === false && money?.vouchers_paused === "limit";
   // MESITA-5744: no credit line has no stock to count, never Sold out.
   const noLine = money?.vouchers_on_sale === false && money?.vouchers_paused === "no_line";
-  const stockOf = (k: MoneyVoucherKey): { state: "plenty" | "sold_out"; max_qty: number } | null =>
+  const stockOf = (k: StandardVoucherKey): { state: "plenty" | "sold_out"; max_qty: number } | null =>
     soldOutAll ? { state: "sold_out", max_qty: 0 } : noLine ? null : (money?.stock?.[k] ?? null);
-  const maxQty = (k: MoneyVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
+  const maxQty = (k: StandardVoucherKey) => Math.min(BASKET_MAX[k], stockOf(k)?.max_qty ?? BASKET_MAX[k]);
   // Why a blocked offer is locked, in a word or two (MESITA-5439), the
   // phone's words too (lib/offers). A row the client locks while the server
   // sells it reads its client-side reason in the same words (MESITA-5719).
   // In the guest's language (MESITA-5923).
-  const lockWord = (k: MoneyVoucherKey): string => offerLockWord(money, k, locale) ?? offerReasonWord(unavailable[k], locale);
+  const lockWord = (k: StandardVoucherKey): string => offerLockWord(money, k, locale) ?? offerReasonWord(unavailable[k], locale);
   // The place's credit in one line (MESITA-5599); null draws no line.
   const creditLine = placeCreditWords(money?.place_credit, money?.currency ?? "mxn", locale);
   return { unavailable, dim, buyable, stockOf, maxQty, soldOutAll, lockWord, creditLine };
