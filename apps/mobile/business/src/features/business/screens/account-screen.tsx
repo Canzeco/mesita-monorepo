@@ -14,6 +14,7 @@ import { businessColors as colors, disabledOpacity, pressedStyle, radius, space 
 import { initialsOf } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
+import { NotificationsCard } from "../account/notifications-card";
 import { pickAvatar, saveMyName, saveMyPhoto, useFace, useRereadFace, type Face } from "../account/face";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
@@ -27,7 +28,9 @@ const AVATAR = 112;
  *  phone MESITA-7584): you, big, with the photo and name Business keeps for
  *  you (AccountCard), then one Settings card (AccountSettings): Language
  *  while `business_language` is on, the guest app, and Delete account, which
- *  the stores ask of an app you can sign up in. Your places are on Places. A
+ *  the stores ask of an app you can sign up in; then Notifications, your own
+ *  push switches for every place you are on (MESITA-7660: they are the
+ *  person's, like language). Your places are on Places. A
  *  failed read still draws the first card, so Sign out is always there.
  *  Signing out leaves the whole app, as on the web. */
 export function AccountScreen() {
@@ -36,6 +39,8 @@ export function AccountScreen() {
   const t = useBusinessT(languageOn);
   const router = useRouter();
   const face = useFace();
+  // The places you hold a seat on: your notifications are one set for all of them (MESITA-7660).
+  const seats = (identity.data?.places ?? []).filter((p) => p.state === "owner").map((p) => p.place_id);
   const person: Face = face.data ?? { id: null, name: null, email: identity.data?.email ?? null, photo: null, firstName: null, lastName: null };
   // The guest's app, else mesita.ai; a Profile draft asks first (MESITA-6369).
   const toMesita = () => guardLeave(t, () => void openOtherApp("/", "https://mesita.ai"));
@@ -61,6 +66,7 @@ export function AccountScreen() {
           </Text>
         </SettingsRow>
       </PlainCard>
+      <NotificationsCard placeIds={seats} t={t} />
     </ScrollView>
   );
 }

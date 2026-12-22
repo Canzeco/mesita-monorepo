@@ -6,8 +6,8 @@ The Team card is where people see and change one place's team (MESITA-7554: a te
 
 | Surface | The team | Admin (staff only) |
 |---|---|---|
-| Web console | `apps/web-business/src/components/team/TeamCard.tsx`, given a `placeId`, on the place's **Team** page (`/places/<id>/team`, a menu row) | the same component given a `placeId` and `revokeOwner`, in `places/[id]/admin/page.tsx` |
-| Phone | `apps/mobile/business/src/features/business/general/team-card.tsx` on the place's **Team** page (`screens/team-screen.tsx`) | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
+| Web console | `apps/web-business/src/components/team/TeamCard.tsx`, given a `placeId`, on the place's **Settings › Team** page (`/places/<id>/settings/team`; Settings is the menu row, MESITA-7660) | the same component given a `placeId` and `revokeOwner`, in `places/[id]/admin/page.tsx` |
+| Phone | `apps/mobile/business/src/features/business/general/team-card.tsx` on the place's **Settings › Team** page (`screens/settings-screen.tsx`) | the same card with an `ownerAction` in `screens/admin-screen.tsx` |
 
 The card reads `business-team-get` and writes through `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-owner-transfer` and, for Revoke, `business-verification-decide` (`components/team/team-api.ts`). The web calls live in `apps/web-business/src/lib/api/team.ts` (Revoke in `lib/api/verifications.ts`), the phone's in `apps/mobile/business/src/features/business/general/api.ts`. The phone app is the website's twin, back in the MVP and catching up before it is released ([the twin](../mobile-app/business-app-later.md), MESITA-7577).
 
@@ -51,4 +51,4 @@ A successful write reads the team again and refreshes the rest of the console: o
 
 ## Leaving
 
-Leaving is not on the Team card. On the web it is **Leave** on the place's row in Account, for an editor or a viewer (`components/team/LeavePlace.tsx`); it asks in a confirm dialog ("Leave <place>?"), calls `business-place-leave`, a refusal stays in the dialog, and on success the side menu forgets the place. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).
+Leaving is not on the Team card. On the web and the phone it is **Leave** on the place's row on Places, for an editor or a viewer (`components/team/LeavePlace.tsx`); it asks in a confirm dialog ("Leave <place>?"), calls `business-place-leave`, a refusal stays in the dialog, and on success the side menu forgets the place. The rule is in [Changing the team › Leaving](changing-the-team.md#leaving).

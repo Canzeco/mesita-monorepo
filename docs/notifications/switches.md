@@ -1,6 +1,6 @@
 # The switches
 
-Two sets of on/off switches decide which events buzz a phone. The server holds one switch per event type for everyone; each member of a place's team holds their own switches for that place. Neither set ever hides a row from Me › Notifications: a switch decides only the push.
+Two sets of on/off switches decide which events buzz a phone. The server holds one switch per event type for everyone; each member of a place's team holds their own switches, stored on their seat at each place. Neither set ever hides a row from Me › Notifications: a switch decides only the push.
 
 ## The server's switches
 
@@ -24,6 +24,6 @@ Every type is on by default. The stored value is `app_config.notifications_confi
 
 ## A team member's own switches
 
-In the Mesita Business phone app, the website's twin, back in the MVP and catching up (MESITA-7577), Team › Notifications (`features/business/general/notifications-card.tsx`, under the Team card since General went, MESITA-7589) lets each member of a place's team turn off events for that place on their own phone. The website has no such card (MESITA-7231), because only that app receives these pushes. The switches live on the member's seat (`place_members.notify`); `business-place-get` reads them and `business-notifications-set` writes them (body `{ place_id, switches }`). The caller's own seat decides, owner, editor or Mesita staff with a live seat; no live seat answers 409 `no_seat`. Unknown events and non-boolean values are dropped, and a body with nothing valid is a 400.
+Notifications belong to the person, like the language (Pato, 2026-12-22, MESITA-7660), so the switches are on the Account page of the Mesita Business phone app (`features/business/account/notifications-card.tsx`; they were under a place's Team card until then), one set for every place the person is on. The stored shape did not change: it is still one set a seat. The card reads every seat, shows a switch on only when it is on at all of them, and a flip writes the same value to each seat, one call a place; a seat joined later starts at the defaults until the next flip. The website has no switches (MESITA-7231), because only that app receives these pushes; its Account page has one row that says so. The switches live on the member's seat (`place_members.notify`); `business-place-get` reads them and `business-notifications-set` writes them (body `{ place_id, switches }`). The caller's own seat decides, owner, editor or Mesita staff with a live seat; no live seat answers 409 `no_seat`. Unknown events and non-boolean values are dropped, and a body with nothing valid is a 400.
 
 The events (`TEAM_PUSH_EVENTS` in `_shared/business/team-push.ts`) are `new_bid`, `voucher_sold`, `table_request` and `payout`, all on by default. Today only `new_bid` has a sender: the bid pushes check it for each member, together with the server's switch `bid_team`. The other three are stored and shown but no push reads them yet. How the team is formed is [Managers](../managers/README.md).

@@ -14,7 +14,7 @@
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are pills under its header (ActivityTabs)
-//   Profile · Premier · Commerce · Team · Admin — the same list, no title over them
+//   Profile · Premier · Commerce · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Commerce shows the onboarding steps until the place is onboarded
@@ -146,8 +146,8 @@ function menu(
         ...tab("payments"),
         ...(creditDot ? { dot: creditDot } : locked ? { badge: word("tabs.label.activate") } : connectStripe ? { dot: word("tabs.label.connectStripe") } : {}),
       },
-      // Who runs this place (MESITA-7554): each place has its own team.
-      tab("team"),
+      // Settings (MESITA-7660): the place's team and, for its owner, Place.
+      tab("settings"),
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? [tab("admin")] : []),
     ],

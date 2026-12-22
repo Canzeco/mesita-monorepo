@@ -4,7 +4,7 @@
   "guestAbout": "Use Mesita as a guest with this same account.",
   "placesTitle": "Your places",
   "placesNone": "No place is yours yet. Use Explore places to find yours.",
-  "sub": "You, as guests and your team see you, and your settings.",
+  "sub": "You, as guests and your team see you, and your settings: language and notifications.",
   "joinTitle": "Join {{place}}",
   "joinOtherTitle": "This invite is for another account",
   "joinOtherBody": "It was sent to {{email}}, as a {{role}}. Sign out, then sign in as {{email}}, with Google or an email code.",
@@ -27,5 +27,9 @@
   "lastName": "Last name",
   "edit": "Edit",
   "save": "Save",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "notifications": "Notifications",
+  "notificationsWeb": "They reach your phone. Turn each one on or off in the Mesita Business app, under Account.",
+  "notificationsAbout": "On this phone, for every place you are on. Only you hear them.",
+  "notificationsSomeFailed": "Some places did not save. Try again."
 }

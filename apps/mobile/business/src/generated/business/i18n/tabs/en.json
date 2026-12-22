@@ -50,7 +50,9 @@
     "yours": "Yours",
     "addFirstPlace": "Add your first place",
     "pagesAfterAdd": "Its pages show here once you add it.",
-    "team": "Team"
+    "team": "Team",
+    "settingsPage": "Settings page",
+    "accountLine": "Language, notifications, sign out"
   },
-  "team": "Who runs this place: its owner, editors and viewers."
+  "settings": "Who runs this place, and handing it over or taking it down."
 }

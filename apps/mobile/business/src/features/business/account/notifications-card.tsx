@@ -12,21 +12,23 @@ import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { attempt } from "../payments/rules";
-import { getNotifications, NOTIFICATION_EVENTS, saveNotifications, type NotificationEvent, type Notifications } from "./api";
+import { getNotifications, NOTIFICATION_EVENTS, saveNotifications, type NotificationEvent, type Notifications } from "../general/api";
 
-// NOTIFICATIONS (MESITA-6552; on Team since General went, MESITA-7589, Pato 2026-12-09:
-// "in settings also enable notifications, or at least the shortcuts"): "On
-// this phone", one switch per event, your own for this place: New bid ·
-// Voucher sold · Table request · Payout, each with the web's line of what it
-// tells you. Each saves the moment it flips. Then Phone settings: Allowed or Blocked, read from the phone
-// (again whenever the app comes back to the front), with Open, which opens
-// the phone's own settings for Mesita. A phone never asked has no Mesita
-// entry in its settings yet, so there Open goes to Me › Notifications, the
-// one place the app asks (push.ts); this card never asks itself. The box
-// still reads Blocked (Pato's Allowed/Blocked), without the blocked line.
-// The web card has no such row: push can't reach it. Mesita staff without a
-// live seat see no card, and the phone's permission is not read for them
-// (MESITA-6589).
+// NOTIFICATIONS (MESITA-6552; on Account since MESITA-7660, Pato 2026-12-22:
+// they are the person's, like language; they sat under each place's team
+// before): "On this phone", one switch per event: New bid · Voucher sold ·
+// Table request · Payout, each with the line of what it tells you. One set for
+// every place you are on. The server still keeps them a seat (place_members.
+// notify, read by business-place-get, written by business-notifications-set):
+// a switch reads on only when it is on at every one of your places, and a
+// flip writes the same value to each. Each saves the moment it flips. Then
+// Phone settings: Allowed or Blocked, read from the phone (again whenever the
+// app comes back to the front), with Open, which opens the phone's own
+// settings for Mesita; a phone never asked gets the system's prompt instead.
+// The box still reads Blocked (Pato's Allowed/Blocked), without the blocked
+// line. The web has no switches: push can't reach it. With no seat (no place
+// yet, or Mesita staff, MESITA-6589) there is no card, and the phone's
+// permission is not read.
 
 const LABEL: Record<NotificationEvent, string> = {
   new_bid: "New bid",
@@ -35,24 +37,42 @@ const LABEL: Record<NotificationEvent, string> = {
   payout: "Payout",
 };
 
-type Props = { placeId: string; t: BusinessT };
+/** Your switches at each place where you hold a seat. */
+type Seats = { placeId: string; switches: Notifications }[];
 
-/** Your own switches on this place's seat; nothing while they load, fail, or
- *  for Mesita staff without a seat (the server sends none). */
-export function NotificationsCard({ placeId, t }: Props) {
-  const { guestId } = useSession();
-  const queryKey = ["business", "notifications", guestId, placeId];
-  const read = useQuery({ queryKey, queryFn: ({ signal }) => getNotifications(placeId, signal) });
-  if (!read.data) return null;
-  return <SwitchesCard placeId={placeId} queryKey={queryKey} t={t} switches={read.data} />;
+/** One person's switches over their seats: on only when on at every place. */
+function merged(seats: Seats): Notifications {
+  const out = {} as Notifications;
+  for (const e of NOTIFICATION_EVENTS) out[e] = seats.every((s) => s.switches[e]);
+  return out;
 }
 
-function SwitchesCard({ placeId, queryKey, t, switches }: Props & { queryKey: unknown[]; switches: Notifications }) {
+type Props = { placeIds: string[]; t: BusinessT };
+
+/** Your own switches, one set for all your places; nothing while they load,
+ *  fail, or with no seat anywhere (the server sends none). */
+export function NotificationsCard({ placeIds, t }: Props) {
+  const { guestId } = useSession();
+  const queryKey = ["business", "notifications", guestId, ...placeIds];
+  const read = useQuery({
+    queryKey,
+    enabled: placeIds.length > 0,
+    queryFn: async ({ signal }): Promise<Seats> => {
+      const all = await Promise.all(placeIds.map(async (placeId) => ({ placeId, switches: await getNotifications(placeId, signal) })));
+      return all.filter((s): s is Seats[number] => s.switches !== null);
+    },
+  });
+  if (!read.data || read.data.length === 0) return null;
+  return <SwitchesCard queryKey={queryKey} t={t} seats={read.data} />;
+}
+
+function SwitchesCard({ queryKey, t, seats }: { queryKey: unknown[]; t: BusinessT; seats: Seats }) {
   const client = useQueryClient();
   const languages = usePhoneLanguages();
   const [pending, setPending] = useState<NotificationEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permission, setPermission] = useState<PushPermission | null>(null);
+  const switches = merged(seats);
 
   useEffect(() => {
     let live = true;
@@ -70,14 +90,17 @@ function SwitchesCard({ placeId, queryKey, t, switches }: Props & { queryKey: un
     };
   }, []);
 
+  /** The same value to every seat; a seat that refused keeps what it had. */
   async function flip(event: NotificationEvent) {
     if (pending !== null) return;
     setPending(event);
     setError(null);
-    const r = await attempt(saveNotifications(placeId, { [event]: !switches[event] }));
+    const next = !switches[event];
+    const saved = await Promise.all(seats.map(async (s) => ({ seat: s, r: await attempt(saveNotifications(s.placeId, { [event]: next })) })));
     setPending(null);
-    if (!r.ok) return setError(r.error);
-    client.setQueryData<Notifications | null>(queryKey, r.data);
+    const failed = saved.filter((x) => !x.r.ok);
+    if (failed.length > 0) setError(failed.length === saved.length && !failed[0].r.ok ? failed[0].r.error : t("account.notificationsSomeFailed"));
+    client.setQueryData<Seats>(queryKey, saved.map(({ seat, r }) => (r.ok ? { placeId: seat.placeId, switches: r.data } : seat)));
   }
 
   const allowed = permission === "granted";
@@ -85,7 +108,7 @@ function SwitchesCard({ placeId, queryKey, t, switches }: Props & { queryKey: un
   // Never asked: the system's prompt, here (Mesita Business has no Notifications page).
   const open = () => (neverAsked ? void askForPush(languages).then(setPermission) : void Linking.openSettings());
   return (
-    <PlainCard title="Notifications" sub={t("general.notificationsAboutPhone")}>
+    <PlainCard title={t("account.notifications")} sub={t("account.notificationsAbout")}>
       {NOTIFICATION_EVENTS.map((event) => (
         <SettingsRow
           key={event}
