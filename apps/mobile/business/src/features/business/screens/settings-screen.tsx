@@ -53,7 +53,7 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
       <PageHead
         title={meta.label}
         sub={t(`tabs.${meta.line}`)}
-        subPages={owner ? { label: meta.label, value: view, items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k] })), onPick: (k) => router.replace(settingsHref(placeId, k) as Href) } : null}
+        subPages={owner ? { label: meta.label, value: view, items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], line: t(`tabs.line.${k}`) })), onPick: (k) => router.replace(settingsHref(placeId, k) as Href) } : null}
       />
       {view === "team" ? <TeamCard placeId={placeId} t={t} lng={lng} /> : owner && place ? <PlaceSettings place={place} t={t} /> : null}
     </FormScroll>

@@ -137,7 +137,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   }
 
   return (
-    <SectionCard icon={<LightningIcon size={20} />} title="Special actions" subtitle="What Mesita runs on this place.">
+    <SectionCard icon={<LightningIcon size={20} />} title="Special actions">
       <div className="mt-5 flex flex-col">
         <Row name="Rebuild" detail="The whole build again: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
           <button

@@ -18,7 +18,7 @@ function locationAddress(place: AdminPlace): string {
 export function ProfileLocationCard({ place }: { place: AdminPlace }) {
   const t = useT();
   return (
-    <PlainCard title={t("profile.label.location")} sub={t("profile.locationSubtitle")}>
+    <PlainCard title={t("profile.label.location")}>
       {/* The address and Place ID are Google's; the zone is Mesita's,
           inferred on every Create and Enrich (MESITA-2937). */}
       <ul className="@container divide-hairline border-hairline divide-y border-t">

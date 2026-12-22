@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { space } from "@/theme";
 
 import { ADMIN_VIEWS, adminHref, type AdminView } from "../access/menu";
+import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
 import type { SubPages } from "../components/sub-page-bar";
 
@@ -13,6 +14,9 @@ import type { SubPages } from "../components/sub-page-bar";
 // requests that wait.
 
 const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
+
+/** Each view's one line, the header's while it is open (MESITA-7690). */
+const LINE: Record<AdminView, string> = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" };
 
 /** The views in the bar: every one but Lifecycle. */
 const PILLS = ADMIN_VIEWS.filter((v) => v !== "lifecycle");
@@ -24,12 +28,12 @@ export function adminViewOf(raw: string | string[] | undefined): AdminView {
 }
 
 /** Admin's sub-pages, for its header's bar; Team wears `waiting`. */
-export function useAdminSubPages(placeId: string, view: AdminView, waiting: number): SubPages<AdminView> {
+export function useAdminSubPages(placeId: string, view: AdminView, waiting: number, t: BusinessT): SubPages<AdminView> {
   const router = useRouter();
   return {
     label: "Admin page",
     value: view === "lifecycle" ? "status" : view,
-    items: PILLS.map((k) => ({ key: k, label: LABEL[k], count: k === "team" ? waiting : 0 })),
+    items: PILLS.map((k) => ({ key: k, label: LABEL[k], count: k === "team" ? waiting : 0, line: t(LINE[k]) })),
     onPick: (k) => router.replace(adminHref(placeId, k) as Href),
   };
 }
