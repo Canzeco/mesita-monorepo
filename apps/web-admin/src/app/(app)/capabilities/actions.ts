@@ -1,0 +1,43 @@
+"use server";
+
+// Server actions for Capabilities (MESITA-7700): the `capabilities` section
+// of admin-config-get / admin-config-update, which read and write
+// app_config.capabilities_config. No client ever touches the DB.
+
+import type { ActionResult } from "@/lib/action-result";
+import { efInvoke } from "@/lib/supabase-ef";
+import { type Capabilities, changedCapabilities, coerceCapabilities } from "./catalog";
+
+type CapabilitiesResult = ActionResult<{ config: Capabilities; updatedAt: string | null }>;
+
+export async function getCapabilities(): Promise<CapabilitiesResult> {
+  const r = await efInvoke<{ config: unknown; updatedAt: string | null }>("admin-config-get", { section: "capabilities" });
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true, config: coerceCapabilities(r.data.config), updatedAt: r.data.updatedAt ?? null };
+}
+
+/** Sends only the switches that moved, with the stamp the page loaded. The
+ *  stamp is the whole app_config row's, so a save on any other settings page
+ *  moves it: when the server refuses it but the four switches still read as
+ *  `loaded`, nobody touched them and the save goes once more on the fresh
+ *  stamp (the reservations pattern). Otherwise 409 says to reload. */
+export async function updateCapabilities(
+  next: Capabilities,
+  expectedUpdatedAt: string | null,
+  loaded: Capabilities,
+): Promise<CapabilitiesResult> {
+  const config = changedCapabilities(next, loaded);
+  const send = (stamp: string | null) =>
+    efInvoke<{ config: unknown; updatedAt: string | null }>("admin-config-update", {
+      section: "capabilities",
+      config,
+      expectedUpdatedAt: stamp,
+    });
+  let r = await send(expectedUpdatedAt);
+  if (!r.ok && (r.status === 409 || r.code === "config_conflict")) {
+    const fresh = await getCapabilities();
+    if (fresh.ok && JSON.stringify(fresh.config) === JSON.stringify(loaded)) r = await send(fresh.updatedAt);
+  }
+  if (!r.ok) return { ok: false, error: r.error };
+  return { ok: true, config: coerceCapabilities(r.data.config), updatedAt: r.data.updatedAt ?? null };
+}

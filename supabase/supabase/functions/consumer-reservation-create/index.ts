@@ -30,6 +30,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { capabilityRefusal } from "../_shared/core/capabilities.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { refuseOutsideTestPlace } from "../_shared/core/test-guest.ts";
 import { createReservation } from "../_shared/reservations/reservation-book.ts";
@@ -38,6 +39,9 @@ import { type CreateBody, readCreateInput } from "../_shared/reservations/reserv
 serveJson("consumer-reservation-create", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
+  // MESITA-7700: off, this door refuses before anything is read or charged.
+  const off = await capabilityRefusal(ctx.admin, "reservations");
+  if (off) return off;
 
   const bodyRes = await readJson<CreateBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
