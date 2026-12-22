@@ -2,16 +2,20 @@
 
 // Approvals › All places › Grant balance limit: any amount in the place's own
 // currency, live at once, with a required note. The escape hatch for what the
-// catalog does not cover (admin-credit-line-grant).
+// catalog does not cover (admin-credit-line-grant). While the Special door is
+// on (MESITA-7725) it also grants Special capacity, which is how a pilot
+// place gets its first: the Kind box says which, and the other never moves.
 
 import { useState } from "react";
 import { PlusCircleIcon } from "@phosphor-icons/react";
 import { Button, ConfirmDialog, SectionCard, SelectField, TextField } from "@/components/admin-ui";
 import { money } from "@/lib/format";
-import { grantCreditLine, type AdminCreditPlace } from "./actions";
+import { grantCreditLine, type AdminCreditPlace, type CapacityKind } from "./actions";
 
-export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void> }) {
+export function GrantCard({ places, changed, special = false }: { places: AdminCreditPlace[]; changed: (message: string) => Promise<void>; special?: boolean }) {
   const [placeId, setPlaceId] = useState("");
+  const [picked, setPicked] = useState<CapacityKind>("standard");
+  const kind: CapacityKind = special ? picked : "standard";
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
@@ -21,23 +25,29 @@ export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; cha
 
   const grant = async () => {
     if (!place) return;
-    const r = await grantCreditLine(place.place_id, cents, note.trim());
+    const r = await grantCreditLine(place.place_id, cents, note.trim(), kind);
     if (!r.ok) throw new Error(r.error);
     setAsking(false);
     setAmount("");
     setNote("");
-    await changed(`Granted. ${place.place_name}'s limit is ${money(r.limit_after_cents, place.currency)}.`);
+    await changed(`Granted. ${place.place_name}'s ${kind === "special" ? "Special capacity" : "limit"} is ${money(r.limit_after_cents, place.currency)}.`);
   };
 
   return (
     <SectionCard icon={<PlusCircleIcon aria-hidden />} title="Grant balance limit">
-      <div className="grid gap-ds-lg sm:grid-cols-3">
+      <div className={special ? "grid gap-ds-lg sm:grid-cols-4" : "grid gap-ds-lg sm:grid-cols-3"}>
         <SelectField label="Place" value={placeId} onChange={setPlaceId}>
           <option value="">Choose a place</option>
           {places.map((p) => (
             <option key={p.place_id} value={p.place_id}>{`${p.place_name || p.place_id} (${p.currency})`}</option>
           ))}
         </SelectField>
+        {special ? (
+          <SelectField label="Kind" value={picked} onChange={(v) => setPicked(v === "special" ? "special" : "standard")}>
+            <option value="standard">Standard capacity</option>
+            <option value="special">Special capacity</option>
+          </SelectField>
+        ) : null}
         <TextField label={`Amount${place ? ` (${place.currency})` : ""}`} inputMode="decimal" value={amount} onChange={setAmount} placeholder="10,000" />
         <TextField label="Note" value={note} onChange={setNote} maxLength={500} placeholder="Why" />
       </div>
@@ -48,11 +58,13 @@ export function GrantCard({ places, changed }: { places: AdminCreditPlace[]; cha
       </div>
       <ConfirmDialog
         open={asking}
-        title="Grant this balance limit?"
+        title={kind === "special" ? "Grant this Special capacity?" : "Grant this balance limit?"}
         body={
-          place
-            ? `${place.place_name}: ${money(cents, place.currency)} more, live at once. The limit goes from ${money(place.limit_cents, place.currency)} to ${money((place.limit_cents ?? 0) + cents, place.currency)}. It never changes the place's fee.`
-            : ""
+          !place
+            ? ""
+            : kind === "special"
+            ? `${place.place_name}: ${money(cents, place.currency)} more Special capacity, live at once. The balance limit does not move.`
+            : `${place.place_name}: ${money(cents, place.currency)} more, live at once. The limit goes from ${money(place.limit_cents, place.currency)} to ${money((place.limit_cents ?? 0) + cents, place.currency)}. It never changes the place's fee.`
         }
         confirmLabel="Grant"
         onConfirm={grant}

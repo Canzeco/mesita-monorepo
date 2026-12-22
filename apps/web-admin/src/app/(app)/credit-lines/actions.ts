@@ -4,6 +4,11 @@
 // supabase/functions/_shared/business/credit-lines.ts and admin_credit_lines.
 
 import { efInvoke } from "@/lib/supabase-ef";
+import { creditSoldByPlace, decideBody, type SoldWeek } from "./credit-lines-model";
+
+/** A place id no place has: the Special door answers its switches and no
+ *  rows, which is all the page asks of it before a place is opened. */
+const NO_PLACE = "00000000-0000-4000-8000-000000000000";
 
 export type AdminCreditLine = {
   id: string;
@@ -60,6 +65,28 @@ export type AdminCreditLine = {
    *  empty until the Commerce account terms ask for one. Absent from a server
    *  older than this read. */
   guarantors?: GuarantorEvidence[];
+  /** MESITA-7712: the capacity the line is of. Absent from a server older
+   *  than this read: standard. */
+  kind?: CapacityKind;
+};
+
+/** MESITA-7712: the two capacities, each requested and decided apart. */
+export type CapacityKind = "standard" | "special";
+
+/** What a place sold in the weeks `admin-voucher-sales-get` covers, price
+ *  plus bonus, in its own currency (upper case). */
+export type CreditSold = { cents: number; currency: string };
+
+/** MESITA-7725: the Special capacity requests, read apart from the standard
+ *  ones, and what each place sold lately, to size a limit against. */
+export type SpecialRequests = {
+  pending: { count: number; oldest_signed_at: string | null };
+  lines: AdminCreditLine[];
+  /** By place id; null when the sales could not be read. */
+  sold: Record<string, CreditSold> | null;
+  sold_weeks: number;
+  /** The sales read hit its ceiling: every figure is a floor. */
+  sold_capped: boolean;
 };
 
 /** MESITA-7125: a guarantor's link and, once signed, what proves who signed
@@ -185,6 +212,9 @@ export type CreditLinesData = {
   places: AdminCreditPlace[];
   /** MESITA-7124: staff may end an account (the commerce_terminate flag). */
   can_terminate: boolean;
+  /** MESITA-7725: null while the `special_vouchers` flag is off (the Special
+   *  doors answer special_off): the page then draws nothing Special. */
+  special: SpecialRequests | null;
 };
 
 /** MESITA-7124: what ending a place's account would do now. */
@@ -201,8 +231,33 @@ export type CommerceEnd = {
 
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string; code?: string | null };
 
+type SalesWeeks = { capped?: boolean; window_weeks?: number; weeks?: SoldWeek[] };
+
+/** The Special half of the page, or null while the flag is off. The flag is
+ *  asked of the Special door itself ("admin-special-advances-list" answers
+ *  special_off), so the page and the doors never disagree. */
+async function readSpecialRequests(): Promise<SpecialRequests | null> {
+  const [door, list] = await Promise.all([
+    efInvoke<unknown>("admin-special-advances-list", { place_id: NO_PLACE }),
+    efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", { kind: "special" }),
+  ]);
+  if (!door.ok || !list.ok) return null;
+  const lines = (list.data.lines ?? []).filter((l) => l.kind === "special");
+  const sales = lines.length > 0 ? await efInvoke<SalesWeeks>("admin-voucher-sales-get", {}) : null;
+  return {
+    pending: list.data.pending ?? { count: 0, oldest_signed_at: null },
+    lines,
+    sold: sales?.ok ? creditSoldByPlace(sales.data.weeks ?? []) : null,
+    sold_weeks: sales?.ok && typeof sales.data.window_weeks === "number" ? sales.data.window_weeks : 12,
+    sold_capped: sales?.ok ? sales.data.capped === true : false,
+  };
+}
+
 export async function listCreditLines(): Promise<Result<CreditLinesData>> {
-  const r = await efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", {});
+  const [r, special] = await Promise.all([
+    efInvoke<Partial<CreditLinesData>>("admin-credit-lines-list", {}),
+    readSpecialRequests().catch(() => null),
+  ]);
   if (!r.ok) return { ok: false, error: r.error };
   return {
     ok: true,
@@ -211,19 +266,23 @@ export async function listCreditLines(): Promise<Result<CreditLinesData>> {
     lines: r.data.lines ?? [],
     places: r.data.places ?? [],
     can_terminate: r.data.can_terminate === true,
+    special,
   };
 }
 
 type LimitMove = { limit_before_cents: number; limit_after_cents: number };
 
 /** Approves or rejects a pending request. `live`: the limit is live now;
- *  false while it waits for the place's Stripe account. */
+ *  false while it waits for the place's Stripe account. `kind` is the list
+ *  the decision was made on: the server refuses a line of the other kind
+ *  (kind_mismatch) and writes nothing. */
 export async function decideCreditLine(
   lineId: string,
   action: "approve" | "reject",
   note: string | null,
+  kind: CapacityKind,
 ): Promise<Result<{ live: boolean }>> {
-  const r = await efInvoke<{ live?: boolean }>("admin-credit-line-decide", { line_id: lineId, action, note });
+  const r = await efInvoke<{ live?: boolean }>("admin-credit-line-decide", decideBody(lineId, action, note, kind));
   return r.ok ? { ok: true, live: r.data.live === true } : { ok: false, error: r.error, code: r.code };
 }
 
@@ -465,7 +524,8 @@ export async function dismissSignal(placeId: string, signal: "closed" | "credits
   return r.ok ? { ok: true } : { ok: false, error: r.error, code: r.code };
 }
 
-export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {
-  const r = await efInvoke<LimitMove>("admin-credit-line-grant", { place_id: placeId, local_cents: localCents, note });
+/** Grants capacity of one kind; the two limits answered are that kind's. */
+export async function grantCreditLine(placeId: string, localCents: number, note: string, kind: CapacityKind): Promise<Result<LimitMove>> {
+  const r = await efInvoke<LimitMove>("admin-credit-line-grant", { place_id: placeId, local_cents: localCents, note, kind });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
 }

@@ -5,7 +5,7 @@
 import { Chip, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import type { AdminCreditLine } from "./actions";
-import { ageDays, decisionLog, earlierLines, logText, pct, source } from "./credit-lines-model";
+import { ageDays, decisionLog, earlierLines, kindOf, logText, pct, source } from "./credit-lines-model";
 
 
 const group = (title: string, children: React.ReactNode) => (
@@ -105,12 +105,16 @@ const earlier = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
   );
 };
 
-export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[]) => {
+// `sold` (MESITA-7725): the Special list's extra fact, what the place sold
+// lately. A Special request carries no fee range, so that fact is left out.
+export const detailsBody = (l: AdminCreditLine, lines: AdminCreditLine[], sold?: { label: string; value: string }) => {
+  const special = kindOf(l) === "special";
   const signals: [string, string][] = [
     ["Account age", ageDays(l.place_created_at)],
     ["Voucher sales, 30 days", money(l.sales_30d_cents, l.place_currency)],
+    ...(sold ? [[sold.label, sold.value] as [string, string]] : []),
     ["Refunds · disputes, 90 days", `${l.refunds_90d} · ${l.disputes_90d}`],
-    ["Fee range shown", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} on the request`],
+    ...(special ? [] : [["Fee range shown", `${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}, ${pct(l.fee_bps)} on the request`] as [string, string]]),
     ["Terms", l.terms_version],
     ["Requested by", l.signed_by_email ?? "—"],
     ["Rate (date)", source(l)],

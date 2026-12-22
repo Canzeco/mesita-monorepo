@@ -7,6 +7,11 @@
 // places: every place with a Stripe account and its limit, what Mesita may do
 // to each (AllPlacesTab.tsx), and Grant (GrantCard.tsx). Closures:
 // ClosuresTab.tsx. A limit only grows: nothing here lowers or ends one.
+//
+// MESITA-7725: while the Special door is on (data.special), Requests is two
+// lists, Standard capacity and Special capacity, each with its own count and
+// its own decisions, and Manage shows the place's advances
+// (AdvancesPanel.tsx). Off, the page is the one it was.
 
 import { useState } from "react";
 import { Button, Chip, ChoicePill, EmptyState, Notice } from "@/components/admin-ui";
@@ -16,6 +21,11 @@ import { ClosuresTab } from "./ClosuresTab";
 import { SignalsTab } from "./SignalsTab";
 import { GrantCard } from "./GrantCard";
 import { RequestsTab } from "./RequestsTab";
+import { KIND_NAME } from "./credit-lines-model";
+
+/** A list's name with how many of its requests wait. */
+const listTitle = (kind: "standard" | "special", waiting: number) =>
+  waiting > 0 ? `${KIND_NAME[kind].title} · ${waiting} waiting` : KIND_NAME[kind].title;
 
 export function CreditLinesClient({
   initial,
@@ -61,11 +71,17 @@ export function CreditLinesClient({
         <ChoicePill active={tab === "signals"} onClick={() => setTab("signals")}>Signals</ChoicePill>
         {data.test_mode ? <Chip tone="warning">Test mode</Chip> : null}
       </div>
-      {tab === "requests" ? <RequestsTab lines={data.lines} changed={changed} /> : null}
+      {tab === "requests" && !data.special ? <RequestsTab lines={data.lines} changed={changed} /> : null}
+      {tab === "requests" && data.special ? (
+        <>
+          <RequestsTab kind="standard" title={listTitle("standard", data.pending.count)} lines={data.lines} changed={changed} />
+          <RequestsTab kind="special" title={listTitle("special", data.special.pending.count)} lines={data.special.lines} sold={data.special} changed={changed} />
+        </>
+      ) : null}
       {tab === "all" ? (
         <>
           <AllPlacesTab data={data} changed={changed} />
-          <GrantCard places={data.places} changed={changed} />
+          <GrantCard places={data.places} changed={changed} special={!!data.special} />
         </>
       ) : null}
       {tab === "closures" ? <ClosuresTab /> : null}
