@@ -9,7 +9,7 @@ import { colors, motion, radius, space, text, tracking, type, weight } from "@/t
 
 import { bonusPctWords, type CardBonus } from "@/generated/shared/lib/offers";
 
-import { cardBonusesOf, factsOf, placeholderOf, type CatalogPlace } from "../model";
+import { cardBonusesOf, factsOf, networksOf, placeholderOf, type CatalogPlace } from "../model";
 import { LikesBar } from "./likes-bar";
 import { ScoreLabel, type Rank } from "./score-label";
 import { useT } from "@/lib/i18n/useT";
@@ -69,11 +69,16 @@ const STEP = space.sm;
  * no Buy; no bids, no Bid; neither, no row. No Pay Bill on a card. Reserve
  * is black. A Premier place wears a pink pill beside its name, never on the
  * photo.
+ *
+ * THE NETWORK COUNTERS, ONE SMALL GREY LINE (Pato, 2026-12-22, MESITA-7687),
+ * under the facts and over Reserve: each network's mark and its followers in
+ * short ("116K"), a dot between. A place with none draws no line.
  */
 export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, onBid, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
   const t = useT();
   const facts = factsOf(place);
   const bonuses = cardBonusesOf(place);
+  const networks = networksOf(place);
   const google = place.googleOnly === true;
   // A LIVE TABLE SAYS ITS STATUS (MESITA-4453): the red half names it, and
   // shows even if the place stopped taking reservations since.
@@ -178,6 +183,17 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {facts.open.when ? (
                 <Text role="small" tone="muted" numberOfLines={1} style={styles.shrink} testID="place-hours">{`· ${facts.open.when}`}</Text>
               ) : null}
+            </View>
+          ) : null}
+          {networks.length > 0 ? (
+            <View style={styles.networks} testID="place-networks">
+              {networks.map((n, i) => (
+                <View key={n.key} style={styles.pair} accessible accessibilityLabel={`${n.key === "instagram" ? "Instagram" : "Facebook"} ${n.count}`}>
+                  {i > 0 ? <Text style={styles.networkWord}>· </Text> : null}
+                  <Icon strokeWidth={2} name={n.key} size={12} color={colors.muted} />
+                  <Text numberOfLines={1} style={styles.networkWord}>{` ${n.count}`}</Text>
+                </View>
+              ))}
             </View>
           ) : null}
         </View>
@@ -295,6 +311,9 @@ const styles = StyleSheet.create({
   // The price tier: the place's signs dark, the unused ones faint.
   priceOn: { color: colors.priceSign, fontWeight: weight.semibold },
   priceOff: { color: colors.priceSignOff, fontWeight: weight.semibold },
+  // The network counters: one small grey line, a card's smallest words.
+  networks: { flexDirection: "row", alignItems: "center", gap: space.xs, overflow: "hidden" },
+  networkWord: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"] },
   // A bonus button: Reserve's capsule, the words on one baseline.
   bonus: { flex: 1, minWidth: 0, height: BUTTON, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 4, paddingHorizontal: 3, borderRadius: radius.full },
   bonusBuy: { backgroundColor: colors.prepay },
