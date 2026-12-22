@@ -7,9 +7,21 @@ Capacity is how much more prepaid balance a place may sell right now: its limit 
 - `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: in the open Commerce account, approved, gone live, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved one still waiting for Stripe adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, currency, livemode)` is the outstanding: what the place's open account owes its guests on the ledger, plus open gifts (`wallet_gifts` not yet claimed or taken back), plus purchases still being paid that are on hold.
 - Available = limit − outstanding. The owner reads it first on Business › Payments, as the balance bar ([Payments](../business-app/payments.md#the-balance-bar)); the guest reads it in one small line where they buy.
-- There is no limit on how much credit one guest holds at a place. A guest never owes: they pay first. What bounds one guest is the number of purchases a day ([Vouchers](../vouchers/README.md)) and the place's own room.
+- One guest holds at most the credit of 10 Big vouchers at one place, bonus included (`guest_credit_room`, refused as `guest_cap`; [The order and the fee](../credits/the-order-and-the-fee.md)). A guest never owes: they pay first. The place's own room bounds them too.
 
 The buy door, the offer read (`readCreditRoom`), and Business › Payments all read these, so they never disagree. The closure statement reads the same open account and leaves out the purchases still being paid.
+
+## Two kinds of line
+
+A line is `standard` or `special` (`place_credit_lines.kind`, MESITA-7712). The kind is set on insert, and a trigger refuses any change to it.
+
+- **The limit is the standard lines.** `place_credit_lines_live(place, livemode)` answers standard lines only, so `place_credit_limit`, `place_credit_limit_info`, `place_credit_line_chain` and the room every sale reads ignore special lines. A live special line raises none of them.
+- **Special capacity** is `place_special_limit(place, livemode)`: the sum of `local_cents` of the place's live special lines. `place_credit_lines_live(place, livemode, kind)` answers the lines of one kind.
+- **The ledger links** draw on and repay standard lines only. Nothing draws on a special line yet.
+- **The outstanding is one number.** It is everything the place owes its guests, whatever capacity the credit was sold under.
+- **The summed check.** A standard sale is refused (`place_cap`) when the outstanding plus the basket passes the balance limit, and also when it passes the balance limit plus Special capacity. Today the first test always decides; the second holds the total once credit is sold under Special capacity.
+
+A function that reads `place_credit_lines` names the kind it means or is listed, with its reason, in `tests/database/capacity_kind_readers.test.sql`. The ones that read both kinds on purpose: ending a Commerce account ends every line, an approved line of either kind locks the place's currency, and an accepted line of either kind makes the Commerce account active.
 
 ## Revolving, at face value
 

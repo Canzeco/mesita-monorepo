@@ -4,6 +4,15 @@ A place's **balance limit** is the most prepaid balance its guests can hold ther
 
 It is not credit, and no screen a place reads calls it that (Pato, 2026-12-18, MESITA-7407). The code and the tables keep their older name, *credit line*: `place_credit_lines`, `business-credit-line-*`, this folder and the route `/credit-lines`. "Line" below is one stored row; the limit is the sum of the live ones.
 
+## Two capacities
+
+A line has a **kind**, set when it is stored and never changed (MESITA-7712):
+
+- **standard** is the balance limit this page describes: room for the credit a place sells to its guests. Every line before kinds existed is standard, and so is every request that names no kind.
+- **special** is **Special capacity**: room for credit Mesita pays the place for up front. Nothing sells under it yet; only the lines exist.
+
+Each kind is requested, reviewed and put live on its own, through the same steps and under its own terms. One request of each kind may wait at once. A decision on one never changes the other. The balance limit counts standard lines only, so Special capacity never lets a place sell more of its own credit ([Capacity](capacity.md#two-kinds-of-line)). No screen offers Special capacity yet.
+
 ## Three steps
 
 On Business › Payments, the owner:
