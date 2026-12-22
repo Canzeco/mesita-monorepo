@@ -80,6 +80,15 @@ A restaurant closes when it runs out of cash, and that can happen while its gues
 - **Less waste.** A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use.
 - **Eating out for more people.** A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go.
 
+## How Mesita behaves
+
+Mesita stands between a restaurant and its guests. A company in that position can take more than it adds. Four rules keep Mesita from doing that, and each is how the product works today.
+
+- **The money goes to the restaurant.** Every guest payment is charged on the restaurant's own Stripe account. The money lands with the restaurant, never with Mesita.
+- **One fee, the same for everyone.** 5% of a sale, at every restaurant and on every kind of sale, and nothing on the bonus. It is not charged yet.
+- **The restaurant decides.** The restaurant is the seller. It accepts each bid by hand or turns it down, and Mesita does not set its menu prices.
+- **Credit never expires.** Mesita earns nothing from credit a guest forgets.
+
 ## How it could be wrong
 
 - **Discounts reach guests who would have come anyway.** Then restaurants lose margin and leave. The two-place minimum and the falling bonus are the defences.
