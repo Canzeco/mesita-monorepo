@@ -249,20 +249,20 @@
           "line": "Envía a un amigo parte de tu crédito en un lugar. Un enlace, y es suyo."
         },
         "discovery": {
-          "title": "More Customers",
-          "line": "Los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
-          "say": "Los comensales cercanos ven tu lugar cuando eligen a dónde ir."
+          "title": "Place Discovery",
+          "line": "Más clientes: los comensales cercanos encuentran tu lugar cuando eligen a dónde ir.",
+          "say": "Más clientes: los comensales cercanos ven tu lugar cuando eligen a dónde ir."
         },
         "prepaid": {
           "title": "Prepaid Sales",
-          "line": "Tus clientes frecuentes te pagan hoy por comidas que comerán después. Sin banco, sin préstamo.",
+          "line": "Tus clientes frecuentes te pagan hoy y lo gastan contigo después. Sin banco, sin préstamo.",
           "say": "Los comensales compran crédito hoy y lo gastan en tus mesas después."
         },
         "advance": {
-          "title": "Menu Advances",
+          "title": "Forward Sales",
           "badge": "Aún no disponible",
-          "line": "Mesita te paga hoy comidas a mitad de precio de menú. Las sirves después.",
-          "say": "Mesita te paga hoy comidas a la mitad de tu precio de menú, y las sirves después."
+          "line": "Mesita te paga hoy comida y bebidas a mitad de precio de menú. Las sirves después.",
+          "say": "Mesita te paga hoy comida y bebidas a la mitad de tu precio de menú, y las sirves después."
         },
         "scanShort": "Escanea con tu teléfono"
       },
