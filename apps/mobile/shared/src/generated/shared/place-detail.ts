@@ -126,6 +126,9 @@ export type PlaceDetail = {
    *  with the `bids` flag on and the place taking bids (place_settings.bids).
    *  Absent (an older EF, a Google-only card) or false hides Bid Credits. */
   bids?: boolean;
+  /** The bonus a bid starts at, in whole percent (MESITA-7659), sent only
+   *  where `bids` is true: the Bid Bonus button's number. Absent: no button. */
+  bid_pct?: number;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The
    *  Vouchers tab reads it. Absent on a Google-only card and on older EFs. */

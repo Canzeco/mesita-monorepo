@@ -36,7 +36,7 @@ export function PersonScreen({
   onReport: () => void;
   /** The guest's live tables, as on Home. */
   tables?: ReadonlyMap<string, CardTable>;
-  nav: { onOpenPlace: (id: string) => void; onReserve: (id: string) => void; onOffers: (id: string) => void };
+  nav: { onOpenPlace: (id: string) => void; onReserve: (id: string) => void; onOffers: (id: string) => void; onBid?: () => void };
 }) {
   const t = useT();
   const member = useGate().member;
@@ -154,6 +154,7 @@ export function PersonScreen({
                       onOpen={() => nav.onOpenPlace(place.id)}
                       onReserve={() => nav.onReserve(place.id)}
                       onPrepay={() => nav.onOffers(place.id)}
+                      onBid={nav.onBid}
                       onSave={() => (isSaved ? setDrop(place) : toggle.mutate({ place, on: true }))}
                       onShare={() => void share(place)}
                       onGenerate={gid ? () => openAddPlace({ gid, name: place.name, address: null }) : undefined}

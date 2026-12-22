@@ -5,6 +5,7 @@ import {
   FacebookLogo,
   GoogleMapsMark,
   InstagramLogo,
+  isPremierPlace,
   SizedImage,
 } from "@mesita/place-profile";
 import { toAmPm } from "@mesita/place-profile/lib/place-time";
@@ -19,7 +20,8 @@ import { cn, formatCompactCount } from "@/lib/utils";
 import { cardFacts } from "../home/place-card";
 import { placeFactLine, placeOpenFact } from "../home/place-facts";
 import { SeenBeacon } from "../home/SeenBeacon";
-import { SearchRowButtons } from "./SearchRowButtons";
+import { PremierPill } from "../home/offer-button";
+import { CardBonusStrip, SearchRowButtons } from "./SearchRowButtons";
 
 /** A Search row's grey line, NO DISTANCE (MESITA-6609, Pato 2026-12-10: "en
  *  mapa no tienen que tener distancia"): Home's one board formatter with the
@@ -43,17 +45,26 @@ export function searchFactLine(place: Place): string | null {
 // - Google's reviews, Instagram's and Facebook's followers in three equal
 //   gray boxes, each centred (SocialNumbers; Pato, MESITA-7410). A number we
 //   don't have is a dash beside a grey logo;
-// - Reserve · Discounts +X%, 40px (SearchRowButtons `big`), each with its
-//   icon from lg (MESITA-7440); words only below lg, where they would not fit.
+// - Reserve, black, 40px, the details' full width (SearchRowButtons `big`);
+// - under the photo-and-details row, the bonus strip, the card's full width:
+//   "+20% Buy Bonus" green and "+50% Bid Bonus" blue, only what the place
+//   really offers, none when it offers neither (MESITA-7659, Pato 2026-12-22);
+// - a Premier place wears a pink pill beside its name, never on the photo.
 // About 190px tall, and from lg, where the column is 520px, 216px (Pato,
 // MESITA-7439: "catalog wider and taller"). The whole card is
 // one link (the name's, stretched over it) that selects the place and opens
 // it; the buttons sit above it and never do. The selected place's card wears
 // an ink ring.
 
-/** The card, a row. SearchListPanel's loading card reads these too. */
+/** The card: the photo-and-details row, then the bonus strip.
+ *  SearchListPanel's loading card reads these too. */
 export const CARD =
-  "bg-card relative flex overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))] lg:min-h-[216px]";
+  "bg-card relative flex flex-col overflow-hidden rounded-(--ds-radius-xl) border border-[var(--tile-line,var(--ds-separator))]";
+/** The photo-and-details row. */
+export const CARD_ROW = "flex lg:min-h-[216px]";
+/** The bonus strip: 8px in on every side (12 from lg), above the card's
+ *  link. */
+export const CARD_STRIP = "relative z-10 p-2 lg:p-3";
 /** The photo, at the left: 132px wide (192px from lg), the card's height,
  *  to the card's edge (the card clips it to its corners). */
 export const PHOTO =
@@ -62,10 +73,8 @@ export const PHOTO =
  *  card's padding (the photo has none). */
 export const CARD_BODY =
   "flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 lg:p-4";
-/** The buttons, above the card's link. Discounts is the wider one, so
- *  "Discounts +20%" fits. From lg they keep their icons (Pato, MESITA-7440);
- *  below lg the card is too narrow and they are words only. */
-export const CARD_FOOT = "relative z-10 max-lg:[&_svg]:hidden";
+/** Reserve, above the card's link. */
+export const CARD_FOOT = "relative z-10";
 /** The name and its two lines. */
 export const CARD_LINES = "flex min-w-0 flex-col gap-px";
 
@@ -164,6 +173,7 @@ export function SearchListRow({
       className={cn(CARD, "shrink-0", selected && "ring-foreground ring-2")}
     >
       <SeenBeacon placeId={place.id} source="search" />
+     <span className={CARD_ROW}>
       <span
         aria-hidden
         className={cn("bg-muted relative block overflow-hidden", PHOTO)}
@@ -199,14 +209,17 @@ export function SearchListRow({
             "text-ds-ink text-[15px] leading-5 font-medium",
           )}
         >
-          <Link
-            href={target}
-            onClick={() => onSelect(place)}
-            aria-current={selected ? "true" : undefined}
-            className="text-foreground focus-visible:after:ring-primary truncate text-[17px] leading-[22px] font-bold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-(--ds-radius-lg) focus-visible:after:ring-2"
-          >
-            {place.name}
-          </Link>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Link
+              href={target}
+              onClick={() => onSelect(place)}
+              aria-current={selected ? "true" : undefined}
+              className="text-foreground focus-visible:after:ring-primary min-w-0 truncate text-[17px] leading-[22px] font-bold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-(--ds-radius-lg) focus-visible:after:ring-2"
+            >
+              {place.name}
+            </Link>
+            {isPremierPlace(place) ? <PremierPill /> : null}
+          </span>
           <span className="h-5 truncate" data-row-facts>
             {what}
           </span>
@@ -233,6 +246,8 @@ export function SearchListRow({
         <SocialNumbers place={place} />
         <SearchRowButtons place={place} big className={CARD_FOOT} />
       </span>
+     </span>
+      <CardBonusStrip place={place} big className={CARD_STRIP} />
     </li>
   );
 }

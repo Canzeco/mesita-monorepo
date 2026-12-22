@@ -1,5 +1,5 @@
 import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
-import { prepayPreviewPct, type OfferInput } from "@/generated/shared/lib/offers";
+import { cardBonuses, type CardBonus, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
 import i18n from "@/lib/i18n/config";
@@ -191,23 +191,13 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
   return { kind: "initial", text: p.name.trim().slice(0, 1).toUpperCase() || "·" };
 }
 
-/** `words` is the whole label (spoken); `word` and `pct` its two halves. */
-export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
-
-/** The card's one offer (MESITA-5145): "Discounts +N%", N the bonus of the
- *  first voucher this guest can buy here, Big, then Small.
- *  Cashback is off in the MVP: no Pay box. None for a Google-only row.
- *  The word is `place.cardOffer`: "Discounts" (MESITA-6547, Pato 2026-12-10,
- *  as the web's MESITA-6563), "Descuentos" in Spanish; "Buy Credits" under
- *  MESITA-5539, "Prepay" before that. The key stays `prepay`. Read on each
- *  call, never at module load, so a language switch takes effect. */
-export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
-  const offers = p.googleOnly ? null : p.offers;
-  if (!offers) return [];
-  const prepay = prepayPreviewPct(offers);
-  if (prepay <= 0) return [];
-  const word = i18n.t("place.cardOffer");
-  return [{ key: "prepay", words: `${word} +${prepay}%`, word, pct: prepay }];
+/** THE CARD'S BONUS BUTTONS (MESITA-7659, Pato 2026-12-22): Buy and Bid
+ *  only, the shared rule's (cardBonuses): the highest voucher bonus on sale
+ *  here, and the bonus a bid starts at where the place takes bids. No Pay
+ *  box. None for a Google-only row. It was one "Discounts" cell
+ *  (MESITA-5145, MESITA-6547). */
+export function cardBonusesOf(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardBonus[] {
+  return cardBonuses(p.googleOnly ? null : p.offers);
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

@@ -12,6 +12,7 @@ import { roomPause } from "../wallet/credit-room.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { type PaymentKey, type PaymentSettings, SETTINGS_COLUMNS, settingsFromRow } from "./payments-settings.ts";
 import { chargesEnabledByPlace } from "./payments-stripe-state.ts";
+import { bidTopPct } from "../places/bid-bonus.ts";
 
 /** One place's room under its Credits Limit, as place_credit_room_batch
  *  answers it: `limitCents` null = no room at all (fail closed, as
@@ -88,6 +89,10 @@ export type ListRowOffers = {
   /** MESITA-5158: Admin › Offers' preview order, for the client's
    *  previewVoucherOf. Absent: fixed. */
   preview_order?: PreviewOrderKey[];
+  /** MESITA-7659: the bonus a bid starts at, in whole percent, where the
+   *  place takes bids (the `bids` flag on and place_settings.bids on, the
+   *  place read's rule). Absent: no Bid Bonus button on the card. */
+  bid_pct?: number;
 };
 /** A row with nothing on offer. */
 export const NO_LIST_ROW_OFFERS: ListRowOffers = { sell: [], cashback_pct: 0, cashback_flat: false, returning_pct: null, voucher_pct: {} };
@@ -133,7 +138,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
   // in-mode rule (MESITA-3394); a failed read reads as no Pay, as before.
   // BUYING PAUSED SELLS NOTHING (autoplan eng E3, MESITA-4207): the admin
   // console's kill switch empties every row's offers, as offerFrom does.
-  const [settingsRes, charging, config, previewOrder, room, rates, prices] = await Promise.all([
+  const [settingsRes, charging, config, previewOrder, room, rates, prices, bidPct] = await Promise.all([
     admin.from("place_settings").select(`place_id, ${SETTINGS_COLUMNS}`).in("place_id", ids),
     chargesEnabledByPlace(admin, ids, paymentsLivemode()),
     readMoneyConfig(admin),
@@ -159,6 +164,9 @@ export async function withVouchersUpTo<T extends { id: string }>(
       console.error("[payments] voucher_prices_read_failed", errorMessage(err));
       return null;
     }),
+    // MESITA-7659: the card's Bid Bonus percent, one read for the page; null
+    // (the flag off, a failed read) draws no Bid button. Never throws.
+    bidTopPct(admin),
   ]);
   if (settingsRes.error) {
     console.error("[payments] settings_read_failed", JSON.stringify({ code: settingsRes.error.code, message: settingsRes.error.message, places: ids.length }));
@@ -168,6 +176,10 @@ export async function withVouchersUpTo<T extends { id: string }>(
   const settingRows = (settingsRes.error ? [] : settingsRes.data ?? []) as unknown as ({ place_id: string } & Partial<Record<PaymentKey, unknown>>)[];
   const settings = new Map<string, PaymentSettings>();
   for (const row of settingRows) settings.set(row.place_id, settingsFromRow(row));
+  // The stored switch itself, on only when it is `true` (placeTakesBids and
+  // wallet_bid_open's coalesce(s.bids, false)): a card never offers a bid
+  // the place screen would not.
+  const takesBids = new Set(settingRows.filter((row) => row.bids === true).map((row) => row.place_id));
   const charges = charging ?? new Set<string>();
   return places.map((p) => {
     const money = listRowMoney(settings.get(p.id), charges.has(p.id));
@@ -201,9 +213,15 @@ export async function withVouchersUpTo<T extends { id: string }>(
       // the one batched room read above rather than one RPC pair per row.
       vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale && vouchersFitRoom(room?.get(p.id), sell, bonus),
       preview_voucher: config.buying_paused ? null : previewVoucher(sell),
-      offers: { sell, ...cashback, voucher_pct, ...voucher_cents, preview_order: previewOrder },
+      offers: { sell, ...cashback, voucher_pct, ...voucher_cents, preview_order: previewOrder, ...listRowBid(takesBids.has(p.id), bidPct) },
     };
   });
+}
+
+/** A row's Bid Bonus (MESITA-7659), pure: the top bid bonus where the place
+ *  takes bids and a bonus was read; else nothing, so no button. */
+export function listRowBid(takesBids: boolean, bidPct: number | null): Pick<ListRowOffers, "bid_pct"> {
+  return takesBids && bidPct !== null && bidPct > 0 ? { bid_pct: bidPct } : {};
 }
 
 /** A list row with its money fields (withVouchersUpTo). */
