@@ -21,7 +21,6 @@ import {
   boot,
   buildOutputOf,
   businessLineFrom,
-  diagramsLineFrom,
   checksVerdict,
   classifyLanded,
   type Cloud,
@@ -32,6 +31,7 @@ import {
   declaredPlatform,
   defaultRunner,
   describeAudit,
+  diagramsLineFrom,
   docsLineFrom,
   ensureWorktreeConfig,
   type Env,
@@ -43,8 +43,10 @@ import {
   hostHash,
   isClean,
   isCloudPlatform,
+  landNotices,
   leave,
   lockReason,
+  mainMovedNotices,
   mobileLineFrom,
   originFlags,
   parseLock,
@@ -3705,6 +3707,88 @@ Deno.test("cloud: a clone whose claim merged starts the next issue with no --ado
     await git(clone, "config", "--worktree", "--get", "mesita.issue"),
     "MESITA-61",
   );
+});
+
+Deno.test("land's notices: main changed a file this branch changes, or the pipeline, and nothing else (MESITA-7666)", async () => {
+  assertEquals(mainMovedNotices(["a.ts"], ["b.ts"], 3), []);
+  const both = mainMovedNotices(
+    ["docs/x.md", "a.ts"],
+    ["docs/x.md", "b.ts"],
+    2,
+  );
+  assertEquals(both.length, 1);
+  assertStringIncludes(
+    both[0],
+    "main changed 1 file(s) this branch also changes (docs/x.md)",
+  );
+  assertStringIncludes(both[0], "land goes on");
+  const after = mainMovedNotices(
+    ["docs/x.md"],
+    ["docs/x.md", "scripts/worktree.ts"],
+    2,
+    "after",
+  );
+  assertEquals(
+    after.length,
+    1,
+    "after the checks only the shared files matter",
+  );
+  assertStringIncludes(after[0], "merging now");
+  const pipe = mainMovedNotices(["a.ts"], [
+    ".github/workflows/web.yml",
+    "scripts/worktree.ts",
+    "rules/README.md",
+  ], 4);
+  assertEquals(pipe.length, 1);
+  assertStringIncludes(
+    pipe[0],
+    "4 commit(s) since this branch left it (scripts/worktree.ts)",
+  );
+  assertEquals(
+    mainMovedNotices(
+      ["a.ts"],
+      [".github/workflows/web.yml", "rules/README.md"],
+      4,
+    ),
+    [],
+  );
+
+  // Against a real repository: silent at the branch point, one line once main moves under the file.
+  const f = await makeFixture();
+  try {
+    const env = makeEnv(f);
+    const w = join(f.tmp, "w");
+    await git(
+      f.main,
+      "worktree",
+      "add",
+      "-q",
+      "-b",
+      "claude/MESITA-9-x",
+      w,
+      "main",
+    );
+    await write(join(w, "README"), "mine\n");
+    await git(w, "commit", "-q", "-am", "mine");
+    assertEquals(await landNotices(env, w), []);
+    await write(join(f.main, "README"), "theirs\n");
+    await write(join(f.main, "other"), "x\n");
+    await git(f.main, "mv", ".worktreeinclude", "moved");
+    await git(f.main, "add", "-A");
+    await git(f.main, "commit", "-q", "-m", "theirs");
+    await git(f.main, "push", "-q", "origin", "main");
+    const lines = await landNotices(env, w);
+    assertEquals(lines.length, 1);
+    assertStringIncludes(lines[0], "(README)");
+    // A file main renamed and the branch edited is seen under its old name.
+    await write(join(w, ".worktreeinclude"), "edited\n");
+    await git(w, "commit", "-q", "-am", "edit a file main renamed");
+    assertStringIncludes((await landNotices(env, w))[0], "2 file(s)");
+    // No remote to ask: no notice, and no throw.
+    assertEquals(await landNotices(env, f.tmp), []);
+  } finally {
+    await Deno.remove(f.tmp, { recursive: true });
+  }
 });
 
 Deno.test("land merges only when every required check passed on the head", () => {
