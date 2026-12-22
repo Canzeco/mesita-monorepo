@@ -2,7 +2,7 @@
 
 A Special voucher is credit a place sells out of a **Menu Advance**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
 
-The server is built and **off** (MESITA-7718). No screen shows a Special voucher, no place has an advance, and nothing is sold. This page is how it works once it is switched on.
+The server is built and **off** (MESITA-7718). The phone app can show and sell a Special voucher ([Special vouchers for guests](special-for-guests.md)); no place has an advance, and nothing is sold. This page is how it works once it is switched on.
 
 ## Three kinds of voucher
 
@@ -126,7 +126,7 @@ Everything below is a migration or an Admin door; nothing is a console page yet.
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. With the flag on, staff record the advance with `admin-special-advance-record`.
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
-5. A client sends `special: true`; no shipped client does yet.
+5. A client sends `special: true`; the phone app does.
 
 To stop, turn `collect_special_share` off: nothing Special is listed or sold, and credit already bought stays the guests'.
 
