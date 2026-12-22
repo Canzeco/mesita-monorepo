@@ -6,7 +6,7 @@ import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { getMyPlaces } from "@/lib/api/my-places";
 import { getManagePlace } from "@/lib/place-view";
-import { placeOnboarded } from "@/lib/onboarding";
+import type { OnboardingState } from "@/lib/onboarding";
 import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
 /** The Commerce account's state for its row: null with no account (no row).
  *  A place being removed says its account's own status; else a signed
  *  agreement is an account, selling once every step is done. */
-function commerceState(place: { sells?: boolean; closing?: { commerce?: string | null } | null }, onboarding: Parameters<typeof placeOnboarded>[0] | null): "selling" | "notSelling" | "ended" | null {
+function commerceState(place: { sells?: boolean; closing?: { commerce?: string | null } | null }, onboarding: OnboardingState | null): "selling" | "notSelling" | "ended" | null {
   const status = place.closing?.commerce ?? (onboarding?.credit_account_signed === true ? "open" : null);
   if (!status) return null;
   if (status !== "open") return "ended";
