@@ -10,12 +10,12 @@ import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
 import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { PremierPill } from "@/components/guest/home/offer-button";
-import { PlaceOpenLine } from "@/components/guest/home/place-facts";
+import { cardFacts } from "@/components/guest/home/place-card";
+import { PlaceOpenLine, PriceSigns } from "@/components/guest/home/place-facts";
 import {
   ROW_INFO,
   ROW_PHOTO,
 } from "@/components/guest/home/place-grid-classes";
-import { searchFactLine } from "./SearchListRow";
 import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // THE MAP CARD (imported from the old guest web's SearchRailCard.tsx,
@@ -91,7 +91,8 @@ export function RailCard({
 }) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
-  const facts = searchFactLine(place);
+  const kind = cardFacts(place).kind;
+  const priced = cardFacts(place).price !== null;
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
   const ad = place.ad === true;
   const focus =
@@ -158,12 +159,13 @@ export function RailCard({
             </span>
             {isPremierPlace(place) ? <PremierPill /> : null}
           </span>
-          {facts ? (
+          {kind || priced ? (
             <span
               className="text-muted-foreground block truncate text-[15px] leading-5"
               data-row-facts
             >
-              {facts}
+              {kind}
+              <PriceSigns place={place} lead={kind ? " · " : undefined} />
             </span>
           ) : null}
           <PlaceOpenLine

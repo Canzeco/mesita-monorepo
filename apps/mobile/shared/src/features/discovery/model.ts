@@ -141,14 +141,6 @@ function hoursTail(openNow: boolean, when: string | null | undefined): string | 
   return openNow ? `until ${label}` : `opens ${label}`;
 }
 
-/** $ to $$$$ from a price range's low end ("MX$200–300" → $$): the web's
- *  priceSymbolsFromRange (home/place-facts.tsx). */
-function priceFromRange(range: string | null | undefined): string | null {
-  const low = Number(range?.match(/[\d.,]+/)?.[0]?.replace(/,/g, ""));
-  if (!Number.isFinite(low) || low <= 0) return null;
-  return "$".repeat(low < 200 ? 1 : low < 300 ? 2 : low < 500 ? 3 : 4);
-}
-
 /** Past this a card shows no distance. */
 const FAR_KM = 50;
 
@@ -176,7 +168,10 @@ export function factsOf(p: CatalogPlace): Facts {
   const distance = km !== null && km > 0 && km <= FAR_KM ? `${tenths < 10 ? tenths.toFixed(1) : Math.round(km)} km` : null;
   return {
     kind,
-    price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),
+    // THE TIER, NEVER THE MONEY (Pato, MESITA-7673): "$" to "$$$$" from the
+    // place's own price level; no level, no price, never one worked out of a
+    // range. The place screen keeps the range.
+    price: formatPlacePriceLevelSymbols(p.priceLevel),
     open: openFactOf(p),
     distance,
   };

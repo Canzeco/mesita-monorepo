@@ -24,7 +24,6 @@ import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
 import { flagOn } from "../core/flags.ts";
 import { bidTopPct } from "./bid-bonus.ts";
-import { chargesEnabledByPlace } from "../business/payments-stripe-state.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -40,8 +39,7 @@ const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
 export const PLACE_CAN_UPGRADE = true;
 
 /** `bids` (MESITA-6568): does the place screen draw Bid Credits here? True
- *  only with the `bids` flag on, place_settings.bids on AND the place's
- *  Commerce account charging (MESITA-7673). Flag off answers
+ *  only with the `bids` flag on AND place_settings.bids on. Flag off answers
  *  false without reading the place. A missing row or a failed read is false,
  *  as wallet_bid_open's coalesce(s.bids,false) reads it (fails closed). */
 export async function placeTakesBids(admin: SupabaseClient, placeId: string): Promise<boolean> {
@@ -56,12 +54,7 @@ export async function placeTakesBids(admin: SupabaseClient, placeId: string): Pr
       console.error("[place-detail] place_settings.bids read failed; Bid Credits hidden:", error.message);
       return false;
     }
-    if ((data as { bids?: unknown } | null)?.bids !== true) return false;
-    // ONLY WHERE A BID CAN BE TAKEN (MESITA-7673): the place's Commerce
-    // account charges now, the rule Send a bid enforces (bid-guest.ts). A
-    // failed read is no, so no button promises what a guest cannot get.
-    const charging = await chargesEnabledByPlace(admin, [placeId], paymentsLivemode());
-    return charging?.has(placeId) === true;
+    return (data as { bids?: unknown } | null)?.bids === true;
   } catch (e) {
     console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", e instanceof Error ? e.message : String(e));
     return false;

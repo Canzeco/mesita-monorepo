@@ -138,8 +138,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {facts.price || facts.kind ? (
             <View style={styles.line}>
               {facts.price ? (
-                <Text role="small" tone="muted" testID="place-price">
+                <Text role="small" accessibilityLabel={facts.price} style={styles.priceOn} testID="place-price">
                   {facts.price}
+                  <Text role="small" style={styles.priceOff}>{"$".repeat(Math.max(0, 4 - facts.price.length))}</Text>
                 </Text>
               ) : null}
               {facts.price && facts.kind ? <Text role="small" tone="muted">·</Text> : null}
@@ -291,6 +292,9 @@ const styles = StyleSheet.create({
     borderColor: colors.hairline,
     borderRadius: radius["2xl"],
   },
+  // The price tier: the place's signs dark, the unused ones faint.
+  priceOn: { color: colors.priceSign, fontWeight: weight.semibold },
+  priceOff: { color: colors.priceSignOff, fontWeight: weight.semibold },
   // A bonus button: Reserve's capsule, the words on one baseline.
   bonus: { flex: 1, minWidth: 0, height: BUTTON, flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 4, paddingHorizontal: 3, borderRadius: radius.full },
   bonusBuy: { backgroundColor: colors.prepay },

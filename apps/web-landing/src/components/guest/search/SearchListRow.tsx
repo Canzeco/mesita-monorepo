@@ -5,24 +5,16 @@ import { isPremierPlace, SizedImage } from "@mesita/place-profile";
 import { toAmPm } from "@mesita/place-profile/lib/place-time";
 
 import { useT } from "@/i18n/useT";
-import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import type { Place } from "@/lib/api/places";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 
 import { cardFacts } from "../home/place-card";
-import { placeFactLine, placeOpenFact } from "../home/place-facts";
+import { placeOpenFact, PriceSigns } from "../home/place-facts";
 import { SeenBeacon } from "../home/SeenBeacon";
 import { PremierPill } from "../home/offer-button";
 import { SearchRowButtons } from "./SearchRowButtons";
-
-/** A Search row's grey line, NO DISTANCE (MESITA-6609, Pato 2026-12-10: "en
- *  mapa no tienen que tener distancia"): Home's one board formatter with the
- *  distance left out, `kind · $`. The map already says where the place is. */
-export function searchFactLine(place: Place): string | null {
-  return placeFactLine({ ...place, distance_km: null });
-}
 
 // ONE PLACE IN DISCOVER'S PLACES COLUMN: A WIDE ROW, PHOTO LEFT, DETAILS RIGHT
 // (MESITA-7438, Pato 2026-12-18: "do the items more rectangular to save
@@ -33,7 +25,8 @@ export function searchFactLine(place: Place): string | null {
 //   running to the card's left, top and bottom edges, with nothing on it
 //   (MESITA-7450, Pato 2026-12-18: "see how to make image bigger … while
 //   keeping left image right contents");
-// - the name, `kind · area`, then Open or Closed with its hour and the price,
+// - the name, `kind · area`, then Open or Closed with its hour and the price
+//   tier in dollar signs, never the money range (PriceSigns, MESITA-7673),
 //   one line each, cut short rather than wrapped. A line with nothing to say
 //   keeps its height. No distance (MESITA-6609), no Google stars (MESITA-6801);
 // - Reserve, black, 40px, the details' full width, and directly under it the
@@ -80,9 +73,6 @@ export function SearchListRow({
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   const facts = cardFacts(place);
-  const price =
-    enrichPlaceOverview(place).price_range?.replace(/ per person$/i, "") ??
-    facts.price;
   const what = [facts.kind, place.zone].filter(Boolean).join(" · ");
   const open = placeOpenFact(place);
   // A soft navigation: the @place slot intercepts it and the place opens
@@ -160,8 +150,7 @@ export function SearchListRow({
                   : null}
               </>
             ) : null}
-            {open && price ? " · " : null}
-            {price}
+            <PriceSigns place={place} lead={open ? " · " : undefined} />
           </span>
         </span>
         <SearchRowButtons place={place} big className={CARD_FOOT} />
