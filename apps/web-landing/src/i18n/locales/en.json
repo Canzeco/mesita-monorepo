@@ -313,9 +313,9 @@
         },
         "resale": {
           "figure": "2 for 1",
-          "name": "Mesita Resale",
+          "name": "Forward Sales",
           "badge": "Not built yet",
-          "say": "Mesita pays a place in advance for meals at half the menu price, and sells them to guests in the app for more than it paid and less than the menu price. Each place has a limit on the meals Mesita holds unsold; each guest prepayment frees that amount again. Planned as Mesita's main line of revenue."
+          "say": "Mesita pays a place today for food and drinks at half the menu price, served later. Guests buy them in the app below menu price; the place is the seller and Mesita receives most of the price. Each place has a limit, and what is served opens it again. Planned as Mesita's main line of revenue; none funded yet."
         },
         "sale": {
           "name": "Every sale",
@@ -379,7 +379,7 @@
               "p1": "The line at the top promises a restaurant two things. They do not come from the same sale, and the difference matters.",
               "p2": "Liquidity comes from vouchers, sold in the app as Buy Credits. The place offers two, with a fixed bonus of {{vSmall}} or {{vBig}}, and the credit can be spent at any hour. A voucher suits a guest who already knows the place: a regular, who would have come anyway. That sale fills no empty table. What it does is bring the regular's money forward by weeks. The bonus is what the restaurant pays to have that money early, and it pays it in food.",
               "p3": "Customers come from bids, in the app as Bid Credits. Here the guest makes the offer, to several places at once, and only a place with room accepts. This is the sale that fills the empty table, and the next section says why it is built as an auction.",
-              "p4": "A third sale is planned: Mesita Resale, where the offer comes from Mesita. It has its own section below, because it is where Mesita plans to earn most."
+              "p4": "A third sale is planned: Forward Sales, where the buyer is Mesita. It has its own section below, because it is where Mesita plans to earn most."
             },
             "auction": {
               "title": "Why it has to be an auction",
@@ -395,13 +395,14 @@
               "p2": "If the table would otherwise be empty, the place ends about {{gain}} ahead, less Mesita's fee and the card fee, in an hour that would have earned nothing. If the table would otherwise go to a guest paying {{food}} in full, accepting the bid gives up a margin of {{margin}} to earn {{gain}}. The same sale is a gain in an empty hour and a loss in a full one. Only the restaurant knows which hour it is, which is why it is asked and never told."
             },
             "resale": {
-              "title": "Mesita Resale: where Mesita plans to earn",
-              "p1": "Mesita Resale is not built yet. In it, Mesita buys meals from a place ahead of time at two for one: for every peso Mesita pays, the place owes two pesos of food and drink at menu prices. Mesita then sells those meals to guests in the app, for more than it paid and less than the menu price. The guest eats for less, the place has had its money for weeks, and the difference is Mesita's.",
-              "p2": "For the restaurant this is an advance, small and weekly. It is not growth capital, and nobody writes a large cheque for a second location. A place has a limit, and the money reaches it through the week, ahead of the meals it pays for. Each meal a guest eats settles part of what the place owes and opens the limit again, so the next advance follows by itself. Nobody applies a second time. The place settles in meals, not in money.",
-              "p3": "Three rules hold this together. The ratio never moves: it is always two for one, so a place always knows what an advance costs it in food. The limit is approved by Mesita, starts small and grows only with the place's own sales on Mesita. And Mesita, not the place, chooses when to sell those meals, and aims them at the hours when that place's tables stand empty.",
-              "p4": "The arithmetic is the one above. If food costs a place a third of its menu price, two pesos of meals cost it about 67 centavos to serve, and it has received one peso. So the place comes out ahead in money, as long as those meals are served at tables that would have been empty. That condition is the whole risk.",
-              "p5": "One day the advance could reach the owner on a card, issued by a licensed partner and not by Mesita. That is an idea, not a plan.",
-              "p6": "This is also why the fee on every other sale is a flat {{fee}}. A low fee keeps the network cheap to join. Resale is where Mesita would take a merchant's margin, with its own money at work."
+              "title": "Forward Sales: where Mesita plans to earn",
+              "p1": "Forward Sales are not available yet. In one, Mesita pays a place today for food and drinks it will serve later, at two for one: for every peso Mesita pays, the place owes two pesos at menu prices. Guests buy them in the app below menu price. The place is the seller of every one, and Mesita receives most of the price until what it paid for has been served.",
+              "p2": "A place has a limit, approved by Mesita. Inside it, the money reaches the place one of two ways: Mesita sends an amount at once, or the place takes it in parts when it needs it. Each peso is paid ahead of what it buys, and each one served opens the limit again. The amounts are small. This is not growth capital, and nobody writes a large cheque for a second location.",
+              "p3": "Three rules hold this together. The ratio never moves: it is always two for one, so a place always knows what a forward sale costs it in food and drinks. The limit starts small and grows only with the place's own sales on Mesita. And Mesita, not the place, chooses when they are offered to guests, and aims them at the hours when that place's tables stand empty.",
+              "p4": "The arithmetic is the one above. If food costs a place a third of its menu price, two pesos of food and drinks cost it about 67 centavos to serve, and it has received one peso. So the place comes out ahead in money, as long as they are served at tables that would have been empty. That condition is the whole risk.",
+              "p5": "What this needs is capital. Every forward sale is Mesita's own money, paid before any guest pays. Mesita has funded none yet.",
+              "p6": "One day the money could reach the owner on a card, issued by a licensed partner and not by Mesita. That is an idea, not a plan.",
+              "p7": "This is also why the fee on every other sale is a flat {{fee}}. A low fee keeps the network cheap to join. Forward Sales are where Mesita would earn most, with its own money at work."
             },
             "others": {
               "title": "Who has done part of this",
@@ -410,7 +411,7 @@
             },
             "earns": {
               "title": "How Mesita earns",
-              "p1": "Mesita Resale is planned as the main line of revenue. Until it is built, Mesita has one fee and two prices. The fee is {{fee}} of what the guest pays on every sale: a voucher, a bill paid by card or an accepted bid. It is taken on the money and never on the bonus, and it is not charged yet. Beside it, anyone can pay once to add a place that is not on Mesita, and a place can pay once for a year of Premier, among Mesita's featured places."
+              "p1": "Forward Sales are planned as the main line of revenue. Until they are available, Mesita has one fee and two prices. The fee is {{fee}} of what the guest pays on every sale: a voucher, a bill paid by card or an accepted bid. It is taken on the money and never on the bonus, and it is not charged yet. Beside it, anyone can pay once to add a place that is not on Mesita, and a place can pay once for a year of Premier, among Mesita's featured places."
             },
             "future": {
               "title": "Where it goes",
@@ -442,7 +443,7 @@
             },
             "closes": {
               "name": "A place closes",
-              "say": "In Resale, Mesita's own money is at risk: if a place closes, the meals Mesita bought from it are worth nothing. Limits that start low and grow only with use are the defence, and they are untested."
+              "say": "In Forward Sales, Mesita's own money is at risk: if a place closes, what Mesita paid for is never served. Limits that start low and grow only with use are the defence, and they are untested."
             },
             "fixed": {
               "name": "The fixed bonus is wrong",

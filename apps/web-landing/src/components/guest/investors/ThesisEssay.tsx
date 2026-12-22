@@ -24,8 +24,8 @@ import { BidsFigure, HoursFigure, LostFigure } from "./ThesisFigures";
 // stored; one price for every hour (the deadweight loss, two diagrams); why a
 // restaurant cannot lower its price; Mesita's three layers; liquidity from
 // vouchers and customers from bids, said apart; why a bid is an auction (one
-// diagram); one bid worked in an empty hour and a full one; Mesita Resale,
-// said as not built; who has done part of it; how Mesita earns; where it
+// diagram); one bid worked in an empty hour and a full one; Forward Sales
+// (the key says resale), said as not available and not funded; who has done part of it; how Mesita earns; where it
 // goes. Then How it could be wrong, Why it matters and How Mesita behaves.
 // Every number is the server's through its twin: the vouchers' and bids'
 // bonuses, the minutes a bid lives and the Small Bid of the worked example
@@ -76,7 +76,7 @@ const SECTIONS: { key: string; paras: number; figures?: ReactNode }[] = [
   { key: "two", paras: 4 },
   { key: "auction", paras: 5, figures: <BidsFigure /> },
   { key: "sale", paras: 2 },
-  { key: "resale", paras: 6 },
+  { key: "resale", paras: 7 },
   { key: "others", paras: 2 },
   { key: "earns", paras: 1 },
   { key: "future", paras: 1 },
