@@ -4,13 +4,15 @@
 // every place with a Stripe account and its limit, in one table. Manage opens
 // what Mesita may do to a place under its row (MESITA-7449): its two switches (PlaceActions.tsx), Close place, its Commerce account's end
 // (CommerceAccountCell.tsx), its collection (CollectionPanel.tsx) and the
-// Statement.
+// Statement. While the Special door is on, its advances too
+// (AdvancesPanel.tsx, MESITA-7725).
 
 import { Fragment, useState } from "react";
 import { StorefrontIcon } from "@phosphor-icons/react";
 import { Button, Chip, EmptyState, SectionCard, TBody, THead, Table, Td, Th, Tr } from "@/components/admin-ui";
 import { money } from "@/lib/format";
 import type { AdminCreditPlace, CreditLinesData } from "./actions";
+import { AdvancesPanel } from "./AdvancesPanel";
 import { CollectionPanel } from "./CollectionPanel";
 import { CommerceAccountCell } from "./CommerceAccountCell";
 import { ClosePlace, PlaceActions, PlaceStatement } from "./PlaceActions";
@@ -81,6 +83,12 @@ export function AllPlacesTab({
         {allows(p)}
       </div>
       {closure(p)}
+      {data.special ? (
+        <div>
+          <div className="text-ds-caption-2 text-ds-muted mb-ds-xs">Advances</div>
+          <AdvancesPanel placeId={p.place_id} placeName={p.place_name || p.place_id} currency={p.currency} onChanged={changed} />
+        </div>
+      ) : null}
       {collection(p)}
       {statementOf === p.place_id ? statement(p) : null}
     </div>
