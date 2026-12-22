@@ -14,6 +14,8 @@
 //             one page and no bar.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
 // A page with none answers null and its header has no bar.
+// Each sub-page carries its one line (MESITA-7690): the header shows the open
+// one's under the bar, so the line describes the sub-page, not the page.
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
@@ -27,10 +29,13 @@ import type { SubPage } from "./SubPageBar";
 
 const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
+const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam", data: "tabs.line.adminData" } as const satisfies Record<AdminView, string>;
+/** Profile's boxes reuse the words their cards wore (said once: the cards dropped them). */
+const PROFILE_LINE = { basics: "profile.aboutSubtitle", photos: "tabs.line.photos", location: "profile.locationSubtitle", hours: "profile.hoursSubtitle", links: "profile.linksSubtitle", reviews: "tabs.line.reviews", reservations: "tabs.line.reservations" } as const;
 /** Where Admin's page puts the count of requests that wait, after Team. */
 export const ADMIN_WAITING_SLOT_ID = "sub-page-team-waiting";
 
-export type PlaceSubPages = { label: string; items: SubPage[]; current: string };
+export type PlaceSubPages = { label: string; items: SubPage[]; current: string; line?: string };
 
 export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboarded: boolean }): PlaceSubPages | null {
   const t = useT();
@@ -49,10 +54,11 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     // when a link reached it the bar names it last.
     const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
-    return { label: t("monitor.label.activity"), current, items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k) })) };
+    // Likes keeps its own line under Engagement's chip.
+    return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };
   }
   if (tab === "profile") {
-    return { label: t("profile.label.profile"), current: profileView, items: PROFILE_VIEWS.map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}` })) };
+    return { label: t("profile.label.profile"), current: profileView, items: PROFILE_VIEWS.map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}`, line: t(PROFILE_LINE[k]) })) };
   }
   if (tab === "payments") {
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
@@ -60,19 +66,19 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
       label: t("common.label.commerce"),
       current: asked === "manage" ? "manage" : "setup",
       items: [
-        { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup") },
-        { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined },
+        { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup"), line: t("tabs.line.account") },
+        { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.sell") },
       ],
     };
   }
   if (tab === "settings") {
     if (!who.owner) return null;
     const label: Record<(typeof SETTINGS_VIEWS)[number], string> = { team: t("tabs.label.team"), place: t("common.label.place") };
-    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? "team", items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k) })) };
+    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? "team", items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k), line: t(`tabs.line.${k}`) })) };
   }
   if (tab === "admin") {
     const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_VIEWS[0]);
-    return { label: "Admin", current, items: ADMIN_PILLS.map((k) => ({ key: k, label: ADMIN_LABEL[k], href: adminHref(placeId, k), slotId: k === "team" ? ADMIN_WAITING_SLOT_ID : undefined })) };
+    return { label: "Admin", current, items: ADMIN_PILLS.map((k) => ({ key: k, label: ADMIN_LABEL[k], href: adminHref(placeId, k), slotId: k === "team" ? ADMIN_WAITING_SLOT_ID : undefined, line: t(ADMIN_LINE[k]) })) };
   }
   return null;
 }

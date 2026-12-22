@@ -63,7 +63,7 @@
   "viewerOnlyTitle": "Viewers don't see these.",
   "viewerOnlyBody": "Ask the owner to make you an editor.",
   "note": {
-    "customers": "Guests who liked, visited or bought here",
+    "customers": "Different guests, each counted once",
     "customerVisits": "Bills they paid here",
     "spent": "Everything they paid here",
     "owe": "Credit guests can still use here for food, products or services",

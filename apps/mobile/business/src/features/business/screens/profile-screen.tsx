@@ -66,15 +66,17 @@ const CHANNEL_ICON: Record<ChannelKey, IconName> = {
 };
 
 /** Profile's boxes, one shown at a time (the web's VIEWS, MESITA-6782);
- *  Reservations is the last, as on the web (MESITA-7538, MESITA-7585). */
+ *  Reservations is the last, as on the web (MESITA-7538, MESITA-7585). Each
+ *  with its one line, the header's while it is open (MESITA-7690): the words
+ *  its card wore, said once. */
 const VIEWS = [
-  ["basics", "Basics"],
-  ["photos", "Photos"],
-  ["location", "Location"],
-  ["hours", "Hours"],
-  ["links", "Links"],
-  ["reviews", "Reviews"],
-  ["reservations", "Reservations"],
+  ["basics", "Basics", "profile.aboutSubtitle"],
+  ["photos", "Photos", "tabs.line.photos"],
+  ["location", "Location", "profile.locationSubtitle"],
+  ["hours", "Hours", "profile.hoursSubtitle"],
+  ["links", "Links", "profile.linksSubtitle"],
+  ["reviews", "Reviews", "tabs.line.reviews"],
+  ["reservations", "Reservations", "tabs.line.reservations"],
 ] as const;
 type ViewKey = (typeof VIEWS)[number][0];
 
@@ -271,7 +273,7 @@ function Editor({
           title={TAB_META.profile.label}
           sub={sub}
           right={<Pill head label="Preview" onPress={preview} />}
-          subPages={{ label: "Profile section", value: view, items: VIEWS.map(([key, label]) => ({ key, label })), onPick: setView }}
+          subPages={{ label: "Profile section", value: view, items: VIEWS.map(([key, label, line]) => ({ key, label, line: t(line) })), onPick: setView }}
         />
         {readOnly ? (
           <View style={styles.viewerNote}>
@@ -284,7 +286,7 @@ function Editor({
         <View pointerEvents={readOnly ? "none" : "auto"} style={styles.sections}>
 
         {view === "basics" ? (
-          <PlainCard title="Basics" sub={t("profile.aboutSubtitle")}>
+          <PlainCard title="Basics">
             <SettingsRow label="Google name" action={<FromNote />}>
               {(place.google_name ?? "").trim() || "—"}
             </SettingsRow>
@@ -361,7 +363,7 @@ function Editor({
         ) : null}
 
         {view === "location" ? (
-          <PlainCard title="Location" sub={t("profile.locationSubtitle")}>
+          <PlainCard title="Location">
             <SettingsRow label="Google address" action={<FromNote />}>
               {googleAddress(place)}
             </SettingsRow>
@@ -397,7 +399,7 @@ function Editor({
         ) : null}
 
         {view === "hours" ? (
-          <PlainCard title="Hours" sub={zone ? t("profile.hoursSubtitleZone", { zone }) : t("profile.hoursSubtitle")}>
+          <PlainCard title="Hours" sub={zone ? t("profile.hoursSubtitleZone", { zone }) : undefined}>
             {DAYS.map((d) => (
               <DayRow key={d} day={d} hours={form.hours[d]} disabled={pending} onChange={(patch) => setDay(d, patch)} />
             ))}
@@ -405,7 +407,7 @@ function Editor({
         ) : null}
 
         {view === "links" ? (
-          <PlainCard title="Links" sub={t("profile.linksSubtitle")}>
+          <PlainCard title="Links">
             {CHANNELS.map((c) => {
               const val = form.channels[c.key];
               const verified = c.readOnly || c.key === "whatsapp_url" ? null : verifiedAction(c.key, val);

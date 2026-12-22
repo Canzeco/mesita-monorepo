@@ -57,7 +57,7 @@ States has two sub-pages under a smaller row of pills, **List** (the list above)
 
 ## Special actions
 
-The five staff writes, one button each, under "What Mesita runs on this place." (`SpecialActionsCard.tsx`). Each shows its result under its row.
+The five staff writes, one button each (`SpecialActionsCard.tsx`). Each shows its result under its row.
 
 - **Enrich**: the whole Enricher run, `business-place-enrich`: links, reviews, photos and the presentation; it replaces what it finds. Confirmed first. See [Enrichment](../enrichment/README.md).
 - **Fast Update**: Google's facts, `business-place-google-update`: the name, hours, address, links, stars and review count, and Google's business status. It never touches the photos or Mesita's own description and categories, and it keeps pinned fields. Each run also records the review count the Scores card's recent popularity is measured from. See [Fast Update](../updation/fast-update.md).

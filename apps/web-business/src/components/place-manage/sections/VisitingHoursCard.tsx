@@ -64,7 +64,7 @@ export function VisitingHoursCard({ place }: { place: AdminPlace }) {
     <SectionCard
       icon={<UsersIcon size={20} />}
       title="Rush table"
-      subtitle="When guests come, hour by hour. Every place has 1,680 Rush units a week, all on its open hours. Not opening hours."
+      subtitle="Every place has 1,680 Rush units a week, all on its open hours. Not opening hours."
     >
       {weights ? (
         <>

@@ -11,8 +11,10 @@ import { SubPageBar, type SubPage } from "./SubPageBar";
 // (`.business-header` swaps the tokens, so an outlined pill in it reads white
 // on it). Left, the name in the system's large-title (34, 28 on a phone) and
 // one line in its subhead (MESITA-7626); right, the page's controls. Under
-// them, still inside the band, the page's sub-pages as one bar (SubPageBar);
-// a page with none has the same header without it. The negative margins undo
+// them, still inside the band, the page's sub-pages as one bar (SubPageBar),
+// and under the bar the one line, which is then the open sub-page's own
+// (MESITA-7690): title, bar, line. A page with none has the same header
+// without the bar, its line under the title. The negative margins undo
 // <main>'s padding in BusinessShell, and the space below matches its top
 // padding.
 export function PageHeader({
@@ -23,13 +25,16 @@ export function PageHeader({
   subPages,
 }: {
   /** The page's sub-pages (MESITA-7676): one bar under the title, in the band. */
-  subPages?: { label: string; items: readonly SubPage[]; current: string } | null;
+  subPages?: { label: string; items: readonly SubPage[]; current: string; line?: string } | null;
   /** Before the title (MESITA-7545): a mark, such as a logo. */
   mark?: React.ReactNode;
   title: string;
   sub?: React.ReactNode;
   right?: React.ReactNode;
 }) {
+  // The open sub-page's line; `subPages.line` when the open page is one the
+  // bar does not name (Likes, under Engagement). `sub` is the page's own.
+  const line = subPages ? (subPages.line ?? subPages.items.find((p) => p.key === subPages.current)?.line ?? sub) : null;
   return (
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
     // page's controls wrap in a row under them; from `lg` they sit at the right.
@@ -38,13 +43,18 @@ export function PageHeader({
         {mark}
         <div className="min-w-0">
           <h1 className="text-ds-title-1 font-bold break-words sm:text-ds-large-title">{title}</h1>
-          {sub ? <p className="text-ds-on-dark-muted mt-ds-xs text-ds-subhead">{sub}</p> : null}
+          {sub && !subPages ? <p className="text-ds-on-dark-muted mt-ds-xs text-ds-subhead">{sub}</p> : null}
         </div>
       </div>
       {right}
       {subPages ? (
         <div className="min-w-0 basis-full">
           <SubPageBar label={subPages.label} items={subPages.items} current={subPages.current} />
+          {/* Always one line, cut short on a narrow screen, so the band is as
+              tall on every sub-page. */}
+          <p data-sub-page-line="" title={typeof line === "string" ? line : undefined} className="text-ds-on-dark-muted mt-ds-md min-h-[1lh] truncate text-ds-subhead">
+            {line}
+          </p>
         </div>
       ) : null}
     </header>

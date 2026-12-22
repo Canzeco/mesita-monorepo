@@ -62,8 +62,8 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   // Account · Sell, in the header's bar; Sell wears a padlock until the
   // place is activated (the web's, MESITA-7676).
   const panes: readonly SubPage<CommercePane>[] = [
-    { key: "setup", label: t("common.label.account") },
-    { key: "manage", label: t("commerce.label.payments"), locked: inSteps },
+    { key: "setup", label: t("common.label.account"), line: t("tabs.line.account") },
+    { key: "manage", label: t("commerce.label.payments"), locked: inSteps, line: t("tabs.line.sell") },
   ];
   const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)

@@ -5,8 +5,9 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { businessColors as colors, pressedStyle, radius, shadow, space } from "@/theme";
 
-/** One sub-page of a page: its word, and a padlock or a count when it has one. */
-export type SubPage<T extends string> = { key: T; label: string; locked?: boolean; count?: number };
+/** One sub-page of a page: its word, a padlock or a count when it has one,
+ *  and its one line, which the header shows while it is open (MESITA-7690). */
+export type SubPage<T extends string> = { key: T; label: string; locked?: boolean; count?: number; line?: string };
 export type SubPages<T extends string> = { label: string; items: readonly SubPage<T>[]; value: T; onPick: (key: T) => void };
 
 /** Up to this many share the row in equal parts; more scroll sideways. */

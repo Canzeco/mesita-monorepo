@@ -67,7 +67,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const queue = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal), enabled: read.data?.staff === true });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.admin;
-  const subPages = useAdminSubPages(placeId, view, queue.data?.length ?? 0);
+  const subPages = useAdminSubPages(placeId, view, queue.data?.length ?? 0, t);
   const refetch = async () => void (await read.refetch());
   if (read.data && !read.data.staff) return <Redirect href={placeHref(placeId, "profile") as Href} />;
   const place = read.data?.place;
@@ -275,7 +275,7 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
   const off = busy !== null;
 
   return (
-    <SectionCard icon="zap" title="Special actions" subtitle="What Mesita runs on this place.">
+    <SectionCard icon="zap" title="Special actions">
       <ActionRow name="Rebuild" detail="The whole build again: links, reviews, photos and the presentation. Replaces what it finds." note={noteFor("enrich")}>
         <Pill
           primary

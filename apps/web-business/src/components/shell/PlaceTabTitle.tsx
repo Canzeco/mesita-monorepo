@@ -1,8 +1,9 @@
 "use client";
 
 // The open place page's header (MESITA-3151; the band, MESITA-3232): its
-// name, one line, its controls and its sub-pages, all in the one PageHeader
-// (MESITA-7676). The place's name and your role are in the side menu.
+// name, its controls, its sub-pages and one line, all in the one PageHeader
+// (MESITA-7676). With sub-pages the line is the open one's, under the bar
+// (MESITA-7690). The place's name and your role are in the side menu.
 
 import { usePlaceTab } from "@/lib/place-tab";
 import { PageHeader } from "./Page";
