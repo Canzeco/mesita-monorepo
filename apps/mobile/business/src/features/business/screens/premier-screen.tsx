@@ -13,7 +13,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useCapabilities } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { FreeRow, PlainCard } from "../components/settings-card";
@@ -37,6 +37,14 @@ const FEATURES: Record<"free" | "pro" | "max", string[]> = {
   pro: [1, 2].map((n) => `premier.feat.pro.${n}`),
   max: [1].map((n) => `premier.feat.max.${n}`),
 };
+
+/** Premier's Rewards perk, the web's (Pato, 2026-12-22, MESITA-7711): the
+ *  place's Rewards card loses its "Powered by Mesita" line. Drawn only while
+ *  `capabilities.rewards` is on. */
+const REWARDS_PERK = "premier.feat.pro.3";
+
+/** The perks that are one line, with no sentence under them. */
+const LEAD_ONLY: ReadonlySet<string> = new Set([REWARDS_PERK]);
 
 /** A plan's period and end, from the server's kind. */
 function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string; until: string | null } {
@@ -125,6 +133,8 @@ function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
 }
 
 function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string | null }) {
+  // The Rewards perk is drawn only while Rewards is on (MESITA-7711).
+  const { rewards } = useCapabilities();
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
   const ownerOnly = Boolean(shop) && (data.role === "editor" || data.role === "viewer" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
@@ -183,7 +193,7 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               period={p?.period ?? ""}
               note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
-              features={FEATURES[tier === 1 ? "pro" : "max"]}
+              features={tier === 1 ? [...FEATURES.pro, ...(rewards ? [REWARDS_PERK] : [])] : FEATURES.max}
               dark
               cta={action(tier, level === tier, true)}
               t={t}
@@ -277,9 +287,11 @@ function Tier({
               <Text role="body" style={[styles.bold, { color: ink }]}>
                 {t(key)}
               </Text>
-              <Text role="small" style={{ color: soft }}>
-                {t(key.replace("premier.feat.", "premier.featSay."))}
-              </Text>
+              {LEAD_ONLY.has(key) ? null : (
+                <Text role="small" style={{ color: soft }}>
+                  {t(key.replace("premier.feat.", "premier.featSay."))}
+                </Text>
+              )}
             </View>
           </View>
         ))}
