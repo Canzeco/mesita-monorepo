@@ -150,7 +150,41 @@ export type PlacePayments = {
   /** MESITA-7124: the place's Commerce account, when there is something to
    *  show: it ended, or its owner may end it; else null. */
   commerce: PlaceCommerce | null;
+  /** MESITA-7684: Commerce › Google. Null from an older server. */
+  google: GoogleOffer | null;
 };
+
+/** The Offer a place posts on Google (business-payments-get's `google`): its
+ *  words in each language (null: no voucher is On), the tagged link, and the
+ *  opens that link brought in 30 days (null: the count could not be read). */
+export type GoogleOfferText = { title: string; details: string };
+export type GoogleOffer = {
+  texts: Record<"en" | "es-MX", GoogleOfferText> | null;
+  link: string;
+  google_place_id: string | null;
+  days: number;
+  opens_30d: number | null;
+};
+
+function readGoogleOffer(v: unknown): GoogleOffer | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.link !== "string" || typeof o.days !== "number") return null;
+  const text = (x: unknown): GoogleOfferText | null => {
+    const t = (x ?? null) as Record<string, unknown> | null;
+    return t && typeof t.title === "string" && typeof t.details === "string" ? { title: t.title, details: t.details } : null;
+  };
+  const raw = (o.texts ?? null) as Record<string, unknown> | null;
+  const en = raw ? text(raw.en) : null;
+  const es = raw ? text(raw["es-MX"]) : null;
+  return {
+    texts: en && es ? { en, "es-MX": es } : null,
+    link: o.link,
+    google_place_id: typeof o.google_place_id === "string" ? o.google_place_id : null,
+    days: o.days,
+    opens_30d: typeof o.opens_30d === "number" ? o.opens_30d : null,
+  };
+}
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
  *  cashback (a renamed key resets live config). */
@@ -268,6 +302,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),
       timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
+      google: readGoogleOffer((r.data as { google?: unknown }).google),
       ledger: readLedger((r.data as { ledger?: unknown }).ledger, typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN"),
       commerce: readPlaceCommerce((r.data as { commerce?: unknown }).commerce),
     },

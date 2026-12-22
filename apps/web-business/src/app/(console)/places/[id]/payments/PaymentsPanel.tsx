@@ -336,6 +336,12 @@ export function PaymentsPanel({
       </div>
 
       <p className="text-muted-foreground px-1 text-ds-footnote leading-snug">{t("offers.sellFootnote")}</p>
+      {/* MESITA-7684: only while a voucher is On, since Google shows vouchers. */}
+      {settings.voucher_200 || settings.voucher_5000 ? (
+        <Link href={commerceHref(placeId, "google")} className="text-muted-foreground hover:text-foreground self-start px-1 text-ds-subhead underline underline-offset-4">
+          {t("commerce.google.sellLink")}
+        </Link>
+      ) : null}
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ds-dim p-4" role="presentation" onClick={() => setAskingOff(null)}>

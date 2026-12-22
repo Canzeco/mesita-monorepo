@@ -21,6 +21,7 @@
     "reservations": "Cómo reservan mesa aquí los clientes.",
     "account": "Tu acuerdo, Stripe y tu capacidad.",
     "sell": "Lo que tus clientes te pueden pagar aquí.",
+    "google": "La oferta que tu lugar publica en Google.",
     "team": "Quién opera este lugar.",
     "place": "Transferir este lugar o quitarlo.",
     "adminScores": "Cómo se posiciona este lugar y por qué.",
@@ -28,8 +29,7 @@
     "adminStatus": "Los estados en que está este lugar.",
     "adminActions": "Lo que Mesita ejecuta en este lugar.",
     "adminSources": "Los listados externos a los que está ligado este lugar.",
-    "adminTeam": "Quién opera este lugar y quién pidió hacerlo.",
-    "adminData": "El registro detrás de este lugar."
+    "adminTeam": "Quién opera este lugar y quién pidió hacerlo."
   },
   "label": {
     "yourAccount": "Your account",

@@ -37,19 +37,19 @@ import { attempt } from "../payments/rules";
 // lands on Profile, as on the web. The web's sub-pages (AdminPage.tsx and
 // AdminSection.tsx, MESITA-7260, caught up in MESITA-7588), one at an
 // address, picked from the ink select under the header:
-//   Ranking `scores`  Scores
-//   Rush    `rush`    the Rush table
-//   States  `status`  one list (MESITA-7539); `lifecycle` the same states as
-//                     roads (MESITA-7564, 7574)
+//   States  `status`  one list (MESITA-7539), then Metadata; `lifecycle` the
+//                     same states as roads (MESITA-7564, 7574)
 //   Actions `actions` Special actions (Rebuild, Fast Update, Deep Update,
 //                     Enable, Disable)
-//   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
-//                     Profile › Links)
 //   Team    `team`    Verification (the claim requests; Approve asks first,
 //                     Reject carries a note), then Team with the staff-only
 //                     Revoke on the owner
-//   Data    `data`    Vectors, Metadata
-// The route reads `view` from the address; Admin alone opens Ranking.
+//   Ranking `scores`  Scores, then Vectors
+//   Rush    `rush`    the Rush table
+//   Sources `sources` Google ID, Foursquare (no Links Found: the links are on
+//                     Profile › Links)
+// The route reads `view` from the address; Admin alone opens States. The
+// order is the web's, and Data is gone (MESITA-7689).
 
 const SUMMARY_MAX_WORDS = 60;
 
@@ -91,7 +91,10 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           />
         </>
       ) : view === "scores" ? (
-        <ScoresCard place={place} />
+        <>
+          <ScoresCard place={place} />
+          <Vectors place={place} />
+        </>
       ) : view === "rush" ? (
         <RushTableCard place={place} onRetry={() => void read.refetch()} />
       ) : view === "actions" ? (
@@ -100,7 +103,10 @@ export function AdminScreen({ placeId }: { placeId: string }) {
         <>
           <StatesTabs placeId={placeId} view={view} />
           {view === "status" ? (
-            <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+            <>
+              <StatesCard key={`states-${placeId}`} place={place} lng={lng} bidsLive={bidsLive} />
+              <Metadata place={place} />
+            </>
           ) : (
             <LifecycleCard key={`lifecycle-${placeId}`} place={place} lng={lng} />
           )}
@@ -110,12 +116,7 @@ export function AdminScreen({ placeId }: { placeId: string }) {
           <GoogleIdCard key={`google-id-${placeId}`} place={place} refetch={refetch} />
           <FoursquareCard place={place} />
         </>
-      ) : (
-        <>
-          <Vectors place={place} />
-          <Metadata place={place} />
-        </>
-      )}
+      ) : null}
     </FormScroll>
   );
 }

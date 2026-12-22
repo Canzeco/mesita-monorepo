@@ -13,10 +13,10 @@ import type { SubPages } from "../components/sub-page-bar";
 // a smaller row (the web's StatesTabs, MESITA-7564). Team wears the count of
 // requests that wait.
 
-const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
+const LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 
 /** Each view's one line, the header's while it is open (MESITA-7690). */
-const LINE: Record<AdminView, string> = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam", data: "tabs.line.adminData" };
+const LINE: Record<AdminView, string> = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" };
 
 /** The views in the bar: every one but Lifecycle. */
 const PILLS = ADMIN_VIEWS.filter((v) => v !== "lifecycle");
@@ -24,7 +24,7 @@ const PILLS = ADMIN_VIEWS.filter((v) => v !== "lifecycle");
 /** The view a link names, or the first (Admin with no sub-page). */
 export function adminViewOf(raw: string | string[] | undefined): AdminView {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return (ADMIN_VIEWS as readonly string[]).includes(v ?? "") ? (v as AdminView) : "scores";
+  return (ADMIN_VIEWS as readonly string[]).includes(v ?? "") ? (v as AdminView) : "status";
 }
 
 /** Admin's sub-pages, for its header's bar; Team wears `waiting`. */

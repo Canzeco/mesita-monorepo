@@ -93,8 +93,9 @@ export function joinHref(inviteId: string): string {
 }
 
 /** Commerce's sub-pages (the web's COMMERCE_VIEWS, MESITA-7230): Account,
- *  Payments, and the page that ends the account. */
-export const COMMERCE_VIEWS = ["setup", "manage", "terminate"] as const;
+ *  Payments, Google (MESITA-7684: the web's page; the phone opens Commerce
+ *  for it until its own page is built), and the page that ends the account. */
+export const COMMERCE_VIEWS = ["setup", "manage", "google", "terminate"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
 export function commerceHref(placeId: string, view: CommerceView): string {
@@ -110,8 +111,9 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeHref(placeId, "settings")}/${view}`;
 }
 
-/** Admin's sub-pages (the web's ADMIN_VIEWS, MESITA-7260, MESITA-7564). */
-export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
+/** Admin's sub-pages, in the web's order (its ADMIN_VIEWS, MESITA-7260,
+ *  MESITA-7564, MESITA-7689): States first, no Data. */
+export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 export function adminHref(placeId: string, view: AdminView): string {

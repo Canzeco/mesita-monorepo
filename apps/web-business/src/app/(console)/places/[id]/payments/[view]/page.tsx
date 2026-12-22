@@ -6,7 +6,7 @@ import { word } from "@/i18n/word";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.commerce"); } };
 
-/** One of Commerce's sub-pages: setup, manage or terminate (MESITA-7230). */
+/** One of Commerce's sub-pages: setup, manage, google or terminate (MESITA-7230, MESITA-7684). */
 export default async function Page({ params }: { params: Promise<{ id: string; view: string }> }) {
   const { id, view } = await params;
   const known = COMMERCE_VIEWS.find((v) => v === view);

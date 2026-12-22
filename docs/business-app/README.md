@@ -49,6 +49,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 - [Engagement](engagement.md)
 - [Profile](profile.md)
 - [Commerce](payments.md)
+- [Commerce › Google](google.md)
 - [Premier](premier.md)
 - [Admin](admin.md)
 - [Scores](scores.md)

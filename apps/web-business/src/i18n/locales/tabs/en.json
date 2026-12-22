@@ -21,6 +21,7 @@
     "reservations": "How guests book a table here.",
     "account": "Your agreement, Stripe and capacity.",
     "sell": "What guests can pay you here.",
+    "google": "The offer your place posts on Google.",
     "team": "Who runs this place.",
     "place": "Handing this place over or taking it down.",
     "adminScores": "How this place ranks, and why.",
@@ -28,8 +29,7 @@
     "adminStatus": "The states this place is in.",
     "adminActions": "What Mesita runs on this place.",
     "adminSources": "The outside listings this place is tied to.",
-    "adminTeam": "Who runs this place and who asked to.",
-    "adminData": "The record behind this place."
+    "adminTeam": "Who runs this place and who asked to."
   },
   "label": {
     "yourAccount": "Your account",

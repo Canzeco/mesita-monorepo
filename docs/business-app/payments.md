@@ -2,14 +2,15 @@
 
 Commerce (`/places/<id>/payments`, the menu's Commerce row) is where a place sets up and switches its money products: Stripe, the Commerce account and the capacity, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
-## Account and Sell
+## Account, Sell and Google
 
-Two sub-pages in the one bar inside the header ([The page header](page-header.md)), as Profile and Activity have (MESITA-7230, MESITA-7676). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
+Three sub-pages in the one bar inside the header ([The page header](page-header.md)), as Profile and Activity have (MESITA-7230, MESITA-7676). Account and Sell (Pato, 2026-12-17, MESITA-7260; the second was called Payments until MESITA-7557, 2026-12-20: "build it, call it Sell"); ending the account is a page Account links to. Each has its address, and one file draws them all (`payments/CommercePage.tsx`):
 
 | Pill | Address | Shows |
 |---|---|---|
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, told step by step in [Onboarding: Commerce](onboarding-payments.md)). After, the accounts those steps opened (`SetupPanel.tsx`) |
 | **Sell** | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded the pill wears a padlock and the page is one "Activate Commerce first" panel with a button to Account |
+| **Google** | `/payments/google` | The Offer the place posts on its Google profile, every line ready to copy, and the opens it brought ([Commerce › Google](google.md), MESITA-7684). The same padlock and panel as Sell until the place is onboarded |
 | none | `/payments/terminate` | **Terminate account**, a quiet link at the end of Account once the place signed or guests hold credit; Account stays lit. How ending the account works, what guests hold today, and the button (`TerminateView.tsx`) |
 
 `/places/<id>/payments` alone opens the one the place needs now (`commerceLanding` in `lib/routes.ts`): Account while the place is in its steps or comes back from Stripe, else Sell. So when the capacity goes live the steps swap to the switches without a reload. Any other sub-address is a 404.
@@ -20,7 +21,7 @@ On every sub-page a notice shows Mesita's latest decision on a capacity request 
 
 ## The balance bar
 
-The first thing on Account and on Sell once the place has live capacity (`CreditBar.tsx`): a card titled **Capacity**, one line on what it means ("How much prepaid balance your guests can hold at once. Vouchers stop selling when it is full."), **Request more** at its right while more capacity can be asked for (it opens Account's Capacity row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
+The first thing on Account and on Sell (not on Google) once the place has live capacity (`CreditBar.tsx`): a card titled **Capacity**, one line on what it means ("How much prepaid balance your guests can hold at once. Vouchers stop selling when it is full."), **Request more** at its right while more capacity can be asked for (it opens Account's Capacity row), then "MX$136,000 left to sell" in large type, a bar that fills with what guests hold, and "Prepaid balance: MX$44,000 of MX$180,000. It frees up as guests spend it." Over capacity it reads "MX$2,000 over your capacity" in red. The numbers are `credit_limit` from `business-payments-get` ([Capacity](../credit-lines/capacity.md)). It is the only place on the page that says what is left.
 
 ## Terminate
 
