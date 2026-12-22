@@ -2170,6 +2170,99 @@ export function checksVerdict(
   };
 }
 
+/** The files that decide how a branch is checked and landed; a change to one on main means this checkout runs an old copy. */
+const PIPELINE_PATHS = [
+  ".github/required-checks.json",
+  "scripts/worktree.ts",
+  "scripts/preflight.sh",
+];
+
+/**
+ * What main did since this branch left it, as advisory lines (MESITA-7666). Every required check
+ * runs on the PR alone, so two green PRs can be red together: three times in two weeks, parallel
+ * PRs each passed and main went red. A line here blocks nothing. Before the checks it says land
+ * goes on and how to stop; after them the merge is next, so it says what to look at on main.
+ */
+export function mainMovedNotices(
+  mine: string[],
+  theirs: string[],
+  behind: number,
+  when: "before" | "after" = "before",
+): string[] {
+  const out: string[] = [];
+  const list = (fs: string[]) =>
+    fs.slice(0, 5).join(", ") +
+    (fs.length > 5 ? `, +${fs.length - 5} more` : "");
+  const set = new Set(mine);
+  const both = theirs.filter((f) => set.has(f));
+  if (both.length) {
+    out.push(
+      when === "before"
+        ? `notice: main changed ${both.length} file(s) this branch also changes (${
+          list(both)
+        }) — the checks run without main's version — land goes on; to be safe stop it, git merge origin/main, push, and rerun deno task land (advisory, MESITA-7666)`
+        : `notice: main changed ${both.length} file(s) this PR also changes (${
+          list(both)
+        }) and the checks ran without main's version — merging now; afterwards look at the push runs on main for this commit (I-9, MESITA-7666)`,
+    );
+  }
+  const pipeline = when === "before"
+    ? theirs.filter((f) => PIPELINE_PATHS.includes(f))
+    : [];
+  if (pipeline.length) {
+    out.push(
+      `notice: main changed how branches land, ${behind} commit(s) since this branch left it (${
+        list(pipeline)
+      }) — this checkout runs the old copy — git merge origin/main before the next land to run the current one (advisory, MESITA-7666)`,
+    );
+  }
+  return out;
+}
+
+/** mainMovedNotices for the checkout at cwd; any git failure means no notice, never a failed land. */
+export async function landNotices(
+  env: Env,
+  cwd: string,
+  when: "before" | "after" = "before",
+): Promise<string[]> {
+  try {
+    if (
+      (await git(env, cwd, "fetch", "--quiet", "origin", "main")).code !== 0
+    ) {
+      return [];
+    }
+    const base = (await git(env, cwd, "merge-base", "HEAD", "origin/main"))
+      .stdout.trim();
+    if (!base) return [];
+    // --no-renames: a file main renamed and this branch edited is listed under both names.
+    const names = async (to: string) => {
+      const r = await git(
+        env,
+        cwd,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        base,
+        to,
+      );
+      return r.code === 0 ? r.stdout.split("\n").filter(Boolean) : [];
+    };
+    const behind = Number(
+      (await git(env, cwd, "rev-list", "--count", `${base}..origin/main`))
+        .stdout.trim(),
+    ) || 0;
+    if (!behind) return [];
+    return mainMovedNotices(
+      await names("HEAD"),
+      await names("origin/main"),
+      behind,
+      when,
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The Actions run id behind a check run, from its details URL; null for another app's check. */
 export function runIdOf(r: CheckRun): string | null {
   return r.details_url?.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
@@ -2247,6 +2340,13 @@ export async function land(
       "I-2",
     );
   }
+  const notice = async (when: "before" | "after") => {
+    for (const l of await landNotices(env, cwd, when)) {
+      env.log(l);
+      out.push(l);
+    }
+  };
+  await notice("before");
   for (const l of await pr(env, opts)) {
     env.log(l);
     out.push(l);
@@ -2319,6 +2419,7 @@ export async function land(
     await env.sleep(LAND_POLL_MS);
   }
   out.push(`PR #${n}: every required check passed`);
+  await notice("after"); // main may have moved during the wait
   const merge = await env.runner("gh", [
     "api",
     "-X",
