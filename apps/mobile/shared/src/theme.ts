@@ -218,6 +218,7 @@ export const colors = {
   testBannerInk: C.statusAmberInk,
   mapPin: C.mapPin,
   mapOffer: C.mapPinOffer,
+  mapSelected: C.mapPinSelected,
   mapYou: C.mapYou,
   mapWait: C.mapPark,
   mapLand: C.mapLand,

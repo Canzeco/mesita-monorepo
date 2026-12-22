@@ -191,18 +191,18 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, true) : null}
             </View>
           ) : null}
-          {likes ? <LikesBar likes={likes} /> : null}
+          {likes && !map ? <LikesBar likes={likes} /> : null}
           {/* RESERVE | DISCOUNTS ON ONE ROW, WORDS ONLY (MESITA-5348, the
               web's): two equal halves, one alone takes the row; no "+N%"
               box. "Discounts" from MESITA-6547; "Buy Credits" under
               MESITA-5539; "Prepay" before. */}
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding, true) : null}
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}
-          {onGenerate && google ? (
+          {map && !(onGenerate && google) ? null : onGenerate && google ? (
             <View style={styles.actions}>
               <CardButton icon="sparkles" label={t("home.label.add")} spoken={`Add ${place.name} to Mesita`} onPress={onGenerate} />
             </View>
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
   // 3 in, so the mark and "Descuentos" share the half.
   snug: { paddingHorizontal: 3 },
   // The system's info box: 16 in, 12 between its parts.
-  info: { flex: 1, gap: space.md, padding: space.lg },
+  info: { flex: 1, gap: space.sm, padding: space.sm },
   infoMap: { gap: STEP, padding: STEP + 1 },
   words: { gap: space.xs },
   // title-3 (20/25), semibold.

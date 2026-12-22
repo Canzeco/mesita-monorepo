@@ -13,7 +13,7 @@ A **report** is something a person tells Mesita: a place closed or is wrong on M
 | `guest_reported_by_business` | an owner, editor or Mesita staff | **Report guest**, on one guest's card on Customers in Mesita Business, web and phone ([Monitor](../business-app/monitor.md)) | `business-guest-report` |
 | `feedback` | a guest | **Feedback** on Me (`/me/feedback`, [Me](../consumers/me.md)) | `consumer-report-send` |
 | `contact` | a visitor with no account | **Contact** on mesita.ai's top bar ([The frame](../guest-web/frame.md)) | `consumer-contact-send` |
-| `investor` | a visitor with no account | the form on mesita.ai/investors, shown as **Investors** (MESITA-7547; [For Investors](../guest-web/app-and-business.md#investors)) | `consumer-contact-send` with `topic: "investor"` |
+| `investor` | a visitor with no account | the form on mesita.ai/investors, shown as **Investors** (MESITA-7547; [For Investors](../guest-web/investors.md)) | `consumer-contact-send` with `topic: "investor"` |
 
 ## The table
 

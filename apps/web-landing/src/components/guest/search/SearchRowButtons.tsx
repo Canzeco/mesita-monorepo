@@ -13,9 +13,8 @@ import { Skeleton } from "../home/Skeleton";
 // A DISCOVER CARD'S TWO BUTTONS (MESITA-6690; MESITA-6706, Pato 2026-12-11:
 // "don't use button to save not even to share, just Reserve (red) Discounts
 // (Green)"), side by side:
-// - THE SAME COLOUR AND THE SAME WIDTH (MESITA-7442, Pato 2026-12-18:
-//   "must be same background and both 50%"): pink with plum words, the guest
-//   web's own (MESITA-7444); each opens
+// - THE SAME WIDTH (MESITA-7442, Pato 2026-12-18: "both 50%"). RESERVE IS
+//   BLACK, Discounts pink (Pato, 2026-12-21, MESITA-7649); each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
 // - Never locked (MESITA-6738): a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
@@ -56,6 +55,8 @@ const BIG = "h-10 gap-1 text-[12px] max-lg:px-1 lg:text-[13px]";
 /** Both buttons' colour: the dark column's pink, else wine. */
 const TONE =
   "bg-[var(--btn-bg,var(--ds-tint))] text-[var(--btn-fg,var(--ds-on-tint))]";
+/** Reserve is black (Pato, 2026-12-21, MESITA-7649), on every card. */
+const DARK = "bg-(--ds-ink) text-(--ds-on-dark)";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 /** The icon: 14px, 16 in the places column. */
@@ -87,7 +88,7 @@ export function SearchRowButtons({
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
         aria-label={t("home.card.reserveInApp", { place: place.name })}
-        className={cn(CELL, LIVE, TONE, big && BIG)}
+        className={cn(CELL, LIVE, DARK, big && BIG)}
         data-tile-reserve
       >
         <CalendarCheck

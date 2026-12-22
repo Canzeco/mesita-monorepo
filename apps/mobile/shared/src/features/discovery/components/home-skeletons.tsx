@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   stripCircle: { width: 44, height: 44, borderRadius: radius.full },
   stripName: { width: 32, height: 10 },
   row: { flexDirection: "row" },
-  rowGap: { marginTop: space.lg },
+  rowGap: { marginTop: space.sm },
   photo: {
     flex: 1,
     overflow: "hidden",

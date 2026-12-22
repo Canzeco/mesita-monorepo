@@ -117,9 +117,10 @@ colors = [
     c("map-label", "#9a9a9a", "A road's name."),
     c("map-area-label", "#7a7a7a", "A district's name."),
     c("map-pin", "{ink}", "A place's pin and its name."),
-    c("map-pin-offer", "{tint}", "The pin of a place that is Premier or sells credits."),
+    c("map-pin-offer", "{gift-credits-ink}", "The dot of a place that is Premier or sells credits. Purple."),
+    c("map-pin-selected", "{tint}", "The dot the guest picked. Pink."),
     c("map-pin-label-off", "{muted}", "The name under a pin that is not selected."),
-    c("map-you", "{ink}", "The you-are-here dot, ringed in paper."),
+    c("map-you", "{bid-credits}", "The you-are-here dot, ringed in paper. Blue."),
     # Third-party marks: each company's own colour, only inside that company's own mark
     # (a logo, a card network, a share target). Never a fill, a word or a button.
     c("mark-apple", "#000000", "Apple's mark: Sign in with Apple, Apple Pay, Apple Calendar."),
@@ -410,19 +411,20 @@ An on/off switch: a 51×31 capsule with a 27px white knob, `tint` when on.
 
 comp("SegmentedControl", "Forms", 110, f"""
 body{{background:var(--paper)}}
-.seg{{display:flex;padding:2px;background:var(--fill);border-radius:var(--radius-sm);width:343px;max-width:100%}}
-.seg button{{flex:1;height:32px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;border-radius:var(--radius-xs);font-size:13px;line-height:18px;font-weight:600;color:var(--ink);cursor:pointer}}
-.seg button[aria-selected=true]{{background:var(--paper);box-shadow:var(--shadow-segment)}}
+.seg{{display:flex;gap:4px;width:343px;max-width:100%}}
+.seg button{{flex:1;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);background:var(--paper);border-radius:var(--radius-lg);font-size:15px;line-height:20px;font-weight:600;color:var(--muted);cursor:pointer}}
+.seg button[aria-selected=true]{{background:var(--ink);border-color:var(--ink);color:var(--on-dark)}}
 """, f"""<div class="seg" role="tablist" aria-label="Tickets">
 <button role="tab" aria-selected="true">{icon('ticket', 14, 2.25)}Active</button><button role="tab" aria-selected="false">{icon('gift', 14, 2.25)}Gifts</button><button role="tab" aria-selected="false">{icon('history', 14, 2.25)}Past</button>
 </div>
 <script>
 document.querySelectorAll('.seg button').forEach(function (b) {{ b.addEventListener('click', function () {{ document.querySelectorAll('.seg button').forEach(function (o) {{ o.setAttribute('aria-selected', 'false'); }}); b.setAttribute('aria-selected', 'true'); }}); }});
 </script>""", """
-A page's own tabs: a grey track with a white lit segment, 13px semibold, two to four choices.
+A page's own tabs: a row of rounded boxes with a hairline edge, 40px tall, the lit one dark (Pato, 2026-12-21).
 
 - For views of one page: Tickets' Active · Gifts · Past, Home's Places · Social.
-- The lit segment is `paper` with `shadow-segment`; the words stay `ink`. No pink: this is where you are, not an action.
+- The lit box is `ink` with `on-dark` words; the rest are `paper` with a `border` edge. No pink: this is where you are, not an action.
+- Tabs inside a card (a place's Credits card) keep the small form: a grey `fill` track, the lit segment `paper` with `shadow-segment`.
 - An icon may lead each word at 14px.
 - More than four choices is a row of Chips instead.
 - The consumer provides: the tabs (`id`, `label`, optional `icon`), the lit one, and `onPick`.
@@ -722,14 +724,14 @@ def tab(name, label, on=False, bubble=""):
 comp("TabBar", "Chrome", 110, """
 .tb{background:var(--bar);border-top:1px solid var(--separator);padding:6px 0 2px;display:flex}
 .tab{flex:1;min-height:49px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--faint);font-size:11px;line-height:13px;font-weight:600}
-.tab span.ic{position:relative;display:flex}
+.tab span.ic{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:28px;border-radius:var(--radius-full)}
 .tab{color:var(--muted)}.tab .ic{color:var(--faint)}
-.on,.on .ic{color:var(--tint-text)}
+.on{color:var(--tint-text)}.on .ic{background:var(--tint);color:var(--paper)}.on .ic svg{width:20px;height:20px}
 .bub{position:absolute;top:-6px;right:-12px;height:20px;min-width:20px;padding:0 5px;border-radius:var(--radius-full);background:var(--tint);border:2px solid var(--paper);color:var(--on-tint);font-size:11px;line-height:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 """, f"""<div class="phone"><nav class="tb" aria-label="Main">{tab('mark', 'Home', True)}{tab('search', 'Search')}{tab('qr', 'Pay')}{tab('user', 'Me', False, '3')}</nav></div>""", """
 The bottom bar: Home · Search · Pay · Me, each a 24px icon over an 11px semibold label, on a translucent bar with a hairline on top.
 
-- The lit item is `tint-text`, icon and word. The rest are grey: `faint` icons, `muted` words.
+- The lit item wears a `tint` capsule (44 by 28) with a white 20px icon, over a `tint-text` word (Pato, 2026-12-21). The rest are grey: `faint` icons, `muted` words.
 - Home's icon is Mesita's mark. Me wears the guest's photo when there is one, and the count.
 - It pads the bottom safe area. A task's code and receipt hide it.
 - Labels do not grow with Dynamic Type.
@@ -821,16 +823,14 @@ body{{background:var(--paper)}}
 .tile b{{font-size:17px;line-height:22px;font-weight:600}}
 .tile span{{font-size:13px;line-height:18px;color:var(--muted)}}
 .mk{{width:48px;height:48px;border-radius:24px;background:var(--tint);color:var(--on-tint)!important;display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-sm);font-size:22px!important;font-weight:700}}
-.buyt{{background:var(--buy-credits-wash)}}.buyt .mk{{background:var(--buy-credits);color:var(--on-buy-credits)!important}}.buyt span{{color:var(--buy-credits-ink)}}
-.bidt{{background:var(--bid-credits-wash)}}.bidt .mk{{background:var(--bid-credits);color:var(--on-bid-credits)!important}}.bidt span{{color:var(--bid-credits-ink)}}
-.giftt{{background:var(--gift-credits-wash)}}.giftt .mk{{background:var(--gift-credits-ink);color:var(--on-dark)!important}}.giftt span{{color:var(--gift-credits-ink)}}
-.bill{{background:var(--ink);color:var(--on-dark)}}
-.bill span{{color:var(--on-dark-muted)}}
+.buyt,.bidt,.giftt{{background:var(--ink);color:var(--on-dark)}}.buyt .mk,.bidt .mk,.giftt .mk{{background:var(--paper);color:var(--ink)!important}}.buyt span,.bidt span,.giftt span{{color:var(--on-dark-muted)}}
+.bill{{background:var(--tint);color:var(--on-tint)}}.bill .mk{{background:var(--ink);color:var(--tint)!important}}
+.bill span{{color:var(--on-tint)}}
 """, f"""<div class="phone"><div class="grid">{tile(icon('qr', 24, 2.25), 'Pay Bill', 'Show your code to the waiter', 'bill')}<div class="three">{tile('%', 'Buy Credits', 'Pay ahead, get a bonus', 'buyt')}{tile(icon('gavel', 24, 2.25), 'Bid Credits', 'Name an amount', 'bidt')}{tile(icon('gift', 24, 2.25), 'Gift Credits', 'Send to a friend', 'giftt')}</div></div></div>""", """
 A money action on Pay: a 48px round mark over a 17px semibold name and one 13px line, in a tile with a 22px corner.
 
-- Pay Bill is the dark tile: `ink` with white words and a pink mark, as wide as the three under it.
-- Buy Credits is green (`buy-credits-wash`, a `buy-credits` mark), Bid Credits is blue (`bid-credits-wash`, a `bid-credits` mark) and Gift Credits is purple (`gift-credits-wash`, a `gift-credits-ink` mark), side by side.
+- Pay Bill is the pink tile: `tint` with dark words and a dark mark holding a pink code, as wide as the three under it (Pato, 2026-12-21).
+- Buy, Bid and Gift Credits are dark tiles side by side: `ink` with white words and a white mark holding a dark icon. Pay wears no green, blue or purple.
 - One line under the name says what it does, two lines at most.
 - Each action also keeps its own mark (the code, the percent, the gavel, the gift), so colour never works alone.
 - The consumer provides: the mark, the name, the line and `onPress`.
@@ -1071,10 +1071,10 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Soft pink | `tint-soft` + `tint-soft-text` | The second button, an icon's square. |
 | White | `paper` | Cards, lists, bars. |
 | Grey ground | `page`, `fill` | Behind grouped lists; a quiet control. |
-| Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, the Buy Credits tile. Dark words on it. |
-| Blue | `bid-credits` + `bid-credits-wash` | Bid Credits only: its tile, its button, its badge. White words on it. |
-| Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its tile and its badge. |
-| Dark | `ink` | Text, the paying button, the web's top bar, a picked chip, a gift card. |
+| Green | `buy-credits` + `buy-credits-wash` | Vouchers only: a voucher card, the Discounts button, a voucher badge. Dark words on it. |
+| Blue | `bid-credits` + `bid-credits-wash` | Bid Credits only: its button and its badge; also the map's you-are-here dot. White words on it. |
+| Purple | `gift-credits-wash` + `gift-credits-ink` | Gift Credits only: its badge; also the map dot of a place that is Premier or sells credits. |
+| Dark | `ink` | Text, the paying button, the credit tiles on Pay, the web's top bar, a picked chip or tab, a gift card. |
 | Hairline | `separator` | Every line. |
 
 - **Pink carries dark words.** `ink` on `pink-500` is 5.2:1; white on it is 3.66:1 and fails. So the main button reads "Reserve" in dark on pink.

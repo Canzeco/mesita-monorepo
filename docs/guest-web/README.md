@@ -16,6 +16,7 @@ Key words: **Discover** (the map screen), **the frame** (top bar, bottom bar, wi
 - [A place on the web](place.md)
 - [Add a place on the web](add-a-place.md)
 - [The Consumers, Referrals and Business pages and the legal pages](app-and-business.md)
+- [For Investors and the thesis](investors.md)
 - [Shared links on the web](links.md)
 - [Search engines](seo.md)
 

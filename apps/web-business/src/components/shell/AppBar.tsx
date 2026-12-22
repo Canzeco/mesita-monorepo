@@ -6,7 +6,7 @@
 //
 // One thin strip in the design system's tint (Mesita pink, ink words per
 // --ds-on-tint) on top of every page, signed in or out, in the console's
-// language:
+// language, led by a phone icon (MESITA-7651):
 //   - with Mesita Business's store addresses set (lib/business-app-stores.ts,
 //     the env values web-landing reads): "Get Mesita Business on your
 //     phone." and an ink App Store / Google Play button per live store, each
@@ -23,7 +23,7 @@
 // (MESITA-6722) and never covers the menu.
 
 import { useSyncExternalStore } from "react";
-import { AppleLogoIcon, GooglePlayLogoIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { AppleLogoIcon, DeviceMobileIcon, GooglePlayLogoIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_APP_STORE_URL, BUSINESS_PLAY_STORE_URL } from "@/lib/business-app-stores";
 import { cn } from "@/lib/utils";
@@ -71,6 +71,8 @@ export function AppBar({ className }: { className?: string }) {
   return (
     <div role="region" aria-label={t("tabs.label.mesitaApp")} className={cn("bg-ds-tint text-ds-on-tint", className)}>
       <div className="flex min-h-12 w-full items-center gap-ds-sm py-ds-xs pr-1.5 pl-4 sm:gap-ds-md sm:pr-5.5 sm:pl-8 lg:pr-9.5 lg:pl-12">
+        {/* A phone leads the line (MESITA-7651, Pato: "like a mobile icon"), so it reads as the phone app's at a glance. */}
+        <DeviceMobileIcon size={20} weight="bold" aria-hidden className="shrink-0" />
         <p className="min-w-0 flex-1 text-ds-footnote font-semibold sm:text-ds-subhead">
           {stores.length ? t("appbar.line") : t("appbar.soon")}
         </p>

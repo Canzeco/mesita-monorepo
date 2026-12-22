@@ -14,7 +14,7 @@ The theme keeps the screens' role names (`colors.prepay`, `type.title`, `radius.
 | Gift Credits | `giftWash`, `giftInk` and the Gift Card face are the gift purples |
 | Premier | `premierGold` and `premierInk`; the seal after a place name is gold too |
 | Status | The five ticket tones (`statusGreen` … `statusRed` and their inks) |
-| The map | `map*` take the system's `map-*` colours: ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot |
+| The map | `map*` take the system's `map-*` colours: ink dots, the purple dot for a place that is Premier or sells credits, the pink selected dot, a blue you-are-here dot |
 | Other companies' marks | Google, Apple, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats and OpenTable take the `mark-*` colours, only inside their marks |
 | `businessColors`, `bandColors` | The Business side's sets over the same names: its wine is now pink-950 |
 | Type | `text` keeps the old step names, each on the nearest system style: `meta`, `label` 11 · `xs` 12 · `body` 13 · `eyebrow` 13 semibold uppercase · `sm` 15 · `base` 16 · `lg` 17 · `xl` 20 · `2xl` 22 · `3xl` 28 · `4xl` 34 · `5xl` 44. Every role in `type` is one system style plus a weight (400, 600, 700); money roles use the money styles (17, 28, 44, 56), tabular. The family is the system font on iOS, Inter on Android |
