@@ -766,10 +766,10 @@ comp("PlaceCard", "Places", 250, BTN + f"""
 .nm{{display:flex;align-items:center;gap:6px;min-width:0}}
 .nm h3{{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .prem{{flex:none;height:20px;padding:0 8px;border-radius:var(--radius-full);background:var(--tint);color:var(--on-tint);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
-.bon{{display:flex;gap:var(--space-sm);padding:var(--space-sm)}}
-.bon .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);gap:6px;align-items:baseline;line-height:40px;white-space:nowrap;color:var(--on-buy-credits)}}
-.bon .btn b{{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}}
-.bon .btn span{{font-size:13px;font-weight:600}}
+.bon{{display:flex;gap:var(--space-sm)}}
+.bon .btn{{flex:1;min-width:0;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-xs);gap:4px;align-items:baseline;line-height:40px;white-space:nowrap}}
+.bon .btn b{{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}}
+.bon .btn span{{font-size:15px;font-weight:600}}
 .info{{flex:1;min-width:0;padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}}
 .info h3{{margin:0;font-size:20px;line-height:25px;font-weight:600}}
 .info p{{margin:0;font-size:15px;line-height:20px;color:var(--muted)}}
@@ -778,13 +778,13 @@ comp("PlaceCard", "Places", 250, BTN + f"""
 .acts .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);font-size:15px;gap:6px}}
 .quiet{{display:flex;gap:var(--space-sm)}}
 .quiet .btn{{flex:1;min-height:36px;border-radius:var(--radius-md);font-size:15px;font-weight:400;gap:6px}}
-""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · MX$100–200</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy Bonus</span></button><button class="btn bid"><b>+50%</b><span>Bid Bonus</span></button></div></article>""", """
-One place: the photo on the left, its name, facts and actions on the right, and under that row a strip of bonus buttons, in a white card with a hairline and a 22px corner.
+""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · MX$100–200</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy</span></button><button class="btn bid"><b>+50%</b><span>Bid</span></button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div></article>""", """
+One place: the photo on the left, the card's full height, and its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
 
 - The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price range.
 - Reserve is `dark`, alone on its row, with its icon. Like and Share sit under it as grey buttons. A liked place's Like is `ink`.
-- The bonus strip runs the card's full width under the photo and the details: up to two buttons side by side, Buy Bonus on `buy-credits` green and Bid Bonus on `bid-credits` blue, dark words on both. Each is a big bold percent and a small label on one line, "+20% Buy Bonus", never wrapped, the label in one weight.
-- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; one alone takes the full width; neither, no strip. A card never mentions Pay Bill.
+- The bonus buttons sit directly under Reserve, in its column, with its width, height, corner and gap, never under the photo: Buy Bonus on `buy-credits` green with `on-buy-credits` words at the left, Bid Bonus on `bid-credits` blue with white `on-bid-credits` words at the right, two equal halves. Each is a big bold percent and a smaller label on one baseline, centred, never wrapped: "+20% Buy" and "+50% Bid" as halves, "+20% Buy Bonus" when one alone takes the full width.
+- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; neither, no row. A card never mentions Pay Bill and never shows Google, Instagram or Facebook numbers.
 - Buttons inside a card use a 12px corner, not a capsule, so they read as part of the card.
 - Premier is a pink pill with dark words beside the name, on one line; nothing sits on the photo.
 - With no photo, the place's initial on `ink`.
