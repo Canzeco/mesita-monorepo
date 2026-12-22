@@ -8,8 +8,8 @@ export function Gap() {
 }
 
 /** A card list's padding: the system's page margin (space-lg, 16) all round, as Home draws it. */
-export const listPadding = { padding: space.lg } as const;
+export const listPadding = { padding: space.sm } as const;
 
 const styles = StyleSheet.create({
-  gap: { height: space.lg },
+  gap: { height: space.sm },
 });
