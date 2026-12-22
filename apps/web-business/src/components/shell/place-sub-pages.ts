@@ -28,7 +28,7 @@ import type { SubPage } from "./SubPageBar";
 const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
 /** Where Admin's page puts the count of requests that wait, after Team. */
-export const ADMIN_WAITING_SLOT_ID = "admin-team-waiting";
+export const ADMIN_WAITING_SLOT_ID = "sub-page-team-waiting";
 
 export type PlaceSubPages = { label: string; items: SubPage[]; current: string };
 
