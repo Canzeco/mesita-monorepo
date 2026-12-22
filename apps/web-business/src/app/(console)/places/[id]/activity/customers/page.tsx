@@ -9,6 +9,7 @@ import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportBu
 import { CustomersAnalyticsCard } from "@/components/place-manage/MonitorAnalytics";
 import { LiveRefresh } from "@/lib/realtime/live-page";
 import { word } from "@/i18n/word";
+import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("common.label.customers"); } };
@@ -18,6 +19,7 @@ export const metadata = { get title() { return word("common.label.customers"); }
 // their own lists. ?id=<customer key> shows one guest.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
+  await requireTab("customers");
   const sp = await searchParams;
   const customer = customerParam(sp.id);
   // MESITA-6754 (decision, reversible): the guests seen in the period; what

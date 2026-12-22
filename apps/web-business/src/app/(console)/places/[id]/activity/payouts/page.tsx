@@ -1,7 +1,7 @@
 import { PayoutsPage, type SearchParams } from "@/components/place-manage/MonitorPage";
 import { pagePeriod } from "@/lib/monitor-period-server";
 import { word } from "@/i18n/word";
-import { requireCapability } from "@/lib/identity";
+import { requireTab } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("payouts.label.payouts"); } };
@@ -10,7 +10,7 @@ export const metadata = { get title() { return word("payouts.label.payouts"); } 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   // MESITA-7700: with the capability off this address is a 404, like any unknown one.
-  await requireCapability("payments");
+  await requireTab("payouts");
   // MESITA-6754: payouts created in the period; the balance stays now.
   return <PayoutsPage placeId={id} period={await pagePeriod(await searchParams)} />;
 }

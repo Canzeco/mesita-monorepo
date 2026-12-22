@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/icon";
+import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
 
 // THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
@@ -31,34 +32,23 @@ export const PLACE_TABS = [
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** Capabilities (MESITA-7700, the web's lib/routes): Mesita's four global
- *  switches, as business-identity-get answers them. Off hides the whole
- *  product: no row, no sub-page, and its address opens the place's first page. */
-export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
+export { CAPABILITY_DEFAULTS, type Capabilities };
 
-/** Mesita with no switch touched: what an unread identity means. */
-export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
-
-/** The capability each place page belongs to (the web's TAB_CAPABILITY); a
- *  page not here belongs to none. Customers and Engagement stay, without
- *  their money figures. */
-const TAB_CAPABILITY: Partial<Record<PlaceTab, keyof Capabilities>> = {
-  bids: "payments",
-  visits: "payments",
-  vouchers: "payments",
-  "past-bids": "payments",
-  gifts: "payments",
-  "card-payments": "payments",
-  payouts: "payments",
-  payments: "payments",
-  bookings: "reservations",
-  premier: "premier",
+/** The capability each place page belongs to, or null: the web's own list
+ *  (PAGE_CAPABILITY, copied by sync-shared), under this app's names. A page
+ *  with no line does not compile (MESITA-7723). */
+const { money, ...SHARED } = PAGE_CAPABILITY;
+const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = {
+  ...SHARED,
+  "card-payments": money,
+  team: PAGE_CAPABILITY.settings,
+  general: PAGE_CAPABILITY.settings,
 };
 
 /** Whether a place page exists with these capabilities. */
 export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
   const needs = TAB_CAPABILITY[tab];
-  return !needs || capabilities[needs];
+  return needs === null || capabilities[needs];
 }
 
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
@@ -274,6 +264,9 @@ export function menuOf(input: {
     ...tab(key),
     active: placeId !== null && also.some((k) => under(placeHref(placeId, k))),
   });
+  // Every row of a place page goes through its capability (MESITA-7723): none
+  // reads a switch itself, so a row cannot forget it.
+  const row = (key: PlaceTab, extra: Partial<MenuRow> = {}): MenuRow[] => (tabOn(key, capabilities) ? [{ ...tab(key), ...extra }] : []);
   return {
     account,
     switcher,
@@ -282,34 +275,27 @@ export function menuOf(input: {
     // live Bids, with its flag; Activity, one row lit on all of its sub-pages
     // (MESITA-7147); then Profile · Payments · Premier · Settings · Admin.
     rows: [
-      ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
+      ...(input.bidsOn ? row("bids", { live: input.liveBids ?? 0 }) : []),
       // Activity opens on its first sub-page, Customers, open from day one
       // (Bids sits after Vouchers since MESITA-7644). The row itself never
       // wears a padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
       { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
-      tab("profile"),
+      ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
-      // REWARDS goes here, before Payments, when its page exists: a row that
-      // reads `capabilities.rewards` (off today, and no route yet, so no row).
+      // REWARDS goes here, before Payments, when its page exists: row("rewards"),
+      // with its line in PAGE_CAPABILITY.
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.
-      ...(capabilities.payments
-        ? [
-            {
-              ...tab("payments"),
-              ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
-            },
-          ]
-        : []),
-      // CARD goes here, after Payments, when its page exists: a row that
-      // reads `capabilities.card` (off today, and no route yet, so no row).
-      ...(capabilities.premier ? [tab("premier")] : []),
+      ...row("payments", input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
+      // CARD goes here, after Payments, when its page exists: row("card"),
+      // with its line in PAGE_CAPABILITY.
+      ...row("premier"),
       // Settings (MESITA-7660): the team and, for its owner, Place; its old
       // Team and General addresses light it too.
       lit("settings", ["settings", "team", "general"]),
-      ...(isStaff ? [tab("admin")] : []),
+      ...(isStaff ? row("admin") : []),
     ],
   };
 }

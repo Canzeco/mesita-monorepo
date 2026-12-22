@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getBids } from "@/lib/api/bids";
-import { flagOn, getIdentityCached } from "@/lib/identity";
+import { flagOn, getIdentityCached, requireTab } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
 import { MonitorError } from "@/components/place-manage/MonitorList";
 import { BidsPanel } from "./BidsPanel";
@@ -17,6 +17,7 @@ export const metadata = { get title() { return word("bids.label.bids"); } };
 // accept." (MESITA-6771, MESITA-6944; business-bid-list answers can_accept).
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireTab("bids");
   if (!(await flagOn("bids"))) notFound();
   const [r, identity] = await Promise.all([getBids(id, null, null), getIdentityCached()]);
   if (!r.ok) {
