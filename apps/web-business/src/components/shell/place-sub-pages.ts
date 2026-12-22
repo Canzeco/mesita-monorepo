@@ -7,8 +7,8 @@
 //             (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
 //             Payouts. Every page has its place from day one (MESITA-7228).
 //   Profile   its seven boxes, each the page's hash (lib/profile-view).
-//   Commerce  Account · Sell (MESITA-7230); Sell wears a padlock until the
-//             place is activated. Ending the account is no sub-page
+//   Commerce  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
+//             Google wear a padlock until the place is activated. Ending the account is no sub-page
 //             (MESITA-7260): Account stays lit on it.
 //   Settings  Team · Place (MESITA-7660), its owner's alone: anyone else has
 //             one page and no bar.
@@ -58,10 +58,11 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
     return {
       label: t("common.label.commerce"),
-      current: asked === "manage" ? "manage" : "setup",
+      current: asked === "manage" || asked === "google" ? asked : "setup",
       items: [
         { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup") },
         { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined },
+        { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined },
       ],
     };
   }

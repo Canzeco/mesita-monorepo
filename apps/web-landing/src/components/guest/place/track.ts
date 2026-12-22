@@ -17,7 +17,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 //      carry the friend's code. No `mesita_share` cookie: nobody signs in on
 //      the web, so there is no sign-in to hand it to.
 //   2. The place was viewed: consumer-activity-track { kind: "viewed",
-//      place_id, anonymous_id }, Mesita places only, as the phone's
+//      place_id, anonymous_id, source? }, Mesita places only, as the phone's
 //      recordView sends it. The anonymous gate lets a view through; the
 //      gateway (verify_jwt=true) takes the publishable key (probed
 //      2026-12-08: the function answered, not the gateway).
@@ -80,14 +80,27 @@ function recordShareOpen(): void {
   }
 }
 
+/** Where the open came from, when the link says (MESITA-7684): `google` for
+ *  the link a place posts on its Google profile (`?utm_source=google`). The
+ *  server keeps only that word. */
+function viewSource(): "google" | null {
+  try {
+    return new URL(window.location.href).searchParams.get("utm_source") === "google" ? "google" : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One anonymous view of a Mesita place. Never throws. */
 function recordView(placeId: string): void {
   if (!isMesitaPlaceId(placeId)) return;
+  const source = viewSource();
   try {
     void invokeEF(browserSupabase(), "consumer-activity-track", {
       kind: "viewed",
       place_id: placeId,
       anonymous_id: anonymousSessionId(),
+      ...(source ? { source } : {}),
     }).catch(() => undefined);
   } catch {
     // No client: nothing to count with.
