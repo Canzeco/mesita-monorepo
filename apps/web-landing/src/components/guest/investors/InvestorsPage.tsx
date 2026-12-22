@@ -24,7 +24,9 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 //   1. The thesis: the one slogan of the page, one sentence that says what
 //      happens, and two buttons, Read the thesis and Get in touch (which
 //      jumps to the pink box, so nobody scrolls to find it).
-//   2. Why empty tables: a photo beside the cost argument, on grey.
+//   2. Why empty tables: a photo of a dining room with every table set and
+//      empty, beside the cost argument, on grey. The photo is this page's
+//      own, never one another page already shows (Pato, MESITA-7682).
 //   3. What Mesita does: three cards, named as the app listing names them.
 //   4. How a prepayment works: four steps, on grey.
 //   5. How Mesita earns: the dark card (Pato: "i love the left black box"),
@@ -122,11 +124,11 @@ export function InvestorsPage() {
       >
         <div className="rounded-ds-xl relative aspect-[5/3] w-full overflow-hidden">
           <Image
-            src="/guest/investors.webp"
+            src="/guest/investors-empty-tables.webp"
             alt={t(`${I}.why.photo`)}
             fill
             sizes="(min-width: 768px) 45vw, 100vw"
-            className="object-cover object-[60%_30%]"
+            className="object-cover object-center"
           />
         </div>
         <div className="flex flex-col gap-4">
