@@ -94,16 +94,36 @@ export type PlaceBoxesInput = {
 
 // ── The values ─────────────────────────────────────────────────────────────
 
+/** The Place life cycle's words. Every screen that names a place's state
+ *  reads them from here: Business › Admin and the admin console's tables
+ *  (MESITA-7698). */
+export const PLACE_WORD = { new: "New", live: "Live", hidden: "Hidden", deleted: "Deleted" } as const;
+
+/** The Profile life cycle's words. */
+export const PROFILE_WORD = { basic: "Basic", full: "Full" } as const;
+
+/** A build runs on a place that is already live: the Build life cycle's
+ *  Running, said where one word stands for the whole place. */
+export const BUILD_RUNNING = "Build running";
+
+/** The two staff buttons that move a place between Live and Hidden. They say
+ *  what they do to the state (decision, MESITA-7698: they read Enable and
+ *  Disable while the state read Disabled). The wire keeps `listed`. */
+export const PLACE_VERB = {
+  show: { label: "Show", doing: "Showing…", line: "Guests find the place everywhere." },
+  hide: { label: "Hide", doing: "Hiding…", line: "Hides the place from guests at once. Nothing is deleted." },
+} as const;
+
 export const PLACE_VALUES: StateValue[] = [
-  { key: "new", label: "New", line: "Its first build runs. Guests cannot see it yet." },
-  { key: "live", label: "Live", line: "Guests see it." },
-  { key: "hidden", label: "Hidden", line: "Switched off by Mesita, or because Google said it closed." },
-  { key: "deleted", label: "Deleted", line: "Removed for good." },
+  { key: "new", label: PLACE_WORD.new, line: "Its first build runs. Guests cannot see it yet." },
+  { key: "live", label: PLACE_WORD.live, line: "Guests see it." },
+  { key: "hidden", label: PLACE_WORD.hidden, line: "Switched off by Mesita, or because Google said it closed." },
+  { key: "deleted", label: PLACE_WORD.deleted, line: "Removed for good." },
 ];
 
 export const PROFILE_VALUES: StateValue[] = [
-  { key: "basic", label: "Basic", line: "Only what Create read from Google." },
-  { key: "full", label: "Full", line: "A build completed: links, reviews, photos and Mesita's own words." },
+  { key: "basic", label: PROFILE_WORD.basic, line: "Only what Create read from Google." },
+  { key: "full", label: PROFILE_WORD.full, line: "A build completed: links, reviews, photos and Mesita's own words." },
 ];
 
 export const BUILD_VALUES: StateValue[] = [
@@ -253,7 +273,7 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
         PLACE_VALUES,
         at,
         (v) => v === "live",
-        at === "hidden" ? "Guests cannot see it. Enable shows it again; a place Mesita closed reads Hidden too." : null,
+        at === "hidden" ? `Guests cannot see it. ${PLACE_VERB.show.label} makes it Live again; a place Mesita closed reads Hidden too.` : null,
       ),
       { key: "google", name: "Google status", kind: "fact", chip: google, on: google === "Trading", detail: googleDetail },
       {

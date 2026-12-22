@@ -60,7 +60,7 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
         </>
       ) : view === "actions" ? (
         <>
-          {/* Enrich · Fast Update · Deep Update · Enable, Disable (MESITA-3159, MESITA-3934). */}
+          {/* Enrich · Fast Update · Deep Update · Show, Hide (MESITA-3159, MESITA-3934). */}
           <SpecialActionsCard place={place} />
         </>
       ) : view === "lifecycle" ? (

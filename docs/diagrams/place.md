@@ -16,9 +16,9 @@ A place has one owner. A second person who proves they run it asks that owner, a
 
 | Part | States |
 | --- | --- |
-| Status (`places.status`) | Building (`building`) · Live (`active`) · Disabled (`paused`) · Deleted (`archived`) |
-| Google's word (`business_status`) | Operating · Closed for a while · Closed for good · Unknown |
-| Profile | Building · Pulsing (Fast Update) · Rebuilding (Deep Update) · Built · Failed |
+| Place (`places.status`) | New (`building`) · Live (`active`) · Hidden (`paused`) · Deleted (`archived`) |
+| Google status (`business_status`) | Trading · On break · Shut down · Unknown |
+| Profile and its build | Basic · Full; the build Idle · Running · Failed |
 | Plan | Free · Premier |
 | Owner | Unclaimed · Claim pending · Owned · Closing (its owner is taking it out) |
 | Commerce account | None · Open · Terminated (built, and off until the contract text is published) |

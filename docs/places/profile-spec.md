@@ -24,7 +24,7 @@ A place profile is a set of fields, and every field has one owner: Google, the E
 
 **Signals** are machine-only: `google_found`, `instagram_found`, `facebook_found`, Google stars and review count, Instagram and Facebook follower counts. Nobody types them, and nothing gates on them. Saving a new Instagram or Facebook link refreshes them in the background.
 
-**Lifecycle fields** are never typed on a form: `status` (Enable, Disable, Delete), `business_status` (Google), `premier_tier` (a trigger) and `content_state` (the pipeline). See [the state of a place](place-states.md).
+**Lifecycle fields** are never typed on a form: `status` (Show, Hide, Delete), `business_status` (Google), `premier_tier` (a trigger) and `content_state` (the pipeline). See [the state of a place](place-states.md).
 
 ## Basics, row by row
 

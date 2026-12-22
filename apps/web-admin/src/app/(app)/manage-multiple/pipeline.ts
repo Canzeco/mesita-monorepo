@@ -3,6 +3,7 @@
 // the reason (MESITA-7408, Pato: "throw an error"). Premier is a filter, never a write: Mesita gives no
 // Upgrade (MESITA-3937).
 
+import { BUILD_RUNNING, PLACE_VERB, PLACE_WORD } from "@mesita/place-profile/lib/place-boxes";
 import type { PlaceWord } from "./list-rows";
 
 /** Create fans out one call per Google Place ID. `enrich` (labelled
@@ -21,8 +22,10 @@ export const ACTION_LABEL: Record<CrenupAction, string> = {
   "google-update": "Fast Update",
   "reviews-update": "Deep Update",
   enrich: "Rebuild",
-  list: "Enable",
-  unlist: "Disable",
+  // Show and Hide: what they do to the Place state (MESITA-7698). The action
+  // keys and the Edge Function keep `list` and `unlist`.
+  list: PLACE_VERB.show.label,
+  unlist: PLACE_VERB.hide.label,
   delete: "Delete",
 };
 
@@ -42,19 +45,19 @@ export const ACTIONS: readonly CrenupAction[] = [
 export function refusal(action: CrenupAction, word: PlaceWord): string | null {
   if (action === "create") {
     if (word === "Not on Mesita") return null;
-    return word === "Deleted" ? "Was on Mesita and was deleted: it cannot be created again" : "Already on Mesita";
+    return word === PLACE_WORD.deleted ? "Was on Mesita and was deleted: it cannot be created again" : "Already on Mesita";
   }
   if (word === "Not on Mesita") return "Not on Mesita: create it first";
-  if (word === "Deleted") return action === "delete" ? "Already deleted" : "Deleted";
-  if (action === "enrich" && word === "Rebuilding") return "Already rebuilding";
+  if (word === PLACE_WORD.deleted) return action === "delete" ? "Already deleted" : PLACE_WORD.deleted;
+  if (action === "enrich" && word === BUILD_RUNNING) return "A build is already running";
   if (action === "list") {
-    if (word === "Live" || word === "Rebuilding") return "Already enabled";
+    if (word === PLACE_WORD.live || word === BUILD_RUNNING) return "Already live";
     if (word === "Closed") return "Closed: reopen it first";
-    if (word === "Building") return "Still building";
+    if (word === PLACE_WORD.new) return "Still new: its first build runs";
   }
   if (action === "unlist") {
-    if (word === "Disabled") return "Already disabled";
-    if (word === "Closed" || word === "Building") return `${word}: guests do not see it`;
+    if (word === PLACE_WORD.hidden) return "Already hidden";
+    if (word === "Closed" || word === PLACE_WORD.new) return `${word}: guests do not see it`;
   }
   return null;
 }

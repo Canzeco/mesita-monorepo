@@ -1,7 +1,9 @@
 "use client";
 
 // Special actions (Pato, MESITA-3159: "Enrich, Update Google, Update
-// Reviews, Enable, Disable… edit is too vague"). The five writes Mesita
+// Reviews, Enable, Disable… edit is too vague"). Enable and Disable read
+// Show and Hide since MESITA-7698: the Place state they write reads Live or
+// Hidden, and the words come from place-boxes.ts. The five writes Mesita
 // staff run on one place, one row each, one button each; Enrich, Update
 // Google and Update Reviews read Rebuild (MESITA-6926), Fast Update and
 // Deep Update on screen:
@@ -14,10 +16,10 @@
 //                   Instagram and Facebook followers
 //                   (admin-place-reviews-reload, source "sync"); also
 //                   every N clicks, far less often
-//   Enable          guests see the place, places.state (business-place-listed-set)
-//   Disable         guests do not; confirmed first
+//   Show            guests see the place, places.state (business-place-listed-set)
+//   Hide            guests do not; confirmed first
 //
-// Enable and Disable are two actions, never one toggle (Pato, MESITA-7464):
+// Show and Hide are two actions, never one toggle (Pato, MESITA-7464):
 // a row and a button each, neither greyed out by the place's state. The
 // server writes nothing when the place is already there.
 //
@@ -33,12 +35,13 @@ import { Loader2 } from "lucide-react";
 import { enrichPlace, getPlaceAndRole, reloadPlaceReviews, setPlaceListed, updatePlaceGoogle, type AdminPlace } from "../actions";
 import { isRebuilding, listedFromState } from "../place-header-state";
 import { isEnrichedPlace } from "@/lib/place-enriched";
+import { PLACE_VERB, PLACE_WORD } from "@mesita/place-profile/lib/place-boxes";
 import { ConfirmDialog, SectionCard } from "@/components/ui/manage";
 import { usePlaceContext } from "../PlaceContext";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
-type Key = "enrich" | "google" | "reviews" | "enable" | "disable";
+type Key = "enrich" | "google" | "reviews" | "show" | "hide";
 type Note = { key: Key; ok: boolean; text: string };
 
 const BUTTON =
@@ -79,7 +82,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
   const { setPlace } = usePlaceContext();
   const [busy, setBusy] = useState<Key | null>(null);
   const [note, setNote] = useState<Note | null>(null);
-  const [confirmDisable, setConfirmDisable] = useState(false);
+  const [confirmHide, setConfirmHide] = useState(false);
   const [confirmEnrich, setConfirmEnrich] = useState(false);
   // A Rebuild this card started stays started: the button stays disabled
   // until the card remounts, whatever the refreshed place says (MESITA-6030).
@@ -123,16 +126,16 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
     );
 
   function setListed(next: boolean) {
-    const key: Key = next ? "enable" : "disable";
+    const key: Key = next ? "show" : "hide";
     const already = listedFromState(place.state) === next;
     setBusy(key);
     setNote(null);
     void attempt(setPlaceListed(place.id, next)).then((r) => {
       setBusy(null);
-      setConfirmDisable(false);
+      setConfirmHide(false);
       if (!r.ok) return setNote({ key, ok: false, text: r.error });
       setPlace((prev) => ({ ...prev, ...r.data }));
-      setNote({ key, ok: true, text: already ? `Already ${next ? "enabled" : "disabled"}.` : next ? "Enabled. Guests can find it again." : "Disabled. Guests no longer see it." });
+      setNote({ key, ok: true, text: already ? `Already ${next ? PLACE_WORD.live : PLACE_WORD.hidden}.` : next ? `${PLACE_WORD.live}. Guests can find it again.` : `${PLACE_WORD.hidden}. Guests no longer see it.` });
     });
   }
 
@@ -177,14 +180,14 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
             {label("reviews", "Deep Update", "Updating…")}
           </button>
         </Row>
-        <Row name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>
+        <Row name={PLACE_VERB.show.label} detail={PLACE_VERB.show.line} note={noteFor("show")}>
           <button type="button" disabled={busy !== null} onClick={() => setListed(true)} className={QUIET}>
-            {label("enable", "Enable", "Enabling…")}
+            {label("show", PLACE_VERB.show.label, PLACE_VERB.show.doing)}
           </button>
         </Row>
-        <Row name="Disable" detail="Hides the place from guests at once. Nothing is deleted." note={noteFor("disable")}>
-          <button type="button" disabled={busy !== null} onClick={() => setConfirmDisable(true)} className={QUIET}>
-            {label("disable", "Disable", "Disabling…")}
+        <Row name={PLACE_VERB.hide.label} detail={PLACE_VERB.hide.line} note={noteFor("hide")}>
+          <button type="button" disabled={busy !== null} onClick={() => setConfirmHide(true)} className={QUIET}>
+            {label("hide", PLACE_VERB.hide.label, PLACE_VERB.hide.doing)}
           </button>
         </Row>
       </div>
@@ -198,19 +201,19 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
         onCancel={() => setConfirmEnrich(false)}
       />
       <ConfirmDialog
-        open={confirmDisable}
-        title="Disable this place?"
+        open={confirmHide}
+        title={`${PLACE_VERB.hide.label} this place?`}
         danger
-        busy={busy === "disable"}
-        confirmLabel="Disable"
+        busy={busy === "hide"}
+        confirmLabel={PLACE_VERB.hide.label}
         body={
           <p>
             Guests stop finding {place.name} everywhere at once — browse, search, and any link already shared. Tickets and history are
-            untouched, and you can enable it again whenever you want.
+            untouched, and you can show it again whenever you want.
           </p>
         }
         onConfirm={() => setListed(false)}
-        onCancel={() => setConfirmDisable(false)}
+        onCancel={() => setConfirmHide(false)}
       />
     </SectionCard>
   );
