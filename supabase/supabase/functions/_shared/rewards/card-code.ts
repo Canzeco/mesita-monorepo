@@ -1,0 +1,64 @@
+// The Rewards card's code: the one QR on a guest's card (MESITA-7703).
+//
+// `r1.<membership id>.<epoch>.<mac>`: the membership (one guest's card at one
+// place), its code epoch and an HMAC-SHA-256 over both. Nothing is stored:
+// the code is made again from the row whenever the card is read, so the card
+// page, the picture and a wallet pass all carry the same one.
+//
+// It does not expire, because a wallet pass cannot rotate what it shows.
+// What ends a code is the membership's `code_epoch` moving (Mesita staff, in
+// SQL): every code made before stops scanning.
+//
+// The MAC key is REWARD_CARD_SECRET, else the service-role key. Set the
+// secret before wallet passes ship: a pass keeps the code it was made with,
+// and rotating the service-role key would end every code at once.
+//
+// One QR (Pato): the guest's Pay code is `…/pay/<token>` and this is
+// `…/card/<code>`, both on Mesita Service, so one scanner reads either and
+// the two can become one code later without a new address.
+
+import { timingSafeEqual } from "../core/timing-safe-equal.ts";
+import { base64Url } from "../core/link-token.ts";
+
+export const CARD_CODE_MAX = 120;
+const CODE = /^r1\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/;
+const SERVICE_ORIGIN = "https://service.mesita.ai";
+
+/** The key the codes are signed with: REWARD_CARD_SECRET, else the service-role key. */
+export function cardCodeSecret(serviceKey: string): string {
+  return Deno.env.get("REWARD_CARD_SECRET") || serviceKey;
+}
+
+async function mac(secret: string, text: string): Promise<string> {
+  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`reward-card-key:${secret}`)));
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))));
+}
+
+export async function mintCardCode(secret: string, membershipId: string, epoch: number): Promise<string> {
+  return `r1.${membershipId}.${epoch}.${await mac(secret, `${membershipId}:${epoch}`)}`;
+}
+
+/** The membership and epoch a code names when its MAC is ours; null otherwise.
+ *  Whether that epoch is still the membership's is the caller's read. */
+export async function checkCardCode(secret: string, code: unknown): Promise<{ membershipId: string; epoch: number } | null> {
+  if (typeof code !== "string" || code.length > CARD_CODE_MAX) return null;
+  const m = CODE.exec(code);
+  if (!m) return null;
+  const want = await mac(secret, `${m[1]}:${m[2]}`);
+  // "007" and "7" are the same number and not the same code.
+  if (String(Number(m[2])) !== m[2]) return null;
+  return timingSafeEqual(m[3], want) ? { membershipId: m[1], epoch: Number(m[2]) } : null;
+}
+
+/** Where the card's QR points: Mesita Service, on that card. VISIT_WEB_URL
+ *  overrides the origin for a test project, as it does for the Pay QR. */
+export function cardCodeUrl(code: string, read: (n: string) => string | undefined = (n) => Deno.env.get(n)): string {
+  return `${(read("VISIT_WEB_URL") || SERVICE_ORIGIN).replace(/\/+$/, "")}/card/${code}`;
+}
+
+/** Where a place's printed Rewards QR points: its card page on the guest web.
+ *  The place id, never the slug: a printed QR must outlive a rename. */
+export function placeCardUrl(placeId: string, read: (n: string) => string | undefined = (n) => Deno.env.get(n)): string {
+  return `${(read("REWARDS_WEB_URL") || "https://rewards.mesita.ai").replace(/\/+$/, "")}/${placeId}`;
+}
