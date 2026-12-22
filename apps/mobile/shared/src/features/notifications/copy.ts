@@ -75,7 +75,7 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   // MESITA-7607: bids opened, the one row a guest who asked gets: Send a bid.
   if (kind === "bids_open") return { sendBid: true };
   // MESITA-7124: locked credit opens the place's card; an ended account, the
-  // place's Commerce page in Business.
+  // place's Payments page in Business.
   if (kind === "commerce_ended") {
     const commercePlaceId = routeId(payload, "place_id");
     return commercePlaceId ? { commercePlaceId } : null;
