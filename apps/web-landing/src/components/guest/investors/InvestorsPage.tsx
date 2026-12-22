@@ -23,7 +23,9 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // centred (MESITA-7568).
 //   1. The thesis: the one slogan of the page, one sentence that says what
 //      happens, and two buttons, Read the thesis and Get in touch (which
-//      jumps to the pink box, so nobody scrolls to find it).
+//      jumps to the form, so nobody scrolls to find it). It is the pink
+//      band (Pato, 2026-12-22, MESITA-7692: "estás usando el rosa hasta
+//      abajo, igual y lo puedes usar arriba"), every word on it ink.
 //   2. Why empty tables: a photo of a dining room with every table set and
 //      empty, beside the cost argument, on grey. The photo is this page's
 //      own, never one another page already shows (Pato, MESITA-7682).
@@ -36,8 +38,8 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 //      raising"), one line of who we are (MESITA-7569: Canzeco Inc, a pre-seed
 //      Delaware C-Corp), and the form, sent to consumer-contact-send with
 //      `topic: "investor"` (one `investor` report on Admin › Reports).
-// The pink box is the page's one pink thing, so every button is ink, the send
-// button too. The words are precise, never marketing (MESITA-7680): the
+// The thesis band is the page's one pink thing, so every button is ink, the
+// send button too, and the form's box is grey. The words are precise, never marketing (MESITA-7680): the
 // thesis line is the only slogan.
 
 // The fee, the prices and the two vouchers come from the price and fee twins
@@ -89,15 +91,16 @@ export function InvestorsPage() {
     >
       <PhoneMesitaHeader className="md:hidden" />
 
-      {/* 1. THE THESIS: the line, what happens, and the two ways on. */}
+      {/* 1. THE THESIS, the page's one pink band: the line, what happens,
+          and the two ways on. Every word on it is ink. */}
       <header
-        className={`${BAND} flex flex-col items-start gap-4 pt-8 md:gap-5 md:pt-20`}
+        className={`${BAND} bg-ds-tint flex flex-col items-start gap-4 md:gap-5`}
       >
-        <p className={`${EYEBROW} text-ds-muted`}>{t(`${I}.thesis.eyebrow`)}</p>
+        <p className={EYEBROW}>{t(`${I}.thesis.eyebrow`)}</p>
         <h1 className="max-w-[900px] text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[56px] md:leading-[60px] md:tracking-[-1.5px]">
           {t(`${I}.thesis.line`)}
         </h1>
-        <p className="text-ds-muted max-w-[760px] text-[17px] leading-6 md:text-[20px] md:leading-7">
+        <p className="max-w-[760px] text-[17px] leading-6 md:text-[20px] md:leading-7">
           {t(`${I}.thesis.say`)}
         </p>
         <div className="flex flex-wrap gap-3 pt-2 max-sm:w-full max-sm:flex-col">
@@ -110,7 +113,7 @@ export function InvestorsPage() {
           </Link>
           <a
             href="#contact"
-            className="border-ds-border text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink flex h-[50px] items-center justify-center rounded-full border px-7 text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="border-ds-ink text-ds-ink hover:bg-ds-ink/10 focus-visible:ring-ds-ink flex h-[50px] items-center justify-center rounded-full border px-7 text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             data-investors-contact
           >
             {t(`${R}.send`)}
@@ -237,12 +240,12 @@ export function InvestorsPage() {
         </section>
       </div>
 
-      {/* 6. THE RAISE: coming, and the form, in the page's one pink box. */}
+      {/* 6. THE RAISE: coming, and the form, in a grey box. */}
       <div
         id="contact"
         className={`${BAND} scroll-mt-4 pt-0 md:pt-0 md:pb-24`}
       >
-        <section className="rounded-ds-xl bg-ds-tint text-ds-ink flex flex-col gap-8 p-6 md:grid md:grid-cols-[5fr_6fr] md:items-start md:gap-14 md:p-12">
+        <section className="rounded-ds-xl bg-ds-fill text-ds-ink flex flex-col gap-8 p-6 md:grid md:grid-cols-[5fr_6fr] md:items-start md:gap-14 md:p-12">
           <div className="flex flex-col gap-3">
             <h2 className={H2}>{t(`${R}.title`)}</h2>
             <p className="text-[17px] leading-6">{t(`${R}.line`)}</p>
@@ -255,7 +258,7 @@ export function InvestorsPage() {
 }
 
 /** Name, email, fund and notes, filed as one `investor` report. It sits on
- *  the pink box: white fields, ink labels, an ink button. */
+ *  the grey box: white fields, ink labels, an ink button. */
 function InvestorForm() {
   const t = useT();
   const [name, setName] = useState("");
