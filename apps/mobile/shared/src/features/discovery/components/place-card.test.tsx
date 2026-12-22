@@ -27,18 +27,19 @@ test("the Home card shows only the bonuses the place offers, under a black Reser
   const all = await render(<PlaceCard place={{ ...PLACE, reservable: true, offers: both }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
   expect(all.getByLabelText("Reserve at Pinto")).toBeTruthy();
   expect(all.getByText("+20%")).toBeTruthy();
-  expect(all.getByText("Buy Bonus")).toBeTruthy();
+  // Two share Reserve's column as halves: the label is its first word.
+  expect(all.getByText("Buy")).toBeTruthy();
   expect(all.getByText("+50%")).toBeTruthy();
-  expect(all.getByText("Bid Bonus")).toBeTruthy();
+  expect(all.getByText("Bid")).toBeTruthy();
   expect(all.queryByText(/Pay|Cashback|Discounts/)).toBeNull();
 
   const buyOnly = await render(<PlaceCard place={{ ...PLACE, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
   expect(buyOnly.getByText("Buy Bonus")).toBeTruthy();
-  expect(buyOnly.queryByText("Bid Bonus")).toBeNull();
+  expect(buyOnly.queryByTestId("bonus-bid")).toBeNull();
   expect(buyOnly.queryByLabelText("Reserve at Pinto")).toBeNull();
 
   const none = await render(<PlaceCard place={PLACE} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
-  expect(none.queryByTestId("bonus-strip")).toBeNull();
+  expect(none.queryByTestId("bonus-row")).toBeNull();
   expect(none.queryByLabelText("Reserve at Pinto")).toBeNull();
 });
 
@@ -48,7 +49,7 @@ test("the Search map card offers what the Home card does, with Premier (MESITA-5
   );
   expect(view.getByText("★ Premier")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(view.getByText("Buy Bonus")).toBeTruthy();
-  expect(view.getByText("Bid Bonus")).toBeTruthy();
+  expect(view.getByTestId("bonus-buy")).toBeTruthy();
+  expect(view.getByTestId("bonus-bid")).toBeTruthy();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
 });

@@ -121,6 +121,9 @@ export const colors = {
   price: C.positive,
   closed: C.danger,
   distance: C.muted,
+  // A card's price tier (MESITA-7673): the place's signs dark, the rest faint.
+  priceSign: C.ink,
+  priceSignOff: C.faint,
   star: C.star,
   premier: C.premierGold,
   ad: C.muted,
