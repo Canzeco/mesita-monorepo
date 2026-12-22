@@ -22,6 +22,8 @@
 // (MESITA-3299), and Activity's pages from when each sat right under the
 // place (MESITA-7147)) redirect in one hop from next.config.ts `redirects()`.
 
+import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "./page-capability";
+
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
 /** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
@@ -133,14 +135,7 @@ export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;
 }
 
-/** Capabilities (MESITA-7700): Mesita's four global switches, as
- *  business-identity-get answers them. Off hides the whole product: no row,
- *  no sub-page, and its address is a 404. */
-export type Capabilities = { reservations: boolean; payments: boolean; card: boolean; premier: boolean; rewards: boolean };
-export type CapabilityName = keyof Capabilities;
-
-/** Mesita with no switch touched: what an older server or a failed read means. */
-export const CAPABILITY_DEFAULTS: Capabilities = { reservations: true, payments: true, card: false, premier: true, rewards: false };
+export { CAPABILITY_DEFAULTS, type Capabilities, type CapabilityName };
 
 /** The answer as sent: a real boolean is that state, anything else the default. */
 export function readCapabilities(v: unknown): Capabilities {
@@ -150,27 +145,19 @@ export function readCapabilities(v: unknown): Capabilities {
   return out;
 }
 
-/** The capability each place page belongs to (MESITA-7700); a page not here
- *  belongs to none. Payments holds Commerce, the bids and Activity's money
- *  lists; Customers and Engagement stay, without their money figures. The
- *  phone keeps a copy (apps/mobile/business …/access/menu.ts). */
-const TAB_CAPABILITY: Partial<Record<PlaceTab, CapabilityName>> = {
-  bids: "payments",
-  visits: "payments",
-  vouchers: "payments",
-  "past-bids": "payments",
-  gifts: "payments",
-  money: "payments",
-  payouts: "payments",
-  payments: "payments",
-  bookings: "reservations",
-  premier: "premier",
-};
+/** Every page's capability or null: a page missing from PAGE_CAPABILITY does
+ *  not compile here (MESITA-7723). */
+const TAB_CAPABILITY: Record<PlaceTab, CapabilityName | null> = PAGE_CAPABILITY;
+
+/** The capability a place page belongs to, or null. */
+export function tabCapability(tab: PlaceTab): CapabilityName | null {
+  return TAB_CAPABILITY[tab];
+}
 
 /** Whether a place page exists with these capabilities. */
 export function tabOn(tab: PlaceTab, capabilities: Capabilities): boolean {
   const needs = TAB_CAPABILITY[tab];
-  return !needs || capabilities[needs];
+  return needs === null || capabilities[needs];
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`
