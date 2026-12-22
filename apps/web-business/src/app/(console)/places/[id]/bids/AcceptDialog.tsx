@@ -1,9 +1,10 @@
 "use client";
 
-// The Accept window (MESITA-6544, Pato's mockup: "simple, not SaaS"). A
-// native <dialog>, RowModal's shape. "Accept Ana's bid?", the falling bonus,
-// what the place receives now (green) and owes (red), one sentence
-// each (MESITA-6781; a pie before), then Not now · Accept at 70.42%.
+// The Accept window (MESITA-6544, Pato's mockup: "simple, not SaaS"; the
+// fixed bid, MESITA-7662). A native <dialog>, RowModal's shape. "Accept Ana's
+// bid?", its size and fixed bonus, what the place receives now (green) and
+// owes (red), one sentence each, then Go back · Accept. Go back only closes
+// the window: Not now, the answer, is the page's own button.
 //
 // ACCEPT MOVES REAL MONEY. Every figure is the server's, and refreshes with
 // every 5 s read while the window is open. The answer decides what shows:
@@ -21,7 +22,7 @@ import { useEffect, useId, useRef } from "react";
 import { Trans } from "react-i18next";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlaceBid } from "@/lib/api/bids";
-import { bidMoney, guestFirst, pctLabel } from "@/lib/bids";
+import { BID_BONUS_HOURS, bidMoney, guestFirst, pctLabel, sizeKey } from "@/lib/bids";
 import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -34,9 +35,6 @@ export type AcceptState =
   | { kind: "processing"; message: string }
   | { kind: "refused"; message: string }
   | { kind: "unknown" };
-
-/** The bonus lands this many hours after Accept (BID_BONUS_WAIT_SEC). */
-const BONUS_HOURS = 1;
 
 export const ACCEPT_BUTTON =
   "bg-action-business hover:bg-action-business/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-ds-subhead font-semibold text-ds-on-dark disabled:opacity-50";
@@ -66,7 +64,6 @@ export function AcceptDialog({
 
   const cur = bid.currency;
   const name = guestFirst(bid.guest);
-  const pct = pctLabel(bid.bonus_bps);
   const busy = state.kind === "submitting" || state.kind === "processing" || state.kind === "unknown";
   const blocked = busy || bid.fits === false || secondsLeft <= 0;
 
@@ -94,7 +91,7 @@ export function AcceptDialog({
             <h2 id={titleId} className={CARD_TITLE_CLASS}>
               {t("bids.acceptTitle", { name })}
             </h2>
-            <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t(bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct })}</p>
+            <p className="text-muted-foreground mt-0.5 text-ds-subhead">{t("bids.sizeBonus", { size: t(sizeKey(bid.size)), pct: pctLabel(bid.bonus_bps) })}</p>
           </div>
           <button
             type="button"
@@ -113,7 +110,7 @@ export function AcceptDialog({
         <p className="text-ds-subhead leading-relaxed">
           <Trans
             i18nKey="bids.acceptOwe"
-            count={BONUS_HOURS}
+            count={BID_BONUS_HOURS}
             values={{ credit: bidMoney(bid.credit_cents, cur), now: bidMoney(bid.amount_cents, cur), bonus: bidMoney(bid.bonus_cents, cur) }}
             components={{ b: <strong className="text-status-red-foreground" /> }}
           />
@@ -141,10 +138,10 @@ export function AcceptDialog({
             disabled={state.kind === "submitting"}
             className={cn(QUIET_PILL_CLASS, "disabled:opacity-50")}
           >
-            {t("bids.label.notNow")}
+            {t("bids.goBack")}
           </button>
           <button type="button" onClick={onAccept} disabled={blocked} className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS)}>
-            {state.kind === "submitting" ? t("bids.label.accepting") : t("bids.label.acceptAt", { pct })}
+            {state.kind === "submitting" ? t("bids.label.accepting") : t("bids.label.accept")}
           </button>
         </div>
       </div>

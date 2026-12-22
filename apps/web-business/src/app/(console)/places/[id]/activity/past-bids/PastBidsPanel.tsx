@@ -3,10 +3,13 @@
 // PERFORMANCE › BIDS (MESITA-6781; the lower half of Bids until then,
 // MESITA-6544): four numbers, then every bid sent here, the live ones first,
 // 50 ended at a time with Older. Accept lives on the Bids page alone. A row's
-// ticket opens at ?open=<bidId>. Every figure is the server's.
+// ticket opens at ?open=<bidId>. A row reads "MX$200 for MX$300 of food ·
+// Small Bid", the bonus, what the place owes, what it answered (Not now, or
+// the guest's card declined here) and the ticket's status (MESITA-7662).
+// Every figure is the server's.
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
@@ -15,7 +18,7 @@ import { MonitorToolbar, csv } from "@/components/place-manage/ExportButton";
 import { useOpenRow } from "@/components/place-manage/RowModal";
 import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/api/bids";
-import { BID_TIMEZONE, bidBox, bidMoney, guestName, pctLabel } from "@/lib/bids";
+import { BID_TIMEZONE, answerKey, bidBox, bidMoney, guestName, pctLabel, sizeKey } from "@/lib/bids";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, withAccount } from "@/lib/row-account";
@@ -27,24 +30,37 @@ import { word } from "@/i18n/word";
 
 const EXPORT_MAX = 5000;
 
-const HISTORY_COLUMNS: Column<PlaceBid>[] = [
-  { get label() { return word("bids.label.when"); }, phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
-  { get label() { return word("bids.label.guestPaid"); }, numeric: true, phone: "main", text: (b) => bidMoney(b.amount_cents, b.currency) },
-  { get label() { return word("bids.label.bonus"); }, numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}` },
-  { get label() { return word("bids.label.youOwe"); }, numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
-  { get label() { return word("common.label.status"); }, text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
+type T = ReturnType<typeof useT>;
+
+/** "MX$200 for MX$300 of food · Small Bid". */
+const deal = (b: PlaceBid, t: T) => t("bids.deal", { paid: bidMoney(b.amount_cents, b.currency), credit: bidMoney(b.credit_cents, b.currency), size: t(sizeKey(b.size)) });
+/** What this place answered, or nothing. */
+const answered = (b: PlaceBid, t: T) => {
+  const key = answerKey(b.your_answer);
+  return key ? t(key) : "";
+};
+
+const historyColumns = (t: T): Column<PlaceBid>[] => [
+  { label: t("bids.label.when"), phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
+  { label: t("bids.label.bid"), phone: "main", text: (b) => deal(b, t) },
+  { label: t("bids.label.bonus"), numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · +${pctLabel(b.bonus_bps)}` },
+  { label: t("bids.label.youOwe"), numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
+  { label: t("bids.label.yourAnswer"), text: (b) => answered(b, t) || "—" },
+  { label: t("common.label.status"), text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
 ];
 
-/** The export's extra columns (both lists, one file). */
+/** The export's columns (both lists, one file). */
 const exportHead = () => [
   word("bids.label.guest"),
   word("bids.label.when"),
+  word("bids.label.size"),
   word("bids.label.guestPaid"),
   word("bids.label.bonus"),
-  word("bids.label.bonusPct"),
+  word("bids.label.bonus") + " %",
   word("bids.label.youOwe"),
   word("bids.label.youReceive"),
-  word("bids.label.placesCompeting"),
+  word("bids.label.placesSent"),
+  word("bids.label.yourAnswer"),
   word("bids.label.status"),
   word("bids.label.bidId"),
   COMMERCE_ACCOUNT.label,
@@ -52,15 +68,18 @@ const exportHead = () => [
 ];
 
 function exportRow(b: PlaceBid): string[] {
+  const answer = answerKey(b.your_answer);
   return [
     guestName(b.guest),
     isoLocal(b.created_at, BID_TIMEZONE),
+    b.size ? word(sizeKey(b.size)) : "",
     bidMoney(b.amount_cents, b.currency),
     bidMoney(b.bonus_cents, b.currency),
     pctLabel(b.bonus_bps),
     bidMoney(b.credit_cents, b.currency),
     bidMoney(b.place_cents, b.currency),
     String(b.places_count),
+    answer ? word(answer) : "",
     bidBox(b.status)?.label ?? "",
     b.id,
     COMMERCE_ACCOUNT.text(b, BID_TIMEZONE),
@@ -76,6 +95,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const { openId, open, close } = useOpenRow();
+  const columns = useMemo(() => historyColumns(t), [t]);
 
   const next = older ? older.next : data.next;
   // The live list comes oldest first; this page is newest first throughout.
@@ -155,7 +175,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
             rowKey={(b) => b.id}
             guestLabel="Guest"
             guest={(b, sub) => <BidGuest bid={b} sub={sub} />}
-            columns={withAccount(HISTORY_COLUMNS, data.accounts)}
+            columns={withAccount(columns, data.accounts)}
             timezone={BID_TIMEZONE}
             onOpen={(b) => open(b.id)}
           />

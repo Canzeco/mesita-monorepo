@@ -21,7 +21,7 @@ Mesita's Spanish is Mexican (`es-MX`) and informal. Every Spanish phone, whateve
 | credit, credits | crédito, créditos | Lower case in a sentence ("Llegaron {amount} en créditos"); the capitalised product word "Credits" stays English, and so does the guest web's "Discount Credits". |
 | bonus | bono | "El bono llega en {{count}} horas". |
 | voucher | voucher, vouchers | Not translated, even in lower case. |
-| bid (guest side, console) | puja, pujas; "Puja por créditos" | "Enviar una puja". The bid pushes to a place's team say "oferta" ("Nueva oferta · {amount} al {percent}"). |
+| bid (guest side, console) | puja, pujas; "Puja por créditos" | "Enviar una puja". The bid pushes to a place's team say "oferta" ("Nueva oferta · {minutes} minutos para aceptar"). |
 | offer (what a place sells) | oferta, ofertas | Lower case in a sentence; the tab "Offers" stays English. |
 | bill | cuenta | "Bill" as a label reads "Cuenta"; "Pay Bill" stays English. |
 | waiter | mesero | "Pregúntale a tu mesero si se completó." |

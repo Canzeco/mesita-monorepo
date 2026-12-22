@@ -11,7 +11,9 @@ import { ticketStatus, type StatusColor } from "@/generated/shared/lib/ticket-ca
 import { callBusiness, EdgeError } from "@/lib/edge";
 
 // BIDS ON THE PHONE (MESITA-6544; the web's lib/api/bids.ts
-// getLiveBids, getBids, acceptBid and lib/bids.ts). Every figure is the
+// getLiveBids, getBids, acceptBid, declineBid and lib/bids.ts). A bid is a
+// Small Bid or a Big Bid with a fixed bonus (MESITA-7662); a place answers
+// Accept or Not now. Every figure is the
 // server's (business-bid-list: place_cents, give_cents, credit_cents…); the
 // phone only formats. Behind the `bids` flag: off, the list answers 404
 // not_available and this reads null.
@@ -33,8 +35,12 @@ const bid = z.object({
   amount_cents: z.number(),
   currency: z.string().catch("mxn"),
   bonus_bps: z.number().catch(0),
-  /** The bonus stops falling here; null when the server does not say. */
-  floor_bps: z.number().nullish().catch(null).transform((v) => v ?? null),
+  /** MESITA-7662: the bid's size (null for one from before the sizes), what
+   *  this place answered, and the bids of this size it has left after
+   *  accepting this one. Each is null from a server that does not say yet. */
+  size: z.enum(["small", "big"]).nullish().catch(null).transform((v) => v ?? null),
+  your_answer: z.enum(["not_now", "card_declined", "accepted"]).nullish().catch(null).transform((v) => v ?? null),
+  bids_left_after: z.number().nullish().catch(null).transform((v) => v ?? null),
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   place_cents: z.number().catch(0),
@@ -74,6 +80,10 @@ const liveRead = z.object({
   currency: z.string().nullish().catch(null).transform((v) => v ?? null),
   place_credit: credit,
   live: z.array(bid).catch([]),
+  /** MESITA-7662: the bids the place has left of each size, and the minutes
+   *  a bid stays open; null from a server that does not say yet. */
+  bids_left: z.object({ small: z.number(), big: z.number() }).nullish().catch(null).transform((v) => v ?? null),
+  life_min: z.number().positive().nullish().catch(null).transform((v) => v ?? null),
 });
 const fullRead = liveRead.extend({
   history: z.array(bid).catch([]),
@@ -141,6 +151,22 @@ export async function acceptPlaceBid(placeId: string, bidId: string): Promise<Ac
   }
 }
 
+/** What Not now answered (business-bid-decline, MESITA-7662; the web's
+ *  DeclineAnswer). `gone`: a 404, the bid is no longer this place's to
+ *  answer; `refused`: the server's own sentence; `failed`: no answer. */
+export type DeclineAnswer = { outcome: "declined" } | { outcome: "gone" } | { outcome: "refused"; message: string } | { outcome: "failed" };
+
+export async function declinePlaceBid(placeId: string, bidId: string): Promise<DeclineAnswer> {
+  try {
+    await callBusiness("business-bid-decline", { place_id: placeId, bid_id: bidId }, z.object({}).passthrough(), { mutation: true });
+    return { outcome: "declined" };
+  } catch (err) {
+    if (err instanceof EdgeError && err.status === 404) return { outcome: "gone" };
+    if (err instanceof EdgeError && err.kind === "refusal" && err.status !== null && err.status < 500) return { outcome: "refused", message: err.message };
+    return { outcome: "failed" };
+  }
+}
+
 /** The react-query keys (never a quoted business-* that is not a door). */
 export const bidsKeys = {
   full: (guestId: string | null, placeId: string) => ["business", "bids", guestId, placeId] as const,
@@ -188,6 +214,33 @@ export function bidBox(status: PlaceBidStatus | null, secondsLeft: number | null
 export function secondsLeftNow(b: Pick<PlaceBid, "status" | "seconds_left">, readAt: number, nowMs: number): number {
   if (b.status !== "live") return 0;
   return Math.max(0, b.seconds_left - Math.max(0, nowMs - readAt) / 1000);
+}
+
+/** The bonus lands this many hours after Accept (the server's
+ *  BID_BONUS_WAIT_SEC; business-bid-list carries no wait of its own). */
+export const BID_BONUS_HOURS = 3;
+
+/** "50%" from basis points: a fixed bonus is a whole percent (MESITA-7662).
+ *  A bid from the falling model keeps its decimals, "35.21%". */
+export function pctLabel(bps: number): string {
+  return bps % 100 === 0 ? `${bps / 100}%` : `${(bps / 100).toFixed(2)}%`;
+}
+
+/** "12:05": minutes and seconds left. */
+export function clockLabel(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+}
+
+/** The catalog key of a bid's size name: "Small Bid", "Big Bid", or "Bid"
+ *  for one from before the sizes. */
+export function sizeKey(size: PlaceBid["size"]): "bids.sizeSmall" | "bids.sizeBig" | "bids.sizeNone" {
+  return size === "small" ? "bids.sizeSmall" : size === "big" ? "bids.sizeBig" : "bids.sizeNone";
+}
+
+/** The catalog key of what this place answered, or null when it did not. */
+export function answerKey(answer: PlaceBid["your_answer"]): "bids.saidNotNow" | "bids.cardDeclined" | "bids.stepAccepted" | null {
+  return answer === "not_now" ? "bids.saidNotNow" : answer === "card_declined" ? "bids.cardDeclined" : answer === "accepted" ? "bids.stepAccepted" : null;
 }
 
 export function guestName(g: BidGuest): string {

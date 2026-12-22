@@ -14,8 +14,8 @@ One switch per event type (`PUSH_EVENTS` in `_shared/notifications/policy.ts`). 
 | `reservation_made` | A reservation request reached the place |
 | `reservation_finished` | Confirmed, declined, expired, or cancelled by the place |
 | `reservation_needs_answer` | A counter-offer or a proposed change the guest must answer |
-| `bid_team` | A place's team hears about a bid (new, halfway down, last 5 minutes) |
-| `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
+| `bid_team` | A place's team hears about a new bid, once |
+| `bid_guest` | The guest hears how their bid ended (accepted, failed on a declined card, expired) |
 | `bids_open` | The guests who asked hear that Bid Credits are here, once. Its sender is gone (MESITA-7602, [The promo's list](../bids/launching-bids.md#the-promos-list)) |
 | `commerce_ended` | A place's Commerce account ended: its guests' credit is locked, and its team and its guarantor are told |
 | `guest_payouts` | A guest's Refund moved (the restaurant paid, it was paid, it came back), or the bank account Mesita pays changed |

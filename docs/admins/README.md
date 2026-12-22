@@ -47,6 +47,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 
 - Tickets (`/tickets`): what happened at every place, in seven tabs: Opens, Likes, Visits, Reservations, Vouchers, Gifts, Payouts. [System and Activity](system-and-activity.md#tickets)
 - Sales (`/sales`): every entry in Stripe, Mesita's and each place's, as one plain table, with a button to Stripe Connect. [System and Activity](system-and-activity.md#sales)
+- Bids (`/bids`): every bid, where it went, each place's answer and who took it. [Bids](bids.md)
 - Logs (`/logs`) left the menu for the moment (Pato, 2026-12-18, MESITA-7412). The page is still at its address.
 
 **Analysis**
@@ -70,5 +71,6 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - [Money and Notifications settings](money-and-notifications.md)
 - [Limits](limits.md)
 - [System and Activity](system-and-activity.md)
+- [Bids](bids.md)
 - [Page notes: manage pages](page-notes-manage.md)
 - [Page notes: configuration pages](page-notes-config.md)

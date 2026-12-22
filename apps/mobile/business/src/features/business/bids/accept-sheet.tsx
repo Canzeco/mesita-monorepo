@@ -2,23 +2,20 @@ import { StyleSheet, View } from "react-native";
 
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { pctLabel } from "@/features/pay";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { Bold } from "../components/bold";
 import { Pill } from "../components/pill";
-import { guestFirst, type PlaceBid } from "./api";
+import { BID_BONUS_HOURS, guestFirst, pctLabel, sizeKey, type PlaceBid } from "./api";
 
-// ACCEPT A BID ON A PHONE (MESITA-6782, the web's bids/AcceptDialog): the
-// question and the falling bonus, what the place receives now (green) and
-// owes (red), one sentence each, then Accept. Every figure is the
-// server's. The press never repeats itself: while it is out the sheet cannot
+// ACCEPT A BID ON A PHONE (MESITA-6782, the web's bids/AcceptDialog; the
+// fixed bid, MESITA-7662): the question, the bid's size and fixed bonus, what
+// the place receives now (green) and owes (red), one sentence each, then Go
+// back · Accept. Go back only closes the sheet: Not now, the answer, is the
+// page's own button. Every figure is the server's. The press never repeats itself: while it is out the sheet cannot
 // close, and a lost answer reads the list, not a failure.
-
-/** The bonus lands this many hours after Accept (BID_BONUS_WAIT_SEC). */
-const BONUS_HOURS = 1;
 
 export type AcceptState =
   | { kind: "idle" }
@@ -60,13 +57,13 @@ export function AcceptSheet({
             {t("bids.acceptTitle", { name: guestFirst(bid.guest) })}
           </Text>
           <Text role="small" tone="muted">
-            {t(bid.floor_bps !== null && bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct: pctLabel(bid.bonus_bps) })}
+            {t("bids.sizeBonus", { size: t(sizeKey(bid.size)), pct: pctLabel(bid.bonus_bps) })}
           </Text>
         </View>
         <Bold tone="statusGreenInk" text={t((bid.fee_cents ?? 0) > 0 ? "bids.acceptGet" : "bids.acceptGetNoFee", { paid: money(bid.amount_cents, cur), cash: money(bid.place_cents, cur), fee: money(bid.fee_cents ?? 0, cur) })} />
         <Bold
           tone="statusRedInk"
-          text={t("bids.acceptOwe", { count: BONUS_HOURS, credit: money(bid.credit_cents, cur), now: money(bid.amount_cents, cur), bonus: money(bid.bonus_cents, cur) })}
+          text={t("bids.acceptOwe", { count: BID_BONUS_HOURS, credit: money(bid.credit_cents, cur), now: money(bid.amount_cents, cur), bonus: money(bid.bonus_cents, cur) })}
         />
         {bid.fits === false ? (
           <Text role="small" tone="statusRedInk" style={styles.bold}>
@@ -89,8 +86,8 @@ export function AcceptSheet({
           </Text>
         ) : null}
         <View style={styles.actions}>
-          <Pill head label="Not now" disabled={submitting} onPress={close} />
-          <Pill head primary label={submitting ? "Accepting…" : `Accept at ${pctLabel(bid.bonus_bps)}`} disabled={blocked} onPress={onAccept} />
+          <Pill head label={t("bids.goBack")} disabled={submitting} onPress={close} />
+          <Pill head primary label={submitting ? "Accepting…" : "Accept"} disabled={blocked} onPress={onAccept} />
         </View>
       </View>
     </Sheet>

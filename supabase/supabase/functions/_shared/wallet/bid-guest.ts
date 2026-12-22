@@ -17,8 +17,9 @@ import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { type Coords, distanceM } from "../bills/pay-places.ts";
 import { BID_DEFAULT_CURRENCY, bidCurrency, bidCurrencyOf, isAnyBidAmount, isBidAmountIn } from "./bid-amounts.ts";
-import { BID_COLUMNS, bidPlaceIds, type BidRow, bidView, NOT_AVAILABLE, readBid } from "./bid-view.ts";
-import { BID_BONUS_WAIT_LINE, readRules } from "./bids.ts";
+import { BID_COLUMNS, bidPlaceLinks, type BidRow, bidView, guestPlaceAnswer, NOT_AVAILABLE, readBid } from "./bid-view.ts";
+import { BID_BONUS_WAIT_LINE, bidsLeftBySize, readRules } from "./bids.ts";
+import type { BidSize } from "./bid-amounts.ts";
 
 /** What the guest reads when the bank refuses their card at Send
  *  (MESITA-6760): no bid went out and no place saw it. */
@@ -44,7 +45,7 @@ export function parseBidSend(body: Record<string, unknown>):
   const currency = body.currency === undefined || body.currency === null ? BID_DEFAULT_CURRENCY : bidCurrency(body.currency);
   if (!currency) return { ok: false, field: "currency", error: "Bids are in MXN or USD" };
   if (!isAnyBidAmount(body.amount_cents) || !isBidAmountIn(body.amount_cents, currency)) {
-    return { ok: false, field: "amount_cents", error: currency === "usd" ? "A bid is US$20, US$50, US$100, US$200 or US$500" : "A bid is MX$200, MX$500 or MX$1,000" };
+    return { ok: false, field: "amount_cents", error: currency === "usd" ? "A bid is US$10 or US$100" : "A bid is MX$200 or MX$2,000" };
   }
   const ids = body.place_ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every(isUuid)) {
@@ -156,7 +157,7 @@ export async function sendBid(
     p_currency: currency,
   });
   if (error) throw new Error(`wallet_bid_open: ${error.message}`);
-  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number; min_places?: number; currency?: string };
+  const res = data as { ok: boolean; code?: string; reason?: string; bid_id?: string; place_ids?: string[]; max_places?: number; min_places?: number; currency?: string };
   if (!res.ok) {
     switch (res.code) {
       case "mixed_currency":
@@ -167,7 +168,15 @@ export async function sendBid(
       case "live_bid":
         return json({ ok: false, code: "live_bid", bid_id: res.bid_id ?? null, error: "You already have a live bid. Cancel it or wait for it to end." }, 409);
       case "place_unavailable":
-        return json({ ok: false, code: "place_unavailable", place_ids: res.place_ids ?? [], error: "Some of these places can't take bids. Pick others." }, 409);
+        // MESITA-7662: `no_bids_left` names the places whose room does not
+        // hold this size; any other, the places that stopped taking bids.
+        return json({
+          ok: false,
+          code: "place_unavailable",
+          reason: res.reason ?? null,
+          place_ids: res.place_ids ?? [],
+          error: res.reason === "no_bids_left" ? "Some of these places have no bids of this size left. Pick others." : "Some of these places can't take bids. Pick others.",
+        }, 409);
       case "too_many_places":
         return json({ ok: false, code: "bad_body", field: "place_ids", max_places: res.max_places ?? null, error: `Pick at most ${res.max_places ?? 20} places` }, 400);
       case "too_few_places":
@@ -274,6 +283,9 @@ export type BidPlace = {
   saved: boolean;
   /** MESITA-6773: the place's currency, lower case; a bid's places share one. */
   currency: string;
+  /** MESITA-7662: how many Small and Big bids its room still holds; with 0
+   *  of a size the place cannot be picked for it. */
+  bids_left: Record<BidSize, number>;
 };
 
 /** How many places Pick places lists at most. */
@@ -307,7 +319,13 @@ async function readIdsIn<T>(ids: string[], run: (some: string[]) => PromiseLike<
  *  voucher switch not off, the owner's card payments on (MESITA-6588) and
  *  the Stripe account charging in this universe. Send checks again; this
  *  only lists. */
-async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords | null, livemode: boolean): Promise<BidPlace[]> {
+async function readBidPlaces(
+  admin: SupabaseClient,
+  userId: string,
+  at: Coords | null,
+  livemode: boolean,
+  cfg: { small_bonus_bps: number; big_bonus_bps: number },
+): Promise<BidPlace[]> {
   const { data: accounts, error: accErr } = await admin.from("place_payment_accounts")
     .select("place_id, livemode, charges_enabled").eq("livemode", livemode).eq("charges_enabled", true).limit(5000);
   if (accErr) throw new Error(`place_payment_accounts: ${accErr.message}`);
@@ -328,6 +346,18 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
       admin.from("place_activity").select("place_id").eq("consumer_id", userId).eq("kind", "saved").in("place_id", some)))
       .map((r) => r.place_id),
   );
+  // MESITA-7662: each place's room (its balance limit less what it owes),
+  // which is its bids left. A failed read is no room: the place lists but
+  // cannot be picked, and Send would refuse it anyway.
+  const rooms = new Map<string, number>();
+  for (const some of chunked(profiles.map((p) => p.id), ID_CHUNK)) {
+    const { data: roomRows, error: roomErr } = await admin.rpc("wallet_bid_places_room", { p_place_ids: some, p_livemode: livemode });
+    if (roomErr) {
+      console.error("[consumer-bids-list] place_room", JSON.stringify({ error: roomErr.message }));
+      continue;
+    }
+    for (const r of (roomRows ?? []) as Array<{ place_id: string; room_cents: number | string }>) rooms.set(r.place_id, Number(r.room_cents));
+  }
   return orderBidPlaces(profiles.map((p) => ({
     place_id: p.id,
     name: p.name,
@@ -338,6 +368,7 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
     distance_m: at && p.lat !== null && p.lng !== null ? distanceM(at, { lat: p.lat, lng: p.lng }) : null,
     saved: saved.has(p.id),
     currency: bidCurrency(p.currency) as string,
+    bids_left: bidsLeftBySize(rooms.get(p.id) ?? 0, bidCurrency(p.currency) as string, cfg),
   }))).slice(0, BID_PLACES_CAP);
 }
 
@@ -368,24 +399,31 @@ export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs
     .order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(`wallet_bids: ${error.message}`);
   const rows = (data ?? []) as unknown as BidRow[];
+  const rules = await readRules(admin);
   const [places, takers] = await Promise.all([
-    bidPlaceIds(admin, rows.map((r) => r.id)),
-    readBidPlaces(admin, userId, at, paymentsLivemode()),
+    bidPlaceLinks(admin, rows.map((r) => r.id)),
+    readBidPlaces(admin, userId, at, paymentsLivemode(), rules),
   ]);
   const named = new Set<string>();
-  for (const ids of places.values()) ids.forEach((id) => named.add(id));
+  for (const links of places.values()) links.forEach((l) => named.add(l.place_id));
   return json({
     ok: true,
-    rules: await readRules(admin),
+    rules,
     places: takers,
     place_names: await readBidPlaceNames(admin, [...named]),
-    bids: rows.map((b) => ({
-      ...bidView(b, nowMs),
-      place_ids: places.get(b.id) ?? [],
-      accepted_place_id: b.accepted_place_id,
-      show_profile: b.show_profile,
-      // The guest's own read only (MESITA-6762): a place never sees it.
-      card_pm_id: b.card_pm_id,
-    })),
+    bids: rows.map((b) => {
+      const view = bidView(b, nowMs);
+      const links = places.get(b.id) ?? [];
+      return {
+        ...view,
+        place_ids: links.map((l) => l.place_id),
+        // MESITA-7662: each place's answer, as the guest's screen words it.
+        places: links.map((l) => ({ place_id: l.place_id, answer: guestPlaceAnswer(l, view.status), answered_at: l.answered_at })),
+        accepted_place_id: b.accepted_place_id,
+        show_profile: b.show_profile,
+        // The guest's own read only (MESITA-6762): a place never sees it.
+        card_pm_id: b.card_pm_id,
+      };
+    }),
   });
 }

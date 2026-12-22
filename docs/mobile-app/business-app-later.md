@@ -22,7 +22,7 @@ The phone side is `apps/mobile/business/src` (its routes and features) and `apps
 ## Why both
 
 - The website needs no download and no store review, and a fix reaches every place at once.
-- The app can push to a place's team, and a live bid must be answered within the hour. Bids come back for the MVP too ([Bids](../bids/README.md)).
+- The app can push to a place's team, and a live bid must be answered within 10 minutes. Bids come back for the MVP too ([Bids](../bids/README.md)).
 
 ## How the twin works
 

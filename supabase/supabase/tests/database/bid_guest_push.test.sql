@@ -89,6 +89,9 @@ select public.wallet_bids_expire();
 select is(pg_temp.ended_count((select id from bid_a)), 1, 'a second tick writes nothing more');
 
 -- ── Card declined at Accept: one row, naming the place that tried ──
+-- MESITA-7662: a refused card fails the bid only when no other place is left
+-- to answer, so place 2 passes first.
+select public.wallet_bid_decline((select id from bid_b), '00000000-0000-4000-8000-000000026767', null);
 select public.wallet_bid_accept_open((select id from bid_b), '00000000-0000-4000-8000-000000016767', 'acct_test_6767a');
 select is(public.wallet_bid_accept_close((select id from bid_b), 'failed', 'card_declined',
   (select purchase_id from public.wallet_bids where id = (select id from bid_b))) ->> 'status', 'failed', 'the close fails the bid');
