@@ -67,6 +67,7 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 - **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers and bids are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Special capacity, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
 - **The guest's own limit is unchanged**: at most the credit of 10 Big vouchers at one place, whatever the kind (`guest_cap`).
 - **The charge** is one PaymentIntent on the place's account. `special_big` asks the bank for 3-D Secure, as Big does.
+- **Only the server opens a purchase.** `wallet_open_purchase` is granted to the service role alone (no guest or place session can call it), so the gate, the price and the share are always the Edge Function's and the lock's, never a client's.
 
 ## The two switches on the charge
 
