@@ -5,7 +5,7 @@ A capability is a whole product of Mesita that the admin console can hide everyw
 ## Where the switches live
 
 - **The store.** `app_config.capabilities_config`, a JSON column on the one `app_config` row, with five boolean keys: `reservations`, `payments`, `card`, `premier`, `rewards`. A key that was never saved reads its default: Reservations, Payments and Premier **on**, Card and Rewards **off**. A failed read answers the defaults too, so a database hiccup never hides a product. The column is born empty, which is today's behaviour.
-- **The reader.** `supabase/supabase/functions/_shared/core/capabilities.ts` is the one reader: `readCapabilities(admin)` answers the four states, `capabilityRefusal(admin, name)` answers a door's refusal. Nothing is cached, so a save is live at the next request, with no deploy.
+- **The reader.** `supabase/supabase/functions/_shared/core/capabilities.ts` is the one reader: `readCapabilities(admin)` answers the five states, `capabilityRefusal(admin, name)` answers a door's refusal. Nothing is cached, so a save is live at the next request, with no deploy.
 - **The page.** One box, five switches in that order, one Save, FAQs last. It is the `capabilities` section of `admin-config-get` and `admin-config-update` ([Settings](configurations.md)): a save sends only the switches that moved, with the stamp the page loaded, and a 409 `config_conflict` writes nothing. Save asks once, naming each product that goes off or comes back.
 - **Not a feature flag.** A [feature flag](../operations/feature-flags.md) is off when missing and changes only by a migration; it ships unfinished work dark. A capability is a finished product an operator switches from the console. The `bids` flag still exists: Bid Credits needs both it and Payments.
 
@@ -51,7 +51,11 @@ A client with no `capabilities` in its answer (an older server, a failed read) d
 
 **Rewards.** Every Rewards door: the owner's settings and numbers, the guest's card, joining and leaving, the scan and Given ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
 
-> **When Card or Rewards is built:** its pages and menu rows read `capabilities.card` or `capabilities.rewards` from the read they already call and draw nothing while it is off; a function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`.
+## How a Business page gets its switch
+
+One list, `PAGE_CAPABILITY` in `apps/web-business/src/lib/page-capability.ts`, names the capability of **every** page of a place, or null for none; the phone's Business app gets a copy from `deno task sync-shared`. A page missing from it does not compile, on either app (MESITA-7723). Three things read it, always through `tabOn`: the menu rows, Activity's sub-pages, and the address. On the web each page calls `requireTab("<page>")` and answers 404 while its switch is off; on the phone the place frame sends the address to the place's first page. No menu reads a switch by itself. The list cannot tell a wrong null from a right one.
+
+> **When Card or Rewards is built:** its page is added to `PLACE_TABS` on both apps and to `PAGE_CAPABILITY` with `card` or `rewards`; its row is `row("<page>")` in the marked slot of `BusinessShell.tsx` and `access/menu.ts`; its web page calls `requireTab`. A function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`. Rewards already has its eight doors.
 
 ## Not the same as a pause
 

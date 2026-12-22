@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getBids } from "@/lib/api/bids";
 import { pagePeriod } from "@/lib/monitor-period-server";
-import { flagOn } from "@/lib/identity";
+import { flagOn, requireTab } from "@/lib/identity";
 import { placeTabHref } from "@/lib/routes";
 import { LiveRefresh } from "@/lib/realtime/live-page";
 import { MonitorError } from "@/components/place-manage/MonitorList";
@@ -19,6 +19,7 @@ export const metadata = { get title() { return word("bids.label.bids"); } };
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   const period = await pagePeriod(await searchParams);
+  await requireTab("past-bids");
   if (!(await flagOn("bids"))) notFound();
   const r = await getBids(id, null, period);
   if (!r.ok) {
