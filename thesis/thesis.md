@@ -18,6 +18,10 @@ Three layers, each needing the one before: **discovery** (guests find places, an
 
 The money arrives before the guest does. One sale brings the restaurant the customer and the cash. It is a sale and not a loan: the restaurant owes meals, not money.
 
+## Why guests come
+
+A discount only works if someone is there to take it, so Mesita starts with what a guest needs on any night out: where to go, and a table. Every place Mesita can find is on one map from the first day, with the place doing nothing; the agent books by phone at any place that answers. Paying less comes third, shown to a guest who already found and booked there. The first two layers wait for no restaurant to sign. This is the part with the least proof: whether guests open Mesita on a night they are not looking for a discount is not known (MESITA-7721).
+
 ## Liquidity and customers come from two different sales
 
 - **Liquidity comes from vouchers** (Buy Credits). The place offers two at a modest fixed bonus, spendable at any hour. A voucher suits a regular, who would have come anyway. It fills no empty table; it brings the regular's money forward by weeks, and the bonus is what the restaurant pays for that, in food.
