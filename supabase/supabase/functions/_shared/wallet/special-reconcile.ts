@@ -7,10 +7,11 @@
 //                       not go back to the advance (given_back_cents below
 //                       the credit sold). The give-back skips a closed or
 //                       missing advance on purpose, so those are not listed.
-//   over_face           advances that sold more credit than their face: a
-//                       purchase that had failed or expired was paid late,
-//                       after its credit was sold again. With the amount
-//                       over and the last purchase paid on that advance.
+//   over_face           advances, closed ones too, that sold more credit
+//                       than their face: a purchase that had failed or
+//                       expired was paid late, after its credit was sold
+//                       again. With the amount over and the last purchase
+//                       paid on that advance.
 //   share_return_owed   per place, the open total a place is owed back of
 //                       Mesita's share after refunds and lost disputes
 //                       (share_return_owed_cents above zero: Stripe's fee
@@ -133,7 +134,10 @@ export async function specialReport(admin: SupabaseClient): Promise<SpecialRepor
     purchases().in("status", ENDED).not("special_advance_id", "is", null).order("created_at", { ascending: false }).limit(REPORT_MAX),
     purchases().gt("share_return_owed_cents", 0).limit(REPORT_MAX),
     purchases().gt("share_owed_cents", 0).order("paid_at", { ascending: false }).limit(REPORT_MAX),
-    admin.from("special_advances").select("id, place_id, currency, livemode, face_cents, sold_cents, status").in("status", OPEN_ADVANCE).limit(REPORT_MAX),
+    // Every advance, closed ones too: a late payment counts on a closed
+    // advance as well (it stays closed), and sold past the face is reported
+    // whatever the status. Newest first, so a capped read keeps the recent.
+    admin.from("special_advances").select("id, place_id, currency, livemode, face_cents, sold_cents, status").order("created_at", { ascending: false }).limit(REPORT_MAX),
   ]);
   for (const [name, res] of [["ended", ended], ["share_return_owed", returnOwed], ["share_owed", owed], ["advances", advances]] as const) {
     if (res.error) throw new Error(`special_report ${name}: ${res.error.message}`);
@@ -150,7 +154,7 @@ export async function specialReport(admin: SupabaseClient): Promise<SpecialRepor
   const capped = ([["no_give_back", ended.data], ["share_return_owed", returnOwed.data], ["share_owed", owed.data], ["over_face", advances.data]] as const)
     .filter(([, rows]) => (rows?.length ?? 0) >= REPORT_MAX).map(([name]) => name);
   return {
-    no_give_back: noGiveBack((ended.data ?? []) as PurchaseRaw[], new Set(advanceRows.map((a) => a.id))),
+    no_give_back: noGiveBack((ended.data ?? []) as PurchaseRaw[], new Set(advanceRows.filter((a) => OPEN_ADVANCE.includes(a.status)).map((a) => a.id))),
     over_face: overFace(over, paid),
     share_return_owed: shareReturnOwedByPlace((returnOwed.data ?? []) as PurchaseRaw[]),
     share_owed: shareOwed((owed.data ?? []) as PurchaseRaw[]),
