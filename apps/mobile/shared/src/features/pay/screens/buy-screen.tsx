@@ -2,13 +2,14 @@ import i18n from "@/lib/i18n/config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { PlatformPay, PlatformPayButton } from "@stripe/stripe-react-native";
 
 import { creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { prepaySplitWords } from "@/generated/shared/lib/offers";
+import { prepaySplitWords, specialBuyable } from "@/generated/shared/lib/offers";
+import { isSpecialVoucher } from "@/generated/shared/money-state";
 import type { VoucherKey } from "@/generated/shared/place-detail";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -16,7 +17,7 @@ import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { getPlaceDetail, linesTotal, paidPurchases } from "@/features/place";
+import { getPlaceDetail, linesTotal, paidPurchases, usePlaceSpecial } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -26,6 +27,7 @@ import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, buyVoucherExpress, cancelPrepay, type ChargedCard, expressSetup, payCard, readPrepayStatus } from "../api";
 import { runBankCheck } from "../bank-check";
+import { buyUnits, specialRefusalStep } from "../special-buy";
 import {
   buyAnswerEarlier,
   buyAttemptClosed,
@@ -64,7 +66,13 @@ const LIVE_POLL_MS = 10_000;
 
 type Phase = "idle" | "paying" | "waiting";
 
-export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; voucher: string; qty: number; name: string }) {
+export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: string; voucher: string; qty: number; name: string }) {
+  // A SPECIAL VOUCHER (MESITA-7727): one unit, alone, whatever the address
+  // asked. Its price and whether it is on sale come from the place's Special
+  // rows, read fresh; the place read knows nothing about it.
+  const isSpecial = isSpecialVoucher(voucher);
+  const qty = useMemo(() => buyUnits(voucher, askedQty), [voucher, askedQty]);
+  const special = usePlaceSpecial(placeId, isSpecial);
   const router = useRouter();
   const t = useT();
   const locale = useLocale();
@@ -128,12 +136,15 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
   }, [live, waker]);
 
   const money = detail.data?.money;
-  const line = money?.catalog[voucher as VoucherKey];
+  const specialRow = isSpecial ? special.rows.find((r) => r.voucher === voucher) : undefined;
+  const line = isSpecial ? specialRow : money?.catalog[voucher as VoucherKey];
   // What the guest pays and gets in all; `line` stays one unit, which the
   // server checks and multiplies.
   const total = line ? linesTotal(line, qty) : null;
   const currency = money?.currency ?? "mxn";
-  const onSale = !!money && money.sell.includes(voucher as VoucherKey) && money.vouchers_on_sale !== false;
+  // A Special voucher's own state: listed on sale and the one unit fits the
+  // guest. The Standard flag (vouchers_on_sale) says nothing about it.
+  const onSale = isSpecial ? !!specialRow && specialBuyable(specialRow) : !!money && money.sell.includes(voucher as VoucherKey) && money.vouchers_on_sale !== false;
   const testMode = money?.test_mode === true;
   // Apple Pay is never asked of the phone without the build's merchant id.
   const canAskWallet = Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId);
@@ -157,7 +168,7 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
       </Screen>
     );
   }
-  if (!detail.data || card.isPending) {
+  if (!detail.data || card.isPending || special.pending) {
     return (
       <Screen>
         <Skeleton style={styles.bone} />
@@ -176,6 +187,8 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
     paidPurchases.note(placeId, purchaseId);
     void client.invalidateQueries({ queryKey: ["wallet"] });
     void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
+    // One Special voucher fewer is left (MESITA-7727).
+    if (isSpecial) void client.invalidateQueries({ queryKey: ["place-money", placeId] });
     if (!alive.current) return;
     if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
     router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
@@ -253,6 +266,8 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
       // refusal keeps it and says its line.
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
       if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
+      // MESITA-7727: a refused Special voucher lists again; nothing is sent again.
+      if (specialRefusalStep(code).relist || (isSpecial && (code === "price_changed" || code === "place_cap" || code === "guest_cap"))) special.reread();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
       // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
@@ -301,6 +316,8 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
       const code = err instanceof EdgeError ? err.code : null;
       if (buyAttemptClosed(code, firstTry)) buyAttempts.end(key);
       if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
+      // MESITA-7727: a refused Special voucher lists again; nothing is sent again.
+      if (specialRefusalStep(code).relist || (isSpecial && (code === "price_changed" || code === "place_cap" || code === "guest_cap"))) special.reread();
       if (code === "disabled") void setup.refetch();
       if (!alive.current) return;
       setError(refusalLine(code, err));
@@ -365,12 +382,13 @@ export function BuyScreen({ placeId, voucher, qty, name }: { placeId: string; vo
             </View>
           </>
         ) : (
-          <Text role="body">{t("pay.buy.notPriced")}</Text>
+          // A Special voucher with no row left was taken off sale, not unpriced.
+          isSpecial ? null : <Text role="body">{t("pay.buy.notPriced")}</Text>
         )}
         {/* Who sells and owes the credit, in the panel every way to pay shares
             (Pato, MESITA-7246). */}
         <Text role="small" tone="muted" testID="buy-owed-by">{creditsOwedBy(locale, detail.data.name)}</Text>
-        {!onSale && line ? <Text role="small" tone="danger">{t("pay.buy.notOnSale")}</Text> : null}
+        {!onSale && (line || isSpecial) ? <Text role="small" tone="danger">{t("pay.buy.notOnSale")}</Text> : null}
       </View>
       <View style={styles.panel}>
         <Text role="strong">{t("pay.buy.payWith")}</Text>

@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { useGate } from "@/features/auth";
+import { specialRows } from "@/generated/shared/lib/offers";
+import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { LIVE, useLiveEvent } from "@/lib/realtime";
 
 import { previewGooglePlace } from "./preview";
@@ -55,6 +57,30 @@ export function usePlaceMoney(placeId: string): MoneyRead {
   });
   const enabled = isMesitaPlaceId(placeId);
   return { enabled, pending: enabled && query.isPending, data: query.data };
+}
+
+/** THE PLACE'S SPECIAL VOUCHERS, FRESH (MESITA-7727): the rows the money
+ *  read lists on sale now (the generated specialRows), from the same read
+ *  and the same cache entry as usePlaceMoney. Empty while the read is out,
+ *  when it failed, and whenever the server sends no Special block: then
+ *  nothing Special is drawn. `reread` lists again (after a refused buy, or
+ *  when a screen regains focus). `on` false asks nothing. */
+export function usePlaceSpecial(placeId: string, on = true): { rows: SpecialOfferRow[]; pending: boolean; reread: () => void } {
+  const enabled = on && isMesitaPlaceId(placeId);
+  const query = useQuery({
+    queryKey: ["place-money", placeId],
+    enabled,
+    queryFn: ({ signal }) => getPlaceMoney(placeId, signal).then((money) => money ?? null),
+  });
+  const { refetch } = query;
+  const reread = useCallback(() => {
+    if (enabled) void refetch();
+  }, [enabled, refetch]);
+  useLiveEvent(LIVE.balance, (event) => {
+    if (enabled && (event.resync || event.id === placeId.toLowerCase())) void refetch();
+  });
+  const rows = useMemo(() => (enabled ? specialRows(query.data) : []), [enabled, query.data]);
+  return { rows, pending: enabled && query.isPending, reread };
 }
 
 /** What adding a new place costs now (MESITA-5180), or null while it is

@@ -14,8 +14,9 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp, creditsOwedBy } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
-import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
+import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, placeCreditWords, prepayRowWords, prepaySplitWords, specialBuyable, specialLeftWords, VOUCHER_TONE } from "@/generated/shared/lib/offers";
+import { isSpecialVoucher, type SpecialVoucherKey } from "@/generated/shared/money-state";
+import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
 import { DS } from "@/generated/design-system";
@@ -23,20 +24,28 @@ import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, vo
 
 import { getPlaceDetail } from "../api";
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
-import { payPick } from "../pay-pick";
+import { payPick, specialPick } from "../pay-pick";
+import { usePlaceSpecial } from "../queries";
 import { HowItWorks } from "./offers-how";
 
-const NAME: Record<VoucherKey, string> = {
+/** A row's key: a Standard voucher, or a Special one (MESITA-7727). */
+type RowKey = VoucherKey | SpecialVoucherKey;
+
+const NAME: Record<RowKey, string> = {
   get voucher_200() { return placeWord("wordSmallBonus"); },
   get voucher_1000() { return i18n.t("place.label.mediumBonus"); },
   get voucher_5000() { return placeWord("wordBigBonus"); },
+  get special_small() { return placeWord("wordSpecialSmall"); },
+  get special_big() { return placeWord("wordSpecialBig"); },
 };
 
 /** The row's name: the size alone (the web's Product.short). */
-const SHORT: Record<VoucherKey, string> = {
+const SHORT: Record<RowKey, string> = {
   get voucher_200() { return placeWord("wordSmall"); },
   get voucher_1000() { return i18n.t("place.label.medium"); },
   get voucher_5000() { return placeWord("wordBig"); },
+  get special_small() { return placeWord("wordSpecialSmall"); },
+  get special_big() { return placeWord("wordSpecialBig"); },
 };
 
 /** The stock word, the server's; none when the room is unknown. */
@@ -52,7 +61,7 @@ function stockWord(box: PlaceMoney | undefined, key: VoucherKey): string | null 
 const UNREAD = "…";
 
 function isVoucherKey(value: string): value is VoucherKey {
-  return value in NAME;
+  return value in NAME && !isSpecialVoucher(value);
 }
 
 /** The header's credits line (the deleted web guest app's creditHere, MESITA-5113): ready now,
@@ -94,7 +103,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // max-[379px]: variant, MESITA-6429); 88 elsewhere, the system's.
   const narrow = useWindowDimensions().width < 380;
   // The guest's own pick; until the first tap (undefined), the asked offer.
-  const [picked, setPicked] = useState<VoucherKey | null | undefined>(undefined);
+  const [picked, setPicked] = useState<RowKey | null | undefined>(undefined);
   // How many of the pick (MESITA-7238): back to one on another pick.
   const [qty, setQty] = useState(1);
   // The last purchase seen paid here when the checkout opened (null: none
@@ -118,15 +127,23 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const back = () => router.back();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
+  // THE SPECIAL VOUCHERS (MESITA-7727): the fresh money read's rows on sale
+  // now. None while the server's gate is off: then this screen is the one it
+  // was before Special existed.
+  const special = usePlaceSpecial(id);
+  const rereadSpecial = special.reread;
   // The offer is read again when the screen regains focus (MESITA-5785), so
   // a place that just changed what it sells shows it without an app reload. The first focus is the mount's own read.
   const reread = query.refetch;
   const focused = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (focused.current) void reread();
+      if (focused.current) {
+        void reread();
+        rereadSpecial();
+      }
       focused.current = true;
-    }, [reread]),
+    }, [reread, rereadSpecial]),
   );
   if (query.isPending) {
     return (
@@ -154,15 +171,36 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // MESITA-6292): the asked one, else Big when it can be bought, else
   // Small (MESITA-6667).
   const opener = (["voucher_5000", "voucher_200"] as const).find(buyable) ?? null;
-  const want = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
-  // The button's words and the checkout's key are one pick (MESITA-6373).
-  const pick = payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
-  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable);
+  // A Special voucher can be asked for by its key too; one is never picked
+  // on open ahead of a Standard voucher the guest can buy.
+  const specialOpener = special.rows.find(specialBuyable)?.voucher ?? null;
+  const askedSpecial = isSpecialVoucher(offerKey) && special.rows.some((r) => r.voucher === offerKey && specialBuyable(r)) ? offerKey : null;
+  const want: RowKey | null = picked !== undefined ? picked : askedSpecial ?? (asked && buyable(asked) ? asked : opener ?? specialOpener);
+  // The button's words and the checkout's key are one pick (MESITA-6373). A
+  // Special voucher is always one unit (specialPick).
+  const pick = isSpecialVoucher(want)
+    ? specialPick(want, special.rows, currency)
+    : payPick(want, moneyBox?.catalog, currency, buyable, qty, want ? (moneyBox?.stock?.[want]?.max_qty ?? null) : null);
+  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable) || special.rows.some(specialBuyable);
   const dim = moneyBox?.test_mode !== true;
   const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
   const ordered = [...keys].sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));
+  // ONE LIST OF CARDS: the Standard vouchers, then the Special ones the
+  // server lists on sale (gold, with "N left"), then whatever is sold out.
+  type Card = { key: RowKey; line: VoucherCatalogLine | undefined; out: boolean; can: boolean; lock: string; left: string | null };
+  const standardCards: Card[] = ordered.map((key) => {
+    const out = soldOut(key);
+    const can = !failed && buyable(key);
+    return { key, line: moneyBox?.catalog[key], out, can, lock: !failed && !can && !out ? (offerLockWord(moneyBox, key, locale) ?? "").replace(/\.$/, "") : "", left: null };
+  });
+  const specialCards: Card[] = special.rows.map((row) => {
+    const can = specialBuyable(row);
+    // On sale and not buyable is the guest's own limit here (max_qty 0).
+    return { key: row.voucher, line: row, out: false, can, lock: can ? "" : pt("lockGuestFull"), left: specialLeftWords(row.left_count, locale) };
+  });
+  const cards: Card[] = [...standardCards.filter((c) => !c.out), ...specialCards, ...standardCards.filter((c) => c.out)];
   const buy = () => {
     if (!pick) return;
     const key = pick.key;
@@ -206,24 +244,20 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
           turns the square grey, never the words; a voucher shut here is grey
           with its reason and a lock. Small and Big only; sold out last. */}
       <View style={styles.list} testID="offers-list">
-        {ordered.map((key) => {
-          const line = moneyBox?.catalog[key];
+        {cards.map(({ key, line, out, can, lock, left }) => {
           const words = line ? prepayRowWords(line, currency, locale) : null;
           const fill = toneFill(VOUCHER_TONE[key]);
-          const out = soldOut(key);
-          const can = !failed && buyable(key);
           const blocked = !failed && !can;
           const shut = blocked && !out;
-          const lock = shut ? (offerLockWord(moneyBox, key, locale) ?? "").replace(/\.$/, "") : "";
           const on = pick?.key === key;
           const pay = words ? words.payAmount : UNREAD;
           const now = words ? words.now : pt("cardNow", { amount: UNREAD });
           const later = words ? words.later : pt("cardLater", { amount: UNREAD, wait: UNREAD });
           const pct = words?.pct ?? UNREAD;
           const note = shut ? lock : "";
-          const label = [SHORT[key], pt("payOnly", { pay }), now, later, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
+          const label = [SHORT[key], pt("payOnly", { pay }), now, later, left, out ? pt("wordSoldOut") : shut ? lock : `${pct} ${pt("cardBonus")}`].filter(Boolean).join(", ");
           const ink = shut ? colors.muted : fill.ink;
-          const bg = shut ? colors.inkTenth : out ? colors.prepayFaded : fill.bg;
+          const bg = shut ? colors.inkTenth : out ? fill.faded : fill.bg;
           return (
             <Pressable
               key={key}
@@ -251,6 +285,8 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
                 </Text>
                 <Text role="voucherLineBold" style={{ color: ink }}>{now}</Text>
                 {later ? <Text role="voucherLineBold" style={{ color: ink }}>{later}</Text> : null}
+                {/* "75 left" (MESITA-7727): a Special voucher's own count, the server's. */}
+                {left ? <Text role="voucherNote" style={[styles.note, { color: ink }]} testID={`voucher-left-${key}`}>{left}</Text> : null}
                 {note ? <Text role="voucherNote" style={[styles.note, { color: ink }, !shut && styles.noteSoft]}>{note}</Text> : null}
               </View>
               <View
@@ -286,7 +322,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
           {/* HOW MANY (Pato, 2026-12-17, MESITA-7238): 1 to 5 of the pick in
               one payment, never more than the place's credit fits. */}
-          {pick && anyBuyable ? (
+          {pick && anyBuyable && !isSpecialVoucher(pick.key) ? (
             <View style={styles.many} testID="offers-qty">
               <View style={styles.manyWords}>
                 <Text role="strong">{`${pick.qty} × ${SHORT[pick.key]}`}</Text>
