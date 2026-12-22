@@ -1,6 +1,6 @@
 import type { TicketStatus } from "@/components/status-box";
 import type { Bid, BidsRead } from "@/features/pay";
-import { bidCredited, bidWon, wholePct } from "@/features/pay";
+import { bidCredited, bidLeftLine, bidWon } from "@/features/pay";
 import { changeWaits, isOver, offerWaits, reservationStatus, timeLine, type Reservation } from "@/features/reservations";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { placeTz } from "@/generated/shared/lib/place-time";
@@ -131,7 +131,8 @@ export function refundTicketRows(refunds: Refund[]): TicketRow[] {
 }
 
 /** A bid: the place that won with the credit it gives, else how many places
- *  it went to and, while it is live, its bonus now (MESITA-6543). */
+ *  it went to and, while it is live, its fixed bonus and the time it has
+ *  left (MESITA-6543, MESITA-7662). */
 export function bidTicketRows(read: BidsRead): TicketRow[] {
   const name = (id: string | null | undefined) => (id ? read.names[id]?.name : null) ?? i18n.t("bids.ticket.aPlace");
   const photo = (id: string | null | undefined) => read.places.find((p) => p.place_id === id)?.photo ?? null;
@@ -145,7 +146,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
       what: i18n.t("tickets.label.bid"),
       title: won ? name(b.accepted_place_id) : places,
       detail: join(
-        live && i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) }),
+        live && bidLeftLine(b, read.readAt),
         day(b.created_at, live),
       ),
       photo: photo(won ? b.accepted_place_id : b.place_ids[0]),

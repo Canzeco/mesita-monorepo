@@ -21,7 +21,7 @@ import { pendingLine } from "../open-bill";
 import { walletReady } from "../wallet-sheet";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
-import { clockLabel, liveBid, bonusBpsAt, secondsLeftAt, wholePct } from "../bids";
+import { bidSizeKey, clockLabel, liveBid, secondsLeftAt, wholePct } from "../bids";
 import { useBids } from "../use-bids";
 
 /** How often the Pay Bill tile reads the open bill while the Pay tab is in front. */
@@ -73,7 +73,8 @@ export function PayScreen({
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
   // BID CREDITS (MESITA-6543; MESITA-7599): the blue tile shows only while
   // the `bids` flag is on (the read answers null when it is off) and opens
-  // Send a bid; a live bid is the first row, with its falling bonus.
+  // Send a bid; a live bid is the first row, with its time left and its
+  // fixed bonus (MESITA-7662).
   const bids = useBids(true).query;
   const bidsOn = !!bids.data;
   const live = bids.data ? liveBid(bids.data.bids) : null;
@@ -126,7 +127,8 @@ export function PayScreen({
         {live && bids.data ? (
           <LiveBidRow
             time={clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now)))}
-            pct={wholePct(bonusBpsAt(live, bids.data.readAt, now))}
+            size={bidSizeKey(live)}
+            pct={wholePct(live.bonus_bps)}
             onPress={onBid}
           />
         ) : null}
@@ -342,8 +344,8 @@ function ThinScroll({ contentContainerStyle, children }: { contentContainerStyle
   );
 }
 
-/** The live bid (MESITA-6779): its clock and its falling bonus; opens it. */
-function LiveBidRow({ time, pct, onPress }: { time: string; pct: string; onPress: () => void }) {
+/** The live bid (MESITA-6779): its clock, its size and its bonus; opens it. */
+function LiveBidRow({ time, size, pct, onPress }: { time: string; size: "small" | "big" | null; pct: string; onPress: () => void }) {
   const t = useT();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.live, pressed && pressedStyle]}>
@@ -352,7 +354,7 @@ function LiveBidRow({ time, pct, onPress }: { time: string; pct: string; onPress
       </View>
       <View style={styles.flex}>
         <Text role="small" tone="muted" style={styles.digits}>{t("bids.row.time", { time })}</Text>
-        <Text role="payLine">{t("bids.row.bonus", { pct })}</Text>
+        <Text role="payLine">{size ? `${t(`bids.size.${size}`)} · ${t("bids.row.bonus", { pct })}` : t("bids.row.bonus", { pct })}</Text>
       </View>
       <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
     </Pressable>
