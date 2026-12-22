@@ -49,7 +49,7 @@ The For Investors page, [mesita.ai/investors](https://mesita.ai/investors) ([For
 
 ### `prepaid-credit`, a whiteboard
 
-Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 257 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md) and [Closure](../closure/README.md).
+Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md) and [Closure](../closure/README.md).
 
 Page one, top to bottom:
 
@@ -65,6 +65,7 @@ Page two, Life cycles:
 
 - **The place and what it holds.** What a place holds, the place's life cycle, the Commerce account's life cycle, eight questions the Docs did not answer, and a proposal for ending a Commerce account apart from the place.
 - **Capacity: a box inside the Commerce account.** Two capacities: what a place may owe guests, built as the balance limit, and what it may owe Mesita, proposed.
+- **Proposed: one word for each state, by box.** A table of every state by box (Place, Profile, Team, Premier, Commerce with its capacity, Card), its kind (life cycle, switch or fact), its values, today's words and where it is stored; how the States display would read; the words retired; and what was not verified. Business › Admin › States says these words since MESITA-7691 ([Place states](../places/place-states.md#states-by-box)); the admin console does not yet.
 
 Left out of the snapshot: the two sections on the card's outside partners.
 
