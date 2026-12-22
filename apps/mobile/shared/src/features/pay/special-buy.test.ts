@@ -1,7 +1,11 @@
+import { setSession } from "@/features/auth";
+import { type HeldSpecial, heldSpecials } from "@/features/place";
+import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { callEdge, EdgeError } from "@/lib/edge";
 
 import { buyVoucher, buyVoucherExpress, BUY_REFUSAL, replayVoucherBuy } from "./api";
-import { buyUndecided, buyUnits, checkHeldBuy } from "./special-buy";
+import { buyAttemptClosed, buyAttempts } from "./buy-attempt";
+import { buyUnits, checkHeldBuy, nextBuy, sendEnd, specialAttemptKey } from "./special-buy";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
 const call = callEdge as jest.Mock;
@@ -72,20 +76,83 @@ test("a held card purchase ends only on paid or closed; its bank check is shown 
   for (const code of ["special_sold_out", "price_changed", "card_not_found", "in_progress", "card_failed"]) {
     expect(await check(refused(code))).toMatchObject({ end: "wait", purchaseId: "p1" });
   }
-  // After a lost answer: the offer's own refusal proves nothing was opened;
-  // anything else keeps it held.
-  const lost = { ...byCard, purchaseId: null };
-  expect(await check(refused("price_changed"), lost)).toEqual({ end: "none", code: "price_changed" });
-  expect(await check(refused("special_sold_out"), lost)).toEqual({ end: "none", code: "special_sold_out" });
-  for (const code of ["in_progress", "card_not_found", "network"]) {
-    expect(await check(refused(code, "reconcile-first"), lost)).toMatchObject({ end: "wait", purchaseId: null });
-  }
-  expect(await check(async () => answer("processing"), lost)).toMatchObject({ end: "wait", purchaseId: "p1" });
 });
 
-test("only a buy that may have reached the server stays held", () => {
-  expect(buyUndecided(refusal("timeout", "reconcile-first"))).toBe(true);
-  expect(buyUndecided(refusal("in_progress"))).toBe(true);
-  expect(buyUndecided(refusal("network", "safe"))).toBe(false);
-  expect(buyUndecided(refusal("special_sold_out"))).toBe(false);
+// The buy screen's tap by card, without the screen: what it sends, kept as it
+// goes out. The answer comes later, so two taps can be out at once.
+const row = (price: number): SpecialOfferRow => ({
+  voucher: "special_small", price_cents: price, bonus_cents: 6666, credit_cents: price + 6666,
+  available_after_sec: 0, left_count: 1, on_sale: true, reason: null, max_qty: 1,
+});
+const KEY = specialAttemptKey({ guestId: "g1", placeId: "pl", voucher: "special_small" });
+const heldNow = (): HeldSpecial | undefined => heldSpecials.all()[0];
+let ids = 0;
+function tap(now: { row: SpecialOfferRow | undefined; cardId: string | undefined }) {
+  const next = nextBuy(heldNow(), now);
+  if (next?.act !== "send") return next;
+  const { id } = buyAttempts.take(KEY, () => `id-${++ids}`);
+  heldSpecials.send({ guestId: "g1", placeId: "pl", row: next.row, key: KEY, requestId: id, cardId: next.cardId });
+  return { id, price: next.row.price_cents, cardId: next.cardId };
+}
+
+describe("a Special buy by card carries one request id until its purchase ends", () => {
+  beforeEach(() => setSession({ guestId: "g1" }));
+  afterEach(() => {
+    setSession({ guestId: null });
+    buyAttempts.end(KEY);
+  });
+
+  test("a tap while the first send is out, or was lost, sends the same buy with the same request id", () => {
+    const first = tap({ row: row(20000), cardId: "pm_1" });
+    // The screen was left and opened again: another card, another price, or no row left.
+    expect(tap({ row: row(25000), cardId: "pm_2" })).toEqual(first);
+    expect(tap({ row: undefined, cardId: undefined })).toEqual(first);
+  });
+
+  test("a refusal while the first send is unknown frees the card and the price, never the request id", () => {
+    const first = tap({ row: row(20000), cardId: "pm_1" }) as { id: string };
+    for (const code of ["price_changed", "card_not_found", "http_404", "special_sold_out"]) {
+      tap({ row: row(20000), cardId: "pm_1" });
+      expect(buyAttemptClosed(code, false)).toBe(false);
+      heldSpecials.refused(first.id, sendEnd(refusal(code)) === "refused");
+      expect(heldNow()).toMatchObject({ requestId: first.id, unlocked: true });
+    }
+    expect(tap({ row: row(25000), cardId: "pm_2" })).toEqual({ id: first.id, price: 25000, cardId: "pm_2" });
+    // The first send's answer lands: from here the purchase is only checked.
+    heldSpecials.known(first.id, "p1", null);
+    expect(tap({ row: row(25000), cardId: "pm_2" })).toMatchObject({ act: "check", held: { purchaseId: "p1" } });
+  });
+
+  test("a buy refused as already on its way is not held", () => {
+    const first = tap({ row: row(20000), cardId: "pm_1" }) as { id: string };
+    expect(sendEnd(refusal("in_progress"))).toBe("waiting");
+    heldSpecials.refused(first.id, false);
+    expect(heldNow()).toBeUndefined();
+    // Sent again while an earlier one is unknown, it stays as it was agreed.
+    const again = tap({ row: row(20000), cardId: "pm_1" });
+    tap({ row: row(20000), cardId: "pm_1" });
+    heldSpecials.refused(first.id, false);
+    expect(tap({ row: row(25000), cardId: "pm_2" })).toEqual(again);
+  });
+
+  test("only the end of its own purchase frees the request id, and signing out does not", () => {
+    const first = tap({ row: row(20000), cardId: "pm_1" }) as { id: string };
+    setSession({ guestId: null });
+    expect(heldNow()).toBeUndefined();
+    setSession({ guestId: "g1" });
+    expect(tap({ row: row(20000), cardId: "pm_2" })).toMatchObject({ id: first.id });
+    buyAttempts.end(KEY, "another");
+    expect(buyAttempts.take(KEY, () => "new").id).toBe(first.id);
+    buyAttempts.end(KEY, first.id);
+    heldSpecials.end(first.id);
+    expect(tap({ row: row(20000), cardId: "pm_1" })).not.toMatchObject({ id: first.id });
+    expect(specialAttemptKey({ guestId: "g2", placeId: "pl", voucher: "special_small" })).not.toBe(KEY);
+  });
+});
+
+test("a send is lost whenever it may have reached the server", () => {
+  expect(sendEnd(refusal("timeout", "reconcile-first"))).toBe("lost");
+  expect(sendEnd(refusal("card_failed", "reconcile-first"))).toBe("lost");
+  expect(sendEnd(new Error("unknown"))).toBe("lost");
+  expect(sendEnd(refusal("special_sold_out"))).toBe("refused");
 });

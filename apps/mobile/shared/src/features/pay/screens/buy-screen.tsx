@@ -28,12 +28,13 @@ import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, buyVoucherExpress, cancelPrepay, type ChargedCard, expressSetup, payCard, readPrepayStatus, replayVoucherBuy } from "../api";
 import { runBankCheck } from "../bank-check";
-import { buyUndecided, buyUnits, checkHeldBuy } from "../special-buy";
+import { buyUnits, checkHeldBuy, nextBuy, sendEnd, specialAttemptKey } from "../special-buy";
 import {
   buyAnswerEarlier,
   buyAttemptClosed,
   buyAttemptKey,
   buyAttempts,
+  buyStatusEnd,
   EARLIER_WENT_THROUGH,
   earlierWentThroughMessage,
   STILL_CONFIRMING,
@@ -76,7 +77,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   const special = usePlaceSpecial(placeId, isSpecial);
   // Its purchase still undecided: the guest's own hold can take the row off
   // the list, so the row it was bought with is what this screen shows, and
-  // Pay checks that purchase (checkHeld), whatever the list says now.
+  // Pay finishes or checks that purchase (nextBuy), whatever the list says.
   const { guestId } = useSession();
   const held = useHeldSpecials(placeId).find((h) => h.row.voucher === voucher);
   const router = useRouter();
@@ -141,9 +142,69 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     waker.wake();
   }, [live, waker]);
 
+  // `earlier` (MESITA-5848): the tap was answered by an earlier purchase of
+  // this voucher (one this app left undecided, or one the server resumed
+  // after a restart) that went through meanwhile: not a fresh "Paid". Its
+  // credit shows on the place's card, where the screen goes. The paid id is
+  // noted for the Offers screen, which clears its pick on it (MESITA-5886).
+  // MESITA-5906: `charged` names the card an earlier purchase charged.
+  const done = useCallback(
+    (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
+      paidPurchases.note(placeId, purchaseId);
+      void client.invalidateQueries({ queryKey: ["wallet"] });
+      void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
+      if (!alive.current) return;
+      if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
+      router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
+    },
+    [client, placeId, router],
+  );
+  // The place's Special vouchers are listed again (MESITA-7727).
+  const relist = useCallback(() => {
+    if (isSpecial) void client.invalidateQueries({ queryKey: ["place-money", placeId] });
+  }, [client, isSpecial, placeId]);
+  // The attempt is over: its request id is freed, and a Special one's row is
+  // let go. Only its own: a late answer never ends the attempt after it.
+  const endAttempt = useCallback(
+    (key: string, requestId: string) => {
+      buyAttempts.end(key, isSpecial ? requestId : undefined);
+      heldSpecials.end(requestId);
+      relist();
+    },
+    [isSpecial, relist],
+  );
+  // Paid at once. A Special one paid after the guest left the screen is kept
+  // as known instead: the next buy screen reads it paid and says so, and no
+  // tap there can start another before that.
+  const paid = (key: string, requestId: string, purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
+    if (isSpecial && !alive.current) heldSpecials.known(requestId, purchaseId, charged);
+    else endAttempt(key, requestId);
+    done(purchaseId, earlier, charged);
+  };
+  // Opened, or back, on a purchase the server named: its status is read once,
+  // so one that ended meanwhile is never said to be undecided.
+  useFocusEffect(
+    useCallback(() => {
+      if (!held || held.purchaseId === null || paying.current) return;
+      const { key, requestId, purchaseId, charged } = held;
+      let on = true;
+      void readPrepayStatus(purchaseId)
+        .then(buyStatusEnd, () => "waiting" as const)
+        .then((end) => {
+          if (!on || paying.current || end === "waiting") return;
+          endAttempt(key, requestId);
+          if (end === "bought") done(purchaseId, true, charged);
+          else setError(BUY_REFUSAL.failed);
+        });
+      return () => {
+        on = false;
+      };
+    }, [held, endAttempt, done]),
+  );
+
   const money = detail.data?.money;
   const specialRow = isSpecial ? special.rows.find((r) => r.voucher === voucher) : undefined;
-  const line = isSpecial ? (held?.row ?? specialRow) : money?.catalog[voucher as VoucherKey];
+  const line = isSpecial ? (held?.unlocked ? (specialRow ?? held.row) : (held?.row ?? specialRow)) : money?.catalog[voucher as VoucherKey];
   // What the guest pays and gets in all; `line` stays one unit, which the
   // server checks and multiplies.
   const total = line ? linesTotal(line, qty) : null;
@@ -191,35 +252,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     );
   }
 
-  // `earlier` (MESITA-5848): the tap was answered by an earlier purchase of
-  // this voucher (one this app left undecided, or one the server resumed
-  // after a restart) that went through meanwhile: not a fresh "Paid". Its
-  // credit shows on the place's card, where the screen goes. The paid id is
-  // noted for the Offers screen, which clears its pick on it (MESITA-5886).
-  // MESITA-5906: `charged` names the card an earlier purchase charged.
-  const done = (purchaseId: string, earlier: boolean, charged: ChargedCard | null = null) => {
-    paidPurchases.note(placeId, purchaseId);
-    void client.invalidateQueries({ queryKey: ["wallet"] });
-    void client.invalidateQueries({ queryKey: ["place-detail", placeId] });
-    if (!alive.current) return;
-    if (earlier) Alert.alert(EARLIER_WENT_THROUGH.title, earlierWentThroughMessage(charged));
-    router.replace({ pathname: "/wallet/place/[id]", params: { id: placeId } });
-  };
-
-  // A Special purchase is no longer undecided (paid, ended, or never opened):
-  // its row is let go, and what is left is listed again (MESITA-7727).
-  const letGo = (key: string) => {
-    if (!isSpecial) return;
-    heldSpecials.end(key);
-    void client.invalidateQueries({ queryKey: ["place-money", placeId] });
-  };
-  // The attempt is over: its request id is freed.
-  const endAttempt = (key: string) => {
-    buyAttempts.end(key);
-    letGo(key);
-  };
-
-  const waitFor = async (purchaseId: string, key: string, earlier: boolean, charged: ChargedCard | null = null) => {
+  const waitFor = async (purchaseId: string, key: string, requestId: string, earlier: boolean, charged: ChargedCard | null = null) => {
     setPhase("waiting");
     waitingId.current = purchaseId.toLowerCase();
     const end = await waitForPurchase({
@@ -234,13 +267,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     });
     // The screen went away: the attempt keeps its request id, held as
     // undecided; nothing else.
-    if (end === "left") return buyAttempts.hold(key);
+    if (end === "left") return buyAttempts.hold(key, requestId);
     if (end === "bought") {
-      endAttempt(key);
+      endAttempt(key, requestId);
       return done(purchaseId, earlier, charged);
     }
     if (end === "failed") {
-      endAttempt(key);
+      endAttempt(key, requestId);
       setError(BUY_REFUSAL.failed);
       setPhase("idle");
       return;
@@ -249,24 +282,26 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     // or the purchase is under review and was never paid. The screen stays
     // and says so; the attempt keeps its request id, so Pay reads this same
     // purchase again and cannot start a second one.
-    buyAttempts.hold(key);
+    buyAttempts.hold(key, requestId);
     setNotice(i18n.t(STILL_CONFIRMING));
     setPhase("idle");
   };
 
   const pay = async () => {
     // The ref stops a second tap in the same frame, before the phase is drawn.
-    if (held || !line || !card.data || phase !== "idle" || paying.current) return;
+    if (phase !== "idle" || paying.current) return;
+    const next = isSpecial ? nextBuy(held, { row: specialRow, cardId: card.data?.id }) : null;
+    if (next?.act === "check") return checkHeld(next.held);
+    const cardId = next ? next.cardId : card.data?.id;
+    const buy = isSpecial ? next?.row : line;
+    if (!buy || !cardId) return;
     paying.current = true;
-    const key = buyAttemptKey({ placeId, voucher, qty, cardId: card.data.id, priceCents: line.price_cents });
+    const key = isSpecial ? specialAttemptKey({ guestId, placeId, voucher }) : buyAttemptKey({ placeId, voucher, qty, cardId, priceCents: buy.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
     // Kept from the tap: the server may open the purchase and its answer be lost.
-    const keep: HeldSpecial | null = specialRow
-      ? { guestId, placeId, row: specialRow, key, requestId: attempt.id, cardId: card.data.id, purchaseId: null, charged: null }
-      : null;
-    if (keep) heldSpecials.hold(keep);
+    if (next) heldSpecials.send({ guestId, placeId, row: next.row, key, requestId: attempt.id, cardId });
     setError(null);
     setNotice(null);
     setPhase("paying");
@@ -274,42 +309,42 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       const { purchaseId, card: step, earlier: resumed, chargedCard } = await buyVoucher({
         placeId,
         requestId: attempt.id,
-        cardId: card.data.id,
+        cardId,
         voucher,
         qty,
-        priceCents: line.price_cents,
-        creditCents: line.credit_cents,
+        priceCents: buy.price_cents,
+        creditCents: buy.credit_cents,
       });
       // A held attempt (an earlier try left it undecided) or the server's
       // resume of an open purchase is an earlier purchase, never this tap's.
       // A retry after a refusal is not held: its success is this tap's charge.
       const earlier = buyAnswerEarlier(resumed, heldAtTap);
-      if (step.status === "succeeded") {
-        endAttempt(key);
-        return done(purchaseId, earlier, chargedCard);
-      }
-      if (keep) heldSpecials.hold({ ...keep, purchaseId, charged: chargedCard });
+      if (step.status === "succeeded") return paid(key, attempt.id, purchaseId, earlier, chargedCard);
+      heldSpecials.known(attempt.id, purchaseId, chargedCard);
       if (step.status === "requires_action") await runBankCheck(step).catch(() => undefined);
-      await waitFor(purchaseId, key, earlier, chargedCard);
+      await waitFor(purchaseId, key, attempt.id, earlier, chargedCard);
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other
       // refusal keeps it and says its line.
       const closed = buyAttemptClosed(code, firstTry);
-      if (closed) endAttempt(key);
-      // MESITA-7727: a Special buy whose answer was lost may be paid, so it
-      // stays held and is not said to have failed. A refused one is let go
-      // and lists again; nothing is sent again.
-      else if (keep && buyUndecided(err)) {
-        if (alive.current) setPhase("idle");
-        return;
-      } else letGo(key);
+      if (closed) endAttempt(key, attempt.id);
+      // MESITA-7727: a Special send that was lost, or refused while another
+      // send of its request id is unknown, leaves the purchase undecided.
+      const how = isSpecial && !closed ? sendEnd(err) : null;
+      const still = how === null ? undefined : how === "lost" ? heldSpecials.of(attempt.id) : heldSpecials.refused(attempt.id, how === "refused");
+      if (how) relist();
       if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
       if (!alive.current) return;
+      // Another send of it was answered meanwhile: that purchase decides.
+      if (still?.purchaseId) return await waitFor(still.purchaseId, key, attempt.id, true, still.charged);
+      if (how === "lost" || still) setNotice(i18n.t(STILL_CONFIRMING));
       // MESITA-5760: the limit reads in the guest's language; MESITA-5896:
-      // with when buying opens again, from the refusal's retry_at.
-      setError(refusalLine(code, err));
+      // with when buying opens again, from the refusal's retry_at. While a
+      // Special purchase is undecided, never the plain "Try again".
+      const said = refusalLine(code, err);
+      if (how !== "lost" && !(still && said === BUY_REFUSAL.failed)) setError(said);
       setPhase("idle");
     } finally {
       paying.current = false;
@@ -328,36 +363,54 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     setError(null);
     setNotice(null);
     setPhase("paying");
+    // Kept from the moment the sheet confirmed: it may be paid from there on.
+    // Once only: a late answer never brings back one that already ended.
+    let kept = false;
+    const keep = (purchaseId: string) => {
+      if (kept) return heldSpecials.known(attempt.id, purchaseId, null);
+      kept = true;
+      if (specialRow) heldSpecials.hold({ guestId, placeId, row: specialRow, key, requestId: attempt.id, cardId: null, purchaseId, charged: null, unanswered: 0, unlocked: false });
+    };
+    let opened: string | null = null;
     try {
       const end = await payWithWallet({
-        open: () => buyVoucherExpress({ placeId, requestId: attempt.id, voucher, qty, priceCents: line.price_cents, creditCents: line.credit_cents }),
-        sheet: (step) => showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode }),
+        open: async () => {
+          const answer = await buyVoucherExpress({ placeId, requestId: attempt.id, voucher, qty, priceCents: line.price_cents, creditCents: line.credit_cents });
+          opened = answer.purchaseId;
+          return answer;
+        },
+        sheet: async (step) => {
+          const sheet = await showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode });
+          if (sheet.end === "confirmed" && opened !== null) keep(opened);
+          return sheet;
+        },
         cancel: cancelPrepay,
       });
       if (end.end === "paid") {
-        endAttempt(key);
-        return done(end.purchaseId, buyAnswerEarlier(end.earlier, heldAtTap));
+        keep(end.purchaseId);
+        return paid(key, attempt.id, end.purchaseId, buyAnswerEarlier(end.earlier, heldAtTap));
       }
       // Undecided, or the settle's answer was lost after the sheet confirmed
       // (MESITA-5929): the purchase's own status decides, never "failed".
       if (end.end === "waiting") {
-        if (specialRow) heldSpecials.hold({ guestId, placeId, row: specialRow, key, requestId: attempt.id, cardId: null, purchaseId: end.purchaseId, charged: null });
-        return await waitFor(end.purchaseId, key, buyAnswerEarlier(end.earlier, heldAtTap));
+        keep(end.purchaseId);
+        return await waitFor(end.purchaseId, key, attempt.id, buyAnswerEarlier(end.earlier, heldAtTap));
       }
       // The sheet closed, broke, or the wallet's card was declined:
       // payWithWallet already cancelled the server's PaymentIntent and
       // released its hold, so the card path is free at once.
-      if (end.released) endAttempt(key);
+      if (end.released) endAttempt(key, attempt.id);
+      else heldSpecials.end(attempt.id);
       if (!alive.current) return;
       if (end.end === "declined") setError(BUY_REFUSAL.wallet_declined);
       if (end.end === "failed") setError(BUY_REFUSAL.failed);
       setPhase("idle");
     } catch (err) {
       const code = err instanceof EdgeError ? err.code : null;
-      if (buyAttemptClosed(code, firstTry)) endAttempt(key);
+      if (buyAttemptClosed(code, firstTry)) endAttempt(key, attempt.id);
       // MESITA-7727: a refused Special voucher lists again; nothing is sent
       // again. No sheet was confirmed, so nothing was paid.
-      else letGo(key);
+      else relist();
       if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
       if (code === "disabled") void setup.refetch();
       if (!alive.current) return;
@@ -368,36 +421,28 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     }
   };
 
-  // Pay while a Special purchase is undecided: that purchase is checked, by
-  // its own request id; no new one can open (special-buy.ts checkHeldBuy).
+  // Pay on a Special purchase the server named: it is checked, by its own
+  // request id; no new one can open (special-buy.ts checkHeldBuy).
   const checkHeld = async (one: HeldSpecial) => {
-    if (phase !== "idle" || paying.current) return;
+    if (one.purchaseId === null) return;
     paying.current = true;
     setError(null);
     setNotice(null);
     setPhase("paying");
     try {
-      const end = await checkHeldBuy(one, {
+      const end = await checkHeldBuy({ ...one, purchaseId: one.purchaseId }, {
         replay: (cardId) => replayVoucherBuy({ placeId, requestId: one.requestId, cardId, voucher }),
         bankCheck: runBankCheck,
       });
-      // After a lost answer this is the purchase's first; a known one is earlier.
-      const earlier = one.purchaseId !== null;
-      if (end.end === "bought") {
-        endAttempt(one.key);
-        return done(end.purchaseId, earlier, end.charged);
+      if (end.end === "bought") return paid(one.key, one.requestId, end.purchaseId, true, end.charged);
+      if (end.end === "wait") {
+        heldSpecials.known(one.requestId, end.purchaseId, end.charged);
+        return await waitFor(end.purchaseId, one.key, one.requestId, true, end.charged);
       }
-      if (end.end === "wait" && end.purchaseId !== null) {
-        heldSpecials.hold({ ...one, purchaseId: end.purchaseId, charged: end.charged });
-        return await waitFor(end.purchaseId, one.key, earlier, end.charged);
-      }
-      if (end.end !== "wait") {
-        if (end.end === "closed") endAttempt(one.key);
-        else letGo(one.key);
-        // The check sends no price, so its price_changed is not the guest's news.
-        if (alive.current) setError((end.code !== "price_changed" && BUY_REFUSAL[end.code]) || BUY_REFUSAL.failed);
-      }
-      if (alive.current) setPhase("idle");
+      endAttempt(one.key, one.requestId);
+      if (!alive.current) return;
+      setError(BUY_REFUSAL[end.code] || BUY_REFUSAL.failed);
+      setPhase("idle");
     } finally {
       paying.current = false;
     }
@@ -405,6 +450,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
 
   const busy = phase !== "idle";
   const undecided = busy ? undefined : held;
+  // It already has its card or wallet, unless a refusal let the guest change it.
+  const settled = !!held && !held.unlocked;
   // The wallet's own button (Apple's and Google's rules: their mark, their
   // words), above the saved card.
   const walletButton =
@@ -421,14 +468,14 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
   return (
     <Screen
       footer={
-        card.data || held ? (
+        card.data || settled ? (
           <>
             {walletButton}
             <Button
               label={phase === "waiting" ? t("pay.label.confirming") : total ? t("pay.offer.payAmount", { amount: moneyLabel(total.price_cents, currency) }) : t("app.label.pay")}
               busy={busy}
               disabled={!held && (!line || !onSale)}
-              onPress={() => void (held ? checkHeld(held) : pay())}
+              onPress={() => void pay()}
             />
             <Text role="caption" tone="muted" style={styles.center}>{t("pay.buy.spentInPerson")}</Text>
           </>
@@ -467,8 +514,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
         <Text role="small" tone="muted" testID="buy-owed-by">{creditsOwedBy(locale, detail.data.name)}</Text>
         {!onSale && !held && (line || isSpecial) ? <Text role="small" tone="danger">{t("pay.buy.notOnSale")}</Text> : null}
       </View>
-      {/* An undecided purchase already has its card or wallet. */}
-      {undecided ? null : (
+      {!busy && settled ? null : (
         <View style={styles.panel}>
           <Text role="strong">{t("pay.buy.payWith")}</Text>
           {card.data ? (

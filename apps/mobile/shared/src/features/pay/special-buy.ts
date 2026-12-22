@@ -1,6 +1,6 @@
 import type { HeldSpecial } from "@/features/place";
+import type { SpecialOfferRow } from "@/generated/shared/place-detail";
 import { isSpecialVoucher } from "@/generated/shared/money-state";
-import type { MoneyCode } from "@/generated/shared/money-codes";
 import { EdgeError } from "@/lib/edge";
 
 import type { ChargedCard, PrepayCardStep } from "./api";
@@ -18,7 +18,11 @@ import { buyAttemptClosed } from "./buy-attempt";
 // reads the place's Special vouchers again, so the row shows what is left or
 // goes away, and says its line. It sends no second buy by itself.
 //
-// AN UNDECIDED PURCHASE IS CHECKED, NEVER BOUGHT AGAIN (checkHeldBuy).
+// ONE REQUEST ID UNTIL THE PURCHASE ENDS (specialAttemptKey, nextBuy). The
+// server opens at most one purchase per request id, also for two sends at
+// once, so every tap by card carries the same one, whatever the card or the
+// price, until the purchase is paid, failed, expired or closed. No other
+// refusal proves that an earlier send opened nothing.
 
 /** How many units a buy of `voucher` sends: always one for a Special
  *  voucher, whatever the address asked; the asked quantity otherwise. */
@@ -26,40 +30,44 @@ export function buyUnits(voucher: string, qty: number): number {
   return isSpecialVoucher(voucher) ? 1 : qty;
 }
 
-/** Whether a buy that threw may still have opened a purchase: its answer was
- *  lost (no answer, a 5xx, an unreadable one) or it is on its way. Any other
- *  refusal, and a buy that never left the phone, opened none. */
-export function buyUndecided(err: unknown): boolean {
-  return err instanceof EdgeError && (err.retry === "reconcile-first" || err.code === "in_progress");
+/** The attempt of a Special buy by card: the guest, the place and the
+ *  voucher. The card and the price are left out on purpose, so changing them
+ *  while a purchase is undecided can never take a new request id. */
+export function specialAttemptKey(a: { guestId: string | null; placeId: string; voucher: string }): string {
+  return `special:${a.guestId}:${a.placeId}:${a.voucher}`;
 }
 
-/** What the server answers a request id that has no purchase, sent with no
- *  price: its offer gates, then price_changed (voucher-buy.ts, in order). */
-const NOT_OPENED: ReadonlySet<string> = new Set<MoneyCode>([
-  "special_off",
-  "special_sold_out",
-  "special_unavailable",
-  "currency_mismatch",
-  "no_account",
-  "paused",
-  "not_available",
-  "not_yet",
-  "needs_card_payments",
-  "needs_instagram",
-  "below_minimum",
-  "price_changed",
-]);
+/** What Pay does now: check a purchase the server named, or send the buy.
+ *  With its purchase still unknown, exactly what the guest agreed to goes
+ *  again; once a send of it was refused, the card and price on screen do.
+ *  Null when there is nothing to send. */
+export function nextBuy(
+  held: HeldSpecial | undefined,
+  now: { row: SpecialOfferRow | undefined; cardId: string | undefined },
+): { act: "check"; held: HeldSpecial } | { act: "send"; row: SpecialOfferRow; cardId: string } | null {
+  if (held && held.purchaseId !== null) return { act: "check", held };
+  const row = held && !held.unlocked ? held.row : (now.row ?? held?.row);
+  const cardId = (held && !held.unlocked ? held.cardId : null) ?? now.cardId;
+  return row && cardId ? { act: "send", row, cardId } : null;
+}
 
-/** What checking a held purchase found. `closed`: it ended unpaid. `none`:
- *  its answer had been lost, and nothing was opened. `wait`: its own status
- *  decides; no purchaseId when the server could still not say. */
+/** What a thrown buy says about its own send. `lost`: it may have opened a
+ *  purchase (no answer, a 5xx, an unreadable one). `refused`: the guest may
+ *  change the card or the price. `waiting`: the same buy goes again (already
+ *  on its way, or it never left the phone). */
+export function sendEnd(err: unknown): "lost" | "refused" | "waiting" {
+  if (!(err instanceof EdgeError) || err.retry === "reconcile-first") return "lost";
+  return err.kind === "refusal" && err.code !== "in_progress" ? "refused" : "waiting";
+}
+
+/** What checking a known purchase found. `closed`: it ended unpaid. `wait`:
+ *  its own status decides. */
 export type HeldCheck =
   | { end: "bought"; purchaseId: string; charged: ChargedCard | null }
-  | { end: "closed" | "none"; code: string }
-  | { end: "wait"; purchaseId: string | null; charged: ChargedCard | null };
+  | { end: "closed"; code: string }
+  | { end: "wait"; purchaseId: string; charged: ChargedCard | null };
 
-/** PAY ON A HELD SPECIAL PURCHASE: it checks that purchase and can never open
- *  another one.
+/** PAY ON A PURCHASE THE SERVER NAMED: it is checked, never bought again.
  *
  *  By card, `replay` (replayVoucherBuy) sends the same request id with no
  *  price: the server answers from that id's one purchase and its one
@@ -68,7 +76,7 @@ export type HeldCheck =
  *  By wallet nothing is sent: the sheet already confirmed, and showing it
  *  again could only ask for the money twice. */
 export async function checkHeldBuy(
-  held: Pick<HeldSpecial, "cardId" | "purchaseId" | "charged">,
+  held: { cardId: string | null; purchaseId: string; charged: ChargedCard | null },
   deps: {
     replay: (cardId: string) => Promise<{ purchaseId: string; card: PrepayCardStep; chargedCard: ChargedCard | null }>;
     bankCheck: (step: PrepayCardStep) => Promise<unknown>;
@@ -84,10 +92,8 @@ export async function checkHeldBuy(
     return { end: "wait", purchaseId, charged };
   } catch (err) {
     const code = err instanceof EdgeError ? err.code : null;
-    if (code !== null && buyAttemptClosed(code, false)) return { end: "closed", code };
-    // A known purchase is decided by its own status, whatever was refused
-    // here (it may be an earlier one the server resumed, under another id).
-    if (held.purchaseId === null && code !== null && NOT_OPENED.has(code)) return { end: "none", code };
-    return wait;
+    // Any other refusal leaves it to its own status (it may be an earlier
+    // purchase the server resumed, under another id).
+    return code !== null && buyAttemptClosed(code, false) ? { end: "closed", code } : wait;
   }
 }
