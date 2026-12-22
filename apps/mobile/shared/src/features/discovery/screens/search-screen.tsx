@@ -714,5 +714,5 @@ const styles = StyleSheet.create({
   pagesCentred: { flexDirection: "row", justifyContent: "center" },
   pageBox: { paddingHorizontal: space.xs },
   dimmed: { opacity: disabledOpacity },
-  you: { backgroundColor: colors.mapYou },
+  you: { backgroundColor: colors.bid },
 });
