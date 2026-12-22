@@ -4,7 +4,7 @@
 // against a missing column — an empty list simply hides its box.
 
 import type { Capabilities } from "./capabilities";
-import type { StandardVoucherKey, VoucherReason } from "./money-state";
+import type { SpecialVoucherKey, StandardVoucherKey, VoucherReason } from "./money-state";
 
 /** The vouchers a place can switch on (MESITA-3296). */
 export const VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
@@ -24,6 +24,20 @@ export type VoucherCatalogLine = {
    *  seconds after the purchase settles (3 hours). Absent on an older read:
    *  callers read 3 hours (offers.ts bonusAfterSec). */
   bonus_after_sec?: number;
+};
+
+/** One Special voucher as the server lists it (MESITA-7727, the server's
+ *  SpecialOfferRow): the catalog line, how many whole vouchers the place can
+ *  still sell (`left_count`; null when the server could not count), whether
+ *  it is on sale now and why not, and how many this guest may buy (0 or 1: a
+ *  Special voucher is bought one at a time, alone). */
+export type SpecialOfferRow = VoucherCatalogLine & {
+  voucher: SpecialVoucherKey;
+  left_count: number | null;
+  on_sale: boolean;
+  /** A voucher reason, or `sold_out`; null when on sale. Never shown as is. */
+  reason: string | null;
+  max_qty: number;
 };
 
 /** The guest's credit at this place (consumer-vouchers-list). */
@@ -89,6 +103,11 @@ export type PlaceMoney = {
    *  Buy Credits prints them in the guest's language (checkoutLines). A line
    *  or language the answer lacks (an older read) is absent. */
   checkout_copy?: Partial<Record<"no_refund" | "invoice", Partial<Record<"en" | "es", string>>>>;
+  /** MESITA-7727: the place's Special vouchers. Present only when the read
+   *  asked for them (`special: true`) and the server's gate is on; absent
+   *  everywhere else, and then nothing Special is drawn. It never enters
+   *  `sell`, `catalog` or `stock`. */
+  special?: { offers: SpecialOfferRow[] };
 };
 
 /** MESITA-4698: a paid bill's cashback here. Rates in basis points (0 = Off).
