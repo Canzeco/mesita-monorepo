@@ -4,17 +4,17 @@ A bid carries the same fee as every other sale: 5% of what the guest paid, never
 
 ## At Accept
 
-`wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 5%) on the purchase row (`bidPlaceCents` is the place's share). `chargeBidPurchase` (`_shared/wallet/bid-charge.ts`) then charges the guest's saved card through `chargeFeeParams` (`fee.ts`): with `money_config.collect_fee` on, the row is marked `fee_collected = application_fee` before the PaymentIntent exists and the PaymentIntent carries `application_fee_amount` = the stored fee. Example: MX$1,000 accepted leaves MX$950 on the place's Stripe account and MX$50 with Mesita. A bid accepted before the rate changed keeps the 10% its row stored.
+`wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 5%) on the purchase row (`bidPlaceCents` is the place's share). `chargeBidPurchase` (`_shared/wallet/bid-charge.ts`) then charges the guest's saved card through `chargeFeeParams` (`fee.ts`): with `money_config.collect_fee` on, the row is marked `fee_collected = application_fee` before the PaymentIntent exists and the PaymentIntent carries `application_fee_amount` = the stored fee. Example: a Big Bid of MX$2,000 accepted leaves MX$1,900 on the place's Stripe account and MX$100 with Mesita; a Small Bid of MX$200 leaves MX$190 and MX$10. A bid accepted before the rate changed keeps the 10% its row stored.
 
 ## What the place reads
 
 The Business bid pages, web and phone, show the place what it will really get and never compute the fee themselves (MESITA-7595). `business-bid-list` reads `money_config.collect_fee` and answers each bid's `fee_cents` and `place_cents` as the charge will carry them (`placeBidSplit` in `_shared/wallet/bids.ts`):
 
-- **Fee on:** `fee_cents` = floor(price × 5%), `place_cents` the rest. The Accept window: "The guest pays MX$1,000. You receive MX$950 now, after Mesita's 5% (MX$50). Stripe's card fee is yours." The live bid's figure reads "after Mesita's 5%".
-- **Fee off (today):** `fee_cents` 0, `place_cents` the whole price. The Accept window: "The guest pays MX$1,000. You receive MX$1,000 now: Mesita takes no fee on it. Stripe's card fee is yours." The figure reads "no Mesita fee".
+- **Fee on:** `fee_cents` = floor(price × 5%), `place_cents` the rest. The Accept window: "The guest pays MX$2,000. You receive MX$1,900 now, after Mesita's 5% (MX$100), before Stripe's card fee." The live bid's figure reads "after Mesita's 5%, before Stripe's card fee". No estimate of Stripe's fee is computed.
+- **Fee off (today):** `fee_cents` 0, `place_cents` the whole price. The Accept window: "The guest pays MX$2,000. You receive MX$2,000 now: Mesita takes no fee on it. Stripe's card fee is yours." The figure reads "no Mesita fee".
 - **A bid the place won** reads its own charge, whatever the switch says now: the stored `application_fee_cents` when the purchase row is marked `fee_collected = application_fee`, else none. The four numbers' "You received" sums the same way.
 
-The apps choose the sentence by `fee_cents` (above 0, the 5% line; 0, the no-fee line). Then the owe line: "You owe MX$1,410 in food, products or services: MX$1,000 now and the MX$410 bonus in 1 hour. This cannot be undone."
+The apps choose the sentence by `fee_cents` (above 0, the 5% line; 0, the no-fee line). Then the owe line: "You owe MX$3,200 in food, products or services: MX$2,000 now and the MX$1,200 bonus in 3 hours. This cannot be undone."
 
 ## The switch
 

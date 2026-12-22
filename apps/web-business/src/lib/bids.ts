@@ -5,7 +5,7 @@
 
 import { ticketStatus, type StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import type { BidGuest, BidStatus, PlaceBid } from "@/lib/api/bids";
+import type { BidAnswer, BidGuest, BidSize, BidStatus, PlaceBid } from "@/lib/api/bids";
 
 /** business-bid-list answers no timezone, so a bid's time reads in
  *  Mexico City's (the place's own, for every place in pesos; a place in
@@ -16,9 +16,25 @@ export const BID_TIMEZONE = "America/Mexico_City";
 export const BIDS_PAGE_POLL_MS = 5_000;
 export const BIDS_BADGE_POLL_MS = 30_000;
 
-/** "70.42%" from basis points. */
+/** The bonus lands this many hours after Accept (the server's
+ *  BID_BONUS_WAIT_SEC; business-bid-list carries no wait of its own). */
+export const BID_BONUS_HOURS = 3;
+
+/** "50%" from basis points: a fixed bonus is a whole percent (MESITA-7662).
+ *  A bid from the falling model keeps its decimals, "35.21%". */
 export function pctLabel(bps: number): string {
-  return `${(bps / 100).toFixed(2)}%`;
+  return bps % 100 === 0 ? `${bps / 100}%` : `${(bps / 100).toFixed(2)}%`;
+}
+
+/** The catalog key of a bid's size name: "Small Bid", "Big Bid", or "Bid"
+ *  for one from before the sizes. */
+export function sizeKey(size: BidSize | null | undefined): "bids.sizeSmall" | "bids.sizeBig" | "bids.sizeNone" {
+  return size === "small" ? "bids.sizeSmall" : size === "big" ? "bids.sizeBig" : "bids.sizeNone";
+}
+
+/** The catalog key of what this place answered, or null when it did not. */
+export function answerKey(answer: BidAnswer | null | undefined): "bids.saidNotNow" | "bids.cardDeclined" | "bids.stepAccepted" | null {
+  return answer === "not_now" ? "bids.saidNotNow" : answer === "card_declined" ? "bids.cardDeclined" : answer === "accepted" ? "bids.stepAccepted" : null;
 }
 
 /** "12:05": minutes and seconds left. */

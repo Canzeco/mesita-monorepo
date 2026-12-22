@@ -1,0 +1,15 @@
+# An Accept that never finishes
+
+What frees a bid when a place's Accept dies before Stripe answers. The Accept itself is [Accepting a bid and the charge](accepting.md).
+
+An Accept is one request. If the server dies between opening the purchase and Stripe's answer, the purchase is left `opening` (no PaymentIntent yet) or `open` (a PaymentIntent created but never confirmed). The settle cron (`cron-wallet-settle`, every 5 minutes) frees it: a bid's purchase (`voucher = 'bid'`) not paid 2 minutes after it opened (`BID_ACCEPT_TIMEOUT_MS`) goes through `timeOutBidAccept` in `_shared/wallet/bid-charge.ts`, before the 10-minute `opening` rule and before the give-up. So the bid is free again 2 to 7 minutes after the Accept, out of its 10: a bid freed past its time reads Expired.
+
+- **No PaymentIntent:** the row is released `bid_place:accept_timeout`, only while it still names none. A twin press that creates one afterwards finds the row failed, cannot store it and cancels it, so it is never confirmed.
+- **A PaymentIntent:** it is read on Stripe. `succeeded` is credited like any charge, and the minute cron makes the bid `accepted`. `processing` is left alone, and a bid row is never given up while Stripe still says processing. Anything else is **cancelled first**, and the row is released only when Stripe answers `canceled` (key `bid-accept-timeout-cancel:<purchase_id>:<pi>`). A cancel Stripe refuses because the PaymentIntent moved is read again and decided by that answer; Stripe unreachable leaves the row for the next tick. Never a release of a row whose PaymentIntent could still succeed.
+- **Which release:** a PaymentIntent the guest's card refused (`last_payment_error` of type `card_error`, or `requires_action`) is released `card_declined:<code>`, and the minute cron takes that place out of the bid ([When the card is refused](accepting.md#when-the-card-is-refused)). Everything else is released `bid_place:accept_timeout`, place-side: the minute cron (`wallet_bids_expire`) puts the bid back to `live`, or `expired` past its time.
+
+The belt: `wallet_bids_expire` also returns to live (or expired) an `accepting` bid whose purchase is `needs_review` and was never paid, so `accepting` always has an exit, whatever the settle cron did. An accepting bid holds the guest's one live bid (`wallet_bids_one_live_idx`) and cannot be cancelled, so a bid stuck there would lock the guest out of bids.
+
+The owner pressing Accept again on a row the cron released reads `try_again`, "This Accept didn't go through and nothing was charged. The bid is still open: try again." (the `bid_place:*` release rule, [A refusal on the place's side](accepting.md#a-refusal-on-the-places-side)). Once the minute cron has freed the bid, the press is a fresh Accept on a new purchase row.
+
+Code: the settle cron's bid timeout in `_shared/bills/settle-cron.ts`, `timeOutBidAccept` in `_shared/wallet/bid-charge.ts`, `wallet_bids_expire`. Tests: `settle-cron.test.ts`, `tests/database/bid_accept_timeout.test.sql`.

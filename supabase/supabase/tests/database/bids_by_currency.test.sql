@@ -1,6 +1,6 @@
 -- MESITA-6773 — Bids in the USA (money). A bid is in its places' currency:
--- MX$200, MX$500 or MX$1,000 in pesos, US$20, 50, 100, 200 or 500 in dollars,
--- nothing in any other currency. One currency per bid: a pick in two is
+-- MX$200 or MX$2,000 in pesos, US$10 or US$100 in dollars (MESITA-7662: the
+-- Small and Big sizes), nothing in any other currency. One currency per bid: a pick in two is
 -- refused mixed_currency, and an amount picked in another currency than the
 -- places' is refused currency_mismatch. The bid is written in the places'
 -- currency, never a hard-coded 'mxn', and an Accept fixes the bonus in whole
@@ -25,7 +25,8 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
   ('00000000-0000-4000-8000-000000016773', 'acct_test_6773a', false, true),
   ('00000000-0000-4000-8000-000000026773', 'acct_test_6773b', false, true);
 
--- An approved US$1,000 line on place 1 (test mode, the dollar's own rate).
+-- An approved US$1,000 line on places 1 and 2 (test mode, the dollar's own
+-- rate): a place with no room cannot be picked (MESITA-7662).
 create or replace function pg_temp.usd_line(p_place uuid) returns jsonb language plpgsql as $$
 declare
   v_line uuid;
@@ -43,6 +44,7 @@ begin
 end
 $$;
 select pg_temp.usd_line('00000000-0000-4000-8000-000000016773');
+select pg_temp.usd_line('00000000-0000-4000-8000-000000026773');
 
 create or replace function pg_temp.send(p_request text, p_amount int, p_places uuid[], p_currency text) returns jsonb language sql as $$
   select public.wallet_bid_open('00000000-0000-4000-8000-0000000a6773'::uuid, p_request::uuid, p_amount, p_places,
@@ -51,8 +53,8 @@ $$;
 
 -- ━━━ The amounts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(public.wallet_bid_amounts('mxn'), array[20000, 50000, 100000], 'pesos keep MX$200, MX$500 and MX$1,000');
-select is(public.wallet_bid_amounts('USD'), array[2000, 5000, 10000, 20000, 50000], 'dollars: US$20, 50, 100, 200 and 500');
+select is(public.wallet_bid_amounts('mxn'), array[20000, 200000], 'pesos: MX$200 and MX$2,000');
+select is(public.wallet_bid_amounts('USD'), array[1000, 10000], 'dollars: US$10 and US$100');
 select is(public.wallet_bid_amounts('cad'), '{}'::integer[], 'no amount in any other currency: bids are off there');
 select ok(
   not has_function_privilege('authenticated', 'public.wallet_bid_open(uuid, uuid, integer, uuid[], text, boolean, boolean, text)', 'EXECUTE')
@@ -75,10 +77,10 @@ select throws_ok(
 select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 100000,
   array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000026773'::uuid], 'usd') ->> 'code',
   'bad_amount', 'US$1,000 is not a dollar amount');
-select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 2000,
+select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 1000,
   array['00000000-0000-4000-8000-000000046773'::uuid, '00000000-0000-4000-8000-000000016773'::uuid], 'cad') ->> 'code',
   'bad_amount', 'no amount is a Canadian bid');
-select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 2000,
+select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 1000,
   array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000046773'::uuid], 'usd') -> 'place_ids',
   '["00000000-0000-4000-8000-000000046773"]'::jsonb, 'a place in a currency bids are off in is refused by name');
 select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 20000,
@@ -90,32 +92,35 @@ select is(pg_temp.send('00000000-0000-4000-8000-00000000a001', 20000,
   'MX$200 to two dollar places is refused, naming their currency');
 select is(public.wallet_bid_open('00000000-0000-4000-8000-0000000a6773'::uuid, '00000000-0000-4000-8000-00000000a001'::uuid, 20000,
   array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000026773'::uuid], 'pm_test6773card', false, false) ->> 'code',
-  'currency_mismatch', 'an older caller naming no currency bids in pesos, so its 20000 never becomes US$200');
+  'currency_mismatch', 'an older caller naming no currency bids in pesos, so its MX$200 never becomes dollars');
 select is((select count(*)::int from public.wallet_bids where consumer_id = '00000000-0000-4000-8000-0000000a6773'), 0,
   'no bid was written');
 
+-- The Small Bid's bonus is read from bid_config when the bid is sent: 41.5%
+-- here, so US$10 owes US$4.15 of bonus.
+update public.bid_config set small_bonus_bps = 4150;
 create temp table bid_us as
-  select (pg_temp.send('00000000-0000-4000-8000-00000000a001', 5000,
+  select (pg_temp.send('00000000-0000-4000-8000-00000000a001', 1000,
     array['00000000-0000-4000-8000-000000016773'::uuid, '00000000-0000-4000-8000-000000026773'::uuid], 'usd') ->> 'bid_id')::uuid as id;
 select is((select array[status, currency, amount_cents::text] from public.wallet_bids where id = (select id from bid_us)),
-  array['live', 'usd', '5000'], 'US$50 to two dollar places: a live bid in dollars');
+  array['live', 'usd', '1000'], 'US$10 to two dollar places: a live bid in dollars');
 
 -- ━━━ Accepting ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
--- 18 minutes in, at 1 point every 2 minutes: 41%, so US$20.50 of bonus, paid as US$20.
-update public.wallet_bids set created_at = now() - interval '1080 seconds', expires_at = now() - interval '1080 seconds' + interval '60 minutes'
+-- 8 minutes in, the bonus is still the 41.5% it was sent at: US$4.15, paid as US$4.
+update public.wallet_bids set created_at = now() - interval '8 minutes', expires_at = now() + interval '2 minutes'
  where id = (select id from bid_us);
 create temp table won as
   select public.wallet_bid_accept_open((select id from bid_us), '00000000-0000-4000-8000-000000016773', 'acct_test_6773a') as r;
 select is((select r - 'purchase_id' - 'consumer_id' from won),
-  jsonb_build_object('ok', true, 'status', 'accepting', 'bonus_bps', 4100, 'bonus_cents', 2000, 'amount_cents', 5000,
+  jsonb_build_object('ok', true, 'status', 'accepting', 'bonus_bps', 4150, 'bonus_cents', 400, 'amount_cents', 1000,
                      'currency', 'usd', 'card_pm_id', 'pm_test6773card', 'livemode', false),
-  'accepted at 41%: the bonus is US$20 in whole dollars, rounded down from US$20.50');
+  'accepted at 41.5%: the bonus is US$4 in whole dollars, rounded down from US$4.15');
 select is(
   (select array[currency, amount_cents::text, bonus_cents::text, application_fee_cents::text]
      from public.wallet_purchases where id = ((select r from won) ->> 'purchase_id')::uuid),
-  array['usd', '5000', '2000', '250'],
-  'its purchase is in dollars: US$50, the US$20 bonus, Mesita''s 5% (US$2.50)');
+  array['usd', '1000', '400', '50'],
+  'its purchase is in dollars: US$10, the US$4 bonus, Mesita''s 5% (US$0.50)');
 
 -- A bid whose currency bids are off in is never accepted (written by hand,
 -- past the CHECK: wallet_bid_open never writes one).

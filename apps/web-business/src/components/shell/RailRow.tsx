@@ -9,7 +9,10 @@ import { word } from "@/i18n/word";
  *  i feel them too small"): 48px tall at every width, a 22px icon in a 24px
  *  column, 17px words, the design system's body (44, 20 and 15 before).
  *  Drawn as the system's WebNav links (MESITA-7626): a capsule, `on-dark-muted`
- *  words, the open page a `pink-950` capsule with `pink-200` words. */
+ *  words, the open page a `pink-950` capsule with `pink-200` words.
+ *  What a row wears on its right edge is one size too (MESITA-7671): a 20px
+ *  pill in the 12px semibold caption (a count, "Activate"), a 16px padlock,
+ *  the boxes' 16px chevron, an 8px dot. */
 export const RAIL_ROW = "flex h-12 shrink-0 items-center gap-ds-md rounded-ds-full px-ds-md text-ds-body transition-colors";
 
 export function RailRow({ row }: { row: Row }) {
@@ -23,13 +26,13 @@ export function RailRow({ row }: { row: Row }) {
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
       {row.live ? (
-        <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-ds-full px-ds-xs text-ds-caption-2 font-bold tabular-nums" aria-hidden>
+        <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-ds-full px-ds-xs text-ds-caption-1 font-semibold tabular-nums" aria-hidden>
           {row.live}
         </span>
       ) : null}
       {/* A pink pill with ink words on the dark menu (MESITA-7500). */}
       {row.badge ? <span className="bg-(--rail-news) text-(--rail-news-foreground) inline-flex h-5 shrink-0 items-center rounded-ds-full px-ds-sm text-ds-caption-1 font-semibold">{row.badge}</span> : null}
-      {row.locked ? <LockSimpleIcon size={18} weight="bold" className="text-ds-on-dark-muted shrink-0" aria-hidden /> : null}
+      {row.locked ? <LockSimpleIcon size={16} weight="bold" className="text-ds-on-dark-muted shrink-0" aria-hidden /> : null}
       {row.dot ? <span className="bg-ds-tint size-2 shrink-0 rounded-ds-full" aria-hidden /> : null}
     </>
   );

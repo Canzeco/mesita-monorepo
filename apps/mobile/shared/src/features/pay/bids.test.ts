@@ -1,60 +1,113 @@
-// MONEY (MESITA-6543): the falling bonus the bid screens tick between two
-// reads is the server's rule (bidBonusBps, _shared/wallet/bids.ts): 50%
-// falling 1 point every 2 minutes to 20%, where the bid ends (MESITA-6953),
-// paid in whole pesos, rounded down. MX$1,000 at 70.42% is MX$1,704.
+// MONEY (MESITA-6543; the fixed bid, MESITA-7662): a bid is a Small Bid or a
+// Big Bid at the server's price and fixed bonus, in its places' currency. The
+// bonus is paid in whole pesos or whole dollars, rounded down. A place with
+// no bids left for the size is never sent a bid.
 
-import { amountsFor, bidCurrencyFor, bonusBpsAt, bonusCentsAt, middleAmount, type Bid, type BidPlace } from "./bids";
+import { bidAgain, bidBonus, bidCurrencyFor, bidPlaces, canPick, keepPickable, offerBonusCents, offerFor, sizesFor, type Bid, type BidPlace, type BidRules } from "./bids";
 
-const live = (secondsLeft: number, bonusBps: number): Pick<Bid, "status" | "bonus_bps" | "seconds_left" | "floor_bps" | "decay_bps_per_min"> => ({
-  status: "live",
-  bonus_bps: bonusBps,
-  seconds_left: secondsLeft,
-  floor_bps: 2000,
-  decay_bps_per_min: 50,
+const rules: Pick<BidRules, "sizes_by_currency" | "max_places"> = {
+  sizes_by_currency: {
+    mxn: [
+      { key: "small", amount_cents: 20000, bonus_bps: 5000 },
+      { key: "big", amount_cents: 200000, bonus_bps: 6000 },
+    ],
+    usd: [
+      { key: "small", amount_cents: 1000, bonus_bps: 5000 },
+      { key: "big", amount_cents: 10000, bonus_bps: 6000 },
+    ],
+  },
+  max_places: 20,
+};
+
+const place = (id: string, currency: string, left: BidPlace["bids_left"] = null): BidPlace => ({ place_id: id, name: id, photo: null, address: null, lat: null, lng: null, distance_m: null, saved: false, currency, bids_left: left });
+
+const bid = (over: Partial<Bid>): Bid => ({
+  id: "b1",
+  status: "expired",
+  amount_cents: 20000,
+  currency: "mxn",
+  bonus_bps: 5000,
+  bonus_cents: 0,
+  credit_cents: 0,
+  created_at: "2026-12-22T18:00:00Z",
+  expires_at: "2026-12-22T18:10:00Z",
+  seconds_left: 0,
+  accepting: false,
+  accepted_at: null,
+  bonus_available_at: null,
+  place_ids: ["a", "b"],
+  accepted_place_id: null,
+  show_profile: false,
+  card_pm_id: null,
+  size: null,
+  places: null,
+  ...over,
 });
 
-test("a live bid's bonus falls 1 point every 2 minutes from the server's read and stops at 20%", () => {
-  const readAt = 1_000_000;
-  expect(bonusBpsAt(live(3600, 5000), readAt, readAt)).toBe(5000);
-  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 2 * 60_000)).toBe(4900);
-  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 30 * 60_000)).toBe(3500);
-  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 60 * 60_000)).toBe(2000);
-  // Never under the floor, however long the phone waits for the next read.
-  expect(bonusBpsAt(live(3600, 5000), readAt, readAt + 90 * 60_000)).toBe(2000);
-  // Never above what the server read, even with a clock that ran back.
-  expect(bonusBpsAt(live(600, 4000), readAt, readAt - 60_000)).toBe(4000);
+test("the bonus of each size, in pesos: MX$200 at 50% is MX$100, MX$2,000 at 60% is MX$1,200", () => {
+  const [small, big] = sizesFor(rules, "mxn");
+  expect([small.amountCents, offerBonusCents(small)]).toEqual([20000, 10000]);
+  expect([big.amountCents, offerBonusCents(big)]).toEqual([200000, 120000]);
 });
 
-test("a won bid keeps its won bonus", () => {
-  expect(bonusBpsAt({ ...live(0, 7042), status: "paid_bonus_pending" }, 0, 10 * 60_000)).toBe(7042);
+test("the bonus of each size, in dollars: US$10 at 50% is US$5, US$100 at 60% is US$60", () => {
+  const [small, big] = sizesFor(rules, "usd");
+  expect([small.amountCents, offerBonusCents(small)]).toEqual([1000, 500]);
+  expect([big.amountCents, offerBonusCents(big)]).toEqual([10000, 6000]);
 });
 
-test("the bonus is paid in whole pesos, rounded down: MX$1,000 at 70.42% is MX$704", () => {
-  expect(bonusCentsAt(100000, 7042)).toBe(70400);
-  expect(bonusCentsAt(20000, 2000)).toBe(4000);
-  expect(bonusCentsAt(50000, 9999)).toBe(49900);
+test("the bonus is whole units, rounded down, and the server's own amount wins on a bid", () => {
+  // US$10 at 55% would be US$5.50: US$5.
+  expect(offerBonusCents({ key: "small", amountCents: 1000, bonusBps: 5500 })).toBe(500);
+  expect(bidBonus({ amount_cents: 20000, bonus_bps: 5000, bonus_cents: 0 })).toBe(10000);
+  expect(bidBonus({ amount_cents: 20000, bonus_bps: 5000, bonus_cents: 9900 })).toBe(9900);
 });
 
-// MESITA-6773: a bid is in its places' currency, one per bid.
-const place = (id: string, currency: string): BidPlace => ({ place_id: id, name: id, photo: null, address: null, lat: null, lng: null, distance_m: null, saved: false, currency });
-const rules = { currency: "mxn", amounts_cents: [20000, 50000, 100000], amounts_by_currency: {} as Record<string, number[]> };
-
-test("the bonus is whole dollars in dollars: US$50 at 41% is US$20", () => {
-  expect(bonusCentsAt(5000, 4100)).toBe(2000);
-  expect(bonusCentsAt(2000, 4799)).toBe(900);
+test("Send a bid shows the Small Bid first, then the size the guest picked", () => {
+  const sizes = sizesFor(rules, "mxn");
+  expect(offerFor(sizes, null)?.key).toBe("small");
+  expect(offerFor(sizes, "big")?.amountCents).toBe(200000);
+  expect(offerFor([], "big")).toBeNull();
 });
 
-test("the amounts follow the bid's currency: pesos MX$200, 500, 1,000; dollars US$20 to US$500", () => {
-  expect(amountsFor(rules, "mxn")).toEqual([20000, 50000, 100000]);
-  expect(amountsFor(rules, "usd")).toEqual([2000, 5000, 10000, 20000, 50000]);
-  expect(amountsFor(rules, "cad")).toEqual([]);
-  expect(middleAmount([2000, 5000, 10000, 20000, 50000])).toBe(10000);
-  expect(middleAmount([20000, 50000, 100000])).toBe(50000);
+test("an older server that sends no sizes: the shared table's amounts, and no bonus is shown", () => {
+  const sizes = sizesFor({ sizes_by_currency: {} }, "mxn");
+  expect(sizes.map((s) => [s.key, s.amountCents])).toEqual([["small", 20000], ["big", 200000]]);
+  expect(offerBonusCents(sizes[0])).toBeNull();
+  // Bids are off in any other currency.
+  expect(sizesFor(rules, "cad")).toEqual([]);
 });
 
-test("the bid's currency is its picked places', else the nearest place's", () => {
+test("the bid's currency is its picked places', else the nearest place's, else pesos", () => {
   const places = [place("us1", "usd"), place("mx1", "mxn")];
-  expect(bidCurrencyFor(places, new Set(), rules)).toBe("usd");
-  expect(bidCurrencyFor(places, new Set(["mx1"]), rules)).toBe("mxn");
-  expect(bidCurrencyFor([], new Set(), rules)).toBe("mxn");
+  expect(bidCurrencyFor(places, new Set())).toBe("usd");
+  expect(bidCurrencyFor(places, new Set(["mx1"]))).toBe("mxn");
+  expect(bidCurrencyFor([], new Set())).toBe("mxn");
+});
+
+test("a place with no bids left for the size cannot be picked; one that says nothing can", () => {
+  expect(canPick(place("a", "mxn", { small: 0, big: 3 }), "small")).toBe(false);
+  expect(canPick(place("a", "mxn", { small: 0, big: 3 }), "big")).toBe(true);
+  expect(canPick(place("a", "mxn"), "big")).toBe(true);
+  expect(canPick(place("a", "mxn", { small: null, big: 0 }), "small")).toBe(true);
+});
+
+test("changing the size drops the picked places that have none left for it", () => {
+  const places = [place("a", "mxn", { small: 2, big: 0 }), place("b", "mxn", { small: 2, big: 1 }), place("c", "mxn")];
+  const { kept, dropped } = keepPickable(new Set(["a", "b", "c"]), places, "big");
+  expect([...kept]).toEqual(["b", "c"]);
+  expect(dropped).toBe(1);
+});
+
+test("Send to more places keeps the size and only the places that can still take it", () => {
+  const read = { rules, places: [place("a", "mxn", { small: 0, big: 1 }), place("b", "mxn", { small: 1, big: 1 })] };
+  expect(bidAgain(bid({ place_ids: ["a", "b", "gone"] }), read)).toEqual({ bidId: "b1", size: "small", placeIds: ["b"], dropped: 2, more: true, newCard: false });
+  expect(bidAgain(bid({ status: "failed", amount_cents: 200000, size: "big" }), read)).toMatchObject({ size: "big", placeIds: ["a", "b"], more: false, newCard: true });
+  expect(bidAgain(bid({ status: "live" }), read)).toBeNull();
+});
+
+test("an older server's bid without each place's answer still reads: waiting while live, then the winner and the rest", () => {
+  expect(bidPlaces(bid({ status: "live" }))).toEqual([{ place_id: "a", answer: "waiting" }, { place_id: "b", answer: "waiting" }]);
+  expect(bidPlaces(bid({ status: "paid_bonus_pending", accepted_place_id: "b" }))).toEqual([{ place_id: "a", answer: "no_answer" }, { place_id: "b", answer: "accepted" }]);
+  expect(bidPlaces(bid({ places: [{ place_id: "a", answer: "not_now", answered_at: null }] }))).toEqual([{ place_id: "a", answer: "not_now" }]);
 });

@@ -1,7 +1,12 @@
 // A PLACE'S TEAM HEARS ABOUT A BID (MESITA-6545; Pato, 2026-12-09: the
 // owner's alert is a phone notification). For each bid sent to a place,
-// every live seat of that place with "New bid" on gets three pushes while the
-// bid is live:
+// every live seat of that place with "New bid" on gets ONE push, at the start
+// (MESITA-7662: a fixed bid lives 10 minutes and its bonus never moves):
+//
+//   1  at the start                "New bid · 10 minutes to accept"
+//
+// A bid of the falling model (sent before MESITA-7662, decay above 0) keeps
+// its three stages:
 //
 //   1  at the start                "New bid · MX$1,000 at 50% · 60 minutes"
 //   2  halfway down the fall       "Bid now at 35% · MX$1,350 credit"
@@ -86,6 +91,8 @@ const TEAM_BID_COLUMNS =
 /** The highest stage due at `nowMs`: the twin of SQL
  *  wallet_bid_team_stage_due. Pure. */
 export function bidTeamStageDue(bid: TeamBid, nowMs: number): BidTeamStage {
+  // MESITA-7662: a fixed bid (no fall) is told once, "New bid".
+  if (bid.decay_bps_per_min === 0) return 1;
   const left = Date.parse(bid.expires_at) - nowMs;
   if (left <= LAST_MINUTES * 60_000) return 3;
   const line = bid.start_bps - Math.trunc((bid.start_bps - bid.floor_bps) / 2);

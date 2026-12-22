@@ -88,7 +88,7 @@ const EN = {
   // Bids (MESITA-6545), to a place's team: the place's name is the title.
   // {amount} the bid, {percent} its bonus now, {minutes} the minutes it has
   // left, {credit} what the guest would get (amount + bonus).
-  "bid.team_new": "New bid · {amount} at {percent} · {minutes} minutes",
+  "bid.team_new": "New bid · {minutes} minutes to accept",
   "bid.team_sixty": "Bid now at {percent} · {credit} credit",
   "bid.team_last": "Last 5 minutes: {amount} at {percent}",
   // Bids (MESITA-6767), to the guest who bid: the place's name is the title
@@ -145,7 +145,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en {wait}.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
-    "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
+    "bid.team_new": "Nueva oferta · {minutes} minutos para aceptar",
     "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",
     "bid.accepted": "Aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",

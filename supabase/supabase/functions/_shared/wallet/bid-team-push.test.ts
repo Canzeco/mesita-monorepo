@@ -35,6 +35,13 @@ Deno.test("stage rule: 1 until minute 20, 2 from minute 20, 3 in the last 5 minu
   assertEquals(bidTeamStageDue(bid(), T0 + 35 * MIN), 3);
 });
 
+Deno.test("stage rule: a fixed bid has one stage, the start, for its whole 10 minutes (MESITA-7662)", () => {
+  const fixed = bid({ amount_cents: 200000, start_bps: 6000, floor_bps: 6000, decay_bps_per_min: 0, expires_at: new Date(T0 + 10 * MIN).toISOString() });
+  assertEquals(bidTeamStageDue(fixed, T0), 1);
+  assertEquals(bidTeamStageDue(fixed, T0 + 5 * MIN), 1);
+  assertEquals(bidTeamStageDue(fixed, T0 + 10 * MIN - 1000), 1, "no reminder in its last minutes");
+});
+
 Deno.test("stage rule: an odd start - floor halves by truncation, as the SQL", () => {
   // At 1199.7 s the bonus is 6001: the line is 6001 for floor 2001, 6000 for floor 1999.
   assertEquals(bidTeamStageDue(bid({ floor_bps: 2001 }), T0 + 1_199_700), 2);
@@ -45,12 +52,14 @@ Deno.test("message: the bid's own numbers, the place's name, no amount in data",
   const b = bid();
   const first = bidTeamMessage(1, b, "Casa Probe", "p1", T0, "en");
   assertEquals(first.title, "Casa Probe");
-  assertEquals(first.body, "New bid · MX$1,000 at 100% · 40 minutes");
+  assertEquals(first.body, "New bid · 40 minutes to accept");
+  const fixed = bid({ amount_cents: 200000, start_bps: 6000, floor_bps: 6000, decay_bps_per_min: 0, expires_at: new Date(T0 + 10 * MIN).toISOString() });
+  assertEquals(bidTeamMessage(1, fixed, "Casa Probe", "p1", T0, "en").body, "New bid · 10 minutes to accept");
   assertEquals(first.data, { kind: "bid_team", place_id: "p1", bid_id: b.id });
   assertEquals(bidTeamMessage(2, b, "Casa Probe", "p1", T0 + 20 * MIN, "en").body, "Bid now at 60% · MX$1,600 credit");
   assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 35 * MIN, "en").body, "Last 5 minutes: MX$1,000 at 30%");
   assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 30 * MIN, "en").title, "Mesita");
-  assertEquals(bidTeamMessage(1, bid({ amount_cents: 20000 }), "X", "p1", T0, "es-MX").body, "Nueva oferta · MX$200 al 100% · 40 minutos");
+  assertEquals(bidTeamMessage(1, bid({ amount_cents: 20000 }), "X", "p1", T0, "es-MX").body, "Nueva oferta · 40 minutos para aceptar");
 });
 
 type Call = { rpc?: string; args?: Record<string, unknown>; table?: string };
@@ -125,7 +134,7 @@ Deno.test("claimed: one push to the member with New bid on, written sent", async
   assertEquals(sent.length, 1);
   const msgs = sent[0] as { to: string; body: string; data: Record<string, string> }[];
   assertEquals(msgs.map((m) => m.to), ["ExponentPushToken[m1]"]);
-  assertEquals(msgs[0].body, "New bid · MX$1,000 at 100% · 40 minutes");
+  assertEquals(msgs[0].body, "New bid · 40 minutes to accept");
   assertEquals(calls.find((c) => c.rpc === "wallet_bid_team_push_done")?.args?.p_outcome, "sent");
 });
 

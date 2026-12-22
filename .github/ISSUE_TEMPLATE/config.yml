@@ -1,6 +1,6 @@
 # GitHub Issues are not used on this repository (CONTRIBUTING.md). Work is tracked in Linear.
 # One exception: .github/workflows/deploy-watch.yml (scripts/deploy-watch.ts) files its own
-# outage alerts as issues labelled deploy-watch, and dedupes against the open ones.
+# outage alerts as issues labelled deploy-watch, and files none twice: not while one is open, nor for errors older than its close.
 blank_issues_enabled: false
 contact_links:
   - name: Work is tracked in Linear

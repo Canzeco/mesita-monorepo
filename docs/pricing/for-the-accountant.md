@@ -43,17 +43,17 @@ At the table the waiter types a MX$500 bill and a MX$50 tip; the guest pays from
 
 When a guest pays part of a bill with credit, only the card part carries the 5%: the credit part already paid its fee when the voucher was sold. A bill paid with credit only, or at the table in cash or by the restaurant's own terminal, carries no fee.
 
-### Flow 3: a MX$1,000 accepted bid
+### Flow 3: a MX$2,000 accepted bid
 
-A guest offers MX$1,000 for credit at a restaurant that Mesita brought them to; the restaurant accepts and offers a bonus ([Bids](../bids/README.md)).
+A guest offers MX$2,000 (a Big Bid, at a fixed +60% bonus) for credit to several restaurants Mesita brought them to; the first to accept is paid ([Bids](../bids/README.md)).
 
 | Line | Amount |
 | --- | --- |
-| The guest's card is charged, on the restaurant's account | MX$1,000 |
-| Mesita's fee (5% of the price) | MX$50 |
-| The restaurant receives at once | MX$950 |
-| Stripe's card fee, paid by Mesita | about MX$45 |
-| The guest's credit at the restaurant | MX$1,000 now + MX$410 bonus an hour later = MX$1,410 |
+| The guest's card is charged, on the restaurant's account | MX$2,000 |
+| Mesita's fee (5% of the price) | MX$100 |
+| The restaurant receives at once | MX$1,900 |
+| Stripe's card fee, paid by Mesita | about MX$90 |
+| The guest's credit at the restaurant | MX$2,000 now + MX$1,200 bonus 3 hours later = MX$3,200 |
 
 ### Flow 4: what Mesita sells directly
 
