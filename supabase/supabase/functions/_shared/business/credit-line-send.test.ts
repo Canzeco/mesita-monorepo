@@ -429,5 +429,5 @@ Deno.test("request door: a failed insert throws (a 500) and spends no slot", asy
 Deno.test("request door: the limit refusal names the day a slot frees", async () => {
   const { client } = fake({ account: CHARGING, contract: SIGNED, limit: 0 });
   const body = await (await send(client)).json();
-  assertEquals([body.code, body.error], ["request_limit", "Your place has reached its limit of balance limit requests. You can ask again on 3 January 2027."]);
+  assertEquals([body.code, body.error], ["request_limit", "Your place has reached its number of capacity requests. You can ask again on 3 January 2027."]);
 });

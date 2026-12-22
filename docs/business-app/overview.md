@@ -18,12 +18,12 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Profile** · **Premier** · **Commerce** · **Settings**, and **Admin** for Mesita super-admins only. Settings is two pills, **Team** and, for the owner, **Place** ([page notes](page-notes-place-and-account.md)).
   - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Activity.
   - **Activity** is open to every place, its row never padlocked (MESITA-7635); it opens on Customers, and its money pages open the lock panel ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no tab; links reach it.
-  - **Commerce** wears a pink **Activate** pill, white letters, while the payments onboarding is unfinished (the place has never held a live balance limit; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a balance limit request is unread; the decision wins over both.
+  - **Commerce** wears a pink **Activate** pill, white letters, while the payments onboarding is unfinished (the place has never held live capacity; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a capacity request is unread; the decision wins over both.
 - **Account** (`/account`) is a box at the foot, one row: your photo (your initials until you set one, MESITA-7562) and your name over "Language, notifications, sign out"; those and **Open Mesita** (https://mesita.ai) are on that page.
 
 ## The console grows with the place
 
-No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Commerce once: the Commerce agreement, Stripe, and the limits (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Commerce and the padlocks all read it.
+No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Commerce once: the Commerce agreement, Stripe, and the capacity (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Commerce and the padlocks all read it.
 
 - **Day one:** Activity with Customers, Engagement and Reservations (Pato, 2026-12-17, MESITA-7223), Profile, Premier and Commerce open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
 - **Locked until payments are turned on:** live Bids and Activity's money lists: Visits, Vouchers, past Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; MESITA-7102, MESITA-7223). Their tabs stay visible and still open, with no mark (MESITA-7228, MESITA-7634); the live Bids row with its flag keeps its padlock. Each of these pages shows only one **Activate Commerce first** panel with an **Activate Commerce** button to Commerce (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
@@ -42,7 +42,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Commerce shows | "Connect Stripe" dot on the row, the fix on Account | "No balance limit" above the switches, the Commerce account on Account |
+| What Commerce shows | "Connect Stripe" dot on the row, the fix on Account | "No capacity" above the switches, the Commerce account on Account |
 
 A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
 
