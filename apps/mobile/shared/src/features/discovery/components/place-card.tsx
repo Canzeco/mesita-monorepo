@@ -198,7 +198,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               MESITA-5539; "Prepay" before. */}
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding, true) : null}
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}

@@ -67,9 +67,10 @@
   --ds-map-label: #9a9a9a;
   --ds-map-area-label: #7a7a7a;
   --ds-map-pin: var(--ds-ink);
-  --ds-map-pin-offer: var(--ds-tint);
+  --ds-map-pin-offer: var(--ds-gift-credits-ink);
+  --ds-map-pin-selected: var(--ds-tint);
   --ds-map-pin-label-off: var(--ds-muted);
-  --ds-map-you: var(--ds-ink);
+  --ds-map-you: var(--ds-bid-credits);
   --ds-mark-apple: #000000;
   --ds-mark-google-blue: #4285f4;
   --ds-mark-google-red: #ea4335;
@@ -249,6 +250,7 @@
   --color-ds-map-area-label: var(--ds-map-area-label);
   --color-ds-map-pin: var(--ds-map-pin);
   --color-ds-map-pin-offer: var(--ds-map-pin-offer);
+  --color-ds-map-pin-selected: var(--ds-map-pin-selected);
   --color-ds-map-pin-label-off: var(--ds-map-pin-label-off);
   --color-ds-map-you: var(--ds-map-you);
   --color-ds-mark-apple: var(--ds-mark-apple);
