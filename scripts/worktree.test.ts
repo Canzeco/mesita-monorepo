@@ -16,6 +16,7 @@ import {
 import { join, relative } from "@std/path";
 import {
   add,
+  alertsLine,
   AUDIT_TIMEOUT_MS,
   auditLine,
   boot,
@@ -30,6 +31,7 @@ import {
   decideRemote,
   declaredPlatform,
   defaultRunner,
+  describeAlerts,
   describeAudit,
   diagramsLineFrom,
   docsLineFrom,
@@ -3789,6 +3791,90 @@ Deno.test("land's notices: main changed a file this branch changes, or the pipel
   } finally {
     await Deno.remove(f.tmp, { recursive: true });
   }
+});
+
+Deno.test("boot's alerts line names a red main and the open deploy-watch issues, and never stops boot (MESITA-7677)", async () => {
+  const run = (
+    workflowName: string,
+    conclusion: string,
+    createdAt: string,
+  ) => ({
+    workflowName,
+    conclusion,
+    createdAt,
+    url: `https://x/${workflowName}/${createdAt}`,
+  });
+  assertEquals(
+    describeAlerts([], [
+      run("web", "success", "2"),
+      run("web", "failure", "1"),
+      run("rules", "cancelled", "3"),
+    ]),
+    "alerts: none [read: 3 newest push runs on main, 2 workflows; deploy-watch issues]",
+    "an older failure a newer success replaced is not red, and a cancelled run is not a failure",
+  );
+  const red = describeAlerts(
+    [{ number: 7073, title: "Outage? 42703 column a.b does not exist" }],
+    [
+      run("web", "success", "1"),
+      run("web", "failure", "2"),
+      run("rules", "success", "2"),
+    ],
+  );
+  assertStringIncludes(red, "main is RED on web (https://x/web/2)");
+  assert(!red.includes("RED on rules"));
+  assertStringIncludes(red, "1 open deploy-watch issue(s): #7073 Outage?");
+  const env = (answer: (args: string[]) => Exec) =>
+    ({
+      runner: (_c: string, args: string[]) => Promise.resolve(answer(args)),
+    }) as unknown as Env;
+  const issues = JSON.stringify([{ number: 7073, title: "Outage? x" }]);
+  assertStringIncludes(
+    await alertsLine(
+      env(() => ({ code: 1, stdout: "", stderr: "HTTP 403" })),
+      ".",
+    ),
+    "alerts: unknown",
+  );
+  assertStringIncludes(
+    await alertsLine(env(() => ({ code: 0, stdout: "{}", stderr: "" })), "."),
+    "alerts: unknown",
+  );
+  // The halves fail apart: the run query timing out still prints the issues, and the reverse.
+  const half = await alertsLine(
+    env((args) =>
+      args[0] === "issue"
+        ? { code: 0, stdout: issues, stderr: "" }
+        : { code: 124, stdout: "", stderr: "timeout" }
+    ),
+    ".",
+  );
+  assertStringIncludes(half, "#7073");
+  assertStringIncludes(half, "push runs unknown");
+  const other = await alertsLine(
+    env((args) =>
+      args[0] === "issue" ? { code: 1, stdout: "", stderr: "" } : {
+        code: 0,
+        stdout: JSON.stringify([run("web", "failure", "1")]),
+        stderr: "",
+      }
+    ),
+    ".",
+  );
+  assertStringIncludes(other, "main is RED on web");
+  assertStringIncludes(other, "deploy-watch issues unknown");
+  // A quiet half with the other unknown is not "none".
+  assertStringIncludes(
+    await alertsLine(
+      env((args) =>
+        args[0] === "issue"
+          ? { code: 0, stdout: "[]", stderr: "" }
+          : { code: 1, stdout: "", stderr: "" }
+      ),
+      ".",
+    ),
+    "alerts: unknown",
+  );
 });
 
 Deno.test("land merges only when every required check passed on the head", () => {

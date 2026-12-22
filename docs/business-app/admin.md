@@ -40,7 +40,7 @@ Then what the business decided (`PlaceStateRows.tsx`). Each money row is On only
 - **Reservations**: the switch on Profile › Reservations.
 - **Pay Bill**: guests pay the bill with their credit, and the rest at the table. Off when the owner or Mesita switched it off.
 - **Pay Bill by card**: a saved card can pay the rest through Mesita. On only with Pay Bill on, the Stripe Account taking cards and the owner's card switch on.
-- **Small voucher**, **Big voucher**: each on sale now, or why not: its own switch, selling switched off, Mesita's pause, Stripe, the balance limit, a new owner or the guarantor.
+- **Small voucher**, **Big voucher**: each on sale now, or why not: its own switch, selling switched off, Mesita's pause, Stripe, the capacity, a new owner or the guarantor.
 - **Bids**: On with Mesita's `bids` flag on and the owner's Take bids switch on.
 
 The admin console's tables keep the six columns of `PLACE_STATE_ROWS` (`@mesita/place-profile`).
@@ -52,7 +52,7 @@ States has two sub-pages under a smaller row of pills, **List** (the list above)
 - **The whole life**: Live, Owned, Commerce signed, Stripe connected, Sells; the place stands on the furthest step it has reached with every step before it. Building is off the road, secondary (Pato, 2026-12-20, MESITA-7574), with Disabled, Closed and Deleted; Closed has no field on this page, so a closed place reads Disabled. **Rebuilding** is lit beside the step while a build runs on a live place, since a place can be live and rebuilding at once.
 - **Ownership**: Unclaimed, Claim pending, Owned.
 - **Stripe Account**: None, Onboarding, In review, Connected. Off the road: Action needed, Payouts paused, Restricted, New owner.
-- **Commerce account**: Not signed, Signed (setting up), Active (it sells vouchers). Off the road: Paused (signed, and a new owner, the guarantor, Mesita's pause or a full limit stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
+- **Commerce account**: Not signed, Signed (setting up), Active (it sells vouchers). Off the road: Paused (signed, and a new owner, the guarantor, Mesita's pause or full capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
 - **Premier**: No plan, Premier.
 
 ## Special actions

@@ -267,9 +267,9 @@ Deno.test("limit: an insert that stores nothing gives the slot back; a stored li
 
 Deno.test("limit: the refusal names the day a slot frees, in UTC", async () => {
   const { requestLimitSentence } = await import("./credit-line-request.ts");
-  assertEquals(requestLimitSentence("2027-01-03T12:00:00Z"), "Your place has reached its limit of balance limit requests. You can ask again on 3 January 2027.");
-  assertEquals(requestLimitSentence(null), "Your place has reached its limit of balance limit requests. You can ask again in a few days.");
+  assertEquals(requestLimitSentence("2027-01-03T12:00:00Z"), "Your place has reached its number of capacity requests. You can ask again on 3 January 2027.");
+  assertEquals(requestLimitSentence(null), "Your place has reached its number of capacity requests. You can ask again in a few days.");
   const d = deps({ takeSlot: () => Promise.resolve({ status: "refused", retryAt: "2027-01-03T23:30:00Z" }) });
   const r = await requestCreditLine(d, ask);
-  assertEquals(r.ok ? null : r.error, "Your place has reached its limit of balance limit requests. You can ask again on 3 January 2027.");
+  assertEquals(r.ok ? null : r.error, "Your place has reached its number of capacity requests. You can ask again on 3 January 2027.");
 });

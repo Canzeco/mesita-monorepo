@@ -56,7 +56,7 @@ Retired words: on the left the word never to write, on the right what to say now
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
 - **House Credits · Loyalty Cards** → Credits.
 - **Credits Agreement**, **Credit Account**, **Commerce agreement** → Commerce account, which an owner signs to open; the text they read is its terms (MESITA-7389). As a place's state, in the admin console and Business › Admin, the row reads Commerce. Stored names keep the old words (`credit_account_terms`, `credit_account_signed`).
-- **Credits Limit** → balance limit.
+- **Credits Limit** → capacity ("balance limit" until MESITA-7672).
 
 ## The waiter and the bill
 
