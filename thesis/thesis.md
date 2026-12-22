@@ -1,82 +1,58 @@
 # The Mesita thesis
 
-A draft for investors, edited here before any of it goes on mesita.ai. Nothing in this file is live: the page at `/investors/thesis` shows an older text, and bids are not offered yet. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
+**Empty tables become liquidity and customers.**
 
-Mesita holds two theses. The first is what it launches with. The second needs the first to exist.
+The argument Mesita makes to investors, in short. The full text is live at `/investors/thesis` in English and Spanish (its words are `guest.apps.investors.essay` in the landing's catalog, MESITA-7716); this file is the same argument a section at a time, where it is edited before the page changes. How Mesita works today is in [`docs/`](../docs/README.md); the deck outline is [the pitch](pitch.md).
 
-## Thesis one: what Mesita launches with
+## The problem
 
-**For guests: discover more, pay less.**
-**For restaurants: instant liquidity that comes with future customers.**
+**A restaurant's costs do not move with its guests.** Rent, wages and gas are owed before the first guest sits. One more guest costs the food on the plate and little else. A seat cannot be stored: a table empty on Tuesday at five cannot be sold on Saturday. So an empty hour is pure loss, and almost any sale in it is a gain.
 
-### The problem
+**One price for every hour.** The menu price has to pay for the whole week, so it is right on Saturday night and keeps the room empty on Tuesday afternoon. In that hour there are guests who would pay less than the menu and more than the cost of the food. Those meals never happen. Economists call it a deadweight loss.
 
-A restaurant buys customers and cash in two separate, expensive purchases. Customers come from ads and delivery apps. Cash comes from loans. Neither purchase helps the other.
+**A restaurant cannot just lower the price.** Airlines and hotels move the price with demand. A restaurant cannot: its guests sit side by side, a printed discount becomes the price, and a public discount reaches the regulars who would have come anyway. So it holds its price and buys customers from ad networks and cash from lenders, two expensive purchases that do not help each other.
 
-A guest has the opposite problem. There are hundreds of places to choose from, no good way to pick, and no reward for committing to one.
+## What Mesita does
 
-### What Mesita does
+Three layers, each needing the one before: **discovery** (guests find places, and Memo, Mesita's agent, books the table), **prepayment** (a guest pays a place ahead and gets more to spend there than they paid, a private bonus in food that leaves the menu alone) and **the visit** (the credit pays the bill).
 
-A guest finds a place on Mesita and prepays credit there. They get more to spend than they paid. The restaurant gets the money today, and a guest with a reason to walk in later.
+The money arrives before the guest does. One sale brings the restaurant the customer and the cash. It is a sale and not a loan: the restaurant owes meals, not money.
 
-One prepaid sale brings the restaurant both things it used to buy apart: the customer and the cash. The money arrives first and the customer second, which is why the line says instant liquidity and future customers.
+## Liquidity and customers come from two different sales
 
-### Why "liquidity" and not "profit"
+- **Liquidity comes from vouchers** (Buy Credits). The place offers two at a modest fixed bonus, spendable at any hour. A voucher suits a regular, who would have come anyway. It fills no empty table; it brings the regular's money forward by weeks, and the bonus is what the restaurant pays for that, in food.
+- **Customers come from bids** (Bid Credits). The guest makes the offer, to several places at once, and only a place with room accepts. This is the sale that fills the empty table.
+- **A third sale is planned:** Mesita Resale, where the offer comes from Mesita.
 
-After the bonus, a prepaid sale often carries little margin. What the restaurant gets is cash now, repaid later in food. Food costs it less than money does, so this is cheaper than a loan. It is also a marketing channel where the budget lands on the guest's plate instead of with an ad network.
+## Why a bid is an auction
 
-### What is built
+Only the restaurant knows how empty it is right now. Only the guest knows what tonight is worth to them and where else they would go. An auction lets both show it by what they do.
 
-- **Discovery.** Guests browse and search places near them.
-- **Prepaid credits.** Two vouchers per place: Small and Big. The charge is on the restaurant's own payment account. Mesita does not hold the money.
-- **Reservations.** Memo, Mesita's agent, books the table.
+- **The guest moves first.** A guest prepays and sends the money, as one offer, to at least two places. The first to accept wins the guest and the money.
+- **At least two places.** A guest who names one was going there anyway, and the bonus would be a gift.
+- **It is prepaid.** Money makes the offer binding, so a second place cannot be named only as pressure.
+- **First to accept wins.** Dinner is tonight; nobody at a restaurant has time for rounds.
+- **The bonus is fixed by the bid's size.** The first version let it fall over an hour, which also finds the price. The live one is fixed: simpler to read and to answer, and it leaves the size of the bonus to Mesita.
 
-## Thesis two: Mesita Bids
+The same bid is a gain on an empty table and a loss on a full one, because on a full one it pushes out a guest paying in full. Only the restaurant knows which hour it is, so it is asked and never told.
 
-**Empty tables earn nothing. Mesita Bids finds the price that fills them.**
+## Mesita Resale
 
-### The problem
+Not built. Mesita buys meals from a place ahead of time at two for one and sells them to guests in the app for more than it paid and less than the menu price. For the restaurant it is an advance, small and weekly: a limit Mesita approves, that starts small, reopens as guests eat and grows only with the place's own sales. The place settles in meals, not in money. The ratio never moves, and Mesita chooses when to sell the meals, aiming at that place's empty hours. Resale is planned as the main line of revenue; the page says a card is an idea, not a plan.
 
-A restaurant has high fixed costs, almost no cost for one more guest, and seats that expire every hour. Yet every hour carries one price. Dinner costs the same at 6 pm on a Tuesday as at 9 pm on a Saturday.
+## How Mesita earns
 
-In an empty hour, any price above the cost of the food is a gain. Many guests would pay more than that and less than the menu price. Those sales do not happen. Economists call the loss deadweight loss: a sale that would suit both sides and that the menu price keeps apart.
-
-Airlines, hotels and ride-hailing solved this with prices that follow demand. Restaurants cannot do it in the open. A guest paying full price beside one paying half is an angry guest. Their substitutes, happy hours and coupons, are fixed in advance and offered to everyone, so they mostly discount guests who would have come anyway.
-
-### The mechanism
-
-A guest prepays and sends the money to at least two restaurants as a bid. The bid carries a bonus that starts high and falls over an hour. The first restaurant to accept wins the guest and the money.
-
-- **It is a Dutch auction.** The bonus falls until someone takes it. One click settles it, which is fast enough for tonight's dinner. An auction where offers rise would need rounds and attention nobody at a restaurant has.
-- **Price follows demand.** An empty restaurant accepts early, at a high bonus. A half-full one waits. A full one never accepts. Nobody sets a price.
-- **At least two places.** With one place, the guest was coming anyway and the discount is pure loss. With two, saying no means losing the sale to a neighbour.
-- **It is prepaid.** The bid is money, not a request, so the competition is real. A guest cannot name a second place only as pressure, because that place may accept first.
-- **It is private.** The discount is a bonus on prepaid credit, seen by one guest and one restaurant. The menu never changes.
-- **Guests pull.** Restaurants stop pushing promotions at everyone. Guests ask, and the places that want the sale answer.
-
-### What it rests on
-
-Bids come second because three systems must run first:
-
-- **Discovery** supplies the places that compete for a guest.
-- **Prepaid credits** make a bid binding money.
-- **Customer intelligence** tells a restaurant who is asking: a new guest or a regular.
-
-### What we expect to happen
-
-A restaurant that can see who is asking will treat guests differently. It will likely take a high bonus from a guest it has never served and let the bonus fall for a regular. Mesita does not design for this or score guests. It is what follows when a seller can see a buyer and choose. We will watch it, and set limits if it turns unfair.
+Until Resale is built: one fee, 5% of what the guest pays on a voucher, a bill paid by card or an accepted bid, never on the bonus and not charged yet; one payment to add a place; one payment for a year of Premier.
 
 ## Where it goes
 
-Every restaurant has a phone number and a website. Soon each will have an agent that accepts bids by rule. Guests will have agents that send one bid to a hundred places at once. Mesita becomes the layer between them.
-
-That layer is worth most where supply is fragmented. Chains set prices centrally and may stay out. Independent restaurants set their own prices, feel empty tables most, and cannot build this alone. The aim is 100,000 independent restaurants in the United States by 2030.
+Every restaurant could soon have an agent that accepts bids by rule, and guests agents that ask many places at once. They need somewhere to meet, with money that binds, and the bid already is that. It is a direction, not a product. The aim is 100,000 independent restaurants in the United States by 2030; the page prints no aim.
 
 ## Why it matters
 
 A restaurant closes when it runs out of cash, and that can happen while its guests still like it: rent and wages come due in the weeks its tables are empty. The model is built to do three things about that. None is measured yet.
 
-- **Restaurants that last.** Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant repays it by serving meals, so a slow month adds no interest and no fixed payment.
+- **Restaurants that last.** Money that arrives before the meal pays the rent and the wages of a slow week. The restaurant owes meals for it, not money, so a slow month adds no interest and no fixed payment.
 - **Less waste.** A kitchen open for an empty room has already paid for its staff, its energy and its fresh ingredients. A table sold in a quiet hour puts them to use.
 - **Eating out for more people.** A meal bought ahead or by bid costs the guest less than the menu price, so a guest who would not pay the full price can still go.
 
@@ -91,13 +67,16 @@ Mesita stands between a restaurant and its guests. A company in that position ca
 
 ## How it could be wrong
 
-- **Discounts reach guests who would have come anyway.** Then restaurants lose margin and leave. The two-place minimum and the falling bonus are the defences.
-- **Menus rise to cover the bonus.** If bids become most of a restaurant's sales, the menu turns into a peak price, like a hotel's listed rate, and guests who do not bid pay more.
-- **Restaurants answer too slowly.** A bid that waits an hour for a busy manager fails. Acceptance rules set in advance are needed.
-- **A bonus won in a quiet hour is spent at a busy one.** That defeats the purpose.
+- **The discount goes to regulars.** Vouchers can be spent at any hour. Bids are the defence: at least two places are asked, and the restaurant chooses.
+- **Menus rise to cover the bonus.** If prepaid sales become most of a restaurant's sales, the menu turns into a peak price, like a hotel's listed rate.
+- **Restaurants answer too slowly.** A bid lives minutes. Rules set in advance, and later agents, are the answer; neither is built.
+- **A bonus won in a quiet hour is spent in a busy one.** The product does not prevent it today.
+- **A place sells more than it can serve.** The limit on what each place may owe its guests is the guard.
+- **A place closes.** In Resale the money at risk is Mesita's. Limits that start low and grow only with use are the defence, and they are untested.
+- **The fixed bonus is wrong.** Mesita sets the price instead of finding it.
+- **Discovery does not work.** Everything above needs guests on Mesita first.
 
 ## Still open
 
-- **The bonus's range.** This draft says the bonus starts high and falls. The built rule is 50% falling to 20% over the hour; a wider range is under discussion.
-- **When a bonus arrives and whether it expires.** Under discussion for bids and vouchers together.
-- **The names.** The apps say Bid Credits. This draft says Mesita Bids.
+- **When a bonus arrives and whether it can be spent at any hour.** Under discussion for bids and vouchers together.
+- **Customer intelligence.** A restaurant that can see who is asking, a new guest or a regular, may answer them differently. Mesita does not design for this or score guests; it will watch it, and set limits if it turns unfair.

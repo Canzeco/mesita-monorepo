@@ -347,18 +347,118 @@
           "title": "La tesis de Mesita",
           "back": "Para inversionistas",
           "read": "Lee la tesis completa",
-          "hook": "Un restaurante vende sus comidas una mesa a la vez, a un solo precio, y espera a que el comensal llegue. No tiene forma de vender hoy las comidas del próximo mes.",
-          "p1": "Eso es una ineficiencia de mercado. Los costos de un restaurante son casi todos fijos: la renta y los sueldos se pagan aunque sus mesas no se llenen, y un comensal más cuesta poco más que los ingredientes. Por eso una comida vendida muy por debajo del precio del menú todavía deja dinero. Pero un menú es un solo precio público, y un restaurante no puede vender por adelantado, así que sus mesas vacías no ganan nada y siempre le falta efectivo.",
-          "p2": "Mesita deja que un restaurante venda sus comidas por adelantado. El comensal paga hoy y recibe más comida de la que pagó; el restaurante cobra de inmediato y debe la comida después. Es liquidez inmediata que llega con clientes futuros. El comensal también puede pujar: ofrece pagar por adelantado en varios restaurantes a la vez por un bono de {{small}} o {{big}}, y tienen {{minutes}} minutos para aceptar. El salón más vacío acepta primero, así que el precio sigue a la demanda, y el menú queda igual para todos los demás.",
-          "p3": "El siguiente paso, que Mesita está construyendo, es comprar las comidas ella misma. Mesita le paga hoy al restaurante y recibe comidas a cambio, por el doble de lo que pagó: cada peso compra dos pesos de comida. Después vende esas comidas a los comensales con un bono menor y se queda con la diferencia. Cada anticipo es pequeño y se repone conforme los comensales comen, así que el crédito del restaurante se renueva solo, sin que nadie lo pida. A un prestamista se le paga con dinero. A Mesita se le paga con los clientes que ella misma trae.",
-          "p4": "Comprar comidas es fácil; venderlas es lo difícil. Mesita ya tiene a los comensales: todos los restaurantes en un mapa, un agente que reserva la mesa y una cartera que guarda la comida prepagada. Discovery es lo que convierte las comidas compradas en comidas vendidas.",
-          "p5": "Mesita se queda con {{fee}} de cada venta que un restaurante hace a través de ella. Como cada anticipo es pequeño y se paga conforme se comen las comidas, los anticipos pueden financiarse con deuda y no con capital.",
+          "hook": "Un restaurante paga su salón haya o no alguien sentado. Mesita le deja vender sus horas vacías por adelantado, en privado, a comensales que pagan antes de llegar.",
+          "s": {
+            "costs": {
+              "title": "Los costos de un restaurante no se mueven con sus comensales",
+              "p1": "Casi todo lo que gasta un restaurante lo gasta antes de que se siente el primer comensal. La renta se paga con el salón lleno o vacío. También los sueldos de los cocineros y meseros de esta noche y el gas que mantiene caliente la cocina. Son costos fijos: no cambian con cuántas comidas se sirven hoy.",
+              "p2": "Lo que cambia con un comensal más es poco: la comida en el plato, y casi nada más. La mesa ya está, el cocinero ya está en la estufa y el mesero ya está en el piso. Los economistas lo llaman costo marginal, el costo de servir uno más. En un restaurante es una fracción del precio del menú.",
+              "p3": "Un asiento tampoco se puede guardar. Una mesa vacía un martes a las cinco no se puede vender el sábado en la noche. Se perdió, como el asiento de un avión que ya despegó. Por eso una hora vacía es pérdida pura, y casi cualquier venta en esa hora es ganancia."
+            },
+            "price": {
+              "title": "Un solo precio para todas las horas",
+              "p1": "Aun así, un restaurante cobra un solo precio toda la semana. La cena cuesta lo mismo un martes a las cinco que un sábado a las nueve. El precio del menú tiene que pagar la renta y el personal de toda la semana, así que queda muy por encima del costo de la comida. El sábado en la noche ese precio es el correcto: todas las mesas se quieren. El martes en la tarde el mismo precio deja el salón vacío.",
+              "p2": "En esa hora vacía hay personas que irían por menos que el precio del menú y por más que el costo de la comida. Cada una de esas comidas dejaría mejor al comensal y al restaurante. Ninguna ocurre, porque el único precio que se ofrece es el del sábado. Los economistas lo llaman pérdida irrecuperable de eficiencia: un intercambio que conviene a los dos lados y que el precio impide. Nadie más se queda con ese valor. Nunca se crea."
+            },
+            "lower": {
+              "title": "Por qué un restaurante no puede simplemente bajar el precio",
+              "p1": "Las aerolíneas y los hoteles tienen los mismos costos y lo resolvieron hace mucho. Mueven el precio con la demanda, asiento por asiento y noche por noche. Los restaurantes no pueden copiarlos, por tres razones.",
+              "p2": "Los precios de un restaurante son públicos y sus comensales se sientan lado a lado, así que quien pagó completo junto a quien pagó la mitad es un comensal molesto. Un precio más bajo, una vez impreso, se vuelve el precio: un restaurante que rebaja su menú les enseña a sus comensales a esperar la rebaja. Y un descuento público llega a todos, incluidos los comensales que habrían ido de todos modos. Así funcionan las horas felices y los cupones. Se fijan con semanas de anticipación, se muestran a todos y, sobre todo, les dan dinero a los clientes habituales en vez de llenar un asiento vacío.",
+              "p3": "Así que el restaurante mantiene su precio y compra en otro lado lo que le falta. Compra clientes a las redes de anuncios y a las apps de entrega. Compra efectivo a los prestamistas. Son dos compras separadas, las dos caras, y ninguna ayuda a la otra."
+            },
+            "does": {
+              "title": "Qué hace Mesita",
+              "p1": "Mesita le da a un restaurante una forma de vender su salón vacío por menos sin bajar su precio. Funciona en tres capas, y cada una necesita la anterior.",
+              "p2": "La primera es el descubrimiento. Los comensales usan Mesita para encontrar lugares a los que vale la pena ir, en el teléfono y en la web, y Memo, el agente de Mesita, llama al lugar y reserva la mesa. El descubrimiento va primero porque sin comensales no hay a quién venderle el salón.",
+              "p3": "La segunda es el prepago. Un comensal le paga a un lugar por adelantado y recibe más para gastar ahí de lo que pagó. Lo extra es un bono en comida, no una rebaja en el menú. Solo ese comensal y ese lugar lo ven. El menú no cambia, y el comensal de la mesa de al lado no se entera.",
+              "p4": "La tercera es la visita. El comensal llega y paga la cuenta con el crédito.",
+              "p5": "El prepago tiene un segundo efecto: el dinero llega antes que el comensal. Una sola venta le trae al restaurante las dos cosas que antes compraba por separado, el cliente y el efectivo. El restaurante salda ese dinero después en comida, y la comida le cuesta mucho menos que su precio de menú. Es una venta y no un préstamo. El restaurante debe comidas, no dinero."
+            },
+            "two": {
+              "title": "La liquidez y los clientes vienen de dos ventas distintas",
+              "p1": "La frase de arriba le promete dos cosas a un restaurante. No vienen de la misma venta, y la diferencia importa.",
+              "p2": "La liquidez viene de los vouchers, que en la app se venden como Buy Credits. El lugar ofrece dos, con un bono fijo de {{vSmall}} o {{vBig}}, y el crédito se puede gastar a cualquier hora. Un voucher le conviene a un comensal que ya conoce el lugar: un cliente habitual, que habría ido de todos modos. Esa venta no llena ninguna mesa vacía. Lo que hace es adelantar semanas el dinero del cliente habitual. El bono es lo que el restaurante paga por tener ese dinero antes, y lo paga en comida.",
+              "p3": "Los clientes vienen de las pujas, que en la app son Bid Credits. Aquí el comensal hace la oferta, a varios lugares a la vez, y solo acepta un lugar con espacio. Esta es la venta que llena la mesa vacía, y la siguiente sección explica por qué está hecha como una subasta.",
+              "p4": "Hay una tercera venta planeada: Mesita Resale, donde la oferta viene de Mesita. Tiene su propia sección más abajo, porque es donde Mesita planea ganar más."
+            },
+            "auction": {
+              "title": "Por qué tiene que ser una subasta",
+              "p1": "Un bono fijado una vez y mostrado a todos los comensales es una herramienta burda. Es el mismo el sábado en la noche que el martes en la tarde. Para apuntar el descuento a la hora vacía, alguien tiene que saber qué hora está vacía y cuánto pagaría un comensal en particular.",
+              "p2": "Nadie tiene los dos datos. Solo el restaurante sabe qué tan vacío está en este momento. Solo el comensal sabe cuánto vale para él la cena de hoy, y a qué otros lugares iría con el mismo gusto. Mesita no sabe ninguna de las dos cosas, y ninguna lista de precios escrita por adelantado puede saberlas. Una subasta es el mecanismo para este caso. No le pregunta a la gente lo que sabe. Deja que lo muestre con lo que hace.",
+              "p3": "Por eso en Mesita el comensal mueve primero. Un comensal paga por adelantado y manda ese dinero, como una sola oferta, a por lo menos dos lugares. La oferta lleva un bono de {{small}} o {{big}}, mucho más que el de un voucher, y los lugares tienen {{minutes}} minutos para responder. El primero que acepta se queda con el comensal y con el dinero. Un lugar vacío puede decir que sí, porque un bono grande en una mesa vacía sigue siendo ganancia. Un lugar lleno no tiene motivo, porque la misma venta desplazaría a un comensal que paga completo.",
+              "p4": "Cada regla hace un trabajo. La oferta va a por lo menos dos lugares porque un comensal que nombra un solo lugar ya iba a ir, y el bono sería un regalo. Es prepagada porque el dinero la hace obligatoria: un comensal no puede nombrar un segundo lugar solo para presionar al primero, porque el segundo puede aceptar. Gana el primero que acepta porque la cena es hoy, y nadie en un restaurante tiene tiempo para rondas de ofertas. Y el comensal pregunta mientras el restaurante responde, así que solo contestan los lugares que quieren la venta.",
+              "p5": "En la primera versión de Mesita el bono bajaba durante una hora hasta que un lugar lo tomaba, lo que encuentra el precio además del lugar. La versión que está en operación usa un bono fijo. Es más fácil de leer para un comensal y de responder para un lugar, y deja el tamaño del bono en manos de Mesita."
+            },
+            "sale": {
+              "title": "La misma venta, en una hora vacía y en una llena",
+              "p1": "Una puja muestra por qué tiene que decidir el restaurante y no Mesita. Supón que la comida de un plato le cuesta a un lugar la tercera parte de su precio de menú; esa proporción es una ilustración, no un dato de Mesita. Un comensal manda una puja de {{bid}} con un bono de {{small}}, así que el lugar que acepta tiene que servir {{food}} de comida y bebida a precios de menú. Eso le cuesta cerca de {{cost}} en comida.",
+              "p2": "Si la mesa habría estado vacía, el lugar termina cerca de {{gain}} arriba, menos la comisión de Mesita y la de la tarjeta, en una hora que no habría ganado nada. Si la mesa habría sido para un comensal que paga {{food}} completos, aceptar la puja renuncia a un margen de {{margin}} para ganar {{gain}}. La misma venta es ganancia en una hora vacía y pérdida en una llena. Solo el restaurante sabe qué hora es, y por eso se le pregunta y nunca se le ordena."
+            },
+            "resale": {
+              "title": "Mesita Resale: donde Mesita planea ganar",
+              "p1": "Mesita Resale aún no está construido. En él, Mesita le compra comidas a un lugar por adelantado a dos por uno: por cada peso que paga Mesita, el lugar debe dos pesos de comida y bebida a precios de menú. Después Mesita vende esas comidas a los comensales en la app, por más de lo que pagó y por menos del precio de menú. El comensal come por menos, el lugar tuvo su dinero semanas antes, y la diferencia es de Mesita.",
+              "p2": "Para el restaurante esto es un anticipo, pequeño y semanal. No es capital para crecer, y nadie firma un cheque grande para una segunda sucursal. Un lugar tiene un límite, y el dinero le llega durante la semana, antes que las comidas que paga. Cada comida que come un comensal salda parte de lo que debe el lugar y vuelve a abrir el límite, así que el siguiente anticipo llega solo. Nadie hace una segunda solicitud. El lugar salda en comidas, no en dinero.",
+              "p3": "Tres reglas lo sostienen. La proporción nunca se mueve: siempre es dos por uno, así que un lugar siempre sabe cuánto le cuesta un anticipo en comida. El límite lo aprueba Mesita, empieza pequeño y solo crece con las ventas del propio lugar en Mesita. Y Mesita, no el lugar, elige cuándo vender esas comidas, y las apunta a las horas en que las mesas de ese lugar están vacías.",
+              "p4": "La cuenta es la de arriba. Si la comida le cuesta a un lugar la tercera parte de su precio de menú, dos pesos de comidas le cuestan cerca de 67 centavos servirlos, y recibió un peso. Así que el lugar sale ganando en dinero, siempre que esas comidas se sirvan en mesas que habrían estado vacías. Esa condición es todo el riesgo.",
+              "p5": "Algún día el anticipo podría llegarle al dueño en una tarjeta, emitida por un socio con licencia y no por Mesita. Es una idea, no un plan.",
+              "p6": "Por eso también la comisión en todas las demás ventas es un {{fee}} parejo. Una comisión baja hace barato entrar a la red. Resale es donde Mesita tomaría un margen de comerciante, con su propio dinero trabajando."
+            },
+            "others": {
+              "title": "Quién ha hecho parte de esto",
+              "p1": "Una empresa en Estados Unidos ya les compra a los restaurantes crédito de comida y bebida con un descuento grande y lo revende a comensales en su propia app. Muestra que los restaurantes venden comida por adelantado y que los comensales la compran. Lo que vende es el crédito; nada en ella apunta el descuento a la hora vacía. Las aerolíneas y los hoteles son el precedente del precio: el asiento vacío vendido en privado por menos.",
+              "p2": "Mesita no es un sitio de cupones. Un cupón es público, abierto a todos y fijado por adelantado. El bono de Mesita es privado y prepagado al restaurante, una puja solo la acepta un lugar con espacio, y cada lugar tiene un límite de cuánta comida puede deber."
+            },
+            "earns": {
+              "title": "Cómo gana Mesita",
+              "p1": "Mesita Resale está planeado como la principal línea de ingresos. Mientras no esté construido, Mesita tiene una comisión y dos precios. La comisión es {{fee}} de lo que paga el comensal en cada venta: un voucher, una cuenta pagada con tarjeta o una puja aceptada. Se toma sobre el dinero y nunca sobre el bono, y aún no se cobra. Además, cualquiera puede pagar una vez para agregar un lugar que no está en Mesita, y un lugar puede pagar una vez por un año de Premier, entre los lugares destacados de Mesita."
+            },
+            "future": {
+              "title": "Hacia dónde va",
+              "p1": "Los restaurantes tienen dueños uno por uno, fijan sus propios precios y todavía se manejan por teléfono. Pronto cada uno podría tener un agente que responde por regla: toma esta puja, con este bono, si el salón está a menos de la mitad. Los comensales también podrían tener agentes, que preguntan en muchos lugares a la vez. Esos agentes necesitan un lugar donde encontrarse, con dinero que obliga y reglas en las que los dos lados confían, y la puja ya es eso. Es una dirección, no un producto."
+            }
+          },
+          "risks": {
+            "title": "Cómo podría estar mal",
+            "lead": "Cada uno de estos puntos rompería una parte de la tesis. Algunos tienen una defensa en el producto hoy. Otros no.",
+            "regulars": {
+              "name": "El descuento se va a los clientes habituales",
+              "say": "Los vouchers se pueden gastar a cualquier hora, así que llegan a comensales que habrían ido de todos modos. Un restaurante que solo ve eso pierde margen y se va. Las pujas son la defensa: se pregunta a por lo menos dos lugares, y el restaurante elige."
+            },
+            "menus": {
+              "name": "Los menús suben para cubrir el bono",
+              "say": "Si las ventas prepagadas se vuelven la mayoría de las ventas de un restaurante, su menú se convierte en un precio pico, como la tarifa de lista de un hotel, y los comensales que no prepagan pagan más."
+            },
+            "slow": {
+              "name": "Los restaurantes responden muy lento",
+              "say": "Una puja vive {{minutes}} minutos, y una que espera a un equipo ocupado fracasa. La respuesta son reglas que un lugar fija por adelantado y, después, agentes. Ninguna de las dos cosas está construida."
+            },
+            "busy": {
+              "name": "Un bono de hora tranquila se gasta en una hora llena",
+              "say": "Un comensal puede ganar un bono un martes y gastarlo un sábado. Eso anularía el propósito, y el producto hoy no lo impide."
+            },
+            "oversell": {
+              "name": "Un lugar vende más de lo que puede servir",
+              "say": "Un restaurante sin efectivo puede vender por adelantado más comida de la que puede cumplir. El límite de lo que cada lugar puede deberles a sus comensales es la protección."
+            },
+            "closes": {
+              "name": "Un lugar cierra",
+              "say": "En Resale, el dinero en riesgo es de Mesita: si un lugar cierra, las comidas que Mesita le compró no valen nada. La defensa son límites que empiezan bajos y solo crecen con el uso, y no están probados."
+            },
+            "fixed": {
+              "name": "El bono fijo está mal puesto",
+              "say": "Con un bono fijo Mesita pone el precio en vez de encontrarlo, y puede ponerlo muy alto o muy bajo."
+            },
+            "discovery": {
+              "name": "El descubrimiento no funciona",
+              "say": "Todo lo anterior necesita primero comensales en Mesita. Sin ellos no hay a quién venderle el salón. Mesita está llegando a una ciudad, Monterrey."
+            }
+          },
           "impact": {
             "title": "Por qué importa",
             "lead": "Un restaurante cierra cuando se queda sin efectivo, y eso puede pasar aunque a sus comensales les siga gustando: la renta y la nómina se pagan también en las semanas de mesas vacías.",
             "last": {
               "name": "Restaurantes que duran",
-              "say": "El dinero que llega antes de la comida paga la renta y la nómina de una semana lenta. El restaurante lo devuelve sirviendo comidas, así que un mes lento no suma intereses ni pagos fijos."
+              "say": "El dinero que llega antes de la comida paga la renta y la nómina de una semana lenta. El restaurante debe comidas por él, no dinero, así que un mes lento no suma intereses ni pagos fijos."
             },
             "waste": {
               "name": "Menos desperdicio",
