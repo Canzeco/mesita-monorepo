@@ -3,9 +3,9 @@ title: "Place: the whole life"
 ---
 flowchart TD
   accTitle: Place: the whole life
-  accDescr: How a place goes from a listing on Google to live, owned, signed, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is disabled, closed and deleted. The inner box is its Commerce account, which can be terminated for good and ends apart from the place: the account ends first, and only then can the owner remove the place.
+  accDescr: How a place goes from a listing on Google to live, owned, signed, connected to Stripe and selling vouchers, how a new owner resumes its sales, and how it is hidden, closed and deleted. The inner box is its Commerce account, which can be terminated for good and ends apart from the place: the account ends first, and only then can the owner remove the place.
 
-  G["On Google only"] -->|"Admin, a guest, an owner or a web visitor adds it"| B["Building: hidden"]
+  G["On Google only"] -->|"Admin, a guest, an owner or a web visitor adds it"| B["New: hidden"]
   B -->|"the first build ends, about 2 minutes"| L["Live: guests see it"]
   L -->|"someone proves they run it"| O["Owned"]
   subgraph CA["Its Commerce account, one open at a time"]
@@ -23,8 +23,8 @@ flowchart TD
   K -->|"its Commerce account is ended and settled, and the owner removes it"| L
   O -->|"it never had a Commerce account, and the owner removes it"| L
   O -->|"accepts the terms, and a guarantor signs once the text asks for one"| C
-  L -.->|"Google says it closed, or a person hides it"| D["Disabled: hidden"]
-  D -->|"a person enables it"| L
+  L -.->|"Google says it closed, or a person hides it"| D["Hidden"]
+  D -->|"a person shows it"| L
   L -.->|"Mesita closes it"| X["Closed: hidden, sells nothing"]
   D -.->|"Mesita closes it"| X
   X -->|"it never signed a Commerce account"| A["Deleted: archived for good"]

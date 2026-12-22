@@ -8,7 +8,7 @@ A one-time year is what every Premier door sells today: one Stripe Checkout paym
 
 - **`premier_add_days(place, tier, days 1..366, source, by, request_id)`** answers `{result: "ok", replayed, ends_at_2x, ends_at_5x}` or `{result: "refused", code}`, under the place's advisory lock. `request_id` is unique per place, so a resent press answers `replayed` and adds nothing.
 - **Stacking.** Max rows run before Pro rows; within a tier, rows run in grant order; the queue runs back to back from now. Max added over a running Pro never splits the Pro row: the Pro row moves to after the new Max block and keeps its remaining time.
-- **Refusals**, checked in this order after the replay check: `tier_invalid` · `days_invalid` · `not_found` · `archived` · `unlisted` (the place is Disabled) · `downgrade` (a bought Pro while Max days are left) · `cap_reached` (more than 731 days would be queued: a running year and one renewal).
+- **Refusals**, checked in this order after the replay check: `tier_invalid` · `days_invalid` · `not_found` · `archived` · `unlisted` (the place is Hidden) · `downgrade` (a bought Pro while Max days are left) · `cap_reached` (more than 731 days would be queued: a running year and one renewal).
 - The call sets `mesita.premier_batch`, so the row trigger skips and the level is recomputed once at the end. A level change at a row boundary (Max ends, Pro starts) lands at the next `place_premiers_recompute_due` run, within 5 minutes.
 
 ## Kinds of purchase

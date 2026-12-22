@@ -83,9 +83,9 @@ describe("a write only takes the places it fits (MESITA-7363, MESITA-7408)", () 
   });
 
   it("never shows guests an unbuilt or closed place", () => {
-    expect(refusal("list", "Building")).not.toBeNull();
+    expect(refusal("list", "New")).not.toBeNull();
     expect(refusal("list", "Closed")).not.toBeNull();
-    expect(refusal("list", "Disabled")).toBeNull();
+    expect(refusal("list", "Hidden")).toBeNull();
   });
 
   it("moves on past the places this action took, and stops at the maximum", () => {

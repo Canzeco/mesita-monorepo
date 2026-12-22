@@ -22,7 +22,7 @@ export const CREATION_FAQS: readonly Faq[] = [
     q: "Can guests see a place while it is being built?",
     a: (
       <p>
-        No. A new place is hidden while it builds. Admin tables show it as Building. It goes live when the
+        No. A new place is hidden while it builds. Admin tables show it as New. It goes live when the
         build lands, usually in about one to two minutes.
       </p>
     ),

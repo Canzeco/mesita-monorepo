@@ -22,12 +22,9 @@ export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type
 export { MONEY_CODES, type MoneyCode } from "./money-codes";
 export {
   moneyPlaceStates,
-  ownedChip,
   ownedState,
-  PLACE_STATE_ROWS,
   stripeState,
   type OwnedState,
-  type PlaceStateKey,
   type PlaceStatesAccount,
   type PlaceStatesSettings,
   type PlaceStateValue,

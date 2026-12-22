@@ -23,7 +23,10 @@ Retired words: on the left the word never to write, on the right what to say now
 - **Add** (for buying credit) → Buy Credits, on the Pay tab. On the guest web, **Add** is the menu item for adding a place.
 - **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay and get a bonus" stays.
 - **Selected · Mesita Selected** (a place mark) → nothing.
-- **Active · Listed** (as place states) → Pulsing · Disabled.
+- **Active · Listed** (as place states) → Trading (Google status) · Live.
+- **Building · Pulsing · Rebuilding · Built · Disabled** (as place states) → New · Trading (Google status) · Build running · Full (Profile) · Hidden (MESITA-7698; [Place states](state.md)). "Building the profile…" stays as the wait line while a place is added.
+- **Enable · Disable** (the buttons on a place) → Show · Hide.
+- **Profile States · Place States** (as two lists) → a place's states, by box.
 - **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, database columns.
 - **carousel** → row card, row.
 - **ambiance** *(ratchet)* → ambience.

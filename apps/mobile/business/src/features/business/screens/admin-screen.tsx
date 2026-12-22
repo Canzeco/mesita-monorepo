@@ -28,6 +28,7 @@ import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
 import { adminViewOf, StatesTabs, useAdminSubPages } from "../admin/admin-tabs";
 import { LifecycleCard } from "../admin/lifecycle-card";
+import { PLACE_VERB, PLACE_WORD } from "@/generated/shared/lib/place-boxes";
 import { FoursquareCard, ScoresCard, StatesCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
@@ -40,7 +41,7 @@ import { attempt } from "../payments/rules";
 //   States  `status`  one list (MESITA-7539), then Metadata; `lifecycle` the
 //                     same states as roads (MESITA-7564, 7574)
 //   Actions `actions` Special actions (Rebuild, Fast Update, Deep Update,
-//                     Enable, Disable)
+//                     Show, Hide: place-boxes.ts's words, MESITA-7698)
 //   Team    `team`    Verification (the claim requests; Approve asks first,
 //                     Reject carries a note), then Team with the staff-only
 //                     Revoke on the owner
@@ -228,7 +229,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
   );
 }
 
-type Key = "enrich" | "google" | "reviews" | "enable" | "disable";
+type Key = "enrich" | "google" | "reviews" | "show" | "hide";
 
 function ActionRow({ name, detail, note, children }: { name: string; detail: string; note: { ok: boolean; text: string } | null; children: ReactNode }) {
   return (
@@ -297,20 +298,20 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
       <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N clicks, less often." note={noteFor("reviews")}>
         <Pill label={label("reviews", "Deep Update", "Updating…")} onPress={() => !off && void run("reviews", () => deepUpdatePlace(place.id), "Reviews updated.")} />
       </ActionRow>
-      <ActionRow name="Enable" detail="Guests find the place everywhere." note={noteFor("enable")}>
-        <Pill label={label("enable", "Enable", "Enabling…")} onPress={() => !off && void run("enable", () => setPlaceListed(place.id, true), listed === true ? "Already enabled." : "Enabled. Guests can find it again.")} />
+      <ActionRow name={PLACE_VERB.show.label} detail={PLACE_VERB.show.line} note={noteFor("show")}>
+        <Pill label={label("show", PLACE_VERB.show.label, PLACE_VERB.show.doing)} onPress={() => !off && void run("show", () => setPlaceListed(place.id, true), listed === true ? `Already ${PLACE_WORD.live}.` : `${PLACE_WORD.live}. Guests can find it again.`)} />
       </ActionRow>
-      <ActionRow name="Disable" detail="Hides the place from guests at once. Nothing is deleted." note={noteFor("disable")}>
+      <ActionRow name={PLACE_VERB.hide.label} detail={PLACE_VERB.hide.line} note={noteFor("hide")}>
         <Pill
-          label={label("disable", "Disable", "Disabling…")}
+          label={label("hide", PLACE_VERB.hide.label, PLACE_VERB.hide.doing)}
           onPress={() => {
             if (off) return;
             Alert.alert(
-              "Disable this place?",
-              `Guests stop finding ${place.name ?? "this place"} everywhere at once — browse, search, and any link already shared. Tickets and history are untouched, and you can enable it again whenever you want.`,
+              `${PLACE_VERB.hide.label} this place?`,
+              `Guests stop finding ${place.name ?? "this place"} everywhere at once — browse, search, and any link already shared. Tickets and history are untouched, and you can show it again whenever you want.`,
               [
                 { text: "Cancel", style: "cancel" },
-                { text: "Disable", style: "destructive", onPress: () => void run("disable", () => setPlaceListed(place.id, false), listed === false ? "Already disabled." : "Disabled. Guests no longer see it.") },
+                { text: PLACE_VERB.hide.label, style: "destructive", onPress: () => void run("hide", () => setPlaceListed(place.id, false), listed === false ? `Already ${PLACE_WORD.hidden}.` : `${PLACE_WORD.hidden}. Guests no longer see it.`) },
               ],
             );
           }}

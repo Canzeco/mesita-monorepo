@@ -103,7 +103,7 @@ export const UPDATION_LEVELS: readonly UpdationLevel[] = [
       "Address and location",
       "Price level",
       "Rating and review count",
-      "Pulsing",
+      "Google status",
       "Tags and types",
       "Google's summary",
       "Links Google lists",

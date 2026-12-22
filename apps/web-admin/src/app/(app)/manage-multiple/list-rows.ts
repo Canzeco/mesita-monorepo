@@ -2,6 +2,7 @@
 // and a pasted ID all make the same row: a place and its one state.
 
 import type { ChipTone } from "@/components/admin-ui";
+import { BUILD_RUNNING, PLACE_WORD } from "@mesita/place-profile/lib/place-boxes";
 import type { PlaceLite } from "@/lib/places-types";
 import type { PlaceHit } from "./actions";
 import { factOn, isClosed } from "./mesita-search-facts";
@@ -61,35 +62,38 @@ export function pastedRow(googleId: string, hit: PlaceHit | null): ListRow {
 export type PlaceWord =
   | "Not on Mesita"
   | "On Mesita"
-  | "Deleted"
+  | typeof PLACE_WORD.deleted
   | "Closed"
-  | "Building"
-  | "Disabled"
-  | "Rebuilding"
-  | "Live";
+  | typeof PLACE_WORD.new
+  | typeof PLACE_WORD.hidden
+  | typeof BUILD_RUNNING
+  | typeof PLACE_WORD.live;
 
 export const STATE_TONE: Record<PlaceWord, ChipTone> = {
   "Not on Mesita": "neutral",
   "On Mesita": "neutral",
-  Deleted: "danger",
+  [PLACE_WORD.deleted]: "danger",
   Closed: "danger",
-  Building: "warning",
-  Rebuilding: "warning",
-  Disabled: "neutral",
-  Live: "success",
+  [PLACE_WORD.new]: "warning",
+  [BUILD_RUNNING]: "warning",
+  [PLACE_WORD.hidden]: "neutral",
+  [PLACE_WORD.live]: "success",
 };
 
 /** The one word a place reads, the strongest first: a deleted place is never
- *  also Closed, a closed one never merely Disabled. */
+ *  also Closed, a closed one never merely Hidden. The words are Mesita
+ *  Business's (place-boxes.ts, MESITA-7698); Closed is this console's own,
+ *  because only its read carries Mesita's closure stamp, and Business reads
+ *  such a place Hidden. */
 export function placeWord(row: Pick<ListRow, "onMesita" | "hit">): PlaceWord {
   const { hit } = row;
   if (!hit) return row.onMesita ? "On Mesita" : "Not on Mesita";
-  if (factOn(hit, "deleted") === true) return "Deleted";
+  if (factOn(hit, "deleted") === true) return PLACE_WORD.deleted;
   if (isClosed(hit) === true) return "Closed";
-  if (factOn(hit, "building") === true) return "Building";
-  if (factOn(hit, "disabled") === true) return "Disabled";
-  if (factOn(hit, "enriching") === true) return "Rebuilding";
-  return "Live";
+  if (factOn(hit, "building") === true) return PLACE_WORD.new;
+  if (factOn(hit, "disabled") === true) return PLACE_WORD.hidden;
+  if (factOn(hit, "enriching") === true) return BUILD_RUNNING;
+  return PLACE_WORD.live;
 }
 
 const csv = (lines: (string | null | undefined)[][]) =>

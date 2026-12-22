@@ -4,7 +4,7 @@ Updation keeps a place current after it exists, and lets staff switch a place on
 
 All three run on one trigger: **opens**. Each different signed-in guest who opens a place's profile adds one to its open count, and each level runs at "first after N opens, then every M opens". N = 0 runs the level right after the place is created. Fast Update and Deep Update each have an On switch. An admin can also run every level by hand, on one place or many. The schedules and switches are set on Admin › Settings › **Updation**.
 
-Beside the refreshes sit the **Edit** writes on places already on Mesita: **Enable** and **Disable** (list or unlist a place for guests) and **Delete** (archive it). Bulk writes run from Admin › Multiple Places, which confirms paid and destructive runs and never resends a paid write blind. How a place gets into Mesita in the first place is [Creation](../creation/README.md).
+Beside the refreshes sit the **Edit** writes on places already on Mesita: **Show** and **Hide** (whether guests see a place) and **Delete** (archive it). Bulk writes run from Admin › Multiple Places, which confirms paid and destructive runs and never resends a paid write blind. How a place gets into Mesita in the first place is [Creation](../creation/README.md).
 
 ## Topics
 

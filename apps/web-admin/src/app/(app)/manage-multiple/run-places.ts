@@ -155,8 +155,8 @@ async function runOnMesita(
 const DONE: Record<Exclude<CrenupAction, "create" | "enrich">, string> = {
   "google-update": "Google data refreshed",
   "reviews-update": "Reviews and followers refreshed",
-  list: "Enabled",
-  unlist: "Disabled",
+  list: "Live",
+  unlist: "Hidden",
   delete: "Deleted",
 };
 
@@ -165,8 +165,8 @@ const DONE_WORD: Record<CrenupAction, string> = {
   "google-update": "refreshed",
   "reviews-update": "refreshed",
   enrich: "sent to rebuild",
-  list: "enabled",
-  unlist: "disabled",
+  list: "shown",
+  unlist: "hidden",
   delete: "deleted",
 };
 

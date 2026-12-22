@@ -11,7 +11,7 @@ export const PAGE_FAQS = {
   multiple: [
     qa("What is this page for?", "Working on many places at once. Fill Actions with Google Place IDs, then press what to do with those places."),
     qa("How do places get into Actions?", "Three ways: a Google search adds what it finds, Select all adds every place on Mesita, or you paste or upload the IDs yourself."),
-    qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, Building, Disabled, Rebuilding, Live. Live means guests can see it."),
+    qa("What does the one state mean?", "Each place reads one word, the strongest first: Deleted, Closed, New, Hidden, Build running, Live. Live means guests can see it. They are the words Mesita Business uses on the place's Admin page."),
     qa("How many places can one run take?", "250. With more in the box, each run takes the next 250."),
     qa("When are the Mesita Families picked?", "On Create, and again on Rebuild, from the rules on Settings › Places. Fast Update and Deep Update never change them."),
   ],

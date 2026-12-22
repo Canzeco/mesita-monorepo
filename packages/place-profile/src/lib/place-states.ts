@@ -1,18 +1,17 @@
 // Place States (Pato, 2026-11-09, MESITA-3588; the list is docs/places/place-states.md,
 // MESITA-3586): what the BUSINESS decides, beside Profile States (what comes
-// from Google or Mesita). ONE calculation, read by Business › Admin's Place
-// States card and by the admin console's Manage Multiple and Manage Single
-// tables (MESITA-3595), so the two apps can never disagree.
+// from Google or Mesita). ONE calculation, read by Business › Admin: the
+// boxes of place-boxes.ts and the Lifecycle roads, on the web and the phone.
+// The flat list of six rows (PLACE_STATE_ROWS) left with MESITA-7698: no
+// screen printed it since the boxes (MESITA-7691).
 //
 // The money states read moneyState, the same helper Business › Payments and
 // the guest's place screen read. Inputs are structural: Business passes its
 // Payments read for one place, the admin console the same facts its place
 // list ships per row.
 //
-// The row labels are docs/vocabulary/state.md's words (MESITA-5942): Commerce (it read
-// Credit Account until MESITA-7372), Pay Bill and Vouchers. The row keys keep their older names
-// (loyaltyCardsContract, cashPayments, mesitaPrepayments): they are wire and
-// filter keys, never printed.
+// The keys keep their older names (loyaltyCardsContract, cashPayments,
+// mesitaPrepayments): they are never printed.
 
 import { moneyState, type MoneySettings } from "../money-state";
 
@@ -123,36 +122,7 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
  *  MESITA-3127); `unclaimed` = neither. */
 export type OwnedState = "owned" | "pending" | "unclaimed";
 
-const OWNED_CHIP: Record<OwnedState, string> = {
-  owned: "Owned",
-  pending: "Claim pending",
-  unclaimed: "Unclaimed",
-};
-
 /** An owner wins over a pending request. */
 export function ownedState(hasOwner: boolean, hasPendingClaim: boolean): OwnedState {
   return hasOwner ? "owned" : hasPendingClaim ? "pending" : "unclaimed";
 }
-
-export function ownedChip(owned: OwnedState): PlaceStateValue {
-  return { on: owned === "owned", chip: OWNED_CHIP[owned] };
-}
-
-/** The Place States rows of docs/places/place-states.md, in the order both apps print them. */
-export const PLACE_STATE_ROWS = [
-  { key: "owned", label: "Owned" },
-  // MESITA-5423: Plan and Billing left the list: Mesita never bills a place
-  // (no plan, no fee invoice); a place's Premier is the Profile's Premier.
-  { key: "stripe", label: "Stripe Account" },
-  { key: "reservations", label: "Reservations" },
-  // MESITA-5347: Loyalty Cards (Cashback, off since MESITA-5145) and App
-  // Payments (card bill pay, gone since MESITA-4708) left the list.
-  // MESITA-5942: the labels follow docs/vocabulary/state.md; the keys stay.
-  // MESITA-7372 (Pato, 2026-12-18: "credit account doesn't exist"): the row is
-  // the place's Commerce account, Signed once its agreement is signed.
-  { key: "loyaltyCardsContract", label: "Commerce" },
-  { key: "cashPayments", label: "Pay Bill" },
-  { key: "mesitaPrepayments", label: "Vouchers" },
-] as const;
-
-export type PlaceStateKey = (typeof PLACE_STATE_ROWS)[number]["key"];

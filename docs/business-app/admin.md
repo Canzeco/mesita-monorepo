@@ -47,7 +47,7 @@ The list reads by box (Pato, 2026-12-22, MESITA-7691: "express that taxonomy and
 | **Premier** | Premier (Free · Premier) |
 | **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Capacity · Pay Bill · Card pay · Small voucher · Big voucher · Bids, each product Off · Stopped · On |
 
-The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita/place-profile`, which the phone runs from its generated copy; they are defined in [Place states](../places/place-states.md#states-by-box). A place Mesita closed reads Hidden: this page's read has no closure field. The admin console's tables keep their older words and the six columns of `PLACE_STATE_ROWS`.
+The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita/place-profile`, which the phone runs from its generated copy; they are defined in [Place states](../places/place-states.md#states-by-box). A place Mesita closed reads Hidden: this page's read has no closure field. The admin console's tables say the same words (MESITA-7698), and add Closed, which only their read knows.
 
 ## Lifecycle
 
@@ -68,7 +68,7 @@ The five staff writes, one button each (`SpecialActionsCard.tsx`). Each shows it
 - **Enrich**: the whole Enricher run, `business-place-enrich`: links, reviews, photos and the presentation; it replaces what it finds. Confirmed first. See [Enrichment](../enrichment/README.md).
 - **Fast Update**: Google's facts, `business-place-google-update`: the name, hours, address, links, stars and review count, and Google's business status. It never touches the photos or Mesita's own description and categories, and it keeps pinned fields. Each run also records the review count the Scores card's recent popularity is measured from. See [Fast Update](../updation/fast-update.md).
 - **Deep Update**: `admin-place-reviews-reload`: Google stars, up to 100 Google reviews (through Apify), Instagram and Facebook followers, the Foursquare details and score, and the Rush table. See [Deep Update](../updation/deep-update.md).
-- **Enable** and **Disable**: whether guests see the place, `business-place-listed-set`. Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Disable is confirmed, hides the place at once and deletes nothing.
+- **Show** and **Hide**: whether guests see the place, `business-place-listed-set`; they move the Place state between Live and Hidden and read Enable and Disable until MESITA-7698 (`PLACE_VERB`). Two actions, a row and a button each, never one toggle (MESITA-7464): both always press, and one already true says so. Hide is confirmed, hides the place at once and deletes nothing.
 
 Fast and Deep Update also run by themselves every N opens, Deep far less often, as set in the admin console; a Profile save that changes the Instagram or Facebook link starts a Deep Update too. How updates work is [Updation](../updation/README.md).
 
