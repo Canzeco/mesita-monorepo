@@ -26,7 +26,7 @@ import { Pill } from "../components/pill";
 import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
 import { GoogleIdCard } from "../admin/google-id-card";
 import { RushTableCard } from "../admin/rush-table";
-import { AdminTabs, adminViewOf, StatesTabs } from "../admin/admin-tabs";
+import { adminViewOf, StatesTabs, useAdminSubPages } from "../admin/admin-tabs";
 import { LifecycleCard } from "../admin/lifecycle-card";
 import { FoursquareCard, ScoresCard, StatesCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
@@ -67,13 +67,13 @@ export function AdminScreen({ placeId }: { placeId: string }) {
   const queue = useQuery({ queryKey: ["business", "verifications", guestId, placeId], queryFn: ({ signal }) => listVerifications(placeId, signal), enabled: read.data?.staff === true });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.admin;
+  const subPages = useAdminSubPages(placeId, view, queue.data?.length ?? 0);
   const refetch = async () => void (await read.refetch());
   if (read.data && !read.data.staff) return <Redirect href={placeHref(placeId, "profile") as Href} />;
   const place = read.data?.place;
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
-      <AdminTabs placeId={placeId} view={view} waiting={queue.data?.length ?? 0} />
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={subPages} />
       {read.isPending ? (
         <Skeleton style={styles.bone} />
       ) : !place ? (

@@ -24,7 +24,8 @@ export const CTA_BUTTON_CLASS = `bg-ds-ink text-ds-on-dark inline-flex h-ds-size
 // A class a server page calls or joins lives here, never in a "use client"
 // file: there the server gets a stand-in, so a call crashes the page and a
 // string draws nothing (MESITA-7495).
-/** One tab of a pill row (PerformanceTabs.tsx): the system's
+/** One tab of a small pill row inside a page (Admin's List · Lifecycle,
+ *  the account's settings); a page's sub-pages are SubPageBar. The system's
  *  SegmentedControl segment, 32 tall, 13px semibold ink; the lit one white
  *  with shadow-segment. No pink: this is where you are, not an action. */
 export const pillClass = (on: boolean) =>

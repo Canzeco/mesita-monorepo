@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, useRouter, type Href } from "expo-router";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet } from "react-native";
 
 import { FormScroll } from "@/components/form-scroll";
 import { useSession } from "@/features/auth";
@@ -11,7 +11,6 @@ import { SETTINGS_VIEWS, settingsHref, TAB_META, type SettingsView } from "../ac
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
-import { Pill } from "../components/pill";
 import { getTeam } from "../general/api";
 import { TeamCard } from "../general/team-card";
 import { useMyPlaces } from "../places/my-places";
@@ -51,14 +50,11 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
   };
   return (
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={team.isRefetching || mine.isRefetching} onRefresh={refetch} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
-      {owner ? (
-        <View style={styles.pills} accessibilityLabel={meta.label}>
-          {SETTINGS_VIEWS.map((k) => (
-            <Pill key={k} label={label[k]} primary={k === view} onPress={() => k !== view && router.replace(settingsHref(placeId, k) as Href)} />
-          ))}
-        </View>
-      ) : null}
+      <PageHead
+        title={meta.label}
+        sub={t(`tabs.${meta.line}`)}
+        subPages={owner ? { label: meta.label, value: view, items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k] })), onPick: (k) => router.replace(settingsHref(placeId, k) as Href) } : null}
+      />
       {view === "team" ? <TeamCard placeId={placeId} t={t} lng={lng} /> : owner && place ? <PlaceSettings place={place} t={t} /> : null}
     </FormScroll>
   );
@@ -67,5 +63,4 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
-  pills: { flexDirection: "row", gap: space.sm },
 });

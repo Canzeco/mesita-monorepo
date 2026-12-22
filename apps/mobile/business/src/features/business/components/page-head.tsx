@@ -8,12 +8,15 @@ import { businessWebUrl } from "@/lib/other-app";
 import { bandColors, businessColors as colors, space } from "@/theme";
 
 import { Pill } from "./pill";
+import { SubPageBar, type SubPages } from "./sub-page-bar";
 
 /** Every Business page's header (the web's PageHeader at phone width,
  *  MESITA-6782): a wine band across the whole page with the page's name and
- *  one line; the page's buttons wrap in a row under them, white on wine. Its
+ *  one line; the page's buttons wrap in a row under them, white on wine; and
+ *  last, inside the same band, the page's sub-pages in one bar (MESITA-7676:
+ *  a select under the band before). A page with none has no bar. Its
  *  negative margins undo the page's own padding (16 at the sides, 24 above). */
-export function PageHead({ title, sub, right }: { title: string; sub?: string | null; right?: ReactNode }) {
+export function PageHead<T extends string = string>({ title, sub, right, subPages }: { title: string; sub?: string | null; right?: ReactNode; subPages?: SubPages<T> | null }) {
   return (
     <PaletteProvider value={bandColors}>
       <View style={styles.band}>
@@ -28,6 +31,7 @@ export function PageHead({ title, sub, right }: { title: string; sub?: string | 
           ) : null}
         </View>
         {right ? <View style={styles.actions}>{right}</View> : null}
+        {subPages ? <SubPageBar {...subPages} /> : null}
       </View>
     </PaletteProvider>
   );

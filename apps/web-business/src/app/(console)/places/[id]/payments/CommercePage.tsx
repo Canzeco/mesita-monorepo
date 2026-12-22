@@ -6,7 +6,7 @@ import { commerceHref, commerceLanding, type CommerceView as View, placeTabHref 
 import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
 import Link from "next/link";
 import { terminateState } from "@/lib/commerce-account";
-import { CommerceTabs } from "@/components/shell/CommerceTabs";
+import { HideSubPages } from "@/lib/sub-pages-hidden";
 import { SetUpPaymentsPanel } from "@/components/shell/PaymentsLock";
 import { LoadFailed } from "@/components/shell/Page";
 import { getServerT } from "@/i18n/server";
@@ -60,7 +60,8 @@ export async function CommercePage({ id, view: asked, stripe }: { id: string; vi
     <div className="flex flex-col gap-4 sm:gap-6">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
-      {ended ? null : <CommerceTabs placeId={id} view={view} locked={inSteps} />}
+      {/* An ended account is one page: the header drops Account · Sell (MESITA-7676). */}
+      {ended ? <HideSubPages /> : null}
       {/* MESITA-7239: what is left to sell, over both Account and Sell. */}
       {payments.ok && !ended && view !== "terminate" ? <CreditBar placeId={id} payments={payments.data} t={t} /> : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}

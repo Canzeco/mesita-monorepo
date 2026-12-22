@@ -14,7 +14,7 @@ import { commerceHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
-import { SelectPill } from "../components/select-pill";
+import type { SubPage } from "../components/sub-page-bar";
 import { CommerceEnded, TerminateCommerce } from "../payments/commerce-end";
 import { CreditDecisionNotice } from "../payments/credit-box";
 import { placeOnboarded } from "../payments/onboarding";
@@ -29,7 +29,7 @@ import { getPayments } from "../payments/api";
 // saves at once, one key a call; the decisions are ../payments/rules
 // (saveSwitch, afterReceive) and ../payments/credit. No numbers here: those
 // live under Activity.
-// TWO VIEWS (web CommercePage and CommerceTabs, MESITA-7587): ACCOUNT
+// TWO VIEWS (web CommercePage and its sub-page bar, MESITA-7587): ACCOUNT
 // (`/payments/setup`) holds the setup steps until the place is onboarded,
 // then the Accounts card and the end of the account; SELL (`/payments/manage`)
 // holds the switches, padlocked until then. `/payments` alone opens the one
@@ -59,10 +59,11 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   // `to`: the Account row a step link on Sell opens at.
   const openView = (v: CommercePane, at?: CommerceAim) => router.replace(`${commerceHref(placeId, v)}${at ? `?to=${at}` : ""}` as Href);
   const aim: CommerceAim | null = view === "setup" && (to === "stripe" || to === "credit") ? to : null;
-  const sell = t("commerce.label.payments");
-  const panes: readonly (readonly [CommercePane, string])[] = [
-    ["setup", t("common.label.account")],
-    ["manage", inSteps ? t("tabs.label.locked", { label: sell }) : sell],
+  // Account · Sell, in the header's bar; Sell wears a padlock until the
+  // place is activated (the web's, MESITA-7676).
+  const panes: readonly SubPage<CommercePane>[] = [
+    { key: "setup", label: t("common.label.account") },
+    { key: "manage", label: t("commerce.label.payments"), locked: inSteps },
   ];
   const ended = read.data?.commerce && read.data.commerce.status !== "open" ? read.data.commerce : null;
   // The paused line's step links (web `#credit-lines` / `#stripe-account`)
@@ -71,8 +72,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const scrollTo = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.lg), animated: true });
   return (
     <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
-      {ended ? null : <SelectPill dark label={t("commerce.label.commercePage")} value={view} options={panes} onPick={openView} />}
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} subPages={ended ? null : { label: t("commerce.label.commercePage"), value: view, items: panes, onPick: (v) => openView(v) }} />
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {read.isPending ? (
         <>
