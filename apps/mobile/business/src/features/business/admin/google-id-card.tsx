@@ -13,7 +13,8 @@ import { forgetPlaceGoogleId, setPlaceGoogleId, type AdminPlace } from "./api";
 
 // web-business GoogleIdCard.tsx (MESITA-7107): the Google listing this place
 // is tied to, what staff must look at when Google changed it, and the IDs it
-// had before. The same words and the same one button.
+// had before. The same words and the same one button. It asks for a new ID
+// only when there is something to fix (MESITA-7715); Change ID opens the field.
 
 type GoogleId = {
   past?: { id: string; retired_at: string }[];
@@ -49,8 +50,10 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [changing, setChanging] = useState(false);
   const next = (typed ?? (g.candidate ?? "")).trim();
   const problem = problemWords(g);
+  const asking = changing || Boolean(problem) || Boolean(g.candidate) || !current;
 
   async function save() {
     setBusy(true);
@@ -58,6 +61,7 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
     const r = await attempt(setPlaceGoogleId(place.id, next));
     if (r.ok) {
       setTyped("");
+      setChanging(false);
       await refetch();
     }
     setBusy(false);
@@ -103,10 +107,11 @@ export function GoogleIdCard({ place, refetch }: { place: AdminPlace; refetch: (
           {current || "None"}
         </Text>
       </ReadField>
-      <Field label="New ID" value={typed ?? next} onChangeText={setTyped} placeholder="ChIJ…" autoCapitalize="none" autoCorrect={false} />
+      {asking ? <Field label="New ID" value={typed ?? next} onChangeText={setTyped} placeholder="ChIJ…" autoCapitalize="none" autoCorrect={false} /> : null}
       <View style={styles.wrap}>
-        <Pill primary label={busy ? "Saving…" : "Use this ID"} onPress={() => !busy && next !== "" && next !== current && void save()} />
+        {asking ? <Pill primary label={busy ? "Saving…" : "Use this ID"} onPress={() => !busy && next !== "" && next !== current && void save()} /> : null}
         {next || current ? <Pill label="Open on Google" onPress={() => void Linking.openURL(mapsHref(next || current))} /> : null}
+        {asking ? null : <Pill label="Change ID" onPress={() => setChanging(true)} />}
       </View>
       {note ? (
         <Text role="caption" tone={note.ok ? "muted" : "danger"} accessibilityLiveRegion="polite">
