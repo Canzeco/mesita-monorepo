@@ -1,6 +1,10 @@
 // Sending a balance limit request (business-credit-line-request, MESITA-5409;
 // wired here from its index.ts, MESITA-5448): the reads, requestCreditLine's
 // deps over place_credit_lines, the log line and the reply.
+//
+// MESITA-7712: every read below is of the request's own kind (standard when
+// the body names none): the request that waits, the rows the size starts
+// from and the terms. The month's request slots are one count for both.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
@@ -10,13 +14,26 @@ import { signerIp } from "./loyalty-cards-contract.ts";
 import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { fxStore, usdRate } from "./fx.ts";
-import { CREDIT_LINE_COLUMNS, type CreditLineRow, creditLineError, insertCreditLine } from "./credit-lines.ts";
+import { capacityKindOf, CREDIT_LINE_COLUMNS, type CreditLineRow, creditLineError, insertCreditLine, termsVersionOf } from "./credit-lines.ts";
 import type { CreditLineRequest } from "./credit-lines-parse.ts";
 import { lineViews } from "./credit-lines-views.ts";
 import { type LimitLine, readCreditTerms, readFeeTerms } from "./credit-lines-catalog.ts";
 import { requestCreditLine } from "./credit-line-request.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
+import { flagOn } from "../core/flags.ts";
+
+/** The answer to a Special capacity request while the flag is off. */
+export const SPECIAL_OFF = { ok: false, code: "not_available", error: "Not available yet" } as const;
+
+/** MESITA-7712: a place asks for Special capacity only once the flag
+ *  special_vouchers is on. Off (or unread), the request answers 404
+ *  not_available and nothing is read or written for it. A standard request
+ *  never reads the flag. Staff doors do not come through here. */
+export async function specialRequestOff(admin: SupabaseClient, parsed: CreditLineRequest): Promise<Response | null> {
+  if (capacityKindOf(parsed) !== "special") return null;
+  return (await flagOn(admin, "special_vouchers")) ? null : json(SPECIAL_OFF, 404);
+}
 
 /** Stores one request; `isOwner` is canManage(access.role), decided by the door. */
 export async function sendCreditLineRequest(
@@ -28,6 +45,7 @@ export async function sendCreditLineRequest(
 ): Promise<Response> {
   const { placeId, user, isOwner, headers } = ctx;
   const livemode = paymentsLivemode(deps.env);
+  const kind = capacityKindOf(parsed);
 
   const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
     const { data, error } = await q;
@@ -44,7 +62,7 @@ export async function sendCreditLineRequest(
   const [stored, placeRes, terms, fee] = await Promise.all([
     byRequestId(parsed.request_id),
     readVoucherPlace(admin, placeId),
-    readCreditTerms(admin),
+    readCreditTerms(admin, termsVersionOf(kind)),
     readFeeTerms(admin),
   ]);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
@@ -75,7 +93,7 @@ export async function sendCreditLineRequest(
     // (approved, not live, not ended); the pending one first.
     pending: async () => {
       const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
-        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
+        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind)
         .or("status.eq.pending,and(status.eq.approved,accepted_at.is.null,ended_at.is.null)")
         .order("signed_at", { ascending: false }).limit(5);
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
@@ -86,7 +104,7 @@ export async function sendCreditLineRequest(
     // again from zero (MESITA-7123).
     approvedLines: async () => {
       const { data, error } = await admin.from("place_credit_lines").select(`usd_cents, local_cents, status, fx_source, accepted_at, ended_at, ${OPEN_ACCOUNT}`)
-        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("status", "approved");
+        .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind).eq("status", "approved");
       if (error) throw new Error(`place_credit_lines: ${error.message}`);
       return (data ?? []) as LimitLine[];
     },
@@ -120,6 +138,7 @@ export async function sendCreditLineRequest(
     console.log("[business-credit-line-request]", JSON.stringify({
       place_id: placeId, line_id: outcome.line.id, usd_cents: outcome.line.usd_cents,
       raises_from_usd_cents: outcome.line.raises_from_usd_cents, livemode, by: user.id,
+      ...(kind === "special" ? { kind } : {}),
     }));
   }
   const [view] = lineViews([outcome.line], currency, new Map());

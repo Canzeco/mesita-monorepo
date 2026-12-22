@@ -4,7 +4,7 @@ Rewards is a free visits card a place gives its guests. The owner sets one numbe
 
 It is a go-to-market door. A place that is not ready for prepayments can still say yes to a free card, and every scan is a guest Mesita now knows. The card carries that place alone: no Home, no Search, no other places.
 
-**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Every Rewards door reads that switch and refuses while it is off; turning it on is Pato's, on Admin › Capabilities. What is built so far is the model below. The doors, the pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
+**State: being built, switched off.** Rewards is one of Mesita's capabilities, the switches that hide a whole product everywhere (`app_config.capabilities_config`, read by `_shared/core/capabilities.ts`), and it is off by default. Every Rewards door reads that switch and refuses while it is off; turning it on is Pato's, on Admin › Capabilities. What is built so far is the model and the doors. The pictures, the guest's page at rewards.mesita.ai, the wallet passes, the scan in Mesita Service and Business › Rewards each land in their own change (MESITA-7701) and get their page here as they land.
 
 ## The rules
 
@@ -36,7 +36,9 @@ Four numbers on Business › Rewards, all time: **Members** (guests holding the 
 
 ## The card
 
-The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code; it is made so the Pay Bill scan can later read the same code ([Pay bill](../pay-bill/README.md)).
+The place's photo, N of M circles filled, the place's name, one QR and "Powered by Mesita" under it. Premier removes that line. The card's code names one guest at one place and never expires by itself, because a wallet pass cannot change its code.
+
+**Two QR codes, two scans** (Pato, 2026-12-22). The card's QR and the Pay Bill QR ([Pay bill](../pay-bill/README.md)) are independent. A paid bill never counts a visit on the card, and a reward scan never starts a payment. A guest who wants both does both.
 
 ## Words
 
@@ -45,5 +47,6 @@ The product is **Rewards**, the thing a guest holds is the **card**, a counted s
 ## Topics
 
 - [The model](model.md)
+- [The doors](doors.md)
 
 What is still only a plan, credits on the card and a price to remove the Mesita line, is in [Loyalty cards](../future/loyalty-cards.md).

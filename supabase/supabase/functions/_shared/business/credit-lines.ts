@@ -20,6 +20,14 @@
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
 // withdrawCreditLine, markDecisionsSeen for the read stamp (MESITA-5737) and
 // acceptCreditLineRow for going live (MESITA-6751, an RPC).
+//
+// TWO CAPACITIES (MESITA-7712). A row has a kind: "standard", the balance
+// limit above, or "special", Special capacity: room for credit Mesita pays the
+// place for up front. Each kind is requested, decided and put live on its own
+// and neither counts in the other's limit (SQL: place_credit_limit is the
+// standard lines, place_special_limit the special ones). A caller that names
+// no kind means standard, so every door answers as it did. A door that is
+// handed a row of the other kind refuses it with kind_mismatch.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -36,6 +44,35 @@ export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
  *  (MESITA-7407). Older versions stay stored as signed. A new text is a new
  *  version in a migration. */
 export const CREDIT_TERMS_VERSION = "balance-2026-12";
+/** MESITA-7712: the terms a Special capacity request accepts. A placeholder
+ *  text until a lawyer writes it (the migration that seeds it says so). */
+export const SPECIAL_TERMS_VERSION = "special-2026-12";
+
+/** MESITA-7712: the two capacities a line can be. */
+export const CAPACITY_KINDS = ["standard", "special"] as const;
+export type CapacityKind = typeof CAPACITY_KINDS[number];
+
+/** A body's `kind`: absent (or null) is standard, so a caller written before
+ *  kinds existed keeps working; anything else unknown is null, a bad_request. */
+export function parseCapacityKind(value: unknown): CapacityKind | null {
+  if (value === undefined || value === null) return "standard";
+  return (CAPACITY_KINDS as readonly unknown[]).includes(value) ? value as CapacityKind : null;
+}
+
+/** A stored row's kind. A row read without the column is standard. */
+export function capacityKindOf(row: { kind?: string | null }): CapacityKind {
+  return row.kind === "special" ? "special" : "standard";
+}
+
+/** The terms version a request of this kind accepts. */
+export function termsVersionOf(kind: CapacityKind): string {
+  return kind === "special" ? SPECIAL_TERMS_VERSION : CREDIT_TERMS_VERSION;
+}
+
+/** The refusal for an unknown `kind`, in English. */
+export const BAD_KIND_SENTENCE = "kind must be standard or special";
+/** The sentence of kind_mismatch, for the owner and for staff. */
+export const KIND_MISMATCH = "That request is of the other capacity. Send its own kind";
 
 export type CreditLineErrorCode =
   | "stripe_not_charging"
@@ -59,6 +96,7 @@ export type CreditLineErrorCode =
   | "bad_amount"
   | "commerce_account_terminated"
   | "needs_guarantor"
+  | "kind_mismatch"
   | "bad_request"
   | "not_found";
 
@@ -104,6 +142,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   // MESITA-7125: the Commerce account's terms ask for a guarantor and none has
   // signed it beside the owner. No stored text asks for one today.
   needs_guarantor: { status: 409, retryable: false },
+  // MESITA-7712: the caller named one kind (none means standard) and the row
+  // is of the other; answers { kind: the row's }. Nothing was written.
+  kind_mismatch: { status: 409, retryable: false },
   bad_request: { status: 400, retryable: false },
   not_found: { status: 404, retryable: false },
 };
@@ -139,10 +180,12 @@ export type CreditLineRow = {
   accepted_by_email: string | null;
   /** MESITA-7407: the limit the request started from, in US cents. */
   raises_from_usd_cents: number;
+  /** MESITA-7712: standard or special; read it through capacityKindOf. */
+  kind?: CapacityKind;
 };
 
 export const CREDIT_LINE_COLUMNS =
-  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, accepted_at, accepted_by_email, raises_from_usd_cents";
+  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, accepted_at, accepted_by_email, raises_from_usd_cents, kind";
 
 /** Inserts a pending request (business-credit-line-request); 23505 on a unique index. */
 export async function insertCreditLine(admin: SupabaseClient, placeId: string, row: NewLine) {
@@ -150,11 +193,13 @@ export async function insertCreditLine(admin: SupabaseClient, placeId: string, r
     .select(CREDIT_LINE_COLUMNS).single();
 }
 
-/** pending → withdrawn (business-credit-line-withdraw); an empty list when it was not pending. */
-export async function withdrawCreditLine(admin: SupabaseClient, lineId: string, placeId: string, decidedBy: string) {
+/** pending → withdrawn (business-credit-line-withdraw); an empty list when it
+ *  was not pending, or is not of `kind` (MESITA-7712: the door then reads the
+ *  row and answers kind_mismatch). */
+export async function withdrawCreditLine(admin: SupabaseClient, lineId: string, placeId: string, decidedBy: string, kind: CapacityKind = "standard") {
   return await admin.from("place_credit_lines")
     .update({ status: "withdrawn", decided_at: new Date().toISOString(), decided_by: decidedBy })
-    .eq("id", lineId).eq("place_id", placeId).eq("status", "pending")
+    .eq("id", lineId).eq("place_id", placeId).eq("status", "pending").eq("kind", kind)
     .select("id");
 }
 
@@ -211,11 +256,13 @@ function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
 
 /** The newest unread decision of the place's open Commerce account in this
  *  livemode, or null. Rejects
- *  when the read fails (the caller answers null: no dot, no notice). */
-export async function readUnreadDecision(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<CreditDecisionNotice | null> {
+ *  when the read fails (the caller answers null: no dot, no notice).
+ *  MESITA-7712: of one kind, standard unless asked; the notice the owner reads
+ *  today is the balance limit's. */
+export async function readUnreadDecision(admin: SupabaseClient, placeId: string, livemode: boolean, kind: CapacityKind = "standard"): Promise<CreditDecisionNotice | null> {
   const { data, error } = await admin.from("place_credit_lines")
     .select(`id, status, fx_source, usd_cents, local_cents, currency, decision_note, decided_at, ended_at, decision_seen_at, ${OPEN_ACCOUNT}`)
-    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode)
+    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind)
     .in("status", [...DECIDED]).in("fx_source", ["ecb", "identity"])
     .is("decision_seen_at", null).is("ended_at", null)
     .order("decided_at", { ascending: false }).order("id", { ascending: false })
@@ -230,22 +277,27 @@ export async function readUnreadDecision(admin: SupabaseClient, placeId: string,
  *  A decision made after the page was drawn stays unread. Idempotent: a
  *  stamped line is not matched again, so two tabs or two devices write once.
  *  `not_found` when the line is not this place's, `not_decided` when it is
- *  pending or withdrawn. */
+ *  pending or withdrawn.
+ *  MESITA-7712: only decisions of the shown line's own kind are stamped, so
+ *  reading the balance limit's decision never marks a Special capacity one as
+ *  read. `kind_mismatch` when the line is not of `kind`; nothing is stamped. */
 export async function markDecisionsSeen(
   admin: SupabaseClient,
   placeId: string,
   livemode: boolean,
   lineId: string,
-): Promise<{ ok: true; marked: number } | { ok: false; code: "not_found" | "not_decided" }> {
-  const { data: shown, error: readErr } = await admin.from("place_credit_lines").select("status, decided_at")
+  kind: CapacityKind = "standard",
+): Promise<{ ok: true; marked: number } | { ok: false; code: "not_found" | "not_decided" } | { ok: false; code: "kind_mismatch"; kind: CapacityKind }> {
+  const { data: shown, error: readErr } = await admin.from("place_credit_lines").select("status, decided_at, kind")
     .eq("id", lineId).eq("place_id", placeId).eq("livemode", livemode).maybeSingle();
   if (readErr) throw new Error(`place_credit_lines (seen read): ${readErr.message}`);
   if (!shown) return { ok: false, code: "not_found" };
-  const s = shown as { status: string; decided_at: string | null };
+  const s = shown as { status: string; decided_at: string | null; kind?: string | null };
+  if (capacityKindOf(s) !== kind) return { ok: false, code: "kind_mismatch", kind: capacityKindOf(s) };
   if (!(DECIDED as readonly string[]).includes(s.status) || !s.decided_at) return { ok: false, code: "not_decided" };
   const { data, error } = await admin.from("place_credit_lines")
     .update({ decision_seen_at: new Date().toISOString() })
-    .eq("place_id", placeId).eq("livemode", livemode)
+    .eq("place_id", placeId).eq("livemode", livemode).eq("kind", kind)
     .in("status", [...DECIDED]).is("decision_seen_at", null)
     .lte("decided_at", s.decided_at)
     .select("id");

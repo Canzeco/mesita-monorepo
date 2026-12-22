@@ -20,7 +20,8 @@ No score, scheduled job, webhook, balance, debt, payout or clock reads a capabil
 | Reservations | `consumer-reservation-create` |
 | Payments | `consumer-voucher-buy`, `consumer-bid-send`, `consumer-gift-send`, `consumer-pay-code-get` (a new code only), `service-sign-in` (by a scanned code), `service-bill-open`, `business-payment-onboarding-start` |
 | Premier | `business-premier-start`, `consumer-premier-refill-start`, `consumer-premier-upgrade-start`, `consumer-premier-anonymous-start` |
-| Card, Rewards | none: nothing is built |
+| Card | none: nothing is built |
+| Rewards | all eight Rewards doors, reads included: `business-rewards-get`, `business-rewards-save`, `business-rewards-members-list`, `consumer-reward-card-get`, `consumer-reward-join`, `consumer-reward-leave`, `service-reward-scan`, `service-reward-redeem` |
 
 Every other function answers as always: a bid's cancel and a place's answer to it, a bill's send and close, cash received, a reservation's change, cancel and confirm, every Stripe webhook and every scheduled job.
 
@@ -46,7 +47,9 @@ A client with no `capabilities` in its answer (an older server, a failed read) d
 
 **Premier.** The Premier page in the Business app, the Upgrade entry for guests, every Premier seal and mention. Only that: Discovery still gives a Premier place its slot and its factor ([Signals](../discovery/signals.md#the-premier-factor)), it just wears no seal, and a paid year keeps counting down.
 
-**Card** and **Rewards.** Nothing exists. Card, the place's own Mesita card, and Rewards, a visits card for the phone's wallet, are designed and not built. Both switches are stored, default off.
+**Card.** Nothing exists. Card, the place's own Mesita card, is designed and not built. The switch is stored, default off.
+
+**Rewards.** Every Rewards door: the owner's settings and numbers, the guest's card, joining and leaving, the scan and Given ([Rewards: the doors](../rewards/doors.md)). No screen draws it yet. Default off.
 
 > **When Card or Rewards is built:** its pages and menu rows read `capabilities.card` or `capabilities.rewards` from the read they already call and draw nothing while it is off; a function that starts something new asks `capabilityRefusal(admin, "<name>")` first and is added to the door list in `capabilities-doors.test.ts`.
 

@@ -262,7 +262,7 @@
           "title": "Forward Sales",
           "badge": "Not available yet",
           "line": "Mesita pays you today for food and drinks at half menu price. You serve them later.",
-          "say": "Mesita pays you today for food and drinks at half your menu price, and you serve them later."
+          "say": "Mesita pays you today for food and drinks you will serve later, to guests who buy them in the app."
         },
         "scanShort": "Scan with your phone"
       },

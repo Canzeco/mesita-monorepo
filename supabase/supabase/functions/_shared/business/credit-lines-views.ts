@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { rate4 } from "./fx.ts";
-import { CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
+import { type CapacityKind, capacityKindOf, CREDIT_LINE_COLUMNS, type CreditLineRow } from "./credit-lines.ts";
 import { OPEN_ACCOUNT, OPEN_ACCOUNT_STATUS } from "./commerce-accounts.ts";
 
 /** pending · approved (waiting for Stripe, MESITA-7407) · live (approved and
@@ -18,6 +18,10 @@ export type CreditLineView = {
   seq: number | null;
   state: CreditLineState;
   kind: CreditLineKind;
+  /** MESITA-7712: which capacity the row is, standard or special. `kind`
+   *  above was taken long before (how the row was made), so the row's own
+   *  kind reads under this name. */
+  capacity_kind: CapacityKind;
   /** The total asked for; null for a granted or carried-over one. */
   usd_cents: number | null;
   /** The limit it was asked from; the row's local amount is the difference. */
@@ -73,6 +77,7 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
       seq: i === undefined ? null : i + 1,
       state: lineState(r),
       kind: lineKind(r.fx_source),
+      capacity_kind: capacityKindOf(r),
       usd_cents: r.usd_cents === null ? null : Number(r.usd_cents),
       raises_from_usd_cents: Number(r.raises_from_usd_cents ?? 0),
       // Stored lower case (MESITA-6213); the screens read ISO upper case.
@@ -99,16 +104,19 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
   });
 }
 
-/** The lines of the place's open Commerce account (MESITA-7123), oldest first. */
-export async function readPlaceLines(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<CreditLineRow[]> {
+/** The lines of the place's open Commerce account (MESITA-7123), oldest first.
+ *  MESITA-7712: of one kind, standard unless asked, so a page that shows the
+ *  balance limit never lists a Special capacity row among its lines. */
+export async function readPlaceLines(admin: SupabaseClient, placeId: string, livemode: boolean, kind: CapacityKind = "standard"): Promise<CreditLineRow[]> {
   const { data, error } = await admin.from("place_credit_lines").select(`${CREDIT_LINE_COLUMNS}, ${OPEN_ACCOUNT}`)
-    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).order("signed_at", { ascending: true }).order("id", { ascending: true });
+    .eq("place_id", placeId).eq(OPEN_ACCOUNT_STATUS, "open").eq("livemode", livemode).eq("kind", kind).order("signed_at", { ascending: true }).order("id", { ascending: true });
   if (error) throw new Error(`place_credit_lines: ${error.message}`);
   return (data ?? []) as CreditLineRow[];
 }
 
 /** What each live line of a place holds: the sum of the ledger links that
- *  drew on it or repaid it, the oldest line repaid first (MESITA-5590). */
+ *  drew on it or repaid it, the oldest line repaid first (MESITA-5590).
+ *  MESITA-7712: the standard lines only; nothing draws on a special one. */
 export async function readLineUse(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<LineUse> {
   const { data, error } = await admin.rpc("place_credit_line_chain", { p_place_id: placeId, p_livemode: livemode });
   if (error) throw new Error(`place_credit_line_chain: ${error.message}`);

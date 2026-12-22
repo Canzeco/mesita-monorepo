@@ -294,7 +294,10 @@ export async function readPaymentsPage(
     readMoneyConfig(admin),
     // MESITA-5409: the credit lines and the request box. MESITA-5590: with
     // what each line holds, read from the ledger's links.
-    Promise.all([readPlaceLines(admin, placeId, livemode), readLineUse(admin, placeId, livemode)]).catch((err) => {
+    // MESITA-7712: the page's lines are the standard ones (the balance
+    // limit). The special ones are read beside them only to know whether one
+    // waits for Stripe (the safety net below); the page does not list them.
+    Promise.all([readPlaceLines(admin, placeId, livemode), readLineUse(admin, placeId, livemode), readPlaceLines(admin, placeId, livemode, "special")]).catch((err) => {
       console.error(`[business-payments-get] place_credit_lines: ${errorMessage(err)}`);
       return null;
     }),
@@ -324,7 +327,7 @@ export async function readPaymentsPage(
   // account.updated does the same; this is its safety net. A failure leaves
   // the page as it is; the next read tries again.
   const waits = !input.opened && onboarding.stripe_ready === true && onboarding.credit_account_signed === true &&
-    lineRows !== null && lineRows[0].some((l) => lineState(l) === "approved");
+    lineRows !== null && [...lineRows[0], ...lineRows[2]].some((l) => lineState(l) === "approved");
   if (waits) {
     const live = await putApprovedLimitLive(admin, placeId).catch((err) => {
       console.error(`[business-payments-get] balance limit: ${errorMessage(err)}`);

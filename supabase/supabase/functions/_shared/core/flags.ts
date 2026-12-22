@@ -130,6 +130,15 @@ export const FLAGS = {
     reader:
       "consumer-store-purchase-verify, webhook-apple-store-event and webhook-google-play-event (_shared/store/store-purchase.ts): off, each answers 404 not_available before any read, receipt check or write, so a store notification is delivered again later; on, a receipt is checked with the store's keys (503 not_configured until Pato sets them) and recorded once in store_transactions",
   },
+  // MESITA-7712: Special vouchers and the Special capacity they sell under.
+  // Turning it on is Pato's (needs-human): Stripe, the tax advisor and the
+  // lawyer clear them first, and the terms special-2026-12 are a placeholder
+  // until then. docs/credit-lines/README.md.
+  special_vouchers: {
+    about: "Special vouchers and Special capacity. Off until Stripe, the tax advisor and the lawyer clear them.",
+    reader:
+      "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;
