@@ -57,8 +57,8 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   customers: { get label() { return word("common.label.customers"); }, icon: UsersThreeIcon },
   profile: { get label() { return word("tabs.label.profile"); }, icon: StorefrontIcon },
   premier: { get label() { return word("tabs.label.premier"); }, icon: MegaphoneIcon },
-  // Commerce (Pato, MESITA-7111: "Rename to Commerce"; its address and code
-  // keep the name payments). Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
+  // Payments again (Pato, 2026-12-22, MESITA-7711); the page read Commerce
+  // from MESITA-7111 on, and the catalog key keeps that name. Was Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
   // page called Payments"): Stripe, the Commerce account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.
   payments: { get label() { return word("common.label.commerce"); }, icon: CurrencyDollarIcon },

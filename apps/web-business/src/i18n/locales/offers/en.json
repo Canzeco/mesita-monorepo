@@ -28,7 +28,7 @@
   "testBand": "Stripe sandbox: guests pay with test cards.",
   "inCredits": "{{amount}} in credits",
   "markReceived": "Mark {{amount}} received?",
-  "loadError": "Commerce didn't load.",
+  "loadError": "Payments didn't load.",
   "stripeOtherMode": "Your Stripe account is a test account and can't take real payments. Connect your live account to sell offers.",
   "stripeNewOwner": "This place has a new owner. Connect your Stripe account, or keep this one if its bank account is yours.",
   "stripeNewOwnerOnly": "This place has a new owner. Connect your Stripe account to take card payments again.",
