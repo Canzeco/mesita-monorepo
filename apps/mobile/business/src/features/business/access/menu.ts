@@ -110,8 +110,9 @@ export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeHref(placeId, "settings")}/${view}`;
 }
 
-/** Admin's sub-pages (the web's ADMIN_VIEWS, MESITA-7260, MESITA-7564). */
-export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
+/** Admin's sub-pages, in the web's order (its ADMIN_VIEWS, MESITA-7260,
+ *  MESITA-7564, MESITA-7689): States first, no Data. */
+export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 export function adminHref(placeId: string, view: AdminView): string {

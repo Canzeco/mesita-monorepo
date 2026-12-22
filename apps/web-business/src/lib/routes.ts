@@ -110,7 +110,12 @@ export function settingsHref(placeId: string, view: SettingsView): string {
 // States has two sub-pages (MESITA-7564, Pato 2026-12-20: "add subpage called
 // Lifecycle, in states"): the list and the lifecycle. Lifecycle is an address
 // of its own but no pill of its own: the States pill stands for both.
-export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
+// THE ORDER is the order staff asks (MESITA-7689, Pato 2026-12-22: "a better
+// way to sort them"): what the place is (States), what Mesita does to it
+// (Actions), who runs it (Team), then why it shows where it does (Ranking,
+// Rush) and where its facts come from (Sources). Data is gone: its Metadata
+// is on States' List and its Vectors on Ranking.
+export const ADMIN_VIEWS = ["status", "lifecycle", "actions", "team", "scores", "rush", "sources"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 /** The pills of Admin's row: every view but Lifecycle, which is under States. */
@@ -118,6 +123,9 @@ export const ADMIN_PILLS = ADMIN_VIEWS.filter((v) => v !== "lifecycle");
 
 /** The pill a view lights: Lifecycle lights States. */
 export const adminPillOf = (view: AdminView): AdminView => (view === "lifecycle" ? "status" : view);
+
+/** The sub-page Admin opens on, and where a retired address lands. */
+export const ADMIN_HOME: AdminView = "status";
 
 export function adminHref(placeId: string, view: AdminView): string {
   return `${placeTabHref(placeId, "admin")}/${view}`;

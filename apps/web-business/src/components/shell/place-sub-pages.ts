@@ -18,7 +18,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
 import { useProfileView, PROFILE_VIEWS } from "@/lib/profile-view";
-import { ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, type AdminView, type PlaceTab } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
@@ -26,7 +26,7 @@ import { PLACE_TAB_META } from "./place-tab-meta";
 import type { SubPage } from "./SubPageBar";
 
 const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
-const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
+const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 /** Where Admin's page puts the count of requests that wait, after Team. */
 export const ADMIN_WAITING_SLOT_ID = "sub-page-team-waiting";
 
@@ -71,7 +71,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? "team", items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k) })) };
   }
   if (tab === "admin") {
-    const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_VIEWS[0]);
+    const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_HOME);
     return { label: "Admin", current, items: ADMIN_PILLS.map((k) => ({ key: k, label: ADMIN_LABEL[k], href: adminHref(placeId, k), slotId: k === "team" ? ADMIN_WAITING_SLOT_ID : undefined })) };
   }
   return null;
