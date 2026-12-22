@@ -139,7 +139,7 @@ export const PRODUCT_VALUES: StateValue[] = [
 
 /** What Stripe last said about the account, in one line each. */
 export const STRIPE_LINE: Record<StripeState, string> = {
-  None: "No Stripe account yet. Pay Bill by card and vouchers need one.",
+  None: "No Stripe account yet. Card pay and vouchers need one.",
   Onboarding: "Account started; the owner hasn't finished Stripe's form.",
   "In review": "Form done; Stripe is verifying the account.",
   Connected: "Takes cards and pays out to the bank.",
@@ -403,7 +403,7 @@ export function placeBoxes(i: PlaceBoxesInput): PlaceBox[] {
         kind: "fact",
         chip: String(read(signed ? (signedOn ?? "Signed") : "Not signed")),
         on: signed,
-        detail: line(signed ? "The day the owner accepted the Commerce terms." : "The owner has not accepted the Commerce terms."),
+        detail: line(signed ? "The owner accepted the Commerce terms." : "The owner has not accepted the Commerce terms."),
       },
       {
         key: "stripe",
