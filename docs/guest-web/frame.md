@@ -12,7 +12,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 - **Referrals** (a gift), hidden while Referrals is closed (`REFERRALS_OPEN`), a link to `/referrals` ([the page](app-and-business.md#referrals));
 - **For Consumers** (a phone), a link to `/consumer-app`;
 - **For Businesses** (a shop), a link to `/business-portal`, its own tab in `routes.ts`;
-- **For Investors**, a link to `/investors` ([the page](app-and-business.md#investors)), in this bar only: the phone's bottom bar leaves it out (`wideOnly` in `nav-items.ts`; Pato, 2026-12-20, MESITA-7543: "only visible on web").
+- **For Investors**, a link to `/investors` ([the page](investors.md)), in this bar only: the phone's bottom bar leaves it out (`wideOnly` in `nav-items.ts`; Pato, 2026-12-20, MESITA-7543: "only visible on web").
 
 Items are 40px pills, 15px, white at 80%; a hover lays a faint white pill.
 
