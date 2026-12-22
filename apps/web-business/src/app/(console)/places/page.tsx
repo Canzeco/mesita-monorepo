@@ -57,6 +57,7 @@ export default async function PlacesPage() {
           you={you}
           asked={asked}
           isSuperAdmin={isSuperAdmin}
+          canEnd={identity.ok && identity.data.flags.commerce_terminate === true}
         />
       </div>
     </>

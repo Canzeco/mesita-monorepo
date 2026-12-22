@@ -1,8 +1,8 @@
 "use client";
 
 // Leave, on each place of Places an editor or a viewer is on (MESITA-7554;
-// on Account's organizations, MESITA-7453; a card on General before). The owner never leaves: staff hand the place over
-// first. The button asks first in the
+// on Account's organizations, MESITA-7453; a card on General before). The owner never leaves (the server answers `take_out`): they
+// transfer or remove the place on Settings › Place. The button asks first in the
 // kit's ConfirmDialog (danger); the same leavePlace call runs on confirm, a
 // refusal stays in the dialog, and success goes to the place list as before.
 
@@ -33,7 +33,7 @@ export function LeavePlace({ placeIds, name, after, className }: { placeIds: rea
       if (!r.ok && r.code !== "not_found") {
         setBusy(false);
         router.refresh();
-        return setError(r.code === "transfer_first" ? t("general.leaveTransferFirst") : r.error);
+        return setError(r.code === "take_out" ? t("general.leaveOwner") : r.error);
       }
       // The side menu stops naming the place you just left (MESITA-6029).
       forgetShellPlace(placeId);

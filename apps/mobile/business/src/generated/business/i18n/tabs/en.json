@@ -69,5 +69,6 @@
     "team": "Team",
     "settingsPage": "Settings page"
   },
-  "settings": "Who runs this place, and handing it over or taking it down."
+  "settings": "Who runs this place, and handing it over or taking it down.",
+  "settingsTeam": "Who runs this place, and leaving it."
 }

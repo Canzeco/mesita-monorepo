@@ -5,6 +5,7 @@ import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
 import { getMyPlaces } from "@/lib/api/my-places";
+import { flagOn } from "@/lib/identity";
 import { getManagePlace } from "@/lib/place-view";
 import type { OnboardingState } from "@/lib/onboarding";
 import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
@@ -20,7 +21,9 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 //   place  every life-cycle action of the place, one row each (MESITA-7696):
 //          Transfer this place, its Commerce account (a link to Commerce ›
 //          Account, where ending it lives; no row with no account) and
-//          Remove this place. Its owner's alone: for anyone else the address
+//          Remove this place. A Closing place whose account is open says
+//          where to end it once `commerce_terminate` is on, and support
+//          until then (MESITA-7699). Its owner's alone: for anyone else the address
 //          is a 404 and Settings has no bar. The owner is whoever holds the
 //          owner seat (`seat`), Mesita staff or not: `role` says `superadmin`
 //          for staff who own the place, which hid this page from them. The
@@ -44,12 +47,12 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
       </div>
     );
   }
-  const [mine, t] = await Promise.all([getMyPlaces(), getServerT()]);
+  const [mine, t, canEnd] = await Promise.all([getMyPlaces(), getServerT(), flagOn("commerce_terminate")]);
   const place = mine.ok ? (mine.data.places.find((p) => p.place_id === id) ?? null) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       {place ? (
-        <PlaceSettings place={place} commerce={commerceState(place, manage?.onboarding ?? null)} />
+        <PlaceSettings place={place} commerce={commerceState(place, manage?.onboarding ?? null)} canEnd={canEnd} />
       ) : (
         <LoadFailed title={t("owner.loadError")} message={mine.ok ? t("owner.placeNotYours") : mine.error} retryHref={settingsHref(id, "place")} />
       )}

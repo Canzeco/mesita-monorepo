@@ -69,5 +69,6 @@
     "team": "Team",
     "settingsPage": "Página de Settings"
   },
-  "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo."
+  "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
+  "settingsTeam": "Quién opera este lugar, y cómo salir de él."
 }

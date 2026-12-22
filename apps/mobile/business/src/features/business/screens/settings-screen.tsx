@@ -60,7 +60,7 @@ export function SettingsScreen({ placeId, view }: { placeId: string; view: Setti
     <FormScroll style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={team.isRefetching || mine.isRefetching} onRefresh={refetch} />}>
       <PageHead
         title={meta.label}
-        sub={t(`tabs.${meta.line}`)}
+        sub={t(seat === "editor" || seat === "viewer" ? "tabs.settingsTeam" : `tabs.${meta.line}`)}
         subPages={owner ? { label: meta.label, value: view, items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], line: t(`tabs.line.${k}`) })), onPick: (k) => router.replace(settingsHref(placeId, k) as Href) } : null}
       />
       {view === "team" ? (

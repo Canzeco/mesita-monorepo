@@ -16,6 +16,7 @@ import { PLACES, commerceHref, placeTabHref } from "@/lib/routes";
 import { forgetShellPlace } from "@/lib/shell-place";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
+import { closingLine } from "./closing-line";
 import { useBrowserTimezone } from "./OwnedPlacesCard";
 
 const ROW = cn("flex flex-wrap items-center gap-x-6 gap-y-3", ROW_PAD);
@@ -30,8 +31,10 @@ const ROW = cn("flex flex-wrap items-center gap-x-6 gap-y-3", ROW_PAD);
  *  nothing changes until they do; a place whose guests hold credit cannot be
  *  offered, and its dialog says so and leads to Remove. Remove (MESITA-7447)
  *  takes it off Mesita; while its guests hold credit it is Closing until they
- *  spend it. The server decides every rule; this only draws and asks. */
-export function PlaceSettings({ place, commerce = null }: { place: OwnedPlace; commerce?: "selling" | "notSelling" | "ended" | null }) {
+ *  spend it. The server decides every rule; this only draws and asks.
+ *  `canEnd` is the `commerce_terminate` switch (MESITA-7699): on, the Closing
+ *  line says where the account ends and links there; off, it says support. */
+export function PlaceSettings({ place, commerce = null, canEnd = false }: { place: OwnedPlace; commerce?: "selling" | "notSelling" | "ended" | null; canEnd?: boolean }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
@@ -140,8 +143,15 @@ export function PlaceSettings({ place, commerce = null }: { place: OwnedPlace; c
               <p className="text-ds-muted">{t(commerce ? "owner.removeAboutCommerce" : "owner.removeAbout")}</p>
               {closing ? (
                 <p className="mt-1">
-                  {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}
-                  {closing.commerce ? ` ${t(closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
+                  {closingLine(t, closing, canEnd)}
+                  {closing.commerce === "open" && canEnd ? (
+                    <>
+                      {" "}
+                      <Link href={commerceHref(place.place_id, "terminate")} className="text-foreground font-medium underline underline-offset-2">
+                        {t("owner.label.endCommerce")}
+                      </Link>
+                    </>
+                  ) : null}
                 </p>
               ) : null}
             </div>

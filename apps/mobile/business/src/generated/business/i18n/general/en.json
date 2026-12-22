@@ -23,7 +23,7 @@
   "teamError_cannot_remove_owner": "Make someone else the owner first.",
   "teamError_not_an_editor": "Only a member of the team can become the owner.",
   "leaveConfirm": "You will stop seeing and changing this place in Mesita Business. Its owner can invite you again.",
-  "leaveTransferFirst": "You own this place. Ask Mesita to hand it to its new owner first.",
+  "leaveOwner": "You own this place. Transfer it or remove it in Settings › Place.",
   "leaveTitle": "Leave this place?",
   "notificationsAllowed": "Allowed",
   "notificationsBlocked": "Blocked",
