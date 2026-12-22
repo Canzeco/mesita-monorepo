@@ -10,6 +10,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { startRefill } from "../premier/refill-checkout.ts";
 import { PLACE_CAN_UPGRADE, placeTakesBids } from "./place-detail.ts";
+import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
 const OWNER = "00000000-0000-4000-8000-00000000b001";
@@ -158,17 +159,25 @@ Deno.test("can_upgrade (MESITA-6931): open to every viewer, and the purchase gat
 
 // MESITA-6568 — the place read's `bids`: Bid Credits shows only with the
 // `bids` flag on AND place_settings.bids on; anything else fails closed.
-function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; error: { message: string } | null }) {
+function bidsWorld(
+  flag: boolean,
+  settings: { data: { bids: boolean } | null; error: { message: string } | null },
+  /** The place's Commerce account row; the default charges in this mode. */
+  account: { charges_enabled: boolean } | null | "fails" = { charges_enabled: true },
+) {
   const reads: string[] = [];
   const answer = (table: string) =>
     table === "app_config" ? { data: { feature_flags: { bids: flag } }, error: null } : settings;
+  const accounts = account === "fails"
+    ? { data: null, error: { message: "boom" } }
+    : { data: account ? [{ place_id: PLACE, livemode: paymentsLivemode(), ...account }] : [], error: null };
   const admin = {
     from(table: string) {
       reads.push(table);
       const chain = {
         select: () => chain,
         eq: () => chain,
-        in: () => chain,
+        in: () => table === "place_payment_accounts" ? Promise.resolve(accounts) : chain,
         maybeSingle: () => Promise.resolve(answer(table)),
       };
       return chain;
@@ -177,12 +186,17 @@ function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; er
   return { admin, reads };
 }
 
-Deno.test("bids: true only with the flag on and place_settings.bids on; fails closed otherwise", async () => {
+Deno.test("bids: true only with the flag on, place_settings.bids on and the Commerce account charging; fails closed otherwise", async () => {
   const off = bidsWorld(false, { data: { bids: true }, error: null });
   assertEquals(await placeTakesBids(off.admin, PLACE), false);
   assertEquals(off.reads, ["app_config"]);
+  const on = { data: { bids: true }, error: null };
   assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: false }, error: null }).admin, PLACE), false);
-  assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: true }, error: null }).admin, PLACE), true);
+  assertEquals(await placeTakesBids(bidsWorld(true, on).admin, PLACE), true);
   assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: null }).admin, PLACE), false);
   assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: { message: "boom" } }).admin, PLACE), false);
+  // MESITA-7673: no Commerce account, one still onboarding, or a failed read: no bid here.
+  assertEquals(await placeTakesBids(bidsWorld(true, on, null).admin, PLACE), false);
+  assertEquals(await placeTakesBids(bidsWorld(true, on, { charges_enabled: false }).admin, PLACE), false);
+  assertEquals(await placeTakesBids(bidsWorld(true, on, "fails").admin, PLACE), false);
 });

@@ -178,7 +178,8 @@ export async function withVouchersUpTo<T extends { id: string }>(
   for (const row of settingRows) settings.set(row.place_id, settingsFromRow(row));
   // The stored switch itself, on only when it is `true` (placeTakesBids and
   // wallet_bid_open's coalesce(s.bids, false)): a card never offers a bid
-  // the place screen would not.
+  // the place screen would not. And only where the Commerce account charges
+  // (MESITA-7673, below): the rule Send a bid enforces.
   const takesBids = new Set(settingRows.filter((row) => row.bids === true).map((row) => row.place_id));
   const charges = charging ?? new Set<string>();
   return places.map((p) => {
@@ -213,7 +214,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
       // the one batched room read above rather than one RPC pair per row.
       vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale && vouchersFitRoom(room?.get(p.id), sell, bonus),
       preview_voucher: config.buying_paused ? null : previewVoucher(sell),
-      offers: { sell, ...cashback, voucher_pct, ...voucher_cents, preview_order: previewOrder, ...listRowBid(takesBids.has(p.id), bidPct) },
+      offers: { sell, ...cashback, voucher_pct, ...voucher_cents, preview_order: previewOrder, ...listRowBid(takesBids.has(p.id) && charges.has(p.id), bidPct) },
     };
   });
 }
