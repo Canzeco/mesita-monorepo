@@ -31,7 +31,7 @@ What stays: the notification kind `bids_open` (one per guest at most), its push 
 | Accept and the charge | the first place to accept wins; only then is the saved card charged | [Accepting a bid](accepting.md) |
 | The states | live, accepting, accepted, expired, cancelled, failed, and every unhappy path | [The bid lifecycle](lifecycle.md) |
 | The pushes | the team three times while a bid is live; the guest when it ends | [The bid pushes](team-pushes.md) |
-| The money | the place gets 90% and Mesita 10% once fee collection is on | [Mesita's 10% fee](mesitas-fee.md) |
+| The money | the place gets 95% and Mesita 5% once fee collection is on | [Mesita's fee on bids](mesitas-fee.md) |
 
 ## After the switch
 
@@ -39,7 +39,7 @@ Each still holds, because a bid fails without it:
 
 1. **Pushes reach phones.** A place has an hour to answer and learns of a bid only by push to the Mesita Business phone app (A11 MESITA-7591, A12 MESITA-6833).
 2. **Places can be charged into.** A bid goes only to a place with Commerce on, its Stripe account charging, card payments on and its Bids switch on (`place_settings.bids`, on by default).
-3. **The fee.** Mesita's 10% is collected only while `money_config.collect_fee` is on; the Bids pages follow it (MESITA-7595).
+3. **The fee.** Mesita's 5% is collected only while `money_config.collect_fee` is on; the Bids pages follow it (MESITA-7595).
 
 Then, in this order:
 

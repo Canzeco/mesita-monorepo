@@ -1,9 +1,9 @@
 // MESITA-6542 (money): the bid's numbers as the screens read them, the same
 // rule as the SQL (wallet_bid_bonus_bps, wallet_bid_accept_open). The bonus
 // starts at 100% and falls 2 points a minute down to 20%; it is paid in whole
-// pesos, rounded down; the place keeps 90% of the price after Mesita's 10%
-// (MESITA-6645). Pato's worked example: MX$1,000 accepted at 70.42% → credit
-// MX$1,704, the place keeps MX$900, the MX$704 bonus lands 1 hour later.
+// pesos, rounded down; the place keeps 95% of the price after Mesita's 5%
+// (MESITA-6645; 10% until MESITA-7647). Pato's worked example: MX$1,000 accepted at 70.42% → credit
+// MX$1,704, the place keeps MX$950, the MX$704 bonus lands 1 hour later.
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -38,8 +38,8 @@ Deno.test("bids: Pato's worked example, MX$1,000 at 70.42%", () => {
   const bonus = bidBonusCents(100000, 7042);
   assertEquals(bonus, 70400);
   assertEquals(100000 + bonus, 170400);
-  assertEquals(bidPlaceCents(100000), 90000);
-  assertEquals(bidPlaceCents(20000), 18000);
+  assertEquals(bidPlaceCents(100000), 95000);
+  assertEquals(bidPlaceCents(20000), 19000);
   assertEquals(bidBonusCents(20000, 2000), 4000);
   assertEquals(bidBonusCents(50000, 9999), 49900);
 });
@@ -173,14 +173,14 @@ Deno.test("bids: a refunded, partly refunded, disputed or paid-then-needs_review
 });
 
 // MESITA-6544: Monitor › Bids' four numbers are money an owner reads.
-Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645), credit = price + bonus, only this place's unrefunded wins", () => {
+Deno.test("bids: the place's numbers — 95% received (Mesita's 5%, MESITA-7647), credit = price + bonus, only this place's unrefunded wins", () => {
   const future = new Date(T0 + 10 * 60_000).toISOString();
   const past = new Date(T0 - 10 * 60_000).toISOString();
   const row = (over: Partial<PlaceBidStatRow>): PlaceBidStatRow => ({
     status: "accepted", expires_at: past, accepted_place_id: "p1", amount_cents: 100000, bonus_cents: 70400, purchase_status: "paid", ...over,
   });
   const stats = placeBidStats([
-    row({}), // MX$1,000 at 70.42%: receives MX$900, gives MX$1,704
+    row({}), // MX$1,000 at 70.42%: receives MX$950, gives MX$1,704
     row({ amount_cents: 20000, bonus_cents: 4000 }), // MX$200 at 20%: receives MX$190, gives MX$240
     row({ accepted_place_id: "p2" }), // another place won it
     row({ purchase_status: "refunded" }),
@@ -189,19 +189,21 @@ Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645
     row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
     row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
   ], "p1", T0, true);
-  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 90000 + 18000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
+  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 95000 + 19000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
   assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
 });
 
 // MESITA-7595 (money): the place's pages say what it really gets. Off (today),
-// no 10% is shown and the whole price is the place's; on, 10% and 90%. A won
-// bid reads its own charge, whatever the switch says now.
-Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee off 0/100%, a won bid reads its charge", () => {
-  assertEquals(placeBidSplit(100000, true), { fee_cents: 10000, place_cents: 90000 });
-  assertEquals(placeBidSplit(20000, true), { fee_cents: 2000, place_cents: 18000 });
+// no fee is shown and the whole price is the place's; on, 5% and 95%. A won
+// bid reads its own charge, whatever the switch says now: one opened at the
+// old 10% keeps it (MESITA-7647).
+Deno.test("bids: the place's share follows collect_fee — fee on 5%/95%, fee off 0/100%, a won bid reads its charge", () => {
+  assertEquals(placeBidSplit(100000, true), { fee_cents: 5000, place_cents: 95000 });
+  assertEquals(placeBidSplit(20000, true), { fee_cents: 1000, place_cents: 19000 });
   assertEquals(placeBidSplit(100000, false), { fee_cents: 0, place_cents: 100000 });
   assertEquals(placeBidSplit(20000, false), { fee_cents: 0, place_cents: 20000 });
   // Won with the fee carried: the stored fee, even with the switch off now.
+  // This row was opened at the old 10% and still reads 10%.
   const carried = { application_fee_cents: 10000, fee_collected: FEE_AT_CHARGE };
   assertEquals(placeBidSplit(100000, false, carried), { fee_cents: 10000, place_cents: 90000 });
   // Won without it (the row's default 'invoice'): no fee, even with the switch on now.
@@ -217,7 +219,7 @@ Deno.test("bids: the place's share follows collect_fee — fee on 10%/90%, fee o
   });
   assertEquals(placeBidStats([won({})], "p1", T0, false).received_cents, 100000);
   assertEquals(placeBidStats([won({})], "p1", T0).received_cents, 100000);
-  assertEquals(placeBidStats([won({})], "p1", T0, true).received_cents, 90000);
+  assertEquals(placeBidStats([won({})], "p1", T0, true).received_cents, 95000);
   assertEquals(placeBidStats([won({ purchase_fee: none })], "p1", T0, true).received_cents, 100000);
   assertEquals(placeBidStats([won({ purchase_fee: carried })], "p1", T0, false).received_cents, 90000);
 });

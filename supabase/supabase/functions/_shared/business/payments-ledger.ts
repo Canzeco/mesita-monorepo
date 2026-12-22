@@ -8,7 +8,7 @@
 //
 //   Bill      Stripe's fee   Mesita 5% of the card part, never the tip
 //   Voucher   Stripe's fee   Mesita 5% of the price
-//   Bid       Stripe's fee   Mesita 10% of what the guest paid
+//   Bid       Stripe's fee   Mesita 5% of what the guest paid
 //   (MESITA-6768: every Mesita fee is taken at the charge, never billed
 //   later; money_config.collect_fee turns it on.)
 //
@@ -27,7 +27,7 @@
 //                0 here. A bill's card charge (MESITA-6653) stores its fee
 //                the same way on wallet_payments (MESITA-6656).
 //   Mesita fee   what Mesita took at the charge (MESITA-6768): the row's
-//                stored fee (application_fee_cents: a bid's 10% at accept, a
+//                stored fee (application_fee_cents: a bid's 5% at accept, a
 //                voucher's or a card bill's 5% at open) less what a refund
 //                returned, only on a row whose charge carried it (fee.ts
 //                feeAtCharge). Nothing is billed later, so a charge that
@@ -149,7 +149,7 @@ export function placeStripeFee(row: Pick<PurchaseLedgerRaw, "stripe_fee_cents" |
 }
 
 /** Mesita's fee on a row: what it took at the charge (MESITA-6768), the
- *  stored fee (a bid's 10%, a voucher's or a card bill's 5%) less what a
+ *  stored fee (5% on a bid, a voucher or a card bill; a bid opened before MESITA-7647 keeps its 10%) less what a
  *  refund returned, only when the charge carried it (feeAtCharge). A charge
  *  that carried none owes nothing later: 0. The kind does not change the
  *  rule; the parameter stays so callers need not change. Pure. */

@@ -26,7 +26,7 @@ export function bidBonusBps(
 
 export { bidBonusCents };
 
-/** What the place keeps of the price after Mesita's 10% (MESITA-6645),
+/** What the place keeps of the price after Mesita's 5% (MESITA-6645, MESITA-7647),
  *  before Stripe's fee, which the place pays on its own account.
  *  MX$1,000 → MX$900. Pure. */
 export function bidPlaceCents(amountCents: number): number {

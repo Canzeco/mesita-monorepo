@@ -30,14 +30,14 @@ The place is the merchant of record. Mesita's fee is taken at the charge, and Me
 | A voucher (Buy Credits) | 5% of the price, never of the bonus | At the charge, as Stripe's application fee |
 | A bill paid by card through Mesita | 5% of the card part, never of the tip | At the charge, as Stripe's application fee |
 | A bill paid with credit or at the table | None | Nothing to collect |
-| An accepted bid | 10% of what the guest paid, never of the bonus | At the charge, as Stripe's application fee |
+| An accepted bid | 5% of what the guest paid, never of the bonus | At the charge, as Stripe's application fee |
 
-The rates are three constants in `_shared/wallet/money.ts`, never knobs: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (1000). Every sale stores its own fee when it opens (`application_fee_cents`), so a later change never moves a row already opened, and the charge carries that stored number. Nothing bills a fee later.
+The rates are three constants in `_shared/wallet/money.ts`, never knobs: `MESITA_FEE_BPS_VOUCHER` (500), `MESITA_FEE_BPS_BILL` (500) and `MESITA_FEE_BPS_BID` (500). Every sale stores its own fee when it opens (`application_fee_cents`), so a later change never moves a row already opened, and the charge carries that stored number. Nothing bills a fee later.
 
 One switch turns collection on: `money_config.collect_fee`. It is off until a live-mode test shows Stripe takes Mesita's application fee on a Mexican account (Stripe refused it on 2026-11-08); off, the place keeps the whole charge. Mesita paying Stripe's card fee needs accounts created with `fees.payer = application`, which waits for the fee-payer probe. The full model and worked examples are [Pricing › Mesita's fee](../pricing/mesitas-fee.md). What a place sees of it, payment by payment, is [The fee breakdown](fee-breakdown.md).
 
 ## What the money never does
 
 - Mesita never receives or holds a guest's money for a voucher, a bill or a bid beyond its own fee; the rest lands on the place's Stripe account at the sale.
-- Mesita's fee is never billed to the place afterwards: Stripe splits it off the guest's charge (5% on vouchers and card bills, 10% on accepted bids). [Premier](../premier/README.md), the paid visibility plan, is separate and changes no fee.
+- Mesita's fee is never billed to the place afterwards: Stripe splits it off the guest's charge (5% on vouchers, card bills and accepted bids). [Premier](../premier/README.md), the paid visibility plan, is separate and changes no fee.
 - There is no cashback and no discount on a bill. The guest's benefit is the voucher's bonus credit.
