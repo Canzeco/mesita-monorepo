@@ -13,7 +13,7 @@
 //   Bids — the bids live now, behind the `bids` flag, their number in a wine
 //            dot; a fire (MESITA-7465)
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
-//            overwhelm); its sub-pages are pills under its header (ActivityTabs)
+//            overwhelm); its sub-pages are the bar in its header (SubPageBar)
 //   Profile · Premier · Commerce · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)

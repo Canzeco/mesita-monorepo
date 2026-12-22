@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { PlaceSettings } from "@/components/places/PlaceSettings";
 import { LoadFailed } from "@/components/shell/Page";
-import { SettingsTabs } from "@/components/shell/SettingsTabs";
 import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
 import { word } from "@/i18n/word";
@@ -33,7 +32,6 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
   if (known === "team") {
     return (
       <div className="flex flex-col gap-4 sm:gap-6">
-        {owner ? <SettingsTabs placeId={id} view="team" /> : null}
         <TeamCard placeId={id} table />
       </div>
     );
@@ -42,7 +40,6 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
   const place = mine.ok ? (mine.data.places.find((p) => p.place_id === id) ?? null) : null;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <SettingsTabs placeId={id} view="place" />
       {place ? (
         <PlaceSettings place={place} />
       ) : (

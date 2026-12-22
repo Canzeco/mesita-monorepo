@@ -32,7 +32,7 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, 
 
 
 // Commerce's panel (screens/payments-screen.tsx), one of its two views
-// (MESITA-7587, the web's CommerceTabs): ACCOUNT (`setup`) is the setup steps
+// (MESITA-7587, the web's sub-page bar): ACCOUNT (`setup`) is the setup steps
 // until the place is onboarded, then the Accounts card; SELL (`manage`) is
 // what guests can buy, padlocked until the place is onboarded.
 export type CommercePane = "setup" | "manage";

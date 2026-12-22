@@ -1,7 +1,8 @@
 "use client";
 
-// The Activity pages' period (MESITA-6728, Pato 2026-12-11): one select at
-// the end of the pills (MESITA-6781; a row of its own before). A pick is remembered on this
+// The Activity pages' period (MESITA-6728, Pato 2026-12-11): one pink select
+// among the header's controls, before Export (MESITA-7676; at the end of the
+// pills before). A pick is remembered on this
 // browser (a year-long cookie the server reads) and the page reads again;
 // the server cuts the rows and the numbers.
 
@@ -9,7 +10,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { MONITOR_PERIODS, PERIOD_LABEL, savePeriod, type MonitorPeriod } from "@/lib/monitor-period";
 import { HeaderActions, PERIOD_SLOT_ID } from "@/components/shell/HeaderActions";
-import { PillSelect } from "@/components/shell/PerformanceTabs";
+import { PillSelect } from "@/components/shell/PillSelect";
 import { useT } from "@/i18n/useT";
 
 export function PeriodPicker({ value }: { value: MonitorPeriod }) {
@@ -31,7 +32,7 @@ export function PeriodPicker({ value }: { value: MonitorPeriod }) {
   };
   return (
     <HeaderActions slotId={PERIOD_SLOT_ID}>
-      <PillSelect label={t("profile.label.period")} value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
+      <PillSelect tint label={t("profile.label.period")} value={value} options={MONITOR_PERIODS.map((p) => [p, PERIOD_LABEL[p]])} onPick={pick} busy={pending} />
     </HeaderActions>
   );
 }

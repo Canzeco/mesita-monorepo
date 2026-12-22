@@ -1,45 +1,45 @@
 "use client";
 
 // The open place page's header (MESITA-3151; the band, MESITA-3232): its
-// name and one line. The place's name and your role are in the side menu.
+// name, one line, its controls and its sub-pages, all in the one PageHeader
+// (MESITA-7676). The place's name and your role are in the side menu.
 
 import { usePlaceTab } from "@/lib/place-tab";
 import { PageHeader } from "./Page";
-import { HEADER_ACTIONS_ID } from "./HeaderActions";
+import { HEADER_ACTIONS_ID, PERIOD_SLOT_ID } from "./HeaderActions";
 import { ACTIVITY_META, PLACE_TAB_META } from "./place-tab-meta";
-import { ActivityTabs } from "./ActivityTabs";
+import { usePlaceSubPages } from "./place-sub-pages";
 import { useT } from "@/i18n/useT";
 import { MONITOR_TABS } from "@/lib/routes";
 
-export function PlaceTabTitle({ placeId, right }: { placeId: string; right?: React.ReactNode }) {
+export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; owner: boolean; onboarded: boolean }) {
   // Bids and Past bids are tabs only while the `bids` flag is on (the guard
   // is in placeTabFromPathname, MESITA-5661): off, their address is a 404
   // like any unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
+  const subPages = usePlaceSubPages(placeId, { owner, onboarded });
   if (!tab) return null;
-  // Activity is one page (MESITA-7147): its sub-pages share its name and the
-  // tabs, and each keeps its own line.
-  const activity = MONITOR_TABS.includes(tab);
-  const { label } = activity ? ACTIVITY_META : PLACE_TAB_META[tab];
+  // Activity is one page (MESITA-7147): its sub-pages share its name, and
+  // each keeps its own line.
+  const { label } = MONITOR_TABS.includes(tab) ? ACTIVITY_META : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   const sub = t(`tabs.${tab}`);
-  // The slot a page portals its actions into (HeaderActions, MESITA-4555).
   return (
-    <>
     <PageHeader
       title={label}
       sub={sub}
+      subPages={subPages}
       right={
-        // No buttons, no row: an empty slot leaves no gap under the title on a
-        // phone, where the buttons wrap below it (MESITA-6550).
-        <div className="flex flex-wrap items-center gap-2 [&:not(:has(>:not(:empty)))]:hidden">
-          {right}
-          <div id={HEADER_ACTIONS_ID} className="flex flex-wrap items-center gap-2" />
+        // The slots a page portals its controls into (HeaderActions,
+        // MESITA-4555): the period first (Activity's, pink), then its
+        // buttons. No controls, no row: an empty slot leaves no gap under the
+        // title on a phone, where they wrap below it (MESITA-6550).
+        <div className="flex flex-wrap items-center gap-ds-sm [&:not(:has(>*>*))]:hidden">
+          <div id={PERIOD_SLOT_ID} className="flex shrink-0 empty:hidden" />
+          <div id={HEADER_ACTIONS_ID} className="flex flex-wrap items-center gap-ds-sm empty:hidden" />
         </div>
       }
     />
-    {activity ? <ActivityTabs placeId={placeId} tab={tab} /> : null}
-    </>
   );
 }
