@@ -23,9 +23,11 @@ import { callRewardRpc, memberView, profileMissing, readMembership } from "../_s
 serveJson("consumer-reward-join", async (req) => {
   const ctx = await requireConsumerRequest(req, { signIn: "Sign in to get your card" });
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user } = ctx;
+  const { env, admin, user, testGuest } = ctx;
   const off = await capabilityRefusal(admin, "rewards");
   if (off) return off;
+  // The test guest holds no card: it would count in a place's Members.
+  if (testGuest) return json({ ok: false, code: "no_card", error: "This place has no card right now." }, 404);
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
