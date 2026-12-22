@@ -17,7 +17,13 @@ Deno.test("verify: every lane reads a path filter that exists in its workflow", 
 
 Deno.test("verify: a change runs the lanes CI would run for it and no other", () => {
   assertEquals(names([]), []);
-  assertEquals(names(["render/src/index.ts"]), ["render · test"]);
+  // render/src also runs the rules suite: ci-filters.test.ts scans it (MESITA-7664).
+  assertEquals(names(["render/src/index.ts"]), ["render · test", "instruction files in sync"]);
+  assertEquals(names(["render/package.json"]), ["render · test"]);
+  // A file an app's tests read from outside its folder runs that app's check (#7220).
+  const shared = names(["supabase/supabase/functions/_shared/wallet/checkout-copy.ts"]);
+  for (const app of ["web-admin", "web-landing", "web-business"]) assert(shared.includes(`${app} · lint · typecheck · test`), app);
+  assert(!shared.includes("web-service · lint · typecheck · test"));
   assertEquals(names(["apps/web-landing/package.json"]), ["web-landing · lint · typecheck · test"]);
   const business = names(["apps/web-business/src/app/(console)/places/[id]/page.tsx"]);
   assert(business.includes("web-business · lint · typecheck · test"));

@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - "render/**"
+      # twins.test.ts reads it (MESITA-7664).
+      - "supabase/supabase/functions/_shared/guards/render-twins.fixture.json"
       - ".github/workflows/render.yml"
   # Every PR runs this workflow; the `changes` job decides whether the check
   # has anything to do.
@@ -34,6 +36,7 @@ jobs:
           filters: |
             render:
               - 'render/**'
+              - 'supabase/supabase/functions/_shared/guards/render-twins.fixture.json'
               - '.github/workflows/render.yml'
 
   # SKIPPED when the PR touches nothing under render/, which merges. If
