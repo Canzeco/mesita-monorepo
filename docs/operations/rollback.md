@@ -49,7 +49,7 @@ Never rolled back by hand: no down migration, no edit to a shipped file, no SQL 
 
 - **Who.** Any agent, by PR.
 - **Does not undo.** Data a destructive migration removed and rows a backfill rewrote. Those come back only from a backup, which only Pato can run and which has never been rehearsed ([Where Mesita runs](environment.md#backup)).
-- **Check.** The forward migration is the newest version in the cloud (`list_migrations` through the Supabase MCP), `supabase` CI is green on `main`, and `deploy-watch.yml`, which reads the logs every 15 minutes, opens no issue for a missing column, table or function.
+- **Check.** The forward migration is the newest version in the cloud (`list_migrations` through the Supabase MCP), `supabase` CI is green on `main`, and `deploy-watch.yml` opens no issue for a missing column, table or function. GitHub runs it only every few hours, so start it now with `gh workflow run deploy-watch.yml` and read that run.
 
 ## Render (the Enricher's workflow)
 

@@ -1,8 +1,9 @@
 name: deploy watch
 
-# Every 15 minutes (MESITA-5433): the last 90 minutes of Postgres and Edge
-# Function logs, read for a missing column, table or function (42703, 42P01,
-# 42883). A new one opens a GitHub issue labelled deploy-watch and fails
+# On a 15 minute cron (MESITA-5433), which GitHub runs every few hours: the
+# Postgres and Edge Function logs since the last successful run (at least 90
+# minutes, at most 24 hours; MESITA-7667), read for a missing column, table or
+# function (42703, 42P01, 42883). A new one opens a GitHub issue labelled deploy-watch and fails
 # this run, which GitHub emails; scripts/deploy-watch.ts says what it reads.
 # `gh workflow run deploy-watch.yml` runs it now.
 #
@@ -16,6 +17,8 @@ on:
 permissions:
   contents: read
   issues: write
+  # The start of the last successful run is where this one starts reading.
+  actions: read
 
 concurrency:
   group: deploy-watch

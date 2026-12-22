@@ -9,9 +9,9 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { buttonHeight, colors, pressedStyle, radius, searchMapStyle, space } from "@/theme";
+import { buttonHeight, colors, disabledOpacity, pressedStyle, radius, searchMapStyle, space } from "@/theme";
 
-import { matchPlaces, type BidPlace } from "../bids";
+import { canPick, matchPlaces, type BidPlace, type BidSize } from "../bids";
 import { placeWhere } from "../places";
 import { PlacePhoto } from "./photo";
 
@@ -23,11 +23,14 @@ import { PlacePhoto } from "./photo";
  *  Done · N places returns to Bid Credits. The places are the server's
  *  (consumer-bids-list): active, in pesos or dollars, Payments › Bids on,
  *  Stripe charging; Bid Credits passes only those in the bid's currency
- *  (MESITA-6773). */
+ *  (MESITA-6773). A place with no bids left for the picked size (MESITA-7662)
+ *  is drawn faint, says so, cannot be picked and is left out of Select all. */
 export function PickPlacesSheet({
   open,
   places,
   picked,
+  size,
+  min,
   max,
   at,
   onToggle,
@@ -37,6 +40,10 @@ export function PickPlacesSheet({
   open: boolean;
   places: BidPlace[];
   picked: ReadonlySet<string>;
+  /** The size of the bid: a place with none left for it cannot be picked. */
+  size: BidSize;
+  /** The server's bid_config.min_places: a bid goes to at least this many. */
+  min: number;
   /** The server's bid_config.max_places: a bid goes to at most this many. */
   max: number;
   at: { lat: number; lng: number } | null;
@@ -57,21 +64,27 @@ export function PickPlacesSheet({
   const shown = useMemo(() => matchPlaces(places, query), [places, query]);
   const pinned = shown.filter((p) => p.lat !== null && p.lng !== null);
   const region = useMemo(() => regionOf(pinned, at), [pinned, at]);
+  const pickable = useMemo(() => shown.filter((p) => canPick(p, size)), [shown, size]);
   const toggle = (id: string) => {
+    const place = places.find((p) => p.place_id === id);
+    if (place && !canPick(place, size) && !picked.has(id)) {
+      toast(t("bids.pick.full"));
+      return;
+    }
     if (!picked.has(id) && picked.size >= max) {
       toast(t("bids.pick.max", { count: max }));
       return;
     }
     onToggle(id);
   };
-  const allOn = shown.length > 0 && shown.slice(0, max).every((p) => picked.has(p.place_id));
+  const allOn = pickable.length > 0 && pickable.slice(0, max).every((p) => picked.has(p.place_id));
   const selectAll = () => {
     if (allOn) {
       onSet([]);
       return;
     }
-    if (shown.length > max) toast(t("bids.pick.max", { count: max }));
-    onSet(shown.slice(0, max).map((p) => p.place_id));
+    if (pickable.length > max) toast(t("bids.pick.max", { count: max }));
+    onSet(pickable.slice(0, max).map((p) => p.place_id));
   };
 
   return (
@@ -124,21 +137,21 @@ export function PickPlacesSheet({
                   >
                     {pinned.map((p) => (
                       <Marker
-                        key={`${p.place_id}-${picked.has(p.place_id) ? 1 : 0}`}
+                        key={`${p.place_id}-${picked.has(p.place_id) ? 1 : 0}-${canPick(p, size) ? 1 : 0}`}
                         coordinate={{ latitude: p.lat as number, longitude: p.lng as number }}
                         anchor={{ x: 0.5, y: 1 }}
                         tracksViewChanges={false}
                         onPress={() => toggle(p.place_id)}
                         zIndex={picked.has(p.place_id) ? 2 : 1}
                       >
-                        <MapPin place={p} on={picked.has(p.place_id)} />
+                        <MapPin place={p} on={picked.has(p.place_id)} off={!canPick(p, size)} />
                       </Marker>
                     ))}
                   </MapView>
                 ) : (
                   <View style={[StyleSheet.absoluteFill, styles.mapWait]} />
                 )}
-                {shown.length > 0 ? (
+                {pickable.length > 0 ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ selected: allOn }}
@@ -146,20 +159,20 @@ export function PickPlacesSheet({
                     style={({ pressed }) => [styles.allPill, pressed && pressedStyle]}
                   >
                     <Icon strokeWidth={2.5} name={allOn ? "x" : "check"} size={14} color={colors.onInk} />
-                    <Text role="label" tone="onInk">{allOn ? t("bids.pick.clearAll") : t("bids.pick.selectAll", { count: Math.min(shown.length, max) })}</Text>
+                    <Text role="label" tone="onInk">{allOn ? t("bids.pick.clearAll") : t("bids.pick.selectAll", { count: Math.min(pickable.length, max) })}</Text>
                   </Pressable>
                 ) : null}
               </View>
               )}
               <View style={styles.counts}>
                 <Text role="paySmall" style={styles.grow}>{searching ? t("bids.pick.results", { count: shown.length }) : t("bids.pick.picked", { count: picked.size })}</Text>
-                <Text role="small" tone="muted">{searching ? t("bids.pick.picked", { count: picked.size }) : t("bids.pick.upTo", { count: max })}</Text>
+                <Text role="small" tone="muted">{searching ? t("bids.pick.picked", { count: picked.size }) : t("bids.pick.leastMost", { min, max })}</Text>
               </View>
             </View>
           }
           ListEmptyComponent={<Text role="body" tone="muted" style={styles.empty}>{t(query.trim() ? "bids.pick.noMatch" : "bids.pick.none")}</Text>}
           renderItem={({ item, index }) => (
-            <PlaceRow place={item} words={query.trim()} on={picked.has(item.place_id)} first={index === 0} last={index === shown.length - 1} onPress={() => toggle(item.place_id)} />
+            <PlaceRow place={item} words={query.trim()} on={picked.has(item.place_id)} off={!canPick(item, size)} first={index === 0} last={index === shown.length - 1} onPress={() => toggle(item.place_id)} />
           )}
           contentContainerStyle={styles.list}
         />
@@ -168,7 +181,7 @@ export function PickPlacesSheet({
         <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.done, pressed && pressedStyle]}>
           <Text role="payLine" tone="onBid">{t("bids.pick.done", { count: picked.size })}</Text>
         </Pressable>
-        <Text role="caption" tone="muted" style={styles.wins}>{t("bids.pick.wins")}</Text>
+        <Text role="caption" tone="muted" style={styles.wins}>{t("bids.firstGets")}</Text>
       </View>
     </Sheet>
   );
@@ -188,10 +201,11 @@ function Name({ name, words }: { name: string; words: string }) {
   );
 }
 
-/** A dot with its name tag: blue when picked, white otherwise. */
-function MapPin({ place, on }: { place: BidPlace; on: boolean }) {
+/** A dot with its name tag: blue when picked, white otherwise, faint when
+ *  the place has no bids left for the size. */
+function MapPin({ place, on, off }: { place: BidPlace; on: boolean; off: boolean }) {
   return (
-    <View style={styles.pinWrap}>
+    <View style={[styles.pinWrap, off && !on && styles.off]}>
       <View style={[styles.tag, on && styles.tagOn]}>
         <Text role="caption" tone={on ? "onBid" : "ink"} numberOfLines={1} style={styles.tagText}>{place.name ?? "·"}</Text>
       </View>
@@ -201,29 +215,35 @@ function MapPin({ place, on }: { place: BidPlace; on: boolean }) {
 }
 
 /** One place in the list: the photo, the name (a heart if saved), where it
- *  is, and the tick. */
-function PlaceRow({ place, words, on, first, last, onPress }: { place: BidPlace; words: string; on: boolean; first: boolean; last: boolean; onPress: () => void }) {
+ *  is, and the tick. A place with no bids left for the size is faint, says
+ *  so in place of where it is, and has no tick. */
+function PlaceRow({ place, words, on, off, first, last, onPress }: { place: BidPlace; words: string; on: boolean; off: boolean; first: boolean; last: boolean; onPress: () => void }) {
   const t = useT();
-  const where = placeWhere(place);
+  const full = off && !on;
+  const where = full ? t("bids.pick.full") : placeWhere(place);
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
+      accessibilityState={{ checked: on, disabled: full }}
       accessibilityLabel={`${place.name ?? ""}${place.saved ? `, ${t("bids.pick.saved")}` : ""}${where ? `, ${where}` : ""}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast, pressed && pressedStyle]}
     >
-      <PlacePhoto place={place} size={40} />
-      <View style={styles.rowWords}>
+      <View style={full && styles.off}>
+        <PlacePhoto place={place} size={40} />
+      </View>
+      <View style={[styles.rowWords, full && styles.off]}>
         <View style={styles.nameLine}>
           <Name name={place.name ?? ""} words={words} />
           {place.saved ? <Icon name="heart-filled" size={14} color={colors.premier} /> : null}
         </View>
         {where ? <Text role="small" tone="muted" numberOfLines={1}>{where}</Text> : null}
       </View>
-      <View style={[styles.tick, on && styles.tickOn]}>
-        {on ? <Icon strokeWidth={3} name="check" size={14} color={colors.onBid} /> : null}
-      </View>
+      {full ? null : (
+        <View style={[styles.tick, on && styles.tickOn]}>
+          {on ? <Icon strokeWidth={3} name="check" size={14} color={colors.onBid} /> : null}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -270,6 +290,7 @@ const styles = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.ringRest, alignItems: "center", justifyContent: "center" },
   tickOn: { backgroundColor: colors.bid, borderColor: colors.bid },
   empty: { paddingVertical: space.lg },
+  off: { opacity: disabledOpacity },
   foot: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
   done: { height: buttonHeight.main, borderRadius: radius.full, backgroundColor: colors.bid, alignItems: "center", justifyContent: "center" },
   wins: { textAlign: "center" },

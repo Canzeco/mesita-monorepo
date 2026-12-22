@@ -87,10 +87,10 @@ export const TICKET_CATALOG = {
   ],
   // MESITA-6542: a guest's bid for credits, sent to the places they picked.
   bid: [
-    // Sent; its bonus is falling; no place has won it yet (a place whose
+    // Sent; its bonus is fixed; no place has won it yet (a place whose
     // Accept is being charged still reads Live to the guest and to itself).
     { key: "live", label: "Live", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] },
-    // A place accepted and the charge went through; the bonus lands 1 hour later.
+    // A place accepted and the charge went through; the bonus lands 3 hours later.
     { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed", "disputed", "refunded"] },
     // Everything is credited. Not final: a refund or the cardholder's bank
     // can still reach it, as on a voucher (MESITA-6766).

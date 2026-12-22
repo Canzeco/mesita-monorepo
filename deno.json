@@ -8,7 +8,7 @@
   "tasks": {
     "sync-rules": "deno run --allow-read --allow-write --allow-run=git scripts/sync-rules.ts",
     "sync-rules:check": "deno run --allow-read --allow-run=git scripts/sync-rules.ts --check",
-    "test:rules": "deno test --allow-read --allow-run=bash scripts/closes.test.ts scripts/sync-rules.test.ts scripts/vocabulary-ratchet.test.ts scripts/pipeline-audit.test.ts scripts/sync-shared.test.ts scripts/verify.test.ts scripts/check-glossary.test.ts scripts/stripe-fee-payer-probe.test.ts scripts/ci-filters.test.ts",
+    "test:rules": "deno test --allow-read --allow-run=bash scripts/closes.test.ts scripts/sync-rules.test.ts scripts/vocabulary-ratchet.test.ts scripts/pipeline-audit.test.ts scripts/sync-shared.test.ts scripts/verify.test.ts scripts/check-glossary.test.ts scripts/stripe-fee-payer-probe.test.ts scripts/ci-filters.test.ts scripts/deploy-watch.test.ts",
     "stripe-probe": "deno run --allow-env=STRIPE_TEST_KEY --allow-net=api.stripe.com scripts/stripe-fee-payer-probe.ts",
     "check-glossary": "deno run --allow-read scripts/check-glossary.ts",
     "token-parity": "deno run --allow-read scripts/token-parity.ts",

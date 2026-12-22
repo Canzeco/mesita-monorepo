@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,14 +12,18 @@ import { useT } from "@/lib/i18n/useT";
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
 // (MESITA-6536, MESITA-6782): the word, with no Beta tag (the web's MESITA-7465); the place
-// as one card one step lighter that is itself the switch (MESITA-6852: no Switch place pill); then the rows in one
-// list with no titles (Pato, 2026-12-16, MESITA-7177), the open page a soft grey pill; at the foot one
-// Account row (MESITA-6720) wearing the account's photo or initials over one grey line of what it holds
-// (MESITA-7660: "Language, notifications, sign out"), where the switch to the guest app lives. A row, the scrim or
-// Android's Back closes it; the page behind takes no touch.
+// as one box one step lighter that is itself the switch (MESITA-6852: no Switch place pill); then the rows in one
+// list with no titles (Pato, 2026-12-16, MESITA-7177), the open page a soft grey pill; at the foot the
+// account (MESITA-6720) in the SAME box as the place: its photo or initials, its name, a chevron, and nothing
+// under it (Pato, 2026-12-22, MESITA-7671: "leave only the account… same size as the place box… it looks like
+// Frankenstein"). One set of sizes, the web's: a box is a row on the card's ground, 44pt tall, a 28pt mark over the
+// icons' 24pt column, the row's words, a 16pt chevron; 12pt side padding and gaps everywhere. A row, a box, the
+// scrim or Android's Back closes it; the page behind takes no touch.
 
 const MENU_WIDTH = 288;
 const SLIDE_MS = 200;
+/** The design system's `size-row`: every row, and every line of a box. */
+const ROW = 44;
 
 /** `onPress` null: no place is chosen, so the row is greyed and inert.
  *  `badge` (MESITA-6729, Commerce's "Activate") is the web's pink pill with
@@ -35,9 +39,7 @@ export type MenuItem = {
   locked?: boolean;
   /** Live bids now: a wine round count. */
   live?: number;
-  /** A second, grey line under the label (MESITA-7660): what the Account page holds. */
-  sub?: string;
-  /** The Account row's face: the photo, else the initials, in place of the icon. */
+  /** The account's face: the photo, else the initials, as its box's mark. */
   face?: { photo: string | null; initials: string };
   onPress: (() => void) | null;
 };
@@ -90,43 +92,65 @@ export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Pr
           </Text>
         </Pressable>
         <ScrollView style={styles.groups} contentContainerStyle={styles.groupsInner} showsVerticalScrollIndicator={false}>
-          {/* The place is one card, the switch itself (Pato's pick A, 2026-12-13, MESITA-6852):
-              photo, name, role, and the up-down chevron that says it changes. */}
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={place.hasPlace ? t("app.label.switchPlace", { name: place.name }) : t("app.label.places")}
-            accessibilityState={{ selected: place.active }}
+          {/* The place is one box, the switch itself (MESITA-6852): photo, name, a chevron, and
+              your role under a hairline on a place that is not yours, as the web draws it. */}
+          <Box
+            label={place.hasPlace ? t("app.label.switchPlace", { name: place.name }) : t("app.label.places")}
+            active={place.active}
             onPress={close(place.onPress)}
-            style={({ pressed }) => [styles.placeCard, pressed && styles.pressed]}
-          >
-            <PlacePhoto photo={place.photo} size={40} />
-            <View style={styles.placeText}>
-              <Text role="strong" numberOfLines={1} style={styles.onInk}>
-                {place.name}
-              </Text>
-              <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
-                {place.role ?? t("app.label.places")}
-              </Text>
-            </View>
-            <Icon name="chevrons-up-down" size={18} color={colors.onMenuSoft} strokeWidth={2} />
-          </Pressable>
+            mark={<PlacePhoto photo={place.photo} size={MARK} />}
+            name={place.name}
+            under={place.role}
+          />
           <View style={styles.group}>
             {rows.map((row) => (
               <Row key={row.key} row={row} onPress={row.onPress ? close(row.onPress) : null} />
             ))}
           </View>
         </ScrollView>
-        {/* The foot (MESITA-6720, Pato: "just call it Account"): one row
-            under a hairline; the switch to Mesita lives on Account. */}
+        {/* The foot (MESITA-6720, Pato: "just call it Account"): the place's box again, one row
+            (MESITA-7671); the switch to Mesita lives on Account. */}
         <View style={styles.foot}>
-          <Row row={account} onPress={account.onPress ? close(account.onPress) : null} />
+          <Box
+            label={account.label}
+            active={account.active}
+            onPress={account.onPress ? close(account.onPress) : undefined}
+            mark={account.face ? <Face face={account.face} /> : <Icon name={account.icon} size={20} color={colors.onInk} />}
+            name={account.label}
+          />
         </View>
       </Animated.View>
     </Modal>
   );
 }
 
-/** The account's face, 24pt round: Google's photo, else the initials. */
+const MARK = 28;
+
+/** The one box of the menu (MESITA-7671): the place on top, the account at the foot. A row with a
+ *  ground: mark, name, chevron; `under` adds a second row below a hairline. */
+function Box({ label, active, onPress, mark, name, under = null }: { label: string; active: boolean; onPress?: () => void; mark: ReactNode; name: string; under?: string | null }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={under ? `${label}, ${under}` : label} accessibilityState={{ selected: active }} onPress={onPress} style={({ pressed }) => [styles.box, pressed && styles.pressed]}>
+      <View style={styles.boxLine}>
+        <View style={styles.mark}>{mark}</View>
+        <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, styles.on]}>
+          {name}
+        </Text>
+        <Icon name="chevron-right" size={16} color={colors.onMenuSoft} strokeWidth={2.5} />
+      </View>
+      {under ? (
+        <View style={[styles.boxLine, styles.boxUnder]}>
+          <View style={styles.iconSlot} />
+          <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInkSoft]}>
+            {under}
+          </Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** The account's face, 28pt round: Google's photo, else the initials. */
 function Face({ face }: { face: { photo: string | null; initials: string } }) {
   if (face.photo) return <Image source={{ uri: face.photo }} style={styles.face} contentFit="cover" accessibilityIgnoresInvertColors />;
   return (
@@ -138,29 +162,18 @@ function Face({ face }: { face: { photo: string | null; initials: string } }) {
   );
 }
 
-/** Every row one size (MESITA-3153): 44pt, 15pt words, a 20pt icon slot. The
- *  open page: the grey pill, the heavier icon and word. */
+/** Every row one size (MESITA-3153, MESITA-7671): 44pt, the row's words, a 20pt icon in a 24pt
+ *  column, 12pt gaps and side padding. The open page: the grey pill, the heavier icon and word. */
 function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) {
   const t = useT();
   const inner = (
     <>
       <View style={styles.iconSlot}>
-        {row.face ? <Face face={row.face} /> : <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />}
+        <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />
       </View>
-      {row.sub ? (
-        <View style={styles.flex}>
-          <Text role="rowText" numberOfLines={1} style={[styles.onInk, row.active && styles.on]}>
-            {row.label}
-          </Text>
-          <Text role="caption" numberOfLines={1} style={styles.onInkSoft}>
-            {row.sub}
-          </Text>
-        </View>
-      ) : (
-        <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
-          {row.label}
-        </Text>
-      )}
+      <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
+        {row.label}
+      </Text>
       {row.live ? (
         <View style={styles.live}>
           <Text role="button" maxFontSizeMultiplier={1} style={[styles.onInk, styles.liveCount]}>
@@ -192,7 +205,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       accessibilityLabel={row.locked ? t("app.label.locked", { label: row.label }) : row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, row.sub ? styles.tall : null, (row.active || pressed) && styles.pill]}
+      style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}
     >
       {inner}
     </Pressable>
@@ -212,19 +225,22 @@ const styles = StyleSheet.create({
     borderRightColor: colors.menuLine,
     backgroundColor: colors.menuGround,
   },
-  wordmark: { flexDirection: "row", alignItems: "center", height: 40, paddingHorizontal: space.md, marginBottom: 20, alignSelf: "flex-start" },
+  wordmark: { flexDirection: "row", alignItems: "center", height: 40, paddingHorizontal: space.md, marginBottom: space.xl, alignSelf: "flex-start" },
   groups: { flex: 1 },
   groupsInner: { gap: 2, paddingVertical: 2 },
-  placeCard: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 10, paddingHorizontal: space.md, borderRadius: radius["2xl"], backgroundColor: colors.menuCard },
-  placeText: { flex: 1, minWidth: 0, gap: 2 },
+  // A box is a row on the card's ground: the 28pt mark hangs 2pt off each side of the icons' 24pt column.
+  box: { borderRadius: radius.xl, backgroundColor: colors.menuCard },
+  pressed: { opacity: 0.7 },
+  boxLine: { height: ROW, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md },
+  boxUnder: { borderTopWidth: 1, borderTopColor: colors.menuLine },
+  mark: { width: MARK, height: MARK, marginHorizontal: -2, alignItems: "center", justifyContent: "center" },
   onInk: { color: colors.onInk },
   onInkSoft: { color: colors.onMenuSoft },
-  group: { marginTop: 20, gap: 2 },
-  face: { width: 24, height: 24, borderRadius: 12, overflow: "hidden" },
+  group: { marginTop: space.lg, gap: 2 },
+  face: { width: MARK, height: MARK, borderRadius: MARK / 2, overflow: "hidden" },
   initials: { alignItems: "center", justifyContent: "center", backgroundColor: colors.menuPill },
   initialsText: { fontWeight: weight.bold },
-  row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: radius.xl },
-  tall: { height: 56 },
+  row: { height: ROW, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, borderRadius: radius.xl },
   pill: { backgroundColor: colors.menuRow },
   live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
   news: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.brand },
@@ -233,7 +249,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   on: { fontWeight: weight.semibold },
   off: { opacity: 0.4 },
-  pressed: { opacity: 0.7 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onMenuSoft },
-  foot: { marginTop: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.menuLine },
+  foot: { marginTop: space.lg },
 });

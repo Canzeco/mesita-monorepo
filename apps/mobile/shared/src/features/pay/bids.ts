@@ -1,37 +1,38 @@
-// BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
-// guest bids MX$200, MX$500 or MX$1,000 (US$20, 50, 100, 200 or 500 at
-// places in dollars: the places' currency, one per bid, MESITA-6773) for
-// credits to the places they pick;
-// (at least two); the bonus starts at 50% and falls 1 point every 2 minutes to 20%,
-// reached as the bid ends, 1 hour after it was sent (MESITA-6953); the first
-// place to accept gets it; the bonus lands 1 hour after (MESITA-6760).
-// Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
-// and the phone shows no Bid Credits tile and no Bids tab. Every number is
-// the server's; the falling bonus between two reads is the server's own
-// rule (bidBonusBps in _shared/wallet/bids.ts), mirrored only to tick.
+// BIDS ON THE PHONE (MESITA-6543; the fixed bid, MESITA-7662): a guest sends
+// one bid, a Small Bid or a Big Bid (MX$200 or MX$2,000; US$10 or US$100 at
+// places in dollars: the places' currency, one per bid, MESITA-6773), to the
+// places they pick (at least two). Each size has one fixed bonus. The places
+// have `life_min` minutes; each answers Accept or Not now; the first to
+// accept gets it and only then is the card charged. The credits land at
+// once, the bonus `bonus_after_sec` later. Nobody accepts: nothing is
+// charged. Behind the `bids` flag: off, consumer-bids-list answers 404
+// not_available and the phone shows no Bid Credits tile and no Bids tab.
+// Every number is the server's; the phone only formats it and counts the
+// seconds between two reads.
 
 import { z } from "zod";
 
-import { BID_DEFAULT_CURRENCY, bidAmounts, bidBonusCents, bidCurrency } from "@/generated/shared/lib/bid-amounts";
+import { BID_DEFAULT_CURRENCY, bidAmounts, bidBonusCents, bidCurrency, bidSizeOf, type BidSize } from "@/generated/shared/lib/bid-amounts";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-/** Bid Credits' peso amounts, the fallback before the first read. */
-const BID_AMOUNTS = bidAmounts(BID_DEFAULT_CURRENCY);
+export type { BidSize };
+
+const SIZES = ["small", "big"] as const;
+
+const sizeSchema = z.object({ key: z.enum(SIZES), amount_cents: z.number(), bonus_bps: z.number() });
 
 const rulesSchema = z.object({
-  amounts_cents: z.array(z.number()).catch([...BID_AMOUNTS]),
-  currency: z.string().catch(BID_DEFAULT_CURRENCY),
-  /** MESITA-6773: the amounts in each currency bids are on in. */
-  amounts_by_currency: z.record(z.string(), z.array(z.number())).catch({}),
-  start_bps: z.number().catch(5000),
-  floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(200),
-  /** Minutes a bid stays at its floor before it ends: none (MESITA-6762). */
-  hold_min: z.number().catch(0),
+  /** The two sizes in each currency bids are on in, each with its fixed
+   *  bonus (MESITA-7662). An older server sends none: the sizes are then the
+   *  shared table's amounts, their bonus unknown. */
+  sizes_by_currency: z.record(z.string(), z.array(sizeSchema).catch([])).catch({}),
+  /** Minutes the places have to accept. */
+  life_min: z.number().catch(10),
   /** A bid goes to at least this many places (MESITA-6646). */
   min_places: z.number().catch(2),
   max_places: z.number().catch(20),
-  bonus_after_sec: z.number().catch(3600),
+  /** Seconds between a place's Accept and the bonus. */
+  bonus_after_sec: z.number().catch(10800),
 });
 export type BidRules = z.infer<typeof rulesSchema>;
 
@@ -49,6 +50,11 @@ export function bidCredited(status: BidStatus | null | undefined): boolean {
   return status === "paid_bonus_pending" || status === "completed";
 }
 
+/** What one place said to a bid: `waiting` while the bid is live and it has
+ *  not answered, `no_answer` once the bid is over and it never did. */
+const ANSWERS = ["waiting", "not_now", "card_declined", "accepted", "no_answer"] as const;
+export type BidAnswer = (typeof ANSWERS)[number];
+
 const bidSchema = z.object({
   id: z.string(),
   status: z.enum(STATUSES).nullish().catch(null),
@@ -57,8 +63,6 @@ const bidSchema = z.object({
   bonus_bps: z.number().catch(0),
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
-  floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(200),
   created_at: z.string(),
   expires_at: z.string(),
   seconds_left: z.number().catch(0),
@@ -72,6 +76,12 @@ const bidSchema = z.object({
   show_profile: z.boolean().catch(false),
   /** The saved card a place's Accept charges (MESITA-6762). */
   card_pm_id: z.string().nullish().catch(null),
+  /** Small or Big (MESITA-7662); null on a bid from before it, and absent
+   *  from an older server. */
+  size: z.enum(SIZES).nullish().catch(null),
+  /** Each place's answer (MESITA-7662); absent from an older server, and
+   *  `bidPlaces` then reads the places from `place_ids`. */
+  places: z.array(z.object({ place_id: z.string(), answer: z.enum(ANSWERS).catch("waiting"), answered_at: z.string().nullish().catch(null) })).nullish().catch(null),
 });
 export type Bid = z.infer<typeof bidSchema>;
 
@@ -86,6 +96,9 @@ const placeSchema = z.object({
   saved: z.boolean().catch(false),
   /** MESITA-6773: the place's currency; a bid's places share one. */
   currency: z.string().catch(BID_DEFAULT_CURRENCY),
+  /** How many more bids of each size the place takes now (MESITA-7662); 0
+   *  cannot be picked for that size. Absent from an older server. */
+  bids_left: z.object({ small: z.number().nullish().catch(null), big: z.number().nullish().catch(null) }).nullish().catch(null),
 }).transform((p) => ({
   place_id: p.place_id,
   name: p.name ?? null,
@@ -96,6 +109,7 @@ const placeSchema = z.object({
   distance_m: p.distance_m ?? null,
   saved: p.saved,
   currency: p.currency.toLowerCase(),
+  bids_left: p.bids_left ? { small: p.bids_left.small ?? null, big: p.bids_left.big ?? null } : null,
 }));
 export type BidPlace = z.infer<typeof placeSchema>;
 
@@ -104,7 +118,7 @@ export type BidsRead = {
   places: BidPlace[];
   names: Record<string, { name: string | null; photo: string | null }>;
   bids: Bid[];
-  /** When the answer came, the phone's clock: the ticking counts from here. */
+  /** When the answer came, the phone's clock: the countdown counts from here. */
   readAt: number;
 };
 
@@ -191,16 +205,19 @@ export function cancelRefusal(err: unknown): string {
   return BID_REFUSAL[err instanceof EdgeError ? err.code : ""] ?? "bids.refusal.failed";
 }
 
-/** Send it again (MESITA-6770): an expired or failed bid's amount and
- *  places, for Send a bid. Places that no longer take bids drop out, and
- *  `dropped` counts them; a failed bid asks for another card. Pure. */
-export type BidAgain = { bidId: string; amountCents: number; placeIds: string[]; dropped: number; newCard: boolean };
+/** Send to more places (MESITA-6770, MESITA-7662): an expired or failed
+ *  bid's size and places, for Send a bid. Places that no longer take bids,
+ *  or have none left for that size, drop out, and `dropped` counts them; an
+ *  expired bid opens Pick places at once (`more`), a failed one asks for
+ *  another card. Pure. */
+export type BidAgain = { bidId: string; size: BidSize; placeIds: string[]; dropped: number; more: boolean; newCard: boolean };
 
-export function bidAgain(bid: Bid, read: Pick<BidsRead, "places" | "rules">): BidAgain | null {
+export function bidAgain(bid: Bid, read: { places: readonly BidPlace[]; rules: Pick<BidRules, "max_places"> }): BidAgain | null {
   if (bid.status !== "expired" && bid.status !== "failed") return null;
-  const listed = new Set(read.places.map((p) => p.place_id));
-  const placeIds = bid.place_ids.filter((id) => listed.has(id)).slice(0, read.rules.max_places);
-  return { bidId: bid.id, amountCents: bid.amount_cents, placeIds, dropped: bid.place_ids.length - placeIds.length, newCard: bid.status === "failed" };
+  const size = bidSizeKey(bid) ?? "small";
+  const open = new Set(read.places.filter((p) => canPick(p, size)).map((p) => p.place_id));
+  const placeIds = bid.place_ids.filter((id) => open.has(id)).slice(0, read.rules.max_places);
+  return { bidId: bid.id, size, placeIds, dropped: bid.place_ids.length - placeIds.length, more: bid.status === "expired", newCard: bid.status === "failed" };
 }
 
 /** The refusals Send a bid says in words (i18n keys). */
@@ -219,25 +236,97 @@ export const BID_REFUSAL: Record<string, string> = {
 };
 
 /** The bid's currency (MESITA-6773): its picked places' (they share one),
- *  else the nearest place's, else the rules'. Pure. */
-export function bidCurrencyFor(places: BidPlace[], picked: ReadonlySet<string>, rules: Pick<BidRules, "currency">): string {
+ *  else the nearest place's, else pesos. Pure. */
+export function bidCurrencyFor(places: BidPlace[], picked: ReadonlySet<string>): string {
   const first = places.find((p) => picked.has(p.place_id)) ?? places[0];
-  return bidCurrency(first?.currency) ?? bidCurrency(rules.currency) ?? BID_DEFAULT_CURRENCY;
+  return bidCurrency(first?.currency) ?? BID_DEFAULT_CURRENCY;
 }
 
-/** The amounts a guest may bid in `currency`: the server's list, else the
- *  shared table's (bid-amounts.ts). Pure. */
-export function amountsFor(rules: Pick<BidRules, "amounts_by_currency" | "amounts_cents" | "currency">, currency: string): number[] {
-  const server = rules.amounts_by_currency[currency];
-  if (server && server.length > 0) return server;
-  const table = bidAmounts(currency);
-  if (table.length > 0) return [...table];
-  return currency === rules.currency ? rules.amounts_cents : [];
+/** One size a guest may send: what it costs and its fixed bonus (null when
+ *  an older server did not say it; the screen then shows no bonus). */
+export type BidOffer = { key: BidSize; amountCents: number; bonusBps: number | null };
+
+/** The sizes a guest may send in `currency`, Small first: the server's, else
+ *  the shared table's amounts (bid-amounts.ts) with the bonus unknown; none
+ *  where bids are off. Pure. */
+export function sizesFor(rules: Pick<BidRules, "sizes_by_currency">, currency: string): BidOffer[] {
+  const server = rules.sizes_by_currency[currency] ?? [];
+  if (server.length > 0) {
+    return SIZES.flatMap((key) => {
+      const s = server.find((x) => x.key === key);
+      return s ? [{ key, amountCents: s.amount_cents, bonusBps: s.bonus_bps }] : [];
+    });
+  }
+  return bidAmounts(currency).flatMap((cents) => {
+    const key = bidSizeOf(cents, currency);
+    return key ? [{ key, amountCents: cents, bonusBps: null }] : [];
+  });
 }
 
-/** The amount picked first: the middle of the list (MX$500, US$100). Pure. */
-export function middleAmount(amounts: readonly number[]): number {
-  return amounts[Math.floor(amounts.length / 2)] ?? 0;
+/** The size Send a bid shows: the one the guest picked while it is still on
+ *  offer, else the first (the Small Bid). Pure. */
+export function offerFor(sizes: readonly BidOffer[], picked: BidSize | null): BidOffer | null {
+  return sizes.find((s) => s.key === picked) ?? sizes[0] ?? null;
+}
+
+/** The bonus of a size in whole pesos or whole dollars, rounded down: the
+ *  server's own bidBonusCents (MX$200 at 50% is MX$100; MX$2,000 at 60% is
+ *  MX$1,200). Null while the bonus is unknown. Pure. */
+export function offerBonusCents(offer: BidOffer): number | null {
+  return offer.bonusBps === null ? null : bidBonusCents(offer.amountCents, offer.bonusBps);
+}
+
+/** A bid's size: the server's, else the one its amount is in its currency;
+ *  null for a bid from before the two sizes. Pure. */
+export function bidSizeKey(bid: Pick<Bid, "size" | "amount_cents" | "currency">): BidSize | null {
+  return bid.size ?? bidSizeOf(bid.amount_cents, bid.currency.toLowerCase());
+}
+
+/** A bid's bonus: the server's amount, else its own percent of its own
+ *  amount (a live bid from a server that sends no amount yet). Pure. */
+export function bidBonus(bid: Pick<Bid, "amount_cents" | "bonus_bps" | "bonus_cents">): number {
+  return bid.bonus_cents > 0 ? bid.bonus_cents : bidBonusCents(bid.amount_cents, bid.bonus_bps);
+}
+
+/** Whether a place can be picked for a bid of `size`: it has bids left for
+ *  it. A place that says nothing (an older server) can. Pure. */
+export function canPick(place: Pick<BidPlace, "bids_left">, size: BidSize): boolean {
+  const left = place.bids_left?.[size];
+  return left === null || left === undefined || left > 0;
+}
+
+/** The picked places that can still be picked once the size is `size`, and
+ *  how many dropped out. Pure. */
+export function keepPickable(picked: ReadonlySet<string>, places: readonly BidPlace[], size: BidSize): { kept: Set<string>; dropped: number } {
+  const closed = new Set(places.filter((p) => !canPick(p, size)).map((p) => p.place_id));
+  const kept = new Set([...picked].filter((id) => !closed.has(id)));
+  return { kept, dropped: picked.size - kept.size };
+}
+
+/** Each place a bid went to with its answer: the server's list, else (an
+ *  older server) every `place_ids` entry, waiting while the bid is live,
+ *  then accepted for the winner and no answer for the rest. Pure. */
+export function bidPlaces(bid: Pick<Bid, "status" | "places" | "place_ids" | "accepted_place_id">): { place_id: string; answer: BidAnswer }[] {
+  if (bid.places && bid.places.length > 0) return bid.places.map((p) => ({ place_id: p.place_id, answer: p.answer }));
+  return bid.place_ids.map((id) => ({ place_id: id, answer: bid.status === "live" ? "waiting" : id === bid.accepted_place_id ? "accepted" : "no_answer" }));
+}
+
+/** Every place said Not now, so the bid ended before its time. Pure. */
+export function everyPlacePassed(bid: Pick<Bid, "status" | "places" | "place_ids" | "accepted_place_id">): boolean {
+  const places = bidPlaces(bid);
+  return places.length > 0 && places.every((p) => p.answer === "not_now");
+}
+
+/** Whole minutes from Send to Accept, at least 1; null when either time is
+ *  missing. Pure. */
+export function acceptedInMinutes(bid: Pick<Bid, "created_at" | "accepted_at">): number | null {
+  const ms = bid.accepted_at ? Date.parse(bid.accepted_at) - Date.parse(bid.created_at) : NaN;
+  return Number.isFinite(ms) ? Math.max(1, Math.round(ms / 60_000)) : null;
+}
+
+/** Whole hours between Accept and the bonus, for "in 3 hours". Pure. */
+export function bonusHours(rules: Pick<BidRules, "bonus_after_sec">): number {
+  return Math.max(1, Math.round(rules.bonus_after_sec / 3600));
 }
 
 /** The guest's bid that is still live, if any (one at a time). */
@@ -253,59 +342,12 @@ export function secondsLeftAt(b: Pick<Bid, "status" | "seconds_left">, readAt: n
   return Math.max(0, b.seconds_left - Math.max(0, nowMs - readAt) / 1000);
 }
 
-/** The falling bonus at `nowMs`, in basis points, so the screen ticks every
- *  second between two reads. The server's rule (bidBonusBps,
- *  _shared/wallet/bids.ts) falls `decay` a minute and never under `floor`,
- *  so the bonus is the server's read less what fell since, stopped at the
- *  floor. Counted from the read, never from the bid's end, which a hold at
- *  the floor would put later (bid_config.hold_min). A bid a place won keeps its
- *  won number. Display only: Accept fixes the bonus on the server. Pure. */
-export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
-  if (b.status !== "live") return b.bonus_bps;
-  const fallen = Math.floor((b.decay_bps_per_min * Math.max(0, nowMs - readAt)) / 60_000);
-  return Math.min(b.bonus_bps, Math.max(b.floor_bps, b.bonus_bps - fallen));
-}
-
-/** The same fall without the rounding, for the live bid's three decimals
- *  (MESITA-6779). Display only, and never money. Pure. */
-export function bonusBpsExact(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
-  if (b.status !== "live") return b.bonus_bps;
-  const fallen = (b.decay_bps_per_min * Math.max(0, nowMs - readAt)) / 60_000;
-  return Math.min(b.bonus_bps, Math.max(b.floor_bps, b.bonus_bps - fallen));
-}
-
-/** How far into its life the fall ends, 0 to 1: 1 while a bid ends at its
- *  floor, less once it holds there (bid_config.hold_min). Both charts bend
- *  there. Pure. */
-export function fallShare(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
-  const fall = bidMinutes({ ...rules, hold_min: 0 });
-  const whole = bidMinutes(rules);
-  return whole > 0 ? Math.min(1, fall / whole) : 1;
-}
-
-/** The bonus at `bps` in whole pesos or whole dollars, rounded down: the
- *  server's own bidBonusCents, copied from bid-amounts.ts (MX$1,000 at
- *  70.42% is MX$704; US$50 at 41% is US$20). Pure. */
-export function bonusCentsAt(amountCents: number, bps: number): number {
-  return bidBonusCents(amountCents, bps);
-}
-
 /** "70.42%" from basis points. */
 export function pctLabel(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
 }
 
-/** "38.000%": the live bid's percent, falling. */
-export function pctExact(bps: number): string {
-  return `${(bps / 100).toFixed(3)}%`;
-}
-
-/** "0.5%" or "1%": a rate to one decimal at most, so 50 bps is never "1%" (MESITA-7018). */
-export function ratePct(bps: number): string {
-  return `${Math.round(bps / 10) / 10}%`;
-}
-
-/** "50%" or "20%": a whole percent without decimals. */
+/** "50%" or "60%": a whole percent without decimals. */
 export function wholePct(bps: number): string {
   return `${Math.round(bps / 100)}%`;
 }
@@ -315,13 +357,6 @@ export function clockLabel(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-/** How many minutes a bid lives: the fall, (start − floor) / decay, then
- *  the hold at the floor. 60 + 0 = 60 by default (MESITA-6953). */
-export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
-  const fall = rules.decay_bps_per_min > 0 ? (rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min : 0;
-  return Math.round(fall + Math.max(0, rules.hold_min));
 }
 
 /** Pick places' search: the places whose name or address holds the words. Pure. */

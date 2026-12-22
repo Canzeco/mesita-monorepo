@@ -61,7 +61,7 @@ export type CreditPart = "paid" | "bonus";
 export function availableAtFor(voucher: string | null | undefined, nowMs: number, part: CreditPart): string | null {
   if (part !== "paid" && part !== "bonus") throw new Error(`availableAtFor: unknown part ${String(part)}`);
   // MESITA-6542: a won bid's purchase (voucher `bid`): what the guest paid at
-  // once, the bonus BID_BONUS_WAIT_SEC (1 hour, MESITA-6760) after the charge.
+  // once, the bonus BID_BONUS_WAIT_SEC (3 hours, MESITA-7662) after the charge.
   if (voucher === "bid") return new Date(nowMs + (part === "paid" ? 0 : BID_BONUS_WAIT_SEC) * 1000).toISOString();
   const line = voucher ? VOUCHER_CATALOG[voucher as MoneyVoucherKey] : undefined;
   if (!line) return null;

@@ -10,7 +10,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import { readPayMethod } from "./api";
-import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, wholePct, type Bid } from "./bids";
+import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, secondsLeftAt, wholePct, type Bid } from "./bids";
 
 /** How often a live bid is read again while the screen is in front: a place
  *  that accepts shows within this. */
@@ -63,20 +63,28 @@ export function useNow(on: boolean, ms = 1000): number {
 export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
   const { query } = useBids(!!placeId);
   const now = useNow(false);
-  if (!query.data) return null;
+  const read = query.data;
+  if (!read) return null;
   return {
-    rows: query.data.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now)),
-    takesBids: query.data.places.some((p) => p.place_id === placeId),
+    rows: read.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now, read.readAt)),
+    takesBids: read.places.some((p) => p.place_id === placeId),
   };
 }
 
-function placeBidRow(b: Bid, now: number): PlaceTicketRow {
+/** A live bid in one line of a ticket row: its fixed bonus and the whole
+ *  minutes it has left, counted from the read (MESITA-7662). */
+export function bidLeftLine(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left">, readAt: number, now = Date.now()): string {
+  const minutes = Math.ceil(secondsLeftAt(b, readAt, Math.max(now, readAt)) / 60);
+  return `${i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })} · ${i18n.t("bids.row.left", { count: minutes })}`;
+}
+
+function placeBidRow(b: Bid, now: number, readAt: number): PlaceTicketRow {
   const won = bidWon(b.status);
   const live = b.status === "live";
   const waits = b.status === "paid_bonus_pending" && !!b.bonus_available_at && Date.parse(b.bonus_available_at) > now;
   const day = new Date(b.created_at).toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
   const line = live
-    ? i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })
+    ? bidLeftLine(b, readAt)
     : [
         waits && b.bonus_available_at ? i18n.t("tickets.row.bonusIn", { time: landsIn(b.bonus_available_at, now) }) : day,
         won ? i18n.t("tickets.row.paid", { amount: moneyLabel(b.amount_cents, b.currency) }) : null,
