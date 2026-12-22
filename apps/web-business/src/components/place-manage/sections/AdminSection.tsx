@@ -7,8 +7,7 @@ import { CopyIdButton, ReadField } from "@/components/ui/manage";
 import { SpecialActionsCard } from "./SpecialActionsCard";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { SectionCard } from "@/components/ui/manage";
-import { ProfileStateRows } from "./StateRows";
-import { PlaceStateRows } from "./PlaceStateRows";
+import { StatesByBox } from "./StatesByBox";
 import { GoogleIdCard } from "./GoogleIdCard";
 import { FoursquareCard } from "./FoursquareCard";
 import { VisitingHoursCard } from "./VisitingHoursCard";
@@ -24,10 +23,8 @@ import { LifecycleCards } from "./LifecycleCards";
 //   Ranking  `scores`: Scores (Mesita popularity and its parts, MESITA-4556)
 //   Rush     `rush`: the Rush table
 //   Actions  `actions`: Special actions
-//   States   `status`: one list (MESITA-7539): Building · Pulsing · Rebuilding ·
-//              Built · Premier · Disabled, then Owned · Stripe Account ·
-//              Commerce account · Reservations · Pay Bill · Pay Bill by card ·
-//              Small voucher · Big voucher · Bids (docs/places/place-states.md)
+//   States   `status`: one list (MESITA-7539), by box (MESITA-7691): Place ·
+//              Profile · Team · Premier · Commerce (docs/places/place-states.md)
 //   Sources  Google ID · Foursquare (no Links Found, MESITA-7539: the links
 //              are on Profile › Links)
 //   Team     the page's own (Verification, then Team with the owner's Revoke)
@@ -71,13 +68,9 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
       ) : view === "status" ? (
         <>
           <StatesTabs placeId={place.id} view={view} />
-          {/* One list (MESITA-7539): the profile's states, then the business's. */}
-          <SectionCard icon={<CheckCircleIcon size={20} />} title="States">
-            <div className="mt-5 flex flex-col">
-              <ProfileStateRows place={place} />
-              {/* key remounts the reads when the operator switches places. */}
-              <PlaceStateRows key={`place-states-${place.id}`} place={place} bidsLive={bidsLive} />
-            </div>
+          {/* One list (MESITA-7539), read by box (MESITA-7691). key remounts the reads per place. */}
+          <SectionCard icon={<CheckCircleIcon size={20} />} title="States" subtitle="What this place holds, box by box. A life cycle shows every value it can take, the current one in black.">
+            <StatesByBox key={`states-${place.id}`} place={place} bidsLive={bidsLive} />
           </SectionCard>
         </>
       ) : view === "sources" ? (
