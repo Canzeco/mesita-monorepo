@@ -23,7 +23,9 @@
 // English (Spanglish rule).
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { EyeIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
 import { listCustomers } from "@/lib/api/monitor";
@@ -38,7 +40,6 @@ import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-import { placeTabHref } from "@/lib/routes";
 import { word } from "@/i18n/word";
 
 const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2";
@@ -218,9 +219,12 @@ export function ViewsLog({
   total = null,
   customer = null,
   period = null,
+  hrefs,
 }: {
   placeId: string;
   list: ViewsList;
+  /** Where each list lives: the head's two words pick it (MESITA-7650). */
+  hrefs: Record<ViewsList, string>;
   timezone: string;
   initial: PlaceViewsLog;
   /** How many there are in the period, when the page knows (Likes). */
@@ -253,11 +257,32 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
-      <TableHead title={list === "likes" ? t("monitor.label.likes") : t("common.label.clicks")} total={knownTotal(total, events.length, Boolean(next))} />
+      {customer ? (
+        <TableHead title={t("common.label.clicks")} total={knownTotal(total, events.length, Boolean(next))} />
+      ) : (
+        // The card's title is its picker (MESITA-7650): Opens · Likes, the
+        // open one in ink with its count, the other grey and a link.
+        <div className="flex items-center gap-ds-xl px-4 pt-3 pb-1 sm:px-6 sm:pb-2">
+          {(["views", "likes"] as const).map((k) => {
+            const label = k === "likes" ? t("monitor.label.likes") : t("common.label.clicks");
+            const shown = knownTotal(total, events.length, Boolean(next));
+            return k === list ? (
+              <h2 key={k} className={cn(CARD_TITLE_CLASS, "flex min-h-11 items-baseline gap-2 pt-2")}>
+                {label}
+                {shown !== null ? <span className="text-muted-foreground text-ds-subhead font-normal tabular-nums">{shown.toLocaleString("en-US")}</span> : null}
+              </h2>
+            ) : (
+              <Link key={k} href={hrefs[k]} scroll={false} className={cn(CARD_TITLE_CLASS, "text-ds-faint hover:text-ds-ink flex min-h-11 items-baseline rounded-ds-xs pt-2 transition-colors", FOCUS_RING_CLASS)}>
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
-          clearHref={`${placeTabHref(placeId, "views")}?list=clicks`}
+          clearHref={hrefs.views}
         />
       ) : null}
       {events.length === 0 ? (

@@ -93,7 +93,8 @@
     "social": "Seen in Social",
     "guests": "Different guests who opened your profile",
     "cameBack": "Guests who opened it on two or more days",
-    "anonymous": "Opens by people who are not signed in"
+    "anonymous": "Opens by people who are not signed in",
+    "likeRate": "Opens that became a like"
   },
   "label": {
     "likes": "Likes",
@@ -188,7 +189,7 @@
     "guests": "Guests",
     "cameBack": "Came back",
     "anonymous": "Anonymous",
-    "likeRate": "{{rate}} of clicks became a like",
+    "likeRate": "Like rate",
     "perDay": "{{what}} per day",
     "lastDays": "Last {{days}} days",
     "mostInADay": "Most in a day: {{n}}"
