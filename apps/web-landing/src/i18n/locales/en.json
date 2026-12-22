@@ -208,14 +208,14 @@
       "addPlace": "Add your place",
       "addPlaceLine": "An AI builds its profile from the web",
       "about": "For business",
-      "aboutLine": "Liquidity that comes with future customers.",
+      "aboutLine": "Empty tables become liquidity and customers.",
       "terms": "Terms",
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "Enjoy more and pay less.",
       "consumerLine": "Discover more and pay less.",
       "consumerWhere": "Restaurants, cafés, and bars in your city.",
-      "businessLine": "Liquidity that comes with future customers.",
+      "businessLine": "Empty tables become liquidity and customers.",
       "forConsumers": "Mesita for Consumers",
       "forBusinesses": "Mesita for Businesses",
       "platform": {
@@ -279,8 +279,6 @@
           "read": "Read the thesis"
         },
         "why": {
-          "eyebrow": "Why empty tables",
-          "title": "An empty table costs a restaurant almost the same as a full one.",
           "p1": "Rent and wages are fixed: they are paid whether a table is full or empty. Serving one more meal at an empty table adds only its ingredients, a fraction of the menu price.",
           "p2": "So a restaurant can give a guest more food for paying ahead and still earn on a table that would have earned nothing. The guest pays less per meal. The restaurant is paid today and gets a customer.",
           "photo": "A restaurant dining room between lunch and dinner, every table set and empty"
@@ -332,6 +330,7 @@
           "say": "One payment for one year among Mesita's featured places. It does not renew."
         },
         "raise": {
+          "eyebrow": "For investors",
           "title": "We will soon raise our seed round.",
           "line": "Mesita is a product of Canzeco Inc, a pre-seed Delaware C-Corp. Leave your details and we will write to you when the round opens.",
           "name": "Name",

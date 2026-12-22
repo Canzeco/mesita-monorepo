@@ -16,30 +16,28 @@ import { PhoneMesitaHeader } from "../BrandHeader";
 // bar links it after For Businesses; the phone's bottom bar leaves it out
 // (nav-items.ts `wideOnly`), though the address opens on any screen.
 //
-// SIX MODULES, top to bottom (MESITA-7681, Pato 2026-12-22: "dale más
-// modularidad a la página", "un poco más de contexto de Mesita", and the form
-// in a box of its own colour, "como alguna caja rosa"). Bands run to the
-// window's edges, white and grey in turn; the content stays within 1312px,
-// centred (MESITA-7568).
-//   1. The thesis: the one slogan of the page, one sentence that says what
-//      happens, and two buttons, Read the thesis and Get in touch (which
-//      jumps to the form, so nobody scrolls to find it). It is the pink
-//      band (Pato, 2026-12-22, MESITA-7692: "estás usando el rosa hasta
-//      abajo, igual y lo puedes usar arriba"), every word on it ink.
-//   2. Why empty tables: a photo of a dining room with every table set and
-//      empty, beside the cost argument, on grey. The photo is this page's
-//      own, never one another page already shows (Pato, MESITA-7682).
+// FIVE MODULES, top to bottom (MESITA-7681, Pato 2026-12-22: "dale más
+// modularidad a la página", "un poco más de contexto de Mesita"). Bands run to
+// the window's edges; the content stays within 1312px, centred (MESITA-7568).
+//   1. The raise, on the pink band (MESITA-7692: "estás usando el rosa hasta
+//      abajo, igual y lo puedes usar arriba"), every word on it ink. Pato,
+//      MESITA-7693: this page is "más como una oportunidad de inversión", and
+//      "el get contact tiene que ser más fácil". So it opens with the raise,
+//      said as coming ("we will soon raise", never "we are raising"), one
+//      line of who we are (MESITA-7569: Canzeco Inc, a pre-seed Delaware
+//      C-Corp), and the form beside it, sent to consumer-contact-send with
+//      `topic: "investor"` (one `investor` report on Admin › Reports).
+//   2. The thesis, on grey: a photo of a dining room with every table set
+//      and empty (this page's own, MESITA-7682), beside the thesis line, what
+//      happens, the cost argument (fixed against variable cost) and Read the
+//      thesis.
 //   3. What Mesita does: three cards, named as the app listing names them.
 //   4. How a prepayment works: four steps, on grey.
 //   5. How Mesita earns: the dark card (Pato: "i love the left black box"),
 //      four rows. Mesita Resale leads ("lo más importante es el resale") and
 //      wears "Not built yet", because it is not in the product.
-//   6. The raise, said as coming ("we will soon raise", never "we are
-//      raising"), one line of who we are (MESITA-7569: Canzeco Inc, a pre-seed
-//      Delaware C-Corp), and the form, sent to consumer-contact-send with
-//      `topic: "investor"` (one `investor` report on Admin › Reports).
-// The thesis band is the page's one pink thing, so every button is ink, the
-// send button too, and the form's box is grey. The words are precise, never marketing (MESITA-7680): the
+// The top band is the page's one pink thing, so every button is ink, the
+// send button too. The words are precise, never marketing (MESITA-7680): the
 // thesis line is the only slogan.
 
 // The fee, the prices and the two vouchers come from the price and fee twins
@@ -91,37 +89,26 @@ export function InvestorsPage() {
     >
       <PhoneMesitaHeader className="md:hidden" />
 
-      {/* 1. THE THESIS, the page's one pink band: the line, what happens,
-          and the two ways on. Every word on it is ink. */}
+      {/* 1. THE RAISE, the page's one pink band: coming, who we are, and the
+          form beside it, so nobody scrolls to write. Every word is ink. */}
       <header
-        className={`${BAND} bg-ds-tint flex flex-col items-start gap-4 md:gap-5`}
+        id="contact"
+        className={`${BAND} bg-ds-tint flex flex-col gap-8 md:grid md:grid-cols-[5fr_6fr] md:items-start md:gap-14`}
       >
-        <p className={EYEBROW}>{t(`${I}.thesis.eyebrow`)}</p>
-        <h1 className="max-w-[900px] text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[56px] md:leading-[60px] md:tracking-[-1.5px]">
-          {t(`${I}.thesis.line`)}
-        </h1>
-        <p className="max-w-[760px] text-[17px] leading-6 md:text-[20px] md:leading-7">
-          {t(`${I}.thesis.say`)}
-        </p>
-        <div className="flex flex-wrap gap-3 pt-2 max-sm:w-full max-sm:flex-col">
-          <Link
-            href="/investors/thesis"
-            className={INK_BUTTON}
-            data-investors-thesis
-          >
-            {t(`${I}.thesis.read`)}
-          </Link>
-          <a
-            href="#contact"
-            className="border-ds-ink text-ds-ink hover:bg-ds-ink/10 focus-visible:ring-ds-ink flex h-[50px] items-center justify-center rounded-full border px-7 text-[17px] font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-            data-investors-contact
-          >
-            {t(`${R}.send`)}
-          </a>
+        <div className="flex flex-col items-start gap-4 md:gap-5">
+          <p className={EYEBROW}>{t(`${R}.eyebrow`)}</p>
+          <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.4px] text-balance md:text-[56px] md:leading-[60px] md:tracking-[-1.5px]">
+            {t(`${R}.title`)}
+          </h1>
+          <p className="text-[17px] leading-6 md:text-[20px] md:leading-7">
+            {t(`${R}.line`)}
+          </p>
         </div>
+        <InvestorForm />
       </header>
 
-      {/* 2. WHY EMPTY TABLES: the photo beside the cost argument. */}
+      {/* 2. THE THESIS: the photo beside the line, what happens, why it
+          works, and the way to the essay. */}
       <section
         className={`${BAND} bg-ds-fill flex flex-col gap-8 md:grid md:grid-cols-[5fr_6fr] md:items-center md:gap-16`}
       >
@@ -134,11 +121,21 @@ export function InvestorsPage() {
             className="object-cover object-center"
           />
         </div>
-        <div className="flex flex-col gap-4">
-          <p className={`${EYEBROW} text-ds-muted`}>{t(`${I}.why.eyebrow`)}</p>
-          <h2 className={H2}>{t(`${I}.why.title`)}</h2>
+        <div className="flex flex-col items-start gap-4">
+          <p className={`${EYEBROW} text-ds-muted`}>
+            {t(`${I}.thesis.eyebrow`)}
+          </p>
+          <h2 className={H2}>{t(`${I}.thesis.line`)}</h2>
+          <p className="text-[17px] leading-[26px]">{t(`${I}.thesis.say`)}</p>
           <p className="text-[17px] leading-[26px]">{t(`${I}.why.p1`)}</p>
           <p className="text-[17px] leading-[26px]">{t(`${I}.why.p2`)}</p>
+          <Link
+            href="/investors/thesis"
+            className={`${INK_BUTTON} mt-2 max-sm:w-full`}
+            data-investors-thesis
+          >
+            {t(`${I}.thesis.read`)}
+          </Link>
         </div>
       </section>
 
@@ -239,26 +236,13 @@ export function InvestorsPage() {
           </ul>
         </section>
       </div>
-
-      {/* 6. THE RAISE: coming, and the form, in a grey box. */}
-      <div
-        id="contact"
-        className={`${BAND} scroll-mt-4 pt-0 md:pt-0 md:pb-24`}
-      >
-        <section className="rounded-ds-xl bg-ds-fill text-ds-ink flex flex-col gap-8 p-6 md:grid md:grid-cols-[5fr_6fr] md:items-start md:gap-14 md:p-12">
-          <div className="flex flex-col gap-3">
-            <h2 className={H2}>{t(`${R}.title`)}</h2>
-            <p className="text-[17px] leading-6">{t(`${R}.line`)}</p>
-          </div>
-          <InvestorForm />
-        </section>
-      </div>
     </main>
   );
 }
 
 /** Name, email, fund and notes, filed as one `investor` report. It sits on
- *  the grey box: white fields, ink labels, an ink button. */
+ *  the pink band: white fields, ink labels, an ink button. The fund is
+ *  optional; the notes are not, because a report keeps its note. */
 function InvestorForm() {
   const t = useT();
   const [name, setName] = useState("");
