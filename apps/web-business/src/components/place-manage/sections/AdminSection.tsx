@@ -20,19 +20,21 @@ import { LifecycleCards } from "./LifecycleCards";
 
 // Admin — the Mesita-internal tab (Pato, 2026-08-04), its cards by sub-page
 // (MESITA-7260, docs/business-app/admin.md):
-// (one topic each since MESITA-7476; the addresses keep their words):
-//   Ranking  `scores`: Scores (Mesita popularity and its parts, MESITA-4556)
-//   Rush     `rush`: the Rush table
-//   Actions  `actions`: Special actions
+// (one topic each since MESITA-7476; the addresses keep their words; in the
+// pills' order, MESITA-7689):
 //   States   `status`: one list (MESITA-7539): Building · Pulsing · Rebuilding ·
 //              Built · Premier · Disabled, then Owned · Stripe Account ·
 //              Commerce account · Reservations · Pay Bill · Pay Bill by card ·
-//              Small voucher · Big voucher · Bids (docs/places/place-states.md)
+//              Small voucher · Big voucher · Bids (docs/places/place-states.md),
+//              then Metadata (UID & audit)
+//   Actions  `actions`: Special actions
+//   Team     the page's own (Verification, then Team with the owner's Revoke)
+//   Ranking  `scores`: Scores (Mesita popularity and its parts, MESITA-4556),
+//              then Vectors (what semantic search reads)
+//   Rush     `rush`: the Rush table
 //   Sources  Google ID · Foursquare (no Links Found, MESITA-7539: the links
 //              are on Profile › Links)
-//   Team     the page's own (Verification, then Team with the owner's Revoke)
-//   Data     Vectors · Metadata (UID & audit). The SERP Summary box went with
-//              the enrichment stage path (MESITA-2424).
+// No Data sub-page (MESITA-7689): its two cards are on States and Ranking.
 // Reports and Enrichment left this tab (MESITA-4551, Pato: "remove reports
 // from there"; "remove enrichment box, with special actions is enough").
 // The place's view and like counts are on Views (MESITA-3222).
@@ -51,6 +53,8 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
       {view === "scores" ? (
         <>
           <ScoresCard place={place} />
+          {/* The other thing Discovery reads about the place (MESITA-7689). */}
+          <EmbeddingCard place={place} />
         </>
       ) : view === "rush" ? (
         <>
@@ -79,6 +83,8 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
               <PlaceStateRows key={`place-states-${place.id}`} place={place} bidsLive={bidsLive} />
             </div>
           </SectionCard>
+          {/* What the place is, to the database (MESITA-7689). */}
+          <MetaCard place={place} />
         </>
       ) : view === "sources" ? (
         <>
@@ -87,12 +93,7 @@ export function AdminSection({ place, view, bidsLive = false }: { place: AdminPl
           {/* What Foursquare says about the matched place (MESITA-4552). */}
           <FoursquareCard place={place} />
         </>
-      ) : (
-        <>
-          <EmbeddingCard place={place} />
-          <MetaCard place={place} />
-        </>
-      )}
+      ) : null}
     </div>
   );
 }
