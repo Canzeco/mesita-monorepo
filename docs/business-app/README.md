@@ -34,11 +34,12 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
-Activity is one menu row and one page; its sub-pages are the bar inside its header ([The page header](overview.md#the-page-header)), and their old addresses one level up (`/places/<id>/customers` and the rest) redirect ([Activity](monitor.md#the-pages)). "Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
+Activity is one menu row and one page; its sub-pages are the bar inside its header ([The page header](page-header.md)), and their old addresses one level up (`/places/<id>/customers` and the rest) redirect ([Activity](monitor.md#the-pages)). "Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Bids](../bids/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
 
 ## Topics
 
 - [The console](overview.md)
+- [The page header](page-header.md)
 - [Sign-in](sign-in.md)
 - [Finding and adding a place](finding-and-adding-a-place.md)
 - [Onboarding](onboarding.md)

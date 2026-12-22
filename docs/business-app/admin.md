@@ -8,7 +8,7 @@ The data is staff-only at the source: `business-place-get` adds the internal fie
 
 ## Layout
 
-Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](overview.md#the-page-header)), like Activity's and Commerce's (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Ranking.
+Seven sub-pages, one topic each (Pato, 2026-12-19, MESITA-7476), in the one bar inside the header ([The page header](page-header.md)), like Activity's and Commerce's (MESITA-7260, MESITA-7676). Each has its address, `/places/<id>/admin/<view>`; `/admin` alone opens Ranking.
 
 | Pill | Address | Cards |
 |---|---|---|

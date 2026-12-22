@@ -64,17 +64,6 @@ The menu is the design system's ink, its two boxes one step lighter, with white 
 - **Kept warm.** A Supabase function that has been idle starts cold and answers slowly. The pg_cron job `keep-console-warm` pings the first-load functions of both consoles every 30 seconds during Mexico City's waking hours. The ping carries `x-mesita-warm: 1`, which `serveJson` answers with a 204 before any auth or read. Kill switch: `select cron.unschedule('keep-console-warm')`. Pages whose functions are not on the list pay the cold start after idle.
 - **Shared backend.** The profile save (`_shared/places/place-update-apply.ts`), the overview read (`_shared/places/place-overview.ts`) and the Premier flows (`_shared/premier/`) serve the admin, guest and business doors alike.
 
-## The page header
-
-Every page opens with one dark band (`PageHeader` in `components/shell/Page.tsx`; a place's pages get theirs from the place layout through `PlaceTabTitle.tsx`): the page's name and one line on the left, its controls on the right, and under them, inside the same band, the page's sub-pages in one bar (Pato, 2026-12-22, MESITA-7676: "the navigation of the pages are terrible", "Last 30 days is hidden"). It is the design system's PageHeader ([Design system](../design/design-system.md#the-components)).
-
-- **The bar** (`components/shell/SubPageBar.tsx`) is a rounded track a little lighter than the band (white at 12%). Each sub-page is a link 44px tall with its own address; the open one is a white chip with dark words and `aria-current="page"`, the rest white words. They share the bar in equal parts, each at most 176px wide, so two sub-pages do not stretch across the page.
-- **When they do not fit** the bar scrolls sideways, the open one brought to the middle and the hidden edge fading. It never wraps to a second row, never shrinks its words and never turns into a select.
-- **Which pages have one** is one list, `components/shell/place-sub-pages.ts`: Activity (its eight), Profile (its seven boxes, each the address's `#hash`), Commerce (Account · Sell, Sell with a padlock until the place is activated; an ended Commerce account has no bar), Settings (Team · Place, the owner only) and Admin (its seven; Team wears the count of requests that wait). Every other page has the same band with no bar.
-- **Controls** are portaled into the band by the page (`HeaderActions.tsx`): Activity's period, a pink select, then Export; Profile's Preview. Below `lg` they drop under the name.
-- **The phone** draws the same band and bar (`PageHead` and `SubPageBar` in `apps/mobile/business/src/features/business/components/`): up to three sub-pages share the row in equal parts, more scroll sideways.
-- The underline tabs under Activity's header (MESITA-7634), the grey pill rows and the black select of a narrow screen are gone.
-
 ## Routes
 
 The pages are `/`, `/auth/post-signin`, `/places`, `/add`, `/account`, `/claim/<id>`, `/join/<id>` (a team invite's link, [Invites](../managers/invites.md)) and, under `/places/<id>/`: bids, profile, premier, payments, settings/team, settings/place and admin, and Activity's sub-pages under `/places/<id>/activity/`: customers, views, visits, vouchers, past-bids, gifts, payouts and money. Every link, router call and Stripe return URL builds its path in `src/lib/routes.ts`.
