@@ -8111,7 +8111,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "offers.specialLeft_other": "Quedan {{count}}",
    "offers.specialLeftWhy": "Cuántos más de este voucher puede vender todavía tu Menu Advance. Special se vende mientras haya un Menu Advance abierto. No tiene switch: solo Mesita lo detiene.",
    "offers.specialSellingWhy": "Special se vende mientras haya un Menu Advance abierto. No tiene switch: solo Mesita lo detiene.",
-   "offers.specialSoldOut": "Agotado",
+   "offers.specialSoldOut": "Sold out",
    "offers.specialSoldOutWhy": "Tu Menu Advance ya no tiene espacio para otro de estos. Se vende de nuevo cuando Mesita registre un nuevo Menu Advance.",
    "offers.specialPausedWhy": "Mesita pausó tu Menu Advance, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
    "offers.specialNone": "No se vende",

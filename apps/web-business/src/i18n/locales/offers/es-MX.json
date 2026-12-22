@@ -68,7 +68,7 @@
   "specialLeft_other": "Quedan {{count}}",
   "specialLeftWhy": "Cuántos más de este voucher puede vender todavía tu Menu Advance. Special se vende mientras haya un Menu Advance abierto. No tiene switch: solo Mesita lo detiene.",
   "specialSellingWhy": "Special se vende mientras haya un Menu Advance abierto. No tiene switch: solo Mesita lo detiene.",
-  "specialSoldOut": "Agotado",
+  "specialSoldOut": "Sold out",
   "specialSoldOutWhy": "Tu Menu Advance ya no tiene espacio para otro de estos. Se vende de nuevo cuando Mesita registre un nuevo Menu Advance.",
   "specialPausedWhy": "Mesita pausó tu Menu Advance, así que no hay ninguno a la venta. El crédito que los comensales ya tienen sigue funcionando.",
   "specialNone": "No se vende",
