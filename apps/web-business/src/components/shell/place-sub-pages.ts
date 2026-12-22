@@ -1,0 +1,78 @@
+"use client";
+
+// Which sub-pages the open place page has, for its header's one bar
+// (SubPageBar, MESITA-7676). Every page with sub-pages is listed here, so
+// they all wear the same menu:
+//   Activity  Customers · Engagement · Reservations · Visits · Vouchers ·
+//             (Bids, with its flag, after Vouchers: MESITA-7644) · Gifts ·
+//             Payouts. Every page has its place from day one (MESITA-7228).
+//   Profile   its seven boxes, each the page's hash (lib/profile-view).
+//   Commerce  Account · Sell (MESITA-7230); Sell wears a padlock until the
+//             place is activated. Ending the account is no sub-page
+//             (MESITA-7260): Account stays lit on it.
+//   Settings  Team · Place (MESITA-7660), its owner's alone: anyone else has
+//             one page and no bar.
+//   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
+// A page with none answers null and its header has no bar.
+
+import { usePathname, useSearchParams } from "next/navigation";
+import { usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
+import { useProfileView, PROFILE_VIEWS } from "@/lib/profile-view";
+import { ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, type AdminView, type PlaceTab } from "@/lib/routes";
+import { usePaymentsLocked } from "@/lib/shell-place";
+import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
+import { useT } from "@/i18n/useT";
+import { PLACE_TAB_META } from "./place-tab-meta";
+import type { SubPage } from "./SubPageBar";
+
+const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "visits", "vouchers", "gifts", "payouts"];
+const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team", data: "Data" };
+/** Where Admin's page puts the count of requests that wait, after Team. */
+export const ADMIN_WAITING_SLOT_ID = "admin-team-waiting";
+
+export type PlaceSubPages = { label: string; items: SubPage[]; current: string };
+
+export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboarded: boolean }): PlaceSubPages | null {
+  const t = useT();
+  const tab = usePlaceTab();
+  const flags = usePlaceTabFlags();
+  const view = (usePathname() ?? "").split("/")[4];
+  const fromStripe = useSearchParams()?.has("stripe") ?? false;
+  const profileView = useProfileView();
+  const locked = usePaymentsLocked(placeId, who.onboarded);
+  const hidden = useSubPagesHidden();
+  if (!tab || hidden) return null;
+
+  if (MONITOR_TABS.includes(tab)) {
+    const base: readonly PlaceTab[] = flags.bids ? ACTIVITY.flatMap((k) => (k === "vouchers" ? [k, "past-bids" as const] : [k])) : ACTIVITY;
+    // Likes lights Engagement; Card payments has no place of its own, so
+    // when a link reached it the bar names it last.
+    const current = tab === "likes" ? "views" : tab;
+    const tabs = base.includes(current) ? base : [...base, current];
+    return { label: t("monitor.label.activity"), current, items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k) })) };
+  }
+  if (tab === "profile") {
+    return { label: t("profile.label.profile"), current: profileView, items: PROFILE_VIEWS.map((k) => ({ key: k, label: t(`profile.label.${k}`), href: `#${k}` })) };
+  }
+  if (tab === "payments") {
+    const asked = COMMERCE_VIEWS.find((v) => v === view) ?? commerceLanding(!locked, fromStripe);
+    return {
+      label: t("common.label.commerce"),
+      current: asked === "manage" ? "manage" : "setup",
+      items: [
+        { key: "setup", label: t("common.label.account"), href: commerceHref(placeId, "setup") },
+        { key: "manage", label: t("commerce.label.payments"), href: commerceHref(placeId, "manage"), locked: locked ? t("commerce.label.locked") : undefined },
+      ],
+    };
+  }
+  if (tab === "settings") {
+    if (!who.owner) return null;
+    const label: Record<(typeof SETTINGS_VIEWS)[number], string> = { team: t("tabs.label.team"), place: t("common.label.place") };
+    return { label: t("profile.label.settings"), current: SETTINGS_VIEWS.find((v) => v === view) ?? "team", items: SETTINGS_VIEWS.map((k) => ({ key: k, label: label[k], href: settingsHref(placeId, k) })) };
+  }
+  if (tab === "admin") {
+    const current = adminPillOf(ADMIN_VIEWS.find((v) => v === view) ?? ADMIN_VIEWS[0]);
+    return { label: "Admin", current, items: ADMIN_PILLS.map((k) => ({ key: k, label: ADMIN_LABEL[k], href: adminHref(placeId, k), slotId: k === "team" ? ADMIN_WAITING_SLOT_ID : undefined })) };
+  }
+  return null;
+}

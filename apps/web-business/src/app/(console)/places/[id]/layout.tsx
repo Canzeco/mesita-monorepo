@@ -2,8 +2,8 @@
 // asks the server for the place ONCE (business-place-get, which lets in
 // whoever runs the place and Mesita staff, and 404s everyone else), mounts
 // the editor's shell, and names the place in the side menu. The side menu is
-// the place's only navigation (MESITA-3136: no tab row); Profile carries
-// the Preview button.
+// the place's only navigation (MESITA-3136); a page's sub-pages are one bar
+// in its header (MESITA-7676), and Profile carries the Preview button.
 import { notFound } from "next/navigation";
 import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
@@ -45,7 +45,7 @@ export default async function PlaceLayout({
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}
       />
-      <PlaceTabTitle placeId={id} />
+      <PlaceTabTitle placeId={id} owner={manage.role === "owner"} onboarded={placeOnboarded(manage.onboarding)} />
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <PreviewButton />
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}

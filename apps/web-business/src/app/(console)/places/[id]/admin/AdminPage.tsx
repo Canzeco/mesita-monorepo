@@ -5,7 +5,8 @@ import { getManagePlace } from "@/lib/place-view";
 import { flagOn } from "@/lib/identity";
 import { listVerifications } from "@/lib/api/verifications";
 import { SectionCard } from "@/components/ui/manage";
-import { AdminTabs } from "@/components/shell/AdminTabs";
+import { HeaderActions } from "@/components/shell/HeaderActions";
+import { ADMIN_WAITING_SLOT_ID } from "@/components/shell/place-sub-pages";
 import { TeamCard } from "@/components/team/TeamCard";
 import { VerificationQueue } from "@/components/admin/VerificationQueue";
 import { LoadFailed } from "@/components/shell/Page";
@@ -31,7 +32,8 @@ export async function AdminPage({ id, view }: { id: string; view: AdminView }) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <AdminTabs placeId={id} view={view} waiting={waiting} />
+      {/* Team, in the header's bar, wears the count of requests that wait. */}
+      {waiting > 0 ? <HeaderActions slotId={ADMIN_WAITING_SLOT_ID}>({waiting})</HeaderActions> : null}
       {view !== "team" ? (
         <AdminCards view={view} bidsLive={bidsLive} />
       ) : (
