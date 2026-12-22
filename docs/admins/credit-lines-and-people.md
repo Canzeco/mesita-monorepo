@@ -4,7 +4,7 @@ Approvals is where Mesita decides how much prepaid balance each place's guests m
 
 ## Approvals
 
-**Approvals** (`/credit-lines`; Activations, Commerce and Credit Lines before MESITA-7407) is a row of Revisions. It receives the [balance limits](../credit-lines/README.md) places ask for. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. It is `CreditLinesClient.tsx`, with one file a tab (`RequestsTab.tsx`, `AllPlacesTab.tsx`, `ClosuresTab.tsx`), and what it reads from a row in `credit-lines-model.ts`, pinned by `credit-lines-model.test.ts`. It has three tabs, each one table whose State is a column, with one button at the end of a row (Pato, 2026-12-18, MESITA-7449).
+**Approvals** (`/credit-lines`; Activations, Commerce and Credit Lines before MESITA-7407) is a row of Revisions. It receives the [balance limits](../credit-lines/README.md) places ask for. While requests wait, its rail row carries a badge such as "3 · oldest 2d". The page reads `admin-credit-lines-list`. It is `CreditLinesClient.tsx`, with one file a tab (`RequestsTab.tsx`, `AllPlacesTab.tsx`, `ClosuresTab.tsx`, `SignalsTab.tsx`), and what it reads from a row in `credit-lines-model.ts`, pinned by `credit-lines-model.test.ts`. It has four tabs, each one table whose State is a column, with one button at the end of a row (Pato, 2026-12-18, MESITA-7449).
 
 ### The Requests tab
 
@@ -31,6 +31,10 @@ Every place with a Stripe account: its state (Open or Closed), limit, what guest
 
 - **To check**: places guests reported closed or Google calls closed. **Review** offers **Still open** (`admin-closed-reports-dismiss`) and **Close place**, with a note. The guests' reports are the `place_closed` rows of [Reports](reports.md), answered only here.
 - **Closed**: Mesita refunds none of that credit, and nothing here moves money. A closed place is reopened under All places.
+
+### The Signals tab
+
+`?tab=signals`, one table from one read (`admin-place-signals-list`): places with a Commerce account that guests reported closed or not accepting credits, or that Google calls closed. Columns: Place, Signal, Reports (how many guests, since when), Guests hold, Commerce. **Review** offers **Dismiss reports** (a note is required) and **Stop voucher sales** (Mesita's Vouchers switch). It never terminates. The threshold that sorts a place first is on Settings › Pricing. All of it is in [Signals that a place stopped](../closure/signals.md).
 
 What closure means for guests and money is in [Closure](../closure/README.md). Mesita's fee is on Settings › Pricing ([Settings](configurations.md)).
 

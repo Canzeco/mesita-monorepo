@@ -1,6 +1,6 @@
 # Closing a place
 
-Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)). The credit its guests still hold there stays the place's debt to them, at face value.
+Closing a place hides it from guests, stops every new sale there and keeps it stopped until staff reopen it. It moves no money, and Mesita refunds nobody. It is about the place, not its [Commerce account](../credit-lines/commerce-accounts.md): the account stays open, with its signature, its lines and its debt. Ending the account is a separate step that cannot be undone ([Terminate a Commerce account](../credit-lines/terminate-a-commerce-account.md)), and it does not close the place either: the two end apart ([Signals that a place stopped](signals.md#the-two-endings)). The credit its guests still hold there stays the place's debt to them, at face value.
 
 ## Disabled is not closed
 

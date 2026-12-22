@@ -183,6 +183,7 @@ const ownedPlace = z.object({
   sells: z.boolean().nullish().catch(null),
   // `commerce` (MESITA-7658): the status of the Commerce account that must end,
   // or be paid, before the place leaves; null when nothing of it is in the way.
+  reported: z.object({ signal: z.enum(["closed", "credits"]).catch("closed"), since: z.string() }).nullish().catch(null),
   closing: z.object({ since: z.string(), owed_cents: z.number().catch(0), currency: z.string().nullish().catch(null), commerce: z.string().nullish().catch(null) }).nullish().catch(null),
   move: z.object({ email: z.string(), offered_at: z.string(), opens_at: z.string().nullish().catch(null), ends_at: z.string().nullish().catch(null) }).nullish().catch(null),
   credit: credit.nullish().catch(null),
@@ -243,6 +244,11 @@ export type MoveChange = { action: "offer"; email: string } | { action: "cancel"
 export async function transferPlace(placeId: string, change: MoveChange): Promise<{ emailSent: boolean | null }> {
   const r = await callBusiness("business-place-transfer", { place_id: placeId, ...change }, z.object({ email_sent: z.boolean().nullish().catch(null) }), { mutation: true });
   return { emailSent: r.email_sent ?? null };
+}
+
+/** Answers "guests reported your place": it is open (MESITA-7658). */
+export async function answerPlaceOpen(placeId: string): Promise<void> {
+  await callBusiness("business-place-signal-answer", { place_id: placeId }, z.object({ ok: z.literal(true) }).passthrough(), { mutation: true });
 }
 
 /** Takes a place out, or stops taking it out. `closing`: guests hold credit. */

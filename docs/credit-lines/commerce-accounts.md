@@ -93,4 +93,5 @@ The opening is kept in the operator log with the note.
 - **A new owner.** The same Commerce account goes on: the new owner confirms Stripe and signs it, and the place's debt to its guests stays the place's.
 - **Another Stripe account.** Changing the bank side never changes the Commerce account.
 - **A closed place.** Closing is about the place and can be undone; its Commerce account stays open with its debt ([Closing a place](../closure/closure.md)). Terminating is about the account and cannot.
+- **Two endings.** Ending the account leaves the place on Mesita: its profile, Premier, reservations and team stay. Removing the place needs the account ended first: Remove is refused while it is open and signed, or still owes ([Removing a place](../managers/joining-and-handing-over.md#removing-a-place)). No signal ends an account by itself ([Signals](../closure/signals.md)).
 - **Switching vouchers off.** The switches stop sales; the account goes on.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callBusiness, callEdge } from "@/lib/edge";
+import { callEdge } from "@/lib/edge";
 
 import { noticeView, type NoticeView } from "./copy";
 
@@ -35,11 +35,4 @@ export function listNotices(signal?: AbortSignal): Promise<Notice[]> {
       return [{ id: row.id, kind: row.kind, when: row.created_at, payload, photo: typeof photo === "string" && photo.length > 0 ? photo : null, view: noticeView(row.kind, payload) }];
     }),
   );
-}
-
-/** MESITA-7658: the place's owner or an editor answers a "guests reported your
- *  place" notice: we are open. Mesita staff read the answer; nothing else
- *  changes. */
-export function answerPlaceOpen(placeId: string): Promise<unknown> {
-  return callBusiness("business-place-signal-answer", { place_id: placeId }, z.object({ ok: z.literal(true) }).passthrough());
 }

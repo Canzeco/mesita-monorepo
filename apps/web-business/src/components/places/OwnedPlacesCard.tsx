@@ -8,7 +8,7 @@ import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { LeavePlace } from "@/components/team/LeavePlace";
 import { ConfirmDialog, INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
-import { type OwnedPlace, removePlace, transferPlace } from "@/lib/api/my-places";
+import { type OwnedPlace, answerPlaceOpen, removePlace, transferPlace } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, money, when } from "@/lib/monitor-format";
 import { usePlaceTabFlags } from "@/lib/place-tab";
@@ -92,6 +92,16 @@ export function OwnedPlacesCard({
     router.refresh();
   }
 
+  async function answerOpen(place: OwnedPlace) {
+    setBusy(true);
+    setError(null);
+    const r = await attempt(answerPlaceOpen(place.place_id));
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setNotice(t("owner.reportedThanks"));
+    router.refresh();
+  }
+
   async function act(place: OwnedPlace, action: "close" | "cancel") {
     setBusy(true);
     setError(null);
@@ -140,6 +150,9 @@ export function OwnedPlacesCard({
                       {p.closing.commerce ? ` ${t(p.closing.commerce === "open" ? "owner.closingCommerce" : "owner.closingDebt")}` : null}
                     </p>
                   ) : null}
+                  {p.reported ? (
+                    <p className="text-muted-foreground">{t(p.reported.signal === "credits" ? "owner.reportedCredits" : "owner.reportedClosed")}</p>
+                  ) : null}
                   {p.move ? (
                     <p className="text-muted-foreground break-words">
                       {p.move.opens_at && p.move.ends_at
@@ -151,6 +164,11 @@ export function OwnedPlacesCard({
                 <span className={COL_MID}>{lineOf?.(p.place_id)}</span>
                 <span className={COL_STATE}>{p.closing ? <StatusBox label={t("owner.label.closing")} color="amber" /> : <UseState on={on} />}</span>
                 <span className={COL_ACTS}>
+                  {p.reported ? (
+                    <button type="button" disabled={busy} onClick={() => void answerOpen(p)} className={ROW_PILL}>
+                      {t("owner.label.weAreOpen")}
+                    </button>
+                  ) : null}
                   {p.move && mayMove ? (
                     <button type="button" disabled={busy} onClick={() => void move(p, { action: "cancel" })} className={ROW_PILL}>
                       {t("owner.label.cancelOffer")}

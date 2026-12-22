@@ -19,6 +19,8 @@ export type OwnedPlace = {
   /** The owner is taking it out. `commerce` (MESITA-7658): the status of the
    *  Commerce account that must end, or be paid, before the place leaves;
    *  null or absent when nothing of it is in the way. */
+  /** Guests reported it and nobody answered yet (MESITA-7658). */
+  reported?: { signal: "closed" | "credits"; since: string } | null;
   closing?: { since: string; owed_cents: number; currency: string | null; commerce?: string | null } | null;
   /** Its owner offered it to this email, who has not answered. `opens_at`:
    *  from when they can accept (24 hours after the offer); `ends_at`: when the
@@ -92,6 +94,12 @@ export async function transferPlace(
     ok: false, error: r.error, code: r.code, status: r.status,
     ...(typeof body.owed_cents === "number" ? { owed_cents: body.owed_cents, currency: typeof body.currency === "string" ? body.currency : null } : {}),
   };
+}
+
+/** Answers "guests reported your place": it is open (MESITA-7658). */
+export async function answerPlaceOpen(placeId: string): Promise<Result<{ answered: number }>> {
+  const r = await efInvoke<{ answered: number }>("business-place-signal-answer", { place_id: placeId });
+  return r.ok ? { ok: true, data: { answered: r.data.answered } } : fail(r);
 }
 
 /** Takes a place out, or stops taking it out. `closing`: guests hold credit. */

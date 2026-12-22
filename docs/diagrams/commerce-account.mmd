@@ -3,7 +3,7 @@ title: "Commerce account"
 ---
 stateDiagram-v2
   accTitle: Commerce account
-  accDescr: The part of a place that sells, from signing the terms to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published.
+  accDescr: The part of a place that sells, from signing the terms to its first sale, what pauses it, and how it ends and another one opens. Terminate, paying the debt and collection are built and off until the contract text is published. Ending the account does not end the place, and the place is removed only after the account is settled.
 
   state "Setting up" as SettingUp
   state "The next account, Setting up" as Next
@@ -32,3 +32,5 @@ stateDiagram-v2
   Active --> Settled: Terminate, nothing is owed
   Paused --> Settled: Terminate, nothing is owed
   Settled --> Next: Google says the place operates, and Mesita opens another
+  Settled --> [*]: the place stays on Mesita, and only now can its owner remove it
+  note right of Paused: Guests' reports and Google's word are signals for Mesita staff. They may stop voucher sales, never end the account.

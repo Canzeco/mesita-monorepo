@@ -106,6 +106,24 @@ async function guestCredit(admin: SupabaseClient, placeIds: string[], livemode: 
     .map((r) => [r.place_id, { owed_cents: Number(r.owed_cents ?? 0), currency: r.currency, blocked: r.blocked === true }]));
 }
 
+/** MESITA-7658: the place was told guests reported it (a place_signal_notices
+ *  row, written only while the flag place_signal_notice is on) and nobody who
+ *  runs it answered yet. A failed read shows nothing and never fails the page. */
+async function reportedPlaces(admin: SupabaseClient, placeIds: string[]): Promise<Map<string, { signal: "closed" | "credits"; since: string }>> {
+  if (placeIds.length === 0) return new Map();
+  const { data, error } = await admin.from("place_signal_notices").select("place_id, signal, sent_at")
+    .in("place_id", placeIds).is("answered_open_at", null).order("sent_at", { ascending: false }).limit(200);
+  if (error) {
+    console.error(`[my-places] place_signal_notices: ${error.message}`);
+    return new Map();
+  }
+  const out = new Map<string, { signal: "closed" | "credits"; since: string }>();
+  for (const r of (data ?? []) as { place_id: string; signal: string; sent_at: string }[]) {
+    if (!out.has(r.place_id)) out.set(r.place_id, { signal: r.signal === "credits" ? "credits" : "closed", since: r.sent_at });
+  }
+  return out;
+}
+
 export type PlaceOffer = PlaceCard & { from: string | null; offered_at: string; opens_at: string; ends_at: string; owed_cents: number | null; currency: string | null };
 
 /** The places other people offered to this email, oldest first. */
@@ -134,18 +152,19 @@ export async function placeOffers(admin: SupabaseClient, email: string | null): 
 export async function myPlacesPage(admin: SupabaseClient, userId: string, email: string | null) {
   const placeIds = await ownedPlaceIds(admin, userId);
   const livemode = paymentsLivemode();
-  const [cards, asked, selling, waiting, offers, credit] = await Promise.all([
+  const [cards, asked, selling, waiting, offers, credit, reported] = await Promise.all([
     placeCards(admin, placeIds),
     joinRequests(admin, placeIds),
     sellingPlaces(admin, placeIds),
     handovers(admin, placeIds),
     placeOffers(admin, email),
     guestCredit(admin, placeIds, livemode),
+    reportedPlaces(admin, placeIds),
   ]);
   const closing = await closingPlaces(admin, waiting, livemode);
   const moving = movingPlaces(waiting);
   return {
-    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null, move: moving.get(p.place_id) ?? null, credit: credit.get(p.place_id) ?? null })),
+    places: cards.map((p) => ({ ...p, sells: selling.has(p.place_id), closing: closing.get(p.place_id) ?? null, move: moving.get(p.place_id) ?? null, credit: credit.get(p.place_id) ?? null, reported: reported.get(p.place_id) ?? null })),
     requests: asked.map((r): JoinRequest => ({ ...r, place: cards.find((p) => p.place_id === r.place_id)?.name ?? null })),
     offers,
   };

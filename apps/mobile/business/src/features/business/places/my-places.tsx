@@ -21,7 +21,7 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 import { leavePlace } from "../general/api";
 import { day, money, when } from "../monitor/model";
 import { attempt } from "../payments/rules";
-import { decideJoinRequest, getMyPlaces, removePlace, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
+import { decideJoinRequest, getMyPlaces, answerPlaceOpen, removePlace, transferPlace, type JoinRequest, type OwnedPlace, type PlaceOffer } from "./api";
 
 // PLACES' OWN CARDS (web-business places/page.tsx, MESITA-7554; phone
 // MESITA-7584): Offered to you and Requests, each only when it has rows, and
@@ -309,8 +309,15 @@ export function RowActions({ place, placeId, name, owned, staff, t }: { place: O
 
   const closing = place?.closing ?? null;
   const move = place?.move ?? null;
+  const reported = place?.reported ?? null;
   return (
     <>
+      {reported ? <Text role="small" tone="muted">{t(reported.signal === "credits" ? "owner.reportedCredits" : "owner.reportedClosed")}</Text> : null}
+      {reported && !staff ? (
+        <View style={styles.actions}>
+          <Pill label={t("owner.label.weAreOpen")} disabled={busy} onPress={() => void run(() => answerPlaceOpen(placeId), () => setNotice(t("owner.reportedThanks")))} />
+        </View>
+      ) : null}
       {closing ? (
         <Text role="small" tone="muted">
           {closing.owed_cents > 0 && closing.currency ? t("owner.closingOwes", { amount: money(closing.owed_cents, closing.currency) }) : closing.commerce ? null : t("owner.closingReady")}

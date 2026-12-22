@@ -19,7 +19,7 @@ import { isUuid } from "../_shared/places/place-id.ts";
 
 const FN = "business-place-signal-answer";
 
-serveJson(FN, async (req) => {
+serveJson("business-place-signal-answer", async (req) => {
   const ctx = await requireBusinessRequest(req);
   if (ctx instanceof Response) return ctx;
   const body = await readJson<Record<string, unknown>>(req);
