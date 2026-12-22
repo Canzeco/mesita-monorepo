@@ -56,9 +56,19 @@ export function nextBuy(
  *  change the card or the price. `waiting`: the same buy goes again (already
  *  on its way, or it never left the phone). */
 export function sendEnd(err: unknown): "lost" | "refused" | "waiting" {
+  // A 502, but a sure answer: the server released the purchase before asking
+  // the bank for anything (voucher-card.ts).
+  if (err instanceof EdgeError && err.code === "card_failed") return "refused";
   if (!(err instanceof EdgeError) || err.retry === "reconcile-first") return "lost";
   return err.kind === "refusal" && err.code !== "in_progress" ? "refused" : "waiting";
 }
+
+/** The refusals the server gives only after it looked for this request id's
+ *  purchase and found none (voucher-buy.ts: the replay is read first). Not
+ *  card_not_found, a closed place or in_progress: those can answer one that
+ *  exists. */
+const NO_PURCHASE = new Set(["special_off", "special_sold_out", "special_unavailable", "price_changed", "place_cap", "guest_cap"]);
+export const foundNoPurchase = (code: string | null): boolean => code !== null && NO_PURCHASE.has(code);
 
 /** What checking a known purchase found. `closed`: it ended unpaid. `wait`:
  *  its own status decides. */
@@ -71,7 +81,12 @@ export type HeldCheck =
  *
  *  By card, `replay` (replayVoucherBuy) sends the same request id with no
  *  price: the server answers from that id's one purchase and its one
- *  PaymentIntent, handing the bank check back, or refuses.
+ *  PaymentIntent, handing the bank check back, or refuses. A refusal means
+ *  this id cannot finish it (it may be an earlier purchase the server resumed
+ *  under another id), so `cancel` closes it: the server cancels its
+ *  PaymentIntent first, says "credited" when it was already paid, and refuses
+ *  while the bank is deciding. It never buys again with a price: that could
+ *  open a second purchase.
  *
  *  By wallet nothing is sent: the sheet already confirmed, and showing it
  *  again could only ask for the money twice. */
@@ -80,6 +95,7 @@ export async function checkHeldBuy(
   deps: {
     replay: (cardId: string) => Promise<{ purchaseId: string; card: PrepayCardStep; chargedCard: ChargedCard | null }>;
     bankCheck: (step: PrepayCardStep) => Promise<unknown>;
+    cancel: (purchaseId: string) => Promise<"cancelled" | "credited">;
   },
 ): Promise<HeldCheck> {
   const wait: HeldCheck = { end: "wait", purchaseId: held.purchaseId, charged: held.charged };
@@ -92,8 +108,11 @@ export async function checkHeldBuy(
     return { end: "wait", purchaseId, charged };
   } catch (err) {
     const code = err instanceof EdgeError ? err.code : null;
-    // Any other refusal leaves it to its own status (it may be an earlier
-    // purchase the server resumed, under another id).
-    return code !== null && buyAttemptClosed(code, false) ? { end: "closed", code } : wait;
+    if (code !== null && buyAttemptClosed(code, false)) return { end: "closed", code };
+    // No sure answer, or the bank is deciding: its own status says.
+    if (sendEnd(err) !== "refused" || code === "card_failed") return wait;
+    const result = await deps.cancel(held.purchaseId).catch(() => null);
+    if (result === "credited") return { end: "bought", purchaseId: held.purchaseId, charged: held.charged };
+    return result === "cancelled" ? { end: "closed", code: "closed" } : wait;
   }
 }

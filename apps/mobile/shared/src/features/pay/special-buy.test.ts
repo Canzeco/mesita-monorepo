@@ -5,7 +5,7 @@ import { callEdge, EdgeError } from "@/lib/edge";
 
 import { buyVoucher, buyVoucherExpress, BUY_REFUSAL, replayVoucherBuy } from "./api";
 import { buyAttemptClosed, buyAttempts } from "./buy-attempt";
-import { buyUnits, checkHeldBuy, nextBuy, sendEnd, specialAttemptKey } from "./special-buy";
+import { buyUnits, checkHeldBuy, foundNoPurchase, nextBuy, sendEnd, specialAttemptKey } from "./special-buy";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
 const call = callEdge as jest.Mock;
@@ -49,7 +49,7 @@ const answer = (status: string) => ({
 
 test("the check sends the held request id and card once, with no price, so the server can only replay or refuse", async () => {
   call.mockResolvedValue({ purchase_id: "p1", card: { status: "processing", payment_intent_id: "pi" }, earlier: false });
-  await checkHeldBuy(byCard, { replay: (cardId) => replayVoucherBuy({ placeId: "pl", requestId: "r1", cardId, voucher: "special_small" }), bankCheck: jest.fn() });
+  await checkHeldBuy(byCard, { replay: (cardId) => replayVoucherBuy({ placeId: "pl", requestId: "r1", cardId, voucher: "special_small" }), bankCheck: jest.fn(), cancel: jest.fn() });
   expect(call).toHaveBeenCalledTimes(1);
   expect(call.mock.calls[0].slice(0, 2)).toEqual([
     "consumer-voucher-buy",
@@ -59,23 +59,35 @@ test("the check sends the held request id and card once, with no price, so the s
 
 test("a held wallet purchase sends nothing: its status decides", async () => {
   const replay = jest.fn();
-  expect(await checkHeldBuy({ ...byCard, cardId: null }, { replay, bankCheck: jest.fn() })).toEqual({ end: "wait", purchaseId: "p1", charged: null });
+  expect(await checkHeldBuy({ ...byCard, cardId: null }, { replay, bankCheck: jest.fn(), cancel: jest.fn() })).toEqual({ end: "wait", purchaseId: "p1", charged: null });
   expect(replay).not.toHaveBeenCalled();
 });
 
 test("a held card purchase ends only on paid or closed; its bank check is shown again", async () => {
   const bankCheck = jest.fn().mockResolvedValue(undefined);
-  const check = (replay: () => Promise<ReturnType<typeof answer>>, held: Parameters<typeof checkHeldBuy>[0] = byCard) => checkHeldBuy(held, { replay, bankCheck });
+  const cancel = jest.fn();
+  const check = (replay: () => Promise<ReturnType<typeof answer>>, held: Parameters<typeof checkHeldBuy>[0] = byCard) => checkHeldBuy(held, { replay, bankCheck, cancel });
   expect(await check(async () => answer("succeeded"))).toEqual({ end: "bought", purchaseId: "p1", charged: null });
   expect(bankCheck).not.toHaveBeenCalled();
   expect(await check(async () => answer("requires_action"))).toMatchObject({ end: "wait", purchaseId: "p1" });
   expect(bankCheck).toHaveBeenCalledTimes(1);
   const refused = (code: string, retry?: EdgeError["retry"]) => () => Promise.reject(refusal(code, retry));
   expect(await check(refused("card_declined"))).toEqual({ end: "closed", code: "card_declined" });
-  // A purchase known to exist is never dropped on a refusal.
-  for (const code of ["special_sold_out", "price_changed", "card_not_found", "in_progress", "card_failed"]) {
+  // No sure answer, or the bank deciding: nothing is cancelled.
+  expect(await check(refused("in_progress"))).toMatchObject({ end: "wait", purchaseId: "p1" });
+  for (const code of ["card_failed", "timeout"]) expect(await check(refused(code, "reconcile-first"))).toMatchObject({ end: "wait", purchaseId: "p1" });
+  expect(cancel).not.toHaveBeenCalled();
+  // This id cannot finish it: only the server's cancel of that same purchase
+  // ends it, and one that was paid meanwhile is bought.
+  for (const code of ["special_sold_out", "price_changed", "card_not_found"]) {
+    cancel.mockRejectedValueOnce(refusal("in_progress"));
     expect(await check(refused(code))).toMatchObject({ end: "wait", purchaseId: "p1" });
+    cancel.mockResolvedValueOnce("credited");
+    expect(await check(refused(code))).toMatchObject({ end: "bought", purchaseId: "p1" });
+    cancel.mockResolvedValueOnce("cancelled");
+    expect(await check(refused(code))).toEqual({ end: "closed", code: "closed" });
   }
+  expect(cancel.mock.calls.every(([id]) => id === "p1")).toBe(true);
 });
 
 // The buy screen's tap by card, without the screen: what it sends, kept as it
@@ -99,6 +111,7 @@ describe("a Special buy by card carries one request id until its purchase ends",
   beforeEach(() => setSession({ guestId: "g1" }));
   afterEach(() => {
     setSession({ guestId: null });
+    heldSpecials.all().forEach((h) => heldSpecials.end(h.requestId));
     buyAttempts.end(KEY);
   });
 
@@ -138,8 +151,8 @@ describe("a Special buy by card carries one request id until its purchase ends",
   test("only the end of its own purchase frees the request id, and signing out does not", () => {
     const first = tap({ row: row(20000), cardId: "pm_1" }) as { id: string };
     setSession({ guestId: null });
-    expect(heldNow()).toBeUndefined();
     setSession({ guestId: "g1" });
+    expect(heldNow()).toMatchObject({ guestId: "g1", requestId: first.id });
     expect(tap({ row: row(20000), cardId: "pm_2" })).toMatchObject({ id: first.id });
     buyAttempts.end(KEY, "another");
     expect(buyAttempts.take(KEY, () => "new").id).toBe(first.id);
@@ -152,7 +165,13 @@ describe("a Special buy by card carries one request id until its purchase ends",
 
 test("a send is lost whenever it may have reached the server", () => {
   expect(sendEnd(refusal("timeout", "reconcile-first"))).toBe("lost");
-  expect(sendEnd(refusal("card_failed", "reconcile-first"))).toBe("lost");
+  // The server released it before asking the bank: a sure answer.
+  expect(sendEnd(refusal("card_failed", "reconcile-first"))).toBe("refused");
   expect(sendEnd(new Error("unknown"))).toBe("lost");
   expect(sendEnd(refusal("special_sold_out"))).toBe("refused");
+});
+
+test("only a refusal given after looking for the purchase says there is none", () => {
+  for (const code of ["special_sold_out", "special_off", "price_changed"]) expect(foundNoPurchase(code)).toBe(true);
+  for (const code of ["card_not_found", "in_progress", "http_404", "card_failed", null]) expect(foundNoPurchase(code)).toBe(false);
 });

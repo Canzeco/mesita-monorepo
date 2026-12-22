@@ -28,7 +28,7 @@ import { colors, radius, space } from "@/theme";
 
 import { BUY_REFUSAL, buyVoucher, buyVoucherExpress, cancelPrepay, type ChargedCard, expressSetup, payCard, readPrepayStatus, replayVoucherBuy } from "../api";
 import { runBankCheck } from "../bank-check";
-import { buyUnits, checkHeldBuy, nextBuy, sendEnd, specialAttemptKey } from "../special-buy";
+import { buyUnits, checkHeldBuy, foundNoPurchase, nextBuy, sendEnd, specialAttemptKey } from "../special-buy";
 import {
   buyAnswerEarlier,
   buyAttemptClosed,
@@ -332,7 +332,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // MESITA-7727: a Special send that was lost, or refused while another
       // send of its request id is unknown, leaves the purchase undecided.
       const how = isSpecial && !closed ? sendEnd(err) : null;
-      const still = how === null ? undefined : how === "lost" ? heldSpecials.of(attempt.id) : heldSpecials.refused(attempt.id, how === "refused");
+      const still = how === null ? undefined : how === "lost" ? heldSpecials.of(attempt.id) : heldSpecials.refused(attempt.id, how === "refused", foundNoPurchase(code));
       if (how) relist();
       if (code === "price_changed" || code === "place_cap" || code === "guest_cap") void detail.refetch();
       if (code === "card_not_found") void card.refetch();
@@ -369,7 +369,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     const keep = (purchaseId: string) => {
       if (kept) return heldSpecials.known(attempt.id, purchaseId, null);
       kept = true;
-      if (specialRow) heldSpecials.hold({ guestId, placeId, row: specialRow, key, requestId: attempt.id, cardId: null, purchaseId, charged: null, unanswered: 0, unlocked: false });
+      if (specialRow) heldSpecials.hold({ guestId, placeId, row: specialRow, key, requestId: attempt.id, cardId: null, purchaseId, charged: null, unanswered: [], unlocked: false });
     };
     let opened: string | null = null;
     try {
@@ -400,7 +400,13 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // payWithWallet already cancelled the server's PaymentIntent and
       // released its hold, so the card path is free at once.
       if (end.released) endAttempt(key, attempt.id);
-      else heldSpecials.end(attempt.id);
+      // MESITA-7727: not released is not unpaid. The sheet may have been
+      // confirmed and its answer lost, so its own status decides, and no card
+      // buy is offered beside it.
+      else if (isSpecial) {
+        keep(end.purchaseId);
+        return await waitFor(end.purchaseId, key, attempt.id, heldAtTap);
+      }
       if (!alive.current) return;
       if (end.end === "declined") setError(BUY_REFUSAL.wallet_declined);
       if (end.end === "failed") setError(BUY_REFUSAL.failed);
@@ -433,6 +439,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       const end = await checkHeldBuy({ ...one, purchaseId: one.purchaseId }, {
         replay: (cardId) => replayVoucherBuy({ placeId, requestId: one.requestId, cardId, voucher }),
         bankCheck: runBankCheck,
+        cancel: cancelPrepay,
       });
       if (end.end === "bought") return paid(one.key, one.requestId, end.purchaseId, true, end.charged);
       if (end.end === "wait") {

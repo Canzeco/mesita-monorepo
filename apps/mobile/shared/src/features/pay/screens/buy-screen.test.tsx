@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 
 import { setSession } from "@/features/auth";
 import { heldSpecials } from "@/features/place";
 import { EdgeError } from "@/lib/edge";
 
-import { buyVoucher, readPrepayStatus } from "../api";
+import { buyVoucher, buyVoucherExpress, cancelPrepay, readPrepayStatus } from "../api";
+import { showWalletSheet, walletReady } from "../wallet-sheet";
 import { BuyScreen } from "./buy-screen";
 
 // MESITA-7727: money. The guest taps Pay on a Special voucher, leaves, comes
@@ -19,7 +20,7 @@ jest.mock("expo-router", () => {
   const router = { replace: (...a: unknown[]) => mockReplace(...a), push: jest.fn() };
   return { useRouter: () => router, useFocusEffect: (run: () => void) => useEffect(run, [run]) };
 });
-jest.mock("@stripe/stripe-react-native", () => ({ PlatformPay: { ButtonType: {} }, PlatformPayButton: () => null }));
+jest.mock("@stripe/stripe-react-native", () => ({ PlatformPay: { ButtonType: {} }, PlatformPayButton: ({ onPress }: { onPress: () => void }) => jest.requireActual("react").createElement(jest.requireActual("react-native").Text, { onPress }, "Wallet") }));
 jest.mock("../bank-check", () => ({ runBankCheck: jest.fn() }));
 jest.mock("../wallet-sheet", () => ({ walletReady: jest.fn(async () => false), showWalletSheet: jest.fn() }));
 jest.mock("@/components/screen", () => {
@@ -30,6 +31,9 @@ jest.mock("../api", () => ({
   ...jest.requireActual("../api"),
   payCard: jest.fn(async () => ({ id: "pm_1", brand: "visa", last4: "4242" })),
   buyVoucher: jest.fn(),
+  buyVoucherExpress: jest.fn(),
+  cancelPrepay: jest.fn(),
+  expressSetup: jest.fn(async () => ({ available: true, wallets: ["google_pay"], country: "MX", currency: "mxn", label: "Casa" })),
   readPrepayStatus: jest.fn(),
 }));
 jest.mock("@/features/place", () => {
@@ -69,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   setSession({ guestId: null });
   clients.splice(0).forEach((c) => c.clear());
+  heldSpecials.all().forEach((h) => heldSpecials.end(h.requestId));
 });
 
 test("a tap after coming back resends the same request id, and a refusal of it does not free it", async () => {
@@ -118,4 +123,30 @@ test("a purchase already on its way another way says so and is not held", async 
   expect(view.getByText("Your purchase is already on its way.")).toBeTruthy();
   expect(view.queryByText(/still being confirmed/)).toBeNull();
   expect(heldSpecials.all()).toEqual([]);
+});
+
+// MESITA-7727: money. The sheet broke after it may have been confirmed, and
+// the cancel got no answer: no card buy may go out beside it.
+test("a wallet purchase the server did not release is held, so Pay sends no card buy", async () => {
+  const os = jest.replaceProperty(Platform, "OS", "android");
+  (walletReady as jest.Mock).mockResolvedValue(true);
+  (buyVoucherExpress as jest.Mock).mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "requires_payment_method", payment_intent_id: "pi", client_secret: "s", publishable_key: "k", stripe_account: "a", amount_cents: 20000 } });
+  (showWalletSheet as jest.Mock).mockResolvedValue({ end: "failed", decline: false, code: "Failed" });
+  (cancelPrepay as jest.Mock).mockRejectedValue(new Error("offline"));
+  status.mockResolvedValue("processing");
+  const view = await open();
+  await fireEvent.press(view.getByText("Wallet"));
+  await settle();
+  expect(cancelPrepay).toHaveBeenCalledWith("w1");
+  expect(heldSpecials.all()).toMatchObject([{ purchaseId: "w1", cardId: null }]);
+  await view.unmount();
+
+  // Back on the screen: the wallet's button is gone and Pay sends nothing.
+  const again = await open();
+  expect(again.queryByText("Wallet")).toBeNull();
+  await again.pay();
+  expect(buy).not.toHaveBeenCalled();
+  await again.unmount();
+  os.restore();
+  (walletReady as jest.Mock).mockResolvedValue(false);
 });
