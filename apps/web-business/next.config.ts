@@ -37,7 +37,9 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   // General is gone (MESITA-7443): its switches are Profile › Settings.
   { source: "/places/:id/general", destination: "/places/:id/profile#reservations" },
   { source: "/places/:id/reservations", destination: "/places/:id/profile#reservations" },
-  { source: "/places/:id/settings", destination: "/places/:id/profile#reservations" },
+  // Settings is Team · Place (MESITA-7660): alone, and Team's old address, open Team.
+  { source: "/places/:id/settings", destination: "/places/:id/settings/team" },
+  { source: "/places/:id/team", destination: "/places/:id/settings/team" },
   // All products and its older names are gone (MESITA-7236). Payments is a
   // page again (MESITA-3296).
   { source: "/places/:id/all", destination: "/places/:id/profile" },

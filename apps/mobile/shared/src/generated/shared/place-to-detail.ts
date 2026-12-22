@@ -225,6 +225,7 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
     reservations_enabled: isReservable(row),
     ...(typeof row.can_upgrade === "boolean" ? { can_upgrade: row.can_upgrade } : {}),
     ...(typeof row.bids === "boolean" ? { bids: row.bids } : {}),
+    ...(row.bids === true && typeof row.bid_pct === "number" && row.bid_pct > 0 ? { bid_pct: row.bid_pct } : {}),
     id: str(row.id) ?? str(row.slug) ?? "",
     name: resolvePlaceDisplayName(row),
     category: categoryName,

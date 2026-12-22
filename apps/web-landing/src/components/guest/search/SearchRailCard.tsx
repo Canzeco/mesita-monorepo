@@ -3,63 +3,82 @@
 import { isPremierPlace, SizedImage } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
-import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
+import {
+  cardPhoto,
+  isGoogleOnlyPlace,
+  placePlaceholder,
+} from "@/lib/place-placeholder";
 import { notePremierAd } from "@/lib/premier-ads";
 import { cn } from "@/lib/utils";
 import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
 import { SeenBeacon } from "@/components/guest/home/SeenBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
-import { PremierPill } from "@/components/guest/home/offer-button";
+import {
+  cardOfferBoxes,
+  PremierPill,
+} from "@/components/guest/home/offer-button";
 import { PlaceOpenLine } from "@/components/guest/home/place-facts";
 import {
   ROW_INFO,
   ROW_PHOTO,
 } from "@/components/guest/home/place-grid-classes";
 import { searchFactLine } from "./SearchListRow";
-import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
+import {
+  CardBonusStrip,
+  SearchRowButtons,
+  SearchRowButtonsSkeleton,
+} from "./SearchRowButtons";
 
 // THE MAP CARD (imported from the old guest web's SearchRailCard.tsx,
-// f89818baa^; MESITA-6438): photo 5, info 8 (Pato, MESITA-5175), Home's card
-// boxes on a 5fr · 8fr grid, touching:
+// f89818baa^; MESITA-6438): photo 5, info 8 (Pato, MESITA-5175) on a
+// 5fr · 8fr grid, touching, and under that row the bonus strip, the card's
+// full width (Pato, 2026-12-22, MESITA-7659):
 //
 //   ┌───────┐┌──────────────────────┐
-//   │[Promo]││ Name                 │
+//   │       ││ Name  [★ Premier]    │  ← the pink pill beside the name
 //   │ photo ││ Kind · $$            │  ← no distance (6609), no stars (6801)
 //   │       ││ Open · until 03:30   │
-//   │       ││ [Reserve ][Discounts] │  ← red, green; grey when not offered
+//   │       ││ [      Reserve     ] │  ← black
 //   └───────┘└──────────────────────┘
+//   [ +20% Buy Bonus ][ +50% Bid Bonus ]  ← green, blue; only what is live
 //
-// THE APP'S PLACE ITEM (MESITA-6609, Pato 2026-12-10; it reverses
-// MESITA-6571's "no buttons in a Search row"): the list rows beside the map
-// wear the same buttons (SearchRowButtons; MESITA-6706: Reserve · Discounts
-// only, no Like or Share). A place that takes no
-// reservations or sells no credits shows that cell grey, never hidden.
+// Nothing sits on the photo. A place with one bonus shows one button, the
+// strip's full width; a place with none has no strip and its row fills the
+// card.
 //
 // EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
-// 1 + 8 + 22 + 2 + 40 + 8 + 32 + 8 + 32 + 8 + 1 = 162, held at 164px (as
-// before MESITA-6571). Buttons are 32 tall (Home's).
+// the row (8 + 22 + 2 + 20 + 2 + 20 + 8 + 36 + 8 + 2 of border = 128) and
+// the strip (8 + 36 + 8 = 52), held at 180px with or without a strip.
 //
-// Reserve and Discounts open the app modal naming the place.
+// Reserve and the bonus buttons open the app modal naming the place.
 
-/** Every map card's height, in px (MESITA-6319; 164 again with the four
- *  buttons, MESITA-6609). */
-const MAP_CARD_MIN_H = "min-h-[164px]";
+/** Every map card's height, in px (MESITA-6319; 180 with the bonus strip,
+ *  MESITA-7659). */
+const MAP_CARD_MIN_H = "min-h-[180px]";
 
-/** Photo 5, info 8. */
-const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
+/** Photo 5, info 8; it fills the card above the strip. */
+const RAIL_PAIR = "grid min-h-0 flex-1 grid-cols-[5fr_8fr]";
 
-/** The card on the map: the 5 · 8 pair with the rail's soft shadow. */
+/** The card on the map: the pair over the strip, with the rail's soft
+ *  shadow. */
 const RAIL_CARD = cn(
-  RAIL_PAIR,
   MAP_CARD_MIN_H,
-  "shadow-ds-card relative isolate w-full rounded-(--ds-radius-md)",
+  "bg-card shadow-ds-card relative isolate flex w-full flex-col rounded-(--ds-radius-md)",
 );
+/** The strip: 8px in on every side, above the card's
+ *  stretched tap target. */
+const RAIL_STRIP = "relative z-10 p-2";
+/** With a strip under them the photo and the details keep only their top
+ *  corners. */
+const OVER_STRIP_PHOTO = "rounded-bl-none";
+const OVER_STRIP_INFO = "rounded-br-none border-b-0";
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
  *  photo, three text bars and the two button rows, a card's height. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
+     <div className={RAIL_PAIR}>
       <Skeleton className="h-full w-full rounded-none rounded-l-(--ds-radius-md)" />
       <div className={ROW_INFO}>
         <div className="flex flex-col gap-0.5">
@@ -75,6 +94,7 @@ export function RailCardSkeleton() {
         </div>
         <SearchRowButtonsSkeleton className="mt-auto" />
       </div>
+     </div>
     </div>
   );
 }
@@ -101,6 +121,7 @@ export function RailCard({
   const tap = () => {
     if (ad) notePremierAd(place.id, "tap");
   };
+  const strip = !isGoogleOnlyPlace(place) && cardOfferBoxes(place).length > 0;
 
   return (
     <div
@@ -109,12 +130,18 @@ export function RailCard({
     >
       <PremierAdBeacon placeId={place.id} ad={ad} />
       <SeenBeacon placeId={place.id} source="search" />
+     <div className={RAIL_PAIR}>
       <button
         type="button"
         onPointerDown={tap}
         onClick={onOpen}
         aria-label={place.name}
-        className={cn(ROW_PHOTO, "block text-left", focus)}
+        className={cn(
+          ROW_PHOTO,
+          "block text-left",
+          strip && OVER_STRIP_PHOTO,
+          focus,
+        )}
       >
         {photo ? (
           <SizedImage
@@ -142,10 +169,9 @@ export function RailCard({
             )}
           </span>
         )}
-        {isPremierPlace(place) ? <PremierPill /> : null}
       </button>
 
-      <div className={ROW_INFO}>
+      <div className={cn(ROW_INFO, strip && OVER_STRIP_INFO)}>
         <button
           type="button"
           onPointerDown={tap}
@@ -155,9 +181,12 @@ export function RailCard({
             focus,
           )}
         >
-          <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">
-            {place.name}
-          </p>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="text-foreground min-w-0 truncate text-base leading-snug font-semibold tracking-tight">
+              {place.name}
+            </span>
+            {isPremierPlace(place) ? <PremierPill /> : null}
+          </span>
           {facts ? (
             <span
               className="text-muted-foreground block truncate text-[15px] leading-5"
@@ -179,6 +208,8 @@ export function RailCard({
           </div>
         </div>
       </div>
+     </div>
+      {strip ? <CardBonusStrip place={place} className={RAIL_STRIP} /> : null}
     </div>
   );
 }

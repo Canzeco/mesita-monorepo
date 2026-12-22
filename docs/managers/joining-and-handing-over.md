@@ -15,7 +15,7 @@ A place has one owner, and a second person who proves they work there **asks** t
 
 ## Transferring a place to another person
 
-One place at a time. **Transfer** on a place's row of the Places page asks for the other person's email and says, in numbered lines, what will happen; `business-place-transfer` with `offer` stores the email on the place's `place_handovers` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
+One place at a time. **Transfer** on the **Transfer this place** row of the place's Settings › Place page (`/places/<id>/settings/place`, the owner only; it was on the Places list until MESITA-7660) asks for the other person's email and says, in numbered lines, what will happen; `business-place-transfer` with `offer` stores the email on the place's `place_handovers` row and emails both people. Nothing else changes: the owner is still the owner and can `cancel`. Only the owner offers; the row then reads "Offered to ana@example.com", the day they can accept and the day the offer ends, with **Cancel the offer**.
 
 **A place whose guests hold credit cannot be offered** (MESITA-7477): the dialog shows the amount and leads to Remove instead, and the server answers `credit` with `owed_cents` and `currency`. The reason is in the money: a purchase settles on the Stripe account that was connected when it opened, so cash paid to the old owner would leave the new one owing the credit. A purchase still open counts as credit. Premier is paid once by a person and its days stay with the place, so nobody keeps being charged after a transfer.
 
@@ -41,10 +41,10 @@ An offer ends 30 days after it was made (`expired`). An owner makes at most 10 o
 
 ## Removing a place
 
-**Remove** on a place's row of the Places page (`business-place-remove` with `{ place_id, action: "close" }`, the owner or Mesita staff; SQL `place_close`):
+**Remove** on the **Remove this place** row of the place's Settings › Place page (`business-place-remove` with `{ place_id, action: "close" }`, the owner or Mesita staff; SQL `place_close`):
 
 - **Nothing owed and nothing in flight**: it leaves at once. Every seat and invite there ends, the owner's too, so the place has nobody and anyone who works there can claim it.
-- **Guests still hold credit**: it is **Closing**. It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The row says how much is left. **Keep it** (`cancel`) puts everything back. When the balance reaches zero the same Remove (`close`) finishes it; it never leaves by itself.
+- **Guests still hold credit**: it is **Closing**. It sells no new credit and takes no new bids, guests spend what they hold, and booked reservations stand. The row, and the place's line on Places, say how much is left. **Keep it** (`cancel`) puts everything back. When the balance reaches zero the same Remove (`close`) finishes it; it never leaves by itself.
 
 Once the database has written, the door answers ok whatever happens to the audit row. A 500 from the write says "We could not confirm this. Reload before trying again.", because the place may have left; only a failed read says nothing changed.
 

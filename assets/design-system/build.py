@@ -98,7 +98,7 @@ colors = [
     c("danger", "#e31418", "An error's words and a destructive action's words on paper (4.6:1)."),
     c("positive", "#00813a", "Open, a gain, credits given back, in words (5.2:1 on paper)."),
     c("star", "#fabc00", "A rating's star. An icon only."),
-    c("premier-gold", "#e9c46a", "The Premier pill. The one colour outside pink, white and dark that is a product's own."),
+    c("premier-gold", "#e9c46a", "Premier's own pages. The one colour outside pink, white and dark that is a product's own. The Premier pill on a card is pink."),
     c("premier-ink", "#141414", "Words on premier-gold."),
     c("bar", "rgba(255, 255, 255, 0.92)", "A translucent bar over content: the tab bar, a nav bar while scrolled."),
     c("dim", "rgba(0, 0, 0, 0.4)", "Behind a window."),
@@ -760,9 +760,16 @@ The web's top bar: a 60px dark band with capsule links and one pink button on th
 
 # ---- Places and money
 comp("PlaceCard", "Places", 250, BTN + f"""
-.pc{{display:flex;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
+.pc{{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--separator);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-card);width:520px;max-width:100%}}
+.pr{{display:flex}}
 .ph{{width:38%;min-height:200px;background:var(--ink);color:var(--pink-200);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;position:relative}}
-.prem{{position:absolute;top:10px;left:10px;height:24px;padding:0 10px;border-radius:var(--radius-full);background:var(--premier-gold);color:var(--premier-ink);font-size:12px;font-weight:700;display:flex;align-items:center}}
+.nm{{display:flex;align-items:center;gap:6px;min-width:0}}
+.nm h3{{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.prem{{flex:none;height:20px;padding:0 8px;border-radius:var(--radius-full);background:var(--tint);color:var(--on-tint);font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}}
+.bon{{display:flex;gap:var(--space-sm);padding:var(--space-sm)}}
+.bon .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);gap:6px;align-items:baseline;line-height:40px;white-space:nowrap;color:var(--on-buy-credits)}}
+.bon .btn b{{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}}
+.bon .btn span{{font-size:13px;font-weight:600}}
 .info{{flex:1;min-width:0;padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}}
 .info h3{{margin:0;font-size:20px;line-height:25px;font-weight:600}}
 .info p{{margin:0;font-size:15px;line-height:20px;color:var(--muted)}}
@@ -771,14 +778,15 @@ comp("PlaceCard", "Places", 250, BTN + f"""
 .acts .btn{{flex:1;min-height:40px;border-radius:var(--radius-md);padding:0 var(--space-sm);font-size:15px;gap:6px}}
 .quiet{{display:flex;gap:var(--space-sm)}}
 .quiet .btn{{flex:1;min-height:36px;border-radius:var(--radius-md);font-size:15px;font-weight:400;gap:6px}}
-""", f"""<article class="pc"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T<span class="prem">Premier</span></div><div class="info"><div><h3>Taquería Orinoco</h3><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · MX$100–200</p></div><div class="acts"><button class="btn primary">{icon('calendar-check', 16, 2.25)}Reserve</button><button class="btn buy">{icon('badge-percent', 16, 2.25)}Discounts</button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></article>""", """
-One place: the photo on the left, its name, facts and actions on the right, in a white card with a hairline and a 22px corner.
+""", f"""<article class="pc"><div class="pr"><div class="ph" role="img" aria-label="Photo of Taquería Orinoco">T</div><div class="info"><div><div class="nm"><h3>Taquería Orinoco</h3><span class="prem">★ Premier</span></div><p>Taco restaurant · Tecnológico</p><p><b>Open</b> until 4 AM · MX$100–200</p></div><div class="acts"><button class="btn dark">{icon('calendar-check', 16, 2.25)}Reserve</button></div><div class="quiet"><button class="btn grey">{icon('heart', 16, 2)}Like</button><button class="btn grey">{icon('share-2', 16, 2)}Share</button></div></div></div><div class="bon"><button class="btn buy"><b>+20%</b><span>Buy Bonus</span></button><button class="btn bid"><b>+50%</b><span>Bid Bonus</span></button></div></article>""", """
+One place: the photo on the left, its name, facts and actions on the right, and under that row a strip of bonus buttons, in a white card with a hairline and a 22px corner.
 
 - The name is `title-3`, one or two lines. Facts are `subhead` muted: kind · area, then **Open** in `positive` with its hours and the price range.
-- What you can do sits at the bottom: Reserve (`primary`, pink) and Discounts (`buy`, green, because it sells vouchers), side by side with their icons; one alone takes the row.
-- Like and Share sit under them as grey buttons. A liked place's Like is `ink`.
+- Reserve is `dark`, alone on its row, with its icon. Like and Share sit under it as grey buttons. A liked place's Like is `ink`.
+- The bonus strip runs the card's full width under the photo and the details: up to two buttons side by side, Buy Bonus on `buy-credits` green and Bid Bonus on `bid-credits` blue, dark words on both. Each is a big bold percent and a small label on one line, "+20% Buy Bonus", never wrapped, the label in one weight.
+- The percent is the best bonus the place offers now: the highest voucher bonus on sale, and the bonus a bid starts at. No vouchers, no Buy; no bids, no Bid; one alone takes the full width; neither, no strip. A card never mentions Pay Bill.
 - Buttons inside a card use a 12px corner, not a capsule, so they read as part of the card.
-- Premier is a gold capsule on the photo's top left.
+- Premier is a pink pill with dark words beside the name, on one line; nothing sits on the photo.
 - With no photo, the place's initial on `ink`.
 - The whole card opens the place; each button catches its own tap.
 - The consumer provides: the place (name, photo, facts, what it offers), `saved`, and the handlers.
@@ -1081,7 +1089,7 @@ One of each. If a screen needs something that is not on this list, the screen is
 - **Dark is the money step.** The button that pays is `ink`, so paying never looks like browsing.
 - **Status is the exception.** Five soft tones (green, amber, blue, grey, red) with dark words, for ticket states only. See StatusBox.
 - **Words that carry meaning:** `positive` for Open and money received, `danger` for an error and money owed.
-- **Premier** keeps its gold pill.
+- **Premier** is a pink pill with dark words beside a place's name. `premier-gold` is for Premier's own pages only.
 
 ## Type
 

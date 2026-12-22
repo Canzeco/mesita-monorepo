@@ -6,8 +6,8 @@ const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
 const BUSINESS_HOST = "business.mesita.ai";
 
 /** The web Business app's pages, by their web name: the app's own name
- *  (docs/mobile-app/business-side.md). General and its Reservations and
- *  Settings open Team, the page General became (MESITA-7581); Credits is
+ *  (docs/mobile-app/business-side.md). Team, General and its Reservations
+ *  open Settings, whose first page is Team (MESITA-7660); Credits is
  *  Commerce; Reviews is inside Profile; /money is Card payments. */
 const BUSINESS_TABS: Record<string, string> = {
   customers: "customers",
@@ -28,10 +28,10 @@ const BUSINESS_TABS: Record<string, string> = {
   onboard: "payments",
   payments: "payments",
   credits: "payments",
-  team: "team",
-  general: "team",
-  reservations: "team",
-  settings: "team",
+  team: "settings",
+  general: "settings",
+  reservations: "settings",
+  settings: "settings",
   // All products is gone (MESITA-7236).
   all: "profile",
   admin: "admin",
@@ -45,8 +45,8 @@ function businessLink(bare: string): string {
   // A team invite (MESITA-6944).
   const join = bare.match(/^\/join\/([^/]+)$/);
   if (join) return `/business/join/${segment(join[1])}`;
-  // Commerce's and Admin's sub-pages (MESITA-7230, MESITA-7260), as the app names them.
-  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin)\/([a-z]+)$/);
+  // Commerce's, Admin's and Settings' sub-pages (MESITA-7230, MESITA-7260, MESITA-7660), as the app names them.
+  const sub = bare.match(/^\/places\/([^/]+)\/(payments|admin|settings)\/([a-z]+)$/);
   if (sub) return `/business/place/${segment(sub[1])}/${sub[2]}/${sub[3]}`;
   const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
   // No page named, or the old Inbox: where the place opens.

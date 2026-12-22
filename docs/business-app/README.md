@@ -11,7 +11,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | Address | Page | Who | What it is |
 |---|---|---|---|
 | `/` | Sign-in | everyone | Sign in with Google or an email code, no landing (MESITA-6857, MESITA-7565) |
-| `/places` | Places | signed in | The places you run: Offered to you, Requests, your places (In use, Switch, Transfer, Remove, Leave), Add a place and its search, what waits ([Places](finding-and-adding-a-place.md#places)) |
+| `/places` | Places | signed in | The places you run: Offered to you, Requests, your places (In use, Switch, Leave), Add a place and its search, what waits ([Places](finding-and-adding-a-place.md#places)) |
 | `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/join/<id>` | Join a team | signed in | A team invite's link: joins and opens the place |
@@ -29,7 +29,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/money` | Activity › Card payments | owner, staff | Stripe card charges (no pill; links reach it) |
 | `/places/<id>/profile` | Profile | team | The place editor, Reservations and Preview |
 | `/places/<id>/premier` | Premier | team | The Free and Premier plans |
-| `/places/<id>/team` | Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
+| `/places/<id>/settings/team` | Settings › Team | team | The place's own team: owner, editors, viewers and open invites ([The team card](../managers/the-team-card.md)) |
+| `/places/<id>/settings/place` | Settings › Place | owner | Transfer this place and Remove this place, one row each ([Joining, transferring, removing](../managers/joining-and-handing-over.md)) |
 | `/places/<id>/payments` | Commerce | team | Onboarding steps, then Stripe, credit and offers |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 

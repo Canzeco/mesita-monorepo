@@ -70,5 +70,10 @@
     "youAre": "Eres"
   },
   "teamNews": "Alguien pide unirse",
-  "acceptBody": "Tendrá acceso solo a {{place}}."
+  "acceptBody": "Tendrá acceso solo a {{place}}.",
+  "transferPlace": "Transferir este lugar",
+  "transferAbout": "Dáselo a otro dueño. Cuando acepte, sale de tu lista.",
+  "removePlace": "Quitar este lugar",
+  "removeAbout": "Lo quita de Mesita. Mientras los comensales tengan crédito aquí, queda en Closing hasta que lo usen.",
+  "placeNotYours": "Solo el dueño de este lugar ve esta página."
 }

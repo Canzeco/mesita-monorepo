@@ -6,6 +6,8 @@ The guest's side of Bids lives in the phone app (`apps/mobile`): a blue tile on 
 
 Bid Credits is **blue** everywhere (`colors.bid`, white words; the soft pill is `colors.onBidSoft`). Yellow belongs to Premier. The bid screens draw only with the design system ([The design system](../design/design-system.md)): cards on the 12 corner (`radius.md`), capsules 50 high (`tileHeight`), spacing from `space` (MESITA-7597).
 
+**The Bid Bonus button.** A place that takes bids wears a blue "+50% Bid Bonus" button on its Home and Search card and on its place screen, on the phone and on mesita.ai ([Home and Search cards](../mobile-app/home-search-cards.md#the-place-card)). The percent is the bonus a bid starts at: `bid_config.start_bps` as a whole percent, read by `bidTopPct` (`_shared/places/bid-bonus.ts`) and sent as `offers.bid_pct` on a list row and `bid_pct` on the place read, only while the `bids` flag is on and the place's `place_settings.bids` is true. A failed read sends no number and draws no button. On the phone it opens Send a bid (`/pay/bid`); on the web, the app modal. It replaced the place screen's Bid Credits button.
+
 ## One read
 
 `consumer-bids-list` answers everything the screens need: the rules (the two sizes of each currency with their fixed bonus, `sizes_by_currency`; the minutes a bid lives, `life_min`; the least and most places; the wait before the bonus), the places that take a bid now, each with its currency and its `bids_left` `{ small, big }`, the names of the places on the guest's bids, and the guest's bids, each with its `size` and its places' answers (`waiting`, `not_now`, `card_declined`, `accepted`, `no_answer`). The phone sends its point rounded to 3 decimals; the server uses it for distance and drops it.
@@ -32,6 +34,6 @@ The copy is under `bids.*` in the two catalogs (en, es-MX). Ticket-status words 
 
 A member of a place's team who taps a bid push lands on Business › Bids on that bid; see [The bid pushes](team-pushes.md). The guest's own bid pushes (accepted, failed, expired) open the bid's ticket, `/tickets/bid?id=<bid>`. The Business screens themselves are [Bids on the Business side](business-app.md).
 
-**Older builds.** A build from before the place read's `bids` field always draws the place screen's Bid Credits, and one from before the team push opens Me › Notifications for it.
+**Older builds.** A build from before the place read's `bids` field always draws the place screen's Bid Credits; one from before `bid_pct` draws no Bid Bonus, and one from before the team push opens Me › Notifications for it.
 
 **Tests** (money only): `features/pay/bids.test.ts` pins each size's bonus in pesos and dollars, the whole-unit rounding, the size and currency the send screen picks, that a place with no bids left for the size cannot be picked, and what Send to more places keeps.

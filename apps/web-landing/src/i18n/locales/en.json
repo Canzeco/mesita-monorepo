@@ -411,9 +411,10 @@
       "reserveInApp": "Reserve at {{place}} in the Mesita app",
       "creditsInApp": "{{words}} at {{place}} in the Mesita app",
       "premierTag": "Premier",
+      "buyBonus": "Buy Bonus",
+      "bidBonus": "Bid Bonus",
       "reviews": "reviews",
-      "followers": "followers",
-      "discounts": "Discounts"
+      "followers": "followers"
     },
     "banner": {
       "refTitle": "Earn 50%",

@@ -21,9 +21,11 @@ export const PLACE_TABS = [
   "profile",
   "premier",
   "payments",
+  // Settings (MESITA-7660): Team and Place, its sub-pages (SETTINGS_VIEWS).
+  "settings",
+  // Old addresses, kept for old links: each opens Settings › Team. Team was
+  // its own page (MESITA-7554), and General before it (MESITA-7443).
   "team",
-  // No General on the web since MESITA-7443: its old address opens Profile,
-  // and its page is Team's until Team is its own (MESITA-7581).
   "general",
   "admin",
 ] as const;
@@ -50,9 +52,10 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   profile: { label: "Profile", icon: "store", line: "profile" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   payments: { label: "Commerce", icon: "dollar-sign", line: "payments" },
-  // Who runs this place (MESITA-7554): each place has its own team.
-  team: { label: "Team", icon: "users", line: "team" },
-  general: { label: "Team", icon: "users", line: "team" },
+  // The place's team (MESITA-7554) and, for its owner, Transfer and Remove (MESITA-7660).
+  settings: { label: "Settings", icon: "settings", line: "settings" },
+  team: { label: "Settings", icon: "settings", line: "settings" },
+  general: { label: "Settings", icon: "settings", line: "settings" },
   admin: { label: "Admin", icon: "shield-check", line: "admin" },
 };
 
@@ -98,6 +101,15 @@ export function commerceHref(placeId: string, view: CommerceView): string {
   return `${placeHref(placeId, "payments")}/${view}`;
 }
 
+/** Settings' sub-pages (the web's SETTINGS_VIEWS, MESITA-7660): Team, who
+ *  runs the place, and Place, its owner's Transfer and Remove. */
+export const SETTINGS_VIEWS = ["team", "place"] as const;
+export type SettingsView = (typeof SETTINGS_VIEWS)[number];
+
+export function settingsHref(placeId: string, view: SettingsView): string {
+  return `${placeHref(placeId, "settings")}/${view}`;
+}
+
 /** Admin's sub-pages (the web's ADMIN_VIEWS, MESITA-7260, MESITA-7564). */
 export const ADMIN_VIEWS = ["scores", "rush", "status", "lifecycle", "actions", "sources", "team", "data"] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
@@ -134,7 +146,7 @@ export function tabOf(pathname: string): PlaceTab | null {
 export type Face = { photo: string | null; initials: string };
 
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; /** A second, grey line: what the page holds. */ sub?: string; dot?: string; badge?: string; live?: number; locked?: boolean; face?: Face };
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
@@ -230,7 +242,7 @@ export function menuOf(input: {
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
     // live Bids, with its flag; Activity, one row lit on all of its sub-pages
-    // (MESITA-7147); then Profile · Premier · Commerce · Team · Admin.
+    // (MESITA-7147); then Profile · Premier · Commerce · Settings · Admin.
     rows: [
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
       // Activity opens on its first sub-page, Customers, open from day one
@@ -246,8 +258,9 @@ export function menuOf(input: {
         ...tab("payments"),
         ...(input.creditDot ? { dot: input.creditDot } : input.locked ? { badge: "Activate" } : input.connectStripe ? { dot: "Connect Stripe" } : {}),
       },
-      // Who runs this place (MESITA-7554); its old General address lights it too.
-      lit("team", ["team", "general"]),
+      // Settings (MESITA-7660): the team and, for its owner, Place; its old
+      // Team and General addresses light it too.
+      lit("settings", ["settings", "team", "general"]),
       ...(isStaff ? [tab("admin")] : []),
     ],
   };

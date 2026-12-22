@@ -1,10 +1,12 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 
-import { TeamScreen } from "@/features/business/screens/team-screen";
+import { settingsHref } from "@/features/business";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+// An old address, kept for old links (MESITA-7660): the team is Settings'
+// first sub-page.
 export default function Route() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
-  return <TeamScreen placeId={placeId} />;
+  return <Redirect href={settingsHref(placeId, "team") as Href} />;
 }

@@ -4,7 +4,7 @@ import { Marker } from "react-native-maps";
 import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
 
-import { cardOffers, type CatalogPlace } from "../model";
+import { cardBonusesOf, type CatalogPlace } from "../model";
 import { labelWidth, LABEL_LEFT } from "../search-map";
 
 // SEARCH'S MAP PINS: the place discs and dots and their names, drawn by
@@ -14,7 +14,7 @@ import { labelWidth, LABEL_LEFT } from "../search-map";
 export type Pin = { id: string; lat: number; lng: number; name: string | null; red: boolean; dot: boolean };
 
 /** A place whose pin is red: Premier, or credits on sale. */
-export const isRed = (place: CatalogPlace) => place.isPremier || cardOffers(place).length > 0;
+export const isRed = (place: CatalogPlace) => place.isPremier || cardBonusesOf(place).some((b) => b.key === "buy");
 
 export function pinsOf(places: readonly CatalogPlace[], dots: readonly { id: string; lat: number; lng: number; premier: boolean }[]): Pin[] {
   const fromCards = places.flatMap((place) =>

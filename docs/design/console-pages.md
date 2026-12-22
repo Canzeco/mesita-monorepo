@@ -82,6 +82,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Commerce |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#reservations` |
-| `/places/[id]/settings` | — | `next.config.ts` | redirect | to `profile#reservations` |
+| `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team; for its owner, Transfer this place and Remove this place (MESITA-7660) |
+| `/places/[id]/settings`, `/places/[id]/team` | — | `next.config.ts` | redirect | to `settings/team` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |
 | `/places/[id]/inbox` | — | `(console)/places/[id]/inbox` | redirect | to the place's first page, for old links |

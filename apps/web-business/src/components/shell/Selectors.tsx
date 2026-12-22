@@ -14,7 +14,7 @@ import { word } from "@/i18n/word";
 // a box is a menu row, 48px tall with 17px words (MESITA-7559; 44 and 15
 // before), its mark is 28px over the icons' 24px column, and both boxes have
 // one corner and one border. So the
-// top box is exactly two rows and the foot box exactly one.
+// top box is one or two rows and the foot box exactly two.
 const BOX = "border-border bg-(--rail-card) hover:bg-(--rail-pill) text-ds-on-dark flex shrink-0 flex-col rounded-ds-lg border text-ds-body transition-colors";
 /** A row inside a box: a menu row less the box's 1px border, so marks sit under the icons. */
 const LINE = "flex h-12 items-center gap-ds-md px-[calc(0.75rem_-_1px)]";
@@ -63,7 +63,8 @@ export function PlaceSelector({
   );
 }
 
-/** You, by your photo, else your initials (MESITA-7562): opens Account. */
+/** You, by your photo, else your initials (MESITA-7562), over one line of
+ *  what Account holds (MESITA-7660): opens Account. */
 export function AccountSelector({ href, active, name, face, photo = null }: { href: string; active: boolean; name: string; face: string; photo?: string | null }) {
   return (
     <Link href={href} aria-label={`${word("common.label.account")}: ${name}`} aria-current={active ? "page" : undefined} className={cn(BOX, active && "bg-(--rail-pill)")}>
@@ -78,6 +79,11 @@ export function AccountSelector({ href, active, name, face, photo = null }: { hr
         )}
         <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{name}</span>
         {CARET}
+      </span>
+      {/* What the page holds (MESITA-7660): the person's own settings. */}
+      <span className={cn(LINE, "border-border border-t")}>
+        <span className="w-6 shrink-0" />
+        <span className="text-ds-on-dark-muted min-w-0 flex-1 truncate">{word("tabs.label.accountLine")}</span>
       </span>
     </Link>
   );
