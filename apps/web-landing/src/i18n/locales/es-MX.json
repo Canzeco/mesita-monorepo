@@ -272,7 +272,7 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 10% de la oferta ganadora."
+          "say": "Un comensal elige un monto y los lugares compiten por aceptarlo. Mesita se queda con 5% de la oferta ganadora."
         },
         "add": {
           "name": "Agregar un lugar",

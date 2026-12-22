@@ -272,7 +272,7 @@
         },
         "bids": {
           "name": "Bid Credits",
-          "say": "A guest names an amount and places compete to accept it. Mesita keeps 10% of the winning bid."
+          "say": "A guest names an amount and places compete to accept it. Mesita keeps 5% of the winning bid."
         },
         "add": {
           "name": "Add a place",

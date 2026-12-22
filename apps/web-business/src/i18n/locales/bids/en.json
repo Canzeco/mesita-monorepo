@@ -1,5 +1,5 @@
 {
-  "afterFee": "after Mesita's 10%",
+  "afterFee": "after Mesita's 5%",
   "afterNoFee": "no Mesita fee",
   "creditAvailable": "{{available}} of {{limit}} credits available",
   "falling": "falling",
@@ -29,7 +29,7 @@
   "lowest": "lowest",
   "fromMenu": "in food, products or services",
   "payBack": "You get the money now. You pay it back <b>in food, products or services</b>, never in cash.",
-  "acceptGet": "The guest pays {{paid}}. You receive <b>{{cash}} now</b>, after Mesita's 10% ({{fee}}). Stripe's card fee is yours.",
+  "acceptGet": "The guest pays {{paid}}. You receive <b>{{cash}} now</b>, after Mesita's 5% ({{fee}}). Stripe's card fee is yours.",
   "acceptGetNoFee": "The guest pays {{paid}}. You receive <b>{{cash}} now</b>: Mesita takes no fee on it. Stripe's card fee is yours.",
   "acceptOwe_one": "You owe <b>{{credit}} in food, products or services</b>: {{now}} now and the {{bonus}} bonus in {{count}} hour. This cannot be undone.",
   "acceptOwe_other": "You owe <b>{{credit}} in food, products or services</b>: {{now}} now and the {{bonus}} bonus in {{count}} hours. This cannot be undone.",
@@ -38,13 +38,13 @@
   "how2Title": "The bonus falls",
   "how2Body": "It starts at 50% and drops 1 point every 2 minutes, reaching 20% when the hour is up. Wait and you owe less, but another place can take it.",
   "how3Title": "The first to accept wins",
-  "how3Body": "The guest's card is charged and the money goes to your Stripe account. Mesita's fee is 10%.",
+  "how3Body": "The guest's card is charged and the money goes to your Stripe account. Mesita's fee is 5%.",
   "how4Title": "You pay it back with what you sell",
   "how4Body": "The guest spends it at your place: the amount right away, the bonus 1 hour later.",
   "note": {
     "liveNow": "Bids open right now",
     "accepted": "Bids you took, of {{count}} sent to you",
-    "youReceived": "Money you got, after Mesita's 10%",
+    "youReceived": "Money you got, after Mesita's 5%",
     "owe": "In food, products or services, never in cash"
   },
   "label": {

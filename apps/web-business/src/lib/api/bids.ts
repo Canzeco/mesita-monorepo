@@ -31,7 +31,7 @@ export type PlaceBid = {
   bonus_cents: number;
   credit_cents: number;
   place_cents: number;
-  /** Mesita's 10%, taken at the charge (MESITA-6768; server's). Older servers lack it. */
+  /** Mesita's 5%, taken at the charge (MESITA-6768; server's). Older servers lack it. */
   fee_cents?: number;
   /** credit − place_cents: the credit given beyond the cash (server's). */
   give_cents: number;

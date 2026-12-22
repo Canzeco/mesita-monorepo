@@ -1,5 +1,5 @@
 {
-  "afterFee": "después del 10% de Mesita",
+  "afterFee": "después del 5% de Mesita",
   "afterNoFee": "sin comisión de Mesita",
   "creditAvailable": "{{available}} de {{limit}} en créditos disponibles",
   "falling": "bajando",
@@ -29,7 +29,7 @@
   "lowest": "el más bajo",
   "fromMenu": "en comida, productos o servicios",
   "payBack": "Recibes el dinero ahora. Lo pagas <b>con comida, productos o servicios</b>, nunca en efectivo.",
-  "acceptGet": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>, después del 10% de Mesita ({{fee}}). La comisión de Stripe por la tarjeta la pagas tú.",
+  "acceptGet": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>, después del 5% de Mesita ({{fee}}). La comisión de Stripe por la tarjeta la pagas tú.",
   "acceptGetNoFee": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>: Mesita no cobra comisión. La comisión de Stripe por la tarjeta la pagas tú.",
   "acceptOwe_one": "Le debes <b>{{credit}} en comida, productos o servicios</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} hora. No se puede deshacer.",
   "acceptOwe_other": "Le debes <b>{{credit}} en comida, productos o servicios</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} horas. No se puede deshacer.",
@@ -38,13 +38,13 @@
   "how2Title": "El bono baja",
   "how2Body": "Empieza en 50% y baja 1 punto cada 2 minutos, hasta llegar a 20% cuando se cumple la hora. Si esperas debes menos, pero otro lugar puede tomarla.",
   "how3Title": "Gana el primero que acepta",
-  "how3Body": "Se cobra la tarjeta del cliente y el dinero va a tu cuenta de Stripe. La comisión de Mesita es del 10%.",
+  "how3Body": "Se cobra la tarjeta del cliente y el dinero va a tu cuenta de Stripe. La comisión de Mesita es del 5%.",
   "how4Title": "Lo pagas con lo que vendes",
   "how4Body": "El cliente lo gasta en tu lugar: el monto de inmediato, el bono 1 hora después.",
   "note": {
     "liveNow": "Ofertas abiertas ahora mismo",
     "accepted": "Ofertas que tomaste, de {{count}} enviadas a ti",
-    "youReceived": "Dinero que recibiste, después del 10% de Mesita",
+    "youReceived": "Dinero que recibiste, después del 5% de Mesita",
     "owe": "En comida, productos o servicios, nunca en efectivo"
   },
   "label": {

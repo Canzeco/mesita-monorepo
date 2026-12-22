@@ -11,10 +11,10 @@ Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(0, 500), 0);
 });
 
-Deno.test("Mesita's fee: 5% on vouchers and card bills, 10% on bids (MESITA-6725)", () => {
+Deno.test("Mesita's fee: 5% on vouchers, card bills and bids, one rate (MESITA-6725, MESITA-7647)", () => {
   assertEquals(MESITA_FEE_BPS_VOUCHER, 500);
   assertEquals(MESITA_FEE_BPS_BILL, 500);
-  assertEquals(MESITA_FEE_BPS_BID, 1000);
+  assertEquals(MESITA_FEE_BPS_BID, 500);
 });
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {

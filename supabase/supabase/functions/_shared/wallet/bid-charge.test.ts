@@ -415,12 +415,12 @@ Deno.test("bid timeout: a row already decided is left alone", async () => {
   assertEquals([calls, s.log], [[], []]);
 });
 
-// MESITA-6768 (money): with collection on, Mesita's 10% is taken at the
-// charge: a MX$1,000 bid leaves MX$900 with the place and MX$100 to Mesita.
+// MESITA-6768 (money): with collection on, Mesita's 5% is taken at the
+// charge: a MX$1,000 bid leaves MX$950 with the place and MX$50 to Mesita.
 // Off, the charge carries no fee and no row is marked.
-Deno.test("bid charge: collection on carries the stored 10% to Mesita at the charge; off carries none", async () => {
+Deno.test("bid charge: collection on carries the stored 5% to Mesita at the charge; off carries none", async () => {
   for (const collectFee of [true, false]) {
-    const s = fakeStore(row({ application_fee_cents: 10000, fee_collected: "invoice" }));
+    const s = fakeStore(row({ application_fee_cents: 5000, fee_collected: "invoice" }));
     let marked = false;
     s.store.markFee = () => {
       marked = true;
@@ -436,8 +436,8 @@ Deno.test("bid charge: collection on carries the stored 10% to Mesita at the cha
     const create = calls.find((c) => c.path === "payment_intents")!.params!;
     assertEquals(create.amount, 100000);
     if (collectFee) {
-      assertEquals(create.application_fee_amount, 10000, "Mesita's MX$100");
-      assertEquals(Number(create.amount) - Number(create.application_fee_amount), 90000, "the place receives MX$900");
+      assertEquals(create.application_fee_amount, 5000, "Mesita's MX$50");
+      assertEquals(Number(create.amount) - Number(create.application_fee_amount), 95000, "the place receives MX$950");
       assert(marked, "the row says the fee was taken at the charge");
     } else {
       assertEquals("application_fee_amount" in create, false);

@@ -7,12 +7,12 @@
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
-// (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 10% of what the guest
+// (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 5% of what the guest
 // pays (MESITA-6645), taken at the charge as Stripe's application fee
-// (MESITA-6768): the place receives the price less the 10%, and pays
+// (MESITA-6768): the place receives the price less the 5%, and pays
 // Stripe's card fee on its own account (FEE_PAYER, fee.ts). Collection waits
 // on money_config.collect_fee (fee.ts), and the place's pages follow it
-// (MESITA-7595, placeBidSplit): off, no 10% is shown and the place's share
+// (MESITA-7595, placeBidSplit): off, no fee is shown and the place's share
 // is the whole price; docs/bids/mesitas-fee.md.
 //
 // The doors: consumer-bid-send, consumer-bid-card, consumer-bid-cancel,
@@ -163,7 +163,7 @@ export function parseBidListBody(body: Record<string, unknown>):
  *  charged (MESITA-7595). A bid this place won reads its own charge: the
  *  fee stored on the purchase row when the row says the charge carried it
  *  (feeAtCharge), else none. A bid not yet won reads the switch now:
- *  Mesita's 10% with money_config.collect_fee on, nothing off. The two
+ *  Mesita's 5% with money_config.collect_fee on, nothing off. The two
  *  always add up to the price. Pure. */
 export function placeBidSplit(
   amountCents: number,
@@ -281,7 +281,7 @@ export async function listPlaceBids(
   // four numbers (a place's bids are all in it).
   const currency = await readPlaceBidCurrency(admin, placeId);
   // MESITA-7595: the one switch for Mesita's fee. Off (a failed read too),
-  // the place's pages show no 10% and the whole price as theirs.
+  // the place's pages show no fee and the whole price as theirs.
   const { collect_fee: collectFee } = await readMoneyConfig(admin);
   const [liveRes, histRes, room, statRows] = await Promise.all([
     liveQ,
@@ -305,14 +305,14 @@ export async function listPlaceBids(
   const shape = (b: BidRow) => {
     const view = bidView(b, nowMs, placeId);
     // MESITA-7595: what the place really gets. A bid it won reads its own
-    // charge; any other reads the switch now (no 10% while it is off).
+    // charge; any other reads the switch now (no fee while it is off).
     const won = b.accepted_place_id === placeId && b.purchase_id ? charges.get(b.purchase_id) ?? null : null;
     const split = placeBidSplit(b.amount_cents, collectFee, won);
     const placeCents = split.place_cents;
     return {
       ...view,
       place_cents: placeCents,
-      // Mesita's fee as it is (or will be) charged: 10% with collect_fee
+      // Mesita's fee as it is (or will be) charged: 5% with collect_fee
       // on, 0 off (MESITA-6768, MESITA-7595). The apps show it, never compute it.
       fee_cents: split.fee_cents,
       // The credit the place gives beyond the cash it gets (the Accept

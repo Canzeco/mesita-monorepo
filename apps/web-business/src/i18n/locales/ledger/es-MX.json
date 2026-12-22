@@ -34,7 +34,7 @@
   "refunded": "Refunded",
   "explainFreeTitle": "Hoy las cuentas y los vouchers no pagan comisión de Mesita.",
   "explainFree": "Son tus propios clientes pagándote. Hoy Mesita no cobra nada por mover ese dinero.",
-  "explainBidTitle": "10% solo en las pujas que aceptas.",
+  "explainBidTitle": "5% en las pujas que aceptas.",
   "explainBid": "Una puja te trae un cliente que no iba a venir y paga por adelantado. Sin puja aceptada, no hay comisión.",
   "explainStripeTitle": "La comisión de Stripe es de Stripe.",
   "explainStripe": "3.6% + MX$3 por pago con tarjeta, más IVA, en tu cuenta. Premier no cambia ninguna comisión.",

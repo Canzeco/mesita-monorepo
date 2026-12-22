@@ -114,8 +114,8 @@ select is((select r - 'purchase_id' - 'consumer_id' from won),
 select is(
   (select array[currency, amount_cents::text, bonus_cents::text, application_fee_cents::text]
      from public.wallet_purchases where id = ((select r from won) ->> 'purchase_id')::uuid),
-  array['usd', '5000', '2000', '500'],
-  'its purchase is in dollars: US$50, the US$20 bonus, Mesita''s 10% (US$5) owed');
+  array['usd', '5000', '2000', '250'],
+  'its purchase is in dollars: US$50, the US$20 bonus, Mesita''s 5% (US$2.50)');
 
 -- A bid whose currency bids are off in is never accepted (written by hand,
 -- past the CHECK: wallet_bid_open never writes one).
