@@ -22,13 +22,15 @@
 //     Bids wears a padlock until then too (MESITA-7102, MESITA-7223).
 //     Admin: Mesita super-admins only.
 //   …
-//   Account — a capsule at the foot (MESITA-7535), your initials and your name (Pato,
-//            2026-12-19, MESITA-7466: "i fucking hate more button"): /account
-//            holds the email, Sign out, Language and Open Mesita.
+//   Account — at the foot (MESITA-7535), the same box as the place, one row:
+//            your photo or initials, your name, a chevron (Pato, 2026-12-19,
+//            MESITA-7466: "i fucking hate more button"; 2026-12-22,
+//            MESITA-7671: "leave only the account"). /account holds the rest.
 //
-// Rows are 44px with 20px icons and 15px words, the bar 280px wide and dark,
-// the design system's ink (Pato, 2026-12-20, MESITA-7500: "dark sidebar",
-// "fix size details"; 48px rows on a white 312px bar, MESITA-7497).
+// One set of sizes (RailRow, Selectors): rows and boxes 48px with 17px words,
+// 22px icons in a 24px column, 12px side padding, 16px between the place, the
+// rows and the account; the bar 280px wide and dark, the design system's ink
+// (Pato, 2026-12-20, MESITA-7500: "dark sidebar"; MESITA-7559; MESITA-7671).
 //
 // The menu was ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
@@ -265,7 +267,7 @@ export function BusinessShell({
           <span className="font-wordmark text-ds-on-dark text-ds-title-2 leading-none font-bold tracking-(--type-tracking-wordmark) whitespace-nowrap select-none">Mesita</span>
         </Link>
         {/* Outside the rows' scroller: they stay put on a short window. */}
-        <div className="mb-ds-lg flex flex-col gap-ds-sm">
+        <div className="mb-ds-lg flex flex-col">
           {/* One button: the place in use, and your role there when it is not yours. */}
           <PlaceSelector s={card} add={!placeId && !places.length && !isSuperAdmin} news={offer} />
         </div>
@@ -281,7 +283,7 @@ export function BusinessShell({
               <p className="text-ds-on-dark-muted px-ds-md py-ds-sm text-ds-subhead">{t("tabs.label.pagesAfterAdd")}</p>
             )}
           </div>
-          <div className="mt-ds-md self-end">
+          <div className="mt-ds-lg self-end">
             <AccountSelector
               href={ACCOUNT}
               active={pathname === ACCOUNT}
