@@ -13,7 +13,7 @@ import type { SwitchRow } from "./switches-list";
 type T = (key: string, values?: Record<string, unknown>) => string;
 
 export type SpecialVoucherKey = "special_small" | "special_big";
-/** Whether a forward sale is open at the place, by the best one it has. */
+/** Whether a Future Sale is open at the place, by the best one it has. */
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 /** Why nothing Special sells whatever the advances say, the server's reason.
  *  `other` is also any reason this build does not know. */
@@ -34,11 +34,11 @@ export type SpecialOffer = {
 export type SpecialDecision = { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
 
 export type SpecialPayments = {
-  /** Forward capacity and what is in use of it; null when unread. */
+  /** Future Sales capacity and what is in use of it; null when unread. */
   capacity: { limit_cents: number; used_cents: number; currency: string } | null;
   lines: CreditLineView[];
   catalog: CreditLineCatalog | null;
-  /** Mesita's newest unread decision on a Forward capacity request. */
+  /** Mesita's newest unread decision on a Future Sales capacity request. */
   decision: SpecialDecision | null;
   advance: SpecialAdvanceState;
   stopped: SpecialStopped | null;
@@ -124,7 +124,7 @@ export function specialRowStatus(advance: SpecialAdvanceState, stopped: SpecialS
 }
 
 /** The Special rows of Sell: one per Special voucher the server sent, while
- *  the place has a forward sale or live Forward capacity. No switch. [] with
+ *  the place has a Future Sale or live Future Sales capacity. No switch. [] with
  *  the Special gate off. */
 export function specialSwitchRows(special: SpecialPayments | null, currency: string, t: T): SwitchRow[] {
   if (!special || (special.advance === "none" && !special.lines.some((l) => l.state === "live"))) return [];
@@ -139,7 +139,7 @@ export function specialSwitchRows(special: SpecialPayments | null, currency: str
       kind: "voucher",
       name: t(o.voucher === "special_small" ? "commerce.label.voucherSpecialSmall" : "commerce.label.voucherSpecialBig"),
       bonus: null,
-      // With no forward sale, Mesita has paid nothing yet: the row never says it has.
+      // With no Future Sale, Mesita has paid nothing yet: the row never says it has.
       explanation: t(special.advance === "none" ? "offers.specialExplainNoAdvance" : "offers.specialExplain", {
         pays: moneyLabel(o.price_cents, currency),
         gets: moneyLabel(o.credit_cents, currency),

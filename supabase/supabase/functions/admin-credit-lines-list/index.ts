@@ -14,7 +14,7 @@
 // closed it, when, by whom and why (MESITA-5579, MESITA-5735). super_admins only.
 //
 // MESITA-7712: one kind a read. `kind` is "standard" (the balance limits;
-// also what a body with no kind means) or "special" (Forward capacity): the
+// also what a body with no kind means) or "special" (Future Sales capacity): the
 // lines, the count that waits and each line's limit_cents are that kind's.
 // Each line carries its `kind`.
 //

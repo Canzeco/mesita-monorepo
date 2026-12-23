@@ -1,10 +1,10 @@
 // Supabase Edge Function — admin-special-advances-list
 //
-// MESITA-7718: one place's forward sales, or every place's when the body
+// MESITA-7718: one place's Future Sales, or every place's when the body
 // names none, in the payments mode, newest first (special_advances_list):
 // what Mesita paid, the credit the place sells for it (face), the credit
 // sold so far, each advance's status and its purchases, and per place its
-// Forward capacity, what uses it and what is owed either way. It carries the
+// Future Sales capacity, what uses it and what is owed either way. It carries the
 // payments' references: Admin only, and none is logged.
 //
 // Auth: verify_jwt = true + requireAdminRequest (super_admins only).

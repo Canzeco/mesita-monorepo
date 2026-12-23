@@ -29,7 +29,7 @@ The line for guests does not change: **Discover more and pay less.**
 | --- | --- |
 | Place Discovery | Guests who find it. No money |
 | Prepaid Sales, vouchers and bids | Money before the visit, from a guest who then comes |
-| Forward Sales, [not offered yet](special-vouchers.md) | Money from Mesita before any guest buys |
+| Future Sales, [not offered yet](special-vouchers.md) | Money from Mesita before any guest buys |
 
 What a place joins for is liquidity, not profit. The bonus is what the place pays for that money, and it pays in food and drinks.
 

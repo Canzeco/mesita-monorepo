@@ -46,7 +46,7 @@ export async function withdrawLine(placeId: string, lineId: string, kind?: "spec
 }
 
 /** The page showed Mesita's decision on this line. `kind` (MESITA-7726):
- *  "special" for a Forward capacity request; absent is the balance limit. */
+ *  "special" for a Future Sales capacity request; absent is the balance limit. */
 export async function markDecisionSeen(placeId: string, lineId: string, kind?: "special"): Promise<void> {
   await callBusiness("business-credit-line-seen", { place_id: placeId, line_id: lineId, ...(kind ? { kind } : {}) }, z.object({}).passthrough());
 }

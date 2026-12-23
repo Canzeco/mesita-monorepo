@@ -19,8 +19,8 @@
 //   `special` (_shared/business/payments-special.ts), one block beside the
 //   page's own keys: { capacity: { limit_cents, used_cents, currency } | null,
 //   lines (the special lines, as credit_lines), catalog (the request box for
-//   Forward capacity, its own terms) | null, decision (the newest unread
-//   decision on a Forward capacity request) | null, advance: selling |
+//   Future Sales capacity, its own terms) | null, decision (the newest unread
+//   decision on a Future Sales capacity request) | null, advance: selling |
 //   sold_out | paused | none, stopped: owner | guarantor | closing |
 //   no_capacity | stripe | mesita | vouchers_off | other | null (why nothing
 //   Special sells whatever the advances and left_count say; a client reads a

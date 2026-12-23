@@ -145,7 +145,7 @@ export type PlacePayments = {
   /** MESITA-7124: the Commerce account, when it ended or its owner may end
    *  it; else null. */
   commerce: CommerceAccount | null;
-  /** MESITA-7726: Forward capacity and the Special vouchers; null while the
+  /** MESITA-7726: Future Sales capacity and the Special vouchers; null while the
    *  Special gate is off (the server then sends none). */
   special: SpecialPayments | null;
 };

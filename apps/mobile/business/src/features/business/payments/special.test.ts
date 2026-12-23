@@ -72,7 +72,7 @@ test("Sell lists Special with the server's shares and count, and no switch", () 
   }
 });
 
-test("never says Mesita paid while no forward sale was, and a stop outranks the count", () => {
+test("never says Mesita paid while no Future Sale was, and a stop outranks the count", () => {
   const rowsOf = (over: Record<string, unknown>) => specialSwitchRows(readSpecialPayments({ ...BLOCK, ...over }), "MXN", t);
   expect(rowsOf({ advance: "none" })[0].explanation).toContain("offers.specialExplainNoAdvance ");
   // Small has 75 left and Big 0; both read the one reason.

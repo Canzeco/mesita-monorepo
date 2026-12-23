@@ -421,7 +421,7 @@ export async function readPaymentsPage(
     big: offerOf("voucher_5000"),
     opens: await readGoogleOpens(admin, placeId),
   });
-  // MESITA-7726: Forward capacity and the Special vouchers, one block beside
+  // MESITA-7726: Future Sales capacity and the Special vouchers, one block beside
   // the page's own keys, only for a client that asks while the gate is on.
   // A failure leaves the block out: the page reads as it did before Special.
   const special = await specialShown(admin, input.special === true, config)

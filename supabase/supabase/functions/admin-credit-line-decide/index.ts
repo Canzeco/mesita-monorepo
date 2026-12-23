@@ -14,7 +14,7 @@
 //
 // MESITA-7712: a decision names the capacity it decides, `kind`: "standard"
 // (the balance limit; also what a body with no kind means) or "special"
-// (Forward capacity). A line of the other kind is refused, kind_mismatch, and
+// (Future Sales capacity). A line of the other kind is refused, kind_mismatch, and
 // nothing is written; only the decided kind's line is put live.
 //
 // Body: { line_id, action: "approve" | "reject", note?: string (≤ 500;

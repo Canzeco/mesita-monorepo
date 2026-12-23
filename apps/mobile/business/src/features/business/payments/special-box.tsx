@@ -22,7 +22,7 @@ import type { SpecialPayments } from "./special";
 // balance limit's is. Every number is the server's.
 
 const KNOWN = new Set(["not_owner", "not_pending", "kind_mismatch"]);
-const SUPPORT = "mailto:support@mesita.ai?subject=Forward%20capacity";
+const SUPPORT = "mailto:support@mesita.ai?subject=Future%20Sales%20capacity";
 
 export function SpecialBox({
   placeId,

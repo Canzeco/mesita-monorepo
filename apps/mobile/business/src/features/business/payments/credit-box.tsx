@@ -313,7 +313,7 @@ export function CreditDecisionNotice({
   placeId: string;
   decision: { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
   t: BusinessT;
-  /** MESITA-7726: the decision is on a Forward capacity request: it says so,
+  /** MESITA-7726: the decision is on a Future Sales capacity request: it says so,
    *  and it is marked read with its own kind. */
   special?: boolean;
 }) {

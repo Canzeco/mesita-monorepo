@@ -1,6 +1,6 @@
 // The Special rows of Commerce › Sell (MESITA-7726): one per Special voucher
 // the server sent (business-payments-get's `special.offers`), while the place
-// has a forward sale or live Forward capacity. No switch: a pill with how
+// has a Future Sale or live Future Sales capacity. No switch: a pill with how
 // many are left, and how one sale divides, in words. Every amount and the
 // count are the server's; nothing here adds, divides or applies a rate.
 // With the Special gate off the server sends no `special`, and this is [].
@@ -22,7 +22,7 @@ export function specialSwitchRows(special: SpecialPayments | null, currency: str
       kind: "voucher",
       name: t(o.voucher === "special_small" ? "commerce.label.voucherSpecialSmall" : "commerce.label.voucherSpecialBig"),
       bonus: null,
-      // With no forward sale, Mesita has paid nothing yet: the row never says it has.
+      // With no Future Sale, Mesita has paid nothing yet: the row never says it has.
       explanation: t(special.advance === "none" ? "offers.specialExplainNoAdvance" : "offers.specialExplain", {
         pays: moneyLabel(o.price_cents, currency),
         gets: moneyLabel(o.credit_cents, currency),

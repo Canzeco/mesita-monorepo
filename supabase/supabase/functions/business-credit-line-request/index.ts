@@ -66,7 +66,7 @@ serveJson("business-credit-line-request", async (req) => {
   if (!isUuid(placeId)) return creditLineError("bad_request", "place_id must be a Mesita place id");
   const parsed = parseCreditLineRequest(bodyRes.body);
   if ("code" in parsed) return creditLineError(parsed.code, parsed.error, parsed.extra);
-  // MESITA-7712: Forward capacity is asked for only with the flag on.
+  // MESITA-7712: Future Sales capacity is asked for only with the flag on.
   const off = await specialRequestOff(admin, parsed);
   if (off) return off;
 

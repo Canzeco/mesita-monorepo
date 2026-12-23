@@ -6,11 +6,11 @@ import { headline, money } from "@/lib/credit-lines";
 import type { SpecialPayments } from "@/lib/special";
 import { cn } from "@/lib/utils";
 
-// The Forward capacity bar (MESITA-7726): the second capacity box, under the
+// The Future Sales capacity bar (MESITA-7726): the second capacity box, under the
 // Prepaid capacity bar (./CreditBar) on Commerce › Account and Sell. Prepaid capacity is what
-// the place sells to its guests; Forward capacity is what Mesita pays for up
-// front, a forward sale. How much of it is in use and how much is free for a
-// new forward sale. Server numbers only (business-payments-get's `special`);
+// the place sells to its guests; Future Sales capacity is what Mesita pays for up
+// front, a Future Sale. How much of it is in use and how much is free for a
+// new Future Sale. Server numbers only (business-payments-get's `special`);
 // CommercePage draws it, and only when the server sent that block, so with
 // the Special gate off there is no such card.
 export function SpecialBar({ placeId, special, t }: { placeId: string; special: SpecialPayments; t: TFunction }) {

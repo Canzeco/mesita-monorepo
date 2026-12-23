@@ -14,7 +14,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 | 6 | Look over the profile | `/places/<id>/profile` | the owner |
 | 7 | Sign the Commerce agreement | Payments, step 1 | the owner |
 | 8 | Connect Stripe | Payments, step 2 | Stripe |
-| 9 | Request capacity: Prepaid, and Forward if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
+| 9 | Request capacity: Prepaid, and Future Sales if they want it; Mesita approves each | Payments, step 3 | the owner, then Mesita |
 | 10 | Turn the vouchers on | Payments › Sell | the owner |
 
 **Two strips.** The claim (stop 5, its dialog and its page) shows one strip of three steps, Sign in · Find your place · Prove it's yours, at the third (`components/claim/OnboardingSteps.tsx`): the done ones grey with a green tick, the current pill ink. Stops 7 to 9 are Payments' own card of three steps: Sign agreement, Connect Stripe, Request capacity ([Onboarding: Payments](onboarding-payments.md)). Between them, the claim's success panel offers **Set up payments**.
@@ -24,7 +24,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
 - `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Commerce account](../credit-lines/commerce-accounts.md).
 - `has_approved_line`: a live approved line of the open Commerce account, in this mode and the place's currency (`place_credit_lines_live`).
-- `ever_approved_line`: any Prepaid capacity line ever approved (Forward capacity never counts, MESITA-7752) in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
+- `ever_approved_line`: any Prepaid capacity line ever approved (Future Sales capacity never counts, MESITA-7752) in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
 
 **Words.** Every sentence on these screens comes from the business catalogs in English and Spanish (Mexico). Buttons, menu words and box titles stay English.
 

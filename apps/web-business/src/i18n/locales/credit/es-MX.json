@@ -92,28 +92,28 @@
   "balanceLimitTerms": "términos de Prepaid capacity",
   "special": {
     "bar": {
-      "title": "Forward capacity",
+      "title": "Future Sales capacity",
       "sub": "Cuánto puede pagarte Mesita por adelantado.",
-      "left": "{{amount}} libres para una nueva forward sale",
-      "over": "{{amount}} por encima de tu Forward capacity",
+      "left": "{{amount}} libres para una nueva Future Sale",
+      "over": "{{amount}} por encima de tu Future Sales capacity",
       "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito."
     },
     "requestAbout": "Lo máximo que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
-    "raiseAbout": "Elige el nuevo total. Hoy tu Forward capacity es de {{from}}, y se mantiene mientras Mesita revisa esto.",
-    "notHigher": "Tu Forward capacity ya es así de alta. Elige una mayor.",
+    "raiseAbout": "Elige el nuevo total. Hoy tu Future Sales capacity es de {{from}}, y se mantiene mientras Mesita revisa esto.",
+    "notHigher": "Tu Future Sales capacity ya es así de alta. Elige una mayor.",
     "sizeClosed": "{{amount}} todavía no está abierto para tu lugar",
-    "sizeOpensOnce": "{{amount}} se abre cuando tu Forward capacity sea de {{needs}}",
-    "decisionApproved": "Mesita aprobó {{amount}} de Forward capacity.",
-    "decisionRejected": "Mesita no aprobó {{amount}} de Forward capacity.",
+    "sizeOpensOnce": "{{amount}} se abre cuando tu Future Sales capacity sea de {{needs}}",
+    "decisionApproved": "Mesita aprobó {{amount}} de Future Sales capacity.",
+    "decisionRejected": "Mesita no aprobó {{amount}} de Future Sales capacity.",
     "row": {
-      "limitUnread": "No se pudo leer tu Forward capacity.",
-      "currencyUnsupported": "La Forward capacity todavía no está disponible en {{currency}}.",
-      "noLineOwner": "Aún no hay Forward capacity. Solicítala para que Mesita te pague por adelantado comida y bebidas.",
-      "noLineEditor": "Aún no hay Forward capacity. El dueño puede solicitarla."
+      "limitUnread": "No se pudo leer tu Future Sales capacity.",
+      "currencyUnsupported": "La Future Sales capacity todavía no está disponible en {{currency}}.",
+      "noLineOwner": "Aún no hay Future Sales capacity. Solicítala para que Mesita te pague por adelantado comida y bebidas.",
+      "noLineEditor": "Aún no hay Future Sales capacity. El dueño puede solicitarla."
     },
     "table": {
-      "title": "Tus solicitudes de Forward capacity"
+      "title": "Tus solicitudes de Future Sales capacity"
     },
-    "terms": "términos de Forward capacity"
+    "terms": "términos de Future Sales capacity"
   }
 }
