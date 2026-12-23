@@ -49,7 +49,7 @@ A read never refuses on this copy: a missing, empty or malformed line reads its 
 
 Each of these keeps its own words beside its code, in both languages unless noted, and picks the language its own way:
 
-- **The credit-line decision email** (`CREDIT_LINE_EMAIL_TEXTS` in `_shared/admin/credit-line-notify.ts`) and **the team invite** (`_shared/business/invite-email.ts`): neither stores a language, so each follows the place's currency: MXN reads `es-MX`, anything else English.
+- **The credit-line decision email** (`EMAIL_TEXTS` and `SPECIAL_EMAIL_TEXTS` in `_shared/admin/credit-line-notify.ts`) and **the team invite** (`_shared/business/invite-email.ts`): neither stores a language, so each follows the place's currency: MXN reads `es-MX`, anything else English.
 - **The debt Checkout's lines** (`_shared/business/commerce-debt.ts`): the names of the debt, the card fee and the late charge on Stripe's page, in the `lang` the console sends.
 - **The claim call** (`_shared/business/place-call-code.ts`): the code is spoken in Spanish (`es-MX`, voice Polly.Mia) to a Mexican number (+52) and in English otherwise.
 - **The reservation agents**: every date and time an agent says aloud is Mexican Spanish, on the place's own clock (`esDate` and `esTime` in `_shared/reservations/es-speak.ts` take the place's zone), whatever the guest's language. See [Voice agent](../voice-agent/README.md).

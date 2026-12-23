@@ -4,7 +4,7 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: sign the Co
 
 ## The steps view
 
-Until the place is onboarded (it has held live capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Payments](payments.md#account-and-payments)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
+Until the place is onboarded (it has held live capacity), Payments opens on **Account**, which shows only `payments/OnboardingView.tsx`; the Sell pill beside it wears a padlock ([Payments](payments.md#account-sell-and-google)). No flag decides it: there is no Onboard tab, and the `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
 
 One card of three rows, each its circle, its name and one line (Pato, 2026-12-22, MESITA-7661; four rows until then):
 

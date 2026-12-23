@@ -19,7 +19,7 @@ A signal is a continuous score for one place; the Premier factor is the one mult
 - e says what happens past D. At e = 1 the curve is the plain reciprocal: past D the credit is D ÷ d, so only distance ratios matter and a walking city and a car city rank alike. Under 1 a far place keeps its credit; over 1 the curve is flat inside D and a cliff past it. At 0 distance is off: 1 for every place.
 - No anchor point: 1 for every place (the signal abstains instead of inventing a centre). A place with no coordinates, measured from a point: 0.
 - Every feed can use it. Map and City start with Distance 0, so there distance only screens ([The Map](../map/the-map.md)); above 0 it is measured from the circle's centre.
-- The exponent's upper bound is one number used in two places, `PROXIMITY_EXPONENT_MAX` on the server and `EXPONENT_MAX` in the admin, and a contract test keeps them equal.
+- The exponent runs from 0 to 10, the `distance` row of `FEED_BOUNDS` on the server and in the admin; `discovery-bounds.contract.test.ts` keeps the two equal.
 
 ## Google
 

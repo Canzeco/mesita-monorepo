@@ -36,7 +36,7 @@ Before store release 1 there is no rule: only testers hold the app, and the back
 
 ## The release workflow
 
-`release` (`.eas/workflows/release.yml`, run by hand) runs `scripts/release.mjs`, which applies that decision (`planRelease` in `release-order.mjs`, tested):
+`release` (`apps/mobile/consumer/.eas/workflows/release.yml`, run by hand) runs `scripts/release.mjs`, which applies that decision (`planRelease` in `release-order.mjs`, tested):
 
 - Without `MOBILE_STORE_RELEASE=1` it **holds**: it logs `Store release 1 has not shipped. MOBILE_MIN_CONTRACT stays unset.`, publishes nothing and exits 0.
 - With it, it **refuses** unless it has a published update id and a readable install count above the 90 percent share. Nothing reads Expo's install count yet, so today it always refuses after store release 1 and the slow order applies.
