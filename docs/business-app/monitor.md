@@ -16,7 +16,7 @@ The menu has one **Activity** row (Pato, 2026-12-16, MESITA-7147). It opens one 
   - **Likes**: who liked the place, same log, same naming rule. An unlike removes that guest's likes. `/activity/likes` redirects here.
 - **Reservations** (Pato, 2026-12-18, MESITA-7413): the tables guests asked for here **through Mesita**, newest ask first. A line says bookings from elsewhere are not visible. Columns: the table's name · Table for (the booked time) · People · Asked · Reference · Status; the note is in the modal. No test tickets, no member id, phone or email. Read-only; the switch is on General, whose section holds the key `reservations`.
 - **Rewards** (Pato, 2026-12-23, MESITA-7750): what happened on the guests' [visits cards](../rewards/business-page.md#what-happened-in-activity), newest first, never a bill. Columns: When · Visits ("4 of 10") · Event (Joined, Visit counted, Reward given). A row opens nothing.
-- **Bills** (Visits until MESITA-7750; the server's kind is still `visits`): bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own card terminal, and Mesita never knows which (MESITA-7272). A payment never mixes a Mesita card and money outside.
+- **Bills** (Visits until MESITA-7750; the server's kind is still `visits`): bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which count. Columns: When · Outside Mesita · In Mesita (Card · Credit) · Tip · Total · ID · Status. Outside Mesita is cash or the place's own terminal; Mesita never knows which (MESITA-7272). A payment never mixes a Mesita card and money outside.
 - **Vouchers**: each voucher a guest bought, linked to the credit it added. While [Special](payments.md#special) is on, each row names its kind, Standard, Special or Bid (the server's `voucher_kind`), and a Special row's ticket reads **Your share**, **Mesita's share** (`place_share_cents`, `mesita_share_cents`) and "Forward Sales credit sold".
 - **Gifts**: every gift link at the place: From, To ("Not taken yet" while open), the amount and its status (Received, Waiting, Taken back).
 - **Advances** (Pato, 2026-12-23, MESITA-7762; owner and staff): what Mesita [paid the place ahead](../vouchers/special.md#what-the-place-sees). No Export or period.
@@ -85,6 +85,6 @@ Export (top right of every Activity page, `components/place-manage/ExportButton.
 | `business-place-payouts-get` | Payouts, live from Stripe; a missing account or a Stripe failure is an answer, never a 500 |
 | `business-bid-list` | Bids |
 
-Guests reach these pages as per-place keys (`place_customer_key`), never member ids; the email and member id stop at the function. The phone's Business side draws the same pages ([Mobile app](../mobile-app/README.md)).
+Guests reach these pages as per-place keys (`place_customer_key`); the email and member id stop at the function. The phone's Business side draws the same pages ([Mobile app](../mobile-app/README.md)).
 
 Gone, do not rebuild: Stories, the Credits ledger page and the VIP marks.

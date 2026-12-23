@@ -81,7 +81,7 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 ## When a sale is undone
 
 - **Ended unpaid** (expired or failed): a trigger gives all of the purchase's credit back to its advance (`internal.special_give_back`, counted in `given_back_cents`). A paused advance takes it; a closed one takes nothing. A purchase under review keeps its credit until it fails or is paid.
-- **Refunded or a dispute lost**: the credit taken back from the guest returns to the advance the same way. Stripe takes the guest's money from the place's balance, while Mesita still holds its share of that sale, so Mesita owes the place the matching part of it: `share_return_owed_cents`, the share × the credit reversed ÷ the credit sold, rounded down. It clears two ways. When Stripe reports the fee returned (`application_fee.refunded`, on Mesita's own account), `special_fee_refunded_apply` clears that much, once per event and never more than is owed. When Mesita pays it back by bank instead, staff record it with `admin-special-share-settle`. Nothing returns the share by itself yet ([Future](../future/special-vouchers.md)).
+- **Refunded or a dispute lost**: the credit taken back from the guest returns to the advance the same way. Stripe takes the guest's money from the place's balance, while Mesita still holds its share of that sale, so Mesita owes the place the matching part of it: `share_return_owed_cents`, the share × the credit reversed ÷ the credit sold, rounded down. It clears two ways. When Stripe reports the fee returned (`application_fee.refunded`, on Mesita's own account), `special_fee_refunded_apply` clears that much, once per event and never more than is owed. When Mesita pays it back by bank instead, staff record it with `admin-special-share-settle`. Nothing returns it by itself yet ([Future](../future/special-vouchers.md)).
 - **Paid late**: a purchase that had ended and then succeeds is credited, and takes its credit from the advance again even when that credit was already sold. The advance is then over its face (`over_face_cents`), and the nightly report says so.
 
 ## What the place sees
@@ -125,20 +125,20 @@ Four Edge Functions, super-admins only. Each answers 409 `special_off` while the
 
 ## Switching it on, in test mode
 
-The two switches are migrations; the capacity and the advance are done in Admin › Approvals.
+The switches are migrations; the rest is in Admin › Approvals.
 
 1. The place has a live `special` line: its Forward capacity ([Approvals](../credit-lines/staff-decision.md)).
 2. A migration turns the flag on: `feature_flags || '{"special_vouchers": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. With the flag on, staff record the advance in Admin › Approvals (`admin-special-advance-record`).
 4. A migration turns the share switch on: `money_config || '{"collect_special_share": true}'`. From here Special is listed and sold.
-5. A client sends `special: true`: the guest's phone app, the Business console and the Business phone app do.
+5. A client sends `special: true`: the guest's phone app and both Business apps do.
 
-To stop, turn `collect_special_share` off: nothing Special is listed or sold, and credit already bought stays the guests'.
+To stop, turn `collect_special_share` off: nothing Special is listed or sold; credit already bought stays.
 
 ## Who carries a loss at Stripe
 
 Every place's connected account is created with one controller setting, `CONNECT_CONTROLLER` in `_shared/business/payments-connect.ts`: `losses.payments` is `stripe`, `requirement_collection` is `stripe`, and the account pays Stripe's fees. A refund or a lost dispute comes off the place's Stripe balance, and a negative balance the place cannot cover is Stripe's loss, not Mesita's. `debit_negative_balances` is set nowhere. The setting is fixed when an account is created and is pinned by `_shared/business/payments.test.ts`.
 
-For Special this matters more than for Standard: Mesita has already paid the advance, so a refunded sale costs Mesita its share while the advance stays paid. That is why the share owed back is tracked per purchase and why a person reviews it.
+For Special this matters more than for Standard: Mesita has already paid the advance, so a refunded sale costs Mesita its share while the advance stays paid. So the share owed back is tracked per purchase and a person reviews it.
 
 Tested by `_shared/wallet/special.test.ts` (Deno) and the pgTAP files of MESITA-7718.
