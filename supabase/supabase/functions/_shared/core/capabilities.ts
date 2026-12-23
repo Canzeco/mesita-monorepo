@@ -27,7 +27,8 @@
 // ONE SWITCH HAS A LIST (Pato, 2026-12-22, MESITA-7731): beside `rewards` the
 // blob holds `rewards_test_places`, the places where Rewards works while its
 // switch is off. The list only ever opens Rewards. `rewardsOn` is its one
-// reader, and no guest or Business answer carries it.
+// reader. No guest answer carries it; business-identity-get answers the
+// caller's own places on it (MESITA-7739).
 //
 // What each switch hides is docs/admins/capabilities.md.
 

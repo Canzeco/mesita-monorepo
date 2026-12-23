@@ -14,7 +14,15 @@
 //         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
 //         period?: 7d|30d|90d|all (MESITA-6728, MESITA-6861; default all;
 //                  week|month still accepted from older phone builds),
-//         special?: true (MESITA-7726) }
+//         special?: true (MESITA-7726),
+//         rewards?: true, part?: reward|bill (visits only, MESITA-7739) }
+//
+// MESITA-7739, `rewards`: a client that draws a visit's two parts sends
+// `rewards: true`. Where Rewards is on, the answer says `rewards: true`, each
+// Visits row's payload carries `reward` = { visits, full, given } or null (on
+// the first bill that guest paid that day), and a day with a scan and no paid
+// bill is a row of its own, status "reward". `part` keeps the visits with
+// that part and answers no analytics. Anywhere else the answer is as before.
 //
 // MESITA-7726, `special`: a client that knows Special vouchers sends
 // `special: true`. Only then, and only while the flag `special_vouchers` AND
@@ -81,6 +89,7 @@ serveJson("business-place-monitor-list", async (req) => {
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
   if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be 7d, 30d, 90d or all" }, 400);
   if (b.id != null && !isUuid(b.id)) return json({ ok: false, error: "id must be a uuid" }, 400);
+  if (b.part != null && b.part !== "reward" && b.part !== "bill") return json({ ok: false, error: "part must be reward or bill" }, 400);
   const before = (b.before ?? null) as { rank?: unknown; at?: unknown; id?: unknown } | null;
   if (
     before &&
@@ -99,5 +108,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return viewerRefused("Viewers don't see these");
   }
 
-  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true }, before);
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all", special: b.special === true, rewards: b.rewards === true, part: b.part as "reward" | "bill" | null | undefined }, before);
 });

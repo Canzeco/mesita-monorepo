@@ -2,13 +2,13 @@
 
 > Part of [Rewards](README.md).
 
-Eight Edge Functions, three callers. The rules themselves are the database's ([The model](model.md)); a door only checks who is asking, calls one function and shapes the answer. The code is `supabase/supabase/functions/_shared/rewards/`: `gate.ts` (is Rewards on here), `guest-card.ts` (the guest's card and its state), `scan.ts` (the staff), `card-code.ts` (the QR's code) and `rewards.ts` (the reads and the owner's settings).
+Nine Edge Functions, three callers. The rules themselves are the database's ([The model](model.md)); a door only checks who is asking, calls one function and shapes the answer. The code is `supabase/supabase/functions/_shared/rewards/`: `gate.ts` (is Rewards on here), `guest-card.ts` (the guest's card and its state), `scan.ts` (the staff), `card-code.ts` (the QR's code) and `rewards.ts` (the reads and the owner's settings).
 
 ## Is Rewards on here
 
 Rewards is on at a place when the switch on Admin › Capabilities is on, **or** when the place is on the list of test places beside it ([Capabilities](../admins/capabilities.md)). `rewardsOn` in `_shared/core/capabilities.ts` is the one reader. Below, "off" means off at that place.
 
-- **Off, a door that starts something refuses:** 404 `not_available`. That is joining, and the owner's three doors.
+- **Off, a door that starts something refuses:** 404 `not_available`. That is joining, and the owner's four doors.
 - **Off, what a guest holds stays.** A full card is still shown with its QR, still scans as `full` and is still given. A card with some visits is shown with its count kept and no QR, and scans as `paused`. A guest can always leave.
 - **A switch that cannot be read is not off.** The doors answer 503 `try_again`, so a database fault never tells staff that their card stopped working.
 
@@ -16,7 +16,7 @@ Rewards is on at a place when the switch on Admin › Capabilities is on, **or**
 
 `rewards_test_places`, beside the switches in `capabilities_config`, is a list of at most 20 place ids where Rewards works **while its switch is off** (Pato, 2026-12-22). It only ever opens Rewards: with the switch on, the list changes nothing. An entry that is not a place id opens nothing and is logged.
 
-It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. Only the admin's read carries it, never a guest's or an owner's. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
+It is saved with the page's section: sent, it replaces the list whole; not sent, the stored one stays, so an older tab that saves a switch keeps it. The admin's read carries it, `business-identity-get` says which of the caller's own places are on it, and no guest answer does. The page does not draw it yet: until it does, the list is set through `admin-config-update`.
 
 It is how Rewards is tried on real phones first: Mesita's own test place, then a few pilot places. To end a pilot: tell the place and its members, leave the place on the list for 30 days, then take it off. Full cards stay owed.
 
@@ -44,7 +44,7 @@ Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no
 | | `no_card` 404, `sign_in` 401 | | no | Say so; sign in. |
 | `consumer-reward-leave` | `left`, `already` | 200 | `left` only | Read the card again: it is `left`, or `left_full` with its QR when a reward is still owed. |
 | | `no_card` 404, `sign_in` 401 | | no | |
-| `business-rewards-get`, `-members-list` | the page, the members | 200 | no | |
+| `business-rewards-get`, `-members-list`, `-sheet-get` | the page, the members, the printed sheet | 200 | no | |
 | `business-rewards-save` | `settings` | 200 | the settings | Keep the new `updated_at`. |
 | | `bad_number`, `bad_switch`, `bad_line`, `line_too_long`, `bad_stamp` | 400 | no | Fix the field. |
 | | `viewer_only` | 403 | no | |
@@ -62,11 +62,7 @@ POST service-reward-scan   { "code": "r1.…", "scanner_id": "<uuid>" }
 404  { "ok": false, "code": "card_gone", "error": "That card doesn't scan. Ask the guest to open their card again." }
 ```
 
-## The owner: Business › Rewards
-
-`business-rewards-get` answers the settings, the four numbers, the address the printed QR points at, and whether the card carries "Powered by Mesita"; `business-rewards-members-list` the members, newest activity first, 100 a page, each a first name and one initial. Anyone on the place's team reads both. `business-rewards-save` is for everyone but a viewer, and it replaces the whole row, so the page always sends every field. With the `updated_at` the page read it saves only if nobody saved since; without it the last save wins. The stamp is text, sent back unchanged.
-
-A place that never saved reads as off, 5 visits, no line, notice on.
+The owner's doors are in [The owner's side](business-page.md).
 
 ## The guest: rewards.mesita.ai
 
