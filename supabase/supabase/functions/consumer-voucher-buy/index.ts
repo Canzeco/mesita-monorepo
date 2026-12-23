@@ -106,12 +106,12 @@
 //
 // MESITA-7718: SPECIAL VOUCHERS (`special_small` at Small's price,
 // `special_big` at Big's; docs/vouchers/special.md). Credit a place sells out
-// of a Menu Advance; the bonus is app_config.special_config's. Sold only
+// of a forward sale; the bonus is app_config.special_config's. Sold only
 // while the flag `special_vouchers` AND money_config.collect_special_share
 // are on; both are off. One Special voucher per purchase, qty 1, nothing
 // else in the basket. Its room is the advance's, never the place's balance
 // limit; place_cap answers only when everything the place owes would pass
-// the balance limit and Special capacity together. The guest's own limit
+// the balance limit and Forward capacity together. The guest's own limit
 // (guest_cap) applies unchanged. The charge carries Mesita's share as Stripe's
 // application fee under collect_special_share alone; every other voucher's
 // charge follows collect_fee alone (fee.ts collectSwitchFor). A charge Stripe
@@ -121,7 +121,7 @@
 //     qty above 1) · 409 special_off (the flag or the switch is off; answered
 //     before any row opens) · 409 special_sold_out (+voucher, left_count: no
 //     advance has room for the whole voucher; nothing written) ·
-//     409 special_unavailable (the place has no Special capacity, a signature
+//     409 special_unavailable (the place has no Forward capacity, a signature
 //     is missing or its account is closing) · 409 price_changed (+lines: also
 //     when special_config moved between the read and the row)
 //   Gate order for a Special voucher: body shape (special_alone) → the card

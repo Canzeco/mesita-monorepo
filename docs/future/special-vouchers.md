@@ -7,7 +7,7 @@
 Admin, Business and the guest's phone app show Special once it is on ([Special vouchers](../vouchers/special.md), [for guests](../vouchers/special-for-guests.md)). Still to do:
 
 - **Admin**: settling what a place owes Mesita (only what Mesita owes the place can be settled), and Special requests in the rail's badge, which counts Standard ones.
-- **Business**: onboarding asks for Standard capacity only.
+- **Business**: onboarding asks for Prepaid capacity only.
 - **Guests**: Special on Home, Search and map cards, on the Pay › Buy Credits list of places and on the place screen's Buy Bonus button, which read `consumer-place-get` and the list rows, and neither carries Special; the kind on a guest's ticket (`consumer-wallet-get` sends it, and the ticket still reads "Voucher"); and the web twin of the rows in `packages/place-profile`, which no app mounts.
 
 ## Automatic return of the share

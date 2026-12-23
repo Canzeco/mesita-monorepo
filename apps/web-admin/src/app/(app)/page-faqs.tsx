@@ -22,7 +22,7 @@ export const PAGE_FAQS = {
     qa("Where are all of a place's states?", "On its Admin tab in Mesita Business. This table shows only the one state it is in."),
   ],
   commerces: [
-    qa("What is a Commerce account?", "What lets a place sell prepaid balance on Mesita: its accepted terms, its balance limit, and the prepaid balance guests hold there. The place itself is never replaced; its Commerce account can be."),
+    qa("What is a Commerce account?", "What lets a place sell prepaid balance on Mesita: its accepted terms, its Prepaid capacity, and the prepaid balance guests hold there. The place itself is never replaced; its Commerce account can be."),
     qa("How many can a place have?", "One open at a time. When one ends it stays here as history, and the place may open another."),
     qa("Can I change one here?", "No. This page only lists them. Approving, ending or opening one happens under Revisions."),
   ],
@@ -61,20 +61,20 @@ export const PAGE_FAQS = {
     qa("What if the place already has an owner?", "Approving asks that owner to let the person in. They get no access until the owner accepts."),
   ],
   commerce: [
-    qa("What is a balance limit?", "The most prepaid balance a place's guests can hold at one moment. It frees up as they spend it."),
+    qa("What is Prepaid capacity?", "The most prepaid balance a place's guests can hold at one moment. It frees up as they spend it."),
     qa("When does a limit go live?", "When you approved it and the place's Stripe account takes payments, whichever is last. The amount is converted to the place's currency at that day's rate."),
     qa("Can a limit go down?", "No. It only grows while the Commerce account is open. To slow a place down, switch its sales off under All places."),
     qa("What happens when I reject a request?", "The place reads your reason and can ask again. The limit it already has stays."),
     qa("What does Manage do under All places?", "Mesita's own switches over a place's vouchers and Pay Bill: off stops new sales whatever the owner set, and credit already sold stays good. Close place and the statement of what it owes are there too."),
-    qa("What is Grant balance limit?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
+    qa("What is Grant capacity?", "It adds any amount, live at once, for what a request does not cover. It never changes the place's fee."),
     qa("What is Closures for?", "Places guests or Google report as closed. Call the place before you close it: a report alone changes nothing."),
     qa("What is Signals for?", "Places with a Commerce account that guests reported closed or refusing their credit, or that Google calls closed. A signal changes nothing: call the place, then stop its voucher sales or dismiss the reports with a note."),
     qa("Does ending the Commerce account close the place?", "No. They end apart: a place whose Commerce account ended stays on Mesita with its profile, Premier and reservations, and closing a place leaves its Commerce account open."),
   ],
   // Added to `commerce` only while the Special door is on (MESITA-7725).
   commerceSpecial: [
-    qa("Why are there two lists under Requests?", "While Special vouchers are on, a place asks for Standard capacity (its balance limit) and Special capacity apart. Each list decides only its own: approving one never moves the other. The Special list shows the voucher credit the place sold lately, to size the limit against."),
-    qa("What is an advance?", "A payment Mesita made to a place by bank, for credit the place then sells as Special vouchers. Paid is what Mesita paid; face is the credit the place may sell for it. Record an advance stores a payment already made: it moves no money, and it needs live Special capacity with room for the face."),
+    qa("Why are there two lists under Requests?", "While Special vouchers are on, a place asks for Prepaid capacity (how much credit its guests can hold at once) and Forward capacity (how much Mesita can pay it ahead) apart. Each list decides only its own: approving one never moves the other. The Special list shows the voucher credit the place sold lately, to size the limit against."),
+    qa("What is an advance?", "A payment Mesita made to a place by bank, for credit the place then sells as Special vouchers. Paid is what Mesita paid; face is the credit the place may sell for it. Record an advance stores a payment already made: it moves no money, and it needs live Forward capacity with room for the face."),
     qa("What do Pause and Close do to an advance?", "Pause stops its sales until you resume it. Close is final: Mesita gives up the face that was not sold, and the place owes nothing for it. Credit already sold stays the guests' either way."),
     qa("What does Settle do?", "It stores that Mesita returned by bank the part of its share it owed a place after a refund or a lost dispute. It moves no money and cannot be undone."),
   ],

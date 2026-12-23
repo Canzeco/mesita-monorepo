@@ -133,7 +133,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", NOT_IN_CATALOG_SENTENCE);
   const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
   if (!size.open) {
-    const why = sizeClosedSentence(req.usd_cents, size);
+    const why = sizeClosedSentence(req.usd_cents, size, req.kind);
     return size.code === "held"
       ? fail("limit_not_higher", why, { current_usd_cents: size.from_usd_cents })
       : fail("size_locked", why, { needs_usd_cents: size.needs_usd_cents });

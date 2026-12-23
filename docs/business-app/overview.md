@@ -17,12 +17,12 @@ The side menu (`components/shell/BusinessShell.tsx`, whose `menu()` lists the ro
   - **Profile** · **Payments** · **Premier** · **Settings**, and **Admin** for Mesita super-admins only. Settings is two pills, **Team** and, for the owner, **Place** ([page notes](page-notes-place-and-account.md)).
   - **A place opens on Activity › Customers**: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`). While a bid is live the Activity row wears the count and opens on **Bids**, where the live ones wait for **Not now** or **Accept** ([Bids on the Business side](../bids/business-app.md); MESITA-7738).
   - **Activity** is open to every place, its row never padlocked (MESITA-7635); it opens on Customers, and its money pages open the lock panel ([below](#the-console-grows-with-the-place)). Card payments (`/activity/money`) has no tab; links reach it.
-  - **Payments** wears a pink **Activate** pill, white letters, while the payments onboarding is unfinished (the place has never held live capacity; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a capacity request is unread; the decision wins over both.
+  - **Payments** wears a pink **Activate** pill, white letters, while the payments onboarding is unfinished (the place has never held live Prepaid capacity; MESITA-6729). Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a capacity request is unread; the decision wins over both.
 - **Account** (`/account`) is a box at the foot, one row: your photo (initials until you set one), your name, a chevron. It is the place's box, one component (MESITA-7671). Language, notifications, sign out and **Open Mesita** (https://mesita.ai) are on that page.
 
 ## The console grows with the place
 
-No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Payments once: the Commerce agreement, Stripe, and the capacity (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Payments and the padlocks all read it.
+No single giant onboarding (MESITA-6729). Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments turned on** means the place finished the three steps on Payments once: the Commerce agreement, Stripe, and Prepaid capacity (requested, then approved by Mesita) (`placeOnboarded` in `lib/onboarding.ts`, from `onboarding.ever_approved_line`; an unread answer counts as on). It is one fact: the blue Activate box, the steps view on Payments and the padlocks all read it.
 
 - **Day one:** Activity with Customers, Engagement and Reservations (Pato, 2026-12-17, MESITA-7223), Profile, Premier and Payments open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
 - **Locked until payments are turned on:** Activity's Bids and money lists: Visits, Vouchers, Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`; MESITA-7102, MESITA-7223). Their tabs stay visible and still open, with no mark (MESITA-7228, MESITA-7634). Each of these pages shows only one **Activate Payments first** panel with an **Activate Payments** button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
@@ -41,7 +41,7 @@ The two accounts are independent: either can go off alone, and neither takes the
 | Credits guests already hold | Still spend: they are the place's debt | Still spend, for the same reason |
 | Payouts to the bank | Stripe decides | Keep going |
 | Activity | Stays open | Stays open |
-| What Payments shows | "Connect Stripe" dot on the row, the fix on Account | "No capacity" above the switches, the Commerce account on Account |
+| What Payments shows | "Connect Stripe" dot on the row, the fix on Account | "No Prepaid capacity" above the switches, the Commerce account on Account |
 
 A new version of the Commerce account terms is neither: offers already on stay on, and the Commerce account row offers the new one to sign ([Sign the Commerce account](../credit-lines/sign-the-commerce-account.md)).
 

@@ -174,7 +174,7 @@ describe("The voucher ticket reads the row's breakdown", () => {
       "Mesita share (accrued)",
       "Credits now",
       "Bonus",
-      "Capacity used",
+      "Prepaid capacity used",
       "Payment method",
       "Status",
       "Date",
@@ -222,7 +222,7 @@ describe("The voucher ticket reads the row's breakdown", () => {
     expect(value(t, "Mesita share (accrued)")).toBe("US$50");
     expect(value(t, "Credits now")).toBe("US$1,000");
     expect(value(t, "Bonus")).toMatch(/^US\$150 · /);
-    expect(value(t, "Capacity used")).toBe("US$1,150");
+    expect(value(t, "Prepaid capacity used")).toBe("US$1,150");
     expect(value(t, "Refunded")).toBe("US$200");
     expect(value(t, "Status")).toBe("Refunded US$200 of US$1,000");
     const printed = JSON.stringify(t);

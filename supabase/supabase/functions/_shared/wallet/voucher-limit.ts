@@ -53,7 +53,7 @@ export async function readPlaceOutstanding(admin: SupabaseClient, placeId: strin
 
 /** MESITA-7718: the credit that counts against the BALANCE LIMIT: the
  *  outstanding less Special credit (sold out of an advance, it draws on
- *  Special capacity and takes none of the balance limit's room). With no
+ *  Forward capacity and takes none of the balance limit's room). With no
  *  Special credit it is readPlaceOutstanding's number. Every read that
  *  measures a place against its balance limit uses this one, as
  *  wallet_open_purchase, place_credit_room_batch and wallet_bid_place_room

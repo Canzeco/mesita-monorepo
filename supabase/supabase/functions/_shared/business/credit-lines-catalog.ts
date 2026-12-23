@@ -6,7 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { type FxError, type FxRate, fxStore, fxSupported, localCents, usdRate } from "./fx.ts";
 import { moneyLabel } from "../core/money-label.ts";
-import { CREDIT_LINE_CATALOG_USD_CENTS, CREDIT_TERMS_VERSION, type CreditLineRow } from "./credit-lines.ts";
+import { type CapacityKind, CREDIT_LINE_CATALOG_USD_CENTS, CREDIT_TERMS_VERSION, type CreditLineRow } from "./credit-lines.ts";
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };
 
@@ -141,8 +141,9 @@ export function sizeOpening(lines: readonly LimitLine[], usdCents: number): Size
 
 /** A closed size's sentence in English, the refusal's `error`. The console
  *  says its own from the code (MESITA-5956). */
-export function sizeClosedSentence(usdCents: number, s: Extract<SizeOpening, { open: false }>): string {
+export function sizeClosedSentence(usdCents: number, s: Extract<SizeOpening, { open: false }>, kind?: CapacityKind): string {
+  const name = kind === "special" ? "Forward capacity" : "Prepaid capacity";
   return s.code === "held"
-    ? `Your capacity is already ${moneyLabel(s.from_usd_cents, "USD")}. Ask for a higher one`
-    : `${moneyLabel(usdCents, "USD")} opens once your capacity is ${moneyLabel(s.needs_usd_cents, "USD")}`;
+    ? `Your ${name} is already ${moneyLabel(s.from_usd_cents, "USD")}. Ask for a higher one`
+    : `${moneyLabel(usdCents, "USD")} opens once your ${name} is ${moneyLabel(s.needs_usd_cents, "USD")}`;
 }

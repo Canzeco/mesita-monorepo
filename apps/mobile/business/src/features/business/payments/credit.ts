@@ -166,7 +166,7 @@ export type CreditLineCaseInputs = {
   /** Formats a timestamp the app's way (`day()`). */
   formatDay: (iso: string | null) => string;
   t: T;
-  /** MESITA-7726: the row is Special capacity: its own sentences, and never
+  /** MESITA-7726: the row is Forward capacity: its own sentences, and never
    *  the balance limit's Mesita fee. */
   special?: boolean;
 };

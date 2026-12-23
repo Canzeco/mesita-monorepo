@@ -285,7 +285,7 @@ export type CreditLineCaseInputs = {
   /** The catalogs' `t` in the owner's language (MESITA-5832); English by
    *  default. The link labels are buttons and stay English. */
   t?: TFunction;
-  /** MESITA-7726: the row is Special capacity. It reads its own sentences
+  /** MESITA-7726: the row is Forward capacity. It reads its own sentences
    *  and never the balance limit's Mesita fee: Special has shares, said on
    *  Sell and on each sale. */
   special?: boolean;
@@ -312,8 +312,8 @@ export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T
   }
 }
 
-const SUPPORT = "mailto:support@mesita.ai?subject=Balance%20limit";
-const SPECIAL_SUPPORT = "mailto:support@mesita.ai?subject=Special%20capacity";
+const SUPPORT = "mailto:support@mesita.ai?subject=Prepaid%20capacity";
+const SPECIAL_SUPPORT = "mailto:support@mesita.ai?subject=Forward%20capacity";
 const TERMS_LINK = { href: "#loyalty-cards-agreement", get label() { return word("commerce.label.signTheAgreementFirst"); } };
 const LIVE = { get label() { return word("commerce.label.live"); }, color: "green" } as const;
 const PENDING = { get label() { return word("commerce.label.pending"); }, color: "amber" } as const;

@@ -72,11 +72,11 @@ describe("a Special row on Activity › Vouchers", () => {
     const field = (label: string) => t.fields.find((f) => f.label === label)?.value;
     expect(field("Your share")).toBe("MX$21.37");
     expect(field("Mesita's share")).toBe("MX$178.63");
-    expect(field("Menu Advance credit sold")).toBe("MX$266.66");
+    expect(field("Forward Sales credit sold")).toBe("MX$266.66");
     const labels = t.fields.map((f) => f.label);
     expect(labels).not.toContain("Place share (accrued)");
     expect(labels).not.toContain("Mesita share (accrued)");
-    expect(labels).not.toContain("Capacity used");
+    expect(labels).not.toContain("Prepaid capacity used");
   });
 
   it("without a share from the server shows none, never one worked out here", () => {
@@ -107,8 +107,8 @@ describe("with the Special gate off", () => {
     const labels = t.fields.map((f) => f.label);
     expect(labels).toContain("Place share (accrued)");
     expect(labels).toContain("Mesita share (accrued)");
-    expect(labels).toContain("Capacity used");
-    expect(labels.join(" ")).not.toMatch(/Your share|Mesita's share|Menu Advance|Special/);
+    expect(labels).toContain("Prepaid capacity used");
+    expect(labels.join(" ")).not.toMatch(/Your share|Mesita's share|forward sale|Special/);
   });
 
   it("Payments has no Special block, so Sell has no Special row", () => {
@@ -154,11 +154,11 @@ describe("Special on Commerce › Sell", () => {
     expect(specialRowStatus("selling", null, null).count).toBeNull();
   });
 
-  it("says why nothing sells: paused by Mesita, sold out, or no Menu Advance", () => {
+  it("says why nothing sells: paused by Mesita, sold out, or no forward sale", () => {
     expect(specialRowStatus("paused", null, 12)).toMatchObject({ pill: "paused", count: null });
     expect(specialRowStatus("sold_out", null, 0)).toMatchObject({ pill: "sold_out" });
     expect(specialRowStatus("none", null, 0)).toMatchObject({ pill: "none" });
-    // No Menu Advance and no live Special capacity: Special is not listed at all.
+    // No forward sale and no live Forward capacity: Special is not listed at all.
     expect(specialSwitchRows({ ...special, advance: "none", lines: [] }, "MXN", EN)).toEqual([]);
   });
 });
@@ -166,7 +166,7 @@ describe("Special on Commerce › Sell", () => {
 describe("what a Special row says about money and sales", () => {
   const rowsOf = (over: Record<string, unknown>) => specialSwitchRows(readSpecialPayments({ ...BLOCK, ...over }), "MXN", EN);
 
-  it("never says Mesita paid while no Menu Advance was", () => {
+  it("never says Mesita paid while no forward sale was", () => {
     expect(rowsOf({})[0].explanation).toContain("Mesita already paid you");
     expect(rowsOf({ advance: "none" })[0].explanation).not.toContain("already paid");
   });
@@ -180,7 +180,7 @@ describe("what a Special row says about money and sales", () => {
   });
 });
 
-describe("Special capacity on Commerce › Account", () => {
+describe("Forward capacity on Commerce › Account", () => {
   it("reads its own row, and never a Mesita fee", () => {
     const special = readSpecialPayments(BLOCK)!;
     const c = creditLineCase({
@@ -195,7 +195,7 @@ describe("Special capacity on Commerce › Account", () => {
     });
     expect(c.line ?? "").not.toMatch(/fee/i);
     const none = creditLineCase({ limit: null, lines: [], catalog: null, currency: "MXN", agreementSigned: true, formatDay: () => "", t: EN, special: true });
-    expect(none.line).toContain("Special capacity");
+    expect(none.line).toContain("Forward capacity");
   });
 });
 

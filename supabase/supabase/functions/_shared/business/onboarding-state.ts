@@ -78,7 +78,7 @@ export type OnboardingRead<K extends OnboardingStep = OnboardingStep> = {
 };
 
 // MESITA-7712: the two-argument place_credit_lines_live is the standard lines,
-// so this step is the balance limit; Special capacity alone sells no credit.
+// so this step is the balance limit; Forward capacity alone sells no credit.
 async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<boolean | null> {
   const { data, error } = await admin.rpc("place_credit_lines_live", { p_place_id: placeId, p_livemode: livemode }).select("id").limit(1);
   if (error) {

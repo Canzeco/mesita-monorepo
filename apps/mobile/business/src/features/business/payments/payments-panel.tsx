@@ -143,7 +143,7 @@ export function Panel({
   const why = anyVoucherOn ? pausedWhy(data, saleRule) : null;
   const live = data.lineStates.includes("live");
   const pendingLine = data.lineStates.includes("pending");
-  const waiting = pendingLine || data.guarantor?.state === "invited";
+  const waiting = pendingLine || !!data.special?.lines.some((l) => l.state === "pending") || data.guarantor?.state === "invited";
   const limit = data.creditLimit;
   const payBill = payBillSwitch(settings);
   // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
@@ -425,8 +425,6 @@ export function Panel({
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
     const status = stepStates(steps, data.guarantor);
-    const asked = data.lines.find((l) => l.state === "pending" || l.state === "approved") ?? null;
-    const amount = asked?.usd_cents != null ? moneyLabel(asked.usd_cents, "USD") : "";
     // A signature or a request moves the frame's onboarding state too.
     const reread = async () => {
       void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
@@ -445,7 +443,7 @@ export function Panel({
               : account.state === "none" || status.stripe === "locked"
                 ? t("onboard.stripeOpen")
                 : stripeLine,
-      // One row for the request and Mesita's answer (MESITA-7661).
+      // The step's own line follows Prepaid capacity; each row says the rest.
       limits:
         status.limits === "done"
           ? t("onboard.limitsDone")
@@ -453,12 +451,10 @@ export function Panel({
             ? t("onboard.unread")
             : status.limits === "review"
               ? steps.approved
-                ? t("onboard.approvalDone", { amount })
+                ? t("onboard.approvalDone")
                 : t("onboard.approvalReview")
               : status.limits === "rejected"
-                ? steps.rejection
-                  ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
-                  : t("onboard.requestRejected")
+                ? t("onboard.requestRejected")
                 : t("onboard.requestOpen"),
     };
     // Sell waits behind the padlock until the steps are done (web SetUpPaymentsPanel).
@@ -487,9 +483,19 @@ export function Panel({
               </>
             ),
             account: <CreditBox input={creditInput} setup="account" refetch={reread} onError={setError} t={t} lng={lng} />,
-            // Request before a request and after a decline; nothing while Mesita reads it.
-            limits: status.limits === "review" ? null : <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />,
             guarantor: data.guarantor ? <GuarantorBox setup placeId={placeId} guarantor={data.guarantor} canEdit={canEdit} refetch={refetch} onError={setError} t={t} lng={lng} /> : null,
+          }}
+          below={{
+            // MESITA-7752: Prepaid capacity, required; Forward capacity, optional,
+            // only when the server sent `special`.
+            limits: (
+              <>
+                <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />
+                {data.special ? (
+                  <SpecialBox setup placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={reread} onError={setError} onSign={() => undefined} t={t} lng={lng} />
+                ) : null}
+              </>
+            ),
           }}
         />
         {errorBox}
