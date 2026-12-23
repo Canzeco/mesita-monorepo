@@ -24,6 +24,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
 | `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff | Vouchers guests bought |
 | `/places/<id>/activity/past-bids` | Activity › Bids | team (viewers cannot Accept) | The live bids to answer, the four numbers and every ended bid (flag `bids`); the old `/places/<id>/bids` redirects here |
+| `/places/<id>/activity/advances` | Activity › Advances | owner, staff | What Mesita paid the place ahead (flag `special_vouchers`) |
 | `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
 | `/places/<id>/activity/payouts` | Activity › Payouts | owner, staff | Stripe payouts to the bank |
 | `/places/<id>/activity/money` | Activity › Card payments | owner, staff | Stripe card charges (no pill; links reach it) |

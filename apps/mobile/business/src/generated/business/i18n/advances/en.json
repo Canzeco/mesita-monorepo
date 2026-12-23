@@ -1,0 +1,18 @@
+{
+  "none": "No advances yet. When Mesita buys some of your future sales, what it paid you shows here.",
+  "bank": "Mesita pays these straight to your bank. They don't pass through Stripe, so Payouts doesn't include them.",
+  "recordedOn": "Recorded {{date}}",
+  "label": {
+    "advances": "Advances",
+    "forwardSale": "Forward sale",
+    "paidFor": "Paid for",
+    "recorded": "Recorded",
+    "paid": "Mesita paid",
+    "creditSold": "Credit sold",
+    "formerOwner": "Former owner",
+    "open": "Open",
+    "soldOut": "Sold out",
+    "paused": "Paused",
+    "closed": "Closed"
+  }
+}

@@ -2,7 +2,7 @@
 
 A Special voucher is credit a place sells out of a **forward sale**: Mesita paid the place first, for less than the credit is worth, and the place then sells that credit to its guests. On each sale Mesita takes **Mesita's share** of the price and the place keeps **Your share**. It is a purchase of future sales. The place is the seller on every charge, on its own Stripe account.
 
-The server is built and **off** (MESITA-7718). The phone app can show and sell a Special voucher ([Special vouchers for guests](special-for-guests.md)); no place has an advance, and nothing is sold. This page is how it works once it is switched on.
+Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) included: no place has an advance, and nothing is sold. This page is how it works once it is on.
 
 ## Three kinds of voucher
 
@@ -84,6 +84,10 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 - **Refunded or a dispute lost**: the credit taken back from the guest returns to the advance the same way. Stripe takes the guest's money from the place's balance, while Mesita still holds its share of that sale, so Mesita owes the place the matching part of it: `share_return_owed_cents`, the share × the credit reversed ÷ the credit sold, rounded down. It clears two ways. When Stripe reports the fee returned (`application_fee.refunded`, on Mesita's own account), `special_fee_refunded_apply` clears that much, once per event and never more than is owed. When Mesita pays it back by bank instead, staff record it with `admin-special-share-settle`. Nothing returns the share by itself yet ([Future](../future/special-vouchers.md)).
 - **Paid late**: a purchase that had ended and then succeeds is credited, and takes its credit from the advance again even when that credit was already sold. The advance is then over its face (`over_face_cents`), and the nightly report says so.
 
+## What the place sees
+
+**Activity › Advances** (`business-place-advances-list`, MESITA-7762; owner and staff, while `special_vouchers` is on) lists every advance: when it was recorded, what Mesita paid, credit sold out of the face, and its state. It is apart from Payouts: Mesita pays the place's bank, never its Stripe account. A new owner reads "Former owner", not the amount, on one recorded before they signed. The bank reference and a closing reason stay with staff.
+
 ## An advance's states
 
 `selling` → `sold_out` when not even one `special_small` fits → `selling` again on a give-back. Staff can make it `paused` (it sells nothing and still takes give-backs) and resume it, or `closed`, which is final: it sells nothing, takes no give-back, and the face left is no longer sold. Ending the Commerce account closes its advances first. What was paid, the face, the currency and the reference never change.
@@ -92,7 +96,7 @@ Neither switch affects the other kind (`collectSwitchFor`). A Special purchase p
 
 Special is listed and sold only while **both** are on: the flag `special_vouchers` and `money_config.collect_special_share`. That is the gate.
 
-A read returns Special rows only to a client that asks for them by sending `special: true`, and only while the gate is on. Every other client gets the answer it got before Special existed.
+A read returns Special rows only to a client that sends `special: true`, and only while the gate is on. Every other client gets the answer from before Special.
 
 | Door | With `special: true` and the gate on |
 | --- | --- |
