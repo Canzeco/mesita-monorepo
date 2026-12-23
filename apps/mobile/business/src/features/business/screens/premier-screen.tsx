@@ -97,19 +97,19 @@ export function PremierScreen({ placeId }: { placeId: string }) {
       ) : !read.data ? (
         <ErrorState title={t("premier.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
       ) : (
-        <Panel data={read.data} t={t} lng={lng} />
+        <Panel placeId={placeId} data={read.data} t={t} lng={lng} />
       )}
     </ScrollView>
   );
 }
 
-function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string }) {
+function Panel({ placeId, data, t, lng }: { placeId: string; data: PlacePremier; t: BusinessT; lng: string }) {
   const shop = data.shop;
   const sells = shop != null;
   const origin = (o: string) => t(`premier.origin.${ORIGINS.has(o) ? o : "mesita"}`);
   return (
     <>
-      <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? null : t("premier.aboutGuests")} />
+      <Tiers placeId={placeId} data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? null : t("premier.aboutGuests")} />
 
       {data.upgrades.length > 0 ? (
         <PlainCard title="Upgrades">
@@ -132,9 +132,9 @@ function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
   );
 }
 
-function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string | null }) {
+function Tiers({ placeId, data, t, lng, footnote }: { placeId: string; data: PlacePremier; t: BusinessT; lng: string; footnote: string | null }) {
   // The Rewards perk is drawn only while Rewards is on (MESITA-7711).
-  const { rewards } = useCapabilities();
+  const { rewards } = useCapabilities(placeId);
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
   const ownerOnly = Boolean(shop) && (data.role === "editor" || data.role === "viewer" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));

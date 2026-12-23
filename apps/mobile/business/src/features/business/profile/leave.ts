@@ -1,10 +1,11 @@
 import { Alert } from "react-native";
 
 import type { BusinessT } from "../access/words";
+import { dirtyRewards, rewardsDrafts } from "../rewards/draft";
 import { draftIds, getDraft, setDraft } from "./draft";
 import { dirtyNames } from "./model";
 
-// ASK BEFORE A LEAVE THAT DROPS A PROFILE DRAFT (the web's PlaceContext
+// ASK BEFORE A LEAVE THAT DROPS A PROFILE OR REWARDS DRAFT (the web's PlaceContext
 // guardIntent, MESITA-6369): Switch to Mesita, another place from Places,
 // Sign out, Android Back off the place. Cancel stays; Discard clears the
 // drafts and carries on. The web's words (dirtySections.ts).
@@ -22,10 +23,15 @@ export function unsavedWords(t: BusinessT, names: string[]): { title: string; bo
   };
 }
 
+/** The places holding a draft of Profile or of Rewards (MESITA-7708). */
+export function unsavedPlaces(): string[] {
+  return [...new Set([...draftIds(), ...dirtyRewards()])];
+}
+
 /** Run `go`, first asking while any of `ids` (default: every place) holds a
  *  draft. Returns true when it asked. */
-export function guardLeave(t: BusinessT, go: () => void, ids: string[] = draftIds()): boolean {
-  const held = ids.filter((id) => getDraft(id) !== null);
+export function guardLeave(t: BusinessT, go: () => void, ids: string[] = unsavedPlaces()): boolean {
+  const held = ids.filter((id) => getDraft(id) !== null || dirtyRewards().includes(id));
   if (held.length === 0) {
     go();
     return false;
@@ -34,7 +40,7 @@ export function guardLeave(t: BusinessT, go: () => void, ids: string[] = draftId
     ...new Set(
       held.flatMap((id) => {
         const d = getDraft(id);
-        return d ? dirtyNames(d.form, d.saved) : [];
+        return [...(d ? dirtyNames(d.form, d.saved) : []), ...(dirtyRewards().includes(id) ? [t("tabs.label.rewards")] : [])];
       }),
     ),
   ];
@@ -45,7 +51,10 @@ export function guardLeave(t: BusinessT, go: () => void, ids: string[] = draftId
       text: "Discard",
       style: "destructive",
       onPress: () => {
-        for (const id of held) setDraft(id, null);
+        for (const id of held) {
+          setDraft(id, null);
+          rewardsDrafts.set(id, null);
+        }
         go();
       },
     },

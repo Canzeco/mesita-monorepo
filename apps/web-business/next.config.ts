@@ -48,9 +48,10 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
   { source: "/places/:id/future", destination: "/places/:id/profile" },
   { source: "/places/:id/products", destination: "/places/:id/profile" },
   { source: "/places/:id/soon", destination: "/places/:id/profile" },
-  // Rewards and Discounts left with the discount product (MESITA-3299):
-  // money is Payments. Visits is a live page again (MESITA-3301).
-  { source: "/places/:id/rewards", destination: "/places/:id/payments" },
+  // Rewards is Card · QR (MESITA-7708): alone, it opens Card.
+  { source: "/places/:id/rewards", destination: "/places/:id/rewards/card" },
+  // Discounts left with the discount product (MESITA-3299): money is
+  // Payments. Visits is a live page again (MESITA-3301).
   { source: "/places/:id/discounts", destination: "/places/:id/payments" },
   // Transactions became Money (Pato, MESITA-3308).
   { source: "/places/:id/transactions", destination: "/places/:id/activity/money" },

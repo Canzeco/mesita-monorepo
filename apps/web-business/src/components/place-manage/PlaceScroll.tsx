@@ -5,7 +5,7 @@ import { useT } from "@/i18n/useT";
 import { usePlaceTab } from "@/lib/place-tab";
 import { MONITOR_TABS, type PlaceTab } from "@/lib/routes";
 
-const WIDE: readonly PlaceTab[] = ["profile", "admin", "premier", "payments"];
+const WIDE: readonly PlaceTab[] = ["profile", "rewards", "admin", "premier", "payments"];
 
 // The profile editor stays mounted on every tab. Unmounting it on leaving
 // /profile would let the section cleanup wipe the draft. Off Profile the form

@@ -28,7 +28,9 @@
     "adminStatus": "Los estados en que está este lugar.",
     "adminActions": "Lo que Mesita ejecuta en este lugar.",
     "adminSources": "Los listados externos a los que está ligado este lugar.",
-    "adminTeam": "Quién opera este lugar y quién pidió hacerlo."
+    "adminTeam": "Quién opera este lugar y quién pidió hacerlo.",
+    "rewardsCard": "Tu tarjeta, sus números y sus miembros.",
+    "rewardsQr": "La hoja que escanean tus comensales."
   },
   "label": {
     "yourAccount": "Your account",
@@ -66,8 +68,12 @@
     "addFirstPlace": "Add your first place",
     "pagesAfterAdd": "Sus páginas aparecen aquí cuando lo agregues.",
     "team": "Team",
-    "settingsPage": "Página de Settings"
+    "settingsPage": "Página de Settings",
+    "rewards": "Rewards",
+    "rewardsCard": "Card",
+    "rewardsQr": "QR"
   },
   "settings": "Quién opera este lugar, y cómo transferirlo o quitarlo.",
-  "settingsTeam": "Quién opera este lugar, y cómo salir de él."
+  "settingsTeam": "Quién opera este lugar, y cómo salir de él.",
+  "rewards": "Una tarjeta que tus comensales llenan con visitas, y la recompensa al final."
 }

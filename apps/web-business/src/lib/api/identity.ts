@@ -50,6 +50,8 @@ type Identity = {
   /** MESITA-7700: Mesita's global switches. One the server did not send (an
    *  older server) reads as its default, so nothing changes until one is off. */
   capabilities: Capabilities;
+  /** MESITA-7708: the places where Rewards is open while its switch is off. */
+  rewardsTestPlaces: string[];
   /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
   inviteError: string | null;
 };
@@ -61,7 +63,7 @@ function readFlags(v: unknown): Record<string, boolean> {
 }
 
 export async function getIdentity(): Promise<Result<Identity>> {
-  const r = await efInvoke<Omit<Identity, "places" | "offered" | "inviteError" | "capabilities"> & { ok: true; capabilities?: unknown; invite_error?: unknown; offered?: boolean; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
+  const r = await efInvoke<Omit<Identity, "places" | "offered" | "inviteError" | "capabilities" | "rewardsTestPlaces"> & { ok: true; capabilities?: unknown; rewards_test_places?: unknown; invite_error?: unknown; offered?: boolean; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
     "business-identity-get",
     {},
   );
@@ -70,9 +72,11 @@ export async function getIdentity(): Promise<Result<Identity>> {
   const inviteError = typeof r.data.invite_error === "string" ? r.data.invite_error : null;
   const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
   const capabilities = readCapabilities(r.data.capabilities);
+  const tests = r.data.rewards_test_places;
+  const rewardsTestPlaces = Array.isArray(tests) ? tests.filter((id): id is string => typeof id === "string") : [];
   // MESITA-7700: bids are part of Payments. With Payments off the `bids` flag
   // reads off here, so every reader of the flag hides them too.
   const flags = readFlags(r.data.flags);
   if (!capabilities.payments) flags.bids = false;
-  return { ok: true, data: { email, phone, isSuperAdmin, places, offered: r.data.offered === true, flags, capabilities, inviteError } };
+  return { ok: true, data: { email, phone, isSuperAdmin, places, offered: r.data.offered === true, flags, capabilities, rewardsTestPlaces, inviteError } };
 }

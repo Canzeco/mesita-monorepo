@@ -28,7 +28,9 @@
     "adminStatus": "The states this place is in.",
     "adminActions": "What Mesita runs on this place.",
     "adminSources": "The outside listings this place is tied to.",
-    "adminTeam": "Who runs this place and who asked to."
+    "adminTeam": "Who runs this place and who asked to.",
+    "rewardsCard": "Your card, its numbers and its members.",
+    "rewardsQr": "The sheet your guests scan."
   },
   "label": {
     "yourAccount": "Your account",
@@ -66,8 +68,12 @@
     "addFirstPlace": "Add your first place",
     "pagesAfterAdd": "Its pages show here once you add it.",
     "team": "Team",
-    "settingsPage": "Settings page"
+    "settingsPage": "Settings page",
+    "rewards": "Rewards",
+    "rewardsCard": "Card",
+    "rewardsQr": "QR"
   },
   "settings": "Who runs this place, and handing it over or taking it down.",
-  "settingsTeam": "Who runs this place, and leaving it."
+  "settingsTeam": "Who runs this place, and leaving it.",
+  "rewards": "A card your guests fill with visits, and the reward at the end."
 }

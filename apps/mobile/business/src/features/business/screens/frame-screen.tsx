@@ -18,8 +18,7 @@ import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { SetUpPayments } from "../components/set-up-payments";
-import { getDraft } from "../profile/draft";
-import { guardLeave } from "../profile/leave";
+import { guardLeave, unsavedPlaces } from "../profile/leave";
 
 // THE BUSINESS FRAME (docs/mobile-app/business-side.md, the web's BusinessShell on a phone): the door,
 // then the top bar over the page and the side menu. It is the whole of the
@@ -86,7 +85,7 @@ function Frame({ children }: { children: ReactNode }) {
   // The live count on Activity (MESITA-6544): the light read every 30 s; a 404
   // (off) no count. Activity › Bids polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
-  const capabilities = useCapabilities();
+  const capabilities = useCapabilities(placeId);
   const onBids = tabOf(pathname) === "past-bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
@@ -116,13 +115,13 @@ function Frame({ children }: { children: ReactNode }) {
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
 
-  // Android Back off a place whose Profile holds a draft asks first; Discard
+  // Android Back off a place whose Profile or Rewards holds a draft asks first; Discard
   // then takes the back it stood in for. The open menu's Modal takes Back.
   const onPlace = placeIdOf(pathname);
   useEffect(() => {
     if (!onPlace) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!getDraft(onPlace)) return false;
+      if (!unsavedPlaces().includes(onPlace)) return false;
       guardLeave(t, () => (router.canGoBack() ? router.back() : leaveSide()), [onPlace]);
       return true;
     });
@@ -142,7 +141,14 @@ function Frame({ children }: { children: ReactNode }) {
   if (onGoogle) return <View style={styles.page}>{children}</View>;
   // MESITA-7700: a page whose capability is off does not exist. Its address
   // (a link, an old bookmark) opens the place's first page, as an off flag's
-  // does (past-bids-screen); Customers is there for every place.
+  // does (past-bids-screen); Customers is there for every place. Rewards is off
+  // until the identity says otherwise, so its address waits for that answer.
+  if (onPlace && openTab && !tabOn(openTab, capabilities) && !data && !identity.isError)
+    return (
+      <View style={styles.wait}>
+        <Spinner />
+      </View>
+    );
   if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (

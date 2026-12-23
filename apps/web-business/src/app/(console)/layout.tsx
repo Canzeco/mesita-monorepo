@@ -43,6 +43,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         bids={identity.ok && identity.data.flags.bids === true}
         // MESITA-7700: a capability that is off has no row and no page.
         capabilities={identity.ok ? identity.data.capabilities : undefined}
+        // MESITA-7708: Rewards opens early at Mesita's test places.
+        rewardsTestPlaces={identity.ok ? identity.data.rewardsTestPlaces : undefined}
         person={person}
       >
         {children}

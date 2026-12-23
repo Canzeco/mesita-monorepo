@@ -10,7 +10,7 @@ export const CAPABILITY_ROWS = [
   { key: "payments", label: "Payments", built: true },
   { key: "card", label: "Card", built: false },
   { key: "premier", label: "Premier", built: true },
-  { key: "rewards", label: "Rewards", built: false },
+  { key: "rewards", label: "Rewards", built: true },
 ] as const;
 
 export type CapabilityKey = (typeof CAPABILITY_ROWS)[number]["key"];
