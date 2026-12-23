@@ -149,6 +149,8 @@ export function CreditLineRow({
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
   const [askingWithdraw, setAskingWithdraw] = useState(false);
   const state = rowCase.state;
+  // In setup the agreement is step 1, above, with its own button.
+  const link = setup && rowCase.link?.href.startsWith("#") ? null : rowCase.link;
   const button =
     rowCase.action === "request" ? (
       <button type="button" className={cn(ACTION, setup && special && QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
@@ -176,13 +178,13 @@ export function CreditLineRow({
             </h4>
           ) : null}
           <p className="text-muted-foreground break-words">{t(special ? "credit.special.bar.sub" : "credit.bar.sub")}</p>
-          <p className={cn("break-words", !rowCase.line && !rowCase.link && "hidden")}>
+          <p className={cn("break-words", !rowCase.line && !link && "hidden")}>
             {rowCase.line}
-            {rowCase.link ? (
+            {link ? (
               <>
                 {rowCase.line ? " " : null}
-                <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={rowCase.link.href}>
-                  {rowCase.link.label}
+                <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={link.href}>
+                  {link.label}
                 </a>
               </>
             ) : null}

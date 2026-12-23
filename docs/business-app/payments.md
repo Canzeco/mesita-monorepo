@@ -31,7 +31,7 @@ Shown only while the Special gate is on ([Special vouchers](../vouchers/special.
 - **Sell.** **Special Small** and **Special Big** sit after Big Voucher while the place has a forward sale or live Forward capacity. No switch: a pill ("75 left", **Sold out**, **Paused** or **Not selling**) and a line saying why. The explanation names **Your share** and **Mesita's share** of one sale. With no forward sale it says Mesita pays for the credit up front, never that it already paid.
 - **Why none sells.** The server decides it once, in `stopped`, from the place's own stop and the guest offer's rule (`specialOfferFrom`), before any count. **Not selling**: a new owner (`owner`) or the guarantor (`guarantor`) has not signed, the place is closing (`closing`), no live Forward capacity (`no_capacity`), Stripe takes no charges (`stripe`), or Small and Big are both off (`vouchers_off`). **Paused**: Mesita paused voucher sales (`mesita`). An unknown reason reads **Not selling**.
 
-In setup it is step 3's optional row. Not built: with Forward capacity but no Prepaid capacity, a place still sees the setup steps.
+In setup it is step 3's optional row. With no Prepaid capacity a place still sees the setup steps.
 
 ## Terminate
 

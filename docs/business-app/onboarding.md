@@ -24,7 +24,7 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 - `stripe_ready`: the place's Stripe account charges in the payments mode (`place_payment_accounts`).
 - `credit_account_signed`: a live `loyalty_cards_contracts` row at the current terms version, in the place's open [Commerce account](../credit-lines/commerce-accounts.md).
 - `has_approved_line`: a live approved line of the open Commerce account, in this mode and the place's currency (`place_credit_lines_live`).
-- `ever_approved_line`: any line ever approved in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
+- `ever_approved_line`: any Prepaid capacity line ever approved (Forward capacity never counts, MESITA-7752) in this mode and currency, in any of the place's Commerce accounts (`place_credit_lines`).
 
 **Words.** Every sentence on these screens comes from the business catalogs in English and Spanish (Mexico). Buttons, menu words and box titles stay English.
 

@@ -91,7 +91,7 @@ export function CreditBox({
   const pending = lines.find((l) => l.state === "pending") ?? null;
   const room = limit?.limit_cents != null && live ? headline(limit.limit_cents, limit.outstanding_cents) : null;
   // In setup nothing is live yet, so there is no limit to have failed to read.
-  const rowCase = creditLineCase({ limit: limit ?? (setup ? { limit_cents: null, outstanding_cents: 0, fee_bps: null } : null), lines, catalog, currency, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
+  const rowCase = creditLineCase({ limit: limit ?? (setup ? { limit_cents: null, outstanding_cents: 0, fee_bps: null } : null), lines, catalog, currency, canEdit, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
   // business.mesita.ai's own page, where the request is sent.
   const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup`);
@@ -221,7 +221,7 @@ export function CreditBox({
           {rowCase.line}
         </Text>
       ) : null}
-      {rowCase.link ? (
+      {rowCase.link && !(setup && rowCase.link.to === "agreement") ? (
         <Pressable
           accessibilityRole="button"
           hitSlop={8}

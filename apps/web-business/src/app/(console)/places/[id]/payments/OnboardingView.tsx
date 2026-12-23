@@ -173,7 +173,7 @@ export function OnboardingView({
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
-  const row = { currency, agreementSigned: contract.signed, formatDay: day, t };
+  const row = { currency, canEdit, agreementSigned: contract.signed, formatDay: day, t };
   // Until the first limit is live there is no limit to have failed to read.
   const prepaidCase = creditLineCase({ ...row, limit: initial.credit_limit ?? { limit_cents: null, outstanding_cents: 0, fee_bps: null }, lines, catalog });
   const forwardCase = special

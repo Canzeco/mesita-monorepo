@@ -73,7 +73,7 @@ export const PAGE_FAQS = {
   ],
   // Added to `commerce` only while the Special door is on (MESITA-7725).
   commerceSpecial: [
-    qa("Why are there two lists under Requests?", "While Special vouchers are on, a place asks for Prepaid capacity (how much credit its guests can hold at once) and Forward capacity (how much Mesita can pay it ahead) apart. Each list decides only its own: approving one never moves the other. The Special list shows the voucher credit the place sold lately, to size the limit against."),
+    qa("Why are there two lists under Requests?", "While Special vouchers are on, a place asks for Prepaid capacity (how much credit its guests can hold at once) and Forward capacity (how much Mesita can pay it ahead) apart. Each list decides only its own: approving one never moves the other. The Forward capacity list shows the voucher credit the place sold lately, to size the limit against."),
     qa("What is an advance?", "A payment Mesita made to a place by bank, for credit the place then sells as Special vouchers. Paid is what Mesita paid; face is the credit the place may sell for it. Record an advance stores a payment already made: it moves no money, and it needs live Forward capacity with room for the face."),
     qa("What do Pause and Close do to an advance?", "Pause stops its sales until you resume it. Close is final: Mesita gives up the face that was not sold, and the place owes nothing for it. Credit already sold stays the guests' either way."),
     qa("What does Settle do?", "It stores that Mesita returned by bank the part of its share it owed a place after a refund or a lost dispute. It moves no money and cannot be undone."),

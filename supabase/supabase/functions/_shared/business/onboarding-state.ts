@@ -12,7 +12,7 @@
 //   has_approved_line      place_credit_lines_live has a row: approved,
 //                          live (Stripe ready, MESITA-7407), not ended,
 //                          this mode, the place's currency
-//   ever_approved_line     place_credit_lines has a row approved and accepted
+//   ever_approved_line     place_credit_lines has a standard row approved and accepted
 //                          (MESITA-6751) in this mode,
 //                          ended or not, in the place's currency (MESITA-5865,
 //                          MESITA-5895; as has_approved_line reads it): the
@@ -93,9 +93,8 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
  *  in the place's own currency counts, as place_credit_lines_live compares it
  *  (l.currency = lower(p.currency)): a line approved in an earlier currency
  *  opens nothing, so the gate fails closed like has_approved_line. `null`
- *  when either read fails. MESITA-7712: a line of either kind counts, as in
- *  commerceActivePlaces: the place holds live capacity, so its Payments pages
- *  are open. */
+ *  when either read fails. MESITA-7752: only a standard line counts. An owner
+ *  can ask for Forward capacity in setup, and it never finishes setup. */
 export async function everApprovedLineByPlace(
   admin: SupabaseClient,
   ids: readonly string[],
@@ -109,6 +108,7 @@ export async function everApprovedLineByPlace(
       .in("place_id", [...ids])
       .eq("livemode", livemode)
       .eq("status", "approved")
+      .eq("kind", "standard")
       // MESITA-6751: a limit that never went live was never held.
       .not("accepted_at", "is", null),
     readPlaces(admin, "id, currency").in("id", [...ids]),

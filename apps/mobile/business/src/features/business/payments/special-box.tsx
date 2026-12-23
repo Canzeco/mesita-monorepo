@@ -34,6 +34,7 @@ export function SpecialBox({
   onSign,
   t,
   lng,
+  canEdit,
   setup = false,
 }: {
   placeId: string;
@@ -47,6 +48,7 @@ export function SpecialBox({
   onSign: () => void;
   t: BusinessT;
   lng: string;
+  canEdit: boolean;
   /** MESITA-7752: the second row of setup's third step: marked optional, its
    *  Request the quiet one, and no table of requests. */
   setup?: boolean;
@@ -62,6 +64,7 @@ export function SpecialBox({
     lines,
     catalog: special.catalog,
     currency,
+    canEdit,
     agreementSigned,
     formatDay: (iso) => fullDay(iso, lng),
     t,
@@ -119,7 +122,7 @@ export function SpecialBox({
             {rowCase.line}
           </Text>
         ) : null}
-        {rowCase.link ? (
+        {rowCase.link && !(setup && rowCase.link.to === "agreement") ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => (rowCase.link?.to === "agreement" ? onSign() : void Linking.openURL(SUPPORT))}>
             <Text role="small" style={styles.link}>
               {rowCase.link.label}

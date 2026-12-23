@@ -492,7 +492,7 @@ export function Panel({
               <>
                 <CreditBox input={creditInput} setup="request" refetch={reread} onError={setError} t={t} lng={lng} />
                 {data.special ? (
-                  <SpecialBox setup placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={reread} onError={setError} onSign={() => undefined} t={t} lng={lng} />
+                  <SpecialBox setup canEdit={canEdit} placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={reread} onError={setError} onSign={() => undefined} t={t} lng={lng} />
                 ) : null}
               </>
             ),
@@ -567,7 +567,7 @@ export function Panel({
           </View>
           {/* MESITA-7726: the second capacity box, only when the server sent `special`. */}
           {data.special ? (
-            <SpecialBox placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={async () => (await refetch()) !== null} onError={setError} onSign={() => scrollTo(spots.current.stripe + spots.current.credit)} t={t} lng={lng} />
+            <SpecialBox canEdit={canEdit} placeId={placeId} special={data.special} currency={currency} agreementSigned={data.contract.signed} refetch={async () => (await refetch()) !== null} onError={setError} onSign={() => scrollTo(spots.current.stripe + spots.current.credit)} t={t} lng={lng} />
           ) : null}
           <FreeRow>
             <Text role="voucherNote" tone="muted">

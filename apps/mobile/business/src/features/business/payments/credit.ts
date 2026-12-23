@@ -169,6 +169,9 @@ export type CreditLineCaseInputs = {
   /** MESITA-7726: the row is Forward capacity: its own sentences, and never
    *  the balance limit's Mesita fee. */
   special?: boolean;
+  /** can_edit: only the owner requests or withdraws, whatever the catalog
+   *  says or failed to say (MESITA-7752). */
+  canEdit?: boolean;
 };
 
 const TERMS_LINK = { to: "agreement", label: "Sign the Commerce agreement first" } as const;
@@ -181,7 +184,7 @@ const OFF = { label: "Not available", tone: "grey" } as const;
 export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const t = i.t;
   const none = { link: null, action: "none", reason: null } as const;
-  const owner = i.catalog?.blocked_by !== "not_owner";
+  const owner = i.canEdit !== false && i.catalog?.blocked_by !== "not_owner";
   const live = i.lines.some((l) => l.state === "live");
   const pending = i.lines.find((l) => l.state === "pending") ?? null;
   const approved = i.lines.find((l) => l.state === "approved") ?? null;

@@ -83,6 +83,7 @@ export function AccountsCard({
 
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   const rowCase = creditLineCase({
+    canEdit,
     limit: creditLimit,
     lines,
     catalog,
@@ -97,6 +98,7 @@ export function AccountsCard({
   const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
   const specialCase = special
     ? creditLineCase({
+        canEdit,
         limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
         lines: specialLines,
         catalog: special.catalog,
