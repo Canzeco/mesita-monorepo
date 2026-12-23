@@ -30,6 +30,9 @@ export type SubPage = {
 /** The widest a sub-page grows: past it the bar stops short of the header's
  *  right edge instead of stretching two words across the page. */
 const ITEM_MAX_REM = 11;
+/** From this many the bar always runs the header's full width, so its right
+ *  edge meets the buttons above it (MESITA-7763). */
+const FULL_FROM = 5;
 
 export function SubPageBar({ label, items, current }: { label: string; items: readonly SubPage[]; current: string }) {
   // The open one may sit past the edge on a phone: bring it into the row.
@@ -68,7 +71,7 @@ export function SubPageBar({ label, items, current }: { label: string; items: re
       ref={nav}
       aria-label={label}
       data-sub-pages=""
-      style={{ maxWidth: `${items.length * ITEM_MAX_REM}rem` }}
+      style={items.length < FULL_FROM ? { maxWidth: `${items.length * ITEM_MAX_REM}rem` } : undefined}
       className="scrollbar-none grid w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-ds-xs overflow-x-auto rounded-ds-lg bg-white/12 p-ds-xs"
     >
       {items.map((p) => {

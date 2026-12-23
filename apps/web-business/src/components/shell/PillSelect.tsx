@@ -4,20 +4,21 @@
 // capsule. A page's sub-pages are not this: they are the header's bar
 // (SubPageBar, MESITA-7676).
 
-import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
+import { CalendarBlankIcon, CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** One native select drawn as a pill: the reviews' order (grey, on a card)
- *  and Activity's period, which is `tint` in the page header: the system's
- *  pink with ink words, so it reads as the control it is (Pato, 2026-12-22:
- *  "Last 30 days is hidden"). */
+ *  and Activity's period, which is `header` in the page header: the shape and
+ *  grey of the header's buttons (HEADER_CONTROL_CLASS, MESITA-7763), with a
+ *  calendar before its word so it is found (Pato, 2026-12-22: "Last 30 days
+ *  is hidden"). */
 export function PillSelect<T extends string>({
   label,
   value,
   options,
   onPick,
-  tint = false,
+  header = false,
   busy = false,
   className,
 }: {
@@ -25,19 +26,21 @@ export function PillSelect<T extends string>({
   value: T;
   options: [T, string][];
   onPick: (v: T) => void;
-  tint?: boolean;
+  header?: boolean;
   busy?: boolean;
   className?: string;
 }) {
   return (
     <span className={cn("relative flex items-center", busy && "opacity-70", className)}>
+      {header ? <CalendarBlankIcon size={18} aria-hidden className="text-ds-on-dark pointer-events-none absolute left-ds-lg" /> : null}
       <select
         aria-label={label}
         value={value}
         onChange={(e) => onPick(e.target.value as T)}
         className={cn(
-          "h-11 w-full cursor-pointer appearance-none rounded-ds-full border-0 py-0 pr-ds-3xl pl-ds-xl text-ds-subhead font-semibold",
-          tint ? "bg-ds-tint text-ds-on-tint" : "bg-ds-fill text-ds-ink",
+          "h-11 w-full cursor-pointer appearance-none border-0 py-0 text-ds-subhead font-semibold",
+          // The header's paddings clear the icon (16 + 18 + 8) and the caret (8 + 14 + 16).
+          header ? "rounded-ds-md bg-white/12 pr-[38px] pl-[42px] text-ds-on-dark transition-colors hover:bg-white/20" : "rounded-ds-full bg-ds-fill pr-ds-3xl pl-ds-xl text-ds-ink",
           FOCUS_RING_CLASS,
         )}
       >
@@ -47,7 +50,7 @@ export function PillSelect<T extends string>({
           </option>
         ))}
       </select>
-      <CaretDownIcon size={14} weight="bold" aria-hidden className={cn("pointer-events-none absolute right-ds-lg", tint ? "text-ds-on-tint" : "text-ds-ink")} />
+      <CaretDownIcon size={14} weight="bold" aria-hidden className={cn("pointer-events-none absolute right-ds-lg", header ? "text-ds-on-dark" : "text-ds-ink")} />
     </span>
   );
 }

@@ -12,7 +12,7 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useT } from "@/i18n/useT";
 import { PlacePreview } from "./PlacePreview";
 import { HeaderActions } from "@/components/shell/HeaderActions";
-import { QUIET_PILL_CLASS } from "@/components/shell/Page";
+import { HEADER_BUTTON_CLASS } from "@/components/shell/Page";
 
 export function PreviewButton() {
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -33,7 +33,7 @@ export function PreviewButton() {
             setOpen(true);
             dialog.current?.showModal();
           }}
-          className={QUIET_PILL_CLASS}
+          className={HEADER_BUTTON_CLASS}
         >
           <EyeIcon size={18} aria-hidden />{" "}{t("profile.label.preview")}
         </button>

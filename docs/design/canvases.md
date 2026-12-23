@@ -39,6 +39,13 @@ The repo is public, so a design saved here is public too. A design that shows an
 
 ## The designs
 
+### `business-header-actions`, a canvas
+
+The buttons at the top right of a Mesita Business page ([The page header](../business-app/page-header.md)), drawn on 2026-12-23 because they did not line up with the sub-page bar under them. Five boards.
+
+- **A, built in MESITA-7763:** `Main.dc.html` (Activity), `AProfile.dc.html` (Profile) and `APhone.dc.html` (a phone). The buttons stay top right and take the bar's grey, its chip's height and its corner; the bar runs the full width, so both end on one line. On a phone they share one row.
+- **B, not picked:** `BActivity.dc.html` and `BProfile.dc.html`. The buttons sit at the end of the bar's own row. Activity's eight sub-pages get tight there and would scroll on a small laptop.
+
 ### `investors`, a canvas
 
 The For Investors page, [mesita.ai/investors](https://mesita.ai/investors) ([For Investors](../guest-web/investors.md)). Seven boards, each 1440 wide.

@@ -21,7 +21,7 @@ import { TAB_META } from "../access/menu";
 import { useBusinessIdentity, useCapabilities, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
-import { Pill } from "../components/pill";
+import { HeadButton } from "../components/head-button";
 import { ErrorLine, FromNote, PlainCard, SettingsRow } from "../components/settings-card";
 import { getProfile, updatePlace, type ProfileData, type ProfilePlace } from "../profile/api";
 import { getDraft, setDraft, useDraft } from "../profile/draft";
@@ -275,7 +275,7 @@ function Editor({
         <PageHead
           title={TAB_META.profile.label}
           sub={sub}
-          right={<Pill head label="Preview" onPress={preview} />}
+          right={<HeadButton icon="eye" label="Preview" onPress={preview} />}
           subPages={{ label: "Profile section", value: view, items: views.map(([key, label, line]) => ({ key, label, line: t(line) })), onPick: setView }}
         />
         {readOnly ? (

@@ -9,7 +9,7 @@ import type { SubPages } from "./sub-page-bar";
 
 // ACTIVITY'S HEADER (MESITA-7676, the web's at phone width): its sub-pages
 // are the header's bar, and the period (MESITA-6754), the same on every one,
-// is a pink select among the header's buttons. Every sub-page is a choice
+// is a select among the header's buttons. Every sub-page is a choice
 // from day one, with no padlock (MESITA-7634: a locked page explains itself
 // in one panel).
 
@@ -33,5 +33,5 @@ export function useActivitySubPages(placeId: string, tab: PlaceTab): SubPages<Pl
 /** The period, first among Activity's header buttons. */
 export function PeriodPill() {
   const period = usePeriod();
-  return <SelectPill tint label="Period" value={period} options={PERIODS} onPick={setPeriod} />;
+  return <SelectPill head label="Period" value={period} options={PERIODS} onPick={setPeriod} />;
 }
