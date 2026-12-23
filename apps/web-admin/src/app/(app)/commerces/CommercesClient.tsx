@@ -9,15 +9,8 @@ import { Chip } from "@/components/admin-ui";
 import { ObjectTable, type ObjectColumn } from "@/components/ObjectTable";
 import { PlaceName } from "@/components/PlaceName";
 import { formatShortDate, money } from "@/lib/format";
-import type { Commerce, CommerceStatus } from "./actions";
-
-const STATE: Record<CommerceStatus, { label: string; tone: "success" | "warning" | "neutral" }> = {
-  open: { label: "Open", tone: "success" },
-  payment_due: { label: "Payment due", tone: "warning" },
-  in_collection: { label: "In collection", tone: "warning" },
-  clearing: { label: "Payment clearing", tone: "neutral" },
-  settled: { label: "Settled", tone: "neutral" },
-};
+import type { Commerce } from "./actions";
+import { COMMERCE_STATE } from "./state";
 
 /** "Charges cards · payouts on"; the connection is the place's, so only its
  *  newest account says it. */
@@ -31,7 +24,7 @@ function stripeWord(c: Commerce): string | null {
 const COLUMNS: readonly ObjectColumn<Commerce>[] = [
   { label: "Place", cell: (c) => <PlaceName id={c.placeId}>{c.place}</PlaceName> },
   { label: "Account", cell: (c) => `${c.number}${c.of > 1 ? ` of ${c.of}` : ""}` },
-  { label: "State", cell: (c) => <Chip tone={STATE[c.status].tone}>{STATE[c.status].label}</Chip> },
+  { label: "State", cell: (c) => <Chip tone={COMMERCE_STATE[c.status].tone}>{COMMERCE_STATE[c.status].label}</Chip> },
   { label: "Opened", cell: (c) => formatShortDate(c.openedAt) },
   {
     label: "Ended",
@@ -49,7 +42,7 @@ const COLUMNS: readonly ObjectColumn<Commerce>[] = [
   { label: "Stripe", cell: stripeWord },
 ];
 
-const words = (c: Commerce) => [c.place, STATE[c.status].label, c.stripe?.accountId];
+const words = (c: Commerce) => [c.place, COMMERCE_STATE[c.status].label, c.stripe?.accountId];
 
 export function CommercesClient({ commerces, loadError }: { commerces: Commerce[]; loadError: string | null }) {
   return (

@@ -4,6 +4,19 @@ Every place that sells on Mesita is paid through its own Stripe account. Mesita 
 
 Connecting Stripe is one of the three steps before a place sells: the Commerce agreement is signed first, and Stripe and the [balance limit](../credit-lines/README.md) request go in either order. An approved limit goes live once Stripe is ready. The key word is **ready** (`stripe_ready`): the place's account can charge cards in the current payments mode, and the place's current owner connected or confirmed it. Every surface that sells reads that one rule. Payments run in one of two Stripe modes, test or live, chosen by the server's environment; test and live never mix.
 
+## The list staff read
+
+Admin › Objects › Stripes (`/stripes`, `admin-stripes-list`; Pato, 2026-12-23, MESITA-7756) has one row per place that has a Stripe account in the payments mode now set. The account is the place's, so a place reads once however many [Commerce accounts](../credit-lines/commerce-accounts.md) it has had. Each row has:
+
+- the place, whose name opens it in Mesita Business;
+- the account's state, in the words of [Place states](../places/place-states.md);
+- how many things Stripe asks for now;
+- whether it charges cards, and whether payouts are on;
+- the state of the place's newest Commerce account;
+- the country, the day it was created and its `acct_…`.
+
+The ones that need someone come first: Restricted, Action needed, Payouts paused, New owner, Onboarding, In review, then Connected. The page shows what Stripe last reported and never asks Stripe. It only reads: the owner connects, finishes or changes the account in Mesita Business.
+
 ## Topics
 
 - [Connect Stripe](connect-stripe.md)
