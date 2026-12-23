@@ -31,10 +31,10 @@ Deno.test("state: every card under every switch", () => {
 
 const place: RewardPlace = { id: "p", name: "Casa", slug: "casa", photo: null, premier: true, open: true };
 const settings: RewardSettings = { saved: true, enabled: true, visits_to_fill: 5, reward_line: "A coffee", nearby_notice: true, updated_at: "s" };
-const answer = async (on: boolean, m: MembershipRow | null, over: { place?: RewardPlace | null; key?: string | null } = {}) => {
+const answer = async (on: boolean, m: MembershipRow | null, over: { place?: RewardPlace | null; key?: string | null; enabled?: boolean } = {}) => {
   let asked = 0;
   const key = over.key === undefined ? "s" : over.key;
-  const res = await guestCard({ on, premierOn: true }, over.place === undefined ? place : over.place, settings, m, () => {
+  const res = await guestCard({ on, premierOn: true }, over.place === undefined ? place : over.place, { ...settings, enabled: over.enabled ?? true }, m, () => {
     asked++;
     return key ?? new Response(JSON.stringify({ code: "not_ready" }), { status: 503 });
   });
@@ -55,6 +55,17 @@ Deno.test("answer: a QR only on a card that can be scanned, and the key asked on
     assertEquals([r.status, r.body.state, r.body.can_rejoin, r.asked], [200, state, rejoin, qr ? 1 : 0], state);
     assertEquals(typeof r.body.member?.code === "string" && r.body.member.url.endsWith(`/card/${r.body.member.code}`), qr, state);
     if (m) assertEquals(r.body.member.visits, m.visits);
+  }
+});
+
+Deno.test("answer: the place's card off, or the place closed: a count and no QR, unless the card is full", async () => {
+  for (const over of [{ enabled: false }, { place: { ...place, open: false } }]) {
+    const kept = await answer(true, WHO.member, over);
+    assertEquals([kept.body.state, kept.body.member.visits, kept.body.member.code, kept.body.member.url, kept.asked], ["place_off", 3, null, null, 0]);
+    for (const [m, state] of [[WHO.full, "full"], [WHO.left_full, "left_full"]] as const) {
+      const owed = await answer(true, m, over);
+      assertEquals([owed.body.state, typeof owed.body.member.code, owed.asked], [state, "string", 1]);
+    }
   }
 });
 

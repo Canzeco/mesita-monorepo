@@ -32,11 +32,11 @@ export async function callRewardRpc(admin: Rpc, fn: string, args: Record<string,
 export type RewardPlace = { id: string; name: string | null; slug: string | null; photo: string | null; premier: boolean; /** Neither archived nor closed by Mesita (reward_place_open's rule); a hidden place is open. */ open: boolean };
 
 export async function readRewardPlace(admin: SupabaseClient, placeId: string): Promise<RewardPlace | null> {
-  const { data, error } = await readPlaces(admin, "id, name, slug, profile_photo, premier_tier, state, closed_at").eq("id", placeId).maybeSingle();
+  const { data, error } = await readPlaces(admin, "id, name, slug, profile_photo, boost_tier, state, closed_at").eq("id", placeId).maybeSingle();
   if (error) throw new Error(`reward_place_read: ${error.message}`);
   if (!data) return null;
-  const r = data as { id: string; name?: string | null; slug?: string | null; profile_photo?: string | null; premier_tier?: number | null; state?: string | null; closed_at?: string | null };
-  return { id: r.id, name: r.name ?? null, slug: r.slug ?? null, photo: r.profile_photo ?? null, premier: Number(r.premier_tier ?? 0) >= 1, open: r.state !== "archived" && !r.closed_at };
+  const r = data as { id: string; name?: string | null; slug?: string | null; profile_photo?: string | null; boost_tier?: number | null; state?: string | null; closed_at?: string | null };
+  return { id: r.id, name: r.name ?? null, slug: r.slug ?? null, photo: r.profile_photo ?? null, premier: Number(r.boost_tier ?? 0) >= 1, open: r.state !== "archived" && !r.closed_at };
 }
 
 export type RewardSettings = {

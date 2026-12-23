@@ -52,7 +52,13 @@ const REWARD_DOORS: Record<string, RegExp | null> = {
 const PRODUCT_WORK = /\.rpc\(|stripe\.\w+\.\w+\(|callRewardRpc\(|read(RewardPlace|RewardSettings|Membership|JoinProfile|BusinessRewards)\(|listMembers\(/i;
 
 for (const [door, ask] of Object.entries(REWARD_DOORS)) {
-  if (!ask) continue;
+  if (!ask) {
+    Deno.test(`${door} asks no switch: what a guest holds is theirs to give up`, async () => {
+      const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
+      assert(!/openGate|readRewardsGate|capabilityRefusal|readSwitches|readCapabilities/.test(src), `${door} asks a switch`);
+    });
+    continue;
+  }
   Deno.test(`${door} asks whether Rewards is on at the place before its work`, async () => {
     const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
     const at = src.search(ask);

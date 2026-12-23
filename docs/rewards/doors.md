@@ -22,7 +22,7 @@ It is how Rewards is tried on real phones first, on Mesita's own test place and 
 
 ## Every answer
 
-Every refusal is `{ ok: false, code, error }`, and the ones for a fault carry a `request_id`. "Written" says whether the call changed anything.
+Every refusal is `{ ok: false, code, error }`, with two exceptions that carry no `code`: a malformed request (invalid JSON, or an id that is not one) is 400 `{ ok: false, error }`, and a fault inside is 500 `{ ok: false, error, request_id }`. After a 500 it is always safe to ask again: a visit counts once a day, and a Given is written once a cycle. "Written" says whether the call changed anything.
 
 | Door | Answer | Status | Written | What the caller does |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Every refusal is `{ ok: false, code, error }`, and the ones for a fault carry a 
 | `consumer-reward-join` | `joined`, `rejoined`, `already` | 200 | the card, on the first two | Show the card. |
 | | `profile_needed`, with `missing` | 409 | no | Ask for those, save through `consumer-profile-update`, join again. |
 | | `no_card` 404, `sign_in` 401 | | no | Say so; sign in. |
-| `consumer-reward-leave` | `left`, `already` | 200 | `left` only | Show the preview. |
+| `consumer-reward-leave` | `left`, `already` | 200 | `left` only | Read the card again: it is `left`, or `left_full` with its QR when a reward is still owed. |
 | | `no_card` 404, `sign_in` 401 | | no | |
 | `business-rewards-get`, `-members-list` | the page, the members | 200 | no | |
 | `business-rewards-save` | `settings` | 200 | the settings | Keep the new `updated_at`. |
@@ -92,6 +92,8 @@ Both staff doors check in one order: the body, the key, the code's signature, th
 
 The limits are 30 scans and 30 Givens an hour for one card ([Limits](../admins/limits.md)). A limit that cannot be read lets the call through, as on every open door: the real bound is one visit a day, held by the database. There is no limit per address, because phones on one carrier share one.
 
+**Given sends the `cycle` the scan answered**, always: `{ code, cycle, scanner_id }`. It names which card the staff saw, so a second tap after a lost answer hears `redeemed`, another phone hears `already_given`, and an old page can never give the next card. Without it both hear 409 `not_full`.
+
 `scanner_id` is a random number the scanning browser keeps and sends with both calls. It lets the same phone ask again after a lost answer, and it is the only trace of a guest who scans their own card. A missing one never blocks a scan.
 
 ## The card's code
@@ -112,8 +114,8 @@ The one caller refused is the card's own guest when their session rides the call
 
 ## What an operator can do
 
-No door does these. Each is one statement in SQL, by Mesita.
+No door does these. Mesita does them in SQL.
 
-- **Turn one place's card off:** `enabled` to false on its `place_rewards` row. Its cards keep their counts, and full ones are still given.
+- **Turn one place's card off:** `enabled` to false on its `place_rewards` row, and `updated_at` to `clock_timestamp()` in the same update, so an owner's page that is already open hears `stale` instead of switching it back on. Its cards keep their counts, and full ones are still given.
 - **End one card's code:** add one to `code_epoch` on the `reward_memberships` row. Every code made before stops scanning; the guest opens their card and has a new one.
 - **Put back a card given by mistake.** Its `reward_events` say what it was: the last `redeemed` row carries the cycle and the count. If nothing has counted since, delete that row and set the membership back to that cycle, with `visits` and `visits_to_fill` at that count and `full_at` to now, in one transaction. If a visit counted since, leave it, and let the place give the reward by hand.

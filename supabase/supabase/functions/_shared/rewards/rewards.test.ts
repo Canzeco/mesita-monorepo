@@ -1,8 +1,26 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { memberName, poweredBy, profileMissing, readSettingsInput, settingsFrom, statsFrom } from "./rewards.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { memberName, poweredBy, profileMissing, readRewardPlace, readSettingsInput, settingsFrom, statsFrom } from "./rewards.ts";
 
 Deno.test("settings: a place that never saved reads as off, 5 visits, no line, notice on", () => {
   assertEquals(settingsFrom(null), { saved: false, enabled: false, visits_to_fill: 5, reward_line: null, nearby_notice: true, updated_at: null });
+});
+
+// Through the real place reader, which refuses a column name it does not know:
+// a scan reads the place after it has counted, so a bad name here would answer
+// an error for a visit that was written.
+Deno.test("place: the reader knows every column asked for, and closed or archived is not open", async () => {
+  const read = (row: Record<string, unknown> | null) => {
+    const b: Record<string, unknown> = { then: (done: (v: unknown) => void) => done({ data: row, error: null }) };
+    for (const m of ["eq", "maybeSingle"]) b[m] = () => b;
+    return readRewardPlace({ from: () => ({ select: () => b }) } as unknown as SupabaseClient, "p");
+  };
+  const row = { id: "p", name: "Casa", slug: "casa", profile_photo: null, photos: ["a.jpg"], boost_tier: 1, premier_tier: 1, state: "active", closed_at: null };
+  assertEquals(await read(row), { id: "p", name: "Casa", slug: "casa", photo: "a.jpg", premier: true, open: true });
+  assertEquals((await read({ ...row, state: "hidden" }))?.open, true);
+  assertEquals((await read({ ...row, state: "archived" }))?.open, false);
+  assertEquals((await read({ ...row, closed_at: "t" }))?.open, false);
+  assertEquals(await read(null), null);
 });
 
 Deno.test("save: only 5, 8 or 10, a real switch, and a line of 60 at most", () => {
