@@ -18,6 +18,7 @@ The page is hidden from search engines, white on every screen, and speaks the wa
 
   I received, Not yet and the ✕ with a reason go through `service-bill-close`; every read is `service-bill-get`. Without a valid scan token any door answers 403 `scan_needed` and the page signs in again by the bill.
 - **`/proof/<token>`** (`service-proof-get`): a payment proof. It shows the amount, when it was paid, the ticket, the place and a clock ticking from the server's time. Mark as seen stamps it once (`service-proof-seen-mark`); a proof already seen leads with "Already seen" in the warning tone. If another phone marked it between this page's load and the tap, the door answers `already: true` with the first stamp and the page shows Already seen with that time, not a green Seen. Nothing there says who paid.
+- **`/card/<code>`** (`src/app/card/`): a guest's Rewards card. The scan counts the visit, and a full card shows Given ([The staff's scan](../rewards/staff-scan.md)). It touches no bill.
 
 The ticket's 10-minute clock is the server's; the page counts it (`TicketClock.tsx`). It joins the bill's Realtime topic when the read names one, re-reads on every change, and reads once every 5 s as the safety net and heartbeat ([Live screens and silence](live-screens.md)). The waiter never reads the guest's balance. The flow and the money are [How a bill is paid](pay-is-waiter-led.md).
 
@@ -31,4 +32,4 @@ Vercel project `mesita-web-service` (Root Directory `apps/web-service`) at servi
 
 ## Files
 
-`src/app/` (the three routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`; `words.ts`).
+`src/app/` (the four routes and the home, `layout.tsx`), `src/components/BillEntry.tsx` (the header, the keypad), `src/components/TicketClock.tsx` (the clock, the ✕, `CancelPicker`, `ReconnectingLine`, the modal helpers), `src/lib/bill-api.ts` (the waiter's doors and the tab's keeps), `src/lib/bill-live.ts` (Realtime), `src/lib/visit-api.ts` (`post`, the one fetch, and the proof's doors), `src/lib/waiter-pad.ts` (the keypad's amounts), `src/i18n/` (catalogs `locales/en.json`, `es-MX.json`; `words.ts`).

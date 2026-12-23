@@ -146,5 +146,66 @@
     "title": "Something went wrong",
     "line": "This screen did not load. Reload to pick up where you were.",
     "reload": "Reload"
+  },
+  "reward": {
+    "guest": "Guest",
+    "count": "{{visits}} of {{total}}",
+    "counting": "Counting the visit…",
+    "still": "Still trying…",
+    "noLine": "No reward is written. Ask the owner.",
+    "counted": {
+      "title": "Visit counted"
+    },
+    "today": {
+      "title": "Today's visit is counted"
+    },
+    "full": {
+      "title": "Card full",
+      "line": "Give it now or on the next visit. After Given, the card starts again at 0."
+    },
+    "given": {
+      "title": "Reward given",
+      "line": "New card: {{visits}} of {{total}}"
+    },
+    "alreadyGiven": {
+      "title": "Already given · {{time}}",
+      "line": "Don't give it again."
+    },
+    "notFull": {
+      "title": "This card isn't full any more"
+    },
+    "paused": {
+      "title": "Rewards are paused",
+      "line": "Nothing was counted."
+    },
+    "off": {
+      "title": "This place's card is off right now",
+      "line": "Nothing was counted."
+    },
+    "left": {
+      "title": "This guest left the card",
+      "line": "They can get it again with the place's QR."
+    },
+    "gone": {
+      "title": "That card doesn't scan",
+      "line": "Ask the guest to open their card again."
+    },
+    "tooMany": {
+      "title": "Too many scans",
+      "line": "Wait a few minutes."
+    },
+    "notReady": {
+      "title": "Rewards isn't ready",
+      "line": "Nothing was counted. Tell Mesita."
+    },
+    "failed": {
+      "title": "Couldn't read that card. Try again."
+    },
+    "offline": {
+      "title": "Couldn't reach Mesita. Try again."
+    },
+    "scanAgain": {
+      "title": "Scan the card again"
+    }
   }
 }
