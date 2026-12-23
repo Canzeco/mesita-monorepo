@@ -51,6 +51,8 @@ export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   anonymous_views_per_address_place_hour: 1000,
   impression_batches_per_caller_hour: 10000,
   share_opens_per_caller_hour: 5000,
+  reward_scans_per_card_hour: 500,
+  reward_gives_per_card_hour: 500,
   contact_messages_per_caller_hour: 100,
   inbound_calls_per_caller_day: 100,
   reservations_per_guest_month: 100,

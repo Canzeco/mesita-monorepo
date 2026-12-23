@@ -58,6 +58,8 @@ export const LIMITS = {
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   contact_messages_per_caller_hour: { counts: "Contact messages from mesita.ai", per: "visitor address" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
+  reward_scans_per_card_hour: { counts: "Rewards card scans", per: "card" },
+  reward_gives_per_card_hour: { counts: "Rewards marked Given", per: "card" },
   // Never taken with limit_take: the month's tickets and changes are
   // the count (_shared/reservations/reservation-cap.ts).
   reservations_per_guest_month: { counts: "Reservation requests", per: "guest", window: "calendar month" },
