@@ -41,6 +41,9 @@ Deno.test("photo: only from our own Storage, through the resizer", () => {
 Deno.test("photo: too small is the brand card; anything unreadable is a failure, never the brand card", async () => {
   assertEquals((await readPhoto(BASE, PHOTO, "apple", answering(png(1125, 432) as BodyInit)))?.width, 1125);
   assertEquals(await readPhoto(BASE, PHOTO, "apple", answering(png(160, 120) as BodyInit)), null);
+  // Wider than the picture: 1125x375 whole would draw at 2x, so it is asked for cut.
+  const wide = ((url: string) => Promise.resolve(new Response((url.includes("cover") ? png(1125, 432) : png(1125, 375)) as BodyInit))) as unknown as typeof fetch;
+  assertEquals((await readPhoto(BASE, PHOTO, "apple", wide))?.height, 432);
   await assertRejects(() => readPhoto(BASE, PHOTO, "apple", answering(null, { status: 404 })), Error, "photo 404");
   await assertRejects(() => readPhoto(BASE, PHOTO, "apple", answering("RIFF....WEBPVP8 ", { headers: { "content-type": "image/webp" } })), Error, "image/webp");
   await assertRejects(() => readPhoto(BASE, "https://evil.example/a.jpg", "apple", answering(png(1125, 432) as BodyInit)), Error, "not in Mesita's Storage");

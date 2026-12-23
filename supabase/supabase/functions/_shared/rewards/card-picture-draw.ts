@@ -58,18 +58,26 @@ export async function renderPng(svg: string, binary: () => Promise<Uint8Array>):
     throw e;
   });
   await ready;
-  const image = new Resvg(svg, { fitTo: { mode: "original" } }).render();
+  // Both hold WebAssembly memory that nothing else gives back.
+  const drawing = new Resvg(svg, { fitTo: { mode: "original" } });
   try {
-    return image.asPng();
+    const image = drawing.render();
+    try {
+      return image.asPng();
+    } finally {
+      image.free();
+    }
   } finally {
-    image.free();
+    drawing.free();
   }
 }
 
 /** The place's photo at the layout's size, or null when it is truly too small
  *  for the smallest one. Throws when it cannot be read as a JPEG or PNG. */
 export async function readPhoto(supabaseUrl: string, photoUrl: string, layout: CardLayout, fetchImpl: typeof fetch = fetch): Promise<Photo | null> {
-  const size = pixelSize(layout, LAYOUTS[layout].scales[0]);
+  const best = LAYOUTS[layout].scales[0];
+  const size = pixelSize(layout, best);
+  let kept: Photo | null = null;
   // The whole photo at the picture's width, so the crop is ours to place. One
   // even wider than the picture comes back too low, and is asked for cut.
   for (const r of [{ width: size.width, resize: "contain" }, { ...size, resize: "cover" }] as const) {
@@ -80,9 +88,12 @@ export async function readPhoto(supabaseUrl: string, photoUrl: string, layout: C
     const bytes = new Uint8Array(await res.arrayBuffer());
     const info = bytes.length <= PHOTO_MAX_BYTES ? imageInfo(bytes) : null;
     if (!info) throw new Error(`photo is ${res.headers.get("content-type") ?? "unknown"}, ${bytes.length} bytes`);
-    if (photoScale(layout, info) !== null) return { dataUri: `data:${info.mime};base64,${encodeBase64(bytes)}`, width: info.width, height: info.height };
+    const scale = photoScale(layout, info);
+    if (scale !== null && scale > (photoScale(layout, kept) ?? 0)) kept = { dataUri: `data:${info.mime};base64,${encodeBase64(bytes)}`, width: info.width, height: info.height };
+    // Drawn at its best already, or too narrow for a cut to help.
+    if (scale === best || info.width < size.width) break;
   }
-  return null;
+  return kept;
 }
 
 /** The ask in a request's body, or null. Pure. */
