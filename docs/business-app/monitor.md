@@ -46,7 +46,7 @@ A pink select sits in the header, before Export: **Last 7 days Â· Last 30 days Â
 - **The server cuts, never the page.** The page sends `period` (`7d`, `30d`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`).
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick the page opens on Last 30 days; a caller that sends none gets all time.
 - **Every Activity sub-page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
-  - Bills, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
+  - Bills, Vouchers, Gifts and Card payments: `business-place-monitor-list`. Rewards: `business-rewards-events-list`, by the event's time.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now.
   - **Views:** the totals (Views from `place_impressions_count`), the analytics (`place_views_summary(p_place_id, p_since)`, `place_impressions_sources`), the chart's days (`place_views_days`, `place_impressions_days`) and the log follow it.
   - **Reservations:** by the day of the ask, not the booked day.
