@@ -9,7 +9,7 @@ import { efInvoke } from "@/lib/supabase-ef";
 import { EN_T } from "@/i18n/english";
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
-import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
+import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer, PlaceAdvance } from "@/lib/monitor";
 
 // ── Monitor lists (MESITA-4538) ─────────────────────────
 
@@ -81,4 +81,11 @@ export async function getPayouts(placeId: string, before?: string | null, period
   });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data };
+}
+
+/** What Mesita paid the place ahead for its Mesita Capital purchases (MESITA-7762). The
+ *  owner and Mesita staff only; `not_available` while Special is off. */
+export async function listAdvances(placeId: string): Promise<Result<{ advances: PlaceAdvance[]; timezone: string | null }>> {
+  const r = await efInvoke<{ advances: PlaceAdvance[]; timezone: string | null }>("business-place-advances-list", { place_id: placeId });
+  return r.ok ? { ok: true, data: { advances: r.data.advances ?? [], timezone: r.data.timezone ?? null } } : fail(r);
 }

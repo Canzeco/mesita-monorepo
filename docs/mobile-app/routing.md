@@ -83,7 +83,7 @@ business/src/app/
   business/                                   the Business frame
     index places add google account claim/[placeId]
     join/[id]
-    place/[placeId]/ index profile team premier payments/[view] bids past-bids customers views likes bookings reward-events bills visits (redirect) vouchers gifts payouts card-payments admin/[view] general onboard
+    place/[placeId]/ index profile team premier payments/[view] bids past-bids customers views likes bookings reward-events bills visits (redirect) vouchers advances gifts payouts card-payments admin/[view] general onboard
 ```
 
 A route file is about ten lines: read the params, set screen options, render the feature's screen.

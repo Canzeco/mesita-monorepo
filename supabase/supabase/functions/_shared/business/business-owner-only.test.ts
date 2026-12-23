@@ -10,6 +10,7 @@ const OWNER_DOORS = [
   "business-member-remove",
   "business-member-role-set",
   "business-owner-transfer",
+  "business-place-advances-list",
   "business-place-payouts-get",
 ];
 
