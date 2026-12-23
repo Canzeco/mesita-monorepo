@@ -39,12 +39,8 @@ import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
-import {
-  advanceForPoll,
-  supabasePlaceCreateDb,
-  supabasePlaceDeps,
-  viewOf,
-} from "../_shared/places/place-create-payment.ts";
+import { advanceForPoll, viewOf } from "../_shared/places/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
 import { logEvent } from "../_shared/places/place-create-row.ts";
 
 const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };

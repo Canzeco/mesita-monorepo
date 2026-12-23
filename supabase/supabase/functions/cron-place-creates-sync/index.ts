@@ -25,7 +25,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
-import { supabasePlaceCreateDb, supabasePlaceDeps, sweepPlaceCreates } from "../_shared/places/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
+import { sweepPlaceCreates } from "../_shared/places/place-create-payment.ts";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;

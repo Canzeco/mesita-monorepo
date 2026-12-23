@@ -42,12 +42,8 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrat
 import { approxPesosPerUsd, placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import { callerLimitSubject } from "../_shared/core/limits.ts";
 import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
-import {
-  advanceForPoll,
-  supabasePlaceCreateDb,
-  supabasePlaceDeps,
-  viewOf,
-} from "../_shared/places/place-create-payment.ts";
+import { advanceForPoll, viewOf } from "../_shared/places/place-create-payment.ts";
+import { supabasePlaceCreateDb, supabasePlaceDeps } from "../_shared/places/place-create-store.ts";
 import { logEvent } from "../_shared/places/place-create-row.ts";
 import { openedAnonymously } from "../_shared/places/place-create-session.ts";
 

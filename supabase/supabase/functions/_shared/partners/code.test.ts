@@ -370,7 +370,7 @@ Deno.test("the discount reaches only what a place pays Mesita: the three starts 
   await walk(root, "");
   assertEquals(callers.sort(), [
     "_shared/places/place-create-checkout.ts",
-    "_shared/places/place-create-payment.ts",
+    "_shared/places/place-create-start.ts",
     "_shared/premier/refill-checkout.ts",
   ]);
   for (const f of ["consumer-voucher-buy/index.ts", "_shared/wallet/vouchers.ts", "_shared/wallet/voucher-open.ts", "_shared/wallet/voucher-basket.ts", "_shared/wallet/voucher-limit.ts"]) {
