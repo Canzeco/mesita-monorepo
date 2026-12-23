@@ -69,6 +69,7 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
     setSavedNow(false);
     const r = await attempt(saveRewards(placeId, { ...next, nearby_notice: saved.nearby_notice, updated_at: saved.updated_at }));
     let done = r.ok;
+    let untouched = false;
     if (r.ok) {
       setSaved(r.data);
       keepSettings(placeId, r.data);
@@ -81,11 +82,17 @@ export function RewardsCard({ placeId, rewards, members, canEdit }: { placeId: s
         const now = fresh.data.settings;
         setSaved(now);
         keepSettings(placeId, now);
-        // The lost answer was a yes.
-        done = !stale && now.updated_at !== saved.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
-        if (!done || on === "switch") setDraft((d) => rebase(d, saved, now));
+        // What was sent is what is there: the lost answer was a yes.
+        done = !(stale && on === "switch") && now.updated_at !== saved.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        if (!done || on === "switch") {
+          const kept = rebase(draft, saved, now);
+          setDraft(kept);
+          untouched = kept.visits === now.visits_to_fill && lineOf(kept.line) === now.reward_line;
+        }
       }
-      if (!done) setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, r.code) });
+      // With nothing of ours left to save, it is said by the switch: the save
+      // bar would promise changes that are not there.
+      if (!done) setError(stale && (on === "switch" || untouched) ? { on: "switch", text: t("rewards.error.staleSwitch") } : { on, text: rewardsError(t, r.code) });
     }
     setBusy(null);
     return done;

@@ -46,7 +46,7 @@ const SHOWN = 3;
  *  as it was and says why. */
 export function useRewardsForm(placeId: string, rewards: Rewards | undefined, queryKey: readonly unknown[], canEdit: boolean, t: BusinessT) {
   const client = useQueryClient();
-  const held = rewardsDrafts.use(placeId);
+  const stored = rewardsDrafts.use(placeId);
   const [busy, setBusy] = useState<"switch" | "draft" | null>(null);
   const [error, setError] = useState<{ on: "switch" | "draft"; text: string } | null>(null);
   const [savedNow, setSavedNow] = useState(false);
@@ -58,6 +58,9 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
     return () => clearTimeout(id);
   }, [savedNow]);
   const saved = rewards?.settings ?? null;
+  /** A held draft that changes nothing never hides newer settings. */
+  const live = (d: RewardsDraft | null) => (d && (d.dirty || d.base.updated_at === saved?.updated_at) ? d : null);
+  const held = live(stored);
   const draft = saved ? ((canEdit ? held : null) ?? draftOf(saved)) : null;
   const changed =
     draft
@@ -69,7 +72,7 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
 
   const edit = (next: { visits?: number; line?: string }) => {
     if (!saved) return;
-    keep(placeId, { ...(rewardsDrafts.get(placeId) ?? draftOf(saved)), ...next });
+    keep(placeId, { ...(live(rewardsDrafts.get(placeId)) ?? draftOf(saved)), ...next });
     setSavedNow(false);
     setError((e) => (e?.on === "draft" ? null : e));
   };
@@ -108,13 +111,16 @@ export function useRewardsForm(placeId: string, rewards: Rewards | undefined, qu
       if (fresh) {
         const now = fresh.settings;
         await show(now);
-        // The lost answer was a yes.
-        const done = !stale && now.updated_at !== base.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
+        // What was sent is what is there: the lost answer was a yes.
+        const done = !(stale && on === "switch") && now.updated_at !== base.updated_at && now.enabled === next.enabled && now.visits_to_fill === next.visits_to_fill && now.reward_line === next.reward_line;
         if (done && on === "draft") rewardsDrafts.set(placeId, null);
         else moveDraft(now);
         if (done) return true;
       }
-      setError({ on, text: stale && on === "switch" ? t("rewards.error.staleSwitch") : rewardsError(t, err) });
+      // With nothing of ours left to save, it is said by the switch: the save
+      // bar would promise changes that are not there.
+      const untouched = fresh !== null && !rewardsDrafts.get(placeId)?.dirty;
+      setError(stale && (on === "switch" || untouched) ? { on: "switch", text: t("rewards.error.staleSwitch") } : { on, text: rewardsError(t, err) });
       return false;
     } finally {
       setBusy(null);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { placeIdFromPathname } from "@/lib/routes";
 import { guardUnsavedEdits, othersUnsaved } from "@/lib/unsaved-edits";
 
 const MARK = "__mesitaLeaveGuard";
@@ -69,8 +70,9 @@ export function useLeaveGuard(key: string, dirty: boolean) {
       leaving.current = true;
       setAsking(null);
       if (asking?.to) {
-        if (othersUnsaved(key) && asking.link.isConnected) {
-          // The profile holds a draft too: press the link again past this
+        const place = placeIdFromPathname(window.location.pathname);
+        if (othersUnsaved(key) && placeIdFromPathname(asking.to.split(/[?#]/)[0]) !== place && asking.link.isConnected) {
+          // The profile's draft is dropped too by leaving the place: press the link again past this
           // guard, so its own question comes next.
           asking.link.click();
           leaving.current = false;
