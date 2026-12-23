@@ -22,6 +22,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaces } from "../_shared/places/place-read.ts";
+import { isPlaceDeleted } from "../_shared/places/place-state.ts";
 import { INVITE_DAYS } from "../_shared/business/place-invites.ts";
 
 serveJson("business-invite-get", async (req) => {
@@ -43,15 +44,15 @@ serveJson("business-invite-get", async (req) => {
   if (!invite) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
 
   const [place, seat] = await Promise.all([
-    readPlaces(admin, "id, name, status").eq("id", invite.place_id).maybeSingle() as unknown as PromiseLike<
-      { data: { name?: string | null; status?: string | null } | null; error: { message: string } | null }
+    readPlaces(admin, "id, name, state").eq("id", invite.place_id).maybeSingle() as unknown as PromiseLike<
+      { data: { name?: string | null; state?: string | null } | null; error: { message: string } | null }
     >,
     admin.from("place_members").select("id").eq("place_id", invite.place_id).eq("consumer_id", user.id)
       .is("revoked_at", null).maybeSingle(),
   ]);
   if (place.error) return json({ ok: false, error: place.error.message }, 500);
   if (seat.error) return json({ ok: false, error: seat.error.message }, 500);
-  if (!place.data || place.data.status === "archived") return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
+  if (!place.data || isPlaceDeleted(place.data.state)) return json({ ok: false, code: "not_found", error: "Invite not found" }, 404);
 
   const open = !invite.accepted_at && !invite.revoked_at &&
     Date.parse(invite.created_at) > Date.now() - INVITE_DAYS * 86_400_000;
