@@ -224,9 +224,9 @@ select is((pg_temp.card()).last_visit_day, public.reward_local_day('00000000-000
 do $$ begin perform pg_temp.new_day((pg_temp.card()).id); end $$;
 update public.places set status = 'paused' where id = '00000000-0000-4000-8000-000000017702';
 select ok(public.reward_place_open('00000000-0000-4000-8000-000000017702'), 'a place that is only hidden still runs its card');
-update public.places set closed_at = now() where id = '00000000-0000-4000-8000-000000017702';
+update public.places set closed_at = now(), closed_by = '00000000-0000-4000-8000-000000017702', closed_note = 'test' where id = '00000000-0000-4000-8000-000000017702';
 select is(pg_temp.scan(), 'off', 'a closed place counts no visit');
-update public.places set closed_at = null, status = 'archived' where id = '00000000-0000-4000-8000-000000017702';
+update public.places set closed_at = null, closed_by = null, closed_note = null, status = 'archived' where id = '00000000-0000-4000-8000-000000017702';
 select is(pg_temp.scan(), 'off', 'nor does an archived one');
 select is(public.reward_join('00000000-0000-4000-8000-000000017702', '00000000-0000-4000-8000-0000000a7702')->>'outcome',
   'off', 'and it takes no member');
@@ -236,6 +236,8 @@ create function pg_temp.save(p_n integer, p_expect timestamptz) returns jsonb la
   select public.reward_settings_save('00000000-0000-4000-8000-000000017702', p_n, true, null, true, null, p_expect);
 $$;
 create temp table stamp as select (pg_temp.save(8, null)->>'updated_at')::timestamptz as at;
+-- The next save's stamp must differ, whatever the clock's step.
+do $$ begin perform pg_sleep(0.01); end $$;
 select is(pg_temp.save(10, (select at from stamp))->>'outcome', 'saved', 'a save with the stamp it read is saved');
 select is(pg_temp.save(5, (select at from stamp))->>'outcome', 'stale', 'the same stamp again is stale');
 select is((select visits_to_fill::integer from public.place_rewards where place_id = '00000000-0000-4000-8000-000000017702'), 10,
