@@ -67,11 +67,11 @@ const STRIPE_SIDE: Step[] = (["Action needed", "Payouts paused", "Restricted", "
 
 const COMMERCE: Step[] = [
   { key: "unsigned", label: "None", line: "No Commerce account: the owner has not signed." },
-  { key: "signed", label: "Setup", line: "Signed. Stripe, capacity or a voucher is still missing." },
+  { key: "signed", label: "Setup", line: "Signed. Stripe, Prepaid capacity or a voucher is still missing." },
   { key: "selling", label: "Selling", line: "Guests can buy its credit." },
 ];
 const COMMERCE_SIDE: Step[] = [
-  { key: "paused", label: "Blocked", line: "It is set up and something stops the sale: a new owner, the guarantor, Mesita or a full capacity." },
+  { key: "paused", label: "Blocked", line: "It is set up and something stops the sale: a new owner, the guarantor, Mesita or a full Prepaid capacity." },
   { key: "terminated", label: "Terminated", line: "Ended for good; built and off until the contract text is published." },
 ];
 

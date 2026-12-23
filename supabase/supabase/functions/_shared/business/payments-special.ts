@@ -8,11 +8,11 @@
 // `credit_line_catalog`), and a Special voucher is not an owner's switch
 // (`catalog`, `settings`, `stock`).
 //
-//   capacity  Special capacity and what is in use of it, in the place's money
+//   capacity  Forward capacity and what is in use of it, in the place's money
 //   lines     the place's special lines, as `credit_lines` reads the standard
-//   catalog   the request box for Special capacity: sizes, its own terms
-//   decision  Mesita's newest unread decision on a Special capacity request
-//   advance   whether a Menu Advance is open: selling | sold_out | paused | none
+//   catalog   the request box for Forward capacity: sizes, its own terms
+//   decision  Mesita's newest unread decision on a Forward capacity request
+//   advance   whether a forward sale is open: selling | sold_out | paused | none
 //   stopped   why nothing Special sells whatever the advances say, or null
 //             (specialStoppedFrom); only with null does 0 left mean sold out
 //   offers    Special Small and Special Big: price, credit, how one sale
@@ -20,7 +20,7 @@
 //             and how many are left
 //
 // Every amount is computed here or in SQL; a client divides nothing. Nothing
-// here writes, and nothing here moves money. The Menu Advances' bank
+// here writes, and nothing here moves money. The forward sales' bank
 // references (special_advances_list carries them, for Admin) never leave this
 // file: only sums and statuses are read from that answer.
 
@@ -38,12 +38,12 @@ import { type CreditLineCatalog, markCatalogOptions, readCreditTerms } from "./c
 import { type CreditLineView, lineViews } from "./credit-lines-views.ts";
 import type { PaymentSettings } from "./payments-settings.ts";
 
-/** Whether the place has a Menu Advance open, by the best one it has:
+/** Whether the place has a forward sale open, by the best one it has:
  *  `selling` (one sells now), `sold_out` (none has room for a voucher),
  *  `paused` (Mesita paused every open one) or `none` (none, or all closed). */
 export type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 
-/** Why nothing Special sells at the place, whatever its Menu Advances say:
+/** Why nothing Special sells at the place, whatever its forward sales say:
  *  `owner` (the new owner has not signed), `guarantor` (theirs has not),
  *  `closing` (the place is leaving), `no_capacity` (no live Special
  *  capacity), `stripe` (its account takes no charges), `mesita` (Mesita
@@ -65,8 +65,8 @@ export type SpecialOfferView = {
   left_count: number | null;
 };
 
-/** Special capacity in the place's money: the live limit and what is in use
- *  of it (credit sold out of Menu Advances that guests still hold, credit
+/** Forward capacity in the place's money: the live limit and what is in use
+ *  of it (credit sold out of forward sales that guests still hold, credit
  *  being paid for, and what the open advances may still sell). */
 export type SpecialCapacityView = { limit_cents: number; used_cents: number; currency: string };
 

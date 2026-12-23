@@ -10,10 +10,15 @@
 //                                  owner scrolls through and signs twice
 //                                  (./AgreementRow)
 //   2 Connect Stripe               openStripe (./StripeRow)
-//   3 Get your limits              Request (./CreditLineRequestDialog); once
-//                                  sent the row waits with no button while
-//                                  Mesita reads it; a decline opens it again
-//                                  with Mesita's reason; Done once live
+//   3 Request capacity             two rows (MESITA-7752, Pato 2026-12-23), the
+//                                  same ./CreditLineRow as Account's: Prepaid
+//                                  capacity, required, and Forward capacity,
+//                                  optional, only when the server sent
+//                                  `special`. Each has its own Request
+//                                  (./CreditLineRequestDialog), Withdraw while
+//                                  Mesita reads it, and Mesita's reason after a
+//                                  decline. Done once Prepaid capacity is live;
+//                                  Forward capacity never blocks or makes it
 // 2 and 3 open together once the agreement is signed, in either order. The
 // limit goes live when Mesita approved it and Stripe takes payments, whichever
 // is last; the server does it, with no click.
@@ -41,9 +46,11 @@ import { accountCopy, openStripe, type StripeAct, stripeAsks } from "./StripeRow
 import { QUIET } from "./rows";
 import { GuarantorDialogs, guarantorButton, guarantorSays, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, useAgreement } from "./AgreementRow";
-import { useCreditLines } from "./CreditLineRow";
+import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
-import { blockSentence, money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import type { SpecialPayments } from "@/lib/special";
+import { day } from "@/lib/format";
 import type { Guarantor } from "@/lib/guarantor";
 import { onboardSteps, type OnboardingState, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
@@ -96,6 +103,9 @@ export function OnboardingView({
   const [error, setError] = useState<string | null>(back === "refresh" ? t("onboard.stripeExpired") : null);
   const [lines, setLines] = useState<CreditLineView[]>(initial.credit_lines ?? []);
   const [catalog, setCatalog] = useState<CreditLineCatalog | null>(initial.credit_line_catalog);
+  // MESITA-7752: Forward capacity; null while the Special gate is off.
+  const [special, setSpecial] = useState<SpecialPayments | null>(initial.special);
+  const specialLines = special?.lines ?? [];
   const [guarantor, setGuarantor] = useState<Guarantor | null>(initial.guarantor);
 
   async function refetch(): Promise<PlacePayments | null> {
@@ -103,6 +113,7 @@ export function OnboardingView({
     if (!r.ok) return null;
     setLines(r.data.credit_lines ?? []);
     setCatalog(r.data.credit_line_catalog);
+    setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
     setGuarantor(r.data.guarantor);
     return r.data;
@@ -135,7 +146,7 @@ export function OnboardingView({
   }
 
   const live = lines.some((l) => l.state === "live");
-  const waiting = lines.some((l) => l.state === "pending" || l.state === "approved") || guarantor?.state === "invited";
+  const waiting = [...lines, ...specialLines].some((l) => l.state === "pending" || l.state === "approved") || guarantor?.state === "invited";
   // THE SWITCH (MESITA-6353): Mesita approves in Admin, so the answer comes from
   // elsewhere. While something waits, read again on focus and once a minute in
   // view; a live limit means the place is onboarded, and the server's next
@@ -161,6 +172,19 @@ export function OnboardingView({
   }, [live, router]);
   const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
+  const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
+  const row = { currency, canEdit, agreementSigned: contract.signed, formatDay: day, t };
+  // Until the first limit is live there is no limit to have failed to read.
+  const prepaidCase = creditLineCase({ ...row, limit: initial.credit_limit ?? { limit_cents: null, outstanding_cents: 0, fee_bps: null }, lines, catalog });
+  const forwardCase = special
+    ? creditLineCase({
+        ...row,
+        limit: special.capacity ? { limit_cents: special.capacity.limit_cents, outstanding_cents: special.capacity.used_cents, fee_bps: null } : null,
+        lines: specialLines,
+        catalog: special.catalog,
+        special: true,
+      })
+    : null;
 
   const agreement = useAgreement({
     placeId,
@@ -177,8 +201,6 @@ export function OnboardingView({
 
   // Each step's one line, by its state.
   const stripeCopy = accountCopy(account);
-  const asked = lines.find((l) => l.state === "pending" || l.state === "approved") ?? null;
-  const amount = asked?.usd_cents != null ? money(asked.usd_cents, "USD") : "";
   const unread = t("onboard.unread");
   const say: Record<StepKey, string> = {
     account: status.account === "done" ? t("onboard.termsDone") : status.account === "unknown" ? unread : t("onboard.termsOpen"),
@@ -193,7 +215,7 @@ export function OnboardingView({
             : account.state === "none" || status.stripe === "locked"
               ? t("onboard.stripeOpen")
               : t(stripeCopy.line, { count: stripeCopy.count ?? 0 }),
-    // One row for the request and Mesita's answer (MESITA-7661).
+    // The step's own line follows Prepaid capacity; each row says the rest.
     limits:
       status.limits === "done"
         ? t("onboard.limitsDone")
@@ -201,16 +223,11 @@ export function OnboardingView({
           ? unread
           : status.limits === "review"
             ? steps.approved
-              ? t("onboard.approvalDone", { amount })
+              ? t("onboard.approvalDone")
               : t("onboard.approvalReview")
             : status.limits === "rejected"
-              ? steps.rejection
-                ? t("onboard.requestRejectedWhy", { reason: steps.rejection })
-                : t("onboard.requestRejected")
-              : // The agreement is signed and the server would still refuse: say why.
-                status.limits === "open" && canEdit && catalog?.blocked_by
-                ? (blockSentence(catalog.blocked_by, t) ?? t("onboard.requestOpen"))
-                : t("onboard.requestOpen"),
+              ? t("onboard.requestRejected")
+              : t("onboard.requestOpen"),
   };
   // An open step's one button.
   const action: Record<StepKey, ReactNode> = {
@@ -237,13 +254,8 @@ export function OnboardingView({
         </button>
       </span>
     ),
-    // Request before a request and after a decline; nothing while Mesita reads it.
-    limits:
-      status.limits === "review" ? null : (
-        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
-          {t("commerce.label.request")}
-        </button>
-      ),
+    // Its buttons are the two rows' own, under the step.
+    limits: null,
   };
 
   return (
@@ -285,6 +297,12 @@ export function OnboardingView({
                   <p className="text-muted-foreground mt-1 text-ds-subhead leading-normal">{say[key]}</p>
                 </div>
                 {done ? <StatusBox label={t("commerce.label.done")} color="green" /> : now ? action[key] : null}
+                {key === "limits" && (now || done) ? (
+                  <ul className="border-hairline divide-hairline bg-card basis-full divide-y rounded-xl border sm:ml-14" data-onboard-capacities>
+                    <CreditLineRow rowCase={prepaidCase} flow={flow} setup />
+                    {forwardCase ? <CreditLineRow rowCase={forwardCase} flow={specialFlow} special setup /> : null}
+                  </ul>
+                ) : null}
               </li>
             );
           })}
@@ -294,6 +312,7 @@ export function OnboardingView({
       <GuarantorDialogs flow={link} />
       <AgreementDialog contract={contract} currency={currency} currencyOpen={initial.currency_open} owes={null} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
+      {specialFlow.open && special?.catalog ? <CreditLineRequestDialog catalog={special.catalog} currency={currency} lines={specialLines} flow={specialFlow} special /> : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-ds-subhead")}>
           {error}

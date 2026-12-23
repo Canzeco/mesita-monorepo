@@ -390,7 +390,7 @@ export function OpenCommerceAccount({
         title={`Open a new Commerce account for ${placeName}?`}
         body={
           <div className="flex flex-col gap-ds-sm text-ds-subhead">
-            <p>{`Commerce account ${last} is settled. The new one starts empty: no accepted terms, no balance limit and no debt. The owner confirms Stripe and signs again.`}</p>
+            <p>{`Commerce account ${last} is settled. The new one starts empty: no accepted terms, no Prepaid capacity and no debt. The owner confirms Stripe and signs again.`}</p>
             <TextAreaField label="Note (why the place gets a new account)" rows={3} maxLength={500} value={note} onChange={setNote} />
           </div>
         }

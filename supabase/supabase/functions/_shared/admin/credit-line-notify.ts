@@ -16,8 +16,8 @@
 // email. The language follows the currency (MXN reads es-MX, else en): the row
 // stores no language and the currency is the place's own.
 //
-// MESITA-7712: a Special capacity decision sends the same email with its own
-// noun, "Special capacity", and without the one sentence that is only true of
+// MESITA-7712: a Forward capacity decision sends the same email with its own
+// noun, "Forward capacity", and without the one sentence that is only true of
 // the balance limit (what guests can hold of the place's own vouchers).
 //
 // NEVER throws and never blocks: with no EMAIL_API_KEY / EMAIL_FROM it logs a
@@ -60,87 +60,87 @@ type Email = "live" | "approved" | "rejected" | "raise_rejected";
 const EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
   live: {
     en: {
-      subject: "Your capacity is live",
-      text: (v) => `Mesita approved ${v.amount} of capacity for ${v.place}, and it is live. Your guests can hold up to that much prepaid balance at once.\n\nOpen Payments: ${v.link}`,
+      subject: "Your Prepaid capacity is live",
+      text: (v) => `Mesita approved ${v.amount} of Prepaid capacity for ${v.place}, and it is live. Your guests can hold up to that much prepaid balance at once.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Tu capacidad está activa",
-      text: (v) => `Mesita aprobó ${v.amount} de capacidad para ${v.place} y ya está activa. Tus clientes pueden tener hasta esa cantidad de saldo prepagado al mismo tiempo.\n\nAbrir Payments: ${v.link}`,
+      subject: "Tu Prepaid capacity está activa",
+      text: (v) => `Mesita aprobó ${v.amount} de Prepaid capacity para ${v.place} y ya está activa. Tus clientes pueden tener hasta esa cantidad de saldo prepagado al mismo tiempo.\n\nAbrir Payments: ${v.link}`,
     },
   },
   approved: {
     en: {
-      subject: "Mesita approved your capacity",
-      text: (v) => `Mesita approved ${v.amount} of capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
+      subject: "Mesita approved your Prepaid capacity",
+      text: (v) => `Mesita approved ${v.amount} of Prepaid capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita aprobó tu capacidad",
-      text: (v) => `Mesita aprobó ${v.amount} de capacidad para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
+      subject: "Mesita aprobó tu Prepaid capacity",
+      text: (v) => `Mesita aprobó ${v.amount} de Prepaid capacity para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
     },
   },
   rejected: {
     en: {
-      subject: "Mesita didn't approve your capacity",
-      text: (v) => `Mesita didn't approve ${v.amount} of capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve your Prepaid capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Prepaid capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó tu capacidad",
-      text: (v) => `Mesita no aprobó ${v.amount} de capacidad para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó tu Prepaid capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Prepaid capacity para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
   raise_rejected: {
     en: {
-      subject: "Mesita didn't approve more capacity",
-      text: (v) => `Mesita didn't approve ${v.amount} of capacity for ${v.place}. The capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve more Prepaid capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Prepaid capacity for ${v.place}. The Prepaid capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó más capacidad",
-      text: (v) => `Mesita no aprobó ${v.amount} de capacidad para ${v.place}. La capacidad que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó más Prepaid capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Prepaid capacity para ${v.place}. La Prepaid capacity que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
 };
 
-/** MESITA-7712: the same four emails for a Special capacity line. Only the
+/** MESITA-7712: the same four emails for a Forward capacity line. Only the
  *  noun changes, and "live" drops the balance limit's last sentence. */
 const SPECIAL_EMAIL_TEXTS: Record<Email, Record<EmailLanguage, Texts>> = {
   live: {
     en: {
-      subject: "Your Special capacity is live",
-      text: (v) => `Mesita approved ${v.amount} of Special capacity for ${v.place}, and it is live.\n\nOpen Payments: ${v.link}`,
+      subject: "Your Forward capacity is live",
+      text: (v) => `Mesita approved ${v.amount} of Forward capacity for ${v.place}, and it is live.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Tu capacidad Special está activa",
-      text: (v) => `Mesita aprobó ${v.amount} de capacidad Special para ${v.place} y ya está activa.\n\nAbrir Payments: ${v.link}`,
+      subject: "Tu Forward capacity está activa",
+      text: (v) => `Mesita aprobó ${v.amount} de Forward capacity para ${v.place} y ya está activa.\n\nAbrir Payments: ${v.link}`,
     },
   },
   approved: {
     en: {
-      subject: "Mesita approved your Special capacity",
-      text: (v) => `Mesita approved ${v.amount} of Special capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
+      subject: "Mesita approved your Forward capacity",
+      text: (v) => `Mesita approved ${v.amount} of Forward capacity for ${v.place}. It goes live as soon as your Stripe account takes payments.\n\nOpen Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita aprobó tu capacidad Special",
-      text: (v) => `Mesita aprobó ${v.amount} de capacidad Special para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
+      subject: "Mesita aprobó tu Forward capacity",
+      text: (v) => `Mesita aprobó ${v.amount} de Forward capacity para ${v.place}. Se activa en cuanto tu cuenta de Stripe reciba pagos.\n\nAbrir Payments: ${v.link}`,
     },
   },
   rejected: {
     en: {
-      subject: "Mesita didn't approve your Special capacity",
-      text: (v) => `Mesita didn't approve ${v.amount} of Special capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve your Forward capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Forward capacity for ${v.place}.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó tu capacidad Special",
-      text: (v) => `Mesita no aprobó ${v.amount} de capacidad Special para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó tu Forward capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Forward capacity para ${v.place}.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
   raise_rejected: {
     en: {
-      subject: "Mesita didn't approve more Special capacity",
-      text: (v) => `Mesita didn't approve ${v.amount} of Special capacity for ${v.place}. The Special capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
+      subject: "Mesita didn't approve more Forward capacity",
+      text: (v) => `Mesita didn't approve ${v.amount} of Forward capacity for ${v.place}. The Forward capacity you have stays as it is.\n\nMesita's reason: ${v.note}\n\nYou can ask again from Payments: ${v.link}`,
     },
     "es-MX": {
-      subject: "Mesita no aprobó más capacidad Special",
-      text: (v) => `Mesita no aprobó ${v.amount} de capacidad Special para ${v.place}. La capacidad Special que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
+      subject: "Mesita no aprobó más Forward capacity",
+      text: (v) => `Mesita no aprobó ${v.amount} de Forward capacity para ${v.place}. La Forward capacity que ya tienes se queda igual.\n\nEl motivo de Mesita: ${v.note}\n\nPuedes pedirlo de nuevo desde Payments: ${v.link}`,
     },
   },
 };

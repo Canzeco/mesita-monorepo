@@ -53,7 +53,7 @@ const CURRENCY_NAME: Record<string, string> = {
  *  AgreementRow.tsx. */
 const PICKABLE = ["MXN", "USD", "CAD"] as const;
 const SYMBOL: Record<string, string> = { MXN: "MX$", USD: "US$", CAD: "CA$" };
-const SUPPORT = "mailto:support@mesita.ai?subject=Capacity";
+const SUPPORT = "mailto:support@mesita.ai?subject=Prepaid%20capacity";
 
 /** Signed at an older terms version: a new one to sign. */
 const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
@@ -74,7 +74,7 @@ export function CreditBox({
   onError: (message: string | null) => void;
   t: BusinessT;
   lng: string;
-  /** Setup draws one step's button: the terms, or the request; null draws the
+  /** Setup draws the terms' button or the Prepaid capacity row; null draws the
    *  Accounts card's rows. */
   setup?: "account" | "request" | null;
   /** The Guarantor row, between the Commerce account and the balance limit. */
@@ -90,7 +90,8 @@ export function CreditBox({
   const live = lines.some((l) => l.state === "live");
   const pending = lines.find((l) => l.state === "pending") ?? null;
   const room = limit?.limit_cents != null && live ? headline(limit.limit_cents, limit.outstanding_cents) : null;
-  const rowCase = creditLineCase({ limit, lines, catalog, currency, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
+  // In setup nothing is live yet, so there is no limit to have failed to read.
+  const rowCase = creditLineCase({ limit: limit ?? (setup ? { limit_cents: null, outstanding_cents: 0, fee_bps: null } : null), lines, catalog, currency, canEdit, agreementSigned: contract.signed, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
   // business.mesita.ai's own page, where the request is sent.
   const request = () => void Linking.openURL(`https://business.mesita.ai/places/${placeId}/payments/setup`);
@@ -192,7 +193,56 @@ export function CreditBox({
       </>
     );
   }
-  if (setup === "request") return <Pill head primary label="Request" disabled={!canEdit} onPress={request} />;
+  // MESITA-7752: the Prepaid capacity row, Accounts' and setup's third step's.
+  const capacityRow = (
+    <AccountRow
+      label={t("commerce.label.balanceLimit")}
+      status={rowCase.state}
+      actions={
+        rowCase.action === "request" ? (
+          <Pill primary label={t("commerce.label.request")} disabled={busy} onPress={request} />
+        ) : rowCase.action === "request_more" ? (
+          <Pill label={t("credit.bar.requestMore")} disabled={busy} onPress={request} />
+        ) : rowCase.action === "withdraw" ? (
+          <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
+        ) : null
+      }
+    >
+      {value ? (
+        <Text role="label" tone={room?.over ? "danger" : "ink"} style={styles.num}>
+          {value}
+        </Text>
+      ) : null}
+      <Text role="small" tone="muted">
+        {t("credit.bar.sub")}
+      </Text>
+      {rowCase.line ? (
+        <Text role="small" tone="muted">
+          {rowCase.line}
+        </Text>
+      ) : null}
+      {rowCase.link && !(setup && rowCase.link.to === "agreement") ? (
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => (rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
+        >
+          <Text role="small" style={styles.link}>
+            {rowCase.link.label}
+          </Text>
+        </Pressable>
+      ) : null}
+      {rowCase.reason ? (
+        <View style={styles.reason}>
+          <Text role="caption" tone="statusRedInk">
+            Reason: {rowCase.reason}
+          </Text>
+        </View>
+      ) : null}
+      {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
+    </AccountRow>
+  );
+  if (setup === "request") return capacityRow;
 
   return (
     <>
@@ -225,49 +275,7 @@ export function CreditBox({
 
       {guarantor}
 
-      <AccountRow
-        label="Capacity"
-        status={rowCase.state}
-        actions={
-          rowCase.action === "request" ? (
-            <Pill primary label="Request" disabled={busy} onPress={request} />
-          ) : rowCase.action === "request_more" ? (
-            <Pill label="Request more capacity" disabled={busy} onPress={request} />
-          ) : rowCase.action === "withdraw" ? (
-            <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
-          ) : null
-        }
-      >
-        {value ? (
-          <Text role="label" tone={room?.over ? "danger" : "ink"} style={styles.num}>
-            {value}
-          </Text>
-        ) : null}
-        {rowCase.line ? (
-          <Text role="small" tone="muted">
-            {rowCase.line}
-          </Text>
-        ) : null}
-        {rowCase.link ? (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => (rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
-          >
-            <Text role="small" style={styles.link}>
-              {rowCase.link.label}
-            </Text>
-          </Pressable>
-        ) : null}
-        {rowCase.reason ? (
-          <View style={styles.reason}>
-            <Text role="caption" tone="statusRedInk">
-              Reason: {rowCase.reason}
-            </Text>
-          </View>
-        ) : null}
-        {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
-      </AccountRow>
+      {capacityRow}
 
       <LinesTable lines={lines} t={t} lng={lng} />
 
@@ -305,7 +313,7 @@ export function CreditDecisionNotice({
   placeId: string;
   decision: { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
   t: BusinessT;
-  /** MESITA-7726: the decision is on a Special capacity request: it says so,
+  /** MESITA-7726: the decision is on a Forward capacity request: it says so,
    *  and it is marked read with its own kind. */
   special?: boolean;
 }) {

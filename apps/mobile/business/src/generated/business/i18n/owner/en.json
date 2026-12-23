@@ -86,7 +86,7 @@
   "transferAbout": "Give it to another owner. They accept, then it leaves your list.",
   "removePlace": "Remove this place",
   "commerceRow": "Commerce account",
-  "commerceAbout": "Your agreement, Stripe and capacity.",
+  "commerceAbout": "Your agreement, Stripe and capacities.",
   "terminateAccount": "Terminate account",
   "terminateAbout": "Ends your Commerce account for good. You pay Mesita what your guests hold, and Mesita refunds them.",
   "removeAboutCommerce": "Takes it off Mesita. Its Commerce account must end first; while guests hold credit here, it is Closing until they spend it.",

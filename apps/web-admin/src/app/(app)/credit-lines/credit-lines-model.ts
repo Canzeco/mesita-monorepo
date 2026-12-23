@@ -11,8 +11,8 @@ export const kindOf = (l: Pick<AdminCreditLine, "kind">): CapacityKind => (l.kin
 
 /** What each kind is called on the page. */
 export const KIND_NAME: Record<CapacityKind, { title: string; noun: string }> = {
-  standard: { title: "Standard capacity", noun: "balance limit" },
-  special: { title: "Special capacity", noun: "Special capacity" },
+  standard: { title: "Prepaid capacity", noun: "Prepaid capacity" },
+  special: { title: "Forward capacity", noun: "Forward capacity" },
 };
 
 /** What a decision sends: the line, the action, the note, and the kind of the

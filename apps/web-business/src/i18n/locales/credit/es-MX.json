@@ -1,8 +1,8 @@
 {
   "requestLimit": "Tu lugar llegó a su número de solicitudes de capacidad. Puedes volver a pedir el {{date}}.",
   "requestLimitSoon": "Tu lugar llegó a su número de solicitudes de capacidad. Puedes volver a pedir en unos días.",
-  "decisionApproved": "Mesita aprobó {{amount}} de capacidad.",
-  "decisionRejected": "Mesita no aprobó {{amount}} de capacidad.",
+  "decisionApproved": "Mesita aprobó {{amount}} de Prepaid capacity.",
+  "decisionRejected": "Mesita no aprobó {{amount}} de Prepaid capacity.",
   "decisionReason": "El motivo de Mesita: {{reason}}",
   "decisionNoReason": "No se dio un motivo.",
   "withdrawTitle": "¿Retirar esta solicitud?",
@@ -24,23 +24,23 @@
     "not_owner": "Solo el dueño puede solicitar capacidad.",
     "currency_unsupported": "La capacidad aún no está disponible en tu moneda.",
     "pending_exists": "Ya hay una solicitud esperando a Mesita.",
-    "approved_waiting": "Mesita aprobó tu capacidad. Se activa cuando Stripe reciba pagos; después puedes pedir más.",
+    "approved_waiting": "Mesita aprobó tu última solicitud. Se activa cuando Stripe reciba pagos; después puedes pedir más.",
     "fx": "Tipo de cambio no disponible, inténtalo más tarde.",
     "closed": "Las solicitudes están cerradas por ahora. Recarga la página."
   },
   "row": {
-    "limitUnread": "No pudimos leer tu capacidad.",
-    "currencyUnsupported": "La capacidad aún no está disponible en {{currency}}.",
+    "limitUnread": "No pudimos leer tu Prepaid capacity.",
+    "currencyUnsupported": "La Prepaid capacity aún no está disponible en {{currency}}.",
     "fee": "Comisión de Mesita {{pct}}",
     "optionsFailed": "No pudimos cargar los montos. Recarga la página.",
     "pendingSent": "{{amount}} solicitado el {{date}}, esperando a Mesita",
     "approved": "{{amount}} aprobado. Se activa cuando Stripe reciba pagos.",
-    "noLineOwner": "Aún no hay capacidad. Solicítala para empezar a vender vouchers.",
-    "noLineEditor": "Aún no hay capacidad. El dueño puede solicitarla.",
+    "noLineOwner": "Aún no hay Prepaid capacity. Solicítala para empezar a vender vouchers.",
+    "noLineEditor": "Aún no hay Prepaid capacity. El dueño puede solicitarla.",
     "lastRejected": "La última solicitud no fue aprobada"
   },
   "table": {
-    "title": "Tus solicitudes",
+    "title": "Tus solicitudes de Prepaid capacity",
     "legacy": "Traspasado · {{amount}}",
     "manual": "Otorgado por Mesita · {{amount}}",
     "raise": "De {{from}} a {{to}}",
@@ -60,22 +60,22 @@
     "version": "Versión {{version}}"
   },
   "sizeClosed": "{{amount}} aún no está disponible para tu lugar",
-  "sizeOpensOnce": "{{amount}} se abre cuando tu capacidad sea de {{needs}}",
-  "linesUnread": "No pudimos leer tu capacidad. Recarga la página.",
+  "sizeOpensOnce": "{{amount}} se abre cuando tu Prepaid capacity sea de {{needs}}",
+  "linesUnread": "No pudimos leer tu Prepaid capacity. Recarga la página.",
   "bar": {
     "left": "Te quedan {{amount}} por vender",
-    "over": "{{amount}} por encima de tu capacidad",
+    "over": "{{amount}} por encima de tu Prepaid capacity",
     "held": "Saldo prepagado: {{held}} de {{limit}}. Se libera cuando los clientes lo gastan.",
-    "title": "Capacidad",
-    "sub": "Cuánto saldo prepagado pueden tener tus comensales a la vez. Los vouchers dejan de venderse cuando se llena.",
-    "requestMore": "Pedir más"
+    "title": "Prepaid capacity",
+    "sub": "Cuánto crédito pueden tener tus comensales a la vez.",
+    "requestMore": "Request more"
   },
   "agreementScroll": "Baja hasta el final para firmar.",
   "agreementConfirm": "¿Firmas este acuerdo?",
   "decisionLive": "Está activo en cuanto tu cuenta de Stripe reciba pagos.",
   "requestAbout": "Lo máximo de saldo prepagado que tus clientes pueden tener aquí al mismo tiempo. Puede crecer después, nunca bajar.",
-  "raiseAbout": "Elige el nuevo total. Hoy tu capacidad es de {{from}} y se queda así mientras Mesita revisa.",
-  "notHigher": "Tu capacidad ya es así de alta. Elige una mayor.",
+  "raiseAbout": "Elige el nuevo total. Hoy tu Prepaid capacity es de {{from}} y se queda así mientras Mesita revisa.",
+  "notHigher": "Tu Prepaid capacity ya es así de alta. Elige una mayor.",
   "label": {
     "contactMesita": "Contact Mesita"
   },
@@ -89,31 +89,31 @@
   "feeLabel": "Comisión de Mesita",
   "feeValue": "{{today}} del precio de cada voucher, nunca del bono",
   "sendAccepts": "Al enviar como {{name}} aceptas los",
-  "balanceLimitTerms": "términos de capacidad",
+  "balanceLimitTerms": "términos de Prepaid capacity",
   "special": {
     "bar": {
-      "title": "Capacidad Special",
-      "sub": "Lo máximo de crédito de Menu Advances que puedes tener abierto a la vez. Mesita te lo paga por adelantado y tú lo vendes a tus comensales.",
-      "left": "{{amount}} libres para un nuevo Menu Advance",
-      "over": "{{amount}} por encima de tu capacidad Special",
+      "title": "Forward capacity",
+      "sub": "Cuánto puede pagarte Mesita por adelantado.",
+      "left": "{{amount}} libres para una nueva forward sale",
+      "over": "{{amount}} por encima de tu Forward capacity",
       "held": "En uso: {{held}} de {{limit}}. Se libera cuando los comensales gastan el crédito."
     },
-    "requestAbout": "Lo máximo de crédito que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
-    "raiseAbout": "Elige el nuevo total. Hoy tu capacidad Special es de {{from}}, y se mantiene mientras Mesita revisa esto.",
-    "notHigher": "Tu capacidad Special ya es así de alta. Elige una mayor.",
+    "requestAbout": "Lo máximo que Mesita puede pagarte por adelantado y tener abierto aquí a la vez. Puede crecer después, nunca bajar.",
+    "raiseAbout": "Elige el nuevo total. Hoy tu Forward capacity es de {{from}}, y se mantiene mientras Mesita revisa esto.",
+    "notHigher": "Tu Forward capacity ya es así de alta. Elige una mayor.",
     "sizeClosed": "{{amount}} todavía no está abierto para tu lugar",
-    "sizeOpensOnce": "{{amount}} se abre cuando tu capacidad Special sea de {{needs}}",
-    "decisionApproved": "Mesita aprobó {{amount}} de capacidad Special.",
-    "decisionRejected": "Mesita no aprobó {{amount}} de capacidad Special.",
+    "sizeOpensOnce": "{{amount}} se abre cuando tu Forward capacity sea de {{needs}}",
+    "decisionApproved": "Mesita aprobó {{amount}} de Forward capacity.",
+    "decisionRejected": "Mesita no aprobó {{amount}} de Forward capacity.",
     "row": {
-      "limitUnread": "No se pudo leer tu capacidad Special.",
-      "currencyUnsupported": "La capacidad Special todavía no está disponible en {{currency}}.",
-      "noLineOwner": "Aún no hay capacidad Special. Solicítala para que Mesita te pague por adelantado el crédito que vendes.",
-      "noLineEditor": "Aún no hay capacidad Special. El dueño puede solicitarla."
+      "limitUnread": "No se pudo leer tu Forward capacity.",
+      "currencyUnsupported": "La Forward capacity todavía no está disponible en {{currency}}.",
+      "noLineOwner": "Aún no hay Forward capacity. Solicítala para que Mesita te pague por adelantado comida y bebidas.",
+      "noLineEditor": "Aún no hay Forward capacity. El dueño puede solicitarla."
     },
     "table": {
-      "title": "Tus solicitudes de capacidad Special"
+      "title": "Tus solicitudes de Forward capacity"
     },
-    "terms": "términos de capacidad Special"
+    "terms": "términos de Forward capacity"
   }
 }

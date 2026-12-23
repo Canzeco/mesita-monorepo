@@ -4,7 +4,7 @@ Payments' third sub-page (`/places/<id>/payments/google`, MESITA-7684, Pato 2026
 
 ## What the page shows
 
-One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Account and Sell. No Capacity bar sits over it.
+One column (`payments/GooglePanel.tsx`), drawn by `CommercePage.tsx` like Account and Sell. No capacity bar sits over it.
 
 | State | The page |
 |---|---|

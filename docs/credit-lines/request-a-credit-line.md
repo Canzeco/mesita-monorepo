@@ -10,7 +10,7 @@ The owner asks Mesita for a [balance limit](README.md) from Business › Payment
 
 ## The kind
 
-The body may name a `kind`: `standard`, a balance limit, or `special`, Special capacity ([Two capacities](README.md#two-capacities)). With none it is standard, so the page's request is what it always was. Each kind is its own pipeline:
+The body may name a `kind`: `standard`, a balance limit, or `special`, Forward capacity ([Two capacities](README.md#two-capacities)). With none it is standard, so the page's request is what it always was. Each kind is its own pipeline:
 
 - Its own waiting request. A standard and a special request may wait side by side.
 - Its own sizes, counted above that kind's live total.

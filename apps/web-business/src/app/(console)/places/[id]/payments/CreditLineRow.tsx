@@ -1,7 +1,9 @@
 "use client";
 
-// The Balance limit row on Commerce › Account (MESITA-5432, MESITA-7407): one
-// grey line, its status box and one button (`creditLineCase`). What guests hold
+// The Prepaid capacity row (the balance limit in the code) and, with `special`,
+// the Forward capacity row (MESITA-7752), on Commerce › Account and inside
+// setup's third step (`setup`): what the capacity is, one grey line, its status
+// box and one button (`creditLineCase`). What guests hold
 // of it is the bar's (./CreditBar), never said again here. `useCreditLines`
 // owns the request and withdraw flow, for this row and for the onboarding step;
 // the page owns the server snapshot and refetches it as one.
@@ -15,7 +17,7 @@ import { afterSend, type CreditLineCatalog, type CreditLineRowCase, type CreditL
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
-import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
+import { ACCOUNT_ROW, SETUP_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
@@ -53,7 +55,7 @@ export function useCreditLines({
   /** Refetch the page's payments; null when the read failed. */
   refetch: () => Promise<unknown | null>;
   onPageError: (message: string) => void;
-  /** MESITA-7726: this flow is Special capacity's. `lines` and `catalog` are
+  /** MESITA-7726: this flow is Forward capacity's. `lines` and `catalog` are
    *  then the special ones, and every door is told the kind. */
   special?: boolean;
 }): UseCreditLines {
@@ -133,42 +135,56 @@ export function CreditLineRow({
   rowCase,
   flow,
   special = false,
+  setup = false,
 }: {
   rowCase: CreditLineRowCase;
   flow: UseCreditLines;
-  /** MESITA-7726: the Special capacity row, with its own anchor and words. */
+  /** MESITA-7726: the Forward capacity row, with its own anchor and words. */
   special?: boolean;
+  /** MESITA-7752: drawn inside setup's third step: the name over its words,
+   *  and Forward capacity marked optional, its Request the quiet one. */
+  setup?: boolean;
 }) {
   const t = useT();
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
   const [askingWithdraw, setAskingWithdraw] = useState(false);
   const state = rowCase.state;
+  // In setup the agreement is step 1, above, with its own button.
+  const link = setup && rowCase.link?.href.startsWith("#") ? null : rowCase.link;
   const button =
     rowCase.action === "request" ? (
-      <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.openDialog}>
+      <button type="button" className={cn(ACTION, setup && special && QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
         {t("commerce.label.request")}
       </button>
     ) : rowCase.action === "request_more" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
-        {t(special ? "commerce.label.requestMoreSpecialCapacity" : "commerce.label.requestAHigherLimit")}
+        {t("credit.bar.requestMore")}
       </button>
     ) : rowCase.action === "withdraw" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
         {flow.busy === "withdraw" ? t("commerce.label.withdrawing") : t("commerce.label.withdraw")}
       </button>
     ) : null;
+  const name = t(special ? "commerce.label.specialCapacity" : "commerce.label.balanceLimit");
   return (
-    <li id={special ? "special-capacity" : "credit-lines"} className={ACCOUNT_ROW} data-place-state={special ? "special_capacity" : "credit_lines"}>
-      <span className={LABEL}>{t(special ? "commerce.label.specialCapacity" : "commerce.label.balanceLimit")}</span>
+    <li id={special ? "special-capacity" : "credit-lines"} className={setup ? SETUP_ROW : ACCOUNT_ROW} data-place-state={special ? "special_capacity" : "credit_lines"}>
+      {setup ? null : <span className={LABEL}>{name}</span>}
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          <p className="text-muted-foreground break-words">
+          {setup ? (
+            <h4 className="flex flex-wrap items-center gap-2 font-sans text-ds-subhead font-semibold">
+              {name}
+              {special ? <span className="text-muted-foreground text-ds-caption-1 font-normal">{t("commerce.label.optional")}</span> : null}
+            </h4>
+          ) : null}
+          <p className="text-muted-foreground break-words">{t(special ? "credit.special.bar.sub" : "credit.bar.sub")}</p>
+          <p className={cn("break-words", !rowCase.line && !link && "hidden")}>
             {rowCase.line}
-            {rowCase.link ? (
+            {link ? (
               <>
                 {rowCase.line ? " " : null}
-                <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={rowCase.link.href}>
-                  {rowCase.link.label}
+                <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={link.href}>
+                  {link.label}
                 </a>
               </>
             ) : null}

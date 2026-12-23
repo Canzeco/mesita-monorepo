@@ -45,7 +45,7 @@ The list reads by box (Pato, 2026-12-22, MESITA-7691: "express that taxonomy and
 | **Profile** | Profile (Basic · Full) · Build (Idle · Running · Failed) · Built on |
 | **Team** | Owner (Unclaimed · Claim pending · Owned) |
 | **Premier** | Premier (Free · Premier) |
-| **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Capacity · Pay Bill · Card pay · Small voucher · Big voucher · Bids, each product Off · Stopped · On |
+| **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Prepaid capacity · Pay Bill · Card pay · Small voucher · Big voucher · Bids, each product Off · Stopped · On |
 
 The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita/place-profile`, which the phone runs from its generated copy; they are defined in [Place states](../places/place-states.md#states-by-box). A place Mesita closed reads Hidden: this page's read has no closure field. The admin console's tables say the same words (MESITA-7698), and add Closed, which only their read knows.
 
@@ -58,7 +58,7 @@ The roads say the List's words (MESITA-7691).
 - **The whole life**: Live, Owned, Signed, Stripe connected, Selling; the place stands on the furthest step it has reached with every step before it. New is off the road, secondary (Pato, 2026-12-20, MESITA-7574), with Hidden, Closed and Deleted; Closed has no field on this page, so a closed place reads Hidden. **Build running** is lit beside the step while a build runs on a live place, since a place can be live and building at once.
 - **Owner**: Unclaimed, Claim pending, Owned.
 - **Stripe Account**: None, Onboarding, In review, Connected. Off the road: Action needed, Payouts paused, Restricted, New owner.
-- **Commerce**: None, Setup, Selling. Off the road: Blocked (set up, and a new owner, the guarantor, Mesita's pause or full capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
+- **Commerce**: None, Setup, Selling. Off the road: Blocked (set up, and a new owner, the guarantor, Mesita's pause or full Prepaid capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
 - **Premier**: Free, Premier.
 
 ## Special actions
