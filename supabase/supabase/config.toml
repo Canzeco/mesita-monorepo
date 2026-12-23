@@ -932,6 +932,10 @@ verify_jwt = true
 [functions.admin-commerces-list]
 verify_jwt = true
 
+# Admin › Objects › Stripes (MESITA-7756).
+[functions.admin-stripes-list]
+verify_jwt = true
+
 # MESITA-5413: Admin › Money issues.
 [functions.admin-money-issues-list]
 verify_jwt = true

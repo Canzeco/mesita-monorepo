@@ -13,6 +13,11 @@ export function hasUnsavedEdits(): boolean {
   return unsaved.size > 0;
 }
 
+/** Another writer than `key` holds a draft too. */
+export function othersUnsaved(key: string): boolean {
+  return [...unsaved].some((k) => k !== key);
+}
+
 /** Closing or reloading the tab asks first; returns the cleanup. */
 export function guardUnsavedEdits(key: string): () => void {
   setUnsavedEdits(key, true);

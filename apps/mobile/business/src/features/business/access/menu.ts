@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/icon";
-import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
+import { CAPABILITY_DEFAULTS, capabilitiesAt, PAGE_CAPABILITY, type Capabilities, type CapabilityName } from "@/generated/business/page-capability";
 
 // THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
@@ -19,6 +19,8 @@ export const PLACE_TABS = [
   "card-payments",
   "payouts",
   "profile",
+  // The guests' visits card (MESITA-7708): Card and QR, its sub-pages (REWARDS_VIEWS).
+  "rewards",
   "premier",
   "payments",
   // Settings (MESITA-7660): Team and Place, its sub-pages (SETTINGS_VIEWS).
@@ -31,7 +33,7 @@ export const PLACE_TABS = [
 ] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-export { CAPABILITY_DEFAULTS, type Capabilities };
+export { CAPABILITY_DEFAULTS, capabilitiesAt, type Capabilities };
 
 /** The capability each place page belongs to, or null: the web's own list
  *  (PAGE_CAPABILITY, copied by sync-shared), under this app's names. A page
@@ -68,6 +70,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
+  rewards: { label: "Rewards", icon: "badge-check", line: "rewards" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
   // Payments (Pato, 2026-12-22, MESITA-7711; it read Commerce since MESITA-7111).
   payments: { label: "Payments", icon: "dollar-sign", line: "payments" },
@@ -126,6 +129,16 @@ export type SettingsView = (typeof SETTINGS_VIEWS)[number];
 
 export function settingsHref(placeId: string, view: SettingsView): string {
   return `${placeHref(placeId, "settings")}/${view}`;
+}
+
+/** Rewards' sub-pages (the web's REWARDS_VIEWS, MESITA-7708): Card, the
+ *  guest's visits card with its switch, numbers, settings and members, and
+ *  QR, the sheet a place prints. `/rewards` alone opens Card. */
+export const REWARDS_VIEWS = ["card", "qr"] as const;
+export type RewardsView = (typeof REWARDS_VIEWS)[number];
+
+export function rewardsHref(placeId: string, view: RewardsView): string {
+  return `${placeHref(placeId, "rewards")}/${view}`;
 }
 
 /** Admin's sub-pages, in the web's order (its ADMIN_VIEWS, MESITA-7260,
@@ -267,7 +280,7 @@ export function menuOf(input: {
     switcher,
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
-    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Payments · Premier · Settings · Admin.
+    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Rewards · Payments · Premier · Settings · Admin.
     rows: [
       // Activity opens on its first sub-page, Customers, open from day one;
       // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
@@ -277,8 +290,8 @@ export function menuOf(input: {
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.
-      // REWARDS goes here, before Payments, when its page exists: row("rewards"),
-      // with its line in PAGE_CAPABILITY.
+      // Rewards while Mesita's switch is on, or at a test place (MESITA-7708).
+      ...row("rewards"),
       // One Payments row, onboarded or not (MESITA-6371). A credit decision's
       // dot first, then the pink "Activate" pill while the place is not
       // activated (MESITA-6729), then Connect Stripe's dot.

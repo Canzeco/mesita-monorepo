@@ -33,6 +33,8 @@ const identitySchema = z.object({
       rewards: z.boolean().catch(false),
     })
     .catch({ reservations: true, payments: true, card: false, premier: true, rewards: false }),
+  /** MESITA-7708: the places that have Rewards while Mesita's switch is off. */
+  rewards_test_places: z.array(z.string()).nullish().catch(null),
   /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
   invite_error: z.string().nullish().catch(null),
 });

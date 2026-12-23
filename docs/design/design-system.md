@@ -53,14 +53,14 @@ Outfit writes the word "mesita." and nothing else. Three kinds of voucher exist:
 
 ## The components
 
-Thirty-two, each with a preview and a spec in `build.py`:
+Thirty-five, each with a preview and a spec in `build.py`:
 
 - **Actions:** Button, TaskFoot, Chip.
-- **Forms:** Field, Switch, SegmentedControl, AmountKeypad.
+- **Forms:** Field, Switch, SegmentedControl, ChoiceBoxes, AmountKeypad.
 - **Status:** StatusBox, Badge, CountBubble, TicketProgress, Steps, Spinner, Skeleton.
 - **Rows:** SettingsGroup, SectionCard, StatGrid, DataTable.
 - **Chrome:** NavBar, TaskHeader, TabBar, WebNav, PageHeader (Mesita Business's page band with its sub-page bar, MESITA-7676).
-- **Places and money:** PlaceCard, VoucherCard, PayTile, CardFace.
+- **Places and money:** PlaceCard, VoucherCard, PayTile, CardFace, RewardCard (a place's visits card).
 - **Tickets:** TicketCard, Happened.
 - **States and overlays:** EmptyState, Window, Sheet, Toast.
 

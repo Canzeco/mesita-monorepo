@@ -6,6 +6,12 @@ import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { usePlaceContext } from "./PlaceContext";
 import { useT } from "@/i18n/useT";
 
+/** The profile's save bar: the profile's own draft, through PlaceContext. */
+export function PlaceSaveBar() {
+  const { isDirty, dirtyLabels, savePending, saveError, saveOk, saveAll, requestDiscard } = usePlaceContext();
+  return <SaveBar isDirty={isDirty} dirtyLabels={dirtyLabels} savePending={savePending} saveError={saveError} saveOk={saveOk} onSave={saveAll} onDiscard={requestDiscard} />;
+}
+
 /**
  * The page's ONE save.
  *
@@ -21,20 +27,27 @@ import { useT } from "@/i18n/useT";
  * while there is something to save — a permanent bar on a clean page is chrome
  * that never earns its pixels.
  *
- * Rendered once by the place layout, so every tab gets it without any tab
- * knowing it exists.
+ * Profile wears it through PlaceSaveBar; Rewards, with its own draft, passes
+ * its own state (MESITA-7708).
  */
-export function PlaceSaveBar() {
+export function SaveBar({
+  isDirty,
+  dirtyLabels,
+  savePending,
+  saveError,
+  saveOk,
+  onSave,
+  onDiscard,
+}: {
+  isDirty: boolean;
+  dirtyLabels: string[];
+  savePending: boolean;
+  saveError: string | null;
+  saveOk: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+}) {
   const t = useT();
-  const {
-    isDirty,
-    dirtyLabels,
-    savePending,
-    saveError,
-    saveOk,
-    saveAll,
-    requestDiscard,
-  } = usePlaceContext();
 
   // Nothing to say: no unsaved work, no save in flight, and no failure still
   // waiting to be read.
@@ -89,7 +102,7 @@ export function PlaceSaveBar() {
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={requestDiscard}
+            onClick={onDiscard}
             disabled={savePending || !isDirty}
             className={`border-border text-foreground/70 hover:bg-muted hover:text-foreground inline-flex h-11 flex-1 items-center justify-center rounded-full border px-4 text-ds-subhead font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 sm:flex-none ${FOCUS_RING_CLASS}`}
           >
@@ -97,7 +110,7 @@ export function PlaceSaveBar() {
           </button>
           <button
             type="button"
-            onClick={saveAll}
+            onClick={onSave}
             disabled={savePending || !isDirty}
             className={`bg-action-business text-action-business-foreground inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-full px-5 text-ds-subhead font-semibold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:flex-none ${FOCUS_RING_CLASS}`}
           >

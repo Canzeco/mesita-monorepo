@@ -7,7 +7,8 @@
 // Body: { place_id: uuid, visits_to_fill: 5 | 8 | 10, enabled: boolean,
 //         reward_line?: string | null (60 characters, empty by default),
 //         nearby_notice?: boolean (default true),
-//         updated_at?: the one the page read, unchanged; absent, the last save wins }
+//         updated_at?: the one the page read, unchanged; null when it read a
+//                      card never saved; absent, the last save wins }
 // Response: { ok: true, settings: { saved, enabled, visits_to_fill, reward_line, nearby_notice, updated_at } }
 //   400 bad_number | bad_switch | bad_line | line_too_long | bad_stamp
 //   403 viewer_only · 404 not_available | not_found
@@ -19,7 +20,9 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canEdit, requirePlaceAccess, viewerRefused } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { openGate } from "../_shared/rewards/gate.ts";
-import { callRewardRpc, readSettingsInput, settingsFrom } from "../_shared/rewards/rewards.ts";
+import { callRewardRpc, readRewardSettings, readSettingsInput, settingsFrom } from "../_shared/rewards/rewards.ts";
+
+const stale = () => json({ ok: false, code: "stale", error: "Someone changed this card since you opened it. Check it and save again." }, 409);
 
 serveJson("business-rewards-save", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -39,6 +42,9 @@ serveJson("business-rewards-save", async (req) => {
   if (!canEdit(access.role)) return viewerRefused();
 
   try {
+    // The page read a card never saved: a first save must not replace the one
+    // a teammate made meanwhile (MESITA-7708).
+    if (bodyRes.body.updated_at === null && (await readRewardSettings(admin, placeId)).saved) return stale();
     const r = await callRewardRpc(admin, "reward_settings_save", {
       p_place_id: placeId,
       p_visits_to_fill: read.input.visits_to_fill,
@@ -49,7 +55,7 @@ serveJson("business-rewards-save", async (req) => {
       p_expect_updated_at: read.input.expect_updated_at,
     });
     if (r.outcome === "no_place") return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
-    if (r.outcome === "stale") return json({ ok: false, code: "stale", error: "Someone changed this card since you opened it. Check it and save again." }, 409);
+    if (r.outcome === "stale") return stale();
     if (r.outcome !== "saved") return json({ ok: false, code: String(r.outcome), error: "Couldn't save that" }, 400);
     console.log("[business-rewards-save]", JSON.stringify({ place_id: placeId, enabled: r.enabled, visits_to_fill: r.visits_to_fill }));
     return json({ ok: true, settings: settingsFrom(r) });

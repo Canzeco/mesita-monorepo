@@ -15,6 +15,7 @@ Directories under `apps/web-admin/src/app/`. The rail groups are Objects, Settin
 | `/credit-lines` | Approvals (Revisions, with a count) | `(app)/credit-lines` | page | Balance limit requests in one table: approve, reject, grant; places and closures |
 | `/consumers` | Consumers (Objects) | `(app)/consumers` | page | Every guest on Mesita, newest first |
 | `/commerces` | Commerces (Objects) | `(app)/commerces` | page | Every Commerce account, one row each, with its place, state and Stripe account |
+| `/stripes` | Stripes (Objects) | `(app)/stripes` | page | Every place's Stripe account, one row a place, the ones that need someone first |
 | `/managers` | Managers (Objects) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one row per place |
 | `/verifications` | Verifications (Revisions, with a count) | `(app)/verifications` | page | Requests to run a place, waiting and decided, in one table |
 | `/refunds` | Refunds (Revisions) | `(app)/refunds` | page | What Mesita has to pay consumers whose place closed its Commerce account |

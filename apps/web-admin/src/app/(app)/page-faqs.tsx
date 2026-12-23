@@ -26,6 +26,12 @@ export const PAGE_FAQS = {
     qa("How many can a place have?", "One open at a time. When one ends it stays here as history, and the place may open another."),
     qa("Can I change one here?", "No. This page only lists them. Approving, ending or opening one happens under Revisions."),
   ],
+  stripes: [
+    qa("What is on this list?", "Every place's Stripe account, one row a place, the ones that need someone first. A place keeps its Stripe account when it opens another Commerce account."),
+    qa("What do the states mean?", "Onboarding: the owner has not finished Stripe's sign-up. In review: Stripe is checking it. Connected: it works. Action needed: it works, but Stripe asks for more. Payouts paused: it charges cards, but Stripe is not paying out. Restricted: Stripe stopped it. New owner: the place changed hands and the new owner has not confirmed the account."),
+    qa("How fresh is it?", "It is what Stripe last told Mesita. This page does not ask Stripe again."),
+    qa("Can I fix one here?", "No. The owner finishes or changes it in Mesita Business, under Payments."),
+  ],
   consumers: [
     qa("Who is on this list?", "Every guest, newest first. A guest who closed their account stays, marked Closed."),
     qa("Can I edit a guest?", "No. Guests change their own account in the app. Deleting one is on Objects › Database."),

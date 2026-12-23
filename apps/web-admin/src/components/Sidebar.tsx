@@ -19,6 +19,7 @@ import { TICKETS_PARENT } from "@/app/(app)/tickets/nav";
 import { LIMITS_PARENT } from "@/app/(app)/limits/nav";
 import { SECURITY_PARENT } from "@/app/(app)/security/nav";
 import { COMMERCES_PARENT } from "@/app/(app)/commerces/nav";
+import { STRIPES_PARENT } from "@/app/(app)/stripes/nav";
 import { CONSUMERS_PARENT } from "@/app/(app)/consumers/nav";
 import { MANAGERS_PARENT } from "@/app/(app)/managers/nav";
 import { VERIFICATIONS_PARENT } from "@/app/(app)/verifications/nav";
@@ -66,7 +67,7 @@ export const TOP_NAV: NavItem[] = [ACCOUNT_NAV, CAPABILITIES_PARENT];
 // into a doc, a comment or a skill file (MESITA-1225).
 
 // Objects (Pato's order, 2026-12-18, MESITA-7416): the database, then what is
-// in it, five pages that are the same table (ObjectTable), then the bulk page.
+// in it, six pages that are the same table (ObjectTable), then the bulk page.
 // Admins is a plural noun; route and EFs stay `admin-config` / `admin-*`.
 export const OBJECTS_NAV: NavItem[] = [
   DB_PARENT,
@@ -75,6 +76,7 @@ export const OBJECTS_NAV: NavItem[] = [
   MANAGERS_PARENT,
   SINGLE_PLACE_PARENT,
   COMMERCES_PARENT,
+  STRIPES_PARENT,
   MULTIPLE_PLACES_PARENT,
 ];
 

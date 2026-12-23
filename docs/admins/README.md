@@ -21,6 +21,7 @@ The rail has six groups, defined in code in `apps/web-admin/src/components/Sideb
 - Managers (`/managers`): everyone who runs a place on Mesita Business, one row per place. [Approvals and People](credit-lines-and-people.md)
 - Places (`/manage-single`): every place Mesita holds; a name opens it in Mesita Business. [Places](places.md)
 - Commerces (`/commerces`): every Commerce account, one row each, with its place, its state and the place's Stripe account. [Approvals and People](credit-lines-and-people.md)
+- Stripes (`/stripes`): every place's Stripe account, one row a place, the ones that need someone first. [Approvals and People](credit-lines-and-people.md)
 - Multiple Places (`/manage-multiple`): search Google, select every place on Mesita, and create, refresh, show, hide or archive places in bulk by Google Place ID. [Places](places.md)
 
 **Settings**

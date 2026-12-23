@@ -10,6 +10,7 @@
 //   Payments  Account · Sell · Google (MESITA-7230, MESITA-7684); Sell and
 //             Google wear a padlock until the place is activated. Ending the account is no sub-page
 //             (MESITA-7260): Account stays lit on it.
+//   Rewards   Card · QR (MESITA-7708).
 //   Settings  Team · Place (MESITA-7660), its owner's alone: anyone else has
 //             one page and no bar.
 //   Admin     its sub-pages (MESITA-7260); Lifecycle lights States.
@@ -20,7 +21,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCapabilities, usePlaceTab, usePlaceTabFlags } from "@/lib/place-tab";
 import { useProfileView, profileViews } from "@/lib/profile-view";
-import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_PILLS, ADMIN_VIEWS, COMMERCE_VIEWS, MONITOR_TABS, REWARDS_VIEWS, SETTINGS_VIEWS, adminHref, adminPillOf, commerceHref, commerceLanding, placeTabHref, rewardsHref, settingsHref, tabOn, type AdminView, type PlaceTab } from "@/lib/routes";
 import { usePaymentsLocked } from "@/lib/shell-place";
 import { useSubPagesHidden } from "@/lib/sub-pages-hidden";
 import { useT } from "@/i18n/useT";
@@ -74,6 +75,10 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
         { key: "google", label: t("commerce.label.google"), href: commerceHref(placeId, "google"), locked: locked ? t("commerce.label.locked") : undefined, line: t("tabs.line.google") },
       ],
     };
+  }
+  if (tab === "rewards") {
+    const word = { card: { label: t("tabs.label.rewardsCard"), line: t("tabs.line.rewardsCard") }, qr: { label: t("tabs.label.rewardsQr"), line: t("tabs.line.rewardsQr") } };
+    return { label: t("tabs.label.rewards"), current: REWARDS_VIEWS.find((v) => v === view) ?? "card", items: REWARDS_VIEWS.map((k) => ({ key: k, ...word[k], href: rewardsHref(placeId, k) })) };
   }
   if (tab === "settings") {
     if (!who.owner) return null;
