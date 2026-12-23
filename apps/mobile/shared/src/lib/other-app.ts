@@ -3,9 +3,9 @@ import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
 // THE OTHER APP (docs/mobile-app/two-apps.md, MESITA-6832). Mesita and Mesita
-// Business are two apps on one account. Mesita Business is deprecated
-// (MESITA-7226), so Mesita always opens the same page on business.mesita.ai,
-// in the in-app browser. Mesita Business still opens Mesita by its scheme
+// Business are two apps on one account. Mesita Business is not in the stores
+// yet (MESITA-7577), so Mesita always opens the same page on
+// business.mesita.ai, in the in-app browser. Mesita Business still opens Mesita by its scheme
 // (app.config.ts `extra.otherScheme`) when it is installed, else the web.
 
 /** Which app this binary is: the guest's or a place's. */
