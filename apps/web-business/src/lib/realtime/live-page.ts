@@ -21,9 +21,14 @@ const REFRESH_AFTER_MS = 600;
 /** How long a new row stays marked. */
 const FRESH_MS = 4000;
 
-/** Re-read the open page on the place's events. */
-function useLiveRefresh(): void {
+/** Re-read the open page on the place's events; `again` replaces the server's
+ *  re-read on a page that must outlive a failed one (Activity › Bids). */
+export function useLiveRefresh(again?: () => void): void {
   const router = useRouter();
+  const read = useRef<() => void>(() => {});
+  useEffect(() => {
+    read.current = again ?? (() => router.refresh());
+  }, [again, router]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const missed = useRef(false);
 
@@ -35,7 +40,7 @@ function useLiveRefresh(): void {
     if (timer.current) return;
     timer.current = setTimeout(() => {
       timer.current = null;
-      router.refresh();
+      read.current();
     }, REFRESH_AFTER_MS);
   });
 
@@ -43,14 +48,14 @@ function useLiveRefresh(): void {
     const back = () => {
       if (document.visibilityState !== "visible" || !missed.current) return;
       missed.current = false;
-      router.refresh();
+      read.current();
     };
     document.addEventListener("visibilitychange", back);
     return () => {
       document.removeEventListener("visibilitychange", back);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [router]);
+  }, []);
 }
 
 /** The component form of useLiveRefresh, for a server page. */

@@ -32,7 +32,7 @@ A reservation row is a copy of what the reservation already holds: a failed writ
 
 ## Push without a row: bids to a place's team
 
-When a guest sends a bid to a place, every live member of that place's team whose own **New bid** switch is on gets one push, at the start: "New bid · {minutes} minutes to accept" (10 minutes today). There is no reminder. Only the minute cron `cron-bid-pushes` sends it (`_shared/wallet/bid-team-push.ts`), behind the `bids` flag and the admin switch `bid_team`. It is claimed once per bid and place (`wallet_bid_team_push_claim`, three tries); the bid's status is read again just before sending, so an accepted bid gets nothing more. The guest who bid is never told by these (they hear how the bid ended, above), and a person on two teams named in one bid hears it once. The push opens Business › Bids on that bid. It has no row and no catch-up. Bids themselves are [Bids](../bids/README.md).
+When a guest sends a bid to a place, every live member of that place's team whose own **New bid** switch is on gets one push, at the start: "New bid · {minutes} minutes to accept" (10 minutes today). There is no reminder. Only the minute cron `cron-bid-pushes` sends it (`_shared/wallet/bid-team-push.ts`), behind the `bids` flag and the admin switch `bid_team`. It is claimed once per bid and place (`wallet_bid_team_push_claim`, three tries); the bid's status is read again just before sending, so an accepted bid gets nothing more. The guest who bid is never told by these (they hear how the bid ended, above), and a person on two teams named in one bid hears it once. The push opens Business › Activity › Bids on that bid. It has no row and no catch-up. Bids themselves are [Bids](../bids/README.md).
 
 ## Calls
 

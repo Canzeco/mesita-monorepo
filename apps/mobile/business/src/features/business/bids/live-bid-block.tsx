@@ -8,7 +8,7 @@ import { businessColors as colors, disabledOpacity, pressedStyle, radius, space 
 import type { BusinessT } from "../access/words";
 import { clockLabel, guestName, pctLabel, sizeKey, type PlaceBid } from "./api";
 
-// ONE LIVE BID ON A PHONE (MESITA-6782, the web's BidsPanel block; the fixed
+// ONE LIVE BID ON A PHONE (MESITA-6782, the web's LiveBids block; the fixed
 // bid, MESITA-7662): the guest and "Small Bid · +50% bonus" (blue); the clock
 // and its wine bar; Guest pays · You receive now (green) · You owe (red) ·
 // Bid limit after this; "Sent to N places: the first to accept gets it. If

@@ -42,10 +42,9 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // financial"): each bill and how it was paid.
   visits: { get label() { return word("common.label.visits"); }, icon: ReceiptIcon },
   vouchers: { get label() { return word("common.label.vouchers"); }, icon: TicketIcon },
-  // Bids (MESITA-6544): guests offer to pay now for credits. A fire (Pato,
+  // Activity's Bids (MESITA-6544): guests offer to pay now for credits; the
+  // live ones, the numbers and the ended ones (MESITA-7738). A fire (Pato,
   // 2026-12-19, MESITA-7465: "bids use a fire or something"; it was a hand of coins).
-  bids: { get label() { return word("tabs.label.bids"); }, icon: FireIcon },
-  // Activity's Bids: the ended ones and the numbers (MESITA-6781).
   "past-bids": { get label() { return word("tabs.label.bids"); }, icon: FireIcon },
   gifts: { get label() { return word("common.label.gifts"); }, icon: GiftIcon },
   // Card payments and Payouts are two pages (MESITA-4679). Its URL stays

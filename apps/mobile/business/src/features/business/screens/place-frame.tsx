@@ -8,7 +8,7 @@ import { Spinner } from "@/components/spinner";
 import { useErrorCopy } from "@/lib/error-copy";
 import { businessColors as colors } from "@/theme";
 
-import { PLACES, homeTab, placeHref } from "../access/menu";
+import { HOME_TAB, PLACES, placeHref } from "../access/menu";
 import { isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { forgetPlace, rememberPlace } from "../access/side";
 
@@ -59,7 +59,7 @@ export function PlaceHome({ placeId }: { placeId: string }) {
       </View>
     );
   }
-  return <Redirect href={placeHref(placeId, homeTab(identity.data?.flags.bids === true)) as Href} />;
+  return <Redirect href={placeHref(placeId, HOME_TAB) as Href} />;
 }
 
 const styles = StyleSheet.create({

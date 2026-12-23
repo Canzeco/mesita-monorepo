@@ -5,7 +5,7 @@ import { useT } from "@/i18n/useT";
 import { usePlaceTab } from "@/lib/place-tab";
 import { MONITOR_TABS, type PlaceTab } from "@/lib/routes";
 
-const WIDE: readonly PlaceTab[] = ["profile", "admin", "bids", "premier", "payments"];
+const WIDE: readonly PlaceTab[] = ["profile", "admin", "premier", "payments"];
 
 // The profile editor stays mounted on every tab. Unmounting it on leaving
 // /profile would let the section cleanup wipe the draft. Off Profile the form
@@ -20,7 +20,7 @@ export function PlaceScroll({ children, staff = false, readOnly = false }: { chi
   const onProfile = tab === "profile";
   // ADMIN IS WIDE TOO (Pato, 2026-11-30, MESITA-5337: "use the whole page.
   // those 3 columns look like shit"): its masonry spans the page.
-  // Bids, Premier and Payments joined them with Pato's canvas (MESITA-6781).
+  // Premier and Payments joined them with Pato's canvas (MESITA-6781).
   const wide = tab !== null && (WIDE.includes(tab) || MONITOR_TABS.includes(tab));
   // No overflow here: the window scrolls. An overflow box with no height never
   // scrolls, and the sticky save bars inside stuck to it (MESITA-4922).

@@ -10,7 +10,6 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { type OwnedPlace, answerPlaceOpen } from "@/lib/api/my-places";
 import { attempt } from "@/lib/attempt";
 import { day, when } from "@/lib/monitor-format";
-import { usePlaceTabFlags } from "@/lib/place-tab";
 import { placeHomeHref, settingsHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { closingLine } from "./closing-line";
@@ -89,7 +88,6 @@ export function OwnedPlacesCard({
   const { language } = useLanguage();
   const timezone = useBrowserTimezone();
 
-  const { bids } = usePlaceTabFlags();
   return (
     <Module id={id} title={title} count={places.length} right={right} open={open} heads={places.length === 0 && !after ? undefined : [t("owner.label.place"), t("owner.label.youAre"), t("owner.label.state")]}>
       {places.length === 0 && !after ? (
@@ -108,7 +106,7 @@ export function OwnedPlacesCard({
                 <div className="min-w-0 flex-[1_1_10rem] max-sm:basis-[calc(100%-3.5rem)]">
                   {/* The link covers the row; its buttons sit above it. */}
                   <Link
-                    href={placeHomeHref(p.place_id, bids)}
+                    href={placeHomeHref(p.place_id)}
                     aria-current={on ? "true" : undefined}
                     className={cn("line-clamp-2 text-ds-subhead break-words outline-hidden after:absolute after:inset-0 after:content-[''] focus-visible:underline", on ? "font-bold" : "font-semibold")}
                   >

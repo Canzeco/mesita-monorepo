@@ -8,7 +8,6 @@ import { CAPABILITY_DEFAULTS, PAGE_CAPABILITY, type Capabilities, type Capabilit
 
 /** The place pages. The web's /money is `card-payments` here: the page's own name. */
 export const PLACE_TABS = [
-  "bids",
   "customers",
   "views",
   "likes",
@@ -62,9 +61,8 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   bookings: { label: "Reservations", icon: "calendar-check", line: "bookings" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
-  // MESITA-6544: the web's HandCoinsIcon, behind the `bids` flag.
-  bids: { label: "Bids", icon: "hand-coins", line: "bids" },
-  // Activity's Bids: the past ones and the numbers (MESITA-6782).
+  // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
+  // numbers and the past ones (MESITA-7738).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
@@ -92,17 +90,14 @@ export function placeHref(placeId: string, tab: PlaceTab): string {
   return `/business/place/${encodeURIComponent(placeId)}/${tab}`;
 }
 
-/** The place with no page named: its route opens the first page it has
- *  (homeTab). */
+/** The place with no page named: its route opens HOME_TAB. */
 export function placeRoot(placeId: string): string {
   return `/business/place/${encodeURIComponent(placeId)}`;
 }
 
-/** Where a place opens (MESITA-6782, the web's placeHomeHref): its live
- *  bids, or Activity › Customers while the `bids` flag is off. */
-export function homeTab(bidsOn: boolean): PlaceTab {
-  return bidsOn ? "bids" : "customers";
-}
+/** Where a place opens (the web's placeHomeHref): the menu's first row,
+ *  Activity, on Customers (MESITA-7738; the live bids before). */
+export const HOME_TAB: PlaceTab = "customers";
 
 export function claimHref(placeId: string): string {
   return `/business/claim/${encodeURIComponent(placeId)}`;
@@ -181,13 +176,13 @@ export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: M
 const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
- *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): the live bids and
- *  Activity's money lists. Until then each stays in Activity's select with
+ *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
+ *  and money lists. Until then each stays in Activity's select with
  *  a padlock word, as the web's pills wear a padlock (MESITA-7228), and the
  *  page shows one "Set up Commerce" panel. Customers, Engagement and
  *  Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["bids", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
@@ -220,11 +215,10 @@ export function menuOf(input: {
   connectStripe: boolean;
   /** The unread credit line decision's words, or null (MESITA-5737). */
   creditDot: string | null;
-  /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
-  bidsOn?: boolean;
+  /** MESITA-6544: how many bids are live here now; 0 with bids off. */
   liveBids?: number;
   /** Payments were never turned on here: Payments wears the pink "Activate"
-   *  pill (MESITA-6729) and Bids a padlock (MESITA-7102). */
+   *  pill (MESITA-6729). */
   locked?: boolean;
   /** The signed-in account's face for the Account row (MESITA-6846). */
   face?: Face;
@@ -272,14 +266,13 @@ export function menuOf(input: {
     switcher,
     add,
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
-    // live Bids, with its flag; Activity, one row lit on all of its sub-pages
-    // (MESITA-7147); then Profile · Payments · Premier · Settings · Admin.
+    // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Payments · Premier · Settings · Admin.
     rows: [
-      ...(input.bidsOn ? row("bids", { live: input.liveBids ?? 0 }) : []),
-      // Activity opens on its first sub-page, Customers, open from day one
-      // (Bids sits after Vouchers since MESITA-7644). The row itself never
-      // wears a padlock; only its money lists do (Pato, 2026-12-21, MESITA-7635).
-      { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, locked: undefined },
+      // Activity opens on its first sub-page, Customers, open from day one;
+      // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
+      // The row wears their count. It never wears a padlock; only its money
+      // lists do (Pato, 2026-12-21, MESITA-7635).
+      { ...lit(input.liveBids ? "past-bids" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0, locked: undefined },
       ...row("profile"),
       // THE ORDER (Pato, 2026-12-22, MESITA-7711): Activity · Profile ·
       // Rewards · Payments · Card · Premier · Settings.

@@ -4,7 +4,7 @@ import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { PlainCard, ROW_ACTION_CLASS } from "@/components/place-manage/SettingsRows";
 import { getJoinInvite } from "@/lib/api/team";
-import { flagOn, getIdentityCached } from "@/lib/identity";
+import { getIdentityCached } from "@/lib/identity";
 import { PLACES, placeHomeHref } from "@/lib/routes";
 import { ROLE_LABEL } from "@/lib/roles";
 import { word } from "@/i18n/word";
@@ -27,7 +27,7 @@ export default async function JoinPage({ params }: { params: Promise<{ id: strin
   // Takes this person's open invites (place_invite_accept) before we ask.
   await getIdentityCached();
   const r = UUID.test(id) ? await getJoinInvite(id) : null;
-  if (r?.ok && r.data.state === "joined") redirect(placeHomeHref(r.data.place_id, await flagOn("bids")));
+  if (r?.ok && r.data.state === "joined") redirect(placeHomeHref(r.data.place_id));
 
   const place = r?.ok ? (r.data.place_name ?? t("places.unnamed")) : null;
   const other = r?.ok && r.data.state === "other_account";

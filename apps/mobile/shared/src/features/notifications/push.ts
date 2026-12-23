@@ -189,8 +189,10 @@ let handledTap: string | null = null;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
- *  kind bid_team with a place id and a bid id) opens Business › Bids on that
- *  bid, in the Mesita Business app or on its web; a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
+ *  kind bid_team with a place id and a bid id) opens Business › Activity › Bids
+ *  on that bid, in the Mesita Business app or on its web, by /bids, which
+ *  redirects there: an older Business build answers a live bid only at /bids
+ *  (MESITA-7738); a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
  *  credit_arrived, with a bid id) opens the bid's ticket; a push with a refund
  *  id (MESITA-7131) opens that Refund; bids_open (MESITA-7607) opens Send a
  *  bid; every other push

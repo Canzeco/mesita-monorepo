@@ -1,12 +1,13 @@
 "use client";
 
-// PERFORMANCE › BIDS (MESITA-6781; the lower half of Bids until then,
-// MESITA-6544): four numbers, then every bid sent here, the live ones first,
-// 50 ended at a time with Older. Accept lives on the Bids page alone. A row's
+// ACTIVITY › BIDS (MESITA-6781; the live bids joined it in MESITA-7738): the
+// live bids with Not now and Accept (LiveBids), then four numbers, then every
+// ended bid of the period, 50 at a time with Older, then How it works. A row's
 // ticket opens at ?open=<bidId>. A row reads "MX$200 for MX$300 of food ·
 // Small Bid", the bonus, what the place owes, what it answered (Not now, or
 // the guest's card declined here) and the ticket's status (MESITA-7662).
-// Every figure is the server's.
+// Every figure is the server's. The live bids stay out of the list: they are
+// the card on top. The export has both.
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useMemo, useState } from "react";
@@ -21,11 +22,12 @@ import { getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/ap
 import { BID_TIMEZONE, answerKey, bidBox, bidMoney, guestName, pctLabel, sizeKey } from "@/lib/bids";
 import { isoLocal, when } from "@/lib/monitor";
 import type { Column } from "@/lib/monitor-columns";
+import { useLiveRefresh } from "@/lib/realtime/live-page";
 import { COMMERCE_ACCOUNT, STRIPE_ACCOUNT, withAccount } from "@/lib/row-account";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { BidTicket } from "../../bids/BidTicket";
-import { BidGuest } from "../../bids/parts";
+import { HowBidsWork, LiveBids } from "./LiveBids";
+import { BidGuest } from "./parts";
 import { word } from "@/i18n/word";
 
 const EXPORT_MAX = 5000;
@@ -87,9 +89,17 @@ function exportRow(b: PlaceBid): string[] {
   ];
 }
 
-export function PastBidsPanel({ placeId, data, period }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null }) {
+export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null; canAccept: boolean }) {
   const t = useT();
-  const [older, setOlder] = useState<{ rows: PlaceBid[]; next: BidCursor } | null>(null);
+  // What the page shows: the server's answer, or a later re-read of it. The
+  // re-read is the panel's own, never router.refresh nor a remount: a failed
+  // one keeps the page, so an open Accept never goes away under it.
+  const [shown, setShown] = useState({ sent, period, data: sent });
+  if (shown.sent !== sent) setShown({ sent, period, data: sent });
+  const { data } = shown;
+  // The rows past the first page, of the period they were read for.
+  const [olderState, setOlder] = useState<{ period: MonitorPeriod | null; rows: PlaceBid[]; next: BidCursor } | null>(null);
+  const older = olderState?.period === period ? olderState : null;
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -98,12 +108,19 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
   const columns = useMemo(() => historyColumns(t), [t]);
 
   const next = older ? older.next : data.next;
-  // The live list comes oldest first; this page is newest first throughout.
-  const first = [...[...data.live].reverse(), ...data.history];
-  const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
+  // Newest first; a bid read twice shows its latest read.
+  const rows = [...data.history, ...(older?.rows ?? [])].filter((b, i, all) => all.findIndex((o) => o.id === b.id) === i);
   const { stats } = data;
-  const cur = data.currency ?? rows[0]?.currency ?? "mxn";
-  const openBid = openId ? (rows.find((b) => b.id === openId) ?? null) : null;
+  const cur = data.currency ?? data.live[0]?.currency ?? rows[0]?.currency ?? "mxn";
+
+  async function reread() {
+    const r = await getBids(placeId, null, period).catch(() => null);
+    if (!r?.ok) return;
+    // A bid the new first page pushes off stays in the list.
+    setOlder((o) => (o?.period === period ? { ...o, rows: [...data.history, ...o.rows] } : o));
+    setShown((s) => (s.period === period ? { ...s, data: r.data } : s));
+  }
+  useLiveRefresh(() => void reread());
 
   async function loadOlder() {
     if (!next) return;
@@ -112,7 +129,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
     const r = await getBids(placeId, next, period).catch(() => null);
     setLoadingOlder(false);
     if (!r?.ok) return setOlderError(r ? r.error : t("bids.stale"));
-    setOlder((o) => ({ rows: [...(o?.rows ?? []), ...r.data.history], next: r.data.next }));
+    setOlder((o) => ({ period, rows: [...(o?.period === period ? o.rows : data.history), ...r.data.history], next: r.data.next }));
   }
 
   async function exportCsv() {
@@ -156,9 +173,11 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
         </button>
       </MonitorToolbar>
 
+      <LiveBids placeId={placeId} initial={data} canAccept={canAccept} rows={rows} openId={openId} open={open} close={close} onEnded={() => void reread()} />
+
       <AnalyticsCard
         rows={[
-          [t("bids.label.liveNow"), count(stats.live), t("bids.note.liveNow")],
+          [t("bids.label.sentToYou"), count(stats.sent), t("bids.note.sentToYou")],
           [t("bids.label.accepted"), count(stats.accepted), t("bids.note.accepted", { count: stats.sent })],
           [t("bids.label.youReceived"), bidMoney(stats.received_cents, cur), t("bids.note.youReceived"), "green"],
           [t("bids.label.youOwe"), bidMoney(stats.credit_cents, cur), t("bids.note.owe"), "red"],
@@ -166,7 +185,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
       />
 
       <MonitorCard>
-        <TableHead title={t("bids.label.bids")} total={Math.max(rows.length, stats.ended + data.live.length)} />
+        <TableHead title={t("bids.label.pastBids")} total={Math.max(rows.length, stats.ended)} />
         {rows.length === 0 ? (
           <MonitorEmpty text={t("bids.historyEmpty")} />
         ) : (
@@ -180,9 +199,10 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
             onOpen={(b) => open(b.id)}
           />
         )}
-        <TableFoot shown={rows.length} total={Math.max(rows.length, stats.ended + data.live.length)} more={Boolean(next)} busy={loadingOlder} error={olderError} onOlder={() => void loadOlder()} />
+        <TableFoot shown={rows.length} total={Math.max(rows.length, stats.ended)} more={Boolean(next)} busy={loadingOlder} error={olderError} onOlder={() => void loadOlder()} />
       </MonitorCard>
-      {openBid ? <BidTicket bid={openBid} secondsLeft={null} onClose={close} /> : null}
+
+      <HowBidsWork />
     </div>
   );
 }

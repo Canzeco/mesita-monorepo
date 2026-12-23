@@ -1,7 +1,7 @@
 "use client";
 
 // The live bids of one place, read again and again (MESITA-6544): the menu's
-// "N live" badge every 30 s, the open Bids page every 5 s. Only the light
+// "N live" badge every 30 s, the open Activity › Bids every 5 s. Only the light
 // read (business-bid-list scope "live": the live bids and the credit room,
 // no stats, no history), through the server action, never efInvoke here.
 // Only while it is asked (the `bids` flag on, a place chosen) and the tab is

@@ -83,14 +83,14 @@ function Frame({ children }: { children: ReactNode }) {
           role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" || read?.role === "viewer" ? read.role : null),
         }
       : null;
-  // The live count on Bids (MESITA-6544): the light read every 30 s; a 404
-  // (off) no count. The Bids page polls the same read itself, faster.
+  // The live count on Activity (MESITA-6544): the light read every 30 s; a 404
+  // (off) no count. Activity › Bids polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
   const capabilities = useCapabilities();
-  const onBids = tabOf(pathname) === "bids";
+  const onBids = tabOf(pathname) === "past-bids";
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
-  // MESITA-7102: payments were never turned on here: Bids and Activity's money lists are locked and
+  // MESITA-7102: payments were never turned on here: Activity's Bids and money lists are locked and
   // Commerce wears "Activate". An unread place counts as on.
   const locked = read?.onboarded === false;
   // The Account row's face (MESITA-6846): Google's photo, else the initials
@@ -108,7 +108,6 @@ function Frame({ children }: { children: ReactNode }) {
     isStaff,
     connectStripe: read?.connectStripe ?? false,
     creditDot,
-    bidsOn,
     liveBids,
     locked,
     capabilities,
@@ -143,7 +142,7 @@ function Frame({ children }: { children: ReactNode }) {
   if (onGoogle) return <View style={styles.page}>{children}</View>;
   // MESITA-7700: a page whose capability is off does not exist. Its address
   // (a link, an old bookmark) opens the place's first page, as an off flag's
-  // does (bids-screen); Customers is there for every place.
+  // does (past-bids-screen); Customers is there for every place.
   if (onPlace && openTab && !tabOn(openTab, capabilities)) return <Redirect href={placeHref(onPlace, "customers") as Href} />;
 
   return (

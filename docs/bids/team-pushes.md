@@ -29,7 +29,7 @@ The title is the place's name where there is one; an expiry has none. When the b
 
 ## The team: a new bid
 
-Each place a bid was sent to hears about it once, at the start, from the minute cron, so within a minute of Send. Tapping the push opens Business › Bids on that bid.
+Each place a bid was sent to hears about it once, at the start, from the minute cron, so within a minute of Send. Tapping the push opens Business › Activity › Bids on that bid.
 
 | When | English text |
 | --- | --- |
@@ -46,7 +46,7 @@ The minutes are the bid's own time left, rounded up. The title is the place's na
 - `wallet_bid_team_push_done` closes the row `sent`, or `no_device` when nobody on the team could be told (not retried).
 - The bid is read again just before Expo is called, so nothing is pushed once the bid is accepting, accepted, expired, cancelled or failed.
 
-The team push's `data` is `{ kind: "bid_team", place_id, bid_id }`. These pushes have no Me › Notifications row and no catch-up. On the phone, `tappedPushPath` in `apps/mobile/shared/src/features/notifications/push.ts` turns it into `/business/place/<placeId>/bids?open=<bidId>`, from a running app or a cold start ([Bids on the Business side](business-app.md)).
+The team push's `data` is `{ kind: "bid_team", place_id, bid_id }`. These pushes have no Me › Notifications row and no catch-up. On the phone, `tappedPushPath` in `apps/mobile/shared/src/features/notifications/push.ts` turns it into `/business/place/<placeId>/bids?open=<bidId>`, from a running app or a cold start; that address redirects to Activity › Bids ([Bids on the Business side](business-app.md)).
 
 ## The sender
 

@@ -19,7 +19,8 @@ import { CurrencyMissing } from "./api";
 /** One of Activity's sub-pages (MESITA-6782, MESITA-7147): the wine header,
  *  Activity with the sub-page's one line and its action; its period and its
  *  sub-pages in the header; then the body; bones while it loads; the owner-only card, a currency still being
- *  updated, or "These didn't load." with Try again. Pulls to refresh. */
+ *  updated, or "These didn't load." with Try again. Pulls to refresh. `above`
+ *  sits over the body and stays through its loading and its errors. */
 export function MonitorPage({
   tab,
   t,
@@ -28,6 +29,7 @@ export function MonitorPage({
   error,
   refreshing,
   onRefresh,
+  above,
   children,
 }: {
   tab: PlaceTab;
@@ -37,6 +39,7 @@ export function MonitorPage({
   error: unknown;
   refreshing: boolean;
   onRefresh: () => void;
+  above?: ReactNode;
   children?: ReactNode;
 }) {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
@@ -73,6 +76,7 @@ export function MonitorPage({
           </>
         }
       />
+      {above}
       {body}
     </ScrollView>
   );

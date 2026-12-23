@@ -32,7 +32,7 @@ The copy is under `bids.*` in the two catalogs (en, es-MX). Ticket-status words 
 
 ## A team member's push
 
-A member of a place's team who taps a bid push lands on Business › Bids on that bid; see [The bid pushes](team-pushes.md). The guest's own bid pushes (accepted, failed, expired) open the bid's ticket, `/tickets/bid?id=<bid>`. The Business screens themselves are [Bids on the Business side](business-app.md).
+A member of a place's team who taps a bid push lands on Business › Activity › Bids on that bid; see [The bid pushes](team-pushes.md). The guest's own bid pushes (accepted, failed, expired) open the bid's ticket, `/tickets/bid?id=<bid>`. The Business screens themselves are [Bids on the Business side](business-app.md).
 
 **Older builds.** A build from before the place read's `bids` field always draws the place screen's Bid Credits; one from before `bid_pct` draws no Bid Bonus, and one from before the team push opens Me › Notifications for it.
 
