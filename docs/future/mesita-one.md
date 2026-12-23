@@ -26,7 +26,7 @@ Nothing changes. It gets the same phone call for a table.
 | Perk | State |
 | --- | --- |
 | More reservations a month | The reason to buy it. The number is not set |
-| [Mesita Bids](bids.md) | Later. Name an amount, send it to up to 20 places, and the first to accept gives extra credits |
+| [Bid Credits](../bids/README.md) | Live, and open to every guest: today it is no reason to pay |
 | [The MCP connector](mcp-connector.md) | Later. The guest's own AI assistant finds places, checks credits and books |
 
 ## What exists today
@@ -44,7 +44,7 @@ The mechanics are in [Plan: Free or Mesita One](../consumers/plan.md).
 ## What is missing
 
 - **A limit of its own.** Today both plans have the same number of reservation requests a month, 10, set on Admin › Settings › Reservations (`monthlyReservationCap()`). Sold now, Mesita One would give nothing.
-- **The two later perks.** Bids is built and off. The connector is an idea.
+- **The later perk.** The connector is an idea. Bids are live for every guest.
 - **A check of the store rules.** The plan is paid on Stripe's page, outside the app. Apple and Google have rules for a plan sold inside an app ([What the stores let the phone app sell](../mobile-app/store-rules.md)).
 
 ## Why it waits
@@ -53,7 +53,7 @@ At launch every guest gets the same limit, and few will reach it. A plan that ra
 
 ## When to bring it back
 
-When Admin shows that guests reach the monthly limit and come back to try again. **Suggestion:** wait until bids or the connector is open too, so the plan has more than one reason.
+When Admin shows that guests reach the monthly limit and come back to try again. **Suggestion:** wait until the connector is open too, so the plan has more than one reason.
 
 ## Steps to bring it back
 
@@ -68,9 +68,9 @@ When Admin shows that guests reach the monthly limit and come back to try again.
 
 - How many reservations for Free, and how many for Mesita One? Is there still a ceiling, so nobody books tables for strangers?
 - Is it one price everywhere, in US dollars, or a price in pesos for Mexico?
-- If bids open before Mesita One, are they free for everyone, or only for the plan? The plan lists them as a perk; the built system lets any guest bid.
+- Bids opened before Mesita One, for everyone. Do they stay free, or become a perk of the plan?
 - Should it be billed by the year, so the card fee is paid once?
 
 ## Where the detail lives
 
-[Plan: Free or Mesita One](../consumers/plan.md) · [The reservation cap](../reservations/reservation-cap.md) · [Bids](bids.md) · [MCP connector](mcp-connector.md).
+[Plan: Free or Mesita One](../consumers/plan.md) · [The reservation cap](../reservations/reservation-cap.md) · [Bids](../bids/README.md) · [MCP connector](mcp-connector.md).
