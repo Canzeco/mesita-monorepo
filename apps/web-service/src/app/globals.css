@@ -1216,3 +1216,81 @@ button.cx-keep {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── A guest's Rewards card (MESITA-7707) ──────────────────────────────── */
+/* One box per answer: ink it happened, fill nothing to do, pink a full card.
+   Never green: green is Buy Credits and Paid. */
+.rw-box {
+  padding: var(--ds-space-2xl) var(--ds-space-xl);
+  border-radius: var(--ds-radius-xl);
+  overflow-wrap: anywhere;
+}
+
+.rw-box p {
+  color: inherit;
+}
+
+.rw-ink {
+  background: var(--ds-ink);
+  color: var(--ds-on-dark);
+}
+
+.rw-fill {
+  background: var(--ds-fill);
+  color: var(--ds-ink);
+}
+
+.rw-pink {
+  background: var(--ds-pink-100);
+  color: var(--ds-ink);
+}
+
+/* While the scan counts: the box that lands, empty. */
+.rw-wait {
+  align-self: stretch;
+  height: 190px;
+  border-radius: var(--ds-radius-xl);
+}
+
+/* The answer takes the focus to be read out; it is not a control. */
+.rw-title:focus {
+  outline: none;
+}
+
+.rw-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto var(--ds-space-sm);
+}
+
+.rw-name {
+  font-size: var(--ds-text-title-3);
+  line-height: var(--ds-text-title-3--line-height);
+  font-weight: var(--ds-text-title-3--font-weight);
+}
+
+.rw-count {
+  font-size: var(--ds-text-money-large);
+  line-height: var(--ds-text-money-large--line-height);
+  font-weight: var(--ds-text-money-large--font-weight);
+  letter-spacing: var(--ds-text-money-large--letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.rw-reward {
+  font-size: var(--ds-text-headline);
+  line-height: var(--ds-text-headline--line-height);
+  font-weight: var(--ds-text-headline--font-weight);
+}
+
+.rw-line,
+.rw-error {
+  text-wrap: balance;
+  font-size: var(--ds-text-subhead);
+  line-height: var(--ds-text-subhead--line-height);
+}
+
+.rw-error {
+  font-weight: 600;
+}

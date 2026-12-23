@@ -146,5 +146,67 @@
     "title": "Algo salió mal",
     "line": "Esta pantalla no cargó. Recarga para continuar donde estabas.",
     "reload": "Recargar"
+  },
+  "reward": {
+    "guest": "Comensal",
+    "count": "{{visits}} de {{total}}",
+    "counting": "Contando la visita…",
+    "still": "Seguimos intentando…",
+    "noLine": "No hay recompensa escrita. Pregúntale al dueño.",
+    "counted": {
+      "title": "Visita contada"
+    },
+    "today": {
+      "title": "La visita de hoy ya está contada"
+    },
+    "givenToday": {
+      "title": "La recompensa se entregó hoy",
+      "line": "La tarjeta nueva cuenta desde mañana."
+    },
+    "full": {
+      "title": "Tarjeta llena",
+      "line": "Entrégala ahora o en la próxima visita. Al tocar Given, la tarjeta empieza de nuevo en 0."
+    },
+    "given": {
+      "title": "Recompensa entregada",
+      "line": "Tarjeta nueva: {{visits}} de {{total}}"
+    },
+    "alreadyGiven": {
+      "title": "Ya se entregó · {{time}}",
+      "line": "No la entregues de nuevo."
+    },
+    "paused": {
+      "title": "Rewards está en pausa",
+      "line": "No se contó nada."
+    },
+    "off": {
+      "title": "La tarjeta de este lugar está apagada por ahora",
+      "line": "No se contó nada."
+    },
+    "left": {
+      "title": "Este comensal dejó la tarjeta",
+      "line": "Puede obtenerla de nuevo con el QR del lugar."
+    },
+    "gone": {
+      "title": "Esa tarjeta no se puede leer",
+      "line": "Pídele al comensal que la abra de nuevo."
+    },
+    "tooMany": {
+      "title": "Demasiados escaneos",
+      "line": "Inténtalo en una hora."
+    },
+    "notReady": {
+      "title": "Rewards todavía no está listo",
+      "line": "No se contó nada. Avísale a Mesita."
+    },
+    "failed": {
+      "title": "No se pudo leer esa tarjeta. Inténtalo de nuevo."
+    },
+    "offline": {
+      "title": "No se pudo conectar con Mesita. Inténtalo de nuevo."
+    },
+    "scanAgain": {
+      "title": "Escanea la tarjeta de nuevo"
+    }
   }
 }
