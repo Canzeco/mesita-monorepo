@@ -57,9 +57,17 @@ test("the check sends the held request id and card once, with no price, so the s
   ]);
 });
 
-test("a held wallet purchase sends nothing: its status decides", async () => {
+test("a held wallet purchase buys nothing: only the server's cancel of it says how it ended", async () => {
   const replay = jest.fn();
-  expect(await checkHeldBuy({ ...byCard, cardId: null }, { replay, bankCheck: jest.fn(), cancel: jest.fn() })).toEqual({ end: "wait", purchaseId: "p1", charged: null });
+  const cancel = jest.fn();
+  const check = () => checkHeldBuy({ ...byCard, cardId: null }, { replay, bankCheck: jest.fn(), cancel });
+  cancel.mockRejectedValueOnce(refusal("in_progress"));
+  expect(await check()).toEqual({ end: "wait", purchaseId: "p1", charged: null });
+  cancel.mockResolvedValueOnce("credited");
+  expect(await check()).toEqual({ end: "bought", purchaseId: "p1", charged: null });
+  cancel.mockResolvedValueOnce("cancelled");
+  expect(await check()).toEqual({ end: "closed", code: "closed" });
+  expect(cancel.mock.calls).toEqual([["p1"], ["p1"], ["p1"]]);
   expect(replay).not.toHaveBeenCalled();
 });
 

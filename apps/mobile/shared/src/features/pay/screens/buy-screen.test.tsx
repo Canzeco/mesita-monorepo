@@ -8,6 +8,8 @@ import { EdgeError } from "@/lib/edge";
 
 import { buyVoucher, buyVoucherExpress, cancelPrepay, readPrepayStatus } from "../api";
 import { showWalletSheet, walletReady } from "../wallet-sheet";
+import { buyAttempts } from "../buy-attempt";
+import { specialAttemptKey } from "../special-buy";
 import { BuyScreen } from "./buy-screen";
 
 // MESITA-7727: money. The guest taps Pay on a Special voucher, leaves, comes
@@ -48,7 +50,7 @@ jest.mock("@/features/place", () => {
 const buy = buyVoucher as jest.Mock;
 const status = readPrepayStatus as jest.Mock;
 
-type Answer = { ok: (status: string) => void; no: (code: string) => void };
+type Answer = { ok: (status: string) => void; no: (code: string, retry?: EdgeError["retry"]) => void };
 let sends: Answer[] = [];
 const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
 const clients: QueryClient[] = [];
@@ -65,7 +67,7 @@ beforeEach(() => {
   sends = [];
   buy.mockImplementation(() => new Promise((resolve, reject) => sends.push({
     ok: (s) => resolve({ purchaseId: "p1", card: { status: s, payment_intent_id: "pi" }, earlier: false, chargedCard: null }),
-    no: (code) => reject(new EdgeError({ fn: "consumer-voucher-buy", kind: "refusal", retry: "after-fix", code, status: 409, message: code, body: {}, requestId: null })),
+    no: (code, retry = "after-fix") => reject(new EdgeError({ fn: "consumer-voucher-buy", kind: "refusal", retry, code, status: 409, message: code, body: {}, requestId: null })),
   })));
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   setSession({ guestId: "g1" });
@@ -74,6 +76,8 @@ afterEach(() => {
   setSession({ guestId: null });
   clients.splice(0).forEach((c) => c.clear());
   heldSpecials.all().forEach((h) => heldSpecials.end(h.requestId));
+  // Each test starts on a first try.
+  buyAttempts.end(specialAttemptKey({ guestId: "g1", placeId: "pl", voucher: "special_small" }));
 });
 
 test("a tap after coming back resends the same request id, and a refusal of it does not free it", async () => {
@@ -125,28 +129,91 @@ test("a purchase already on its way another way says so and is not held", async 
   expect(heldSpecials.all()).toEqual([]);
 });
 
-// MESITA-7727: money. The sheet broke after it may have been confirmed, and
-// the cancel got no answer: no card buy may go out beside it.
-test("a wallet purchase the server did not release is held, so Pay sends no card buy", async () => {
-  const os = jest.replaceProperty(Platform, "OS", "android");
-  (walletReady as jest.Mock).mockResolvedValue(true);
-  (buyVoucherExpress as jest.Mock).mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "requires_payment_method", payment_intent_id: "pi", client_secret: "s", publishable_key: "k", stripe_account: "a", amount_cents: 20000 } });
-  (showWalletSheet as jest.Mock).mockResolvedValue({ end: "failed", decline: false, code: "Failed" });
-  (cancelPrepay as jest.Mock).mockRejectedValue(new Error("offline"));
-  status.mockResolvedValue("processing");
+// MESITA-7727: money. The first try fails while the second, under the same
+// request id, is unknown: that one may be charged, so the id is not freed.
+test("a first try that failed does not free the request id while another send is unknown", async () => {
+  const first = await open();
+  await first.pay();
+  await first.unmount();
   const view = await open();
-  await fireEvent.press(view.getByText("Wallet"));
+  await view.pay();
+  sends[0].no("card_failed");
   await settle();
-  expect(cancelPrepay).toHaveBeenCalledWith("w1");
-  expect(heldSpecials.all()).toMatchObject([{ purchaseId: "w1", cardId: null }]);
-  await view.unmount();
+  sends[1].no("timeout", "reconcile-first");
+  await settle();
+  expect(view.queryByText(/Nothing was charged/)).toBeNull();
+  await view.pay();
+  expect(buy).toHaveBeenCalledTimes(3);
+  expect(buy.mock.calls[2][0].requestId).toBe(buy.mock.calls[0][0].requestId);
+});
 
-  // Back on the screen: the wallet's button is gone and Pay sends nothing.
-  const again = await open();
-  expect(again.queryByText("Wallet")).toBeNull();
-  await again.pay();
-  expect(buy).not.toHaveBeenCalled();
-  await again.unmount();
-  os.restore();
-  (walletReady as jest.Mock).mockResolvedValue(false);
+describe("by wallet", () => {
+  const express = buyVoucherExpress as jest.Mock;
+  const sheet = showWalletSheet as jest.Mock;
+  const cancel = cancelPrepay as jest.Mock;
+  let os: { restore: () => void };
+  beforeEach(() => {
+    os = jest.replaceProperty(Platform, "OS", "android");
+    (walletReady as jest.Mock).mockResolvedValue(true);
+    express.mockResolvedValue({ purchaseId: "w1", earlier: false, step: { status: "requires_payment_method", payment_intent_id: "pi", client_secret: "s", publishable_key: "k", stripe_account: "a", amount_cents: 20000 } });
+    status.mockResolvedValue("processing");
+  });
+  afterEach(() => {
+    os.restore();
+    (walletReady as jest.Mock).mockResolvedValue(false);
+  });
+  const tapWallet = async (view: Awaited<ReturnType<typeof open>>) => {
+    await fireEvent.press(view.getByText("Wallet"));
+    await settle();
+  };
+
+  // MESITA-7727: money. The sheet broke after it may have been confirmed: no
+  // card buy goes out beside it, also while the cancel is still out.
+  test("a purchase the server did not release is held from before the sheet, so Pay sends no card buy", async () => {
+    let heldAtSheet = 0;
+    sheet.mockImplementation(async () => {
+      heldAtSheet = heldSpecials.all().length;
+      return { end: "failed", decline: false, code: "Failed" };
+    });
+    let lose: (e: Error) => void = () => undefined;
+    cancel.mockImplementationOnce(() => new Promise((_, reject) => (lose = reject))).mockRejectedValue(new Error("offline"));
+    const view = await open();
+    await tapWallet(view);
+    expect(heldAtSheet).toBe(1);
+    // Left while the cancel is out, and opened again.
+    await view.unmount();
+    const again = await open();
+    expect(again.queryByText("Wallet")).toBeNull();
+    lose(new Error("offline"));
+    await settle();
+    expect(heldSpecials.all()).toMatchObject([{ purchaseId: "w1", cardId: null }]);
+    await again.pay();
+    expect(cancel).toHaveBeenLastCalledWith("w1");
+    expect(buy).not.toHaveBeenCalled();
+    await again.unmount();
+  });
+
+  test("a purchase the server released leaves nothing held", async () => {
+    sheet.mockResolvedValue({ end: "cancelled" });
+    cancel.mockResolvedValue("cancelled");
+    const view = await open();
+    await tapWallet(view);
+    expect(heldSpecials.all()).toEqual([]);
+    expect(view.getByText("Wallet")).toBeTruthy();
+  });
+
+  // MESITA-7727: money. Two guests on one phone never share a request id, so
+  // the second one's cancel cannot drop the first one's undecided purchase.
+  test("another guest's wallet buy takes its own request id and keeps the first one's purchase", async () => {
+    sheet.mockResolvedValue({ end: "failed", decline: false, code: "Failed" });
+    cancel.mockRejectedValue(new Error("offline"));
+    const first = await open();
+    await tapWallet(first);
+    await first.unmount();
+    setSession({ guestId: "g2" });
+    cancel.mockResolvedValue("cancelled");
+    await tapWallet(await open());
+    expect(express.mock.calls[1][0].requestId).not.toBe(express.mock.calls[0][0].requestId);
+    expect(heldSpecials.all()).toMatchObject([{ guestId: "g1", purchaseId: "w1" }]);
+  });
 });

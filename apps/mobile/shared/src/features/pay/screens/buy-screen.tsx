@@ -327,7 +327,10 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       const code = err instanceof EdgeError ? err.code : null;
       // MESITA-5848: only a closed purchase frees the request id; any other
       // refusal keeps it and says its line.
-      const closed = buyAttemptClosed(code, firstTry);
+      // MESITA-7727: a Special first try is not alone while another send of its
+      // request id is unknown: that one may have been charged.
+      const alone = !isSpecial || (heldSpecials.of(attempt.id)?.unanswered.length ?? 0) <= 1;
+      const closed = buyAttemptClosed(code, firstTry && alone);
       if (closed) endAttempt(key, attempt.id);
       // MESITA-7727: a Special send that was lost, or refused while another
       // send of its request id is unknown, leaves the purchase undecided.
@@ -344,7 +347,7 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
       // with when buying opens again, from the refusal's retry_at. While a
       // Special purchase is undecided, never the plain "Try again".
       const said = refusalLine(code, err);
-      if (how !== "lost" && !(still && said === BUY_REFUSAL.failed)) setError(said);
+      if (how !== "lost" && !(still && (said === BUY_REFUSAL.failed || code === "card_failed"))) setError(said);
       setPhase("idle");
     } finally {
       paying.current = false;
@@ -355,15 +358,17 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
     if (held || !line || !wallet || !setup.data?.available || phase !== "idle" || paying.current) return;
     paying.current = true;
     const how = setup.data;
-    // Its own attempt: a wallet purchase never shares a card's request id.
-    const key = buyAttemptKey({ placeId, voucher, qty, cardId: `wallet:${wallet}`, priceCents: line.price_cents });
+    // Its own attempt: a wallet purchase never shares a card's request id, nor
+    // a Special one another guest's on this phone.
+    const key = buyAttemptKey({ placeId, voucher, qty, cardId: isSpecial ? `wallet:${wallet}:${guestId}` : `wallet:${wallet}`, priceCents: line.price_cents });
     const attempt = buyAttempts.take(key, () => Crypto.randomUUID());
     const firstTry = attempt.tries === 1;
     const heldAtTap = attempt.held;
     setError(null);
     setNotice(null);
     setPhase("paying");
-    // Kept from the moment the sheet confirmed: it may be paid from there on.
+    // Kept from before the sheet opens: it may be paid from there on, also
+    // while the cancel is out and the guest has left. A released one is let go.
     // Once only: a late answer never brings back one that already ended.
     let kept = false;
     const keep = (purchaseId: string) => {
@@ -380,9 +385,8 @@ export function BuyScreen({ placeId, voucher, qty: askedQty, name }: { placeId: 
           return answer;
         },
         sheet: async (step) => {
-          const sheet = await showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode });
-          if (sheet.end === "confirmed" && opened !== null) keep(opened);
-          return sheet;
+          if (opened !== null) keep(opened);
+          return await showWalletSheet(step, { country: how.country, currency: how.currency, label: how.label, testEnv: testMode });
         },
         cancel: cancelPrepay,
       });

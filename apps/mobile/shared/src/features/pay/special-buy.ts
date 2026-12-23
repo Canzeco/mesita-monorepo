@@ -67,7 +67,7 @@ export function sendEnd(err: unknown): "lost" | "refused" | "waiting" {
  *  purchase and found none (voucher-buy.ts: the replay is read first). Not
  *  card_not_found, a closed place or in_progress: those can answer one that
  *  exists. */
-const NO_PURCHASE = new Set(["special_off", "special_sold_out", "special_unavailable", "price_changed", "place_cap", "guest_cap"]);
+const NO_PURCHASE = new Set(["special_off", "special_sold_out", "special_unavailable", "price_changed", "place_cap", "guest_cap", "daily_limit"]);
 export const foundNoPurchase = (code: string | null): boolean => code !== null && NO_PURCHASE.has(code);
 
 /** What checking a known purchase found. `closed`: it ended unpaid. `wait`:
@@ -88,8 +88,9 @@ export type HeldCheck =
  *  while the bank is deciding. It never buys again with a price: that could
  *  open a second purchase.
  *
- *  By wallet nothing is sent: the sheet already confirmed, and showing it
- *  again could only ask for the money twice. */
+ *  By wallet the sheet is never shown again: that could only ask for the
+ *  money twice. `cancel` settles it the same way: bought when it was paid,
+ *  closed when it was not, and still waiting while the bank decides. */
 export async function checkHeldBuy(
   held: { cardId: string | null; purchaseId: string; charged: ChargedCard | null },
   deps: {
@@ -99,7 +100,12 @@ export async function checkHeldBuy(
   },
 ): Promise<HeldCheck> {
   const wait: HeldCheck = { end: "wait", purchaseId: held.purchaseId, charged: held.charged };
-  if (held.cardId === null) return wait;
+  const close = async (): Promise<HeldCheck> => {
+    const result = await deps.cancel(held.purchaseId).catch(() => null);
+    if (result === "credited") return { end: "bought", purchaseId: held.purchaseId, charged: held.charged };
+    return result === "cancelled" ? { end: "closed", code: "closed" } : wait;
+  };
+  if (held.cardId === null) return await close();
   try {
     const { purchaseId, card, chargedCard } = await deps.replay(held.cardId);
     const charged = chargedCard ?? held.charged;
@@ -111,8 +117,6 @@ export async function checkHeldBuy(
     if (code !== null && buyAttemptClosed(code, false)) return { end: "closed", code };
     // No sure answer, or the bank is deciding: its own status says.
     if (sendEnd(err) !== "refused" || code === "card_failed") return wait;
-    const result = await deps.cancel(held.purchaseId).catch(() => null);
-    if (result === "credited") return { end: "bought", purchaseId: held.purchaseId, charged: held.charged };
-    return result === "cancelled" ? { end: "closed", code: "closed" } : wait;
+    return await close();
   }
 }
