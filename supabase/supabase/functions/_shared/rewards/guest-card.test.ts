@@ -37,7 +37,7 @@ const answer = async (on: boolean, m: MembershipRow | null, over: { place?: Rewa
   const res = await guestCard({ on, premierOn: true }, over.place === undefined ? place : over.place, { ...settings, enabled: over.enabled ?? true }, m, () => {
     asked++;
     return key ?? new Response(JSON.stringify({ code: "not_ready" }), { status: 503 });
-  });
+  }, ({ filled, total }) => Promise.resolve(`${filled}-of-${total}`));
   return { status: res.status, body: await res.json(), asked };
 };
 
@@ -55,6 +55,8 @@ Deno.test("answer: a QR only on a card that can be scanned, and the key asked on
     assertEquals([r.status, r.body.state, r.body.can_rejoin, r.asked], [200, state, rejoin, qr ? 1 : 0], state);
     assertEquals(typeof r.body.member?.code === "string" && r.body.member.url.endsWith(`/card/${r.body.member.code}`), qr, state);
     if (m) assertEquals(r.body.member.visits, m.visits);
+    // The picture shows the guest's own count and number, else the place's empty card.
+    assertEquals(r.body.picture, m ? `${m.visits}-of-8` : "0-of-5");
   }
 });
 

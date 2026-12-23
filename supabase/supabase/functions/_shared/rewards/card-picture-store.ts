@@ -1,153 +1,104 @@
-// The Rewards card's picture: made once, kept in Storage (MESITA-7704).
+// Where a Rewards card's picture is kept, and who draws it (MESITA-7704).
 //
-// WHERE. The public bucket `reward-cards`. One object per place, photo,
-// layout and state:
+// The public bucket `reward-cards`, one object per place, photo, layout and
+// state:
 //
 //   <place id>/<version>/<layout>-<filled>-of-<total>.png
+//   brand/<RENDERER>/<layout>-<filled>-of-<total>.png     no photo to draw
 //
-//   version  the first 12 hex of SHA-256(photo URL, or "brand" with none)
-//            + "-" + RENDERER. A new photo is a new version, so every state
-//            is drawn again from it; a change to how the card is drawn bumps
-//            RENDERER and does the same.
-//   layout   apple (the pass's strip) or google (the pass's hero).
-//   filled, total   the state. A changed number of visits is a new name.
+//   version  the first 12 hex of SHA-256(photo address) + "-" + RENDERER. A new
+//            photo is a new version, so every state is drawn again from it.
 //
-// WHEN. Lazily: the first read that needs a picture draws it (about a
-// second), every later one gets the stored file. Nothing is drawn ahead and
-// nothing has to be invalidated: a name is never rewritten with other
-// content, so it is cached for a year. Old versions stay behind, a few
-// hundred KB each; a database reset purges the bucket and the pictures come
-// back on the next read.
+// A name is never rewritten with another picture, so it is cached for a year,
+// and nothing has to be invalidated. Old versions stay behind.
 //
-// A picture that cannot be made is null, never an error: the card page and
-// the pass draw their own ground and the guest still has a card.
+// The card's door never draws and never waits: it answers the address of a
+// picture that is ready, or null and asks for it in the background.
+// `reward_card_pictures` holds what is ready and lets one caller at a time ask
+// (reward_card_picture_claim). internal-reward-card-draw does the drawing, in
+// its own function, so a draw that runs out of memory takes no guest's card
+// with it. This file must not import the renderer.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import { type CardLayout, cardPictureSvg, imageInfo, type Photo } from "./card-picture.ts";
+import type { EFEnv } from "../core/auth.ts";
+import { runInBackground } from "../core/background.ts";
+import { invokeInternalCaller } from "../core/internal.ts";
+import type { CardLayout } from "./card-picture.ts";
 
 export const CARD_PICTURE_BUCKET = "reward-cards";
 /** Bump when the drawing changes: every card is then drawn again. */
 export const RENDERER = "r1";
 
-const PHOTO_TIMEOUT_MS = 10_000;
-const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
-
-// The renderer (resvg, Rust compiled to WebAssembly). Its binary is fetched
-// once per cold start and checked against this hash before it runs.
-const RESVG_WASM_SHA256 = "22bf6e9f9a100d972da0411a69c5ba504367fc1fa87b3b64e3f35e53926d2d70";
-const RESVG_WASM_URLS = [
-  "https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm",
-  "https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm",
-];
-
-async function sha256Hex(bytes: Uint8Array | string): Promise<string> {
-  const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
-  const digest = await crypto.subtle.digest("SHA-256", data as BufferSource);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-let renderer: Promise<void> | null = null;
-function loadRenderer(): Promise<void> {
-  renderer ??= (async () => {
-    for (const url of RESVG_WASM_URLS) {
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS) });
-        if (!res.ok) continue;
-        const bytes = new Uint8Array(await res.arrayBuffer());
-        if (await sha256Hex(bytes) !== RESVG_WASM_SHA256) continue;
-        await initWasm(bytes);
-        return;
-      } catch (_) { /* the next mirror */ }
-    }
-    throw new Error("card picture: the renderer could not be loaded");
-  })().catch((e) => {
-    renderer = null; // a later request tries again
-    throw e;
-  });
-  return renderer;
-}
-
-/** SVG → PNG bytes. */
-export async function renderPng(svg: string): Promise<Uint8Array> {
-  await loadRenderer();
-  const image = new Resvg(svg, { fitTo: { mode: "original" } }).render();
-  try {
-    return image.asPng();
-  } finally {
-    image.free();
-  }
-}
-
-/** The object's name in the bucket. Pure but for the hash. */
-export async function cardPicturePath(
-  placeId: string,
-  photoUrl: string | null,
-  layout: CardLayout,
-  filled: number,
-  total: number,
-): Promise<string> {
-  const version = `${(await sha256Hex(photoUrl ?? "brand")).slice(0, 12)}-${RENDERER}`;
-  return `${placeId}/${version}/${layout}-${filled}-of-${total}.png`;
-}
-
-function publicUrl(supabaseUrl: string, path: string): string {
-  return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${CARD_PICTURE_BUCKET}/${path}`;
-}
-
-/** The place's photo, ready to draw; null when it is not one we can draw
- *  (too heavy, not a JPEG, PNG or WebP). Throws when it cannot be fetched. */
-async function readPhoto(url: string): Promise<Photo | null> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`photo ${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > PHOTO_MAX_BYTES) return null;
-  const info = imageInfo(bytes);
-  if (!info) return null;
-  return { dataUri: `data:${info.mime};base64,${encodeBase64(bytes)}`, width: info.width, height: info.height };
-}
-
 export type CardPictureAsk = {
-  placeId: string;
-  /** The place's profile photo, or null. */
-  photoUrl: string | null;
+  place_id: string;
+  /** The place's profile photo, or null for the brand card. */
+  photo_url: string | null;
   layout: CardLayout;
   filled: number;
   total: number;
 };
 
-/**
- * The picture's public URL, drawing and storing it first when it is not
- * there yet. Null when it could not be made; never throws.
- */
-export async function ensureCardPicture(
-  admin: SupabaseClient,
-  supabaseUrl: string,
-  ask: CardPictureAsk,
-): Promise<string | null> {
-  try {
-    const total = ask.total;
-    const filled = Math.min(Math.max(0, ask.filled), total);
-    const path = await cardPicturePath(ask.placeId, ask.photoUrl, ask.layout, filled, total);
-    const url = publicUrl(supabaseUrl, path);
-    const there = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS) });
-    if (there.ok) return url;
+const stateName = (a: Pick<CardPictureAsk, "layout" | "filled" | "total">) => `${a.layout}-${a.filled}-of-${a.total}.png`;
 
-    // A photo that cannot be fetched right now makes no picture at all: the
-    // brand card stored under this photo's name would stay for good.
-    const photo = ask.photoUrl ? await readPhoto(ask.photoUrl) : null;
-    const { svg } = cardPictureSvg({ layout: ask.layout, filled, total, photo });
-    const png = await renderPng(svg);
-    const { error } = await admin.storage.from(CARD_PICTURE_BUCKET).upload(path, png, {
-      contentType: "image/png",
-      cacheControl: "31536000",
-      upsert: true,
-    });
-    if (error) throw new Error(error.message);
-    return url;
+export function brandPicturePath(a: Pick<CardPictureAsk, "layout" | "filled" | "total">): string {
+  return `brand/${RENDERER}/${stateName(a)}`;
+}
+
+/** The object's name in the bucket. */
+export async function cardPicturePath(a: CardPictureAsk): Promise<string> {
+  if (!a.photo_url) return brandPicturePath(a);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(a.photo_url));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${a.place_id}/${hex.slice(0, 12)}-${RENDERER}/${stateName(a)}`;
+}
+
+export function cardPictureUrl(supabaseUrl: string, path: string): string {
+  return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${CARD_PICTURE_BUCKET}/${path}`;
+}
+
+export type PictureDeps = {
+  supabaseUrl: string;
+  /** The object that answers for this path once drawn, or null. */
+  readStored: (path: string) => Promise<string | null>;
+  /** True for the one caller that may draw it now. */
+  claim: (path: string) => Promise<boolean>;
+  draw: (ask: CardPictureAsk) => Promise<void>;
+  background: (task: Promise<unknown>) => void;
+};
+
+/** The picture's address when it is ready, else null while it is drawn in the
+ *  background. Never throws: a card without its picture is still a card. */
+export async function cardPicture(deps: PictureDeps, ask: CardPictureAsk): Promise<string | null> {
+  try {
+    const path = await cardPicturePath(ask);
+    const stored = await deps.readStored(path);
+    if (stored) return cardPictureUrl(deps.supabaseUrl, stored);
+    deps.background((async () => {
+      if (await deps.claim(path)) await deps.draw(ask);
+    })());
   } catch (e) {
-    console.error("[reward-card-picture]", JSON.stringify({ place_id: ask.placeId, layout: ask.layout, error: e instanceof Error ? e.message : String(e) }));
-    return null;
+    console.error("[reward-card-picture]", JSON.stringify({ place_id: ask.place_id, error: e instanceof Error ? e.message : String(e) }));
   }
+  return null;
+}
+
+export function pictureDeps(fnName: string, env: EFEnv, admin: SupabaseClient): PictureDeps {
+  return {
+    supabaseUrl: env.url,
+    readStored: async (path) => {
+      const { data, error } = await admin.from("reward_card_pictures").select("stored_path").eq("path", path).maybeSingle();
+      if (error) throw new Error(`reward_card_pictures_read: ${error.message}`);
+      return (data as { stored_path: string | null } | null)?.stored_path ?? null;
+    },
+    claim: async (path) => {
+      const { data, error } = await admin.rpc("reward_card_picture_claim", { p_path: path });
+      if (error) throw new Error(`reward_card_picture_claim: ${error.message}`);
+      return data === true;
+    },
+    draw: async (ask) => {
+      const r = await invokeInternalCaller(env, fnName, "internal-reward-card-draw", ask);
+      if (!r.ok) throw new Error(`internal-reward-card-draw: ${r.status} ${r.error}`);
+    },
+    background: runInBackground,
+  };
 }

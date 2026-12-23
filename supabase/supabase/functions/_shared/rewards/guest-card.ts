@@ -32,13 +32,15 @@ export function cardState(on: { rewards: boolean; place: boolean }, m: Pick<Memb
 const WITH_QR: readonly CardState[] = ["active", "full", "left_full"];
 
 /** consumer-reward-card-get's answer. `secret` is asked only when a QR is shown,
- *  so the preview and the kept cards work while the key is not set. */
+ *  so the preview and the kept cards work while the key is not set. `picture`
+ *  is the drawn card's address, or null until it is ready. */
 export async function guestCard(
   gate: RewardsGate,
   place: RewardPlace | null,
   settings: RewardSettings,
   m: MembershipRow | null,
   secret: () => string | Response,
+  picture: (state: { filled: number; total: number }) => Promise<string | null>,
 ): Promise<Response> {
   const state = place && cardState({ rewards: gate.on, place: settings.enabled && place.open }, m);
   if (!place || !state) {
@@ -46,12 +48,17 @@ export async function guestCard(
   }
   const key = WITH_QR.includes(state) ? secret() : null;
   if (key instanceof Response) return key;
+  const [member, drawn] = await Promise.all([
+    m ? memberView(key, m) : null,
+    picture({ filled: m?.visits ?? 0, total: m?.visits_to_fill ?? settings.visits_to_fill }),
+  ]);
   return json({
     ok: true,
     state,
     can_rejoin: state === "left" || (state === "left_full" && gate.on),
     place: { id: place.id, name: place.name, slug: place.slug, photo: place.photo },
     card: { enabled: settings.enabled, visits_to_fill: settings.visits_to_fill, reward_line: settings.reward_line, powered_by: poweredBy(place, gate.premierOn) },
-    member: m ? await memberView(key, m) : null,
+    picture: drawn,
+    member,
   });
 }

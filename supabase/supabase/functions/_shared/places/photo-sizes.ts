@@ -25,14 +25,21 @@ export function isSizePath(path: string): boolean {
   return /@\d+\.webp$/.test(path);
 }
 
-function renderUrl(
-  supabaseUrl: string,
-  bucket: string,
-  path: string,
-  width: PhotoWidth,
-): string {
+type Resize = { width: number; height?: number; resize: "contain" | "cover"; quality: number };
+
+/** The resizer's address for a public object. It never enlarges. */
+function renderUrl(supabaseUrl: string, bucket: string, path: string, r: Resize): string {
   const base = supabaseUrl.replace(/\/+$/, "");
-  return `${base}/storage/v1/render/image/public/${bucket}/${path}?width=${width}&resize=contain&quality=${QUALITY}`;
+  const height = r.height ? `&height=${r.height}` : "";
+  return `${base}/storage/v1/render/image/public/${bucket}/${path}?width=${r.width}${height}&resize=${r.resize}&quality=${r.quality}`;
+}
+
+/** The same for a photo we know by its stored URL; null when it is not in our
+ *  own Storage, which is the only host the server fetches a photo from. */
+export function resizedPhotoUrl(supabaseUrl: string, photoUrl: string, r: Resize): string | null {
+  const prefix = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/`;
+  const m = photoUrl.startsWith(prefix) ? /^([a-z0-9-]+)\/([^?#]+)$/.exec(photoUrl.slice(prefix.length)) : null;
+  return m && !m[2].split("/").includes("..") ? renderUrl(supabaseUrl, m[1], m[2], r) : null;
 }
 
 type PhotoSizesResult = { saved: number; errors: string[] };
@@ -67,7 +74,7 @@ async function saveOneSize(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetchImpl(renderUrl(supabaseUrl, bucket, path, width), {
+    const res = await fetchImpl(renderUrl(supabaseUrl, bucket, path, { width, resize: "contain", quality: QUALITY }), {
       headers: { Accept: "image/webp" },
       signal: ctrl.signal,
     });

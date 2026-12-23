@@ -15,13 +15,14 @@
 //   · a photo is never upscaled. Apple falls to 2x when the photo cannot
 //     cover 3x; a photo too small for the smallest size is not used and the
 //     card is the clean brand one (ink ground, a pink glow);
-//   · the photo is cropped around its focus point (the centre, as the place
-//     profile crops it, until a place stores one);
+//   · the photo is cropped around a point a little above its middle: the
+//     circles cover the bottom, and a centred crop cut the top off the sign of
+//     three of our five first places (looked at on 2026-12-22);
 //   · the fade is strong enough for white circles on any photo: the band the
 //     circles sit in is at least 62% black over the photo.
 //
-// This file only writes SVG and is pure; card-picture-render.ts turns it
-// into a PNG.
+// This file only writes SVG and is pure; card-picture-draw.ts turns it into a
+// PNG, and card-picture-store.ts knows where a picture is kept.
 
 export type CardLayout = "apple" | "google";
 
@@ -32,6 +33,9 @@ export const LAYOUTS: Record<CardLayout, { width: number; height: number; scales
   // Google Wallet hero: 1032×336 px, drawn as 344×112 pt at 3.
   google: { width: 344, height: 112, scales: [3] },
 };
+
+/** Where a photo's subject is taken to be, until a place stores its own. */
+export const FOCUS = { x: 0.5, y: 0.38 };
 
 export const INK = "#1a0708";
 export const PINK = "#fb2b7b";
@@ -104,7 +108,7 @@ export type CardPictureInput = {
   total: number;
   /** The place's photo, or null for the brand card. */
   photo: Photo | null;
-  /** Where the photo's subject is, 0..1 each way. Default the centre. */
+  /** Where the photo's subject is, 0..1 each way. Default FOCUS. */
   focus?: { x: number; y: number };
   /** Pixels per point. Default: the best the photo covers, else the layout's best. */
   scale?: number;
@@ -145,7 +149,7 @@ export function cardPictureSvg(input: CardPictureInput): { svg: string; width: n
     `<rect width="${W}" height="${H}" fill="${INK}"/>`,
   );
   if (usesPhoto && input.photo) {
-    const p = photoPlacement({ width: W, height: H }, input.photo, input.focus ?? { x: 0.5, y: 0.5 });
+    const p = photoPlacement({ width: W, height: H }, input.photo, input.focus ?? FOCUS);
     parts.push(
       `<image xlink:href="${input.photo.dataUri}" x="${n(p.x)}" y="${n(p.y)}" width="${n(p.width)}" height="${n(p.height)}" preserveAspectRatio="none" image-rendering="optimizeQuality"/>`,
       `<rect width="${W}" height="${H}" fill="url(#fade)"/>`,
@@ -172,22 +176,13 @@ export function cardPictureSvg(input: CardPictureInput): { svg: string; width: n
 
 // ── Reading a photo's size from its first bytes ────────────────────────────
 
-/** The pixel size and type of a JPEG, PNG or WebP, from its header; null for
- *  anything else. Enough to refuse an upscale before any decoding. Pure. */
-export function imageInfo(b: Uint8Array): { width: number; height: number; mime: "image/jpeg" | "image/png" | "image/webp" } | null {
+/** The pixel size and type of a JPEG or PNG, from its header; null for
+ *  anything else (the renderer draws nothing for a WebP and reports no
+ *  error). Enough to refuse an upscale before any decoding. Pure. */
+export function imageInfo(b: Uint8Array): { width: number; height: number; mime: "image/jpeg" | "image/png" } | null {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (b.length >= 24 && v.getUint32(0) === 0x89504e47 && v.getUint32(4) === 0x0d0a1a0a) {
     return { width: v.getUint32(16), height: v.getUint32(20), mime: "image/png" };
-  }
-  if (b.length >= 30 && v.getUint32(0) === 0x52494646 && v.getUint32(8) === 0x57454250) {
-    const kind = String.fromCharCode(b[12], b[13], b[14], b[15]);
-    if (kind === "VP8X") return { width: 1 + (b[24] | b[25] << 8 | b[26] << 16), height: 1 + (b[27] | b[28] << 8 | b[29] << 16), mime: "image/webp" };
-    if (kind === "VP8 ") return { width: v.getUint16(26, true) & 0x3fff, height: v.getUint16(28, true) & 0x3fff, mime: "image/webp" };
-    if (kind === "VP8L") {
-      const bits = v.getUint32(21, true);
-      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1, mime: "image/webp" };
-    }
-    return null;
   }
   if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
     let i = 2;
